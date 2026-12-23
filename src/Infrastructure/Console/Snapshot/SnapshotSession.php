@@ -50,7 +50,7 @@ final readonly class SnapshotSession
             if ($mode !== null) {
                 $run = $prepared->runConfiguration;
                 $scope = $invocation->requestedScope($run) ?? throw new RuntimeException('Cannot determine the requested snapshot scope.');
-                $latest = $this->current->select($files, self::build(), self::limits(), $run, $scope, $mode);
+                $latest = $this->current->select($files, self::build(), self::limits(), $run, $scope, $mode, $this->analysis->protectInstallation());
                 if ($latest instanceof SnapshotSelection) {
                     return $latest;
                 }

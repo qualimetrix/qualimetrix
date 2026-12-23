@@ -34,6 +34,48 @@ require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 final class RunTargetSessionTest extends TestCase
 {
     #[Test]
+    public function itStopsLateWritesToObservedLogAndProfileInputs(): void
+    {
+        $root = sys_get_temp_dir() . '/late-inputs-' . bin2hex(random_bytes(8));
+        mkdir($root, 0o700);
+        $log = $root . '/log';
+        $profile = $root . '/profile';
+        file_put_contents($log, '');
+        file_put_contents($profile, 'original');
+        $factory = new LoggerFactory();
+        $targets = new RunTargets($factory, OutOfMemoryHint::register());
+        $presenter = new RefusalPresenter(new ErrorStream());
+        $session = new RunTargetSession($targets, $presenter);
+        $output = new SplitStreamConsoleOutput();
+        try {
+            $status = $session->run($output, 'json', static function () use ($output, $factory, $targets, $presenter, $log, $profile): int {
+                $logger = $factory->create($output, $log, 'debug');
+                $targets->judge('--log-file', $log);
+                $targets->judge('--profile', $profile);
+                $targets->claim(static fn(): null => null);
+                $logger->info('before discovery');
+                foreach ([$log, $profile] as $file) {
+                    $stat = stat($file);
+                    self::assertIsArray($stat);
+                    $presenter->channels()->protectedFiles->observeInput(FileIdentity::fromStat($stat));
+                }
+                $logger->info('after discovery');
+                $targets->write('--profile', 'must not publish');
+
+                return 0;
+            });
+            self::assertSame(3, $status);
+            self::assertStringContainsString('before discovery', (string) file_get_contents($log));
+            self::assertStringNotContainsString('after discovery', (string) file_get_contents($log));
+            self::assertSame('original', file_get_contents($profile));
+        } finally {
+            unlink($log);
+            unlink($profile);
+            rmdir($root);
+        }
+    }
+
+    #[Test]
     public function itFreezesAnInterruptedLookupBeforeThePresenterCanRetryIt(): void
     {
         $file = tmpfile();
@@ -503,7 +545,7 @@ $factory = new class implements \Qualimetrix\Infrastructure\Logging\Contract\Log
     {
         return new \Psr\Log\NullLogger();
     }
-    public function attachFileTarget(\Qualimetrix\Core\FileTarget\Publication\HeldTarget $target): void {}
+    public function attachFileTarget(\Qualimetrix\Core\FileTarget\Publication\HeldTarget $target, ?\Closure $canAppend = null): void {}
     public function settle(): void {}
     public function reset(): void
     {

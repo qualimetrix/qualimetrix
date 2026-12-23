@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Logging;
 
+use Closure;
 use Psr\Log\AbstractLogger;
 use Psr\Log\LogLevel;
 use Qualimetrix\Core\FileTarget\FileTargetFailure;
+use Qualimetrix\Core\FileTarget\FileTargetFailureKind;
 use Qualimetrix\Core\FileTarget\Publication\HeldTarget;
 use RuntimeException;
 use Stringable;
@@ -20,6 +22,7 @@ final class FileLogger extends AbstractLogger
     private array $pending = [];
 
     private ?HeldTarget $target = null;
+    private ?Closure $canAppend = null;
     private ?FileTargetFailure $failure = null;
     private int $lostRecords = 0;
 
@@ -30,9 +33,10 @@ final class FileLogger extends AbstractLogger
         self::rank($minLevel);
     }
 
-    public function attach(HeldTarget $target): void
+    public function attach(HeldTarget $target, ?Closure $canAppend = null): void
     {
         $this->target = $target;
+        $this->canAppend = $canAppend;
         foreach ($this->pending as $line) {
             $this->appendLine($line);
         }
@@ -100,6 +104,9 @@ final class FileLogger extends AbstractLogger
         }
 
         try {
+            if ($this->canAppend?->__invoke() === false) {
+                throw new FileTargetFailure(FileTargetFailureKind::Unopenable, $this->path, 'log target is an observed input');
+            }
             ($this->target ?? throw new RuntimeException('Log target was not attached'))->append($line);
         } catch (FileTargetFailure $failure) {
             $this->failure = $failure;

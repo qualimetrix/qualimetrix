@@ -501,7 +501,7 @@ final class FileTargetExitRoutingTest extends TestCase
                     return new \Psr\Log\NullLogger();
                 }
 
-                public function attachFileTarget(\Qualimetrix\Core\FileTarget\Publication\HeldTarget $target): void {}
+                public function attachFileTarget(\Qualimetrix\Core\FileTarget\Publication\HeldTarget $target, ?\Closure $canAppend = null): void {}
 
                 public function settle(): void {}
 

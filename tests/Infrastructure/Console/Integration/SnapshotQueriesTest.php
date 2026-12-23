@@ -110,6 +110,23 @@ final class SnapshotQueriesTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsRedirectedLiveAnswersOutOfDependencyInputs(): void
+    {
+        $lock = $this->project . '/composer.lock';
+        file_put_contents($lock, '{"packages":[]}');
+        link($lock, $this->project . '/alias');
+        $this->json(0, 'create', '--workers=0');
+        foreach (['snapshot:show', 'snapshot:export'] as $command) {
+            $run = ChildProcess::run([
+                '/bin/sh', '-c', 'exec "$@" >> alias 2>&1', 'sh',
+                \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', $command, '--format=json', '--cache-dir=../cache', '--no-refresh',
+            ], $this->project);
+            self::assertSame(3, $run['exitCode']);
+            self::assertSame('{"packages":[]}', file_get_contents($lock));
+        }
+    }
+
+    #[Test]
     public function itAcceptsAnExplicitAssignmentScopeWithoutAClass(): void
     {
         file_put_contents($this->project . '/src/Other.php', '<?php namespace App; class Other {}');

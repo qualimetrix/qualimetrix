@@ -158,6 +158,9 @@ final class RunInputs
     /** @param Closure(?FileIdentity): ?string $lookup */
     private function readAs(?FileIdentity $identity, Closure $lookup): ?string
     {
+        if ($this->channels->protectedFiles->isObservedInput($identity)) {
+            return 'Composer installation input';
+        }
         foreach ($this->inputs as $subject => $input) {
             if (TargetCollisions::overlaps($identity, $input->physical())) {
                 return $subject;

@@ -58,7 +58,7 @@ final class RunTargetClaimLifecycle
     /** @param array<string, ResolvedTarget> $judged */
     public function enablePublication(array $judged, bool $hasStandardOutputReport, RunInputs $inputs): void
     {
-        $this->attachLogTarget();
+        $this->attachLogTarget($inputs);
         $subjects = array_fill_keys(array_keys($judged), true);
         if ($hasStandardOutputReport) {
             $subjects['stdout'] = true;
@@ -71,13 +71,15 @@ final class RunTargetClaimLifecycle
         );
     }
 
-    private function attachLogTarget(): void
+    private function attachLogTarget(RunInputs $inputs): void
     {
         $log = $this->targets->log();
         if ($log === null) {
             return;
         }
-        $this->loggerFactory->attachFileTarget($log);
+        $identity = $log->identity();
+        $files = $inputs->channels->protectedFiles;
+        $this->loggerFactory->attachFileTarget($log, static fn(): bool => !$files->isObservedInput($identity));
         $log->markAttached();
         $this->settle();
     }

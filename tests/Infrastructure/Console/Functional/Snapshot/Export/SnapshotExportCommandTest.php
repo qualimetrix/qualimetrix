@@ -178,6 +178,27 @@ final class SnapshotExportCommandTest extends TestCase
     }
 
     #[Test]
+    public function itProtectsLiveInstallationInputsDuringCaptureAndReuse(): void
+    {
+        file_put_contents('composer.json', '{}');
+        file_put_contents('composer.lock', '{"packages":[]}');
+        link('composer.lock', 'alias');
+        $options = ['--format' => 'json', '--workers' => '0'];
+        $this->invoke(3, $options + ['--output' => 'composer.lock']);
+        self::assertSame('{"packages":[]}', file_get_contents('composer.lock'));
+        $saved = json_decode($this->invoke(0, $options), true, flags: \JSON_THROW_ON_ERROR);
+        $this->invoke(3, $options + ['--no-refresh' => true, '--output' => 'alias']);
+        self::assertSame('{"packages":[]}', file_get_contents('alias'));
+        $fresh = json_decode($this->invoke(0, $options + ['--no-refresh' => true]), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame('fresh', $fresh['status']);
+        self::assertSame($saved['id'], $fresh['id']);
+        unlink('composer.lock');
+        unlink('composer.json');
+        $this->invoke(0, ['id' => $saved['id'], '--output' => 'offline.json', '--format' => 'json']);
+        self::assertFileExists('offline.json');
+    }
+
+    #[Test]
     public function itPreservesRefreshWarningsOutsideTheDotDocument(): void
     {
         $tester = new CommandTester($this->command());

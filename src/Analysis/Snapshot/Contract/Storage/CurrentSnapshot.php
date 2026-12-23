@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Snapshot\Contract\Storage;
 
+use Closure;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface as Discovery;
@@ -57,6 +58,7 @@ final readonly class CurrentSnapshot
         RunConfiguration $run,
         CaptureScope $scope,
         RosterFreshness $mode,
+        Closure $protect,
     ): SnapshotSelection|string {
         $record = ScopeRecord::encode($scope);
         $latest = $files->latest(ScopeRecord::key($record), $build);
@@ -80,7 +82,7 @@ final readonly class CurrentSnapshot
             return self::change($result['reason'], $result['path']);
         }
 
-        if (!$this->installationMatches($run, $snapshot, $limits)) {
+        if (!$this->installationMatches($run, $snapshot, $limits, $protect)) {
             return 'installation';
         }
         $summary = SnapshotSummary::describe($snapshot->publication, $snapshot);
@@ -96,7 +98,7 @@ final readonly class CurrentSnapshot
         return $example === null ? $reason : $reason . ': ' . str_replace('%2F', '/', rawurlencode($example));
     }
 
-    private function installationMatches(RunConfiguration $run, LoadedSnapshot $snapshot, InstallLimits $limits): bool
+    private function installationMatches(RunConfiguration $run, LoadedSnapshot $snapshot, InstallLimits $limits, Closure $protect): bool
     {
         $paths = [];
         foreach ($run->paths as $path) {
@@ -109,6 +111,7 @@ final readonly class CurrentSnapshot
             $snapshot->install,
             $snapshot->graph->input->lookups,
             $limits,
+            $protect,
         ) ?? throw new RuntimeException('Cannot verify the current Composer installation.');
     }
 }

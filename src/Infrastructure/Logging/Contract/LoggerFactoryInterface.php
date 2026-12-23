@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Logging\Contract;
 
+use Closure;
 use Psr\Log\LoggerInterface;
 use Qualimetrix\Core\FileTarget\Publication\HeldTarget;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -28,7 +29,8 @@ interface LoggerFactoryInterface
         ?string $level,
     ): LoggerInterface;
 
-    public function attachFileTarget(HeldTarget $target): void;
+    /** @param (Closure(): bool)|null $canAppend Recheck before each pending or live write. */
+    public function attachFileTarget(HeldTarget $target, ?Closure $canAppend = null): void;
 
     public function settle(): void;
 

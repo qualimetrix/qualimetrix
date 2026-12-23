@@ -77,6 +77,7 @@ final class ErrorStreamContainerIdentityTest extends TestCase
         'Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\RuntimeLoggerConfigurator',
         'Qualimetrix\\Infrastructure\\Console\\Snapshot\\Automatic\\AutomaticSnapshot',
         'Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\SnapshotExportCommand',
+        'Qualimetrix\\Infrastructure\\Console\\Snapshot\\SnapshotAnalysis',
         'Qualimetrix\\Infrastructure\\Console\\Terminal\\ReportPublication\\ReportPublication',
         'Qualimetrix\\Infrastructure\\Parallel\\Strategy\\AmphpParallelStrategy',
     ];

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Logging;
 
+use Closure;
 use Psr\Log\AbstractLogger;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
@@ -93,9 +94,9 @@ final class LoggerFactory implements LoggerFactoryInterface
         };
     }
 
-    public function attachFileTarget(HeldTarget $target): void
+    public function attachFileTarget(HeldTarget $target, ?Closure $canAppend = null): void
     {
-        $this->fileLogger?->attach($target);
+        $this->fileLogger?->attach($target, $canAppend);
     }
 
     public function settle(): void
