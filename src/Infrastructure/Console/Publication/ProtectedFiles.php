@@ -12,6 +12,7 @@ final class ProtectedFiles
 {
     /** @var array<int, array<int, string|false>> Input label by device and inode; false protects only streams. */
     private array $files = [];
+    private ?FileIdentity $heldReport = null;
     private bool $incomplete = false;
     private bool $inspecting = false;
 
@@ -65,10 +66,19 @@ final class ProtectedFiles
         return $this->contains($channels->destination());
     }
 
+    public function holdReport(FileIdentity $identity): void
+    {
+        $this->add($identity);
+        // Pipes can carry a report through session cleanup. Leave terminal policy to the writer.
+        if (!$identity->isCharacterDevice()) {
+            $this->heldReport = $identity;
+        }
+    }
+
     public function carriesDiagnostics(AnswerChannel $channels): bool
     {
         // A bound diagnostic stream has its own destination, including in-memory embedders.
-        return $this->contains($channels->diagnosticDestination());
+        return $channels->carriesDiagnostics($this->heldReport) || $this->contains($channels->diagnosticDestination());
     }
 
     /** @param Closure(?FileIdentity): ?string $lookup */

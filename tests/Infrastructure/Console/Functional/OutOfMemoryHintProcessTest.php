@@ -286,12 +286,40 @@ $output = new \Symfony\Component\Console\Output\ConsoleOutput();
 $output->setErrorOutput(new \Symfony\Component\Console\Output\StreamOutput(fopen('php://memory', 'w+')));
 $hint->answerThrough($diagnostics->refusalPresenter, $output, 'json');
 $channels = $diagnostics->refusalPresenter->channels();
-\Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper::writeJson($output, '{}', $channels);
+if (isset($argv[2])) {
+    $targets = new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargets(new \Qualimetrix\Infrastructure\Logging\LoggerFactory(), $hint);
+    $session = new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargetSession($targets, $diagnostics->refusalPresenter);
+    $exit = $session->run($output, 'json', static function () use ($targets, $argv): int {
+        $targets->judge('--output', $argv[2]);
+        $targets->claim(static fn(): null => null);
+        $targets->write('--output', '{}');
+        return 0;
+    });
+    if ($exit !== 0) {
+        exit($exit);
+    }
+} else {
+    \Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper::writeJson($output, '{}', $channels);
+}
 undefined_function_for_oom_test();
 PHP;
         $path = tempnam(sys_get_temp_dir(), 'qmx-published-');
         self::assertIsString($path);
         try {
+            foreach (['php://stderr', '/dev/fd/2', '/dev/fd/3', 'php://fd/3'] as $target) {
+                $run = ChildProcess::run([
+                    '/bin/sh', '-c', 'exec "$@" 3>&2', 'sh', \PHP_BINARY, '-d', 'xdebug.mode=off',
+                    '-r', $script, \dirname(__DIR__, 4) . '/vendor/autoload.php', $target,
+                ]);
+                self::assertNotSame(0, $run['exitCode']);
+                self::assertSame('{}', $run['stderr'], $target . ': ' . $run['stdout']);
+            }
+            $separate = ChildProcess::run([
+                '/bin/sh', '-c', 'exec "$@" 3>&1', 'sh', \PHP_BINARY, '-d', 'xdebug.mode=off',
+                '-r', $script, \dirname(__DIR__, 4) . '/vendor/autoload.php', 'php://fd/3',
+            ]);
+            self::assertSame('{}', $separate['stdout']);
+            self::assertStringContainsString('undefined_function_for_oom_test', $separate['stderr']);
             foreach (['', '2>&1', '> "$file" 2>&1'] as $redirect) {
                 $run = ChildProcess::run([
                     '/bin/sh', '-c', 'file=$1; shift; exec "$@" ' . $redirect, 'sh', $path,

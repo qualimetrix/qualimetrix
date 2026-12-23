@@ -78,7 +78,7 @@ final class RunInputs
     {
         // The descriptor number can be recycled while the duplicate stays open.
         $this->report = $identity;
-        $this->channels->protectFile($identity);
+        $this->channels->protectedFiles->holdReport($identity);
     }
 
     private function protectReport(AnswerChannel $channels): void

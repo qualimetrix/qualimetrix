@@ -505,7 +505,9 @@ number cannot redirect these checks. A bound diagnostic writer and native
 fatal output on process stderr use their respective file identities.
 An interrupted lookup keeps a redirected process stderr closed to native
 fatal output even with an independent diagnostic stream. Native diagnostics
-also respect a committed answer on a shared pipe or file. On a shared stream,
+also respect a committed answer on a shared pipe or file. The invocation
+retains the identity of an explicit report descriptor through shutdown,
+including a duplicate of the process stderr pipe. On a shared stream,
 secondary log or profile failures leave room for the primary JSON refusal.
 The baseline commands hand
 `BaselineRunInterface::measure()` a closure refusing their baseline file, which
