@@ -109,7 +109,7 @@ src/Core/Symbol/DeclarationPath.php	19	coupling.cbo	25 -- Restoring occurrence s
 src/Infrastructure/Console/Application/Application.php	53	coupling.cbo	21 -- The outer command boundary must trap working-directory warnings before routing a refusal.
 src/Infrastructure/Console/Application/CommandLoading/ProductCommandLoader.php	45	coupling.cbo	36 -- A single explicit lazy map keeps the full command family discoverable without container construction.
 src/Infrastructure/Console/Invocation/CommandLineSpelling.php	24	coupling.cbo	32 -- All commands validate the Symfony and embedded forms through the same spelling rules.
-src/Infrastructure/Console/RunTarget/RunTargets.php	25	coupling.cbo	22 -- Export reuses target judgment and the standard input protection and claim lifecycle.
+src/Infrastructure/Console/RunTarget/RunTargets.php	25	coupling.cbo	21 -- Export reuses target judgment and the standard input protection and claim lifecycle.
 src/Infrastructure/Console/Snapshot/Export/SnapshotExportCommand.php	28	coupling.cbo	21 -- One delivery adapter joins preflight, guarded output and complete DOT or JSON publication.
 src/Infrastructure/Console/Snapshot/History/SnapshotCommand.php	38	coupling.cbo	25 -- All snapshot previews share output protection, option validation and refusal delivery.
 src/Infrastructure/Console/Snapshot/SnapshotSession.php	28	coupling.cbo	23 -- One session chooses between the held offline read and live preflight without a second analysis.
@@ -118,7 +118,7 @@ src/Infrastructure/DependencyInjection/Baseline/BaselineCommandsConfigurator.php
 src/Infrastructure/DependencyInjection/Configurator/ContainerConfiguratorInterface.php	10	coupling.cbo	36 -- The explicitly enumerated composition subjects implement one internal container registration protocol; splitting that protocol would duplicate the same bootstrap contract.
 src/Infrastructure/DependencyInjection/Console/Check/CheckConfigurator.php	32	coupling.cbo	24 -- The automatic writer is composed with the check pipeline and its report bindings.
 src/Infrastructure/DependencyInjection/Console/RunSetup/SnapshotConfigurator.php	34	coupling.cbo	25 -- The explicit service list binds one analysis pipeline to the entire snapshot command family.
-src/Infrastructure/DependencyInjection/ContainerFactory.php	83	coupling.cbo	61 -- This factory explicitly enumerates its configurators and compiler passes; the finite bound keeps additional composition dependencies visible.
+src/Infrastructure/DependencyInjection/ContainerFactory.php	83	coupling.cbo	60 -- This factory explicitly enumerates its configurators and compiler passes; the finite bound keeps additional composition dependencies visible.
 src/Infrastructure/DependencyInjection/Reporting/OutputConfigurator.php	33	coupling.cbo	24 -- Formatter registration and output policy are separate operations; the remaining composition names the explicit public reporting vocabulary they wire.
 src/Infrastructure/DependencyInjection/Run/AnalysisConfigurator.php	40	coupling.cbo	32 -- Collection and pipeline composition name each phase port explicitly; the finite bound keeps additional orchestration dependencies visible.
 src/Reporting/Contract/Formatting/FormatterInterface.php	13	coupling.cbo	22 -- Formatters and publication composition share one provider-owned rendering promise; moving it distributes the same signature dependencies.
