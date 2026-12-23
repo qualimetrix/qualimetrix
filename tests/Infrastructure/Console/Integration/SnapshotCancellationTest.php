@@ -96,7 +96,7 @@ final class SnapshotCancellationTest extends TestCase
         }
         $report = $this->root . '/project/report.json';
         file_put_contents($report, 'original');
-        $diagnostic = $this->invoke($point, $exit, true);
+        $diagnostic = $this->invoke($point, $exit, 'snapshot:export', '--path=src', '--format=json', '--output=report.json');
         self::assertSame('original', file_get_contents($report));
         if ($point === 'caught') {
             self::assertSame([], glob($this->root . '/cache/snapshots/*/*.qmx'));
@@ -107,6 +107,28 @@ final class SnapshotCancellationTest extends TestCase
         if ($point === 'link-cleanup') {
             self::assertStringContainsString('cannot remove the temporary file', $diagnostic);
         } else {
+            self::assertSame([], glob($this->root . '/cache/snapshots/*/.qmx-*'));
+        }
+    }
+
+    #[Test]
+    #[TestWith(['link'])]
+    #[TestWith(['link-cleanup'])]
+    #[TestWith(['link-repeat'])]
+    public function itReportsTheAutomaticIdOnInterruptedCheckWithoutRepeatingAnalysis(string $point): void
+    {
+        if (!\function_exists('pcntl_signal') || !\function_exists('posix_kill')) {
+            self::markTestSkipped('Requires asynchronous signals.');
+        }
+        $project = $this->root . '/project';
+        file_put_contents($project . '/qmx.yaml', "paths: [src]\n");
+        file_put_contents($project . '/report.json', 'original');
+        $diagnostic = $this->invoke($point, 143, 'check', '--format=json', '--output=report.json', '--log-file=check.log', '--log-level=debug');
+        self::assertSame('original', file_get_contents($project . '/report.json'));
+        self::assertSame(1, substr_count((string) file_get_contents($project . '/check.log'), 'Starting analysis phase'));
+        $this->assertPublishedId($diagnostic, 'Automatic');
+        self::assertSame(1, substr_count($diagnostic, 'Automatic snapshot publication uncertain for'));
+        if ($point !== 'link-cleanup') {
             self::assertSame([], glob($this->root . '/cache/snapshots/*/.qmx-*'));
         }
     }
@@ -128,7 +150,7 @@ final class SnapshotCancellationTest extends TestCase
         self::assertStringContainsString('created', $summary);
     }
 
-    private function invoke(string $point, int $exit, bool $export = false): string
+    private function invoke(string $point, int $exit, string ...$arguments): string
     {
         $script = <<<'PHP'
             namespace Qualimetrix\Core\FileTarget\Publication {
@@ -202,7 +224,7 @@ final class SnapshotCancellationTest extends TestCase
             PHP;
         $run = ChildProcess::run([
             \PHP_BINARY, '-r', $script, $point, \dirname(__DIR__, 4) . '/bin/qmx',
-            ...($export ? ['snapshot:export', '--path=src', '--format=json', '--output=report.json'] : ['snapshot:create', 'src']),
+            ...($arguments === [] ? ['snapshot:create', 'src'] : array_values($arguments)),
             '--cache-dir=../cache', '--workers=0', '--no-cache', '--no-progress',
         ], $this->root . '/project');
         self::assertSame($exit, $run['exitCode'], $run['stdout'] . $run['stderr']);

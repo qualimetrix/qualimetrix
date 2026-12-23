@@ -54,7 +54,7 @@ final class AutomaticCheck
         $recording = null;
         try {
             $recording = $this->begin();
-            $result = $recording === null ? null : $this->record($recording, $run, $requirement, $signal);
+            $result = $recording === null ? null : $this->record($recording, $run, $requirement, $signal, $output);
         } finally {
             try {
                 $recording?->discard();
@@ -65,10 +65,15 @@ final class AutomaticCheck
             }
         }
         if ($this->warning !== null) {
-            $this->diagnostics->write($output, '<comment>Warning: Automatic snapshot ' . $this->warning . '.</comment>');
+            $this->warn($output, $this->warning);
         }
 
         return $result ?? $ordinary();
+    }
+
+    private function warn(OutputInterface $output, string $warning): void
+    {
+        $this->diagnostics->write($output, '<comment>Warning: Automatic snapshot ' . $warning . '.</comment>');
     }
 
     private function begin(): ?Recording
@@ -88,7 +93,7 @@ final class AutomaticCheck
     }
 
     /** @param Closure(): ?int $signal */
-    private function record(Recording $recording, RunConfiguration $run, MetricRequirement $requirement, Closure $signal): ?AnalysisResult
+    private function record(Recording $recording, RunConfiguration $run, MetricRequirement $requirement, Closure $signal, OutputInterface $output): ?AnalysisResult
     {
         $capture = $this->capture ?? throw new LogicException('Snapshot recording requires an active observation.');
         $pair = $capture->analyze($run, $requirement, $recording->sources(...));
@@ -113,6 +118,10 @@ final class AutomaticCheck
                 $this->warning = 'published; history maintenance incomplete';
             }
         } catch (CancelledException $cancelled) {
+            if ($recording->publicationState() !== 'pending') {
+                $this->warn($output, self::publicationWarning($recording));
+            }
+
             throw $cancelled;
         } catch (Exception) {
             $this->warning = self::publicationWarning($recording);
