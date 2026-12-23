@@ -105,10 +105,10 @@ final class CatalogIntervalTest extends TestCase
             $this->locks(true, true);
             $original = file_get_contents($ledger);
             self::assertIsString($original);
-            $generation = explode("\n", $original)[1];
+            $generation = explode('"', $original)[3];
             $generation[0] = $generation[0] === '0' ? '1' : '0';
-            $body = "qmx-ledger-v1\n{$generation}\n0\n";
-            $foreign = $body . hash('sha256', $body) . "\n";
+            $body = '["qmx-ledger-v2","' . $generation . '",0,0,0,0,0,0]' . "\n";
+            $foreign = $body . '["end","' . hash('sha256', $body) . '"]' . "\n";
             self::assertSame(\strlen($original), file_put_contents($ledger, $foreign));
             $owner->assertBarrier();
             $peer->release();

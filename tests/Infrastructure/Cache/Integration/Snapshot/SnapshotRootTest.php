@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Cache\CacheDirectoryContents;
-use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerImage;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerCodec;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlAccess;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlFile;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlSet;
@@ -24,7 +24,7 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootRefusal;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\SnapshotRoot;
 
 #[CoversClass(SnapshotRoot::class)]
-#[CoversClass(LedgerImage::class)]
+#[CoversClass(LedgerCodec::class)]
 #[CoversClass(RootBootstrap::class)]
 #[CoversClass(ControlAccess::class)]
 #[CoversClass(ControlFile::class)]
@@ -175,8 +175,8 @@ final class SnapshotRootTest extends TestCase
         self::assertSame(['.', '..', 'catalog', 'ledger', 'state', 'writers'], scandir($this->directory));
         $ledger = $this->directory . '/ledger';
         $ledgerInode = fileinode($ledger);
-        $body = "qmx-ledger-v1\n{$state->generation}\n0\n";
-        $image = $body . hash('sha256', $body) . "\n";
+        $body = '["qmx-ledger-v2","' . $state->generation . '",0,0,0,0,0,0]' . "\n";
+        $image = $body . '["end","' . hash('sha256', $body) . '"]' . "\n";
         self::assertSame($image, file_get_contents($ledger));
         $marker = $this->directory . '/state';
         $inode = fileinode($marker);
@@ -279,11 +279,14 @@ final class SnapshotRootTest extends TestCase
         $valid = file_get_contents($path);
         self::assertIsString($valid);
         $other = strtr($state->generation, '0123456789abcdef', '123456789abcdef0');
-        $wrong = "qmx-ledger-v1\n{$other}\n0\n";
-        $revision = "qmx-ledger-v1\n{$state->generation}\n1\n";
+        $legacy = "qmx-ledger-v1\n{$state->generation}\n0\n";
+        $wrong = '["qmx-ledger-v2","' . $other . '",0,0,0,0,0,0]' . "\n";
+        $revision = '["qmx-ledger-v2","' . $state->generation . '",1,0,0,0,0,0]' . "\n";
         foreach ([
             '', str_repeat('x', 513), $valid . "\n", substr($valid, 0, -1), strtoupper($valid),
-            $wrong . hash('sha256', $wrong) . "\n", $revision . hash('sha256', $revision) . "\n",
+            $legacy . hash('sha256', $legacy) . "\n",
+            $wrong . '["end","' . hash('sha256', $wrong) . '"]' . "\n",
+            $revision . '["end","' . hash('sha256', $revision) . '"]' . "\n",
             $state->encode(),
         ] as $invalid) {
             file_put_contents($path, $invalid);

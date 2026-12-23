@@ -34,9 +34,11 @@ Cache/
 │   └── DefaultCacheDirectory.php
 ├── Snapshot/
 │   ├── Ledger/
+│   │   ├── Bounds/
+│   │   │   ├── LedgerFields.php
+│   │   │   └── LedgerLimits.php
 │   │   ├── Inventory/
 │   │   │   ├── InventoryCheck.php
-│   │   │   ├── LedgerFields.php
 │   │   │   ├── LedgerHeader.php
 │   │   │   ├── LedgerInventory.php
 │   │   │   ├── ObservationStamp.php
@@ -51,9 +53,8 @@ Cache/
 │   │   │   ├── VictimCheck.php
 │   │   │   └── WorkHeader.php
 │   │   ├── InvalidLedger.php
+│   │   ├── InventoryRows.php
 │   │   ├── LedgerCodec.php
-│   │   ├── LedgerImage.php
-│   │   ├── LedgerLimits.php
 │   │   ├── LedgerReader.php
 │   │   └── WorkRows.php
 │   └── Root/
@@ -64,6 +65,7 @@ Cache/
 │       ├── ControlSet.php
 │       ├── DirectoryAuthority.php
 │       ├── DirectoryInventory.php
+│       ├── LedgerInput.php
 │       ├── PublicationLease.php
 │       ├── PublicationPhase.php
 │       ├── RootBootstrap.php
@@ -151,11 +153,12 @@ handoff. The directory can contain five names during the last link.
 directory. A failed lookup immediately after unlink returns `Unavailable`:
 PHP cannot distinguish a missing name from an inspection error there.
 A stable incomplete listing on a later admission returns `Incomplete`.
-`Ledger/LedgerImage` defines the provisional empty image for the state
+`LedgerCodec::initial()` encodes the empty v2 inventory for the state
 generation. `ControlSet` inspects and verifies the current ledger under
 the catalog lock on each active check, including cleanup. The writer
 barrier alone gives no authority to read it. See
-[ADR 0171](../../../docs/adr/0171-initial-ledger.md).
+[ADR 0171](../../../docs/adr/0171-initial-ledger.md) and
+[ADR 0174](../../../docs/adr/0174-physical-ledger-read.md).
 
 Control validation checks physical ownership, mode, link count, device
 and inode, then verifies generation and ordered inode bindings. Paired
@@ -178,10 +181,15 @@ including the input. Source exceptions propagate. The source must cap
 reads and distinguish EOF from a failed read. `encode()` yields complete
 lines; a partial iteration cannot be published.
 
-The v2 codec is internal and disconnected from `Root`. It describes
+`Root/LedgerInput` borrows the open control descriptor and checks the
+physical extent and EOF. `ControlFile` retains identity checks and close
+ownership. Only revision zero can pass admission. The internal v2 codec
+uses `InventoryRows` for project, publication and registration rows,
+including the candidate of an attempted publication. It describes
 expected files. It cannot verify current filesystem contents, grant
 permission to mutate them or determine the outcome of an interrupted
-publication. `LedgerLimits` caps the representation independently of
+publication. `Bounds/LedgerFields` validates scalar fields across inventory
+and maintenance. `Bounds/LedgerLimits` caps the representation independently of
 admission quotas. See [ADR 0172](../../../docs/adr/0172-ledger-inventory.md).
 
 `Maintenance/PublicationProgress` computes immutable successors. `prepare()`

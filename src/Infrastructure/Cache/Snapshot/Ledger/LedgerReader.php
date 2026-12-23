@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Ledger;
 
 use Generator;
+
 use HashContext;
 use JsonException;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Bounds\LedgerLimits;
 
 /** Consume a line only when requested. An iterator failure is not a format error. */
 final class LedgerReader

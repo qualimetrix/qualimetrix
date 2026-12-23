@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Root;
 
-use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerImage;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerCodec;
 
 /** Only the process that created the managed directory may publish its controls. */
 final readonly class RootBootstrap
@@ -26,9 +26,9 @@ final readonly class RootBootstrap
             $pair->writers->identity->inode,
             $pair->catalog->identity->inode,
         );
-        $image = LedgerImage::initial($state->generation);
+        $image = LedgerCodec::initial($state->generation);
         $ledger = $this->access->publish($created, 'ledger', $image, fn() => $pair->verifyStagedLedger($this->access));
-        $pair->verifyInitialLedger($this->access, $ledger, $image);
+        $pair->verifyInitialLedger($this->access, $ledger, $state->generation);
 
         return $this->activate($pair, $ledger, $state);
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory;
 
-use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerLimits;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Bounds\LedgerLimits;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Maintenance\PublicationWork;
 
 /** Expected names and charges only. Physical storage still needs independent verification. */

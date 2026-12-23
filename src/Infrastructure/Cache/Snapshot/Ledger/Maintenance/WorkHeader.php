@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Maintenance;
 
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Bounds\LedgerFields;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Bounds\LedgerLimits;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\InvalidLedger;
-use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\LedgerFields;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\LedgerHeader;
-use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerLimits;
 
 /** Counts and remaining revision budget are known before reading any victims. */
 final readonly class WorkHeader

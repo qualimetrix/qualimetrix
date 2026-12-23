@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Root;
 
 use Qualimetrix\Core\FileTarget\TemporarySibling;
-use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerImage;
 
 /** Expected names for one phase. Only the elected creator may observe a partial set. */
 final readonly class ControlSet
@@ -95,11 +94,11 @@ final readonly class ControlSet
         $access->verify($this->writers, $this->catalog);
     }
 
-    public function verifyInitialLedger(ControlAccess $access, ControlFile $ledger, string $expected): void
+    public function verifyInitialLedger(ControlAccess $access, ControlFile $ledger, string $generation): void
     {
         self::expect($this->directory, self::WITH_LEDGER);
         $access->verify($this->writers, $this->catalog);
-        $ledger->verifyLedger($expected);
+        $ledger->verifyInitialLedger($generation);
         $access->verify($this->writers, $this->catalog);
         $ledger->verify();
     }
@@ -123,7 +122,7 @@ final readonly class ControlSet
         $state = $this->marker?->readState() ?? throw new RootFailure(RootRefusal::Incomplete);
         // A different writer can replace the ledger between catalog intervals.
         $ledger = ControlFile::inspect($this->directory, 'ledger');
-        $ledger->verifyLedger(LedgerImage::initial($state->generation));
+        $ledger->verifyInitialLedger($state->generation);
         $access->verify($this->writers, $this->catalog);
         $this->marker->verify();
         $ledger->verify();

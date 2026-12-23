@@ -13731,6 +13731,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPoisonsOnFailedCatalogUnlockEvenAfterNativeContention"drop: throw"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPoisonsOnFailedCatalogUnlockEvenAfterNativeContention"rejoin: false"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPoisonsOnFailedCatalogUnlockEvenAfterNativeContention"rejoin: throw"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"assertCleanup: badTrailer"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"assertCleanup: binding"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"assertCleanup: frozen"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"assertCleanup: invalid"
@@ -13738,6 +13739,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"assertCleanup: markerAfterLedger"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"assertCleanup: replaced"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"assertCleanup: writers"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"cleanup: badTrailer"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"cleanup: binding"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"cleanup: frozen"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"cleanup: invalid"
@@ -13745,6 +13747,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"cleanup: markerAfterLedger"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"cleanup: replaced"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"cleanup: writers"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"enter: badTrailer"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"enter: binding"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"enter: frozen"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"enter: invalid"
@@ -13752,6 +13755,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"enter: markerAfterLedger"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"enter: replaced"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"enter: writers"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"leave: badTrailer"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"leave: binding"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"leave: frozen"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"leave: invalid"
@@ -13759,6 +13763,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"leave: markerAfterLedger"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"leave: replaced"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"leave: writers"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"rejoin: badTrailer"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"rejoin: binding"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"rejoin: frozen"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"rejoin: invalid"
@@ -13776,6 +13781,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itRequiresTheOriginalDirectoryAndCatalogAcrossIntervals#3
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itRereadsTheCurrentLedgerOnEveryRejoinAndCleanup
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itAllowsOneAstDetachBetweenParentScansAfterElection
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itBoundsDocumentAdmissionAndIndividualPhysicalReads
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itChecksIdentityBeforeReportingMalformedRowsAndPreservesTheFirstFailure
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itChecksTheSealedIdentityAfterDiscardForEveryControl"barrier"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itChecksTheSealedIdentityAfterDiscardForEveryControl"ledger"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itChecksTheSealedIdentityAfterDiscardForEveryControl"marker"
@@ -13837,6 +13844,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRechecksDirectoryAuthorityAfterClosingState#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRechecksDirectoryAuthorityAfterClosingState#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRechecksDirectoryAuthorityAfterClosingState#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRechecksLedgerBytesAfterPublishingTheMarker
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRefusesAnUnavailableControlAfterRemovingTheStage"barrier"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRefusesAnUnavailableControlAfterRemovingTheStage"ledger"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRefusesAnUnavailableControlAfterRemovingTheStage"marker"
@@ -13848,12 +13856,14 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itReportsUnlockFailureAlongsideFailedCatalogVerification#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itReportsUnlockFailureAlongsideFailedCatalogVerification#2
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itReportsUnlockFailureAlongsideFailedCatalogVerification#3
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRequiresPhysicalCompletionEvenAfterAnIntactTrailer
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRequiresTheExactBootstrapAddressInBothListings#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRequiresTheExactBootstrapAddressInBothListings#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRetainsThePublishedIdentityAcrossTheNextDirectoryScan#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRetainsThePublishedIdentityAcrossTheNextDirectoryScan#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRetainsTheVerifiedLedgerIdentityThroughStatePublication#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRetainsTheVerifiedLedgerIdentityThroughStatePublication#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itSeparatesPopulatedLedgerReadsFromInitialAdmission
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itStopsAfterTheStagedReaderFailsToCloseFollowingUnlink#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itStopsAfterTheStagedReaderFailsToCloseFollowingUnlink#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itAllowsExistingRootVerificationWithAnotherSharedBarrier
@@ -14117,6 +14127,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"unknown variant"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"unknown version"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"uppercase digest"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"v1 marker"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"variant changed"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itChecksEachPublicationBoundaryBeforeRequestingAnotherLine
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itPreservesTheExactOrderAcrossConfirmedPhases

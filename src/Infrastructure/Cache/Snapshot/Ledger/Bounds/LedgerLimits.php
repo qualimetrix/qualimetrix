@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Infrastructure\Cache\Snapshot\Ledger;
+namespace Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Bounds;
+
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\InvalidLedger;
 
 /** Hard representation bounds, independent of the lower admission quotas. */
 final class LedgerLimits

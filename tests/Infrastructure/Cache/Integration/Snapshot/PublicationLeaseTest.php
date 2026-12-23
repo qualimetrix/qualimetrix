@@ -178,7 +178,7 @@ PHP, $phase, $fault);
     public static function integrityLosses(): iterable
     {
         foreach (['enter', 'leave', 'rejoin', 'cleanup', 'assertCleanup'] as $phase) {
-            foreach (['frozen', 'invalid', 'binding', 'replaced', 'writers', 'ledger', 'markerAfterLedger'] as $fault) {
+            foreach (['frozen', 'invalid', 'binding', 'replaced', 'writers', 'ledger', 'markerAfterLedger', 'badTrailer'] as $fault) {
                 yield "$phase: $fault" => [$phase, $fault];
             }
         }
@@ -315,7 +315,11 @@ if ($phase === 'rejoin' || $phase === 'cleanup') {
 }
 $path = "$directory/state";
 $original = file_get_contents($path);
-if ($fault === 'binding') {
+if ($fault === 'badTrailer') {
+    $path = "$directory/ledger";
+    $original = file_get_contents($path);
+    check(file_put_contents($path, substr_replace($original, '!', -4, 1)) === strlen($original), 'trailer change failed');
+} elseif ($fault === 'binding') {
     $lines = explode("\n", $original);
     [$lines[4], $lines[5]] = [$lines[5], $lines[4]];
     $body = implode("\n", array_slice($lines, 0, 6)) . "\n";
@@ -341,7 +345,7 @@ $inject = static function ($event) use ($cut, $lease, $fault, $path, $directory)
 };
 $reason = match ($fault) {
     'frozen' => RootRefusal::Frozen,
-    'invalid', 'binding' => RootRefusal::Invalid,
+    'invalid', 'binding', 'badTrailer' => RootRefusal::Invalid,
     'replaced', 'writers', 'ledger', 'markerAfterLedger' => RootRefusal::Unsafe,
 };
 $operation = match ($phase) {
@@ -526,14 +530,27 @@ function fopen($path, $mode) {
 function stream_get_contents($handle, $limit) {
     $role = \Probe\role($handle);
     $bytes = \stream_get_contents($handle, $limit);
-    if ($role === 'ledger' && isset($GLOBALS['m'])) {
-        \Probe\exclusiveCatalog();
-        if (isset($GLOBALS['expectedLedger'])) {
-            \Probe\check([fstat($handle)['ino'], $bytes] === $GLOBALS['expectedLedger'], 'stale ledger read');
-        }
-    }
     \Probe\observe($role . 'Read');
     return $bytes;
+}
+function fgets($handle, $limit) {
+    static $bytes = '';
+    if (ftell($handle) === 0) {
+        $bytes = '';
+    }
+    $line = \fgets($handle, $limit);
+    if (isset($GLOBALS['m'])) {
+        \Probe\exclusiveCatalog();
+    }
+    if ($line !== false) {
+        $bytes .= $line;
+    } else {
+        if (isset($GLOBALS['m'], $GLOBALS['expectedLedger'])) {
+            \Probe\check([fstat($handle)['ino'], $bytes] === $GLOBALS['expectedLedger'], 'stale ledger read');
+        }
+        \Probe\observe('ledgerRead');
+    }
+    return $line;
 }
 function fclose($handle) {
     $role = \Probe\role($handle);
@@ -596,10 +613,10 @@ function replaceLedgerUnderCatalog() {
     check(flock($m, LOCK_EX | LOCK_NB), 'peer could not acquire catalog');
     try {
         $lines = file("$directory/state", FILE_IGNORE_NEW_LINES);
-        check($lines[0] === 'qmx-history-v1+ledger1', 'wrong state magic');
-        $body = "qmx-ledger-v1\n{$lines[2]}\n0\n";
+        check($lines[0] === 'qmx-history-v1+ledger2', 'wrong state magic');
+        $body = '["qmx-ledger-v2","' . $lines[2] . '",0,0,0,0,0,0]' . "\n";
         $expectedLedger = replaceIdentical("$directory/ledger");
-        check($expectedLedger[1] === $body . hash('sha256', $body) . "\n", 'wrong initial ledger');
+        check($expectedLedger[1] === $body . '["end","' . hash('sha256', $body) . '"]' . "\n", 'wrong initial ledger');
     } finally {
         check(flock($m, LOCK_UN), 'peer could not release catalog');
     }

@@ -2835,6 +2835,7 @@ Qualimetrix\Infrastructure\Cache\Snapshot\Root\DirectoryAuthority	Infrastructure
 Qualimetrix\Infrastructure\Cache\Snapshot\Root\DirectoryAuthority	Infrastructure.Cache	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Root\DirectoryInventory	Infrastructure.Cache	Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Root\DirectoryInventory	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
+Qualimetrix\Infrastructure\Cache\Snapshot\Root\LedgerInput	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Root\PublicationLease	Infrastructure.Cache	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootDirectory	Infrastructure.Cache	Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootDirectory	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract

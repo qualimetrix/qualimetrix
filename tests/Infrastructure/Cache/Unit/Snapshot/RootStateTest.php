@@ -24,7 +24,7 @@ final class RootStateTest extends TestCase
         self::assertFalse($state->frozen);
         self::assertMatchesRegularExpression('/\A[0-9a-f]{32}\z/', $state->generation);
         self::assertNotSame($state->generation, RootState::active(\PHP_INT_MIN, -1, \PHP_INT_MAX)->generation);
-        $body = "qmx-history-v1+ledger1\nactive\n{$state->generation}\n" . \PHP_INT_MIN . "\n-1\n" . \PHP_INT_MAX . "\n";
+        $body = "qmx-history-v1+ledger2\nactive\n{$state->generation}\n" . \PHP_INT_MIN . "\n-1\n" . \PHP_INT_MAX . "\n";
         self::assertSame(self::record($body), $state->encode());
         self::assertEquals($state, RootState::decode($state->encode()));
     }
@@ -32,7 +32,7 @@ final class RootStateTest extends TestCase
     #[Test]
     public function itPreservesFrozenStateAndPositionalBindings(): void
     {
-        $bytes = self::record("qmx-history-v1+ledger1\nfrozen\n" . self::GENERATION . "\n3\n-2\n1\n");
+        $bytes = self::record("qmx-history-v1+ledger2\nfrozen\n" . self::GENERATION . "\n3\n-2\n1\n");
         $state = RootState::decode($bytes);
         self::assertTrue($state->frozen);
         self::assertSame(self::GENERATION, $state->generation);
@@ -51,7 +51,7 @@ final class RootStateTest extends TestCase
             self::assertSame(RootRefusal::Invalid, $failure->reason);
         }
 
-        $body = "qmx-history-v1+ledger1\nactive\n" . self::GENERATION . "\n{$directory}\n{$writers}\n{$catalog}\n";
+        $body = "qmx-history-v1+ledger2\nactive\n" . self::GENERATION . "\n{$directory}\n{$writers}\n{$catalog}\n";
         self::assertInvalid(self::record($body));
     }
 
@@ -86,7 +86,7 @@ final class RootStateTest extends TestCase
     /** @return iterable<string, array{string}> */
     public static function invalidRecords(): iterable
     {
-        $header = "qmx-history-v1+ledger1\nactive\n";
+        $header = "qmx-history-v1+ledger2\nactive\n";
         $prefix = $header . self::GENERATION . "\n";
         $body = $prefix . "1\n2\n3\n";
         $bytes = self::record($body);
@@ -103,8 +103,9 @@ final class RootStateTest extends TestCase
         yield 'generation changed' => [str_replace(self::GENERATION, str_repeat('a', 32), $bytes)];
         yield 'unknown version' => [self::record(str_replace('v1', 'v2', $body))];
         yield 'unknown variant' => [self::record(str_replace('active', 'open', $body))];
-        yield 'legacy marker' => [self::record(str_replace('+ledger1', '', $body))];
-        yield 'reordered header' => [self::record(str_replace($header, "active\nqmx-history-v1+ledger1\n", $body))];
+        yield 'v1 marker' => [self::record(str_replace('+ledger2', '+ledger1', $body))];
+        yield 'legacy marker' => [self::record(str_replace('+ledger2', '', $body))];
+        yield 'reordered header' => [self::record(str_replace($header, "active\nqmx-history-v1+ledger2\n", $body))];
         yield 'duplicate field' => [self::record($body . "3\n")];
         yield 'CRLF' => [self::record(str_replace("\n", "\r\n", $body))];
 

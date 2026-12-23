@@ -2809,6 +2809,7 @@ Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructur
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlFile	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Root/ControlFile.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Root\DirectoryAuthority	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Root/DirectoryAuthority.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Root\DirectoryInventory	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Root/DirectoryInventory.php	ast-name
+Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Root\LedgerInput	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Root/LedgerInput.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootDirectory	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Root/RootDirectory.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Composer\Comparison\SourceMask	Infrastructure.Composer	src/Infrastructure/Composer/Comparison/SourceMask.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Composer\Observation\InstallFile	Infrastructure.Composer	src/Infrastructure/Composer/Observation/InstallFile.php	ast-name

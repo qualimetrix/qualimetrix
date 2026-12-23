@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Maintenance;
 
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Bounds\LedgerFields;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\InvalidLedger;
-use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\LedgerFields;
 
 /** A durable description of the original decision, without authority to execute it. */
 final readonly class PublicationWork

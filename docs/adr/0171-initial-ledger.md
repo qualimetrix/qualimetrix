@@ -1,7 +1,7 @@
 # 0171. Establish the initial snapshot ledger before the state marker
 
 **Date:** 2026-12-22
-**Status:** Accepted
+**Status:** Partially superseded by [ADR 0174](0174-physical-ledger-read.md)
 
 ## Context
 

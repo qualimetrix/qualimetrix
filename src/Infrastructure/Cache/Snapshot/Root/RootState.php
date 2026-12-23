@@ -58,7 +58,7 @@ final readonly class RootState
     public function encode(): string
     {
         $variant = $this->frozen ? 'frozen' : 'active';
-        $body = "qmx-history-v1+ledger1\n{$variant}\n{$this->generation}\n{$this->directory}\n{$this->writers}\n{$this->catalog}\n";
+        $body = "qmx-history-v1+ledger2\n{$variant}\n{$this->generation}\n{$this->directory}\n{$this->writers}\n{$this->catalog}\n";
 
         return $body . hash('sha256', $body) . "\n";
     }

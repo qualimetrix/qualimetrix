@@ -661,6 +661,172 @@ PHP, $role, $content);
     }
 
     #[Test]
+    public function itSeparatesPopulatedLedgerReadsFromInitialAdmission(): void
+    {
+        $this->probe(<<<'PHP'
+attempt('initialize');
+$path = "$directory/ledger";
+$generation = file("$directory/state", FILE_IGNORE_NEW_LINES)[2];
+$body = '["qmx-ledger-v2","' . $generation . '",7,7,0,7,0,0]' . "\n";
+for ($i = 1; $i <= 7; ++$i) {
+    $body .= '["P","' . str_repeat((string) $i, 64) . '",' . $i . ']' . "\n";
+}
+$image = $body . '["end","' . hash('sha256', $body) . '"]' . "\n";
+$root = pending();
+$root->enterExclusive(0);
+try {
+    check(strlen($image) > 512 && file_put_contents($path, $image) === strlen($image), 'fixture');
+    $onLine = static function ($handle, $line) use (&$reads) {
+        check(!available('catalog', LOCK_SH) && !available('writers', LOCK_SH), 'unlocked read');
+        $reads[] = $line;
+        return $line;
+    };
+    $f = fopen($path, 're');
+    $lines = \Qualimetrix\Infrastructure\Cache\Snapshot\Root\LedgerInput::lines($f, strlen($image));
+    $inventory = \Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerCodec::decode($lines, $generation);
+    check(count($inventory->projects) === 7 && fclose($f), 'populated decode');
+    check($reads === [...file($path), false], 'missing terminal probe');
+    $reads = [];
+    try {
+        $root->assertActive();
+        throw new RuntimeException('admitted populated ledger');
+    } catch (RootFailure $failure) {
+        check($failure->reason === RootRefusal::Invalid && $reads === [...file($path), false], 'early rejection');
+    }
+} finally {
+    unset($onLine);
+    $root->release();
+}
+check(file_get_contents($path) === $image, 'changed populated inventory');
+PHP);
+    }
+
+    #[Test]
+    public function itBoundsDocumentAdmissionAndIndividualPhysicalReads(): void
+    {
+        $this->probe(<<<'PHP'
+attempt('initialize');
+$path = "$directory/ledger";
+foreach ([2048, 2049, 2050, 24 * 1024 * 1024, 24 * 1024 * 1024 + 1] as $size) {
+    $f = fopen($path, 'wb');
+    check(ftruncate($f, $size) && fclose($f), 'sparse fixture failed');
+    $lengths = [];
+    $closeRole = 'ledger';
+    $closeHits = 0;
+    $afterDocumentClose = static fn() => true;
+    $onLine = static function ($handle, $line) use (&$lengths) {
+        $lengths[] = [strlen($line), ftell($handle)];
+        return $line;
+    };
+    attempt('enterWriter', RootRefusal::Invalid);
+    $opened = $size <= 24 * 1024 * 1024;
+    $limit = min($size, 2049);
+    check($closeHits === (int) $opened, "wrong open boundary: $size");
+    check($lengths === ($opened ? [[$limit, $limit]] : []), "wrong read boundary: $size");
+    unset($onLine, $afterDocumentClose);
+}
+PHP);
+    }
+
+    #[Test]
+    public function itRequiresPhysicalCompletionEvenAfterAnIntactTrailer(): void
+    {
+        $this->probe(<<<'PHP'
+attempt('initialize');
+$path = "$directory/ledger";
+$valid = file_get_contents($path);
+foreach (['hidden', 'false', 'empty', 'warning', 'eofWarning', 'fragment', 'excess'] as $fault) {
+    file_put_contents($path, $valid . ($fault === 'hidden' ? 'X' : ''));
+    $hits = 0;
+    $onLine = static function ($handle, $line) use ($fault, &$hits) {
+        ++$hits;
+        if ($fault === 'hidden' && $line === 'X') {
+            check(feof($handle), 'missing physical EOF');
+            return false;
+        }
+        if ($fault === 'warning') {
+            trigger_error('read fault', E_USER_WARNING);
+        }
+        return match ($fault) {
+            'false' => false,
+            'empty' => '',
+            'fragment' => substr($line, 0, -1),
+            'excess' => $line . str_repeat('x', 500),
+            default => $line,
+        };
+    };
+    $warnEnd = $fault === 'eofWarning';
+    attempt('enterWriter', RootRefusal::Unavailable);
+    check($hits === (in_array($fault, ['hidden', 'eofWarning'], true) ? 3 : 1), "wrong reads: $fault");
+    unset($onLine, $warnEnd);
+}
+PHP);
+    }
+
+    #[Test]
+    public function itChecksIdentityBeforeReportingMalformedRowsAndPreservesTheFirstFailure(): void
+    {
+        $this->probe(<<<'PHP'
+attempt('initialize');
+$path = "$directory/ledger";
+$valid = file_get_contents($path);
+$closeRole = 'ledger';
+$afterDocumentClose = static fn() => false;
+foreach ([1, 2] as $at) {
+    foreach (['content', 'swap', 'mode', 'size', 'io'] as $fault) {
+        $hits = $closeHits = 0;
+        $onLine = static function ($handle, $line) use ($at, $fault, $path, &$hits) {
+            if (++$hits !== $at) {
+                return $line;
+            }
+            if ($fault === 'swap' || $fault === 'io') {
+                substitute('ledger');
+            } elseif ($fault === 'mode') {
+                chmod($path, 0640);
+            } elseif ($fault === 'size') {
+                file_put_contents($path, 'X', FILE_APPEND);
+            }
+            if ($fault === 'io') {
+                trigger_error('read fault', E_USER_WARNING);
+            }
+            $line[0] = '!';
+            return $line;
+        };
+        attempt('enterWriter', match ($fault) {
+            'content' => RootRefusal::Invalid,
+            'io' => RootRefusal::Unavailable,
+            default => RootRefusal::Unsafe,
+        });
+        check($hits === $at && $closeHits === 1, 'over-read or wrong close count');
+        unset($onLine);
+        chmod($path, 0600);
+        file_put_contents($path, $valid);
+    }
+}
+PHP);
+    }
+
+    #[Test]
+    public function itRechecksLedgerBytesAfterPublishingTheMarker(): void
+    {
+        $this->probe(<<<'PHP'
+$onCut = static function ($cut) use ($directory) {
+    if ($cut === 'discard:state') {
+        $path = "$directory/ledger";
+        $before = inventory()['ledger'];
+        $bytes = $before[3];
+        $bytes[strpos($bytes, "\n") + 1] = '!';
+        check(file_put_contents($path, $bytes) === strlen($before[3]), 'length changed');
+        check(inventory()['ledger'][0] === $before[0], 'inode changed');
+        $GLOBALS['changed'] = true;
+    }
+};
+attempt('initialize', RootRefusal::Invalid);
+check(isset($changed), 'missed mutation');
+PHP);
+    }
+
+    #[Test]
     public function itReadsTheCurrentLedgerAfterCatalogAcquisition(): void
     {
         $this->probe(<<<'PHP'
@@ -978,11 +1144,30 @@ function lstat($path) {
     return \lstat($path);
 }
 
-function stream_get_contents($handle, $limit) {
-    $role = \Probe\role($handle, ['state', 'ledger']);
-    if ($role === 'ledger' && isset($GLOBALS['onLedgerRead'])) {
+function feof($handle) {
+    if (($GLOBALS['warnEnd'] ?? false) && \Probe\role($handle, ['ledger']) === 'ledger') {
+        trigger_error('EOF fault', E_USER_WARNING);
+    }
+    return \feof($handle);
+}
+function fgets($handle, $limit) {
+    \Probe\check(\Probe\role($handle, ['ledger']) === 'ledger', 'unexpected line source');
+    if (ftell($handle) === 0 && isset($GLOBALS['onLedgerRead'])) {
         $GLOBALS['onLedgerRead']($handle);
     }
+    $line = \fgets($handle, $limit);
+    if (isset($GLOBALS['onLine'])) {
+        return $GLOBALS['onLine']($handle, $line);
+    }
+    if (($GLOBALS['shortRead'] ?? null) === 'ledger' && is_string($line)) {
+        $GLOBALS['shortHits'] = ($GLOBALS['shortHits'] ?? 0) + 1;
+        return substr($line, 0, -1);
+    }
+    return $line;
+}
+
+function stream_get_contents($handle, $limit) {
+    $role = \Probe\role($handle, ['state']);
     $bytes = \stream_get_contents($handle, $limit);
     if (isset($GLOBALS['shortRead']) && $role === $GLOBALS['shortRead']) {
         $GLOBALS['shortHits'] = ($GLOBALS['shortHits'] ?? 0) + 1;
@@ -1245,12 +1430,12 @@ function checkPrefix($event) {
     }
     if (isset($entries['ledger'])) {
         $ledger = $entries['ledger'][3];
-        $generation = explode("\n", $ledger)[1] ?? '';
+        $generation = explode('"', $ledger)[3] ?? '';
         check(preg_match('/\A[0-9a-f]{32}\z/', $generation) === 1, 'invalid generation');
-        $body = "qmx-ledger-v1\n$generation\n0\n";
-        check($ledger === $body . hash('sha256', $body) . "\n", 'wrong initial ledger');
+        $body = '["qmx-ledger-v2","' . $generation . '",0,0,0,0,0,0]' . "\n";
+        check($ledger === $body . '["end","' . hash('sha256', $body) . '"]' . "\n", 'wrong initial ledger');
         if (isset($entries['state'])) {
-            $body = "qmx-history-v1+ledger1\nactive\n$generation\n";
+            $body = "qmx-history-v1+ledger2\nactive\n$generation\n";
             foreach (['.', 'writers', 'catalog'] as $binding) {
                 $body .= $entries[$binding][0] . "\n";
             }

@@ -6,6 +6,9 @@ namespace Qualimetrix\Infrastructure\Cache\Snapshot\Root;
 
 use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\FileTarget\NativeCall;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Bounds\LedgerLimits;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\InvalidLedger;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerCodec;
 use Throwable;
 
 /** One observed control name, including the facts that an inode comparison alone misses. */
@@ -40,7 +43,8 @@ final readonly class ControlFile
     {
         return match ($name) {
             'writers', 'catalog' => $size === 0,
-            'state', 'ledger' => $size >= 1 && $size <= 512,
+            'state' => $size >= 1 && $size <= 512,
+            'ledger' => $size >= 1 && $size <= LedgerLimits::DOCUMENT_BYTES,
             default => false,
         };
     }
@@ -76,12 +80,12 @@ final readonly class ControlFile
         return $this->read(null) ?? throw new RootFailure(RootRefusal::Invalid);
     }
 
-    public function verifyLedger(string $expected): void
+    public function verifyInitialLedger(string $generation): void
     {
-        $this->read($expected);
+        $this->read($generation);
     }
 
-    private function read(?string $expectedLedger): ?RootState
+    private function read(?string $generation): ?RootState
     {
         $this->verify();
         [$handle, $warning] = NativeCall::attempt(fn() => fopen($this->path, 're'));
@@ -94,7 +98,7 @@ final readonly class ControlFile
             if ($warning !== null) {
                 throw new RootFailure(RootRefusal::Unavailable);
             }
-            $state = $this->decode($handle, $expectedLedger);
+            $state = $this->decode($handle, $generation);
         } catch (Throwable $error) {
             $failure = $error;
         }
@@ -123,9 +127,14 @@ final readonly class ControlFile
     }
 
     /** @param resource $handle */
-    private function decode(mixed $handle, ?string $expectedLedger): ?RootState
+    private function decode(mixed $handle, ?string $generation): ?RootState
     {
         $this->compare(...NativeCall::attempt(static fn() => fstat($handle)));
+        if ($generation !== null) {
+            $this->checkLedger($handle, $generation);
+
+            return null;
+        }
         [$bytes, $warning] = NativeCall::attempt(static fn() => stream_get_contents($handle, 513));
         if ($bytes === false || $warning !== null || \strlen($bytes) !== $this->bytes || !feof($handle)) {
             throw new RootFailure(RootRefusal::Unavailable);
@@ -133,13 +142,23 @@ final readonly class ControlFile
         $this->compare(...NativeCall::attempt(static fn() => fstat($handle)));
         $this->verify();
 
-        if ($expectedLedger === null) {
-            return RootState::decode($bytes);
+        return RootState::decode($bytes);
+    }
+
+    /** @param resource $handle */
+    private function checkLedger(mixed $handle, string $generation): void
+    {
+        try {
+            $inventory = LedgerCodec::decode(LedgerInput::lines($handle, $this->bytes), $generation);
+        } catch (InvalidLedger) {
+            $inventory = null;
         }
-        if ($bytes !== $expectedLedger) {
+        // A changed identity takes precedence over a malformed document.
+        $this->compare(...NativeCall::attempt(static fn() => fstat($handle)));
+        $this->verify();
+        // Revision zero forces both high-water marks and all row counts to zero.
+        if ($inventory?->header->revision !== 0) {
             throw new RootFailure(RootRefusal::Invalid);
         }
-
-        return null;
     }
 }

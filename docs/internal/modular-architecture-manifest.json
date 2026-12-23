@@ -20767,6 +20767,10 @@
         },
         {
           "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\LedgerInput"
+        },
+        {
+          "owner": "Infrastructure.Cache",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\RootDirectory"
         }
       ]
@@ -32833,6 +32837,20 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\Bounds\\LedgerFields": {
+      "path": "src/Infrastructure/Cache/Snapshot/Ledger/Bounds/LedgerFields.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\Bounds\\LedgerLimits": {
+      "path": "src/Infrastructure/Cache/Snapshot/Ledger/Bounds/LedgerLimits.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\InvalidLedger": {
       "path": "src/Infrastructure/Cache/Snapshot/Ledger/InvalidLedger.php",
       "kind": "class",
@@ -32842,13 +32860,6 @@
     },
     "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\Inventory\\InventoryCheck": {
       "path": "src/Infrastructure/Cache/Snapshot/Ledger/Inventory/InventoryCheck.php",
-      "kind": "class",
-      "owner": "Infrastructure.Cache",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\Inventory\\LedgerFields": {
-      "path": "src/Infrastructure/Cache/Snapshot/Ledger/Inventory/LedgerFields.php",
       "kind": "class",
       "owner": "Infrastructure.Cache",
       "visibility": "internal",
@@ -32910,22 +32921,15 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\InventoryRows": {
+      "path": "src/Infrastructure/Cache/Snapshot/Ledger/InventoryRows.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\LedgerCodec": {
       "path": "src/Infrastructure/Cache/Snapshot/Ledger/LedgerCodec.php",
-      "kind": "class",
-      "owner": "Infrastructure.Cache",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\LedgerImage": {
-      "path": "src/Infrastructure/Cache/Snapshot/Ledger/LedgerImage.php",
-      "kind": "class",
-      "owner": "Infrastructure.Cache",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\LedgerLimits": {
-      "path": "src/Infrastructure/Cache/Snapshot/Ledger/LedgerLimits.php",
       "kind": "class",
       "owner": "Infrastructure.Cache",
       "visibility": "internal",
@@ -33066,6 +33070,13 @@
     },
     "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\CatalogInterval": {
       "path": "src/Infrastructure/Cache/Snapshot/Root/CatalogInterval.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\LedgerInput": {
+      "path": "src/Infrastructure/Cache/Snapshot/Root/LedgerInput.php",
       "kind": "class",
       "owner": "Infrastructure.Cache",
       "visibility": "internal",

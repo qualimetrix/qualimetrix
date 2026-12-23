@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory;
 
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Bounds\LedgerFields;
+
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\InvalidLedger;
 
 /** The project and protection claimed at registration survive publication. */

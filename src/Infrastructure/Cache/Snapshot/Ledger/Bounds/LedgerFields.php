@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory;
+namespace Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Bounds;
 
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\InvalidLedger;
 

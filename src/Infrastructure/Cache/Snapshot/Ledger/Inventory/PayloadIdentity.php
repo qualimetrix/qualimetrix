@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory;
 
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Bounds\LedgerFields;
+
 /** Identical bytes can belong to distinct snapshot publications. */
 final readonly class PayloadIdentity
 {

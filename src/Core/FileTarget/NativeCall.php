@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Core\FileTarget;
 
 /**
- * @qmx-threshold coupling.class-rank 5.846876 -- Installation proof, publication and snapshot controls share one process-wide warning capture mechanism.
+ * @qmx-threshold coupling.class-rank 5.880576 -- Installation proof, publication and snapshot control reads share one process-wide warning capture mechanism.
  */
 final class NativeCall
 {
