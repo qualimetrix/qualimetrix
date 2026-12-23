@@ -130,6 +130,9 @@ abstract class SnapshotCommand extends Command
 
     private function failure(OutputInterface $output, string $format, RefusalInterface|EnvironmentFailureInterface $failure): int
     {
+        if ($failure instanceof SnapshotFailure && $failure->getCode() === 4) {
+            return $this->refusals->resourceExhausted($output, $format, $failure->getMessage());
+        }
         if (!$failure instanceof SnapshotFailure || $failure->getCode() < 128) {
             return $this->refusals->unhandled($output, $format, $failure);
         }

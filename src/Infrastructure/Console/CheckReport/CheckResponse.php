@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\CheckReport;
 
 use Closure;
-use InvalidArgumentException;
 
+use InvalidArgumentException;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
+
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachLimit;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Coverage\IncompleteAnalysisException;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
@@ -91,7 +93,7 @@ final class CheckResponse
 
     private static function profileOutcome(Throwable $failure): string
     {
-        if ($failure instanceof IncompleteAnalysisException) {
+        if ($failure instanceof IncompleteAnalysisException || $failure instanceof ReachLimit) {
             return 'incomplete';
         }
         return $failure instanceof RefusalInterface || $failure instanceof EnvironmentFailureInterface || $failure instanceof InvalidArgumentException ? 'refused' : 'internal';

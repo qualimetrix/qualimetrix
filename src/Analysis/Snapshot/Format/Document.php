@@ -11,7 +11,7 @@ use UnexpectedValueException;
 /** Incremental framing shared by the early source batch and the final owner sections. */
 final class Document
 {
-    public const string HEADER = "[\"qmx-snapshot\",1]\n";
+    public const string HEADER = "[\"qmx-snapshot\",2]\n";
     public const int MAX_BYTES = 536_870_912;
 
     private readonly HashContext $hash;

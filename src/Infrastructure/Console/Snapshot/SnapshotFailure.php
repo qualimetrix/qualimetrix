@@ -6,9 +6,12 @@ namespace Qualimetrix\Infrastructure\Console\Snapshot;
 
 use Amp\CancelledException;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
+
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachLimit;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
+use Qualimetrix\Infrastructure\Console\Refusal\ReachFailure;
 use RuntimeException;
 use Throwable;
 
@@ -34,6 +37,9 @@ final class SnapshotFailure extends RuntimeException implements EnvironmentFailu
         }
         $primary = $result instanceof Throwable ? $result : null;
         $message = self::diagnostic($recording, $primary, $cleanup);
+        if ($signal === null && $primary instanceof ReachLimit) {
+            throw new self($message, 4, $primary);
+        }
 
         throw new self($message, $signal === null ? 0 : 128 + $signal, $primary ?? $cleanup);
     }
@@ -55,7 +61,7 @@ final class SnapshotFailure extends RuntimeException implements EnvironmentFailu
             default => '',
         };
         if ($primary !== null && !$primary instanceof CancelledException) {
-            $message .= ' ' . $primary->getMessage();
+            $message .= ' ' . ($primary instanceof ReachLimit ? ReachFailure::analysis($primary) : $primary->getMessage());
         }
         if ($cleanup !== null) {
             $message .= ' Snapshot cleanup failed: ' . $cleanup->getMessage();
