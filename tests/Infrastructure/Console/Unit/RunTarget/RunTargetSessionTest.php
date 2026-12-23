@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachLimit;
 use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
@@ -1062,6 +1063,22 @@ PHP;
         } finally {
             unlink($path);
         }
+    }
+
+    #[Test]
+    public function itKeepsReachExhaustionInTheJsonEnvelopeWhenLoggerCleanupFails(): void
+    {
+        $factory = self::createMock(LoggerFactoryInterface::class);
+        $factory->expects(self::once())->method('reset')->willThrowException(new LogicException('logger reset failed'));
+        $session = new RunTargetSession(new RunTargets($factory, OutOfMemoryHint::register()), new RefusalPresenter(new ErrorStream()));
+        $output = new SplitStreamConsoleOutput(stderrDecorated: false);
+        $exit = $session->run($output, 'json', static fn(): never => throw new ReachLimit('output_bytes', 42));
+
+        self::assertSame(4, $exit);
+        $envelope = json_decode($output->standardOutputContent(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame(4, $envelope['exit_code']);
+        self::assertStringContainsString('architecture.max_reach_output_bytes', $envelope['error']);
+        self::assertStringContainsString('logger reset failed', $output->errorOutputContent());
     }
 
     #[Test]
