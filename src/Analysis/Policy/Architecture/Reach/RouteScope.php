@@ -65,8 +65,13 @@ final readonly class RouteScope
     }
 
     /** @param non-empty-list<string|null> $owners */
-    public function position(array $owners): RoutePosition
+    public function position(array $owners, ReachWork $work): RoutePosition
     {
+        // The occurrence scan already covers the first owner at each endpoint.
+        $count = \count($owners);
+        if ($count > 1) {
+            $work->charge($count - 1);
+        }
         $source = $target = null;
         $inside = 0;
         foreach ($owners as $owner) {
@@ -81,7 +86,7 @@ final readonly class RouteScope
             }
         }
 
-        return new RoutePosition($source, $target, \count($owners), $inside);
+        return new RoutePosition($source, $target, $count, $inside);
     }
 
     private function admits(?string $owner): bool

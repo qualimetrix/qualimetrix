@@ -265,6 +265,35 @@ final class ForbiddenRoutesTest extends TestCase
     }
 
     #[Test]
+    public function itChargesAdditionalOwnersOncePerPositionInEveryConcreteAnyPair(): void
+    {
+        $layers = [];
+        for ($i = 0; $i < 20; ++$i) {
+            $layers["s-{$i}"] = 'Node';
+            $layers["t-{$i}"] = 'Node';
+        }
+        $optional = array_fill_keys(array_keys($layers), true);
+        unset($optional['t-19']);
+        $view = self::view([self::ban('wide', 's-*', 't-*')], $layers, $optional);
+        $graph = self::graph([['FirstNode', 'SharedNode', 1], ['SharedNode', 'LastNode', 2]]);
+
+        // 800 selector probes, five index facts, three declarations and two
+        // physical gaps. Each pair sees two edges but only three new positions.
+        $cost = 800 + 5 + 3 + 2 + 400 * (2 + 3 * 39);
+        $result = ForbiddenRoutes::evaluate($graph, new ViewSet([$view], maxReachWork: $cost), new ReachOutput());
+        self::assertSame([], $result['routes']);
+        self::assertSame([0, 1], array_column($result['gaps'], 'ordinal'));
+
+        try {
+            ForbiddenRoutes::evaluate($graph, new ViewSet([$view], maxReachWork: $cost - 1), new ReachOutput());
+            self::fail('A wide ban must pay for every additional possible owner.');
+        } catch (ReachLimit $error) {
+            self::assertSame('work', $error->dimension);
+            self::assertSame($cost - 1, $error->limit);
+        }
+    }
+
+    #[Test]
     public function itChargesEachBanSeparatelyAndAllOutputTogether(): void
     {
         $graph = self::graph([['S', 'A', 1], ['A', 'T', 2]]);

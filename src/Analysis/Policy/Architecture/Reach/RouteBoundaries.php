@@ -58,7 +58,7 @@ final class RouteBoundaries
     /** @param array<string,true> $declared */
     private function position(SymbolPath $symbol, array $declared): RoutePosition
     {
-        $position = $this->scope->position($this->registry->possibleOwners($symbol));
+        $position = $this->scope->position($this->registry->possibleOwners($symbol), $this->work);
 
         return isset($declared[$symbol->toString()]) ? $position : $position->terminal();
     }
