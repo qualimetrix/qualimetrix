@@ -42,6 +42,11 @@ final class ExplicitFiles
     {
         // Symfony may have stopped binding before the cache override.
         $found = false;
+        // ArrayInput may bind named options beyond a numeric "--" separator.
+        if (!$input instanceof ArgvInput && $input->hasParameterOption('--cache-dir') !== $input->hasParameterOption('--cache-dir', true)) {
+            throw new InvalidArgumentException('Cannot determine the cache directory after the embedded separator.');
+        }
+        $bound = CommandLineSpelling::option($input, 'cache-dir');
         foreach (self::unbound($input, ['--cache-dir']) as $value) {
             $directory = CommandLineSpelling::of($value, '--cache-dir');
             if (trim($directory) === '' || str_contains($directory, "\0")) {
@@ -49,9 +54,12 @@ final class ExplicitFiles
             }
             yield $directory;
             $found = true;
+            if ($directory === $bound) {
+                $bound = null;
+            }
         }
-        if (!$found) {
-            yield null;
+        if (!$found || $bound !== null) {
+            yield $bound;
         }
     }
 

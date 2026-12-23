@@ -404,6 +404,12 @@ final class SnapshotCommandsTest extends TestCase
             foreach (['check', 'snapshot:export', 'snapshot:graph:deps'] as $command) {
                 $missing = $command === 'snapshot:graph:deps';
                 $options = ['command' => $command, '--format' => 'json'] + ($missing ? [] : ['--unknown' => true]);
+                if ($missing) {
+                    $embedded = new ArrayInput($options + [0 => '--', '--cache-dir' => '../cache']);
+                    self::assertSame(3, $app->run($embedded, new StreamOutput($stream)));
+                    self::assertSame('../cache', $embedded->getOption('cache-dir'));
+                    self::assertSame($original, file_get_contents($files[0]));
+                }
                 foreach (['../cache', true, false, [], null, '', '  ', 42] as $cache) {
                     $parameters = $options + ['--cache-dir' => $cache];
                     self::assertSame(3, $app->run(new ArrayInput($parameters), new StreamOutput($stream)));
