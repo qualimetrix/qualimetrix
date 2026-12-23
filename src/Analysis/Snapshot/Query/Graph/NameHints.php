@@ -47,7 +47,7 @@ final class NameHints
             $distance = levenshtein($needle, ClassNameSpelling::fold(substr($candidate, -self::MAX_BYTES)));
             $this->add($name, $distance);
         }
-        $this->refuse('Unknown ' . $subject . ' ' . self::display(ltrim($written, '\\')), 'Closest names');
+        $this->refuse('Unknown ' . $subject . ' ' . self::display($lookup), 'Closest names');
     }
 
     public static function shortName(string $name): string

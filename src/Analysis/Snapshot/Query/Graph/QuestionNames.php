@@ -15,8 +15,23 @@ final readonly class QuestionNames
 
     public function subject(string $name): string
     {
+        return $this->resolve($name, $this->graph->input->canonicalByFold);
+    }
+
+    public function observed(AssignmentEvidence $facts, string $name): string
+    {
+        $nodes = [];
+        foreach ($facts->observedNames() as $canonical) {
+            $nodes[ClassNameSpelling::fold($canonical)] = $canonical;
+        }
+
+        return $this->resolve($name, $nodes);
+    }
+
+    /** @param array<string,string> $nodes */
+    private function resolve(string $name, array $nodes): string
+    {
         $fold = ClassNameSpelling::fold(ltrim($name, '\\'));
-        $nodes = $this->graph->input->canonicalByFold;
         if (isset($nodes[$fold])) {
             return $nodes[$fold];
         }
@@ -29,25 +44,19 @@ final readonly class QuestionNames
             }
         }
 
-        return $hints->unique('class') ?? $hints->unknown('class', $name, $this->declared());
+        return $hints->unique('class') ?? $hints->unknown('class', $name, $this->declared($nodes));
     }
 
-    public function observed(AssignmentEvidence $facts, string $name): string
+    /**
+     * @param array<string,string> $nodes
+     *
+     * @return iterable<string>
+     */
+    private function declared(array $nodes): iterable
     {
-        $class = $this->subject($name);
-        if (!\in_array($class, $facts->observedNames(), true)) {
-            (new NameHints($this->limit))->unknown('class', $name, $this->declared());
-        }
-
-        return $class;
-    }
-
-    /** @return iterable<string> */
-    private function declared(): iterable
-    {
-        foreach ($this->graph->statusByFold as $key => $status) {
-            if ($status === 'declared') {
-                yield $this->graph->input->canonicalByFold[$key];
+        foreach ($nodes as $key => $canonical) {
+            if (($this->graph->statusByFold[$key] ?? null) === 'declared') {
+                yield $canonical;
             }
         }
     }

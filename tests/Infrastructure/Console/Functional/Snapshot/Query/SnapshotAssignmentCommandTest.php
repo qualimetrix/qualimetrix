@@ -123,6 +123,20 @@ final class SnapshotAssignmentCommandTest extends TestCase
         $this->declare(self::FOO);
         $this->views();
         self::assertStringContainsString('Unknown view', $this->refusal(['class' => self::FOO, '--view' => 'Roles']));
+        self::assertStringContainsString('Unknown view \roles.', $this->refusal(['class' => self::FOO, '--view' => '\roles']));
+    }
+
+    #[Test]
+    #[TestWith(['Randomizer', 'Random\Randomizer'])]
+    #[TestWith(['DateTime', 'DateTime'])]
+    public function itResolvesShortNamesOnlyAmongArchitectureSubjects(string $name, string $builtin): void
+    {
+        $this->declare('App\\' . $name);
+        file_put_contents('source/UsesBuiltin.php', '<?php namespace App; class UsesBuiltin { function run() { new \\' . $builtin . '(); } }');
+        $this->layers([['name' => 'app', 'patterns' => ['App\**']]]);
+        $answer = $this->inspect($name);
+        self::assertSame('App\\' . $name, $answer['assignment']['fqn']);
+        self::assertStringContainsString('Unknown class', $this->refusal(['class' => '\\' . $builtin, '--snapshot' => $answer['id']]));
     }
 
     #[Test]
