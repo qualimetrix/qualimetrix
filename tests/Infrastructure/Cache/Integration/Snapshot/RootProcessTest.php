@@ -729,6 +729,43 @@ PHP);
     }
 
     #[Test]
+    public function itRequiresPositiveEofEvenWhenTheInspectedLengthMatches(): void
+    {
+        $this->probe(<<<'PHP'
+attempt('initialize');
+$closeRole = 'ledger';
+$afterDocumentClose = static fn() => true;
+$denyLedgerEnd = true;
+attempt('enterWriter', RootRefusal::Unavailable);
+check(($endHits ?? 0) === 1 && ($closeHits ?? 0) === 1, 'missed terminal EOF or close');
+unset($denyLedgerEnd, $afterDocumentClose);
+attempt('enterWriter');
+PHP);
+    }
+
+    #[Test]
+    public function itPreservesTheNewLedgerAndLegacyMarkerWithoutReadingTheLedger(): void
+    {
+        $this->probe(<<<'PHP'
+attempt('initialize');
+$marker = "$directory/state";
+$data = file_get_contents($marker);
+$body = str_replace('+ledger2', '+ledger1', substr($data, 0, -65), $changes);
+check($changes === 1, 'wrong marker fixture');
+check(file_put_contents($marker, $body . hash('sha256', $body) . "\n") === strlen($data), 'wrong marker length');
+$before = inventory();
+check(str_starts_with($before['ledger'][3], '["qmx-ledger-v2",'), 'wrong ledger fixture');
+$closeRole = 'ledger';
+$afterDocumentClose = static fn() => true;
+$onLedgerRead = static function () { throw new RuntimeException('read ledger under legacy marker'); };
+foreach (['initialize', 'enterWriter', 'enterExclusive', 'enter'] as $method) {
+    attempt($method, RootRefusal::Invalid);
+    check(!isset($closeHits) && inventory() === $before, "changed incompatible root: $method");
+}
+PHP);
+    }
+
+    #[Test]
     public function itRequiresPhysicalCompletionEvenAfterAnIntactTrailer(): void
     {
         $this->probe(<<<'PHP'
@@ -1145,6 +1182,11 @@ function lstat($path) {
 }
 
 function feof($handle) {
+    if (isset($GLOBALS['denyLedgerEnd']) && \Probe\role($handle, ['ledger']) === 'ledger') {
+        \Probe\check(\feof($handle) && ftell($handle) === fstat($handle)['size'], 'not at exact physical end');
+        $GLOBALS['endHits'] = ($GLOBALS['endHits'] ?? 0) + 1;
+        return false;
+    }
     if (($GLOBALS['warnEnd'] ?? false) && \Probe\role($handle, ['ledger']) === 'ledger') {
         trigger_error('EOF fault', E_USER_WARNING);
     }

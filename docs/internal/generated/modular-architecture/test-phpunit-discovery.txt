@@ -13840,6 +13840,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itPreservesLinkedControlsWhenStageRemovalFails"metadata"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itPreservesTheFirstExplicitCleanupCauseAlongsideSilentFailure#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itPreservesTheFirstExplicitCleanupCauseAlongsideSilentFailure#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itPreservesTheNewLedgerAndLegacyMarkerWithoutReadingTheLedger
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itReadsTheCurrentLedgerAfterCatalogAcquisition
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRechecksDirectoryAuthorityAfterClosingState#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRechecksDirectoryAuthorityAfterClosingState#1
@@ -13857,6 +13858,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itReportsUnlockFailureAlongsideFailedCatalogVerification#2
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itReportsUnlockFailureAlongsideFailedCatalogVerification#3
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRequiresPhysicalCompletionEvenAfterAnIntactTrailer
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRequiresPositiveEofEvenWhenTheInspectedLengthMatches
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRequiresTheExactBootstrapAddressInBothListings#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRequiresTheExactBootstrapAddressInBothListings#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRetainsThePublishedIdentityAcrossTheNextDirectoryScan#0
