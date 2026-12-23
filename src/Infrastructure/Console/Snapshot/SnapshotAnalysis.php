@@ -12,7 +12,11 @@ use Qualimetrix\Analysis\Snapshot\Contract\Capture\ObservationAssemblerInterface
 use Qualimetrix\Infrastructure\Console\RunSetup\RuntimeConfigurator;
 use Symfony\Component\Console\Input\InputInterface;
 
-/** Open after invocation reset but before the first configuration or manifest read. */
+/**
+ * Open after invocation reset but before the first configuration or manifest read.
+ *
+ * @qmx-threshold coupling.instability 0.800001 -- Explicit creation opens one correlated configuration, installation and analysis observation.
+ */
 final readonly class SnapshotAnalysis
 {
     public function __construct(

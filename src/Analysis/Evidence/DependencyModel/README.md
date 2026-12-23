@@ -32,6 +32,7 @@ DependencyModel/
 │   ├── GraphInputEvidence.php
 │   ├── Observation/
 │   │   ├── GraphObservation.php
+│   │   ├── GraphRecords.php
 │   │   └── SpellingBindingInterface.php
 │   ├── ObservedGraphBuilderInterface.php
 │   └── TypeShape.php
@@ -46,7 +47,11 @@ DependencyModel/
 │   │   └── DocumentedTypes.php    # admitted tags and local binders
 │   └── Handler/                  # position/site-aware extraction family
 ├── Observation/
+│   ├── DeclarationRecord.php     # exact declaration identities and body facts
 │   ├── GraphAdmission.php         # detached input and physical occurrence sites
+│   ├── GraphRecord.php           # typed positional fields
+│   ├── GraphRecordStream.php     # bounded record consumption, nodes and spelling calls
+│   ├── OccurrenceRecord.php      # original dependency kinds and sites
 │   ├── ReplayBudget.php           # preflight for canonicalization and graph indexing
 │   └── SpellingReplay.php         # exact ordered answers for one pass
 ├── Projection/
@@ -127,6 +132,18 @@ then an installed declaration or supported PHP built-in (`external`); the
 rest are `unresolved`. External declaration locations are unknown; an edge's
 location is always the source site. `graph()` builds fresh projections using
 only these verified inputs and a new cursor on each call.
+
+`GraphRecords::encode()` yields positional lists: `counts` for the four
+groups, then `declaration`, `edge`, `node` and `lookup` rows in order.
+The encoder indexes physical declarations only. Each occurrence references
+its declaration by zero-based position, inheriting its exact file and source
+spelling, and carries its own line. Repeated edges remain separate. Each node
+stores its fold, winner and status. Strings retain their original bytes.
+`decode()` bounds the input lists, checks source links and occurrence shapes,
+then calls `GraphObservation::capture()` with the closed spelling source and
+compares the ordered statuses. Invalid records raise `UnexpectedValueException`.
+The enclosing format owns framing, byte transport and record length limits;
+Run checks declaration identities against the independent roster.
 
 `Observation/` owns admission and replay. `SpellingReplay` classifies names
 only after checking the shared `DependencyIdentityCanonicalizer::spellings()`
@@ -356,7 +373,7 @@ or allow other modules to import extraction internals.
 The module owns these Unit test classes under
 `tests/Analysis/Evidence/DependencyModel/Unit/`:
 
-- `DependencyTest`, `DependencyGraphTest`, `DependencyGraphBuilderTest`, `GraphObservationTest`,
+- `DependencyTest`, `DependencyGraphTest`, `DependencyGraphBuilderTest`, `GraphObservationTest`, `GraphRecordsTest`,
   `NamespaceCouplingsTest`, and `StringSetTest` at the root
 - `AttributeSiteTest`, `ClassLikeDeclarationTest`, `DependencyRelationTokensTest`,
   and `TypeShapeTest` in `Contract/`

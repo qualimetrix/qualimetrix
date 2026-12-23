@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 
+use Closure;
 use OutOfBoundsException;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
@@ -20,6 +21,12 @@ final readonly class DetachedAssignments extends AssignmentEvidence
     public function observedNames(): array
     {
         return array_keys($this->contexts);
+    }
+
+    /** Also available when no view requested a class context. */
+    public function edgeEndOnly(string $name): bool
+    {
+        return isset($this->edgeEnds[$name]);
     }
 
     public function viewNames(): array
@@ -93,10 +100,15 @@ final readonly class DetachedAssignments extends AssignmentEvidence
         }
     }
 
-    /** Exhaust every row and every alternative before the first read can escape. */
-    public function validate(): void
+    /**
+     * Exhaust every row and every alternative before the first read can escape.
+     *
+     * @param (Closure(array<string,mixed>):void)|null $checkRow
+     */
+    public function validate(?Closure $checkRow = null): void
     {
         foreach ($this->assignments() as $row) {
+            $checkRow?->__invoke($row);
             foreach ($this->views[$row['viewName']]->layers as $index => $layer) {
                 $this->explain($row['observedName'], $row['viewName'], $index);
             }

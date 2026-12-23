@@ -39,6 +39,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
  * Criterion-walking and per-pattern FQN matching are delegated to
  * {@see LayerCriteriaMatcher}, which is the single source of truth for
  * positive- and exclude-side evaluation alike.
+ *
+ * @qmx-threshold coupling.cbo 23 -- Live and restored views use the same membership, exclusion and exposure definition.
  */
 final readonly class LayerDefinition
 {

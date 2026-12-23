@@ -7,11 +7,8 @@ namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\AssignmentMismatch;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\PatternEvaluationFailed;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -81,16 +78,7 @@ final readonly class AssignmentBinding
             return null;
         }
 
-        // PCRE reports compilation errors twice. Keep the warning local to the extra evaluation.
-        $previous = null;
-        $previous = set_error_handler(static function (int $level, string $message, string $file, int $line) use (&$previous): bool {
-            if (str_starts_with($message, 'preg_match():') && $file === \dirname(__DIR__) . '/Layer/CapturePattern.php') {
-                return true;
-            }
-
-            return $previous !== null && $previous($level, $message, $file, $line) !== false;
-        }, \E_WARNING);
-        try {
+        return AssignmentPatterns::evaluate(function () use ($maxEntries, $maxBytes, $schedule, $graph, $source, $scope): ?DetachedAssignments {
             $work = new AssignmentWork($maxEntries, $maxBytes);
             $paths = $schedule['paths'] ?? [];
             foreach ($paths as $path) {
@@ -107,11 +95,7 @@ final readonly class AssignmentBinding
             );
 
             return $reference->detach($this->accepted, $this->provisional);
-        } catch (AssignmentLimit|AssignmentMismatch|PatternEvaluationFailed) {
-            return null;
-        } finally {
-            restore_error_handler();
-        }
+        });
     }
 
     /** @param array{prepared:bool,queried:bool,paths:list<SymbolPath>|null} $schedule */

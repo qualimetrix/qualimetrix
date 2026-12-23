@@ -215,6 +215,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0163 — Observing assignment evaluation](0163-observing-assignment-evaluation.md) — correlate the measured walk with one execution of the rules.
 - [0164 — Accepted assignment schedule](0164-accepted-assignment-schedule.md) — bind the observed execution to the surviving collection attempt.
 - [0165 — Detach observations after publication](0165-detached-observation.md) — verify graph and assignment replay before releasing the accepted preparation.
+- [0166 — Immutable analysis snapshots](0166-analysis-snapshots.md) — stream one private document and open a fixed ID without project inputs.
 
 ## Superseded history
 

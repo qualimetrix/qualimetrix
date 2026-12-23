@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Snapshot;
 
+use Closure;
 use LogicException;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Observation\ObservationRequest;
 use Qualimetrix\Analysis\Run\Contract\Observation\ObservedAnalysisInterface;
@@ -38,9 +40,11 @@ final class CaptureInvocation
     /**
      * A standalone refusal means no analysis started. Never analyze again after receiving a pair.
      *
+     * @param (Closure(list<SourceOutcome>): void)|null $onOutcomes
+     *
      * @return CaptureRefusal|array{AnalysisResult, AnalysisObservation|CaptureRefusal}
      */
-    public function analyze(RunConfiguration $run, MetricRequirement $requirement): CaptureRefusal|array
+    public function analyze(RunConfiguration $run, MetricRequirement $requirement, ?Closure $onOutcomes = null): CaptureRefusal|array
     {
         if ($this->started || $this->configuration === null) {
             throw new LogicException('A capture invocation can run only once.');
@@ -61,7 +65,7 @@ final class CaptureInvocation
                 return CaptureRefusal::Binding;
             }
 
-            return $this->observe($run, $requirement, $identity, $this->configuration);
+            return $this->observe($run, $requirement, $identity, $this->configuration, $onOutcomes);
         } finally {
             $this->close();
         }
@@ -69,12 +73,13 @@ final class CaptureInvocation
 
     /**
      * @param array{string, array{paths: list<string>, namespaces: list<string>}} $identity
+     * @param (Closure(list<SourceOutcome>): void)|null $onOutcomes
      *
      * @return CaptureRefusal|array{AnalysisResult, AnalysisObservation|CaptureRefusal}
      */
-    private function observe(RunConfiguration $run, MetricRequirement $requirement, array $identity, ObservedConfiguration $configuration): CaptureRefusal|array
+    private function observe(RunConfiguration $run, MetricRequirement $requirement, array $identity, ObservedConfiguration $configuration, ?Closure $onOutcomes): CaptureRefusal|array
     {
-        $request = new ObservationRequest($this->install->attempts(), $this->spelling, $this->limits->maxEntries, $this->limits->maxBytes);
+        $request = new ObservationRequest($this->install->attempts(), $this->spelling, $this->limits->maxEntries, $this->limits->maxBytes, $onOutcomes);
         $pair = $this->analysis->analyzeObserved($run, $requirement, $request);
         if ($pair === null) {
             return $this->install->limitExceeded() ? CaptureRefusal::InstallationLimit : CaptureRefusal::Binding;

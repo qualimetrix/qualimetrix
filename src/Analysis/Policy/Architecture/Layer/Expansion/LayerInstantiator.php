@@ -29,6 +29,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
  * - The substituted name violates the layer-name grammar (binding values
  *   must consist of letters, digits, hyphens, and underscores, starting
  *   with a letter).
+ *
+ * @qmx-threshold coupling.instability 0.818182 -- Live and restored layers both need the same expansion rules; this adapter has two entry points.
  */
 final class LayerInstantiator
 {

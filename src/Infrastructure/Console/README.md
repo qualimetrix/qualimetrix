@@ -205,7 +205,13 @@ Console/
 ├── Snapshot/
 │   ├── CaptureInvocation.php
 │   ├── ScopeBudget.php
-│   └── SnapshotAnalysis.php
+│   ├── SnapshotAnalysis.php
+│   ├── SnapshotSession.php
+│   └── History/
+│       ├── SnapshotCommand.php
+│       ├── SnapshotCreateCommand.php
+│       ├── SnapshotPresenter.php
+│       └── SnapshotShowCommand.php
 └── Terminal/
     ├── Diagnostics/
     │   ├── ErrorSections.php
@@ -284,6 +290,12 @@ limits, logger, progress and profiler effects after that commit; those effects
 are fallible and do not roll committed stores back. `CacheRunLifecycle` resets
 cache state and reports discarded entries once across both session and loader
 completion. The committed ComputedMetrics catalog intentionally has no reset.
+
+`SnapshotSession` opens capture for `snapshot:create` between application
+manifest reset and the single runtime reset in analysis preflight. It passes
+the final source outcomes to the pending writer before rule execution.
+`snapshot:show` opens the exact project-local ID without loading configuration.
+Both commands protect the physical files before publishing an answer.
 
 The optional `SnapshotAnalysis` adapter observes one configured run. At bind,
 `ObservedConfiguration` requests a bounded document fingerprint, then

@@ -8,6 +8,12 @@ uses the current immutable source bytes.
 
 ```
 Cache/
+├── Snapshot/
+│   ├── Catalog.php
+│   ├── PendingFile.php
+│   ├── ProjectDirectory.php
+│   ├── ProjectFiles.php
+│   └── SnapshotInput.php
 ├── Contract/
 │   ├── CacheConfiguration.php
 │   ├── CacheConfigurationResolverInterface.php
@@ -75,7 +81,7 @@ repeat its policy.
 
 ## Entry producer
 
-Only `ast-v<N>/` is created inside the supplied root. Entries are
+The AST producer creates only `ast-v<N>/` inside the supplied root. Entries are
 `ast-v<N>/<two lowercase hex characters>/<64 lowercase hex characters>`.
 Directories use mode `0700`; `CACHEDIR.TAG` belongs to the version directory,
 so an explicit root containing unrelated data is not tagged as cache.
@@ -157,6 +163,32 @@ literally, including names containing brackets, stars or question marks.
 clear lifecycle folds both through one path and preserves retained-file refusals.
 Clear affects all projects sharing this user's root; an invalid default is not cleared.
 
+## Snapshot files
+
+`Snapshot/ProjectFiles` implements Snapshot's project storage contract for
+creation and exact-ID reads. It takes the canonical working root and either
+the explicit cache directory or `null` for the environment default. The AST
+YAML setting does not participate. `ProjectDirectory` applies the shared root
+judgement and requires a physical cache path. It keeps a private
+`snapshots/<SHA-256 of canonical working root>/` directory and one stable
+`.lock` there. A read requires both to exist.
+
+`PendingFile` batches small chunks up to 64 KiB within each append or final
+write. Core seals the private sibling before lock acquisition. Under the
+project lock, `Catalog` checks recognized names for regular files, distinct
+positive orders and an exact ID match. Publication allocates the maximum
+order plus one and links exclusively. Callers discard the stage in `finally`;
+even a failure after linking leaves the final name alone. The caller retains
+the candidate ID for diagnostics.
+
+For fixed reads, `SnapshotInput` checks the selected inode against the
+resolved name and opened handle, then rechecks the name and parent identities.
+The lock is released before consuming the single-pass stream of LF-terminated
+lines (at most 65,536 bytes including LF). Snapshot validates the returned
+filename suffix against the document. Unknown names are ignored. Core's
+same-user filesystem race limitations apply; cooperating writers never
+remove the lock or modify published files in place.
+
 ## Definition of Done
 
 - Cold, warm and poisoned cache runs produce source-derived findings.
@@ -167,6 +199,8 @@ Clear affects all projects sharing this user's root; an invalid default is not c
 - Sweep covers shards/versions with age and quota bounds.
 - Clear preserves unrelated data and reports failed deletion.
 - Reset releases cache and logger state between invocations.
+- Fixed snapshot reads hold the verified inode and leave missing storage untouched.
+- Snapshot publication refuses duplicate IDs and ambiguous or exhausted orders.
 
 ## Locality
 

@@ -32,6 +32,9 @@ registration or baseline persistence.
 `Console/RunSetup/SnapshotConfigurator` aliases observed analysis to this same
 pipeline and binds the private Console adapter, installation observer and
 Snapshot assembler. Invocation state is created at the call site.
+The same configurator registers the explicit snapshot commands and their
+session. `ArchitectureConfigurator` binds the assignment record codec to
+the view owner's implementation; fixed reads need no configured policy.
 `Inline/InlineConfigurator` owns source extraction and directive policy state.
 `ContainerFactory` names every configurator, registers the synthetic Console
 diagnostic trio and installs the instances held by one `ConsoleDiagnostics`.

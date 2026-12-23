@@ -80,9 +80,10 @@ final class CollectionAttempts
     }
 
     /** @param list<AnalysisFailure> $inspectionFailures */
-    public function finish(array $inspectionFailures, ?LoggerInterface $diagnostics = null): ?CollectionEvidence
+    public function finish(array $inspectionFailures, ?LoggerInterface $diagnostics = null, ?ObservedPreparation $observation = null): ?CollectionEvidence
     {
         $evidence = $this->evidence($inspectionFailures);
+        $observation?->acceptOutcomes($evidence?->outcomes);
         $diagnostics?->debug('Collection evidence reconciliation completed', ['roster_verified' => $evidence !== null]);
 
         return $evidence;

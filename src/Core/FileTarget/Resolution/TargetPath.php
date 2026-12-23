@@ -12,6 +12,9 @@ use Qualimetrix\Core\FileTarget\PrivateGroup\NativePrivateGroupMembership;
 use Qualimetrix\Core\FileTarget\PrivateGroup\PrivateGroupMembership;
 use Qualimetrix\Core\FileTarget\TargetKind;
 
+/**
+ * @qmx-threshold coupling.cbo 22 -- Staged snapshot publication, locking and held reads must use the same path judgement.
+ */
 final class TargetPath
 {
     public static function resolve(string $spelling, ?PrivateGroupMembership $membership = null): ResolvedTarget

@@ -10,6 +10,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitecturePolicyConfigur
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementPreparationInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\UnassignedClassLayerRequirementInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
@@ -23,7 +24,11 @@ use Symfony\Component\DependencyInjection\Argument\ServiceClosureArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
 
-/** Registers the Architecture policy capability and its public contracts. */
+/**
+ * Registers the Architecture policy capability and its public contracts.
+ *
+ * @qmx-threshold coupling.cbo 21 -- The assignment codec binding belongs to the same composition root as the live view policy.
+ */
 final class ArchitectureConfigurator implements ContainerConfiguratorInterface
 {
     private const string ARCHITECTURE_POLICY = 'Qualimetrix\\Analysis\\Policy\\Architecture\\ArchitecturePolicy';
@@ -85,6 +90,7 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
 
     private function registerLayerAssignment(ContainerBuilder $container): void
     {
+        $container->register(AssignmentRecordsInterface::class, 'Qualimetrix\\Analysis\\Policy\\Architecture\\LayerAssignment\\Records\\AssignmentStream');
         $container->register(self::LAYER_ASSIGNMENT_RESOLVER)
             ->setArguments([
                 new Reference(CollectionOrchestratorInterface::class),

@@ -1,0 +1,69 @@
+# 0166. Immutable analysis snapshots
+
+**Date:** 2026-12-23
+**Status:** Accepted
+
+## Context
+
+A graph export loses physical occurrences and assignment evidence. Repeating
+analysis after an edit cannot reproduce the previous project. A snapshot
+needs the evidence of one run, including incomplete coverage, independently
+of current configuration and installed packages.
+
+## Decision
+
+Use the observation boundary in [ADR 0165](0165-detached-observation.md).
+Write the reconciled source outcomes after inspection, before rules. Only
+the accepted graph and assignments can complete the document. Each owner
+encodes its own facts. Preserve declarations before template expansion
+as well as the concrete layers, so changes to an empty template remain visible.
+
+Keep a single versioned JSON Lines file in the user's private cache, keyed
+by canonical project root. Explicit CLI location wins for both creation and
+fixed reads. Loading project YAML just to locate a file would make historic
+reads depend on today's checkout. Scope identity includes ordered selection
+inputs and the configuration fingerprint. A random suffix distinguishes
+identical runs within the same UTC minute.
+
+Seal the file before taking the project lock. Assign the next retained order
+and link the complete file exclusively. A failed write reports an error and
+discards its private name when possible. No earlier file is replaced. A
+crash can leave a temporary name, including a second link after publication.
+This does not require an additional journal or a recovery service.
+
+## Consequences
+
+Fixed reads require the original root, matching cache and compatible tool.
+Validate the file as data before answering. A digest detects corruption
+but does not authenticate the producer. Keep private evidence out of user
+reports and never let a stored answer decide a check. Filesystems without
+hard links cannot publish. Atomic visibility does not promise survival of
+media loss or a power failure.
+
+## Self-analysis
+
+The history commands have a distinct lifecycle from the capture adapter.
+The loader still names each command so discovery can run without building
+the container. The DI entry point binds the assignment codec; the public
+interface keeps the Architecture contract zone independent of implementation.
+The record reader reuses the live allow and expansion language. Reimplementing
+those rules to reduce the dependency count would create two policy models.
+
+The class ceilings bound the current inbound readers of shared identities,
+path checks, diagnostics and measured facts, the transitive rank of warning
+capture and name folding, and the outward dependencies of the command and
+codec adapters. Revisit the loader when retiring the older commands. No
+class or method is added to the warning baseline.
+
+The owners of the touched namespaces retain their warning ceilings. Run
+owns collection, observation, coverage and roster; Architecture owns layer,
+view, context and assignment. Cache owns its root judgement, Console owns
+preflight, publication, refusal and history delivery, and Core owns target
+resolution and publication. Recheck at command cutover and remove each
+entry when a full analysis without the baseline measures namespace CBO
+below 16, distance below 0.50 or instability below 0.90 respectively.
+Snapshot and DependencyModel retain the Analysis and Evidence coupling
+floors until health reaches 50. The new readers keep private source
+selection, external installation and file publication in their existing
+owners; combining them to improve aggregate scores would cross those
+boundaries.

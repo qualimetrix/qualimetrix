@@ -656,6 +656,16 @@ have complete byte evidence. Any retry, missing proof or inspection failure
 prevents certification. Discovery stability and external inputs are separate
 checks. These private paths and bindings must stay out of reports. See ADR 0158.
 
+On observed runs, `ObservationRequest::$onOutcomes` optionally receives the
+same ordered `SourceOutcome` objects used by `RosterCapture`, synchronously
+after file-set inspection and before rules. `CollectionAttempts::finish()`
+supplies one reconciled list (including an empty list) or no evidence, in
+which case the consumer is skipped. Delivery does not authorize publication:
+later checks can still refuse capture. The consumer handles its own write
+failures so analysis can continue. Exceptions and cancellation propagate.
+`Contract/Observation/SourceRecord` encodes one outcome, including its private
+attempt identity, binding and optional proof, for lossless offline reading.
+
 `Preparation\SelectionReconciliation` joins the walk and collection results.
 `Observation\SelectionScope` requests observed discovery only from a
 capable provider. `ProjectScopeCoverage::matches()` replays path resolution

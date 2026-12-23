@@ -1,0 +1,217 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Tests\Infrastructure\Console\Integration;
+
+use FilesystemIterator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCreateCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPresenter;
+use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotShowCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotSession;
+use Qualimetrix\Subprocess\ChildProcess;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+
+require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
+
+#[CoversClass(SnapshotCommand::class)]
+#[CoversClass(SnapshotCreateCommand::class)]
+#[CoversClass(SnapshotShowCommand::class)]
+#[CoversClass(SnapshotSession::class)]
+#[CoversClass(SnapshotPresenter::class)]
+final class SnapshotCommandsTest extends TestCase
+{
+    private const string CLI = __DIR__ . '/../../../../bin/qmx';
+    private string $root;
+    private string $project;
+
+    protected function setUp(): void
+    {
+        $this->root = sys_get_temp_dir() . '/qmx-snapshot-' . bin2hex(random_bytes(12));
+        $this->project = $this->root . '/project';
+        mkdir($this->project . '/src', 0o700, true);
+        mkdir($this->root . '/cache', 0o700);
+        file_put_contents($this->project . '/composer.json', '{"autoload":{"psr-4":{"App\\\\":"src/"}}}');
+        file_put_contents($this->project . '/qmx.yaml', <<<'YAML'
+            architecture:
+              views:
+                roles:
+                  layers: [{name: app, patterns: ['App\**']}]
+                modules:
+                  layers: [{name: module, patterns: ['App\**']}]
+            YAML);
+        file_put_contents($this->project . '/src/Example.php', <<<'PHP'
+            <?php
+            namespace App;
+            class Example { public function run(): void { new Missing(); new Missing(); } }
+            class Isolate {}
+            PHP);
+    }
+
+    protected function tearDown(): void
+    {
+        $files = new RecursiveDirectoryIterator($this->root, FilesystemIterator::SKIP_DOTS);
+        foreach (new RecursiveIteratorIterator($files, RecursiveIteratorIterator::CHILD_FIRST) as $file) {
+            $file->isDir() && !$file->isLink() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+        }
+        rmdir($this->root);
+    }
+
+    #[Test]
+    public function itShowsTheSameSnapshotAfterAllAnalysisInputsDisappear(): void
+    {
+        $created = $this->json(0, 'snapshot:create', 'src', '--workers=0', '--no-progress', '--pin=<info>sample</info>');
+        self::assertSame('created', $created['status']);
+        self::assertSame('<info>sample</info>', $created['pin']);
+        self::assertTrue($created['complete']);
+        self::assertSame(1, $created['files']);
+        self::assertSame(2, $created['declarations']);
+        self::assertSame(2, $created['dependencies']);
+        self::assertSame(['modules', 'roles'], $created['views']);
+        self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $created['scope']);
+        $id = $created['id'];
+        self::assertIsString($id);
+        self::assertNotSame('', $id);
+        unlink($this->project . '/src/Example.php');
+        rmdir($this->project . '/src');
+        unlink($this->project . '/composer.json');
+        unlink($this->project . '/qmx.yaml');
+
+        $created['status'] = 'fixed snapshot';
+        $shown = $this->json(0, 'snapshot:show', $id, '-q');
+        self::assertSame('https://qualimetrix.dev/llms.txt', $shown['meta']['llmsTxt']);
+        unset($created['meta']['timestamp'], $shown['meta']['timestamp']);
+        self::assertSame($created, $shown);
+        $text = $this->invoke('snapshot:show', $id, '--limit=1');
+        self::assertSame(0, $text['exitCode'], $text['stderr']);
+        self::assertStringStartsWith($id, $text['stdout']);
+        self::assertStringContainsString('fixed snapshot', $text['stdout']);
+        self::assertStringContainsString('<info>sample</info>', $text['stdout']);
+        self::assertStringContainsString('Truncated: views omitted: 1.', $text['stdout']);
+        $limited = $this->json(0, 'snapshot:show', $id, '--limit=1');
+        self::assertSame(['modules'], $limited['views']);
+        self::assertSame(1, $limited['omitted']['views']);
+
+        rename($this->project, $this->root . '/moved');
+        $this->project = $this->root . '/moved';
+        $this->json(3, 'snapshot:show', $id);
+    }
+
+    #[Test]
+    public function itWarnsSeparatelyAndBoundsIncompleteAnswersEvenWhenStreamsAreJoined(): void
+    {
+        foreach (['BadB.php', 'BadA.php'] as $name) {
+            file_put_contents($this->project . '/src/' . $name, '<?php class {');
+        }
+        $created = $this->invoke('snapshot:create', '--workers=0', '--no-cache', '--format=json', '--limit=1');
+        self::assertSame(0, $created['exitCode'], $created['stdout'] . $created['stderr']);
+        self::assertStringContainsString('incomplete analysis', $created['stderr']);
+        $answer = json_decode($created['stdout'], true, flags: \JSON_THROW_ON_ERROR);
+        self::assertFalse($answer['complete']);
+        self::assertSame('src/BadA.php', $answer['failures'][0][1]);
+        self::assertSame(1, $answer['omitted']['failures']);
+        $joined = ChildProcess::run([
+            '/bin/sh', '-c', 'exec "$@" 2>&1', 'sh',
+            \PHP_BINARY, self::CLI, 'snapshot:show', $answer['id'], '--cache-dir=../cache', '--format=json',
+        ], $this->project);
+        self::assertSame(0, $joined['exitCode'], $joined['stdout']);
+        self::assertCount(2, json_decode($joined['stdout'], true, flags: \JSON_THROW_ON_ERROR)['failures']);
+    }
+
+    #[Test]
+    public function itRefusesInvalidOptionsAndMissingOrPartialIdsBeforeAnalysis(): void
+    {
+        $this->json(3, 'snapshot:show');
+        $this->json(3, 'snapshot:show', '2026-03');
+        $this->json(3, 'snapshot:create', '--pin=');
+        $this->json(3, 'snapshot:create', '--limit=0');
+        $this->json(3, 'snapshot:create', '--limit=' . \PHP_INT_MAX . '0');
+        $this->json(3, 'snapshot:create', '--only-rule=nonexistent.rule');
+        $result = $this->invoke('snapshot:create', '--format=dot');
+        self::assertSame(3, $result['exitCode']);
+        self::assertSame('', $result['stdout']);
+        self::assertStringContainsString('--format', $result['stderr']);
+        self::assertSame(['.', '..'], scandir($this->root . '/cache'));
+    }
+
+    #[Test]
+    public function itKeepsBothPublicationsAndNeverSubstitutesAnotherIdOnCorruption(): void
+    {
+        $first = $this->json(0, 'snapshot:create', 'src', '--workers=0', '--pin=keep');
+        $second = $this->json(0, 'snapshot:create', 'src', '--workers=0');
+        self::assertNotSame($first['id'], $second['id']);
+        self::assertSame($first['scope'], $second['scope']);
+        self::assertSame('keep', $this->json(0, 'snapshot:show', $first['id'])['pin']);
+        $matches = glob($this->root . '/cache/snapshots/*/*-' . $second['id'] . '.qmx');
+        self::assertIsArray($matches);
+        self::assertCount(1, $matches);
+        file_put_contents($matches[0], "[]\n", \FILE_APPEND);
+        $this->json(3, 'snapshot:show', $second['id']);
+        self::assertSame($first['id'], $this->json(0, 'snapshot:show', $first['id'])['id']);
+        $retained = glob($this->root . '/cache/snapshots/*/*.qmx');
+        self::assertIsArray($retained);
+        self::assertCount(2, $retained);
+    }
+
+    #[Test]
+    public function itKeepsSnapshotBytesIntactWhenTheAnswerOrRefusalWouldAppendToThem(): void
+    {
+        $id = $this->json(0, 'snapshot:create', 'src', '--workers=0', '--pin=keep')['id'];
+        self::assertIsString($id);
+        $matches = glob($this->root . '/cache/snapshots/*/*-' . $id . '.qmx');
+        self::assertIsArray($matches);
+        self::assertCount(1, $matches);
+        $file = $matches[0];
+        $alias = $this->root . '/alias';
+        self::assertTrue(link($file, $alias));
+        foreach (['', 'broken'] as $extra) {
+            file_put_contents($file, $extra, \FILE_APPEND);
+            $before = file_get_contents($file);
+            $result = ChildProcess::run([
+                '/bin/sh', '-c', 'exec "$@" >> ../alias 2>&1', 'sh',
+                \PHP_BINARY, self::CLI, 'snapshot:show', $id, '--cache-dir=../cache', '--format=json',
+            ], $this->project);
+            self::assertSame($before, file_get_contents($file));
+            self::assertSame(3, $result['exitCode']);
+        }
+    }
+
+    #[Test]
+    public function itRefusesAnAnswerRedirectedToAnImplicitSource(): void
+    {
+        $source = $this->project . '/src/Example.php';
+        $original = file_get_contents($source);
+        $run = ChildProcess::run([
+            '/bin/sh', '-c', 'exec "$@" >> src/Example.php', 'sh',
+            \PHP_BINARY, self::CLI, 'snapshot:create', '--cache-dir=../cache', '--format=json', '--workers=0',
+        ], $this->project);
+        self::assertSame(3, $run['exitCode'], $run['stderr']);
+        self::assertStringContainsString('standard output', $run['stderr']);
+        self::assertSame($original, file_get_contents($source));
+    }
+
+    /** @return array<string, mixed> */
+    private function json(int $expected, string ...$arguments): array
+    {
+        $result = $this->invoke(...[...$arguments, '--format=json']);
+        self::assertSame($expected, $result['exitCode'], $result['stdout'] . $result['stderr']);
+        $answer = json_decode($result['stdout'], true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($answer);
+        if ($expected !== 0) {
+            self::assertSame($expected, $answer['exit_code']);
+        }
+
+        return $answer;
+    }
+
+    /** @return array{stdout:string,stderr:string,exitCode:int} */
+    private function invoke(string ...$arguments): array
+    {
+        return ChildProcess::run([\PHP_BINARY, self::CLI, ...array_values($arguments), '--cache-dir=../cache'], $this->project);
+    }
+}

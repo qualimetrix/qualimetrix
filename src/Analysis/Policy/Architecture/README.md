@@ -31,6 +31,8 @@ External owners use only the contracts in `Contract/`:
   installed reader by identity and request `AssignmentEvidence` from the
   current generation. `ExternalAnswerUnavailable` propagates to Snapshot
   when the independent reader cannot establish even a negative answer.
+- `Observation/AssignmentRecordsInterface` streams positional assignment records for
+  Snapshot and restores checked `AssignmentEvidence` from a single pass.
 - `ArchitectureChannels` owns the literal channel names, the preparation
   producer names, and their project-scoped subset; it carries no lifecycle.
   `GRAPH_ONLY_PRODUCERS` separately declares whose findings require no numeric
@@ -137,7 +139,7 @@ Architecture/
 │   ├── LayerPolicyPreparationInterface.php
 │   ├── ResolvedArchitecturePolicyInterface.php
 │   ├── Movement/               # MovementPreparationInterface, MovementSelection, MovementStatus
-│   ├── Observation/            # AssignmentCaptureInterface, AssignmentEvidence, ExternalAnswerUnavailable
+│   ├── Observation/            # AssignmentCaptureInterface, AssignmentEvidence, AssignmentRecordsInterface, ExternalAnswerUnavailable
 │   ├── ShadowExemption.php
 │   └── UnassignedClassLayerRequirementInterface.php
 ├── Movement/
@@ -217,12 +219,14 @@ Architecture/
 ├── LayerAssignment/
 │   ├── AssignmentAnswers.php
 │   ├── AssignmentBinding.php
+│   ├── AssignmentPatterns.php
 │   ├── AssignmentReference.php
 │   ├── AssignmentView.php
 │   ├── CriterionAlternatives.php
 │   ├── DetachedAssignments.php
 │   ├── LayerAssignmentProjection.php
 │   ├── LayerExplanation.php
+│   ├── Records/                # AssignmentInput, AssignmentStream, ContextRecords, ViewRecords, LayerRecords, InstanceRecords, PermissionRecords
 │   └── ViewAssignment.php
 ├── LayerDeclaration/
 │   ├── DeclaredLayerReachability.php
@@ -701,7 +705,7 @@ observed names but no context completion, context comparison or assignment rows.
 `AssignmentBinding` prepares the live views and their debug projection together.
 Movement receives the same `ViewBinding` that prepared the head. For capture,
 a fresh binding reads canonical logical declarations in graph order.
-`AssignmentReference::detach()` compares ordered views, concrete definitions,
+`AssignmentReference::detach()` compares ordered views, declarations, concrete definitions,
 empty templates, provisional names, permissions and the contexts already used
 by the accepted run. Only the independent binding may resolve additional names.
 Generation loss, disagreement, budget exhaustion, expansion refusal and late
@@ -715,7 +719,13 @@ scalar fields and lists, keeping configuration provenance private.
 It retains immutable contexts per exact observed name and `AssignmentView`
 values per view. `observedNames()`, `viewNames()` and `metadata()` preserve
 encounter order. `policy()` includes coverage, refinement, cycle settings and
-ordered allow selectors. `LayerPolicy::relationNames()` supplies the expanded
+ordered allow selectors. Its `entries` list preserves `ViewDefinition::entries`
+in declaration order, even for templates with no instances. Each entry has
+`name`, `template` (boolean), `lifecycle` (`Active` or `Pending` for static
+layers, null for templates), `membership`, `exclude` and `exposes`. The last
+three use the same shapes as `definitions()` before capture substitution,
+including duplicate alternatives and no diagnostic provenance.
+`LayerPolicy::relationNames()` supplies the expanded
 relation names for both descriptors and detached policy, preserving a null
 filter. `definitions()` exposes concrete criteria, including
 null for omitted exposure and an empty list for closed exposure. `context()`
@@ -725,6 +735,28 @@ includes both sides, duplicate alternatives and all exposure tests. Capture
 exhausts these reads before returning; it retains no row matrix, registry,
 reader, graph or binding. `equivalentTo()` compares the complete ordered
 inputs of those pure reads, including edge-only provenance.
+
+`AssignmentRecordsInterface::encode()` emits a count header, ordered observed names
+and contexts, views with their declarations and instances, permissions, then
+one assignment and its details per name and view. Variable-length lists use
+separate rows. Raw strings retain their bytes. Snapshot owns framing, line and
+file limits, and cross-checks with the graph. The edge-only flag survives
+even without views. `AssignmentRecordsInterface::decode()` uses `AssignmentWork` to
+bound rows, strings and evaluation. It rebuilds `ClassContext` lookup sets
+and validates criteria and selectors through their owning value types.
+No configuration document, installed reader or source files are consulted.
+
+The recorded instance count, order, concrete names, substituted membership
+patterns and provisional flag describe the accepted expansion. An empty
+expansion needs no witness. For each recorded instance `InstanceRecords`
+checks a compatible stored context and uses `LayerInstantiator` with its
+bindings to restore exclusions and exposure. It never adds instances or
+decides whether another witness would remove uncertainty. Static declarations
+serve directly as concrete layers. `DetachedAssignments::validate()` compares
+each computed row with the stream and exhausts every explanation. Invalid
+records, trailing data and exhausted allowances raise `UnexpectedValueException`
+without exposing input strings. `AssignmentPatterns` confines PCRE warnings
+to the private evaluation on both capture and read.
 
 `Layer/ClassContext/Admission/AssignmentWork` belongs to one extra binding. It charges graph and prefix
 indices, external relationships, recursive paths, traversal queues, cuts and
@@ -743,7 +775,9 @@ diagnostics. Ordinary expansion retains its detailed configuration errors.
 `MembershipWork` admits both sides of each authored entry before expansion
 or an early type query. This includes diagnostic names, the nested JSON
 encoding of their paths and the full origin chain, even for empty templates.
-It charges concrete layers again before retention. Each name can require four
+It charges concrete layers again before retention. `AssignmentView` separately
+charges each declaration, criterion and exposure for projection and both
+comparisons, including the original string bytes. Each name can require four
 complete scans per side: the row, the explanation's membership decision,
 the independent side outcome and every individual alternative. Duplicate
 values count separately. Stringable checks, shadow comparisons, exposure

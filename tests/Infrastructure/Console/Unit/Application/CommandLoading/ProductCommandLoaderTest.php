@@ -34,7 +34,9 @@ final class ProductCommandLoaderTest extends TestCase
         });
         self::assertTrue($loader->has('check'));
         self::assertFalse($loader->has('che'));
-        self::assertCount(13, $loader->getNames());
+        self::assertCount(15, $loader->getNames());
+        self::assertTrue($loader->has('snapshot:create'));
+        self::assertTrue($loader->has('snapshot:show'));
         $loader->finishInvocation();
         self::assertSame(0, $counter->calls);
         try {

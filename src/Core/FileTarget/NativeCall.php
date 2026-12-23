@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Core\FileTarget;
 
 /**
- * @qmx-threshold coupling.class-rank 5.353991 -- Installation proof and file publication share warning capture. The finite share bounds transitive concentration without duplicating process-wide error handling.
+ * @qmx-threshold coupling.class-rank 5.704139 -- Snapshot reads and publication capture native warnings through the same scoped error handler.
  */
 final class NativeCall
 {

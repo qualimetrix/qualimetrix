@@ -16,7 +16,7 @@ use Qualimetrix\Core\SourceText\SourceBytes;
  * leaves its identity alone. There is no default: dropping the argument during
  * a migration must not silently mean "the first one".
  *
- * @qmx-threshold coupling.cbo 24 -- Physical site reconciliation also needs the file, logical path and ordinal together. Keep the next dependency on this shared identity visible.
+ * @qmx-threshold coupling.cbo 25 -- Restoring occurrence sites requires the exact declaration identity used by the measured graph.
  */
 final readonly class DeclarationPath
 {

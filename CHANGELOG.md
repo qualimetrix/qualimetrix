@@ -44,6 +44,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Save an analysis with `snapshot:create [paths]` and inspect its scope fingerprint, counts, failures and architecture views offline with `snapshot:show <id>`.
+
 - Git reports mark verified changed lines with `[new]` in text and summary and `changed: true` in JSON.
 - Git reports add a status on stderr and `movementComparison` in JSON when comparing layer assignments. Set `rules.architecture.new-declaration.report_new: true` for one informational finding per new declaration across all views. Neither Git event accepts a baseline or inline suppression.
 

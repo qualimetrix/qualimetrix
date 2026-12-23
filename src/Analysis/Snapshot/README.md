@@ -4,12 +4,14 @@
 
 `Analysis.Snapshot` owns the lifecycle of analysis observations under
 `src/Analysis/Snapshot/` and `tests/Analysis/Snapshot/`. Retention acts on
-one project's history. Admission applies project and root quotas together.
+one project's history.
 Infrastructure owns physical storage, locking and CLI delivery.
 
-Retention and admission remain private. `Contract/Capture` exposes the
+Retention remains private. `Contract/Capture` exposes the
 observation assembler to Console and defines the installation evidence
-required from Composer. No command or persistence format is registered.
+required from Composer. `Contract/Storage` connects the recording and fixed
+summary operations to project-local files supplied by Infrastructure Cache.
+Explicit creation uses one staged file without reserving space or evicting history.
 
 ## Detached observation
 
@@ -55,6 +57,17 @@ current filesystem. Do not expose paths from installation or selection
 evidence in reports. `CaptureRefusal` leaves an already completed analysis
 available to its caller. See [ADR 0165](../../../docs/adr/0165-detached-observation.md).
 
+## File format
+
+`Format/Document` hashes the header and ordered record lines incrementally.
+`RecordLine` carries positional tuples, with a leading NUL and base64 for raw
+byte strings that start with NUL or are not UTF-8. Each line including LF
+fits in 64 KiB. `Publication` binds the body digest to project, scope, build,
+ID, timestamp, category and pin. Its terminal checksum lets maintenance
+check metadata without restoring the graph. Readers must exhaust the document
+and check the returned publication before exposing any records. Checksums
+detect damage; they do not establish the origin of the data.
+
 ## Retention
 
 `Retention/HistoryRetention` validates a single project's list of `HistoryEntry`
@@ -64,7 +77,7 @@ positive integers within the project. Scope identities are opaque strings.
 
 `HistoryCategory` distinguishes automatic publications, explicit creations
 and pins. Pins survive every `HistoryAction` and do not count toward the
-five-entry retention windows. They still consume admission capacity.
+five-entry retention windows.
 
 | Action | Removal rule                                                         |
 | ------ | -------------------------------------------------------------------- |
@@ -77,45 +90,10 @@ Publication order determines which entries count as newest. Age uses each
 publication's own timestamp. After clock rollback even the highest order can
 expire first. Future timestamps survive the age sweep.
 
-## Admission under pressure
-
-`Retention/Admission/Admission` judges a sealed `Proposal` against the
-`ProjectUsage` list and `Limits`. Its `Decision` contains either a `Refusal`
-with no removals or an ordered sequence of project keys and publication
-orders plus the directories to reclaim. Execute removals only after a
-confirmed publication under the same catalog lock. Recheck physical identities
-before deletion. This policy performs no I/O.
-
-Each `Charge` consumes one entry and a positive byte count at both levels.
-A `Record` contributes its length. Each other pending `Reservation`
-contributes its maximum length until committed. Exclude the proposal's own
-reservation. A committed record awaiting cleanup counts once; mark its
-directory unreclaimable until cleanup finishes. Reconcile interrupted
-maintenance before admission. Physical staging and turnover need separate
-space beyond the steady `Budget` for each project and the root.
-
-Explicit records and pins share protected limits for entries, bytes and
-occupied projects. They are never pressure victims. `Pressure/Usage` checks
-integer totals, `ProjectQueue` tracks automatic records by publication order,
-and `Selection` credits each removal once in the following sequence:
-
-1. Apply automatic trim to the publishing project on automatic publication.
-2. Resolve remaining project pressure in increasing publication order.
-3. Reclaim whole eligible foreign directories, empty first, then by the
-   timestamp of their highest publication order, breaking ties by project key.
-4. Resolve root pressure by comparing only the oldest remaining order of each
-   project, by timestamp then bytewise key. A clock rollback cannot move a
-   later record ahead of its own queue head.
-
-Phase order takes precedence over publication order across phases. A trim in
-one scope can precede removal of a lower order from another scope.
-
 ## Test ownership and definition of done
 
 `tests/Analysis/Snapshot/Unit/Retention/` covers all four actions, invalid
-inventories, scope isolation and clock rollback. Admission tests compare
-the selection against an independent model that recounts surviving charges.
-Refusals must leave both removal lists empty. `tests/Analysis/Snapshot/Integration/` exercises
+inventories, scope isolation and clock rollback. `tests/Analysis/Snapshot/Integration/` exercises
 capture, worker fallback and release of the accepted generation. Run
 `vendor/bin/phpunit tests/Analysis/Snapshot` and `composer selfcheck`
 to verify behavior, registered test discovery and ownership. Changes must

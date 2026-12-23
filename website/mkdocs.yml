@@ -107,6 +107,7 @@ nav:
   - Usage:
       - Usage Scenarios: usage/usage-scenarios.md
       - CLI Options: usage/cli-options.md
+      - Snapshots: usage/snapshots.md
       - Git Integration: usage/git-integration.md
       - Baseline: usage/baseline.md
       - Output Formats: usage/output-formats.md

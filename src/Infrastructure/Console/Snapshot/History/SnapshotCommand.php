@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Infrastructure\Console\Snapshot\History;
+
+use Closure;
+use InvalidArgumentException;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSummary;
+use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
+use Qualimetrix\Core\ProductIdentity;
+use Qualimetrix\Infrastructure\Cache\Contract\SnapshotLocation;
+use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
+use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
+use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotSession;
+use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
+use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
+use RuntimeException;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\OutputInterface;
+
+/**
+ * @phpstan-import-type Summary from SnapshotSummary
+ *
+ * @qmx-threshold coupling.instability 0.888889 -- The console boundary coordinates answer ownership, options and refusals for the history commands.
+ */
+abstract class SnapshotCommand extends Command
+{
+    public function __construct(
+        protected readonly SnapshotSession $session,
+        private readonly RefusalPresenter $refusals,
+        private readonly ErrorStream $diagnostics,
+    ) {
+        parent::__construct();
+    }
+
+    protected function configure(): void
+    {
+        $this->setHelp('Snapshots use --cache-dir or the user cache directory. YAML cache.dir and --no-cache apply to AST caching only.'
+            . "\n\n" . ProductIdentity::pointerText());
+        $this->addOption('limit', null, InputOption::VALUE_REQUIRED, 'Maximum entries per list', '50');
+    }
+
+    /**
+     * @param Closure(Closure): void $protectInputs
+     *
+     * @return Summary
+     */
+    abstract protected function summary(InputInterface $input, OutputInterface $output, Closure $protectInputs, ProjectFilesInterface $files): array;
+
+    final protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $raw = $input->getOption('format');
+        $channels = $this->refusals->beginInvocation();
+        $channels->format = \is_string($raw) ? $raw : null;
+        try {
+            OutputHelper::observeInputs($input, $channels);
+            $format = $channels->format ?? 'text';
+            try {
+                $files = SnapshotLocation::open(CommandLineSpelling::option($input, 'cache-dir'), $channels->protectFile(...));
+                $limit = self::validate($input);
+                $protect = OutputHelper::inputProtection($output, $channels, $format);
+                OutputHelper::requireAnswer($output, $channels);
+                $summary = $this->summary($input, $output, $protect, $files);
+            } catch (RefusalInterface|EnvironmentFailureInterface $failure) {
+                return $this->refusals->unhandled($output, $format, $failure);
+            } catch (RuntimeException|InvalidArgumentException $failure) {
+                return $this->refusals->fallbackRefusal($output, $format, $failure);
+            }
+
+            $this->diagnostics->stopProgress();
+            if (!$summary['complete']) {
+                $this->diagnostics->write($output, '<comment>Warning: this snapshot contains incomplete analysis.</comment>');
+            }
+            $content = SnapshotPresenter::render($summary, $format, $limit);
+            // Both formats are one raw answer. Commit against the actual borrowed handle.
+            OutputHelper::writeJson($output, $content, $channels);
+
+            return self::SUCCESS;
+        } catch (RefusalInterface $failure) {
+            return $this->refusals->refusal($output, $channels->format, $failure);
+        } finally {
+            $channels->freeze();
+            $this->refusals->endInvocation();
+        }
+    }
+
+    private static function validate(InputInterface $input): int
+    {
+        if (!\in_array(CommandLineSpelling::option($input, 'format'), ['text', 'json'], true)) {
+            throw ConfigurationRefusal::aboutCommandLineInput('--format', 'Expected --format=text or --format=json.');
+        }
+        $cache = CommandLineSpelling::option($input, 'cache-dir');
+        if ($cache !== null && (trim($cache) === '' || str_contains($cache, "\0"))) {
+            throw ConfigurationRefusal::aboutCommandLineInput('--cache-dir', 'Expected a non-empty cache directory.');
+        }
+        $limit = CommandLineSpelling::option($input, 'limit') ?? '';
+        if ((string) (int) $limit !== $limit || (int) $limit < 1) {
+            throw ConfigurationRefusal::aboutCommandLineInput('--limit', 'Expected a positive integer for --limit.');
+        }
+
+        return (int) $limit;
+    }
+}

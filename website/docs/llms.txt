@@ -12,6 +12,8 @@ Commands:
 vendor/bin/qmx check <paths>                            # analyze code, report violations
 vendor/bin/qmx rules                                    # list all rules with options
 vendor/bin/qmx graph:export <paths> -o graph.dot        # export dependency graph (dot/json)
+vendor/bin/qmx snapshot:create [paths] [--pin=name]     # save an immutable analysis and print its ID
+vendor/bin/qmx snapshot:show <id> [--format=json]       # inspect a saved analysis without reading project inputs
 vendor/bin/qmx baseline:generate <file> [paths]         # capture current findings as a new baseline
 vendor/bin/qmx baseline:update <file> [paths]           # tighten an existing baseline against current findings
 vendor/bin/qmx baseline:cleanup <file> [paths]          # list/remove baseline entries nothing reports any more
@@ -68,6 +70,7 @@ Suppression: Tags start a physical comment line after decoration: `@qmx-ignore` 
 - [Modular Monolith Boundaries](https://qualimetrix.dev/guides/modular-monolith-boundaries/): Module cycles, public contracts, internal access and baseline drift
 - [Architecture Investigation](https://qualimetrix.dev/guides/architecture-investigation/): Inspect layer assignments, coupling and dependency graphs
 - [CLI Options](https://qualimetrix.dev/usage/cli-options/): All command-line flags and options
+- [Snapshots](https://qualimetrix.dev/usage/snapshots/): Save and inspect analysis evidence by ID
 - [Rules Overview](https://qualimetrix.dev/rules/): All rules with IDs, default thresholds, and descriptions
 - [Output Formats](https://qualimetrix.dev/usage/output-formats/): Format details, examples, and formatter-specific options
 - [Git Integration](https://qualimetrix.dev/usage/git-integration/): Staged files, diff analysis, report scoping

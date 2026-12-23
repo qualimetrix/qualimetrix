@@ -13,20 +13,26 @@ use Psr\Log\LoggerInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentStream;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceRequest;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
+use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
 use Qualimetrix\Analysis\Snapshot\Capture\ClosedInstall;
 use Qualimetrix\Analysis\Snapshot\Capture\ObservationAssembler;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureRefusal;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording;
+use Qualimetrix\Analysis\Snapshot\Format\ObservationReader;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
+use Qualimetrix\Infrastructure\Cache\Snapshot\ProjectFiles;
 use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeReader;
 use Qualimetrix\Infrastructure\Composer\Declaration\InstalledExternalClassSpelling;
 use Qualimetrix\Infrastructure\Composer\Observation\InstallObservation;
@@ -53,6 +59,14 @@ final class ObservationTest extends TestCase
     private string $root;
     private CaptureInvocation $invocation;
     private PreparedAnalysis $fixture;
+    /** @var list<list<SourceOutcome>> */
+    private array $deliveries = [];
+
+    /** @param list<SourceOutcome> $outcomes */
+    private function recordOutcomes(array $outcomes): void
+    {
+        $this->deliveries[] = $outcomes;
+    }
 
     protected function setUp(): void
     {
@@ -116,6 +130,83 @@ final class ObservationTest extends TestCase
     }
 
     #[Test]
+    public function itPublishesOneMeasuredGraphAndRestoresItWithoutTheCheckoutInputs(): void
+    {
+        $this->prepare();
+        $run = $this->fixture->prepared()->runConfiguration;
+        $cache = AbsolutePath::fromString($this->root . '-cache');
+        $build = hash('sha256', 'test-build');
+        $recording = new Recording(new ProjectFiles($run->projectRoot, $cache), $build, new AssignmentStream());
+        try {
+            $pair = $this->invocation->analyze($run, MetricRequirement::Required, $recording->sources(...));
+            self::assertIsArray($pair);
+            $live = $pair[1];
+            self::assertInstanceOf(AnalysisObservation::class, $live);
+            $id = $recording->publish($live, 'before', static function (): void {});
+        } finally {
+            $recording->discard();
+        }
+        $this->fixture->close();
+        (new Filesystem())->remove([$this->root . '/src', $this->root . '/lib', $this->root . '/composer.json']);
+        $reader = new ObservationReader(new InstallLimits(100_000, 10_000_000, 1_000_000), $build, new AssignmentStream());
+        $saved = $reader->fixed(new ProjectFiles($run->projectRoot, $cache), $id);
+        self::assertSame('before', $saved->publication->pin);
+        self::assertEquals($live->roster->evidence['outcomes'], $saved->roster['outcomes']);
+        self::assertSame($live->roster->declarationLines, $saved->roster['declarationLines']);
+        self::assertEquals($live->install, $saved->install);
+        self::assertEquals($live->graph->input, $saved->graph->input);
+        self::assertSame($live->graph->statusByFold, $saved->graph->statusByFold);
+        self::assertTrue($live->assignments->equivalentTo($saved->assignments));
+        self::assertSame($live->assignments->explain('A', 'default', 0), $saved->assignments->explain('A', 'default', 0));
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itDeliversTheFinalRosterOnceBeforeRules(bool $empty): void
+    {
+        if ($empty) {
+            unlink($this->root . '/src/A.php');
+        }
+        $logger = new RecordingLogger();
+        $this->prepare(preparationLogger: $logger);
+        $pair = $this->invocation->analyze(
+            $this->fixture->prepared()->runConfiguration,
+            MetricRequirement::Required,
+            function (array $outcomes) use ($logger): void {
+                $logger->debug('Received outcomes');
+                $this->recordOutcomes($outcomes);
+            },
+        );
+        self::assertIsArray($pair);
+        self::assertInstanceOf(AnalysisObservation::class, $pair[1]);
+        self::assertSame([$pair[1]->roster->evidence['outcomes']], $this->deliveries);
+        self::assertCount($empty ? 0 : 1, $this->deliveries[0]);
+        $events = ['Received outcomes', 'Starting analysis phase'];
+        self::assertSame($events, array_values(array_intersect(array_column($logger->records, 'message'), $events)));
+    }
+
+    #[Test]
+    public function itReleasesPreparationAndPropagatesConsumerExceptions(): void
+    {
+        $this->prepare();
+        $failure = new RuntimeException('stop capture');
+        try {
+            $this->invocation->analyze(
+                $this->fixture->prepared()->runConfiguration,
+                MetricRequirement::Required,
+                static fn(array $outcomes) => throw $failure,
+            );
+            self::fail('Expected consumer failure.');
+        } catch (RuntimeException $caught) {
+            self::assertSame($failure, $caught);
+        }
+        $policy = $this->fixture->container()->get(LayerPolicyPreparationInterface::class);
+        self::assertInstanceOf(ArchitecturePolicy::class, $policy);
+        self::assertNull($policy->getPreparedConfiguration());
+    }
+
+    #[Test]
     #[TestWith(['issuer'])]
     #[TestWith(['graph'])]
     #[TestWith(['policy'])]
@@ -124,8 +215,9 @@ final class ObservationTest extends TestCase
     {
         file_put_contents($this->root . '/src/A.php', '<?php function f() {}');
         $this->prepare($foreign);
-        $pair = $this->invocation->analyze($this->fixture->prepared()->runConfiguration, MetricRequirement::Required);
+        $pair = $this->invocation->analyze($this->fixture->prepared()->runConfiguration, MetricRequirement::Required, $this->recordOutcomes(...));
         if ($foreign === 'builder') {
+            self::assertSame([], $this->deliveries);
             self::assertSame(CaptureRefusal::Binding, $pair);
 
             return;
@@ -189,9 +281,10 @@ final class ObservationTest extends TestCase
     {
         file_put_contents($this->root . '/src/Broken.php', '<?php trait T {} enum Broken { use T { x as y; } public function f(Absent $p) {} }');
         $this->prepare();
-        $pair = $this->invocation->analyze($this->fixture->prepared()->runConfiguration, MetricRequirement::Required);
+        $pair = $this->invocation->analyze($this->fixture->prepared()->runConfiguration, MetricRequirement::Required, $this->recordOutcomes(...));
         self::assertIsArray($pair);
         self::assertInstanceOf(AnalysisObservation::class, $pair[1]);
+        self::assertSame([$pair[1]->roster->evidence['outcomes']], $this->deliveries);
         self::assertFalse($pair[1]->hasReuseProof());
         self::assertSame(['src/Broken.php'], $pair[1]->roster->evidence['removedPaths']);
         self::assertArrayNotHasKey('broken', $pair[1]->graph->statusByFold);
@@ -249,7 +342,7 @@ final class ObservationTest extends TestCase
         $previous = ini_set('zend.exception_ignore_args', $ignore);
         self::assertNotFalse($previous);
         try {
-            $pair = $this->invocation->analyze($this->fixture->prepared()->runConfiguration, MetricRequirement::Optional);
+            $pair = $this->invocation->analyze($this->fixture->prepared()->runConfiguration, MetricRequirement::Optional, $this->recordOutcomes(...));
         } finally {
             ini_set('zend.exception_ignore_args', $previous);
         }
@@ -257,6 +350,7 @@ final class ObservationTest extends TestCase
         self::assertIsArray($pair);
         [$analysis, $observation] = $pair;
         self::assertInstanceOf(AnalysisObservation::class, $observation);
+        self::assertSame([$observation->roster->evidence['outcomes']], $this->deliveries);
         self::assertTrue($analysis->measured->isComplete());
         $paths = [RelativePath::fromString('src/A.php'), RelativePath::fromString('src/Caller.php')];
         self::assertEquals($paths, $analysis->measured->coverage->analyzedFiles);
@@ -344,7 +438,7 @@ final class ObservationTest extends TestCase
         self::assertSame($warnings, $actualWarnings);
     }
 
-    private function prepare(?string $foreign = null, ?LoggerInterface $logger = null, int $entries = 100_000, ?RecordingLogger $workers = null, ?StrategySelectorInterface $selector = null, int $bytes = 10_000_000): void
+    private function prepare(?string $foreign = null, ?LoggerInterface $logger = null, int $entries = 100_000, ?RecordingLogger $workers = null, ?StrategySelectorInterface $selector = null, int $bytes = 10_000_000, ?LoggerInterface $preparationLogger = null): void
     {
         $this->fixture = PreparedAnalysis::start(
             AbsolutePath::fromString($this->root),
@@ -356,8 +450,11 @@ final class ObservationTest extends TestCase
                     ['name' => 'rest', 'patterns' => ['**']],
                 ]],
             ],
-            static function (ContainerBuilder $container) use ($foreign, $logger, $workers, $selector): void {
+            static function (ContainerBuilder $container) use ($foreign, $logger, $workers, $selector, $preparationLogger): void {
                 $container->getDefinition(SnapshotAnalysis::class)->setPublic(true);
+                if ($preparationLogger !== null) {
+                    $container->getDefinition(RunPreparation::class)->setArgument(10, $preparationLogger);
+                }
                 if ($selector !== null) {
                     $container->getAlias(StrategySelectorInterface::class)->setPublic(true);
                     $container->findDefinition(CollectionOrchestratorInterface::class)->setArgument(1, $selector);

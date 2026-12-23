@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Unit;
 
 use LogicException;
+use OutOfBoundsException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -22,6 +23,7 @@ use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\ExternalAnswerUnavailable;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
@@ -38,7 +40,9 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\NamedType;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentBinding;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentView;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\DetachedAssignments;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentStream;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
@@ -52,9 +56,12 @@ use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGrap
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 use ReflectionMethod;
 use Throwable;
+use UnexpectedValueException;
 use WeakReference;
 
 #[CoversClass(AssignmentBinding::class)]
+#[CoversClass(AssignmentStream::class)]
+#[CoversClass(AssignmentView::class)]
 #[CoversClass(AssignmentWork::class)]
 #[CoversClass(ClassContextFactory::class)]
 #[CoversClass(KnownTypes::class)]
@@ -64,6 +71,245 @@ use WeakReference;
 final class AssignmentCaptureTest extends TestCase
 {
     private const array DISABLED = ['prepared' => false, 'queried' => false, 'paths' => null];
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itRestoresAllAnswersWithoutTheBindingOrReader(bool $hasViews): void
+    {
+        $source = self::source();
+        $policy = new ArchitecturePolicy(install: $source);
+        $section = $hasViews ? ['views' => [
+            'modules' => [
+                'coverage' => 'warn',
+                'layers' => [
+                    ['name' => 'module-{m}', 'patterns' => ['App\{m}\**'], 'exclude' => ['extends' => ['Lib\Absent']], 'exposes' => ['App\{m}\Api']],
+                    ['name' => 'empty-{m}', 'patterns' => ['Other\{m}\**'], 'exposes' => []],
+                    ['name' => 'fallback', 'patterns' => ['**']],
+                ],
+                'allow' => ['module-{m}' => [['target' => 'fallback', 'relations' => ['extends']]]],
+            ],
+            'detail' => [
+                'refines' => 'modules', 'acyclic' => false,
+                'layers' => [
+                    ['name' => 'items', 'suffix' => ['Item', 'Item'], 'exposes' => []],
+                    ['name' => 'later', 'pending' => true, 'patterns' => ['Other']],
+                    ['name' => 'all', 'patterns' => ['**']],
+                ],
+                'allow' => ['items' => ['all']],
+            ],
+        ]] : [];
+        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file($section)));
+        $graph = self::graph(['App\Zed\Item' => [['Lib\Base', DependencyType::Extends]], 'App\Alpha\Item' => [], "Raw\\\xFF" => []]);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 100000, 1000000);
+        self::assertNotNull($facts);
+        $policy->reset();
+        unset($source, $policy, $graph);
+        $restored = self::roundTrip($facts);
+        $this->expectException(OutOfBoundsException::class);
+        $restored->metadata('missing');
+    }
+
+    private static function roundTrip(AssignmentEvidence $facts): AssignmentEvidence
+    {
+        $records = iterator_to_array((new AssignmentStream())->encode($facts));
+        $restored = (new AssignmentStream())->decode((static function () use ($records): iterable {
+            yield from $records;
+        })(), 100000, 1000000);
+        self::assertTrue($facts->equivalentTo($restored));
+        self::assertSame($records, iterator_to_array((new AssignmentStream())->encode($restored)));
+        self::assertSame(iterator_to_array($facts->assignments()), iterator_to_array($restored->assignments()));
+        foreach ($facts->observedNames() as $name) {
+            self::assertSame($facts->context($name), $restored->context($name));
+            foreach ($facts->viewNames() as $view) {
+                foreach ($facts->definitions($view) as $index => $layer) {
+                    self::assertSame($facts->explain($name, $view, $index), $restored->explain($name, $view, $index));
+                }
+            }
+        }
+
+        return $restored;
+    }
+
+    #[Test]
+    public function itRefusesDamagedAssignmentFactsAndInsufficientBudgets(): void
+    {
+        $source = self::source();
+        $policy = self::policy($source, [['name' => 'module-{m}', 'patterns' => ['App\{m}\**']]]);
+        $graph = self::graph(['App\Sales\Item' => []]);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000);
+        self::assertNotNull($facts);
+        $rows = iterator_to_array((new AssignmentStream())->encode($facts), false);
+        self::assertTrue($facts->equivalentTo((new AssignmentStream())->decode($rows, 10000, 100000)));
+        foreach ($rows as $index => $row) {
+            self::refused(\array_slice($rows, 0, $index));
+            $damaged = $rows;
+            $damaged[$index] = [...$row, null];
+            self::refused($damaged);
+            $row[1] = 'private-invalid-value';
+            $damaged[$index] = array_values($row);
+            self::refused($damaged);
+        }
+        self::refused([...$rows, ['tail']]);
+        self::refused($rows, 2);
+        self::refused($rows, 10000, 10);
+    }
+
+    #[Test]
+    public function itChecksResolvedLinksAndCompleteAnswersBeforeReturning(): void
+    {
+        $source = self::source();
+        $policy = new ArchitecturePolicy(install: $source);
+        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
+            'layers' => [
+                ['name' => 'module-{m}', 'patterns' => ['App\{m}\**']],
+                ['name' => 'other', 'patterns' => ['Other']],
+                ['name' => 'all', 'patterns' => ['**']],
+            ],
+            'allow' => ['other' => ['all']],
+        ])));
+        $graph = self::graph(['App\Zed\Item' => [], 'App\Alpha\Item' => []]);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000);
+        self::assertNotNull($facts);
+        $rows = iterator_to_array((new AssignmentStream())->encode($facts), false);
+        self::assertTrue($facts->equivalentTo((new AssignmentStream())->decode($rows, 10000, 100000)));
+        $positions = array_flip(array_column($rows, 0));
+        foreach ([
+            ['target', 1, 'absent'],
+            ['target', 3, 0],
+            ['allow', 1, 'all'],
+            ['view', 5, 'default'],
+            ['view', 4, false],
+            ['view', 4, 1],
+            ['view', 7, 0],
+            ['entry', 2, 0],
+            ['entry', 3, 'Unknown'],
+            ['assignment', 3, true],
+            ['context', 1, 'App\Unknown'],
+            ['instance', 1, 'module-Wrong'],
+            ['criteria', 1, 'invalid'],
+            ['criteria', 2, \PHP_INT_MAX],
+            ['matches', 2, 1],
+            ['shadow', 1, 'other'],
+            ['criterion', 2, 'Other'],
+        ] as [$tag, $field, $value]) {
+            $damaged = $rows;
+            $damaged[$positions[$tag]] = array_values(array_replace($rows[$positions[$tag]], [$field => $value]));
+            self::refused($damaged);
+        }
+        $instance = $positions['instance'];
+        $reordered = $rows;
+        [$reordered[$instance - 2], $reordered[$instance]] = [$rows[$instance], $rows[$instance - 2]];
+        [$reordered[$instance - 1], $reordered[$instance + 1]] = [$rows[$instance + 1], $rows[$instance - 1]];
+        self::refused($reordered);
+        self::refused(\array_slice($rows, 0, $positions['assignment']));
+    }
+
+    #[Test]
+    public function itStreamsLargeAlternativeListsAndChecksLateExplanations(): void
+    {
+        $source = self::source();
+        $patterns = array_fill(0, 1000, str_repeat('A', 80));
+        $policy = self::policy($source, [['name' => 'app', 'patterns' => ['App'], 'exposes' => ['App', ...$patterns]]]);
+        $graph = self::graph(['App\Item' => []]);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 100000, 10000000);
+        self::assertNotNull($facts);
+        $rows = iterator_to_array((new AssignmentStream())->encode($facts), false);
+        self::assertTrue($facts->equivalentTo((new AssignmentStream())->decode($rows, 100000, 10000000)));
+        $last = array_flip(array_column($rows, 0))['value'];
+        $rows[$last] = ['value', 'private-invalid-value' . str_repeat('?', 50000)];
+        self::refused($rows, 100000, 10000000);
+    }
+
+    /** @param list<list<mixed>> $records */
+    private static function refused(array $records, int $entries = 10000, int $bytes = 100000): void
+    {
+        try {
+            (new AssignmentStream())->decode($records, $entries, $bytes);
+            self::fail('Expected refusal of invalid assignment records.');
+        } catch (UnexpectedValueException $error) {
+            self::assertStringNotContainsString('private-invalid-value', $error->getMessage());
+            self::assertNull($error->getPrevious());
+        }
+    }
+
+    /** @param array<string,mixed> $changed */
+    #[Test]
+    #[TestWith([['patterns' => ['other\{m}\**']]])]
+    #[TestWith([['exclude' => ['extends' => ['Lib\Base']]]])]
+    #[TestWith([['exposes' => []]])]
+    #[TestWith([['exposes' => ['Other\{m}\Api']]])]
+    public function itComparesTheRulesOfEmptySameNameTemplates(array $changed): void
+    {
+        $source = self::source();
+        $graph = self::graph(['App\A' => []]);
+        $entry = ['name' => 'module-{m}', 'patterns' => ['Other\{m}\**']];
+        $original = self::policy($source, [$entry]);
+        $modified = self::policy($source, [$changed + $entry]);
+        $args = [$graph, $source, new ProjectScopeJudgement(), self::DISABLED, 1000, 100000];
+        $first = $original->captureAssignments($original->reset(), ...$args);
+        $second = $modified->captureAssignments($modified->reset(), ...$args);
+        self::assertNotNull($first);
+        self::assertNotNull($second);
+        self::assertSame($first->metadata('default'), $second->metadata('default'));
+        self::assertSame([], $first->definitions('default'));
+        self::assertSame([], $second->definitions('default'));
+        self::assertNotSame($first->policy('default')['entries'], $second->policy('default')['entries']);
+        self::assertFalse($first->equivalentTo($second));
+    }
+
+    #[Test]
+    public function itKeepsTheSameOrderedDeclarationsAcrossDifferentExpansions(): void
+    {
+        $source = self::source();
+        $policy = self::policy($source, [
+            ['name' => 'later', 'pending' => true, 'suffix' => ['Future'], 'exposes' => []],
+            [
+                'name' => 'module-{m}', 'patterns' => ['App\{m}\**'], 'match' => 'all', 'suffix' => ['Item', 'Item'],
+                'exclude' => ['patterns' => ['App\{m}\Hidden'], 'extends' => ['Lib\Base']],
+                'exposes' => ['App\{m}\Api', 'App\{m}\Public'],
+            ],
+        ]);
+        $binding = $policy->reset();
+        $args = [$source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000];
+        $empty = $policy->captureAssignments($binding, self::graph(['Other\Item' => []]), ...$args);
+        $expanded = $policy->captureAssignments($binding, self::graph(['App\Sales\Item' => []]), ...$args);
+        self::assertNotNull($empty);
+        self::assertNotNull($expanded);
+        self::roundTrip($empty);
+        self::roundTrip($expanded);
+        self::assertSame($empty->policy('default'), $expanded->policy('default'));
+        $entries = $expanded->policy('default')['entries'];
+        self::assertSame(['later', 'module-{m}'], array_column($entries, 'name'));
+        self::assertSame([false, true], array_column($entries, 'template'));
+        self::assertSame(['Pending', null], array_column($entries, 'lifecycle'));
+        self::assertSame([], $entries[0]['exposes']);
+        self::assertSame('all', $entries[1]['membership']['mode']);
+        self::assertSame(['Item', 'Item'], $entries[1]['membership']['suffix']);
+        self::assertSame(['App\{m}\**'], $entries[1]['membership']['patterns']);
+        self::assertSame([
+            'mode' => 'any', 'patterns' => ['App\{m}\Hidden'], 'suffix' => [], 'attributes' => [],
+            'memberAttributes' => [], 'implements' => [], 'extends' => ['Lib\Base'],
+        ], $entries[1]['exclude']);
+        self::assertSame(['App\{m}\Api', 'App\{m}\Public'], $entries[1]['exposes']);
+        self::assertCount(1, $empty->definitions('default'));
+        self::assertSame('module-Sales', $expanded->definitions('default')[1]['name']);
+        self::assertFalse($empty->equivalentTo($expanded));
+    }
+
+    #[Test]
+    #[TestWith([500, 100000])]
+    #[TestWith([10000, 1000])]
+    public function itChargesDuplicateExposuresEvenWithoutExpansion(int $entries, int $bytes): void
+    {
+        $patterns = array_fill(0, 200, 'App\{m}\Api');
+        $template = new TemplateLayerDefinition('module-{m}', new MembershipSpec(['App\{m}\**']), $patterns);
+        $view = new ViewDefinition(new LayerRegistry([]), new LayerPolicy([]), CoverageMode::Ignore, [$template]);
+        $control = new AssignmentView($view, [], new AssignmentWork(10000, 100000), 0);
+        self::assertSame($patterns, $control->policy['entries'][0]['exposes']);
+        $this->expectException(AssignmentLimit::class);
+        new AssignmentView($view, [], new AssignmentWork($entries, $bytes), 0);
+    }
 
     #[Test]
     public function itDeclinesExcessExpansionBeforeRenderingTheViewStatistics(): void

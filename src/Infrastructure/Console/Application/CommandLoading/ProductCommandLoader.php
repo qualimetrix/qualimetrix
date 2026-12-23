@@ -23,6 +23,8 @@ use Qualimetrix\Infrastructure\Console\Hook\HookStatusCommand;
 use Qualimetrix\Infrastructure\Console\Hook\HookUninstallCommand;
 use Qualimetrix\Infrastructure\Console\LayerAssignment\LayerAssignmentCommand;
 use Qualimetrix\Infrastructure\Console\RuleListing\RulesCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCreateCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotShowCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\CommandLoader\CommandLoaderInterface;
 use Symfony\Component\Console\Exception\CommandNotFoundException;
@@ -30,6 +32,9 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Exception\ExceptionInterface as DependencyInjectionException;
 use Throwable;
 
+/**
+ * @qmx-threshold coupling.cbo 27 -- One explicit lazy command map keeps discovery independent of building the container. Revisit when retiring the legacy graph commands.
+ */
 final class ProductCommandLoader implements CommandLoaderInterface
 {
     /** @var array<string, class-string<Command>> */
@@ -47,6 +52,8 @@ final class ProductCommandLoader implements CommandLoaderInterface
         'hook:uninstall' => HookUninstallCommand::class,
         'hook:status' => HookStatusCommand::class,
         'rules' => RulesCommand::class,
+        'snapshot:create' => SnapshotCreateCommand::class,
+        'snapshot:show' => SnapshotShowCommand::class,
     ];
 
     private ?ContainerInterface $container = null;

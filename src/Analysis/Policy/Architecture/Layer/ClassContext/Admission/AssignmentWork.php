@@ -9,7 +9,11 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
-/** One additional binding, from graph admission through the last explanation. */
+/**
+ * One additional binding, from graph admission through the last explanation.
+ *
+ * @qmx-threshold coupling.cbo 21 -- Restoration charges the same assignment budget as capture before allocating layer facts.
+ */
 final class AssignmentWork
 {
     public function __construct(private int $entries, private int $bytes)
