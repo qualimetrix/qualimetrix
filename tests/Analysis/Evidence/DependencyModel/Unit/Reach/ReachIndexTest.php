@@ -20,6 +20,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachWork;
 use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyLocation;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Reach\BreadthFirst;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Reach\ShortestPaths;
 use Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\ClassType;
@@ -30,7 +31,7 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 
 /** @phpstan-type Row array{string, string, int} */
 #[CoversClass(ReachIndex::class)]
-#[CoversClass(ReachTree::class)]
+#[CoversClass(ShortestPaths::class)]
 #[CoversClass(BreadthFirst::class)]
 final class ReachIndexTest extends TestCase
 {
@@ -127,6 +128,7 @@ final class ReachIndexTest extends TestCase
             ['A', 'C', 1], ['B', 'C', 2], ['B', 'C', 3], ['C', 'D', 4], ['D', 'B', 5],
         ]);
         $both = $index->multiSourceReach(['B', 'A', 'A']);
+        self::assertSame(['A', 'B', 'C', 'D'], iterator_to_array($both->names()));
         self::assertRoute([['A', 'C', 1], ['C', 'D', 4]], $both, 'D');
         $first = $index->multiSourceReach(['A'], static fn(string $name): bool => $name !== 'D');
         $second = $index->multiSourceReach(['C', 'B', 'Z'], static fn(string $name): bool => !$first->reaches($name));
@@ -216,6 +218,18 @@ final class ReachIndexTest extends TestCase
         }
         $this->expectException(ReachLimit::class);
         $tree->shortestPath('B', new ReachOutput(512));
+    }
+
+    #[Test]
+    public function itChargesCachedAdjacencyToEachBanWithoutChangingEarlierTrees(): void
+    {
+        $index = self::index(['A', 'B'], [['A', 'B', 1]], 7);
+        $first = $index->multiSourceReach(['A']);
+        $second = $index->forOperation(new ReachWork(6))->multiSourceReach(['A']);
+        self::assertTrue($second->reaches('B'));
+        self::assertRoute([['A', 'B', 1]], $first, 'B');
+        $this->expectException(ReachLimit::class);
+        $second->shortestPath('B', new ReachOutput());
     }
 
     #[Test]

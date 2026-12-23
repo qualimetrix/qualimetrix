@@ -48,7 +48,6 @@ final class BreadthFirst
         if (!isset($this->distance[$name]) && ($this->admitNode)($name)) {
             $this->budget->charge();
             $this->distance[$name] = 0;
-            $this->queue[] = $name;
         }
     }
 
@@ -58,7 +57,8 @@ final class BreadthFirst
      */
     public function walk(array $outgoing, array $incoming, ?int $depth): ReachTree
     {
-        sort($this->queue, \SORT_STRING);
+        ksort($this->distance, \SORT_STRING);
+        $this->queue = array_keys($this->distance);
         $adjacent = $this->direction === 'forward' ? $outgoing : $incoming;
         for ($i = 0; isset($this->queue[$i]); ++$i) {
             $name = $this->queue[$i];
@@ -79,7 +79,7 @@ final class BreadthFirst
             }
         }
 
-        return new ReachTree($this->distance, $this->links, $this->direction, $this->budget);
+        return new ShortestPaths($this->distance, $this->links, $this->direction, $this->budget);
     }
 
     private function visit(Dependency $edge, int $distance): void

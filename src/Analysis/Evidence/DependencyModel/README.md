@@ -76,7 +76,8 @@ DependencyModel/
 │   └── Traversal.php             # minimum distances and tied final occurrences
 ├── Reach/
 │   ├── Allowance.php             # checked reservations before multiplication
-│   └── BreadthFirst.php          # search queue and reverse successor selection
+│   ├── BreadthFirst.php          # search queue and reverse successor selection
+│   └── ShortestPaths.php         # private link tables behind the read-only ReachTree
 ├── CanonicalGraphInput.php       # canonical logical projections plus spelling evidence
 ├── DependencyIdentityCanonicalizer.php # PHP class identity folding for graph inputs
 ├── ClassCouplings.php        # class boundary-crossing occurrences and distinct degrees
@@ -347,8 +348,10 @@ in vertices and occurrences, plus root sorting; reconstruction takes one
 step per hop. No tree retains the adjacency or predicates.
 
 `ReachWork::charge(units, count)` checks the product before multiplication.
-Indexing charges each physical declaration and ordinary occurrence once;
-search charges each discovered vertex and each inspected adjacency, including
+Indexing charges each physical declaration and ordinary occurrence once.
+`forOperation()` shares sorted adjacency across bans and charges this same
+cost to each independent budget. Previously returned trees keep their budget.
+Search charges each discovered vertex and each inspected adjacency, including
 reverse successor selection. Callers charge classification, joins, gaps and
 other policy work against the same allowance. The default is 100,000,000.
 

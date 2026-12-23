@@ -12,6 +12,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachIndex;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachLimit;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachTree;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachWork;
@@ -134,16 +135,16 @@ final class ReachQueryTest extends TestCase
     private static function chain(int $length): ReachTree
     {
         $file = RelativePath::fromString(str_repeat('s', 30000) . '.php');
-        $links = $distance = [];
+        $links = $declarations = [];
         for ($i = 0; $i < $length; ++$i) {
             $name = 'Node' . $i;
             $path = DeclarationPath::of(SymbolPath::fromClassFqn($name), $file, DeclarationOrdinal::fromRank($i));
-            $links[$name] = self::edge($path, 'Node' . ($i + 1));
-            $distance[$name] = $length - $i;
+            $links[] = self::edge($path, 'Node' . ($i + 1));
+            $declarations[] = ClassLikeDeclaration::of($path, ClassType::Class_, false, false);
         }
-        $distance['Node' . $length] = 0;
+        $graph = (new DependencyGraphBuilder(new UnplacedExternalClassSpelling()))->build($links, $declarations)->graph;
 
-        return new ReachTree($distance, $links, 'reverse', new ReachWork());
+        return (new ReachIndex($graph, new ReachWork()))->multiSourceReach(['Node' . $length], direction: 'reverse');
     }
 
     private static function edge(DeclarationPath $path, string $to): Dependency

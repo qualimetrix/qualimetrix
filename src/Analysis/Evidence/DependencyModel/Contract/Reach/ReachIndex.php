@@ -10,45 +10,78 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterf
 use Qualimetrix\Analysis\Evidence\DependencyModel\Query\OccurrenceSite;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Reach\BreadthFirst;
 
-/** Ordinary occurrences in both directions, indexed once per operation. */
-final readonly class ReachIndex
+/**
+ * Ordered adjacency shared by independent operations over the same graph.
+ *
+ * @qmx-threshold health.cohesion 40.0 -- Ordering is independent of budget renewal; searches share the read-only adjacency through a shallow copy.
+ */
+final class ReachIndex
 {
     /** @var array<string, list<Dependency>> */
-    private array $outgoing;
+    private readonly array $outgoing;
 
     /** @var array<string, list<Dependency>> */
-    private array $incoming;
+    private readonly array $incoming;
+    private readonly int $indexCost;
 
     public function __construct(DependencyFactsInterface $facts, private ReachWork $budget)
     {
-        $outgoing = $incoming = [];
+        $outgoing = [];
+        $cost = 0;
         foreach ($facts->getClassLikeDeclarations() as $fact) {
             $budget->charge();
+            ++$cost;
             $outgoing[$fact->logical->symbolPath->toString()] = [];
         }
         foreach ($facts->getAllDependencies() as $edge) {
             $budget->charge();
+            ++$cost;
             $from = $edge->sourceLogical()->toString();
             if (!isset($outgoing[$from])) {
                 throw new InvalidArgumentException('Reach requires declared dependency sources.');
             }
             $outgoing[$from][] = $edge;
-            $incoming[$edge->targetLogical()->toString()][] = $edge;
         }
-        self::order($outgoing);
-        self::order($incoming);
+        $this->indexCost = $cost;
+        $this->incoming = self::order($outgoing);
         $this->outgoing = $outgoing;
-        $this->incoming = $incoming;
     }
 
-    /** @param array<string, list<Dependency>> $adjacency */
-    private static function order(array &$adjacency): void
+    /** Charge the same physical input cost without sorting it again or rebinding earlier trees. */
+    public function forOperation(ReachWork $budget): self
     {
+        $budget->charge($this->indexCost);
+        $index = clone $this;
+        $index->budget = $budget;
+
+        return $index;
+    }
+
+    /**
+     * Source order also gives each incoming list its forward site order.
+     *
+     * @param array<string, list<Dependency>> $adjacency
+     *
+     * @return array<string, list<Dependency>>
+     */
+    private static function order(array &$adjacency): array
+    {
+        ksort($adjacency, \SORT_STRING);
+        $incoming = [];
         foreach ($adjacency as &$edges) {
             if (\count($edges) > 1) {
-                usort($edges, self::compareSites(...));
+                usort($edges, static function (Dependency $a, Dependency $b): int {
+                    $order = strcmp($a->targetLogical()->toString(), $b->targetLogical()->toString());
+
+                    return $order === 0 ? self::compareSites($a, $b) : $order;
+                });
+            }
+            foreach ($edges as $edge) {
+                $incoming[$edge->targetLogical()->toString()][] = $edge;
             }
         }
+
+        return $incoming;
     }
 
     public static function compareSites(Dependency $a, Dependency $b): int

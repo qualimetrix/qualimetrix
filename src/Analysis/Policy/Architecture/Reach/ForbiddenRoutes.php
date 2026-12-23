@@ -23,9 +23,10 @@ final class ForbiddenRoutes
     public static function evaluate(DependencyFactsInterface $graph, ViewSet $views, ReachOutput $output): array
     {
         $routes = $gaps = [];
+        $index = null;
         foreach ($views->all() as $view) {
             foreach ($view->policy()->forbidReach as $ban) {
-                $evidence = self::collect($graph, $view, $ban, new ReachWork($views->maxReachWork), $output);
+                $evidence = self::collect($graph, $view, $ban, new ReachWork($views->maxReachWork), $output, $index);
                 array_push($routes, ...$evidence->routes());
                 array_push($gaps, ...$evidence->gaps());
             }
@@ -42,6 +43,7 @@ final class ForbiddenRoutes
         array $ban,
         ReachWork $work,
         ReachOutput $output,
+        ?ReachIndex &$shared,
     ): RouteEvidence {
         $registry = $view->registry();
         $evidence = new RouteEvidence($view->name(), $ban['name'], $work, $output);
@@ -49,7 +51,8 @@ final class ForbiddenRoutes
         $declared = [];
         foreach (RouteScope::expand($registry->layerNames(), $ban, $work) as $scope) {
             if ($index === null) {
-                $index = new ReachIndex($graph, $work);
+                $index = $shared?->forOperation($work) ?? new ReachIndex($graph, $work);
+                $shared ??= $index;
                 $declared = self::declarations($graph, $work);
             }
             $boundaries = new RouteBoundaries($scope, $registry, $work);
