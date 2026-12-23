@@ -11,7 +11,9 @@ use Qualimetrix\Analysis\Policy\Architecture\Allow\CaptureBinding;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelector;
 
 /**
- * Immutable allow-list of inter-layer dependencies.
+ * Direct permissions and independent indirect prohibitions for one view.
+ *
+ * @phpstan-type ReachBan array{name:string,from:LayerSelector,to:LayerSelector,via:'any'|'unassigned'}
  *
  * The policy is intentionally minimal:
  * - Same-layer dependencies (`A → A`) are always allowed, regardless of entry contents.
@@ -43,8 +45,9 @@ final readonly class LayerPolicy
 
     /**
      * @param list<AllowListEntry> $entries Allow-list entries in declaration order.
+     * @param list<ReachBan> $forbidReach
      */
-    public function __construct(array $entries, public bool $provenAcyclic = false)
+    public function __construct(array $entries, public bool $provenAcyclic = false, public array $forbidReach = [])
     {
         $this->entries = $entries;
     }

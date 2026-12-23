@@ -117,6 +117,7 @@ final class ArchitectureInternalTopologyTest extends TestCase
         'Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelectorParser',
         'Qualimetrix\Analysis\Policy\Architecture\Configuration\LayersValidator',
         'Qualimetrix\Analysis\Policy\Architecture\Configuration\LongFormAllowEntryNormalizer',
+        'Qualimetrix\Analysis\Policy\Architecture\Configuration\ReachValidator',
         'Qualimetrix\Analysis\Policy\Architecture\Allow\ParseCapturedState',
         'Qualimetrix\Analysis\Policy\Architecture\Configuration\SectionSpot',
         'Qualimetrix\Analysis\Policy\Architecture\Allow\SelectorKind',

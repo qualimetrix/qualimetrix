@@ -85,9 +85,16 @@ final readonly class ViewBinding
             if ($result->hasProvisionalTuples) {
                 $provisionalViews[$view->name()] = true;
             }
-            $prepared[] = $view->withExpansion($result->expandedLayers, $result->emptyTemplateNames, $contextFactory);
+            $prepared[] = $view->withExpansion($result->expandedLayers, $result->emptyTemplateNames, $contextFactory, $result->provisionalLayers);
         }
 
-        return [$classes, new ViewSet($prepared, $configured->maxExpandedLayers), $provisionalViews];
+        return [$classes, new ViewSet(
+            $prepared,
+            $configured->maxExpandedLayers,
+            $configured->entryPoints,
+            $configured->maxReachWork,
+            $configured->maxReachOutputBytes,
+            $classes,
+        ), $provisionalViews];
     }
 }

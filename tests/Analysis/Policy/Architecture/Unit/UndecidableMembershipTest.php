@@ -13,6 +13,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Finding\Contract\Location;
+use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
@@ -30,11 +31,13 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\MatchedCriterionKind;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MatchMode;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 
 /**
  * The border of the analysed set, read as a border rather than as an answer.
@@ -407,6 +410,7 @@ final class UndecidableMembershipTest extends TestCase
         self::assertSame('app', $registry->resolveLayer($this->child()));
         self::assertSame(['app', 'vendorish'], $registry->undecidedLayers($this->child()));
         self::assertSame(['app', 'vendorish', 'web'], $registry->contenders($this->child()));
+        self::assertSame(['app', 'vendorish', 'web'], $registry->possibleOwners($this->child()));
         // The first established match is where the contest stops, and every
         // match behind it loses the class whatever `app`'s clause answers.
         self::assertSame(['web', 'rest'], array_map(
@@ -655,9 +659,47 @@ final class UndecidableMembershipTest extends TestCase
             'last' => ['entries' => [$plain, $template], 'path' => 'architecture.views.last.layers'],
         ], $all, 10);
         self::assertTrue($views['first']->hasProvisionalTuples);
+        self::assertSame(['base-Api' => true], $views['first']->provisionalLayers);
         self::assertCount(4, $views['first']->expandedLayers);
         self::assertFalse($views['plain']->hasProvisionalTuples);
         self::assertTrue($views['last']->hasProvisionalTuples);
+    }
+
+    #[Test]
+    public function itKeepsOptionalOwnersOnlyThroughTheFirstCertainNonProvisionalMatch(): void
+    {
+        $known = SymbolPath::fromClassFqn('App\Api\Known');
+        $graph = self::graphWith([
+            [self::CHILD, self::MIDDLE, DependencyType::Extends],
+            ['App\Api\Known', self::BASE, DependencyType::Extends],
+        ]);
+        // Only Web binds the capture. Api still matches the expanded layer's second pattern.
+        $template = [
+            'name' => 'base-{module}',
+            'patterns' => ['App\{module}\OrderController', 'App\**'],
+            'extends' => self::BASE,
+            'match' => 'all',
+        ];
+        $certain = ['name' => 'certain', 'suffix' => 'Known'];
+        $excluded = ['name' => 'excluded', 'suffix' => 'Known', 'exclude' => ['suffix' => 'Known']];
+        $views = (new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
+            'views' => [
+                'early' => ['layers' => [$template, $excluded, $certain]],
+                'late' => ['layers' => [$certain, $template]],
+                'only' => ['layers' => [$template]],
+            ],
+        ]))->views;
+        [, $bound, $provisional] = (new ViewBinding($views))->bind($graph, [$known, $this->child()], null);
+        self::assertSame(['early' => true, 'late' => true, 'only' => true], $provisional);
+        $early = $bound->get('early')->registry();
+        self::assertSame(['base-Web' => true], $early->provisionalLayers);
+        self::assertSame(['base-Web', 'certain'], $early->possibleOwners($known));
+        self::assertSame('base-Web', $early->resolveLayer($known));
+        self::assertSame([], $early->contenders($known));
+        self::assertSame(['certain'], $bound->get('late')->registry()->possibleOwners($known));
+        self::assertSame(['base-Web', null], $bound->get('only')->registry()->possibleOwners($known));
+        self::assertSame(['base-Web', null], $early->possibleOwners($this->child()));
+        self::assertSame([null], $early->possibleOwners(SymbolPath::fromClassFqn('Other\Outside')));
     }
 
     #[Test]
@@ -675,7 +717,7 @@ final class UndecidableMembershipTest extends TestCase
         ));
 
         $extractor = new TupleExtractor();
-        self::assertSame(['tuples' => [], 'hasProvisionalTuples' => false], $extractor->collect($template, $classes));
+        self::assertSame(['tuples' => [], 'hasProvisionalTuples' => false, 'provisional' => []], $extractor->collect($template, $classes));
     }
 
     #[Test]

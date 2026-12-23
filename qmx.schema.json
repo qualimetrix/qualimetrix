@@ -15,8 +15,11 @@
             ],
             "maxItems": 0,
             "properties": {
+                "forbid_reach": {
+                    "$ref": "#/definitions/879f6ddd062d"
+                },
                 "layers": {
-                    "$ref": "#/definitions/a60aeb9393c0"
+                    "$ref": "#/definitions/176af4cf7ca3"
                 },
                 "allow": {
                     "$ref": "#/definitions/c9fd30425235"
@@ -57,8 +60,11 @@
                         ],
                         "maxItems": 0,
                         "properties": {
+                            "forbid_reach": {
+                                "$ref": "#/definitions/879f6ddd062d"
+                            },
                             "layers": {
-                                "$ref": "#/definitions/a60aeb9393c0"
+                                "$ref": "#/definitions/176af4cf7ca3"
                             },
                             "allow": {
                                 "$ref": "#/definitions/c9fd30425235"
@@ -96,6 +102,9 @@
                             }
                         },
                         "patternProperties": {
+                            "^(?:forbid-reach|forbidReach)$": {
+                                "$ref": "#/definitions/879f6ddd062d"
+                            },
                             "^(?:coverage_gap|coverage-gap|coverageGap)$": {
                                 "description": "Use \"coverage\" instead of \"coverage-gap\". The channel remains architecture.coverage-gap.",
                                 "not": {}
@@ -110,14 +119,47 @@
                         "integer",
                         "null"
                     ]
+                },
+                "max_reach_work": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                },
+                "max_reach_output_bytes": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                },
+                "entry_points": {
+                    "$ref": "#/definitions/94d7e0d5f181"
                 }
             },
             "patternProperties": {
+                "^(?:forbid-reach|forbidReach)$": {
+                    "$ref": "#/definitions/879f6ddd062d"
+                },
                 "^(?:max-expanded-layers|maxExpandedLayers)$": {
                     "type": [
                         "integer",
                         "null"
                     ]
+                },
+                "^(?:max-reach-work|maxReachWork)$": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                },
+                "^(?:max-reach-output-bytes|maxReachOutputBytes)$": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                },
+                "^(?:entry-points|entryPoints)$": {
+                    "$ref": "#/definitions/94d7e0d5f181"
                 },
                 "^(?:coverage_gap|coverage-gap|coverageGap)$": {
                     "description": "Use \"coverage\" instead of \"coverage-gap\". The channel remains architecture.coverage-gap.",
@@ -4740,6 +4782,64 @@
     },
     "additionalProperties": false,
     "definitions": {
+        "10a3fa1581fe": {
+            "type": [
+                "object",
+                "array"
+            ],
+            "maxItems": 0,
+            "properties": {
+                "name": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "patterns": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "suffix": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "attributes": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "member_attributes": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "implements": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "extends": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "match": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "exclude": {
+                    "$ref": "#/definitions/6659a9f8198b"
+                },
+                "pending": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "exposes": {
+                    "$ref": "#/definitions/7a60024335a3"
+                }
+            },
+            "patternProperties": {
+                "^(?:member-attributes|memberAttributes)$": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "^<<$": true
+            },
+            "additionalProperties": false
+        },
         "123eb60ed400": {
             "anyOf": [
                 {
@@ -4762,6 +4862,65 @@
                     "additionalProperties": false
                 }
             ]
+        },
+        "14f556e54a64": {
+            "type": [
+                "object",
+                "array"
+            ],
+            "maxItems": 0,
+            "properties": {
+                "patterns": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "suffix": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "attributes": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "member_attributes": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "implements": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "extends": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "match": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "exclude": {
+                    "$ref": "#/definitions/6659a9f8198b"
+                }
+            },
+            "patternProperties": {
+                "^(?:member-attributes|memberAttributes)$": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "^<<$": true
+            },
+            "additionalProperties": false
+        },
+        "176af4cf7ca3": {
+            "type": [
+                "array",
+                "object",
+                "null"
+            ],
+            "items": {
+                "$ref": "#/definitions/10a3fa1581fe"
+            },
+            "patternProperties": {
+                "^(?:0|-?[1-9][0-9]*)$": {
+                    "$ref": "#/definitions/10a3fa1581fe"
+                }
+            },
+            "additionalProperties": false
         },
         "22b91de4b8bd": {
             "type": [
@@ -4849,102 +5008,6 @@
                         "type_reference"
                     ]
                 }
-            },
-            "additionalProperties": false
-        },
-        "4a49705c4f27": {
-            "type": [
-                "object",
-                "array"
-            ],
-            "maxItems": 0,
-            "properties": {
-                "name": {
-                    "type": [
-                        "string",
-                        "null"
-                    ]
-                },
-                "patterns": {
-                    "description": "The form of this value is judged by its owner."
-                },
-                "suffix": {
-                    "description": "The form of this value is judged by its owner."
-                },
-                "attributes": {
-                    "description": "The form of this value is judged by its owner."
-                },
-                "member_attributes": {
-                    "description": "The form of this value is judged by its owner."
-                },
-                "implements": {
-                    "description": "The form of this value is judged by its owner."
-                },
-                "extends": {
-                    "description": "The form of this value is judged by its owner."
-                },
-                "match": {
-                    "type": [
-                        "string",
-                        "null"
-                    ]
-                },
-                "pending": {
-                    "type": [
-                        "boolean",
-                        "null"
-                    ]
-                },
-                "exclude": {
-                    "type": [
-                        "object",
-                        "array",
-                        "null"
-                    ],
-                    "maxItems": 0,
-                    "properties": {
-                        "patterns": {
-                            "description": "The form of this value is judged by its owner."
-                        },
-                        "suffix": {
-                            "description": "The form of this value is judged by its owner."
-                        },
-                        "attributes": {
-                            "description": "The form of this value is judged by its owner."
-                        },
-                        "member_attributes": {
-                            "description": "The form of this value is judged by its owner."
-                        },
-                        "implements": {
-                            "description": "The form of this value is judged by its owner."
-                        },
-                        "extends": {
-                            "description": "The form of this value is judged by its owner."
-                        },
-                        "match": {
-                            "type": [
-                                "string",
-                                "null"
-                            ]
-                        }
-                    },
-                    "patternProperties": {
-                        "^(?:member-attributes|memberAttributes)$": {
-                            "description": "The form of this value is judged by its owner."
-                        },
-                        "^<<$": true
-                    },
-                    "additionalProperties": false
-                },
-                "exposes": {
-                    "$ref": "#/definitions/7a60024335a3"
-                }
-            },
-            "patternProperties": {
-                "^(?:member-attributes|memberAttributes)$": {
-                    "description": "The form of this value is judged by its owner."
-                },
-                "^<<$": true
             },
             "additionalProperties": false
         },
@@ -5426,6 +5489,47 @@
                 }
             ]
         },
+        "6659a9f8198b": {
+            "type": [
+                "object",
+                "array",
+                "null"
+            ],
+            "maxItems": 0,
+            "properties": {
+                "patterns": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "suffix": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "attributes": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "member_attributes": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "implements": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "extends": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "match": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                }
+            },
+            "patternProperties": {
+                "^(?:member-attributes|memberAttributes)$": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "^<<$": true
+            },
+            "additionalProperties": false
+        },
         "7a60024335a3": {
             "type": [
                 "array",
@@ -5560,18 +5664,76 @@
                 }
             ]
         },
-        "a60aeb9393c0": {
+        "879f6ddd062d": {
             "type": [
                 "array",
                 "object",
                 "null"
             ],
             "items": {
-                "$ref": "#/definitions/4a49705c4f27"
+                "$ref": "#/definitions/938ba6436dd7"
             },
             "patternProperties": {
                 "^(?:0|-?[1-9][0-9]*)$": {
-                    "$ref": "#/definitions/4a49705c4f27"
+                    "$ref": "#/definitions/938ba6436dd7"
+                }
+            },
+            "additionalProperties": false
+        },
+        "938ba6436dd7": {
+            "type": [
+                "object",
+                "array"
+            ],
+            "maxItems": 0,
+            "properties": {
+                "name": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "from": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "to": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "via": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "enum": [
+                        "any",
+                        "unassigned",
+                        null
+                    ]
+                }
+            },
+            "patternProperties": {
+                "^<<$": true
+            },
+            "additionalProperties": false
+        },
+        "94d7e0d5f181": {
+            "type": [
+                "array",
+                "object",
+                "null"
+            ],
+            "items": {
+                "$ref": "#/definitions/14f556e54a64"
+            },
+            "patternProperties": {
+                "^(?:0|-?[1-9][0-9]*)$": {
+                    "$ref": "#/definitions/14f556e54a64"
                 }
             },
             "additionalProperties": false

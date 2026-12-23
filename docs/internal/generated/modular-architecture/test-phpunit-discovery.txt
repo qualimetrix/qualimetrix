@@ -9959,6 +9959,38 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\LayersValidatorTest::itRejectsTheLegacyMapShapeForLayers
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\LayersValidatorTest::itRejectsTheSingleKeyMapShorthandForALayerEntry
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\LayersValidatorTest::itStillRejectsTheSamePatternWhenOnlyTheLaterLayerExcludes
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itBindsOrderedEntryCriteriaWithoutInventingAView
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itChecksReferencesAfterMergingAndPreservesSourceBindingsPerView
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"bytes"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"clause 0"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"clause 1"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"clause 2"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"clause 3"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"clause 4"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"clause 5"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"clause 6"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"clause 7"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"clause 8"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"clause 9"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"duplicate"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"empty ban"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"empty clause"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"float"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"invalid from"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"invalid name"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"invalid to"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"invalid via"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"missing from"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"missing name"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"missing to"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"missing via"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"unknown capture"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"work"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itReplacesAndClearsWholeLists
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRequiresAConsistentPartition"mixed"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRequiresAConsistentPartition"no layers"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRequiresAConsistentPartition"unknown source"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRequiresAConsistentPartition"unknown target"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\Reading\LayersValidatorEmptyMembershipRefusalTest::itLetsEmptyMembershipCriteriaReachTheConfigurationCarrier
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\CoverageDiagnosticsTest::itDeduplicatesAnUncoveredClassSeenInTheRepositoryAndDependencyGraph
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\CoverageDiagnosticsTest::itDoesNotReportAnOwnedIsolatedClassWithoutDependencyEdges
@@ -10540,6 +10572,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itKeepsAHitFoundOnATruncatedChain
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itKeepsANamespaceSymbolDecisive
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itKeepsMembershipAndPublishesTheDoubtWhenTheExcludeClauseCannotBeAnswered
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itKeepsOptionalOwnersOnlyThroughTheFirstCertainNonProvisionalMatch
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itLetsADecidedHitSettleAnUndecidableSiblingKindUnderMatchAny
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itLetsADecidedMissSettleAnUndecidableSiblingKindUnderMatchAll
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itMatchesACriterionNamingADirectParentOutsideTheAnalysedSet

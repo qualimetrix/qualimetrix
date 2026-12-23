@@ -306,6 +306,16 @@ declaration can still be published with unknown membership.
 
 ## Configuration and lifecycle
 
+`Configuration/ReachValidator` validates named `forbid_reach` lists
+in the default partition or each named view. `LayerPolicy` preserves its
+ordered `ReachBan` selectors through expansion. Project `entry_points` reuse
+the layer membership grammar and travel with both reach budgets on `ViewSet`.
+The prepared set retains its `ClassSet` even without layers.
+
+`LayerRegistry::possibleOwners()` treats provisional instances as optional
+until the first certain owner. A trailing null includes the possibility of
+no assignment; a singleton null proves that the class is unassigned.
+
 `View/` owns `ViewSet`, its ordered `ViewDefinition` entries and `CoverageMode`.
 `AssignmentSchedule` belongs to one prepared set because it spans the early
 query and the physical evidence walk. The collector misses the early query;

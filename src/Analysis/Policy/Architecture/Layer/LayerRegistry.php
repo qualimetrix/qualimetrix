@@ -100,7 +100,7 @@ final class LayerRegistry
      * and at {@see clearCache()}: a lookup that found one populated and the
      * others not would report an exclusion that never happened.
      *
-     * @var array<string, array{matches: list<LayerMatch>, excluded: list<string>, undecided: list<string>, unansweredExcludes: list<string>, contenders: list<string>, established: list<LayerMatch>, chainStopsAt: list<string>}>
+     * @var array<string, array{matches: list<LayerMatch>, excluded: list<string>, undecided: list<string>, unansweredExcludes: list<string>, contenders: list<string>, established: list<LayerMatch>, chainStopsAt: list<string>, possibleOwners?: non-empty-list<string|null>}>
      */
     private array $matchCache = [];
 
@@ -110,11 +110,15 @@ final class LayerRegistry
      * @param ClassContextFactory|null $contextFactory Optional factory injection
      *                                                 for tests / DI; defaults
      *                                                 to a fresh no-graph instance.
+     * @param array<string,true> $provisionalLayers Concrete names whose existence is uncertain.
      *
      * @throws InvalidArgumentException If two layers share the same name.
      */
-    public function __construct(array $layers, ?ClassContextFactory $contextFactory = null)
-    {
+    public function __construct(
+        array $layers,
+        ?ClassContextFactory $contextFactory = null,
+        public readonly array $provisionalLayers = [],
+    ) {
         $seenNames = [];
         foreach ($layers as $layer) {
             $name = $layer->name();
@@ -306,6 +310,25 @@ final class LayerRegistry
     }
 
     /**
+     * Reach alone treats provisional instances as optional. A final null
+     * includes the possibility of no owner. A singleton proves the answer.
+     *
+     * @return non-empty-list<string|null>
+     */
+    public function possibleOwners(SymbolPath $class): array
+    {
+        $row = $this->walk($class);
+        if (isset($row['possibleOwners'])) {
+            return $row['possibleOwners'];
+        }
+        if ($row['established'] === []) {
+            return [...$row['contenders'], null];
+        }
+
+        return $row['contenders'] === [] ? [$row['established'][0]->layerName] : $row['contenders'];
+    }
+
+    /**
      * Returns the matches the run established for the symbol, in declaration
      * order: every match but those whose `exclude:` went unanswered. The
      * first is the first match the run established — where
@@ -326,12 +349,6 @@ final class LayerRegistry
         return $this->walk($class)['established'];
     }
 
-    /** @return list<LayerShadowVerdict> */
-    public function shadowVerdicts(SymbolPath $class): array
-    {
-        return LayerShadowing::verdicts($this->establishedMatches($class));
-    }
-
     /**
      * Returns where the class's inheritance chain stopped because the run did
      * not read the declaration there — the subject's own FQN when it was not
@@ -348,7 +365,7 @@ final class LayerRegistry
     }
 
     /**
-     * @return array{matches: list<LayerMatch>, excluded: list<string>, undecided: list<string>, unansweredExcludes: list<string>, contenders: list<string>, established: list<LayerMatch>, chainStopsAt: list<string>}
+     * @return array{matches: list<LayerMatch>, excluded: list<string>, undecided: list<string>, unansweredExcludes: list<string>, contenders: list<string>, established: list<LayerMatch>, chainStopsAt: list<string>, possibleOwners?: non-empty-list<string|null>}
      */
     private function walk(SymbolPath $class): array
     {
@@ -357,15 +374,16 @@ final class LayerRegistry
             return $this->matchCache[$cacheKey];
         }
 
-        return $this->matchCache[$cacheKey] = self::evaluate($this->layers, $this->contextFactory->build($class));
+        return $this->matchCache[$cacheKey] = self::evaluate($this->layers, $this->contextFactory->build($class), $this->provisionalLayers);
     }
 
     /**
      * @param list<LayerDefinition> $layers
+     * @param array<string,true> $provisional
      *
-     * @return array{matches: list<LayerMatch>, excluded: list<string>, undecided: list<string>, unansweredExcludes: list<string>, contenders: list<string>, established: list<LayerMatch>, chainStopsAt: list<string>}
+     * @return array{matches: list<LayerMatch>, excluded: list<string>, undecided: list<string>, unansweredExcludes: list<string>, contenders: list<string>, established: list<LayerMatch>, chainStopsAt: list<string>, possibleOwners?: non-empty-list<string|null>}
      */
-    public static function evaluate(array $layers, ClassContext $context): array
+    public static function evaluate(array $layers, ClassContext $context, array $provisional = []): array
     {
         if ($context->fqn === '') {
             return ['matches' => [], 'excluded' => [], 'undecided' => [], 'unansweredExcludes' => [], 'contenders' => [], 'established' => [], 'chainStopsAt' => []];
@@ -398,7 +416,7 @@ final class LayerRegistry
 
         $open = self::openQuestions($answers);
 
-        return [
+        $row = [
             'matches' => $matches,
             'excluded' => $excluded,
             'undecided' => $open['undecided'],
@@ -407,6 +425,12 @@ final class LayerRegistry
             'established' => $established,
             'chainStopsAt' => $open['undecided'] === [] ? [] : $context->chainStopsAt(),
         ];
+        // Only an optional first established match can extend the ordinary contender prefix.
+        if (isset($established[0], $provisional[$established[0]->layerName])) {
+            $row['possibleOwners'] = self::openQuestions($answers, $provisional)['possibleOwners'];
+        }
+
+        return $row;
     }
 
     /**
@@ -422,10 +446,11 @@ final class LayerRegistry
      *
      * @param list<array{0: string, 1: MembershipResult}> $answers Every layer that did not exclude the
      *                                                             symbol, in declaration order.
+     * @param array<string,true> $provisional
      *
-     * @return array{undecided: list<string>, contenders: list<string>}
+     * @return array{undecided: list<string>, contenders: list<string>, possibleOwners: non-empty-list<string|null>}
      */
-    private static function openQuestions(array $answers): array
+    private static function openQuestions(array $answers, array $provisional = []): array
     {
         $undecided = [];
         $contenders = [];
@@ -433,15 +458,16 @@ final class LayerRegistry
             if ($result->undecided) {
                 $undecided[] = $layerName;
             }
-            if ($result->matched || $result->undecided) {
-                $contenders[] = $layerName;
+            if (!$result->matched && !$result->undecided) {
+                continue;
             }
-            if ($result->matched && !$result->undecided) {
-                break;
+            $contenders[] = $layerName;
+            if (!$result->undecided && !isset($provisional[$layerName])) {
+                return ['undecided' => $undecided, 'contenders' => $undecided === [] ? [] : $contenders, 'possibleOwners' => $contenders];
             }
         }
 
-        return ['undecided' => $undecided, 'contenders' => $undecided === [] ? [] : $contenders];
+        return ['undecided' => $undecided, 'contenders' => $undecided === [] ? [] : $contenders, 'possibleOwners' => [...$contenders, null]];
     }
 
     /**

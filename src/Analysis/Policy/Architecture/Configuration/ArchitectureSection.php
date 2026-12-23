@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Configuration;
 
+use LogicException;
+use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedOpaqueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\DocumentSectionSchemaInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NameVocabulary;
@@ -12,10 +14,8 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\RefusedName;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\ScalarForm;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\SchemaWordSet;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\SectionDeclaration;
-use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowListEntry;
-use Qualimetrix\Analysis\Policy\Architecture\Allow\InvalidSelectorException;
-use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelectorParser;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
 
 /**
  * The `architecture:` section as the configuration document declares it:
@@ -57,12 +57,20 @@ final readonly class ArchitectureSection implements DocumentSectionSchemaInterfa
             'match' => NodeSchema::scalar(ScalarForm::String),
         ];
 
+        $membership = [...$criteria, 'exclude' => NodeSchema::map($criteria)];
         $partition = [
+            'forbid_reach' => NodeSchema::list(NodeSchema::map([
+                'name' => NodeSchema::scalar(ScalarForm::String),
+                'from' => NodeSchema::scalar(ScalarForm::String),
+                'to' => NodeSchema::scalar(ScalarForm::String),
+                'via' => NodeSchema::scalar(ScalarForm::String)->words(SchemaWordSet::of('any', 'unassigned')),
+            ]))->judgedInEachLayer(static function (ResolvedValueInterface $value, array $path): void {
+                ReachValidator::bans(SectionSpot::node($path, $value));
+            }),
             'layers' => NodeSchema::list(NodeSchema::map([
                 'name' => NodeSchema::scalar(ScalarForm::String),
-                ...$criteria,
+                ...$membership,
                 'pending' => NodeSchema::scalar(ScalarForm::Boolean),
-                'exclude' => NodeSchema::map($criteria),
                 'exposes' => NodeSchema::list(NodeSchema::scalar(ScalarForm::String)->nonEmpty()),
             ])->judgedInEachLayer(LayerCriterionNormalizer::ofLayerEntry(...)))->judgedInEachLayer(
                 static function (ResolvedValueInterface $layers, array $path): void {
@@ -75,7 +83,7 @@ final readonly class ArchitectureSection implements DocumentSectionSchemaInterfa
                         AllowValidator::judgeAuthoredTarget(SectionSpot::node($path, $target));
                     },
                 )),
-                NameVocabulary::fromSibling('layers', self::layerNames(...), self::refersToALayer(...)),
+                NameVocabulary::fromSibling('layers', self::layerNames(...), CarriedValueForm::refersToALayer(...)),
             )->judgedInEachLayer(CarriedValueForm::ofAllowMap(...)),
             'coverage' => NodeSchema::scalar(ScalarForm::String)->words(SchemaWordSet::foldingCase(...array_map(
                 static fn(CoverageMode $mode): string => $mode->value,
@@ -107,12 +115,19 @@ final readonly class ArchitectureSection implements DocumentSectionSchemaInterfa
                 },
             ),
             'max_expanded_layers' => NodeSchema::scalar(ScalarForm::Integer)->judgedInEachLayer(CarriedValueForm::ofExpansionCeiling(...)),
+            'max_reach_work' => NodeSchema::scalar(ScalarForm::Integer)->judgedInEachLayer(ReachValidator::ceiling(...)),
+            'max_reach_output_bytes' => NodeSchema::scalar(ScalarForm::Integer)->judgedInEachLayer(ReachValidator::ceiling(...)),
+            'entry_points' => NodeSchema::list(NodeSchema::map($membership))->judgedInEachLayer(
+                static function (ResolvedValueInterface $value, array $path): void {
+                    (new LayersValidator())->entryPoints(SectionSpot::node($path, $value));
+                },
+            ),
         ])->retiring(self::RETIRED));
     }
 
     private static function invalidName(string $name): ?RefusedName
     {
-        return preg_match('/\A[a-z][a-z0-9-]*\z/', $name) === 1
+        return NamedView::validName($name)
             ? null
             : RefusedName::open(\sprintf('Invalid architecture view "%s": expected [a-z][a-z0-9-]*.', $name));
     }
@@ -135,15 +150,16 @@ final readonly class ArchitectureSection implements DocumentSectionSchemaInterfa
         return $names;
     }
 
-    /** @param list<string> $declared */
-    private static function refersToALayer(string $source, array $declared): bool
+    public static function resolved(?ResolvedValueInterface $node): SectionSpot
     {
-        try {
-            $selector = LayerSelectorParser::parse($source);
-        } catch (InvalidSelectorException) {
-            return true;
+        if ($node instanceof ResolvedOpaqueInterface) {
+            throw new LogicException(\sprintf(
+                'The "%s" section reached the configuration document undeclared; %s must be registered with the configuration pipeline.',
+                self::KEY,
+                self::class,
+            ));
         }
 
-        return AllowListEntry::acceptsSource($selector, static fn(string $name): bool => \in_array($name, $declared, true));
+        return SectionSpot::section(self::KEY, $node);
     }
 }

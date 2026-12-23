@@ -79,6 +79,23 @@ final class LayersValidator
         return $entries;
     }
 
+    /** @return list<MembershipSpec> */
+    public function entryPoints(SectionSpot $list): array
+    {
+        $points = [];
+        foreach ($list->keys() as $key) {
+            $entry = $list->child($key);
+            $index = (int) $key;
+            $criteria = $this->normalizeCriteria($index, 'entry point', $entry);
+            self::rejectAllEmptyCriteria($index, 'entry point', $criteria, $entry);
+            $mode = $this->normalizer->normalizeMatchMode($index, 'entry point', $entry->child('match'));
+            $exclude = ExcludeBlockValidator::parse($index, 'entry point', $entry->child('exclude'), false, $this->normalizer);
+            $points[] = self::membership($criteria, $mode, $exclude);
+        }
+
+        return $points;
+    }
+
     /**
      * @return list<LayerDefinition|TemplateLayerDefinition>
      */
@@ -137,17 +154,7 @@ final class LayersValidator
         try {
             return new TemplateLayerDefinition(
                 $nameTemplate,
-                new MembershipSpec(
-                    patterns: $criteria['patterns'],
-                    suffix: $criteria['suffix'],
-                    attributes: $criteria['attributes'],
-                    memberAttributes: $criteria['member_attributes'],
-                    implements: $criteria['implements'],
-                    extends: $criteria['extends'],
-                    mode: $mode,
-                    exclude: $exclude,
-                    namedTypes: $criteria['named_types'],
-                ),
+                self::membership($criteria, $mode, $exclude),
                 exposedPatterns: $entry->child('exposes')->value(),
             );
         } catch (InvalidArgumentException $e) {
@@ -188,23 +195,31 @@ final class LayersValidator
         try {
             return new LayerDefinition(
                 $name,
-                new MembershipSpec(
-                    patterns: $criteria['patterns'],
-                    suffix: $criteria['suffix'],
-                    attributes: $criteria['attributes'],
-                    memberAttributes: $criteria['member_attributes'],
-                    implements: $criteria['implements'],
-                    extends: $criteria['extends'],
-                    mode: $mode,
-                    exclude: $exclude,
-                    namedTypes: $criteria['named_types'],
-                ),
+                self::membership($criteria, $mode, $exclude),
                 lifecycle: $lifecycle,
                 exposedPatterns: $entry->child('exposes')->value(),
             );
         } catch (InvalidLayerDefinitionException | InvalidArgumentException $e) {
             throw $entry->refusal(\sprintf('%s ("%s"): %s', $entry->displayLayerEntry($index), $name, $e->getMessage()));
         }
+    }
+
+    /**
+     * @param array{patterns: list<string>, suffix: list<string>, attributes: list<string>, member_attributes: list<string>, implements: list<string>, extends: list<string>, named_types: list<NamedType>} $criteria
+     */
+    private static function membership(array $criteria, MatchMode $mode, ?ExcludeSpec $exclude): MembershipSpec
+    {
+        return new MembershipSpec(
+            patterns: $criteria['patterns'],
+            suffix: $criteria['suffix'],
+            attributes: $criteria['attributes'],
+            memberAttributes: $criteria['member_attributes'],
+            implements: $criteria['implements'],
+            extends: $criteria['extends'],
+            mode: $mode,
+            exclude: $exclude,
+            namedTypes: $criteria['named_types'],
+        );
     }
 
     /**

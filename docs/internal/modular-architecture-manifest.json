@@ -540,7 +540,7 @@
       "consumers": [
         {
           "owner": "Analysis.Policy.Architecture",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Configuration\\ArchitectureConfigurationFactory"
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Configuration\\ArchitectureSection"
         },
         {
           "owner": "Analysis.Policy.Architecture",
@@ -661,6 +661,10 @@
         {
           "owner": "Analysis.Finding",
           "source_fqcn": "Qualimetrix\\Analysis\\Finding\\RuleConfiguration\\ProducerOptionsBuild"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Configuration\\ReachValidator"
         }
       ]
     },
@@ -33620,6 +33624,13 @@
     "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Reach\\BreadthFirst": {
       "path": "src/Analysis/Evidence/DependencyModel/Reach/BreadthFirst.php",
       "owner": "Analysis.Evidence.DependencyModel",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Policy\\Architecture\\Configuration\\ReachValidator": {
+      "path": "src/Analysis/Policy/Architecture/Configuration/ReachValidator.php",
+      "owner": "Analysis.Policy.Architecture",
       "kind": "class",
       "visibility": "internal",
       "consumers": []

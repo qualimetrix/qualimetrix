@@ -27,6 +27,8 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition;
  * `~` is "not written" at every depth, below an unread node too: such a spot
  * reads as absent, while {@see keys()} still lists the key, so a misspelt
  * key written as `~` is not lost to the owner that recognises it.
+ *
+ * @qmx-threshold coupling.cbo 21 -- Each architecture validator needs the same authored location and refusal provenance, including reach selectors.
  */
 final readonly class SectionSpot
 {
@@ -112,9 +114,12 @@ final readonly class SectionSpot
         return Provenance::display($this->path);
     }
 
-    /** A criterion or exclude refusal names its containing layer, even below a list item. */
+    /** A criterion or exclude refusal names its containing clause, even below a list item. */
     public function displayLayerEntry(int $index): string
     {
+        if (($this->path[1] ?? null) === 'entry_points') {
+            return \sprintf('architecture.entry_points[%d]', $index);
+        }
         // A view can itself be named "layers".
         $positions = array_keys($this->path, 'layers', true);
         $position = end($positions);
