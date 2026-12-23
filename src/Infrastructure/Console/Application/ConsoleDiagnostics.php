@@ -37,8 +37,7 @@ final readonly class ConsoleDiagnostics
                 }
             }
         } catch (Throwable) {
-            $channels->protectAnswer();
-            $channels->blockDiagnostics();
+            $channels->protectedFiles->markIncomplete();
         }
     }
 

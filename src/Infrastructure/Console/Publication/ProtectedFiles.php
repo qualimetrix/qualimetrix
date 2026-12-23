@@ -11,6 +11,13 @@ final class ProtectedFiles
 {
     /** @var array<int, array<int, true>> Regular files by device and inode. */
     private array $files = [];
+    private bool $incomplete = false;
+
+    /** Unchecked regular files can alias inputs. Pipes and terminals can still carry the refusal. */
+    public function markIncomplete(): void
+    {
+        $this->incomplete = true;
+    }
 
     public function add(?FileIdentity $identity): void
     {
@@ -31,6 +38,6 @@ final class ProtectedFiles
 
     private function contains(?FileIdentity $identity): bool
     {
-        return $identity?->isRegularFile() === true && isset($this->files[$identity->device][$identity->inode]);
+        return $identity?->isRegularFile() === true && ($this->incomplete || isset($this->files[$identity->device][$identity->inode]));
     }
 }

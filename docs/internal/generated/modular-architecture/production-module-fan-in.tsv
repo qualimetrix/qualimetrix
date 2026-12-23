@@ -4,7 +4,7 @@ Qualimetrix\Analysis\Configuration\ConfigSchema	Analysis.Configuration	10	5
 Qualimetrix\Analysis\Configuration\ConfigurationRoot	Analysis.Configuration	1	1
 Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument	Analysis.Configuration	31	9
 Qualimetrix\Analysis\Configuration\Contract\Document\ConfigurationDiagnostic	Analysis.Configuration	1	1
-Qualimetrix\Analysis\Configuration\Contract\Document\ConfiguredValueWriters	Analysis.Configuration	10	4
+Qualimetrix\Analysis\Configuration\Contract\Document\ConfiguredValueWriters	Analysis.Configuration	11	4
 Qualimetrix\Analysis\Configuration\Contract\Document\Provenance	Analysis.Configuration	20	6
 Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedBareNameInterface	Analysis.Configuration	2	1
 Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument	Analysis.Configuration	7	3
@@ -27,7 +27,7 @@ Qualimetrix\Analysis\Configuration\Contract\Document\Schema\TextRequirement	Anal
 Qualimetrix\Analysis\Configuration\Contract\Pipeline\CommandLinePathWrite	Analysis.Configuration	2	1
 Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationPipelineInterface	Analysis.Configuration	2	2
 Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationResolutionRequest	Analysis.Configuration	1	1
-Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin	Analysis.Configuration	14	6
+Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin	Analysis.Configuration	15	6
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	60	8
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource	Analysis.Configuration	11	5
 Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface	Analysis.Configuration	11	1

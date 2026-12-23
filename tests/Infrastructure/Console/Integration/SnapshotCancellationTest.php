@@ -76,7 +76,6 @@ final class SnapshotCancellationTest extends TestCase
     #[Test]
     #[TestWith(['uncertain', 'Could not confirm snapshot', 'link interrupted'])]
     #[TestWith(['cleanup', 'was published', 'cannot remove the temporary file'])]
-    #[TestWith(['read', 'was published', 'Cannot open snapshot file'])]
     public function itKeepsTheIdAndCauseAfterLink(string $point, string $state, string $cause): void
     {
         $diagnostic = $this->invoke($point, 3);
@@ -92,6 +91,14 @@ final class SnapshotCancellationTest extends TestCase
         self::assertCount(1, $paths);
         $parts = explode('-Explicit-', basename($paths[0], '.qmx'));
         self::assertStringContainsString($parts[1], $diagnostic);
+    }
+
+    #[Test]
+    public function itReturnsTheCommittedSummaryWithoutReopeningThePublishedFile(): void
+    {
+        $summary = $this->invoke('read', 0);
+        $this->assertPublishedId($summary);
+        self::assertStringContainsString('created', $summary);
     }
 
     private function invoke(string $point, int $exit): string
@@ -164,8 +171,11 @@ final class SnapshotCancellationTest extends TestCase
             'snapshot:create', 'src', '--cache-dir=../cache', '--workers=0', '--no-cache', '--no-progress',
         ], $this->root . '/project');
         self::assertSame($exit, $run['exitCode'], $run['stdout'] . $run['stderr']);
-        self::assertSame('', $run['stdout']);
         self::assertStringNotContainsString('Signal guard leaked', $run['stderr']);
+        if ($exit === 0) {
+            return $run['stdout'];
+        }
+        self::assertSame('', $run['stdout']);
 
         return $run['stderr'];
     }

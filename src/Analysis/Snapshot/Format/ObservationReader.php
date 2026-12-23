@@ -33,16 +33,18 @@ final readonly class ObservationReader
         $entries = $this->limits->maxEntries;
         $bytes = $this->limits->maxBytes;
         $roster = RosterRecords::decode($cursor->section('roster'), $sources, $entries, $bytes);
-        if ([$scope[1], $scope[5]] !== [array_column($roster['roots'], 0), $roster['selection']['policy']]) {
+        $install = InstallRecords::decode($cursor->section('install'), $entries, $bytes);
+        if ([$scope[1], $scope[5]] !== [array_column($roster['roots'], 0), $roster['selection']['policy']]
+            || $scope[1] !== $install->metadata['project'][0][1]
+        ) {
             throw new UnexpectedValueException('Snapshot scope contradicts the measured selection.');
         }
-        $install = InstallRecords::decode($cursor->section('install'), $entries, $bytes);
         $closed = new ClosedInstall($install);
         $graph = GraphRecords::decode($cursor->section('graph'), $closed, $entries, $bytes);
         $views = $this->assignments->decode($cursor->section('views'), $entries, $bytes);
         $publication = $cursor->publication();
-        if ($publication->id !== $id || $publication->suffix() !== $suffix || $publication->scope !== $key
-            || $publication->project !== $files->projectKey() || $publication->build !== $this->build
+        if ([$publication->id, $publication->suffix(), $publication->scope, $publication->project, $publication->build]
+            !== [$id, $suffix, $key, $files->projectKey(), $this->build]
         ) {
             throw new UnexpectedValueException('Incompatible or misplaced snapshot.');
         }

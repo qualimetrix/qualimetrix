@@ -112,6 +112,7 @@ final class RosterRecordsTest extends TestCase
     #[TestWith(['namespace', 1, 'a\c'])]
     #[TestWith(['selector', 1, 'another'])]
     #[TestWith(['origin', 2, '/different'])]
+    #[TestWith(['installed', 1, 'another installed source'])]
     #[TestWith(['selection', 6, '/unlistable'])]
     #[TestWith(['withheld', 1, 'exclude'])]
     #[TestWith(['selector', 2, 'removed'])]
@@ -222,6 +223,41 @@ final class RosterRecordsTest extends TestCase
         $roster = new SourceRoster($base->declarationLines, $base->evidence, $base->coverage, $base->selection, $scope);
         $this->expectException(UnexpectedValueException::class);
         RosterRecords::decode(RosterRecords::encode($roster), $base->evidence['outcomes'], 1000, 100000);
+    }
+
+    #[Test]
+    public function itBoundsImporterDepthBeforeDescribingUntrustedWriters(): void
+    {
+        $roster = self::roster();
+        $records = iterator_to_array(RosterRecords::encode($roster), false);
+        $writer = array_search('writer', array_column($records, 0), true);
+        self::assertIsInt($writer);
+        array_splice($records, $writer + 1, 0, array_fill(0, 127, ['origin', 'file', 'import', null]));
+        $this->expectException(UnexpectedValueException::class);
+        RosterRecords::decode($records, $roster->evidence['outcomes'], 10000, 1000000);
+    }
+
+    #[Test]
+    #[TestWith([false, 'unmatched'])]
+    #[TestWith([true, 'installed-writer'])]
+    public function itRequiresAllAndOnlyInstalledWritersForTheTransition(bool $mixed, string $final): void
+    {
+        $roster = self::roster();
+        $rows = [];
+        $seen = 0;
+        foreach (RosterRecords::encode($roster) as $row) {
+            if ($row[0] === 'selector' && ++$seen === 2) {
+                $row[2] = $final;
+            }
+            if ($mixed && $row[0] === 'writer') {
+                $rows[] = ['writer'];
+                $rows[] = ['origin', 'file', '/other', null];
+            }
+            $rows[] = $row;
+        }
+        self::assertSame(2, $seen);
+        $this->expectException(UnexpectedValueException::class);
+        RosterRecords::decode($rows, $roster->evidence['outcomes'], 1000, 100000);
     }
 
     #[Test]

@@ -16,7 +16,7 @@ final class InvocationChannels
     private ?AnswerChannel $verified = null;
     private ?AnswerChannel $checking = null;
     private ?Closure $lookup = null;
-    private readonly ProtectedFiles $protectedFiles;
+    public readonly ProtectedFiles $protectedFiles;
     private bool $prohibited = false;
     private bool $separate = false;
     private bool $blocked = false;

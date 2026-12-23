@@ -30,6 +30,11 @@ and link the complete file exclusively. A failed write reports an error and
 discards its private name when possible. No earlier file is replaced. A
 crash can leave a temporary name, including a second link after publication.
 This does not require an additional journal or a recovery service.
+The store has no global quota, reservations, cross-project admission scan,
+quarantine or archive protocol. After publication, creation returns the
+summary of the accepted facts directly. Reopening the file would duplicate
+validation and could refuse a successful publication when the analysis
+still occupies most of the PHP heap.
 
 ## Consequences
 
@@ -68,6 +73,9 @@ avoids diverging checks. Console depends on the environment and refusal
 contracts to preserve cancellation and publication state, and on cache
 location during early diagnostics. These additional dependencies account
 for the adjusted LayerAssignment, Snapshot and History namespace ceilings.
+Roster depends on Configuration's writer set to verify installed sources
+using the same origin descriptions and membership rules as live selection.
+This accounts for one additional namespace and one outgoing type.
 
 The class ceilings bound the current inbound readers of shared identities,
 path checks, diagnostics and measured facts, the transitive rank of warning

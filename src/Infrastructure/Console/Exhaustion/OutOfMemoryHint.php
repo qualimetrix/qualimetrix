@@ -170,7 +170,7 @@ final class OutOfMemoryHint
         self::releaseTargets($releases);
 
         $message = \sprintf(
-            'Qualimetrix ran out of memory at %s:%d (memory_limit=%s, source=%s); raise --memory-limit or memory_limit in qmx.yaml.',
+            'Qualimetrix ran out of memory at %s:%d (memory_limit=%s, source=%s); raise --memory-limit or memory_limit in qmx.yaml for analysis, or PHP memory_limit for offline commands.',
             $error['file'],
             $error['line'],
             \ini_get('memory_limit'),

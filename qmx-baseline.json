@@ -973,13 +973,13 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          16
+          17
         ]
       },
       {
         "channel": "coupling.instability",
         "magnitudes": [
-          0.9375
+          0.939394
         ]
       }
     ],

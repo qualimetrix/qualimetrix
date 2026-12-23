@@ -240,6 +240,53 @@ final class SnapshotCommandsTest extends TestCase
     }
 
     #[Test]
+    public function itRefusesAnUnavailableWorkingDirectoryBeforeSelectingHistory(): void
+    {
+        $script = <<<'PHP'
+            namespace Qualimetrix\Infrastructure\Cache\Contract {
+                function getcwd() { return false; }
+            }
+            namespace {
+                $_SERVER['argv'] = $argv = array_slice($argv, 1);
+                require $argv[0];
+            }
+            PHP;
+        foreach ([['snapshot:show', 'unreachable'], ['snapshot:create', 'src']] as $arguments) {
+            $result = ChildProcess::run([
+                \PHP_BINARY, '-r', $script, self::CLI, ...$arguments, '--cache-dir=../cache', '--format=json',
+            ], $this->project);
+            self::assertSame(3, $result['exitCode']);
+            self::assertStringContainsString('Cannot resolve the project root.', $result['stdout']);
+            self::assertDirectoryDoesNotExist($this->root . '/cache/snapshots');
+        }
+    }
+
+    #[Test]
+    public function itProtectsRegularStreamsWhenHistoryCannotBeInspected(): void
+    {
+        $id = $this->json(0, 'snapshot:create', 'src', '--pin=original', '--workers=0')['id'];
+        $files = glob($this->root . '/cache/snapshots/*/*.qmx');
+        self::assertIsArray($files);
+        self::assertCount(1, $files);
+        $original = file_get_contents($files[0]);
+        self::assertTrue(link($files[0], $this->root . '/alias'));
+        self::assertTrue(chmod(\dirname($files[0]), 0o755));
+        foreach (['>> ../alias', '2>> ../alias', '>> ../alias 2>&1'] as $redirect) {
+            foreach ([[$id], [$id, '--unknown']] as $arguments) {
+                $result = ChildProcess::run([
+                    '/bin/sh', '-c', 'exec "$@" ' . $redirect, 'sh', \PHP_BINARY, self::CLI,
+                    'snapshot:show', ...$arguments, '--cache-dir=../cache', '--format=json',
+                ], $this->project);
+                self::assertSame(3, $result['exitCode']);
+                self::assertSame($original, file_get_contents($files[0]));
+                if ($redirect !== '>> ../alias 2>&1') {
+                    self::assertNotSame('', $result['stdout'] . $result['stderr']);
+                }
+            }
+        }
+    }
+
+    #[Test]
     public function itProtectsPinnedHistoryEvenWhenArgumentBindingFails(): void
     {
         $id = $this->json(0, 'snapshot:create', 'src', '--pin=original', '--workers=0')['id'];

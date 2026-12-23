@@ -2696,6 +2696,8 @@ Qualimetrix\Analysis\Run\Observation\Roster\RosterCapture	Analysis.Run	Qualimetr
 Qualimetrix\Analysis\Run\Observation\Roster\RosterScope	Analysis.Run	Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeDoor	Analysis.Finding	contract
 Qualimetrix\Analysis\Run\Observation\Roster\RosterScope	Analysis.Run	Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement	Analysis.Finding	contract
 Qualimetrix\Analysis\Run\Observation\Roster\RosterScope	Analysis.Run	Qualimetrix\Analysis\Finding\Contract\ProjectScope\RemovedCodeNamespaces	Analysis.Finding	contract
+Qualimetrix\Analysis\Run\Observation\Roster\RosterSelector	Analysis.Run	Qualimetrix\Analysis\Configuration\Contract\Document\ConfiguredValueWriters	Analysis.Configuration	contract
+Qualimetrix\Analysis\Run\Observation\Roster\RosterSelector	Analysis.Run	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin	Analysis.Configuration	contract
 Qualimetrix\Analysis\Run\Observation\Roster\RosterSelector	Analysis.Run	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource	Analysis.Configuration	contract
 Qualimetrix\Analysis\Run\Observation\Roster\RosterSelector	Analysis.Run	Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorOutcome	Analysis.Finding	contract
 Qualimetrix\Analysis\Run\Observation\Roster\RosterSelector	Analysis.Run	Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorVerdict	Analysis.Finding	contract

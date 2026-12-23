@@ -12487,6 +12487,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\FileSetInspection\RuleSelectorProducerGateStateTest::itAnswersDifferentlyAfterTheConfigurationBehindItIsReplaced
  - Qualimetrix\Tests\Analysis\Run\Unit\FileSetInspection\RuleSelectorProducerGateStateTest::itAnswersDifferentlyForTwoConfigurationsCarryingDifferentChannels
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itAllowsAnUnmeasuredUniverseAndAnAbsentSurvey
+ - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itBoundsImporterDepthBeforeDescribingUntrustedWriters
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itChecksMeasuredDoorsAndSelectorOrderAgainstTheWalk
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itPreservesRawWinnersWithoutCertifyingReuse#0
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itPreservesRawWinnersWithoutCertifyingReuse#1
@@ -12510,6 +12511,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#23
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#24
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#25
+ - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#26
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#3
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#4
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#5
@@ -12519,6 +12521,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#9
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRejectsAnInstalledWriterWithoutInstalledSources
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRequiresACompleteOrderedBoundedStream
+ - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRequiresAllAndOnlyInstalledWritersForTheTransition#0
+ - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRequiresAllAndOnlyInstalledWritersForTheTransition#1
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itSeparatesPublishedCoverageFromPrivateWalkFacts
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\Roster\DeclarationSitesTest::itJoinsRanksAndSpellingInEitherOrderAndChargesEachOccurrence
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\Roster\DeclarationSitesTest::itPaysForEscapedComponentsAndBothDeclarationKeys#0
@@ -12607,6 +12611,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#10
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#11
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#12
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#13
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#2
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#3
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#4
@@ -15131,9 +15136,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itStopsReadingCliValuesAtTheFirstUnadmittedEntry
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itKeepsTheIdAndCauseAfterLink#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itKeepsTheIdAndCauseAfterLink#1
- - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itKeepsTheIdAndCauseAfterLink#2
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itPreservesTheDefiniteFailureEvenWhenDiscardFails#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itPreservesTheDefiniteFailureEvenWhenDiscardFails#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itReturnsTheCommittedSummaryWithoutReopeningThePublishedFile
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itReturnsTheLatchedSignalAndRestoresHandlersAfterDiscard#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itReturnsTheLatchedSignalAndRestoresHandlersAfterDiscard#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itReturnsTheLatchedSignalAndRestoresHandlersAfterDiscard#2
@@ -15166,7 +15171,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itKeepsBothPublicationsAndNeverSubstitutesAnotherIdOnCorruption
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itKeepsSnapshotBytesIntactWhenTheAnswerOrRefusalWouldAppendToThem
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itProtectsPinnedHistoryEvenWhenArgumentBindingFails
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itProtectsRegularStreamsWhenHistoryCannotBeInspected
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itRefusesAnAnswerRedirectedToAnImplicitSource
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itRefusesAnUnavailableWorkingDirectoryBeforeSelectingHistory
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itRefusesExcessiveRestoredMemoryBeforeExhaustingTheProcess
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itRefusesInvalidOptionsAndMissingOrPartialIdsBeforeAnalysis
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itRetainsTheCreatedIdAndIncompleteStatusWithJoinedTextDiagnostics

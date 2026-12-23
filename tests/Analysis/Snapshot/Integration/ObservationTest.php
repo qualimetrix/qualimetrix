@@ -166,6 +166,7 @@ final class ObservationTest extends TestCase
     #[TestWith(['["assignments",4,1]', '["assignments",0,1]'])]
     #[TestWith(['root', 'different'])]
     #[TestWith(['scope', 'Include'])]
+    #[TestWith(['installation', 'other'])]
     public function itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums(string $before, string $after): void
     {
         [$reader, $files, $id] = $this->recordSnapshot();
@@ -189,7 +190,28 @@ final class ObservationTest extends TestCase
             $after = RecordLine::encode(iterator_to_array(ScopeRecord::rows($scope), false)[$index]);
             $this->expectExceptionMessage('Snapshot scope contradicts the measured selection.');
         }
-        $body = self::mutateBody($lines, $before, $after);
+        if ($before === 'installation') {
+            $body = '';
+            $changed = [];
+            foreach ($lines as $line) {
+                if (str_starts_with($line, '["end",')) {
+                    break;
+                }
+                if (str_starts_with($line, '["install",')) {
+                    $row = RecordLine::decode($line);
+                    if (\in_array($row[1][0], ['path', 'discovery'], true) && $row[1][1] === $scope[1][0]) {
+                        $changed[] = $row[1][0];
+                        $row[1][1] = $this->root . '/' . $after;
+                        $line = RecordLine::encode(array_values($row));
+                    }
+                }
+                $body .= $line;
+            }
+            self::assertEqualsCanonicalizing(['path', 'discovery'], $changed);
+            $this->expectExceptionMessage('Snapshot scope contradicts the measured selection.');
+        } else {
+            $body = self::mutateBody($lines, $before, $after);
+        }
         $body .= $publication->terminal(hash('sha256', $body));
         $forged = explode("\n", rtrim($body, "\n"));
         $forged = array_map(static fn(string $line): string => $line . "\n", $forged);
@@ -215,7 +237,7 @@ final class ObservationTest extends TestCase
             $pair = $this->invocation->analyze($run, MetricRequirement::Required, $recording->sources(...));
             self::assertIsArray($pair);
             self::assertInstanceOf(AnalysisObservation::class, $pair[1]);
-            $id = $recording->publish($pair[1], 'before', static function (): void {});
+            $id = $recording->publish($pair[1], 'before', static function (): void {})['id'];
         } finally {
             $recording->discard();
         }

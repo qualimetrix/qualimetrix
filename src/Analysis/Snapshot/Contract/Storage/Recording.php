@@ -13,7 +13,11 @@ use Qualimetrix\Analysis\Snapshot\Format\ObservationWriter;
 use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
 use RuntimeException;
 
-/** One synchronous transfer. The caller must discard in finally, including on refusal. */
+/**
+ * One synchronous transfer. The caller must discard in finally, including on refusal.
+ *
+ * @phpstan-import-type Summary from SnapshotSummary
+ */
 final class Recording
 {
     private readonly PendingFileInterface $pending;
@@ -44,8 +48,12 @@ final class Recording
         }
     }
 
-    /** @param Closure(): void $checkCancellation */
-    public function publish(AnalysisObservation $observation, ?string $pin, Closure $checkCancellation): string
+    /**
+     * @param Closure(): void $checkCancellation
+     *
+     * @return Summary
+     */
+    public function publish(AnalysisObservation $observation, ?string $pin, Closure $checkCancellation): array
     {
         if ($this->error !== null) {
             throw $this->error;
@@ -65,7 +73,7 @@ final class Recording
         $this->candidate = $publication->id;
         $this->pending->publish($this->writer->finish($observation, $publication), $publication->suffix(), $checkCancellation);
 
-        return $publication->id;
+        return SnapshotSummary::describe($publication, $observation);
     }
 
     /** @return 'pending'|'attempting'|'committed' */

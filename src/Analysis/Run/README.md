@@ -682,11 +682,10 @@ generated exclusions and PHP evidence in that order. The removed namespace
 survey, selector order, writers and retained evidence must agree across both
 observations. A closed question preserves removed and unjudgeable selectors.
 
-The fixed reader checks the shape of an installed-writer transition and
-requires installed sources. It does not reclassify configuration origins.
-Before freshness comparisons consume these verdicts, use Finding-owned
-restoration for selectors and judgement and verify writer membership with
-Configuration's origin semantics. The projection alone cannot prove freshness.
+The fixed reader reconstructs each writer chain and uses Configuration's
+`writtenOnlyBy()` for installed-writer transitions. Both capture and restore
+bound importer chains to 128 origins before recursive description.
+The projection alone cannot prove freshness.
 
 `Preparation\SelectionReconciliation` joins the walk and collection results.
 `Observation\SelectionScope` requests observed discovery only from a

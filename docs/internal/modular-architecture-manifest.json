@@ -745,6 +745,10 @@
         {
           "owner": "Analysis.Finding",
           "source_fqcn": "Qualimetrix\\Analysis\\Finding\\RuleConfiguration\\ProducerOptionsBuild"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Observation\\Roster\\RosterSelector"
         }
       ]
     },
@@ -1346,6 +1350,10 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Observation\\Roster\\ScopeAdmission"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Observation\\Roster\\RosterSelector"
         }
       ]
     },

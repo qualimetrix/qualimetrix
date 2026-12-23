@@ -59,7 +59,7 @@ final class SnapshotInput
             $read = static fn() => fgets($handle, 65_537);
             while (true) {
                 if (memory_get_usage(true) >= $ceiling) {
-                    throw new RuntimeException('Insufficient snapshot read memory.');
+                    throw new RuntimeException('Insufficient snapshot read memory. Check PHP memory_limit and the 512 MiB read limit.');
                 }
                 [$line, $warning] = NativeCall::attempt($read);
                 if ($warning !== null || ($line === false && !feof($handle))) {

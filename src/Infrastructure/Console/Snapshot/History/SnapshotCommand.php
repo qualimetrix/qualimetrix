@@ -24,6 +24,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use Throwable;
 
 /**
  * @phpstan-import-type Summary from SnapshotSummary
@@ -63,7 +64,7 @@ abstract class SnapshotCommand extends Command
             OutputHelper::observeInputs($input, $channels);
             $format = $channels->format ?? 'text';
             try {
-                $files = SnapshotLocation::open(CommandLineSpelling::option($input, 'cache-dir'), $channels->protectFile(...));
+                $files = $this->history($input);
                 $limit = self::validate($input);
                 // Both formats publish one complete answer, even when stderr is redirected to stdout.
                 $protect = OutputHelper::inputProtection($output, $channels);
@@ -89,6 +90,17 @@ abstract class SnapshotCommand extends Command
         } finally {
             $channels->freeze();
             $this->refusals->endInvocation();
+        }
+    }
+
+    private function history(InputInterface $input): ProjectFilesInterface
+    {
+        $channels = $this->refusals->channels();
+        try {
+            return SnapshotLocation::open(CommandLineSpelling::option($input, 'cache-dir'), $channels->protectFile(...));
+        } catch (Throwable $failure) {
+            $channels->protectedFiles->markIncomplete();
+            throw $failure;
         }
     }
 

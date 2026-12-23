@@ -298,7 +298,9 @@ the final source outcomes to the pending writer before rule execution.
 `snapshot:show` opens the exact project-local ID without loading configuration.
 Both commands protect the physical files before publishing an answer,
 including on argument binding failure. A shared stream reserves the answer
-for either format. `SnapshotFailure` preserves the primary diagnostic,
+for either format. If the history cannot be inspected, regular files are
+unsafe for either stream; pipes and terminals can still carry diagnostics.
+`SnapshotFailure` preserves the primary diagnostic,
 any cleanup failure and the candidate ID once publication starts. A latched
 signal takes precedence for the exit status after cleanup.
 

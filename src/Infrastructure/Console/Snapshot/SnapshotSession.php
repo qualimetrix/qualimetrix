@@ -44,7 +44,7 @@ final readonly class SnapshotSession
         $invocation = $this->analysis->open($input, self::limits()) ?? throw new RuntimeException('Cannot start snapshot capture.');
         try {
             $prepared = $this->preflight->resolve($input, $output, protectInputs: $protectInputs);
-            $id = $this->record($files, static function (Recording $recording, Closure $checkCancellation) use ($invocation, $prepared, $pin): string {
+            return $this->record($files, static function (Recording $recording, Closure $checkCancellation) use ($invocation, $prepared, $pin): array {
                 $pair = $invocation->analyze($prepared->runConfiguration, MetricRequirement::Required, $recording->sources(...));
                 $observation = $pair instanceof CaptureRefusal ? $pair : $pair[1];
                 unset($pair);
@@ -57,18 +57,14 @@ final readonly class SnapshotSession
         } finally {
             $invocation->close();
         }
-        try {
-            $summary = SnapshotSummary::fixed($files, $id, self::build(), self::limits(), $this->assignments);
-        } catch (RuntimeException $failure) {
-            throw new SnapshotFailure('Snapshot ' . $id . ' was published. ' . $failure->getMessage(), previous: $failure);
-        }
-        $summary['status'] = 'created';
-
-        return $summary;
     }
 
-    /** @param Closure(Recording, Closure(): void): string $capture */
-    private function record(ProjectFilesInterface $files, Closure $capture): string
+    /**
+     * @param Closure(Recording, Closure(): void): Summary $capture
+     *
+     * @return Summary
+     */
+    private function record(ProjectFilesInterface $files, Closure $capture): array
     {
         $recording = $cleanup = null;
         $guard = StagedSignalGuard::start();

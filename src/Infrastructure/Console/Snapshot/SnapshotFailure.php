@@ -14,10 +14,17 @@ use Throwable;
 /** A nonzero code carries the guard's interruption status, including during cleanup. */
 final class SnapshotFailure extends RuntimeException implements EnvironmentFailureInterface
 {
-    public static function finish(?Recording $recording, string|Throwable $result, ?Throwable $cleanup, ?int $signal): string
+    /**
+     * @template T of array
+     *
+     * @param T|Throwable $result
+     *
+     * @return T
+     */
+    public static function finish(?Recording $recording, array|Throwable $result, ?Throwable $cleanup, ?int $signal): array
     {
         if ($signal === null && $cleanup === null) {
-            if (\is_string($result)) {
+            if (\is_array($result)) {
                 return $result;
             }
             if (self::preserve($recording, $result)) {
