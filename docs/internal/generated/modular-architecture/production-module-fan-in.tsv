@@ -279,6 +279,7 @@ Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\EntryReach	Analysi
 Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\ExternalAnswerUnavailable	Analysis.Policy.Architecture	4	2
 Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface	Analysis.Policy.Architecture	3	1
 Qualimetrix\Analysis\Policy\Architecture\Contract\UnassignedClassLayerRequirementInterface	Analysis.Policy.Architecture	2	2
+Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName	Analysis.Policy.Architecture	1	1
 Qualimetrix\Analysis\Policy\Baseline\Capture\BaselineCapture	Analysis.Policy.Baseline	1	1
 Qualimetrix\Analysis\Policy\Baseline\Capture\BaselineGenerator	Analysis.Policy.Baseline	2	2
 Qualimetrix\Analysis\Policy\Baseline\Ceiling\BaselineCeilingStage	Analysis.Policy.Baseline	1	1

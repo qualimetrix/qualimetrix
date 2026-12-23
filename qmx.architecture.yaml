@@ -872,6 +872,7 @@ architecture:
         - 'Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\ExternalAnswerUnavailable'
         - 'Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface'
         - 'Qualimetrix\Analysis\Policy\Architecture\Contract\UnassignedClassLayerRequirementInterface'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName'
         - 'Qualimetrix\Analysis\Policy\Architecture\EntryPoint\EntryCriteria'
         - 'Qualimetrix\Analysis\Policy\Architecture\EntryPoint\UnreachedDeclarationOptions'
         - 'Qualimetrix\Analysis\Policy\Architecture\EntryPoint\UnreachedDeclarationRule'

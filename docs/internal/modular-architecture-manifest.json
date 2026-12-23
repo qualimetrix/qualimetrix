@@ -34147,6 +34147,18 @@
       "kind": "class",
       "visibility": "internal",
       "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\ViewName": {
+      "path": "src/Analysis/Policy/Architecture/Contract/ViewName.php",
+      "owner": "Analysis.Policy.Architecture",
+      "kind": "class",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\QueryArguments"
+        }
+      ]
     }
   },
   "enforcement_seams": {}
