@@ -97,7 +97,7 @@ final readonly class RuleProducerPreparation
     /** @return list<string> */
     public function architectureGaps(JudgedPopulation $population): array
     {
-        return $population->channelsWithDataGaps(ArchitectureChannels::RETURN_PATH_CHANNELS);
+        return $population->channelsWithDataGaps(ArchitectureChannels::GRAPH_GAP_CHANNELS);
     }
 
     /**

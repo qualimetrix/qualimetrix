@@ -129,7 +129,7 @@ final class BaselineGenerateCommand extends BaselineCommand
         return $this->withPreparedTarget($destination['target'], $output, function ($prepared, $guard) use ($input, $output, $mode, $destination, $baselinePath): int {
             $context = $this->baselineRun->measure($input, $output, self::refusingInputFile($destination['target']));
             if ($context->coverage->subjectCoverage->hasChannelWideGaps()) {
-                $this->errorStream->write($output, '<error>Group cycle evidence is incomplete. Resolve uncertain layer assignments before generating a baseline.</error>');
+                $this->errorStream->write($output, '<error>Architecture evidence is incomplete. Resolve uncertain assignments or entry points before generating a baseline.</error>');
 
                 return self::EXIT_ANALYSIS_INCOMPLETE;
             }

@@ -10,6 +10,8 @@ final class ArchitectureChannels
     public const string PRODUCER_RULE_NAME = 'architecture.layer-violation';
     public const string INTERNAL_ACCESS = 'architecture.internal-access';
     public const string GROUP_CYCLE = 'architecture.group-cycle';
+    public const string FORBIDDEN_REACH = 'architecture.forbidden-reach';
+    public const string UNREACHED_DECLARATION = 'architecture.unreached-declaration';
     public const string MEMBERSHIP_CHANGE = 'architecture.membership-change';
     public const string NEW_DECLARATION = 'architecture.new-declaration';
     public const string VIEW_REFINEMENT = 'architecture.view-refinement';
@@ -30,6 +32,8 @@ final class ArchitectureChannels
         self::PRODUCER_RULE_NAME,
         self::INTERNAL_ACCESS,
         self::GROUP_CYCLE,
+        self::FORBIDDEN_REACH,
+        self::UNREACHED_DECLARATION,
         self::UNASSIGNED_CLASS_DIAGNOSTIC_NAME,
         self::LAYER_DECLARATION_PRODUCER_NAME,
     ];
@@ -51,6 +55,8 @@ final class ArchitectureChannels
      * @var list<string>
      */
     public const array RETURN_PATH_CHANNELS = [self::GROUP_CYCLE];
+
+    public const array GRAPH_GAP_CHANNELS = [...self::RETURN_PATH_CHANNELS, self::FORBIDDEN_REACH, self::UNREACHED_DECLARATION];
 
     /** @var list<string> Channels exempt from path and namespace suppression. */
     public const array PROJECT_SCOPED_CHANNELS = [

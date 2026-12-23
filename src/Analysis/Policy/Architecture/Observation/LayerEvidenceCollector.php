@@ -46,8 +46,18 @@ final class LayerEvidenceCollector
         return $this->memo[$context] ??= $this->walk($context);
     }
 
+    public function reachViews(AnalysisContext $context): ViewSet
+    {
+        $views = $this->preparedArchitecture();
+        if ($views->all() !== []) {
+            $this->memo[$context] ??= $this->walk($context, true);
+        }
+
+        return $views;
+    }
+
     /** @return array<string, LayerEvidence> */
-    private function walk(AnalysisContext $context): array
+    private function walk(AnalysisContext $context, bool $reach = false): array
     {
         $unassigned = ($this->unassignedClass)();
         $producers = array_keys(array_filter([
@@ -55,7 +65,7 @@ final class LayerEvidenceCollector
             ArchitectureChannels::INTERNAL_ACCESS => ($this->internalAccess)()->isEnabled(),
             ArchitectureChannels::GROUP_CYCLE => ($this->groupCycle)()->isEnabled(),
         ]));
-        if ($producers === [] && !$unassigned->isEnabled() && !($this->layerDeclaration)()->isEnabled()) {
+        if (!$reach && $producers === [] && !$unassigned->isEnabled() && !($this->layerDeclaration)()->isEnabled()) {
             return [];
         }
         $architecture = $this->preparedArchitecture();

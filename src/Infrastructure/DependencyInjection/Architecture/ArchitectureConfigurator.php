@@ -41,7 +41,7 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
     {
         $loader = EvidenceRegistration::loader($container, $this->srcDir);
         $rules = EvidenceRegistration::rules();
-        foreach (['LayerViolation', 'InternalAccess', 'GroupCycle', 'LayerDeclaration', 'Movement'] as $subject) {
+        foreach (['LayerViolation', 'InternalAccess', 'GroupCycle', 'LayerDeclaration', 'Movement', 'Reach', 'EntryPoint'] as $subject) {
             $loader->registerClasses(
                 $rules,
                 'Qualimetrix\\Analysis\\Policy\\Architecture\\' . $subject . '\\',
