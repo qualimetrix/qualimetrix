@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Configuration\Loader;
 
+use Closure;
 use Qualimetrix\Analysis\Configuration\ConfigurationRoot;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedListInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
@@ -14,6 +15,7 @@ use Qualimetrix\Analysis\Configuration\Document\AuthoredNode;
 use Qualimetrix\Analysis\Configuration\Document\AuthoredShape;
 use Qualimetrix\Analysis\Configuration\Document\DocumentComposer;
 use Qualimetrix\Analysis\Configuration\Document\DocumentSchema;
+use Qualimetrix\Core\FileTarget\FileIdentity;
 
 /**
  * The root configuration file and every file reachable through `imports`, as
@@ -41,8 +43,10 @@ final readonly class ImportChain
 {
     private ImportEntries $entries;
 
+    /** @param (Closure(FileIdentity): void)|null $protect */
     public function __construct(
         private ConfigLoaderInterface $loader,
+        private ?Closure $protect = null,
     ) {
         $this->entries = new ImportEntries();
     }
@@ -54,7 +58,7 @@ final readonly class ImportChain
      */
     public function expand(string $rootPhysicalPath, ConfigurationOrigin $rootOrigin): array
     {
-        $loaded = $this->loader->read($rootPhysicalPath, $rootOrigin);
+        $loaded = $this->loader->read($rootPhysicalPath, $rootOrigin, $this->protect);
         $entries = self::entries($loaded->authored, $rootOrigin);
         if ($entries === []) {
             return [new AuthoredLayer($rootOrigin, self::withoutImports($loaded->authored), file: $loaded->file)];
@@ -114,7 +118,7 @@ final readonly class ImportChain
      */
     private function descend(array &$walk, ImportTarget $target, array $stack): void
     {
-        $loaded = $this->loader->read($target->physicalPath, $target->origin);
+        $loaded = $this->loader->read($target->physicalPath, $target->origin, $this->protect);
         self::admit($walk, $target, $loaded);
         $this->visit($walk, $target, self::entries($loaded->authored, $target->origin), $stack + [$target->key => $target->origin]);
     }

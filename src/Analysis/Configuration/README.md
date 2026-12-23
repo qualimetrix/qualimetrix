@@ -666,7 +666,20 @@ Use `--rule-opt=RULE:OPTION=VALUE` for every option without a short alias.
 
 ## Document and transport contracts
 
-`ConfigLoaderInterface::read(physicalPath, origin)` returns `LoadedDocument`
+`ConfigurationResolutionRequest` accepts an optional final `protect` callback
+that receives one `FileIdentity` at a time during synchronous resolution.
+Composer discovery reports the manifest identity as soon as it obtains it.
+The YAML loader identifies each regular plain file through its open handle
+before reading bytes. This covers presets, roots, imports and the dist file
+and imports read only for diagnostics, even if parsing or resolution fails.
+Console can therefore protect these inputs from writes even when no document
+is produced or a file contributes no layer. Only when automatic selection
+refuses an ambiguous pair does it also report every identifiable regular
+file among the four exact names in the directory listing. This does not
+protect files before discovery or files without a usable identity.
+Shared services, documents, observations and worker payloads retain no callback.
+
+`ConfigLoaderInterface::read(physicalPath, origin, protect = null)` returns `LoadedDocument`
 containing the positioned `AuthoredNode`, not a normalized rule contribution.
 Every whole-document refusal it raises carries that origin, importer chain
 included, and words its subject through `origin->describe()`.

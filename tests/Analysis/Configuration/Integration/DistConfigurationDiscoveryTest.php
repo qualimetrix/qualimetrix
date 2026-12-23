@@ -9,8 +9,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationResolutionRequest;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Loader\YamlConfigLoader;
 use Qualimetrix\Analysis\Configuration\Pipeline\Stage\ConfigFileStage;
+use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\Path\AbsolutePath;
 
 /** A dist file passed over by a local file is told apart by the identity of the files read. */
@@ -34,6 +36,39 @@ final class DistConfigurationDiscoveryTest extends TestCase
             }
         }
         @rmdir($this->directory);
+    }
+
+    #[Test]
+    public function itProtectsOnlyExactCandidatesWhenEitherPairIsAmbiguous(): void
+    {
+        touch($this->directory . '/qmx.yaml.bak');
+        $expected = [];
+        foreach (['qmx.yaml', 'qmx.dist.yaml', 'qmx.dist.yml', 'qmx.yml'] as $name) {
+            $path = $this->directory . '/' . $name;
+            touch($path);
+            $expected[] = FileIdentity::ofRegularFile(stat($path));
+        }
+
+        $stage = new ConfigFileStage(new YamlConfigLoader());
+        foreach (['qmx.yaml', 'qmx.dist.yaml'] as $first) {
+            $seen = [];
+            try {
+                $stage->apply(new ConfigurationResolutionRequest(
+                    AbsolutePath::fromString($this->directory),
+                    protect: static function (FileIdentity $file) use (&$seen): void {
+                        $seen[] = $file;
+                    },
+                ));
+                self::fail('Ambiguous configuration must be refused.');
+            } catch (ConfigurationRefusal $refusal) {
+                self::assertStringContainsString('Both ' . $first . ' and ', $refusal->summary());
+                self::assertEqualsCanonicalizing($expected, $seen);
+            }
+            if ($first === 'qmx.yaml') {
+                unlink($this->directory . '/qmx.yml');
+                array_pop($expected);
+            }
+        }
     }
 
     #[Test]
