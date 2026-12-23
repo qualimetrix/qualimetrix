@@ -226,6 +226,10 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0174 — Physical ledger read](0174-physical-ledger-read.md) — verify v2 framing, extent and identity while admitting only the initial inventory.
 - [0175 — Catalog observation](0175-catalog-observation.md) — check bound project and file metadata without opening payloads or enabling writes.
 - [0176 — Reservation progress](0176-reservation-progress.md) — preserve transaction identities, revision capacity and unrelated charges through binding and abort.
+- [0177 — Physical registration](0177-physical-registration.md) — bind a reservation to an exclusively created stage under both locks.
+- [0178 — Publication admission](0178-publication-admission.md) — apply retention policy to projected charges before linking.
+- [0179 — Interrupted link](0179-interrupted-link.md) — verify a linked candidate independently of the publisher.
+- [0180 — First publication](0180-first-publication.md) — separate the exclusive link from verified confirmation of the first record.
 
 ## Superseded history
 

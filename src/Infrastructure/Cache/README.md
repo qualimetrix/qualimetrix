@@ -36,8 +36,8 @@ Cache/
 │   ├── Catalog/
 │   │   ├── CatalogCheck.php
 │   │   ├── CatalogObservation.php
-│   │   ├── LinkedCandidate.php
 │   │   ├── LockedCatalog.php
+│   │   ├── PayloadBinding.php
 │   │   ├── ProjectCheck.php
 │   │   └── ProjectContents.php
 │   ├── Ledger/
@@ -194,8 +194,8 @@ See [ADR 0167](../../../docs/adr/0167-snapshot-root-handoff.md).
 ## Physical registration
 
 `RegistrationSession` is internal to Cache and currently exercised only
-on disposable roots. `begin()` retains both locks until explicit `abort()`
-or `release()`. Supply a `PublicationClaim`, a maximum byte charge and a
+on disposable roots. `begin()` retains both locks until explicit `abort()`,
+`release()` or the transfer phase of `publish()`. Supply a `PublicationClaim`, a maximum byte charge and a
 lock timeout. Only bound empty projects and historical counters may
 already exist. `RegistrationSession` acquires its own pair and alone
 creates the directory, holds the empty file and publishes each binding
@@ -215,6 +215,25 @@ stage and lock release; transient reads preserve their first failure.
 An interrupted transaction can leave a root unusable. Preserve it.
 See [ADR 0177](../../../docs/adr/0177-physical-registration.md).
 
+## First physical publication
+
+Only `RegistrationSession::forPublication()` accepts a trusted, side-effect-free
+`PublicationAdmission` before registration. `pending()` cannot publish.
+Both paths require space for the full 64-byte final name before reservation.
+After binding, `publish()` takes a nonempty string up to the smallest of
+1 MiB, the reservation and the policy record limit, an observation stamp
+and a catalog lock timeout. It consumes the registration even on failure.
+
+The session retains shared `writers` during transfer and readback. It
+reacquires the original `catalog`, verifies the unchanged ledger and
+refuses decisions requiring removals. The session records the candidate
+before exclusive linking, verifies both links and the bytes, then removes
+the stage and confirms the record. Only normal return proves completion.
+`candidate()` and `publicationState()` preserve diagnostic information:
+even `pending` can coexist with a committed name. Never retry or infer
+cleanup rights. This path has no CLI, recovery or concurrent publisher.
+See [ADR 0180](../../../docs/adr/0180-first-publication.md).
+
 ## Physical catalog observation
 
 `SnapshotRoot::observeCatalog()` reads an existing active root once under
@@ -233,7 +252,7 @@ absence or authorize a write. See [ADR 0175](../../../docs/adr/0175-catalog-obse
 
 `Publication/LinkInspection` checks one expected generation and transaction
 on an existing root. It takes both locks exclusively. A `before` intent
-must have an actual candidate at its committed name. `LinkedCandidate`
+must have an actual candidate at its committed name. `PayloadBinding`
 fixes its identity and link count; a second link must be the recorded
 stage. `LockedCatalog` verifies both catalog images around the read.
 `PayloadDigest` checks a borrowed descriptor in chunks of at most 64 KiB

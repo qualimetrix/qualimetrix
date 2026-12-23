@@ -2822,10 +2822,9 @@ Qualimetrix\Infrastructure\Cache\Root\CacheLocationJudgement	Infrastructure.Cach
 Qualimetrix\Infrastructure\Cache\Root\CacheRootUntrusted	Infrastructure.Cache	Qualimetrix\Core\Environment\EnvironmentFailureInterface	Core.Environment	contract
 Qualimetrix\Infrastructure\Cache\Root\CacheSource	Infrastructure.Cache	Qualimetrix\Analysis\Configuration\Contract\Document\Provenance	Analysis.Configuration	contract
 Qualimetrix\Infrastructure\Cache\Root\DefaultCacheDirectory	Infrastructure.Cache	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
-Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\LinkedCandidate	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\LockedCatalog	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
+Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\PayloadBinding	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\ProjectCheck	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
-Qualimetrix\Infrastructure\Cache\Snapshot\Publication\LinkInspection	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Publication\LinkInspection	Infrastructure.Cache	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Publication\PayloadDigest	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Publication\PublicationAdmission	Infrastructure.Cache	Qualimetrix\Analysis\Snapshot\Contract\Retention\AdmissionInterface	Analysis.Snapshot	contract

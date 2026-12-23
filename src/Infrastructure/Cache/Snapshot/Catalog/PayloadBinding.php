@@ -10,24 +10,24 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootFailure;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootRefusal;
 
 /** Pin the positive candidate identity and link count before reading any bytes. */
-final readonly class LinkedCandidate
+final readonly class PayloadBinding
 {
     public int $links;
-    public int $length;
-    public string $digest;
     public string $path;
-    private string $source;
+    private ?string $source;
     private int $inode;
 
-    public function __construct(private ProjectCheck $project, Registration $row, int $maximumBytes)
-    {
-        $intent = $row->intent ?? throw new RootFailure(RootRefusal::Incomplete);
-        $this->inode = $intent->inode;
-        $this->length = $intent->payload->length;
-        $this->digest = $intent->payload->digest;
-        $this->source = $project->path . '/' . $row->leaf;
-        $this->path = $project->path . '/' . $intent->payload->snapshot;
-        if ($this->length > $maximumBytes || \strlen($this->path) >= \PHP_MAXPATHLEN) {
+    private function __construct(
+        private ProjectCheck $project,
+        Registration $row,
+        public int $length,
+        public string $digest,
+        ?string $snapshot,
+    ) {
+        $this->inode = $row->inode ?? throw new RootFailure(RootRefusal::Incomplete);
+        $this->source = $snapshot === null ? null : $project->path . '/' . $row->leaf;
+        $this->path = $project->path . '/' . ($snapshot ?? $row->leaf);
+        if (\strlen($this->path) >= \PHP_MAXPATHLEN) {
             throw new RootFailure(RootRefusal::Limit);
         }
         $project->verifyDirectory();
@@ -35,7 +35,7 @@ final readonly class LinkedCandidate
         if ($stat === false) {
             throw new RootFailure(RootRefusal::Incomplete);
         }
-        if (!\in_array($stat['nlink'], [1, 2], true)) {
+        if ($stat['nlink'] !== 1 && ($snapshot === null || $stat['nlink'] !== 2)) {
             throw new RootFailure(RootRefusal::Unsafe);
         }
         $this->links = $stat['nlink'];
@@ -43,10 +43,35 @@ final readonly class LinkedCandidate
         $this->verifyNames();
     }
 
+    public static function linked(ProjectCheck $project, Registration $row, int $maximumBytes): self
+    {
+        $intent = $row->intent ?? throw new RootFailure(RootRefusal::Incomplete);
+        $payload = $intent->payload;
+        if ($payload->length > $maximumBytes) {
+            throw new RootFailure(RootRefusal::Limit);
+        }
+
+        return new self($project, $row, $payload->length, $payload->digest, $payload->snapshot);
+    }
+
+    public static function staged(ProjectCheck $project, Registration $row, int $length, string $digest): self
+    {
+        if ($row->phase !== 'bound' || $length < 1 || $length > $row->maximum) {
+            throw new RootFailure(RootRefusal::Unsafe);
+        }
+
+        return new self($project, $row, $length, $digest, null);
+    }
+
+    public function isStage(): bool
+    {
+        return $this->source === null;
+    }
+
     public function verifyNames(): void
     {
         $this->project->verifyDirectory();
-        $source = self::lookup($this->source);
+        $source = $this->source === null ? false : self::lookup($this->source);
         if ($this->links === 2) {
             $this->compare($source);
         } elseif ($source !== false) {

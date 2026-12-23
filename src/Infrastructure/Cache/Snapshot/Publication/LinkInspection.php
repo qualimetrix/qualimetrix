@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Publication;
 
-use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Core\Path\AbsolutePath;
-use Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\LinkedCandidate;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\LockedCatalog;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\PayloadBinding;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\ProjectCheck;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\ProjectContents;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\BarrierMode;
@@ -53,10 +52,10 @@ final class LinkInspection
             }
             $ledger = ControlFile::inspect($root, 'ledger');
             $inventory = $ledger->readCatalog($generation);
-            [$project, $row] = ProjectContents::intent($inventory, $transaction);
-            $candidate = new LinkedCandidate(new ProjectCheck($root, $project), $row, $maximumBytes);
+            [$project, $row] = ProjectContents::reservation($inventory, $transaction);
+            $candidate = PayloadBinding::linked(new ProjectCheck($root, $project), $row, $maximumBytes);
             $catalog->verifyLink($ledger, $inventory, $candidate);
-            $this->read($candidate);
+            PayloadDigest::readBack($candidate, $this->lifetime);
             $catalog->verifyLink($ledger, $inventory, $candidate);
         } catch (Throwable $failure) {
             throw RootFailure::translate($failure);
@@ -69,34 +68,6 @@ final class LinkInspection
         $this->lifetime->checkOutcome();
 
         return new LinkEvidence($inventory, $candidate->links === 2);
-    }
-
-    private function read(LinkedCandidate $candidate): void
-    {
-        [$handle, $warning] = NativeCall::attempt(static fn() => fopen($candidate->path, 're'));
-        if ($handle === false) {
-            throw new RootFailure(RootRefusal::Unavailable);
-        }
-        try {
-            if ($warning !== null) {
-                throw new RootFailure(RootRefusal::Unavailable);
-            }
-            $candidate->verifyHandle($handle);
-            $candidate->verifyNames();
-            PayloadDigest::verify($handle, $candidate->length, $candidate->digest, $this->lifetime->guard(...));
-            $candidate->verifyNames();
-            $candidate->verifyHandle($handle);
-        } finally {
-            try {
-                [$closed, $warning] = NativeCall::attempt(static fn() => fclose($handle));
-                if (!$closed || $warning !== null) {
-                    $this->lifetime->recordCleanup(null);
-                }
-            } catch (Throwable $failure) {
-                $this->lifetime->recordCleanup($failure);
-            }
-        }
-        $this->lifetime->checkOutcome();
     }
 
     public function cancel(): void

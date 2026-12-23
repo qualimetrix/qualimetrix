@@ -20,6 +20,22 @@ final readonly class PublicationAdmission
 {
     public function __construct(private AdmissionInterface $policy, private Limits $limits) {}
 
+    public function maximumBytes(): int
+    {
+        return $this->limits->maxRecordBytes;
+    }
+
+    /** The first writer has no authority to remove files or empty projects. */
+    public function withoutRemovals(LedgerInventory $inventory, int $transaction, Publication $candidate): ?LedgerInventory
+    {
+        $next = $this->prepare($inventory, $transaction, $candidate);
+        if ($next instanceof Refusal || $next->work?->files !== [] || $next->work->directories !== []) {
+            return null;
+        }
+
+        return $next;
+    }
+
     public function prepare(LedgerInventory $inventory, int $transaction, Publication $candidate): LedgerInventory|Refusal
     {
         self::requireBound($inventory);

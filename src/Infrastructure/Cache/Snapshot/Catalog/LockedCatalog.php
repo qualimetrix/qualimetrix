@@ -13,7 +13,7 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlSet;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootFailure;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootRefusal;
 
-/** One generation and one uninterrupted pair. Disk can lead the ledger by one physical binding. */
+/** One generation and original controls. Recheck both locks on every comparison. */
 final readonly class LockedCatalog
 {
     public string $generation;
@@ -40,11 +40,19 @@ final readonly class LockedCatalog
         $this->verify($ledger, $current, $physical, $stage, null);
     }
 
-    public function verifyLink(ControlFile $ledger, LedgerInventory $inventory, LinkedCandidate $candidate): void
+    public function verifyLink(ControlFile $ledger, LedgerInventory $inventory, PayloadBinding $candidate): void
     {
         $this->verify($ledger, $inventory, $inventory, null, $candidate);
-        $candidate->verifyNames();
-        $this->access->guard();
+    }
+
+    public function verifyPublication(
+        ControlFile $ledger,
+        LedgerInventory $current,
+        LedgerInventory $next,
+        PayloadBinding $payload,
+        ?ControlFile $stage,
+    ): void {
+        $this->verify($ledger, $current, $next, $stage, $payload);
     }
 
     private function verify(
@@ -52,7 +60,7 @@ final readonly class LockedCatalog
         LedgerInventory $current,
         LedgerInventory $physical,
         ?ControlFile $stage,
-        ?LinkedCandidate $candidate,
+        ?PayloadBinding $candidate,
     ): void {
         $this->verifyPair();
         $state = $this->files->catalogState();
@@ -64,9 +72,7 @@ final readonly class LockedCatalog
             $inodes[] = $stage->identity->inode;
             $names[] = ControlFile::LEDGER_STAGE;
         }
-        $projects = $candidate === null
-            ? ProjectContents::registering($physical, $inodes)
-            : ProjectContents::linked($physical, $inodes, $candidate->links);
+        $projects = self::contents($physical, $inodes, $candidate);
         (new CatalogCheck($root))->verify($names, $projects, $this->access->guard(...));
         $this->slots($stage);
         $root->verify();
@@ -81,7 +87,23 @@ final readonly class LockedCatalog
         $marker->verify();
         $stage?->verify();
         $ledger->verify();
+        $candidate?->verifyNames();
         $this->access->guard();
+    }
+
+    /**
+     * @param list<int> $inodes
+     *
+     * @return array<string, ProjectContents>
+     */
+    private static function contents(LedgerInventory $physical, array $inodes, ?PayloadBinding $candidate): array
+    {
+        return match (true) {
+            $candidate === null => ProjectContents::registering($physical, $inodes),
+            $candidate->isStage() => ProjectContents::staging($physical, $inodes, $candidate->length),
+            $physical->work === null => ProjectContents::group($physical, $inodes),
+            default => ProjectContents::linked($physical, $inodes, $candidate->links),
+        };
     }
 
     private function verifyPair(): void

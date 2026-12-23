@@ -20795,19 +20795,15 @@
         },
         {
           "owner": "Infrastructure.Cache",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Catalog\\LinkedCandidate"
-        },
-        {
-          "owner": "Infrastructure.Cache",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Catalog\\LockedCatalog"
         },
         {
           "owner": "Infrastructure.Cache",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\LinkInspection"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\PayloadDigest"
         },
         {
           "owner": "Infrastructure.Cache",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\PayloadDigest"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Catalog\\PayloadBinding"
         }
       ]
     },
@@ -32969,15 +32965,15 @@
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Catalog\\LinkedCandidate": {
-      "path": "src/Infrastructure/Cache/Snapshot/Catalog/LinkedCandidate.php",
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Catalog\\LockedCatalog": {
+      "path": "src/Infrastructure/Cache/Snapshot/Catalog/LockedCatalog.php",
       "kind": "class",
       "owner": "Infrastructure.Cache",
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Catalog\\LockedCatalog": {
-      "path": "src/Infrastructure/Cache/Snapshot/Catalog/LockedCatalog.php",
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Catalog\\PayloadBinding": {
+      "path": "src/Infrastructure/Cache/Snapshot/Catalog/PayloadBinding.php",
       "kind": "class",
       "owner": "Infrastructure.Cache",
       "visibility": "internal",

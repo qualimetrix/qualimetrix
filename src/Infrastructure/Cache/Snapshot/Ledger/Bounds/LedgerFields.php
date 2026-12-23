@@ -6,7 +6,11 @@ namespace Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Bounds;
 
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\InvalidLedger;
 
-/** Scalar bounds shared by the wire reader and the inventory. */
+/**
+ * Scalar bounds shared by the wire reader and the inventory.
+ *
+ * @qmx-threshold coupling.class-rank 5.031162 -- Published and decoded rows must enforce identical integer, inode and hex constraints.
+ */
 final class LedgerFields
 {
     public const int MAX_TRANSACTION = 0xfffffffffffe;

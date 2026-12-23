@@ -16,15 +16,26 @@ final readonly class CatalogInterval
 
     public function join(float $deadline): void
     {
-        $this->verifyBarrier();
-        $this->access->acquireCatalog($this->files->catalog, $deadline);
+        self::reacquire($this->files, $this->access, $deadline);
         $this->verifyPair();
     }
 
     public function verifyBarrier(): void
     {
-        $this->files->directory->verify();
-        $this->access->verifyBarrier($this->files->writers);
+        self::checkBarrier($this->files, $this->access);
+    }
+
+    /** Each owner still has to verify its own marker and ledger after acquisition. */
+    public static function reacquire(ControlSet $files, ControlAccess $access, float $deadline): void
+    {
+        self::checkBarrier($files, $access);
+        $access->acquireCatalog($files->catalog, $deadline);
+    }
+
+    public static function checkBarrier(ControlSet $files, ControlAccess $access): void
+    {
+        $files->directory->verify();
+        $access->verifyBarrier($files->writers);
     }
 
     public function verifyPair(): void

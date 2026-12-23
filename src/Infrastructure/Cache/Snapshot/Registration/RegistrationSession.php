@@ -9,7 +9,12 @@ use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Core\FileTarget\Publication\StagedReplacement;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\LockedCatalog;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Descriptor\ObservationStamp;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Publication;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\PublicationClaim;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Publication\PayloadDigest;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Publication\PublicationAdmission;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Root\CatalogInterval;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlAccess;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlFile;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlSet;
@@ -19,17 +24,23 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootLifetime;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootRefusal;
 use Throwable;
 
-/** @internal One registration under continuous shared writers and exclusive catalog locks. */
+/** @internal One registration under a continuous writer barrier. Only sealed transfer leaves the catalog. */
 final class RegistrationSession
 {
+    private const int MAX_PROBE_BYTES = 1_048_576;
     private readonly RootLifetime $lifetime;
     private readonly ControlAccess $access;
     private ?RegistrationJournal $journal = null;
     private ?StagedReplacement $payload = null;
     private RootDirectory $root;
+    private ?Publication $candidate = null;
+    private string $state = 'pending';
 
-    private function __construct(private readonly AbsolutePath $parent, private readonly AbsolutePath $working)
-    {
+    private function __construct(
+        private readonly AbsolutePath $parent,
+        private readonly AbsolutePath $working,
+        private readonly ?PublicationAdmission $admission,
+    ) {
         $this->lifetime = new RootLifetime();
         $this->access = new ControlAccess($this->lifetime);
     }
@@ -38,7 +49,23 @@ final class RegistrationSession
 
     public static function pending(AbsolutePath $parent, AbsolutePath $working): self
     {
-        return new self($parent, $working);
+        return new self($parent, $working, null);
+    }
+
+    /** Trusted fixture composition only; the policy must not call user code. */
+    public static function forPublication(AbsolutePath $parent, AbsolutePath $working, PublicationAdmission $admission): self
+    {
+        return new self($parent, $working, $admission);
+    }
+
+    public function candidate(): ?Publication
+    {
+        return $this->candidate;
+    }
+
+    public function publicationState(): string
+    {
+        return $this->payload?->publicationState() ?? $this->state;
     }
 
     public function begin(PublicationClaim $claim, int $maximum, float $timeoutSeconds): int
@@ -53,38 +80,32 @@ final class RegistrationSession
             $files = ControlSet::lockCatalog($this->root, $this->access, $deadline);
             $catalog = new LockedCatalog($files, $this->access);
             $this->journal = RegistrationJournal::open($catalog, $claim, $maximum) ?? throw new RootFailure(RootRefusal::Limit);
-            $transaction = $this->register($this->journal);
+            $journal = $this->journal;
+            $project = $journal->project;
+            $this->replace($journal);
+            $inode = $project->inode;
+            if ($inode === null) {
+                $path = $project->directoryPath();
+                $this->lifetime->guard();
+                [$created, $warning] = NativeCall::attempt(static fn() => mkdir($path, 0700));
+                if (!$created || $warning !== null) {
+                    throw new RootFailure(RootRefusal::Unavailable);
+                }
+                $inode = $project->createdInode();
+                $journal->bindDirectory($inode);
+                $this->replace($journal);
+            }
+            $this->lifetime->guard();
+            $this->payload = StagedReplacement::createReserved($project->path, $project->parentIdentity($inode), $project->row->leaf);
+            $journal->bindStage($this->payload->identity()->inode);
+            $this->replace($journal);
             $this->lifetime->retain();
 
-            return $transaction;
+            return $project->row->transaction;
         } catch (Throwable $failure) {
             $this->finish();
             throw RootFailure::translate($failure);
         }
-    }
-
-    private function register(RegistrationJournal $journal): int
-    {
-        $project = $journal->project;
-        $this->replace($journal);
-        $inode = $project->inode;
-        if ($inode === null) {
-            $path = $project->directoryPath();
-            $this->lifetime->guard();
-            [$created, $warning] = NativeCall::attempt(static fn() => mkdir($path, 0700));
-            if (!$created || $warning !== null) {
-                throw new RootFailure(RootRefusal::Unavailable);
-            }
-            $inode = $project->createdInode();
-            $journal->bindDirectory($inode);
-            $this->replace($journal);
-        }
-        $this->lifetime->guard();
-        $this->payload = StagedReplacement::createReserved($project->path, $project->parentIdentity($inode), $project->row->leaf);
-        $journal->bindStage($this->payload->identity()->inode);
-        $this->replace($journal);
-
-        return $project->row->transaction;
     }
 
     private function replace(RegistrationJournal $journal): void
@@ -114,6 +135,80 @@ final class RegistrationSession
         }
     }
 
+    public function publish(string $bytes, ObservationStamp $stamp, float $timeoutSeconds): Publication
+    {
+        $admission = $this->admission ?? throw new LogicException('Publication requires prior policy composition.');
+        $journal = $this->journal ?? throw new LogicException('No bound registration.');
+        $this->lifetime->begin();
+        $pid = getmypid();
+        try {
+            $this->lifetime->deadline($timeoutSeconds);
+            $length = \strlen($bytes);
+            if ($length === 0 || $length > min(self::MAX_PROBE_BYTES, $admission->maximumBytes(), $journal->project->row->maximum)) {
+                throw new RootFailure(RootRefusal::Limit);
+            }
+            $this->transfer($journal, $bytes, $timeoutSeconds);
+            $candidate = $journal->candidate($stamp);
+            $next = $admission->withoutRemovals($journal->current, $journal->project->row->transaction, $candidate)
+                ?? throw new RootFailure(RootRefusal::Limit);
+            $journal->prepareIntent($next, $candidate);
+            $this->candidate = $candidate;
+            $this->link($journal, $candidate);
+        } catch (Throwable $failure) {
+            throw RootFailure::translate($failure);
+        } finally {
+            $this->finish();
+        }
+        if ($pid === false || $pid !== getmypid()) {
+            throw new RootFailure(RootRefusal::Unsafe);
+        }
+        $this->lifetime->checkOutcome();
+
+        return $this->candidate;
+    }
+
+    private function transfer(RegistrationJournal $journal, string $bytes, float $timeout): void
+    {
+        $stage = $this->payload ?? throw new RootFailure(RootRefusal::Incomplete);
+        $files = $journal->catalog->files;
+        $journal->verifyBound($stage->identity()->inode);
+        $this->access->releaseCatalog();
+        $this->lifetime->checkCleanup();
+        $this->lifetime->guard();
+        CatalogInterval::checkBarrier($files, $this->access);
+        $digest = hash('sha256', $bytes);
+        $this->lifetime->guard();
+        $stage->seal([$bytes]);
+        $this->lifetime->guard();
+        PayloadDigest::readBack($journal->sealed(\strlen($bytes), $digest), $this->lifetime);
+        CatalogInterval::reacquire($files, $this->access, $this->lifetime->deadline($timeout));
+    }
+
+    private function link(RegistrationJournal $journal, Publication $candidate): void
+    {
+        $stage = $this->payload ?? throw new RootFailure(RootRefusal::Incomplete);
+        $path = $journal->project->path->value() . '/' . $candidate->payload->snapshot;
+        $target = $this->access->vacantPayload($path);
+        $this->replace($journal);
+        try {
+            $stage->publishNew($target, $this->lifetime->guard(...));
+        } finally {
+            $this->state = $stage->publicationState();
+        }
+        $pair = $journal->linked();
+        if ($pair->links !== 2) {
+            throw new RootFailure(RootRefusal::Unsafe);
+        }
+        PayloadDigest::readBack($pair, $this->lifetime);
+        $journal->verifyCurrent();
+        $this->removeStage($stage);
+        if ($journal->linked()->links !== 1) {
+            throw new RootFailure(RootRefusal::Unsafe);
+        }
+        $journal->confirmPublication();
+        $this->replace($journal);
+    }
+
     public function abort(): void
     {
         $journal = $this->journal ?? throw new LogicException('No bound registration.');
@@ -122,7 +217,9 @@ final class RegistrationSession
         $pid = getmypid();
         try {
             $this->lifetime->guard();
-            $this->discard($journal);
+            $stage = $this->payload ?? throw new RootFailure(RootRefusal::Incomplete);
+            $journal->verifyBound($stage->identity()->inode);
+            $this->removeStage($stage);
             $journal->confirmAbort();
             $this->replace($journal);
         } catch (Throwable $failure) {
@@ -136,10 +233,8 @@ final class RegistrationSession
         $this->lifetime->checkCleanup();
     }
 
-    private function discard(RegistrationJournal $journal): void
+    private function removeStage(StagedReplacement $stage): void
     {
-        $stage = $this->payload ?? throw new RootFailure(RootRefusal::Incomplete);
-        $journal->verifyBound($stage->identity()->inode);
         $this->lifetime->guard();
         try {
             $stage->discard();

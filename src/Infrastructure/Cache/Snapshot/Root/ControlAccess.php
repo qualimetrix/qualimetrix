@@ -111,6 +111,16 @@ final class ControlAccess
         return self::target($ledger);
     }
 
+    public function vacantPayload(string $path): ResolvedTarget
+    {
+        $this->guard();
+        if ($this->catalog === null) {
+            throw new RootFailure(RootRefusal::Unsafe);
+        }
+
+        return self::literal($path, TargetKind::Absent);
+    }
+
     public function verifyBarrier(ControlFile $writers): void
     {
         $this->lifetime->guard();

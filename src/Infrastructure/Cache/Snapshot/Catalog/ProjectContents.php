@@ -18,10 +18,10 @@ final class ProjectContents
     private function __construct(public readonly string $key, public readonly int $inode) {}
 
     /** @return array{self, Registration} */
-    public static function intent(LedgerInventory $inventory, int $transaction): array
+    public static function reservation(LedgerInventory $inventory, int $transaction): array
     {
         foreach ($inventory->reservations as $row) {
-            if ($row->transaction !== $transaction || $row->intent === null) {
+            if ($row->transaction !== $transaction || $row->inode === null) {
                 continue;
             }
             foreach ($inventory->projects as $project) {
@@ -44,7 +44,21 @@ final class ProjectContents
      */
     public static function registering(LedgerInventory $inventory, array $controls): array
     {
-        if ($inventory->records !== [] || $inventory->work !== null || \count($inventory->reservations) > 1) {
+        if ($inventory->work !== null) {
+            throw new RootFailure(RootRefusal::Incomplete);
+        }
+
+        return self::staging($inventory, $controls, 0);
+    }
+
+    /**
+     * @param list<int> $controls
+     *
+     * @return array<string, self>
+     */
+    public static function staging(LedgerInventory $inventory, array $controls, int $length): array
+    {
+        if ($inventory->records !== [] || \count($inventory->reservations) > 1) {
             throw new RootFailure(RootRefusal::Incomplete);
         }
         $projects = [];
@@ -55,7 +69,7 @@ final class ProjectContents
         }
         foreach ($inventory->reservations as $row) {
             if ($row->inode !== null) {
-                $projects[$row->claim->project]->files[$row->leaf] = [self::bound($row->inode, $controls), 0, 0, 1];
+                $projects[$row->claim->project]->files[$row->leaf] = [self::bound($row->inode, $controls), $length, $length, 1];
             }
         }
 

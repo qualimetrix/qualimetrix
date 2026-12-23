@@ -6,12 +6,45 @@ namespace Qualimetrix\Infrastructure\Cache\Snapshot\Publication;
 
 use Closure;
 use Qualimetrix\Core\FileTarget\NativeCall;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\PayloadBinding;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootFailure;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootLifetime;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootRefusal;
+use Throwable;
 
 /** Read the borrowed descriptor from its current position through physical EOF. */
 final class PayloadDigest
 {
+    public static function readBack(PayloadBinding $candidate, RootLifetime $lifetime): void
+    {
+        $lifetime->guard();
+        $candidate->verifyNames();
+        [$handle, $warning] = NativeCall::attempt(static fn() => fopen($candidate->path, 're'));
+        if ($handle === false) {
+            throw new RootFailure(RootRefusal::Unavailable);
+        }
+        try {
+            if ($warning !== null) {
+                throw new RootFailure(RootRefusal::Unavailable);
+            }
+            $candidate->verifyHandle($handle);
+            $candidate->verifyNames();
+            self::verify($handle, $candidate->length, $candidate->digest, $lifetime->guard(...));
+            $candidate->verifyNames();
+            $candidate->verifyHandle($handle);
+        } finally {
+            try {
+                [$closed, $warning] = NativeCall::attempt(static fn() => fclose($handle));
+                if (!$closed || $warning !== null) {
+                    $lifetime->recordCleanup(null);
+                }
+            } catch (Throwable $failure) {
+                $lifetime->recordCleanup($failure);
+            }
+        }
+        $lifetime->checkOutcome();
+    }
+
     /**
      * @param resource $handle
      * @param Closure(): void $guard

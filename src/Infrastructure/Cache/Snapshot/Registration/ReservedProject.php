@@ -24,9 +24,7 @@ final readonly class ReservedProject
     {
         $this->row = $reserved->reservations[0];
         $this->path = AbsolutePath::fromString($root->path->value() . '/' . $this->row->claim->project);
-        if (\strlen($this->path->value() . '/' . $this->row->leaf) >= \PHP_MAXPATHLEN) {
-            throw new RootFailure(RootRefusal::Limit);
-        }
+        self::checkLength($this->path->value());
         foreach ($reserved->projects as $project) {
             if ($project->key === $this->row->claim->project) {
                 $this->inode = $project->inode;
@@ -36,6 +34,13 @@ final readonly class ReservedProject
             }
         }
         throw new RootFailure(RootRefusal::Invalid);
+    }
+
+    public static function checkLength(string $projectPath): void
+    {
+        if (\strlen($projectPath) + 1 + 64 >= \PHP_MAXPATHLEN) {
+            throw new RootFailure(RootRefusal::Limit);
+        }
     }
 
     private static function checkMask(int $mode): void
