@@ -4568,10 +4568,6 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Reach\\RouteEvidence"
-        },
-        {
-          "owner": "Analysis.Snapshot",
-          "source_fqcn": "Qualimetrix\\Analysis\\Snapshot\\Query\\Graph\\ReachPreview"
         }
       ]
     },
@@ -33935,6 +33931,13 @@
         }
       ]
     },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Reach\\Adjacency": {
+      "path": "src/Analysis/Evidence/DependencyModel/Reach/Adjacency.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.DependencyModel",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Reach\\Allowance": {
       "path": "src/Analysis/Evidence/DependencyModel/Reach/Allowance.php",
       "owner": "Analysis.Evidence.DependencyModel",
@@ -34142,6 +34145,20 @@
       "path": "src/Analysis/Policy/Architecture/LayerAssignment/Records/MembershipRecords.php",
       "owner": "Analysis.Policy.Architecture",
       "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Reach\\DemandedTypes": {
+      "path": "src/Analysis/Evidence/DependencyModel/Reach/DemandedTypes.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.DependencyModel",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Reach\\Hop": {
+      "path": "src/Analysis/Evidence/DependencyModel/Reach/Hop.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.DependencyModel",
       "visibility": "internal",
       "consumers": []
     },
