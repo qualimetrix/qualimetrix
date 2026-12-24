@@ -84,37 +84,30 @@ final class TemplateInstanceDiagnostic
      */
     private static function absence(LayerEvidence $evidence, string $name, array $templates, array $layers): array
     {
+        $observed = $evidence->architecture->templates;
+        $closest = null;
         foreach ($templates as $template) {
-            $taken = $evidence->architecture->templates->absorbed[$template][$name] ?? [];
+            $taken = $observed->absorbed[$template][$name] ?? [];
+            $excluded = $observed->excludedFrom($template, $name);
             if ($taken !== []) {
                 return [
-                    '. Earlier layers own its classes: ' . self::owners($taken) . '.',
+                    '. Earlier layers own its classes: ' . self::owners($taken) . '.' . ($excluded ? ' The template\'s own "exclude" removed the rest.' : ''),
                     'Name the earlier layer instead, or declare the template before it.',
                 ];
             }
+            if ($excluded) {
+                return [
+                    '. The template\'s own "exclude" removed every class it would hold.',
+                    'Narrow the "exclude" if the instance should exist, or remove the reference.',
+                ];
+            }
+            $closest ??= $observed->closest($template, $name, $layers);
         }
-        $closest = self::closest($name, $layers);
 
         return [
             $closest === null ? '.' : \sprintf(' (did you mean "%s"?).', $closest),
             \sprintf('Correct the name. When the instance may be missing, use a glob or a captured selector such as "%s".', $templates[0]),
         ];
-    }
-
-    /** @param list<string> $layers */
-    private static function closest(string $name, array $layers): ?string
-    {
-        $best = null;
-        $limit = intdiv(\strlen($name), 3);
-        foreach ($layers as $layer) {
-            $distance = levenshtein(strtolower($name), strtolower($layer));
-            if ($distance <= $limit) {
-                $best = $layer;
-                $limit = $distance - 1;
-            }
-        }
-
-        return $best;
     }
 
     /** @return array{string, string} Cause and recommendation. */

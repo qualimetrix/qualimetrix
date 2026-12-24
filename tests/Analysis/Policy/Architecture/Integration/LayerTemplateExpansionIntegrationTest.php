@@ -167,6 +167,21 @@ final class LayerTemplateExpansionIntegrationTest extends TestCase
         self::assertStringContainsString('"domain-{module}"', (string) $findings[3]->recommendation);
     }
 
+    /** Correcting a name the template would accept is no cure for its own exclusion. */
+    #[Test]
+    public function itNamesTheTemplatesOwnExcludeForAMissingInstance(): void
+    {
+        $config = self::baseTemplateConfig();
+        $config['layers'][1]['exclude'] = ['patterns' => ['Fixtures\\TemplateSample\\Module\\Audit\\**']];
+        $config['allow'] = ['domain-Audit' => ['shared'], 'domain-Order' => ['shared']];
+
+        $findings = $this->filterByRule($this->runPipelineWithConfig($config)->findings(), LayerDeclarationValidator::EMPTY_TEMPLATE_DIAGNOSTIC_NAME);
+
+        self::assertCount(1, $findings);
+        self::assertStringEndsWith('of "domain-{module}". The template\'s own "exclude" removed every class it would hold.', $findings[0]->message);
+        self::assertStringNotContainsString('Correct the name', (string) $findings[0]->recommendation);
+    }
+
     #[Test]
     public function itFailsFastWhenTheCeilingIsBelowTheObservedCount(): void
     {

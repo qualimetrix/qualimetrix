@@ -9387,6 +9387,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itFiresAConfigurationErrorForAnEmptyTemplate
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itNamesTheEarlierLayerThatLeftATemplateEmpty
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itNamesTheExpandedLayerInADisallowedEdgeMessage
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itNamesTheTemplatesOwnExcludeForAMissingInstance
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itProducesOneConcreteLayerPerObservedModule
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itReportsANamedInstanceTheRunDidNotProduce
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itStaysSilentWhileATemplateKeepsAnyInstance
@@ -10303,6 +10304,11 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itRequiresAllCaptureProducingPatternsToAgreeUnderMatchAll
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itReturnsStaticLayersUnchangedWhenThereAreNoTemplates
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itStopsReadingContextsAtTheFirstDistinctBindingOverBudget
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itSuggestsAnInstanceByItsCapturedParts#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itSuggestsAnInstanceByItsCapturedParts#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itSuggestsAnInstanceByItsCapturedParts#2
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itSuggestsAnInstanceByItsCapturedParts#3
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itSuggestsAnInstanceByItsCapturedParts#4
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itTriggersCeilingOverflowFromLiberalNonPatternCriteriaUnderMatchAny
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExplanationTest::itDistinguishesHypotheticalExclusionFromRuntimeJudgement
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExplanationTest::itExplainsLaterExpandedLayersWithoutChangingTheWinner
@@ -12884,6 +12890,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRetainsProvedParseFailuresAlongsideSuccessfulDeclarations
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itReturnsTheCommittedIdWithASeparateMaintenanceWarning
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itTrimsOnlyAfterTheSixthAutomaticPublicationSucceeds
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotDiffTest::itComparesBindingsLeftToEarlierLayers
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotDiffTest::itComparesChangedRootsWithoutPublishingTheirPaths
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotDiffTest::itComparesPhysicalSitesAndCoverageEvenWithoutViews
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotDiffTest::itIgnoresReorderedSameSiteDeclarationsAndBoundsBothDirections

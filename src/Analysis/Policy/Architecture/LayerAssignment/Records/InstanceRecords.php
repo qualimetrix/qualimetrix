@@ -39,7 +39,7 @@ final class InstanceRecords
         return [
             self::instances($input, $entry, $result['tuples']),
             $result['hasProvisionalTuples'],
-            $templates->with($entry->nameTemplate, $result['tuples'], $result['exclude'], $result['absorbed']),
+            $templates->with($entry->nameTemplate, $result),
         ];
     }
 

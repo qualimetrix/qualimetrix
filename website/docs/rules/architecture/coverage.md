@@ -228,7 +228,7 @@ It is a configuration diagnostic (see the note under [Coverage modes](#coverage-
 2. **Pattern matches no class in the analysed codebase and is never seen as a dependency-edge end either.** The layer is declared for a namespace that doesn't exist yet — or the namespace was renamed.
 3. **DTO-only layer with no outgoing dependencies that happens not to have any classes registered yet.** Hit counting covers both classes in the analysed set and dependency-graph edge ends (the source and target layer of every recorded dependency), so a layer that matches no analysed class but is still observed as one end of a dependency edge — e.g. a vendor namespace outside `paths:` such as `ClickHouseDB\**`, which is only ever seen as a dependency *target* — counts as reached and does not fire this diagnostic. This case only arises when the layer truly matches neither a class nor an edge end.
 
-A template creates no instance whose classes all belong to [earlier layers](layers.md#layer-templates), so an instance is reported here only when another instance of the same template takes its classes.
+A template creates no instance whose classes all belong to [earlier layers](layers.md#layer-templates), so an instance is reported here in two cases: another instance of the same template takes its classes, or a criterion under `match: all`, such as `implements`, went unanswered for every class of the instance because it names a type the run never met.
 
 Run [`qmx snapshot:views:assignment <class>`](#snapshot-assignment) to inspect specific classes when triaging.
 

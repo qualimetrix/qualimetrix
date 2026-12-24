@@ -177,9 +177,9 @@ final class LayerExpansionStage
                 continue;
             }
 
-            ['tuples' => $tuples, 'provisional' => $provisional, 'exclude' => $exclude, 'absorbed' => $absorbed]
-                = $this->tupleExtractor->collect($entry, $classes, $reserveOne, $expandedLayers);
-            $templates = $templates->with($entry->nameTemplate(), $tuples, $exclude, $absorbed);
+            $observation = $this->tupleExtractor->collect($entry, $classes, $reserveOne, $expandedLayers);
+            ['tuples' => $tuples, 'provisional' => $provisional] = $observation;
+            $templates = $templates->with($entry->nameTemplate(), $observation);
 
             foreach ($tuples as $index => $tuple) {
                 $concreteLayer = $this->layerInstantiator->instantiate($entry, $tuple, $path);
