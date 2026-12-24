@@ -544,7 +544,8 @@ bin/qmx check src/ --cache-dir=/tmp/qmx-cache
 
 When caching is enabled or `--clear-cache` uses the location, the path is judged without creating directories. `--no-cache` without clearing skips validation of an unused AST root. An explicitly configured path
 inside the project, owned by another user, writable by group/others, or unable
-to provide a writable, searchable directory is then refused with exit 3. The cache
+to provide a writable, searchable directory is then refused with exit 3. A path
+through a symbolic link works if no other user can replace that link. The cache
 root is judged; this does not establish trust for every ancestor.
 An unusable implicit default disables caching and produces one warning.
 An eligible directory is created only after the remaining input checks succeed.

@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `architecture.unmatched-exclude` no longer advises dropping a template's `exclude:` that kept a whole binding from becoming a layer. Dropping it made the run fail with `architecture.unreachable-layer`.
 - The JSON refusal of a retired configuration key lists the current keys in `position.accepted` instead of the retired one.
 - The refusal of a bare string in `coupling.framework_namespaces` shows how to write a selector.
+- `check` and the `snapshot:*` commands accept a `--cache-dir` that passes through a trusted symbolic link, such as `/tmp` or `/var` on macOS. With stdout and stderr redirected to files they exited with code 3 and printed nothing, while the same call through a pipe succeeded.
+- A refusal is written to redirected files when the snapshot storage cannot be inspected: an untrusted cache directory, an invalid `--working-dir` or no user cache directory. Only the exit code was left before. `check` without a user cache directory also writes its report to a redirected file instead of exiting with code 3. A nonempty file that only its owner can access is still not appended to.
 
 ## [0.34.0] - 2026-12-24
 

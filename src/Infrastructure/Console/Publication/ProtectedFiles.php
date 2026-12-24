@@ -15,6 +15,24 @@ final class ProtectedFiles
     private ?FileIdentity $heldReport = null;
     private bool $incomplete = false;
     private bool $inspecting = false;
+    /** @var array<int, array<int, true>> Process streams that cannot be history files, by device and inode. */
+    private array $unrelated = [];
+
+    /**
+     * History files are private from creation, so a stream file that others may
+     * access is not one. An empty file has no bytes to protect. Both facts must
+     * be taken before this process writes to its streams.
+     */
+    public function __construct()
+    {
+        foreach ([1, 2] as $fd) {
+            $stat = ProcessStreams::stat($fd);
+            $identity = FileIdentity::ofRegularFile($stat ?? false);
+            if ($stat !== null && $identity !== null && ($stat['size'] === 0 || ($stat['mode'] & 0077) !== 0)) {
+                $this->unrelated[$identity->device][$identity->inode] = true;
+            }
+        }
+    }
 
     /** A fatal interruption must leave regular channels closed during shutdown. */
     public function beginInspection(): void
@@ -27,7 +45,7 @@ final class ProtectedFiles
         $this->inspecting = false;
     }
 
-    /** Unchecked regular files can alias inputs. Pipes and terminals can still carry the refusal. */
+    /** Unchecked regular files can alias history. Unrelated streams can still carry the refusal. */
     public function markIncomplete(): void
     {
         $this->incomplete = true;
@@ -92,8 +110,14 @@ final class ProtectedFiles
         return $lookup($channels->diagnosticDestination()) !== null;
     }
 
+    /** Whether an unfinished or failed inspection leaves this file unverified. */
+    public function mayBeHistory(FileIdentity $identity): bool
+    {
+        return ($this->inspecting || $this->incomplete) && !isset($this->unrelated[$identity->device][$identity->inode]);
+    }
+
     public function contains(?FileIdentity $identity): bool
     {
-        return $identity?->isRegularFile() === true && ($this->inspecting || $this->incomplete || isset($this->files[$identity->device][$identity->inode]));
+        return $identity?->isRegularFile() === true && ($this->mayBeHistory($identity) || isset($this->files[$identity->device][$identity->inode]));
     }
 }
