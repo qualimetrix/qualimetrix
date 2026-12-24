@@ -341,7 +341,10 @@ the baseline occurrence.
 criteria. `EntryPoint/EntryCriteria` budgets live evaluation. Both live
 analysis and replay use `LayerCriteriaMatcher::entryOutcomes()` to record one
 byte per clause and declared logical name. `Contract/Observation/EntryReach` first visits proven roots,
-then possible roots outside the proven set. Only a complete collection with
+then what possible roots add, following implementations of demanded types.
+A proven root may only name a type that a possible root demands, so the
+second walk excludes proven vertices rather than names. `ForbiddenRoutes`
+never takes that step (ADR 0169). Only a complete collection with
 a proven root can identify the complement. Each physical declaration there
 gets one informational finding. `Observation/ReachEvidence` shares measured
 results and the output allowance across sweeps for one prepared `ViewSet`;

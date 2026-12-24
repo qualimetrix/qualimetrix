@@ -1236,23 +1236,23 @@ lists). Previews mark omissions. See [Snapshots and queries](snapshots.md)
 for freshness, offline reads, retention and examples. Among snapshot commands,
 only `snapshot:export` accepts `-f` for `--format`.
 
-| Command                                           | Result                                                                                                                  |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `snapshot:create [paths...] [--pin=NAME]`         | Save a new snapshot for the requested or configured scope.                                                              |
-| `snapshot:list`                                   | Show newest publications first.                                                                                         |
-| `snapshot:prune`                                  | Keep pins and the latest five unpinned snapshots per scope.                                                             |
-| `snapshot:show [id]`                              | Inspect scope, counts, views and failures.                                                                              |
-| `snapshot:diff <a> <b>`                           | Compare two fixed IDs, from a to b.                                                                                     |
-| `snapshot:export [id]`                            | Preview as text or export complete JSON or DOT.                                                                         |
-| `snapshot:graph:deps <class>`                     | Outgoing dependencies.                                                                                                  |
-| `snapshot:graph:dependents <class>`               | Incoming references.                                                                                                    |
-| `snapshot:graph:path <from> <to>`                 | Shortest directed paths with sites; `--max-paths=1` by default.                                                         |
-| `snapshot:graph:edges --from=A --to=B`            | Occurrences between groups; select `--view=NAME` or `--group-by=namespace:N`.                                           |
-| `snapshot:graph:cycles`                           | Choose `--level=class`, `--level=view:NAME` or `--level=namespace:N`.                                                   |
-| `snapshot:graph:consumers <class>`                | Direct consumers; add `--transitive` for indirect ones. `--by=entry-point` (default), `--by=class` or `--by=view:NAME`. |
-| `snapshot:graph:unreached`                        | Declarations outside static entry paths. Group with `--view=NAME`.                                                      |
-| `snapshot:views:assignment [class] [--view=NAME]` | List assignments; omit filters for all observed names and views.                                                        |
-| `snapshot:views:explain <class> --view=NAME`      | Inspect criteria for one class in one required view.                                                                    |
+| Command                                                   | Result                                                                                                                                                |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `snapshot:create [paths...] [--pin=NAME]`                 | Save a new snapshot for the requested or configured scope.                                                                                            |
+| `snapshot:list`                                           | Show newest publications first.                                                                                                                       |
+| `snapshot:prune`                                          | Keep pins and the latest five unpinned snapshots per scope.                                                                                           |
+| `snapshot:show [id]`                                      | Inspect scope, counts, views and failures.                                                                                                            |
+| `snapshot:diff <a> <b>`                                   | Compare two fixed IDs, from a to b.                                                                                                                   |
+| `snapshot:export [id]`                                    | Preview as text or export complete JSON or DOT.                                                                                                       |
+| `snapshot:graph:deps <class>`                             | Outgoing dependencies.                                                                                                                                |
+| `snapshot:graph:dependents <class>`                       | Incoming references.                                                                                                                                  |
+| `snapshot:graph:path <from> <to>`                         | Shortest directed paths with sites; `--max-paths=1` by default.                                                                                       |
+| `snapshot:graph:edges --from=A --to=B`                    | Occurrences between groups; select `--view=NAME` or `--group-by=namespace:N`.                                                                         |
+| `snapshot:graph:cycles`                                   | Choose `--level=class`, `--level=view:NAME` or `--level=namespace:N`.                                                                                 |
+| `snapshot:graph:consumers <class>`                        | Direct consumers; add `--transitive` for indirect ones, including through interfaces. `--by=entry-point` (default), `--by=class` or `--by=view:NAME`. |
+| `snapshot:graph:unreached`                                | Declarations outside static entry paths, which include implementations of referenced types. Group with `--view=NAME`.                                 |
+| `snapshot:views:assignment [class] [paths] [--view=NAME]` | List assignments; omit filters for all observed names and views.                                                                                      |
+| `snapshot:views:explain <class> [paths] --view=NAME`      | Inspect criteria for one class in one required view.                                                                                                  |
 
 For `consumers` and `unreached`, `--max-reach-work=N` (positive integer) overrides the saved work limit for the answer, including `--snapshot=ID`. Refresh still uses YAML. See [entry points and limits](snapshots.md#static-reach).
 

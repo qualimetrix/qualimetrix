@@ -12,18 +12,22 @@ use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\StaticPropertyFetch;
+use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\MemberReference\LiteralCallableUse;
+use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\MemberReference\OwnClassReference;
+use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\MemberReference\OwnMemberText;
 
 /**
  * Shared logic for classifying AST nodes as member usages.
  *
  * Recognises member references through:
- * - $this->method() / $sameClass->method() → usedMethods (lowercase: method names are case-insensitive)
+ * - `->name` on any receiver → usedMethods (lowercase: method names are case-insensitive) or usedProperties.
+ *   PHP lets a class read the private members of any object of its own type, and that type is often known
+ *   only from a value (`instanceof self`, a documented `list<self>`, the result of a call). Deleting a used
+ *   member is a fatal error, so the name alone counts
  * - self::method() / static:: → usedMethods
  * - a literal callable [$this, 'method'] / [self::class, 'method'] / [static::class, …] → usedMethods
  * - a literal callable string such as 'self::method' or 'App\Subject::method' → usedMethods
- * - $this?->member and $this->{'member'} (a literal name), `$this::` as a class position,
- *   `$other->member` for a parameter typed with this class → same sets
- * - $this->property           → usedProperties
+ * - $this?->member and $this->{'member'} (a literal name), `$object::` as a class position → same sets
  * - self::$prop / static::    → usedProperties
  * - self::CONST / static::    → usedConstants
  *
@@ -52,7 +56,7 @@ trait UsageTrackingTrait
             return;
         }
 
-        $property = $this->referencedProperty($node, $data, $sameClassReceiverVariables);
+        $property = $this->referencedProperty($node, $data);
         if ($property !== null) {
             $data->usedProperties[$property] = true;
 
@@ -73,24 +77,19 @@ trait UsageTrackingTrait
     private function referencedMethod(Node $node, UnusedPrivateClassData $data, array $sameClassReceiverVariables): ?string
     {
         return match (true) {
-            $node instanceof MethodCall, $node instanceof NullsafeMethodCall => OwnClassReference::receiver($node->var, $data, $sameClassReceiverVariables)
+            $node instanceof MethodCall, $node instanceof NullsafeMethodCall => $this->lowerLiteral($node->name),
+            $node instanceof StaticCall => OwnClassReference::mayBe($node->class, $data->qualifiedName())
                 ? $this->lowerLiteral($node->name)
                 : null,
-            $node instanceof StaticCall => $this->isOwnClassNode($node->class, $data, $sameClassReceiverVariables)
-                ? $this->lowerLiteral($node->name)
-                : null,
-            default => LiteralCallableUse::method($node, $data, $sameClassReceiverVariables),
+            default => LiteralCallableUse::method($node, $data->qualifiedName(), $sameClassReceiverVariables),
         };
     }
 
-    /** @param array<string, true> $sameClassReceiverVariables */
-    private function referencedProperty(Node $node, UnusedPrivateClassData $data, array $sameClassReceiverVariables): ?string
+    private function referencedProperty(Node $node, UnusedPrivateClassData $data): ?string
     {
         return match (true) {
-            $node instanceof PropertyFetch, $node instanceof NullsafePropertyFetch => OwnClassReference::receiver($node->var, $data, $sameClassReceiverVariables)
-                ? OwnClassReference::memberName($node->name)
-                : null,
-            $node instanceof StaticPropertyFetch => $this->isOwnClassNode($node->class, $data, $sameClassReceiverVariables)
+            $node instanceof PropertyFetch, $node instanceof NullsafePropertyFetch => OwnClassReference::memberName($node->name),
+            $node instanceof StaticPropertyFetch => OwnClassReference::mayBe($node->class, $data->qualifiedName())
                 ? OwnClassReference::memberName($node->name)
                 : null,
             default => null,
@@ -100,12 +99,12 @@ trait UsageTrackingTrait
     /** @param array<string, true> $sameClassReceiverVariables */
     private function referencedConstant(Node $node, UnusedPrivateClassData $data, array $sameClassReceiverVariables): ?string
     {
-        $named = OwnMemberText::constantNamedByText($node, $data, $sameClassReceiverVariables);
+        $named = OwnMemberText::constantNamedByText($node, $data->qualifiedName(), $sameClassReceiverVariables);
         if ($named !== null) {
             return $named;
         }
 
-        $name = $node instanceof ClassConstFetch && $this->isOwnClassNode($node->class, $data, $sameClassReceiverVariables)
+        $name = $node instanceof ClassConstFetch && OwnClassReference::mayBe($node->class, $data->qualifiedName())
             ? OwnClassReference::memberName($node->name)
             : null;
 
@@ -117,11 +116,5 @@ trait UsageTrackingTrait
         $literal = OwnClassReference::memberName($name);
 
         return $literal === null ? null : strtolower($literal);
-    }
-
-    /** @param array<string, true> $sameClassReceiverVariables */
-    private function isOwnClassNode(Node $class, UnusedPrivateClassData $data, array $sameClassReceiverVariables = []): bool
-    {
-        return OwnClassReference::node($class, $data, $sameClassReceiverVariables);
     }
 }

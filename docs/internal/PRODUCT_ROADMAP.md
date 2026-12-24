@@ -204,7 +204,6 @@ condition. When an issue closes, drop its line here.
 - [#161](https://github.com/qualimetrix/qualimetrix/issues/161) Health coupling reports zero coverage while publishing a score
 - [#164](https://github.com/qualimetrix/qualimetrix/issues/164) hardcoded-credentials misses lowercase dotted secret phrases
 - [#166](https://github.com/qualimetrix/qualimetrix/issues/166) Duplication can report one copy in two overlapping groups
-- [#302](https://github.com/qualimetrix/qualimetrix/issues/302) unused-private reports private methods a trait requires and calls on a value of the own type
 
 ### Product improvements
 
@@ -221,7 +220,6 @@ Architecture views shipped in v0.34.0. Follow-up ideas without a plan are listed
 
 ### Adoption feedback on architecture control (v0.34)
 
-- [#303](https://github.com/qualimetrix/qualimetrix/issues/303) Static reach: continue from an interface to its implementations
 - [#304](https://github.com/qualimetrix/qualimetrix/issues/304) Policy tests for an architecture configuration
 - [#305](https://github.com/qualimetrix/qualimetrix/issues/305) Ratchet mode: new findings of selected rules and stale entries in one run
 - [#307](https://github.com/qualimetrix/qualimetrix/issues/307) Views: named return directions under the group cycle check

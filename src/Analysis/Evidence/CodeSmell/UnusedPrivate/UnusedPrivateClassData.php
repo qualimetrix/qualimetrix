@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate;
 
 /**
- * Internal data structure for tracking private member declarations and usages within a class.
- *
- * Used by UnusedPrivateVisitor to compute unused private members.
+ * Private member declarations and member uses of one class, or the member uses of one trait.
  */
 final class UnusedPrivateClassData
 {
@@ -29,19 +27,21 @@ final class UnusedPrivateClassData
     /** @var array<string, true> */
     public array $usedConstants = [];
 
-    public bool $hasMagicCall = false;
+    /** @var array<string, true> names of the used traits, own or nested, that this file does not declare */
+    public array $traitsElsewhere = [];
 
-    public bool $hasMagicCallStatic = false;
+    /** Whether `__call` or `__callStatic` makes any private method reachable. */
+    public bool $opensMethods = false;
 
-    public bool $hasMagicGet = false;
-
-    public bool $hasMagicSet = false;
+    /** Whether `__get` or `__set` makes any private property reachable. */
+    public bool $opensProperties = false;
 
     public function __construct(
         public readonly ?string $namespace,
         public readonly string $className,
         public readonly int $line,
         public readonly int $startFilePos = 0,
+        public readonly bool $isTrait = false,
     ) {}
 
     /** The fully qualified name of the class. */
@@ -57,10 +57,8 @@ final class UnusedPrivateClassData
     public function noteMethodDeclaration(string $name): void
     {
         match (strtolower($name)) {
-            '__call' => $this->hasMagicCall = true,
-            '__callstatic' => $this->hasMagicCallStatic = true,
-            '__get' => $this->hasMagicGet = true,
-            '__set' => $this->hasMagicSet = true,
+            '__call', '__callstatic' => $this->opensMethods = true,
+            '__get', '__set' => $this->opensProperties = true,
             default => null,
         };
     }
@@ -75,7 +73,7 @@ final class UnusedPrivateClassData
      */
     public function getUnusedMethods(): array
     {
-        if ($this->hasMagicCall || $this->hasMagicCallStatic) {
+        if ($this->opensMethods) {
             return [];
         }
 
@@ -96,7 +94,7 @@ final class UnusedPrivateClassData
      */
     public function getUnusedProperties(): array
     {
-        if ($this->hasMagicGet || $this->hasMagicSet) {
+        if ($this->opensProperties) {
             return [];
         }
 

@@ -63,7 +63,7 @@ final class RouteEvidence
         $middle = $tree->shortestPath($end, $this->output) ?? throw new LogicException('Missing reached endpoint.');
         // Proven owners determine exactly one concrete pair. Each boundary
         // identity occurs once in its group, regardless of its site count.
-        $this->routes[] = ['view' => $this->view, 'ban' => $this->ban, 'path' => [$exit, ...$middle, $entry]];
+        $this->routes[] = ['view' => $this->view, 'ban' => $this->ban, 'path' => [$exit, ...array_column($middle, 'edge'), $entry]];
     }
 
     /** @return list<Route> */

@@ -2534,6 +2534,7 @@ function documentationDisposition(string $path): array
         'docs/adr/0166-analysis-snapshots.md' => 'Analysis.Snapshot',
         'docs/adr/0167-static-reachability.md' => 'Analysis.Policy.Architecture',
         'docs/adr/0171-outgoing-dependency-limits.md' => 'Analysis.Evidence.Coupling',
+        'docs/adr/0169-reach-follows-demanded-types.md' => 'Analysis.Evidence.DependencyModel',
         'src/Analysis/README.md' => 'Analysis.Run',
         'src/Analysis/Configuration/README.md' => 'Analysis.Configuration',
         'src/Analysis/ProjectManifest/README.md' => 'Analysis.ProjectManifest',
