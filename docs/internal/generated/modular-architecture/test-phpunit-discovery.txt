@@ -12436,6 +12436,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\RosterFreshnessTest::itRefusesAnIndeterminateHeaderInsteadOfReportingADeletion
  - Qualimetrix\Tests\Analysis\Run\Integration\RosterFreshnessTest::itRejectsChangedRootOrderAndChangedTargetsOfWinningLinks
  - Qualimetrix\Tests\Analysis\Run\Integration\RosterFreshnessTest::itWithholdsAnExampleWhenThePublishedNameExceedsTheByteLimit
+ - Qualimetrix\Tests\Analysis\Run\Unit\ArchitectureJudgement\ArchitectureJudgementTest::itLeavesNoPreparedPolicyBehindAFailure
+ - Qualimetrix\Tests\Analysis\Run\Unit\ArchitectureJudgement\ArchitectureJudgementTest::itLeavesOutOtherChannelsOfTheRulesItRuns
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionObservationTest::itRechecksWorkerProofAfterDeserialization
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionObservationTest::itRejectsAnEntireRosterOnAnyMissingOrForeignResult
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionObservationTest::itSeparatesEmptyRostersFromAmbiguousInputsAndRefusesReuse
@@ -15702,6 +15704,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyIdentityTest::itRefusesASecondResolutionBetweenConfigurationAndPreparation#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyIdentityTest::itRefusesASecondResolutionBetweenConfigurationAndPreparation#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAnswersAsCheckDoes
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAnswersForAKindTheSameInCompanyAndAlone"objections that fail nothing"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAnswersForAKindTheSameInCompanyAndAlone"refusals"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAnswersForAKindTheSameInCompanyAndAlone"root suppression"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAnswersForAKindTheSameInCompanyAndAlone"suppression of the rule"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAppliesNamespaceSuppressionsAndNoPathOnes"everything"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAppliesNamespaceSuppressionsAndNoPathOnes"nothing suppressed"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAppliesNamespaceSuppressionsAndNoPathOnes"root namespace"
@@ -15715,6 +15721,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#4
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#5
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#6
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itFollowsAMarkedReturnDirection
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKeepsEntriesApart
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itLeavesALayerOpenWhileTheFactsAreUnstated
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itLetsAWitnessChangeTheOwner

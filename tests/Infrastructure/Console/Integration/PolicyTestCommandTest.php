@@ -125,6 +125,73 @@ final class PolicyTestCommandTest extends TestCase
     }
 
     /**
+     * An entry about every kind judges most of them in one graph; entries about one kind never do.
+     *
+     * @param array<string, mixed> $rule
+     */
+    #[Test]
+    #[TestWith(['', ['severity' => 'error'], 'warning'], 'refusals')]
+    #[TestWith(["suppress_namespaces: [{subtree: App\\Billing\\Domain}]\n", ['severity' => 'error'], 'warning'], 'root suppression')]
+    #[TestWith(['', ['suppress_namespaces' => [['subtree' => 'App\Billing\Domain']]], 'warning'], 'suppression of the rule')]
+    #[TestWith(['', ['severity' => 'warning'], 'error'], 'objections that fail nothing')]
+    public function itAnswersForAKindTheSameInCompanyAndAlone(string $root, array $rule, string $failOn): void
+    {
+        $this->configure($root, [self::VIOLATION => $rule], $failOn);
+        $pairs = [
+            'App\Billing\Domain\A -> App\Billing\Api\B',
+            'App\Billing\Api\A -> App\Stock\Domain\B',
+            'App\Billing\Domain\A -> App\Orders\Domain\B',
+            'App\Billing\Domain\A -> Acme\Log\FileLogger',
+            'App\Lost\A -> App\Billing\Domain\B',
+        ];
+        $together = $alone = [];
+        foreach ($pairs as $pair) {
+            $together[] = ['edge' => $pair, 'expect' => ['roles' => 'allowed', 'subjects' => 'allowed']];
+            foreach (DependencyType::cases() as $kind) {
+                $alone[] = ['kind' => $kind->value] + $together[array_key_last($together)];
+            }
+        }
+
+        $answers = self::answersByKind($this->test($together, 2)['failures']);
+        self::assertSame(self::answersByKind($this->test($alone, 2)['failures']), $answers);
+        self::assertGreaterThan(\count(DependencyType::cases()), \count($answers));
+    }
+
+    /**
+     * @param list<array<string, mixed>> $failures
+     *
+     * @return list<string>
+     */
+    private static function answersByKind(array $failures): array
+    {
+        $answers = [];
+        foreach ($failures as $failure) {
+            foreach ($failure['kinds'] as $kind) {
+                $answers[] = implode(' | ', [...$failure['classes'], $kind, $failure['view'], $failure['actual'], implode(', ', $failure['layers'])]);
+            }
+        }
+        sort($answers);
+
+        return $answers;
+    }
+
+    #[Test]
+    public function itFollowsAMarkedReturnDirection(): void
+    {
+        $route = ['edge' => 'App\Left\A -> App\Right\B -> App\Left\C', 'kind' => 'new'];
+        $policy = static fn(bool $marked): string => Yaml::dump(['paths' => ['src'], 'fail_on' => 'warning', 'architecture' => [
+            'layers' => [['name' => 'left', 'patterns' => ['App\Left\**']], ['name' => 'right', 'patterns' => ['App\Right\**']]],
+            'allow' => ['left' => ['righ*'], 'right' => [$marked ? ['target' => 'left', 'allow_cycle' => true] : 'left']],
+        ]], 8);
+
+        file_put_contents('qmx.yaml', $policy(false));
+        $this->test([$route + ['expect' => 'architecture.group-cycle']], 0);
+
+        file_put_contents('qmx.yaml', $policy(true));
+        $this->test([$route + ['expect' => 'allowed']], 0);
+    }
+
+    /**
      * @param array<string, mixed> $entry
      * @param list<string> $actual
      */

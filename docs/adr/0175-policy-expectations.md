@@ -22,10 +22,12 @@ classes; no second reading of `allow`, `exposes` or `forbid_reach` exists. A
 test holds the answers equal to those of `check` over a tree with the same
 classes, for every dependency kind and each of the five rules.
 
-**One case is one project.** Each row of values and each dependency kind has a
-graph of its own. Judging a file as one graph would be several times faster,
+**One case is one project.** Each row of values has a graph of its own, and so
+has each dependency kind. Judging a file as one graph would be several times faster,
 but a stated `implements` of one entry would change a layer in another, and two
-entries could close a route or a cycle nobody asked about.
+entries could close a route or a cycle nobody asked about. The kinds of one edge
+that state no fact about its source are the exception: with nothing else in the
+graph their answers cannot meet, and a test holds them equal to separate graphs.
 
 **An expected refusal names its rule, and counts only when it fails `check`.**
 A bare "refused" passes when another rule refuses. A finding that a namespace
@@ -55,7 +57,7 @@ snapshot stale.
   when instances of one template overlap; an entry can name such a witness.
 - The diagnostics of the layer declaration stay with `check`: over two classes
   an empty template is the normal case.
-- A case costs about a millisecond. Every kind of a full role matrix takes tens
-  of seconds; authors choose where to judge every kind.
+- A case costs up to a millisecond. Every kind of a full role matrix of 22,000
+  cases takes over ten seconds; authors choose where to judge every kind.
 - Path suppressions cannot apply to a class without a file and are reported as
   not applied.

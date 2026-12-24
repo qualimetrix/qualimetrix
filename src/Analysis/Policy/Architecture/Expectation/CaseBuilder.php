@@ -18,7 +18,7 @@ use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 /**
- * Turns one entry, one row of values and one kind into a project of its own.
+ * Turns one entry and one row of values into cases, each judged as if it were alone.
  *
  * @phpstan-import-type Link from CaseLinks
  *
@@ -55,17 +55,16 @@ final readonly class CaseBuilder
     private function build(AuthoredExpectation $entry, array $named): iterable
     {
         foreach ($named as [$row, $classes, $facts]) {
-            foreach ($entry->kinds === [] ? [null] : $entry->kinds as $kind) {
-                $links = CaseLinks::of($classes, $kind, $facts);
-                yield new ExpectationCase(
-                    $entry->spot->entry,
-                    $row,
-                    $classes,
-                    $kind?->value,
-                    array_map(static fn(string $answer): string => Placeholders::fill($answer, $row), $entry->expected),
-                    array_map(CaseLinks::describe(...), $links),
-                    $this->project($classes, $facts, $links),
-                );
+            $expected = array_map(static fn(string $answer): string => Placeholders::fill($answer, $row), $entry->expected);
+            $steps = \count($classes) - 1;
+            foreach ($entry->kinds === [] ? [[]] : CaseLinks::together(\count($classes), $entry->kinds, $facts) as $kinds) {
+                $links = CaseLinks::of($classes, $kinds, $facts);
+                $words = array_map(CaseLinks::describe(...), $links);
+                $project = $this->project($classes, $facts, $links);
+                foreach ($kinds === [] ? [null] : $kinds as $index => $kind) {
+                    $asked = $kind === null ? [] : range($index * $steps + 1, ($index + 1) * $steps);
+                    yield new ExpectationCase($entry->spot->entry, $row, $classes, $kind?->value, $expected, $asked, \count($kinds) * $steps, $words, $project);
+                }
             }
         }
     }

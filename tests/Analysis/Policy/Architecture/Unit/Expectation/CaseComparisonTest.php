@@ -55,7 +55,8 @@ final class CaseComparisonTest extends TestCase
         for ($i = 1; $i < \count($classes); ++$i) {
             $links[] = $classes[$i - 1] . ' -new-> ' . $classes[$i];
         }
-        $case = new ExpectationCase(0, [], $classes, $kind, $expected, [...$links, 'A -implements-> Fact'], new HypotheticalProject([], [], $classes, []));
+        $steps = \count($classes) - 1;
+        $case = new ExpectationCase(0, [], $classes, $kind, $expected, $steps === 0 ? [] : range(1, $steps), $steps, [...$links, 'A -implements-> Fact'], new HypotheticalProject([], [], $classes, []));
 
         self::assertSame($mismatches, array_map(
             static fn(Mismatch $mismatch): array => [$mismatch->view, $mismatch->actual],

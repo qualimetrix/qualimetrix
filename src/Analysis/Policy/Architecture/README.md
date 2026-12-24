@@ -328,7 +328,8 @@ declaration can still be published with unknown membership.
 `Expectation/` owns the language of `architecture:test`
 ([ADR 0175](../../../../docs/adr/0175-policy-expectations.md)). `PolicyExpectations::read()`
 judges every entry, then yields one `ExpectationCase` per row of `with` and per
-dependency kind. A case carries a whole `HypotheticalProject`; Run judges it with
+dependency kind. The kinds of one edge that state no fact share a project when
+nothing else in it could close a route or a cycle (`CaseLinks::together()`). A case carries a whole `HypotheticalProject`; Run judges it with
 the ordinary rules, Console weighs the findings, and `CaseComparison` compares
 them. The number of a link stands in the line of its location, so an objection
 belongs to an exact link and never to a rule name alone.

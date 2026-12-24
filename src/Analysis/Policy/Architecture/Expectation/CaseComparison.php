@@ -110,7 +110,14 @@ final readonly class CaseComparison
 
     private function isAsked(Objection $objection): bool
     {
-        return array_all($objection->links, fn(int $link): bool => $link <= $this->case->askedLinks());
+        return array_diff($objection->links, $this->case->asked) === [];
+    }
+
+    /** Another kind of the same dependency, judged in the same project and compared by its own case. */
+    private function isAskedElsewhere(Objection $objection): bool
+    {
+        return !$this->isAsked($objection)
+            && array_all($objection->links, fn(int $link): bool => $link <= $this->case->askedTogether);
     }
 
     /**
@@ -124,7 +131,7 @@ final readonly class CaseComparison
     {
         $mismatches = [];
         foreach ($this->objections as $objection) {
-            if ($objection->view !== $view || $objection->rule === ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME) {
+            if ($objection->view !== $view || $objection->rule === ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME || $this->isAskedElsewhere($objection)) {
                 continue;
             }
             if ($this->isAsked($objection) && \in_array($objection->rule, $this->vocabulary->rules(), true)) {

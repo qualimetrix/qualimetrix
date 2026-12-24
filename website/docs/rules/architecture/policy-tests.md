@@ -101,7 +101,7 @@ Types of installed packages are read from the project's Composer install, so `ex
   expect: architecture.layer-violation
 ```
 
-A case takes about a millisecond, and leaving `kind` out makes fifteen of each. For a large matrix, judge every kind in one context and `kind: [type_hint, new]` in the others.
+A case takes up to a millisecond, and leaving `kind` out makes fifteen of each. For a large matrix, judge every kind in one context and `kind: [type_hint, new]` in the others.
 
 ## What a test does not say
 

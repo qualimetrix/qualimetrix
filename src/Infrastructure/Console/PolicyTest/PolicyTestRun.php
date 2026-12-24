@@ -51,9 +51,17 @@ final readonly class PolicyTestRun
         foreach ($entries as $file => $cases) {
             foreach ($cases as $entry) {
                 $report->beginEntry();
+                $project = $layers = null;
+                $objections = [];
                 foreach ($entry as $case) {
-                    $judged = $this->judgement->judge($case->project);
-                    $report->record($file, $case, $this->expectations->compare($case, $weight->weigh($judged), $judged->layers), $judged->layers);
+                    // Cases that differ in kind alone can share one project.
+                    if ($layers === null || $case->project !== $project) {
+                        $project = $case->project;
+                        $judged = $this->judgement->judge($project);
+                        $layers = $judged->layers;
+                        $objections = $weight->weigh($judged);
+                    }
+                    $report->record($file, $case, $this->expectations->compare($case, $objections, $layers), $layers);
                 }
             }
         }

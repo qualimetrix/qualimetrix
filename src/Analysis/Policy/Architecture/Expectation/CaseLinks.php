@@ -18,13 +18,14 @@ final class CaseLinks
 
     /**
      * @param non-empty-list<string> $classes
+     * @param list<DependencyType> $kinds
      * @param array<string, array<string, list<string>>> $facts
      *
      * @return list<Link>
      */
-    public static function of(array $classes, ?DependencyType $kind, array $facts): array
+    public static function of(array $classes, array $kinds, array $facts): array
     {
-        $links = $kind === null ? [] : self::steps($classes, $kind);
+        $links = array_merge(...array_map(static fn(DependencyType $kind): array => self::steps($classes, $kind), $kinds));
         foreach ($facts as $class => $stated) {
             foreach ($stated as $fact => $types) {
                 foreach ($types as $type) {
@@ -35,6 +36,32 @@ final class CaseLinks
         }
 
         return $links;
+    }
+
+    /**
+     * The kinds one project can carry together. Kinds that state a fact about
+     * their source stand alone, and so does every kind when anything else in
+     * the project could join a link to a route or a cycle.
+     *
+     * @param list<DependencyType> $kinds
+     * @param array<string, array<string, list<string>>> $facts
+     *
+     * @return list<non-empty-list<DependencyType>>
+     */
+    public static function together(int $classes, array $kinds, array $facts): array
+    {
+        $alone = [DependencyType::Extends, DependencyType::Implements, DependencyType::TraitUse, DependencyType::Attribute];
+        $plain = $classes === 2 && array_filter($facts) === []
+            ? array_values(array_filter($kinds, static fn(DependencyType $kind): bool => !\in_array($kind, $alone, true)))
+            : [];
+        $groups = $plain === [] ? [] : [$plain];
+        foreach ($kinds as $kind) {
+            if (!\in_array($kind, $plain, true)) {
+                $groups[] = [$kind];
+            }
+        }
+
+        return $groups;
     }
 
     /**
