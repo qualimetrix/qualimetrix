@@ -19,4 +19,9 @@ final class SnapshotAssignmentCommand extends QuestionCommand
         $this->addOption('path', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Live analysis path (repeatable, also without a class)');
         $this->addOption('view', null, InputOption::VALUE_REQUIRED, 'Named architecture view');
     }
+
+    protected function lines(array $answer): iterable
+    {
+        return AssignmentText::answer($answer);
+    }
 }

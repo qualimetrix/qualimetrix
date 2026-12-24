@@ -98,6 +98,24 @@ native types; use `docblock` for PHPDoc. Look at the final sites to see why
 a class appeared. Equal shortest paths are ordered lexically and show a
 site per step. Repeated links between groups count separately.
 
+Text answers put one fact on a line. Several sites of one link share a line:
+
+```text
+App\Orders\Export -> App\Orders\Refund  src/Orders/Export.php:21 type_hint, 30 new
+Truncated: classes omitted 4; use --limit=5.
+```
+
+Class, group and file names are printed as they are. Paste them into the next
+command inside **single** quotes: `'App\Orders\Refund'`. In double quotes or
+without quotes the shell can drop a backslash. A name with whitespace, a comma,
+a double quote, an invisible or control character appears as a JSON string
+in double quotes; take the exact value from JSON.
+
+Empty lists and `false` flags stay out of the text. Gaps, undecided layers and
+truncation always have a line, and a truncated list names the `--limit` that
+shows all of it. JSON keeps every field: use `--format=json` in scripts.
+`snapshot:diff` still prints its text as a nested tree of fields.
+
 Class cycles use eligible class dependencies. Group cycles consider crossings
 between groups, skip internal links and flag uncertain assignments. Namespace
 groups exist only for the query. These commands produce no rule findings.
@@ -195,7 +213,8 @@ exit 3 with a short list of nearby names. A parse failure can leave a valid
 snapshot with `complete: false` and `failures`. Queries warn; a missing link
 in that result proves little. Export refuses incomplete evidence with exit 4.
 
-View groups with `name: null` contain reached classes without a layer.
+View groups with `name: null` contain reached classes without a layer; text
+shows `(no layer)`.
 When grouped by view, `deps`, `dependents` and `edges` can include alternative
 layers for an uncertain assignment. One reference can appear under several
 groups, so adding group counts can overcount distinct references.

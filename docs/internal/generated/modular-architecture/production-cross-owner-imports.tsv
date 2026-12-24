@@ -3613,8 +3613,8 @@ Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPruneCommand	Infrast
 Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPruneCommand	Infrastructure.Console	Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotHistory	Analysis.Snapshot	contract
 Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotShowCommand	Infrastructure.Console	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	contract
 Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotShowCommand	Infrastructure.Console	Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface	Analysis.Snapshot	contract
+Qualimetrix\Infrastructure\Console\Snapshot\Query\PlainText	Infrastructure.Console	Qualimetrix\Core\SourceText\SourceBytes	Core.Neutral	contract
 Qualimetrix\Infrastructure\Console\Snapshot\Query\QueryAnswer	Infrastructure.Console	Qualimetrix\Core\ProductIdentity	Core.Neutral	contract
-Qualimetrix\Infrastructure\Console\Snapshot\Query\QueryAnswer	Infrastructure.Console	Qualimetrix\Core\SourceText\SourceBytes	Core.Neutral	contract
 Qualimetrix\Infrastructure\Console\Snapshot\Query\QueryArguments	Infrastructure.Console	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyRelationTokens	Analysis.Evidence.DependencyModel	contract
 Qualimetrix\Infrastructure\Console\Snapshot\Query\QuestionCommand	Infrastructure.Console	Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface	Analysis.Snapshot	contract
 Qualimetrix\Infrastructure\Console\Snapshot\Query\Reach\ReachQuestion	Infrastructure.Console	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachLimit	Analysis.Evidence.DependencyModel	contract

@@ -110,7 +110,10 @@ final class SnapshotQueriesTest extends TestCase
         $text = $this->runCli('graph:dependents', 'App\Reader', '--limit=1', $fixed);
         self::assertSame(0, $text['exitCode'], $text['stderr']);
         self::assertStringContainsString('fixed snapshot', $text['stdout']);
-        self::assertStringContainsString('Truncated:', $text['stdout']);
+        self::assertStringContainsString("\nApp\Handler -> App\Reader  src/A.php:4 new\n  Truncated: sites omitted 1; use --limit=2.\nTruncated: classes omitted 1; use --limit=2.\n", $text['stdout']);
+        // A printed name works as the next argument without editing.
+        $printed = explode(' -> ', explode("\n", $text['stdout'])[1])[0];
+        self::assertSame(0, $this->json(0, 'graph:deps', $printed, $fixed)['omitted']);
     }
 
     #[Test]

@@ -15228,6 +15228,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itSeparatesAnUnassignedDeclarationFromAnUnknownName#0
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itSeparatesAnUnassignedDeclarationFromAnUnknownName#1
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itSeparatesUndecidedMembershipFromAnAnsweredNonMatch
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itStatesDeclaredExposureEvenWhenTheListIsEmptyOrTheClassStaysPrivate
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itUsesTheObservedSpellingAndTheUniqueMatch#0
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itUsesTheObservedSpellingAndTheUniqueMatch#1
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itUsesTheObservedSpellingAndTheUniqueMatch#2
@@ -16057,6 +16058,37 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ScopeWarningCheckerTest::itReturnsWarningForPartialCoverage
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ScopeWarningCheckerTest::itSkipsNonexistentAutoloadPaths
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ScopeWarningCheckerTest::itTreatsDotPathAsFullCoverage
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itClaimsAnEmptyUnreachedListOnlyWithoutAGap
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itCountsHiddenCycleMembersAndWarnsAboutUncountedLinks
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itJoinsSitesOfOneLinkWithoutDroppingRepeatsOrMixingNotes
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itKeepsEveryDoubtTruncationAndTheOrderOfCompetingMatches
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesTheCauseOfEveryConsumerGap"grouped rows"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesTheCauseOfEveryConsumerGap"incomplete collection"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesTheCauseOfEveryConsumerGap"no roots"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesTheCauseOfEveryConsumerGap"possible consumers"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesTheCauseOfEveryConsumerGap"proven absence"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"C1 control"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"Cyrillic"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"bidirectional override"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"class"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"comma"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"delete"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"empty"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"escape"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"global namespace"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"invalid UTF-8"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"line feed"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"line separator"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"literal percent"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"missing-layer note"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"no-break space"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"quote"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"space"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"zero width space"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itReportsMissingNamesViewsAndLayersSeparately
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itSeparatesAMissingPathFromAnEmptyOneAndNamesTheLimitsForMore
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itStatesGroupsDepthAndEveryTruncatedNeighborList
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itStatesUndecidedCriteriaHiddenByTheLimitAndDeclarationNotes
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Terminal\Glyphs\OutputEncodingTest::itDistinguishesFalseValuesFromAnEnabledMode
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Terminal\Glyphs\OutputEncodingTest::itKeepsDirectWritersAndTheProgressSectionOnTheSameMode
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Terminal\Glyphs\OutputEncodingTest::itNamesTheEnvironmentSourceOfAnInvalidMode

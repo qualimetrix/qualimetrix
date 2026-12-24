@@ -196,7 +196,7 @@ Console/
 ├── Snapshot/
 │   ├── Automatic/              # full check eligibility, input protection and optional publication
 │   ├── Export/                 # SnapshotExportCommand, ExportTarget and Document/{DotInput,ExportInput,ExportDocument,ExportJson}
-│   ├── Query/                  # QuestionCommand, QueryArguments, QueryAnswer, SnapshotDiffCommand; commands in Graph/, Reach/ and Views/
+│   ├── Query/                  # QuestionCommand, QueryArguments, QueryAnswer, SnapshotDiffCommand and shared PlainText, LinkText, TreeText; Graph/, Reach/ and Views/ hold commands with their text
 │   ├── CaptureInvocation.php
 │   ├── ScopeBudget.php
 │   ├── SnapshotAnalysis.php
@@ -752,6 +752,15 @@ observed evidence. Unknown names exit 3 with bounded suggestions.
   or `assignment`, `emptyTemplates` and `layers` for explanation.
 
 `QueryAnswer` renders text or JSON with stable list order and explicit omissions.
+Each command supplies the text lines of its own answer from the class beside it
+(`GraphText`, `ReachText`, `AssignmentText`, `ExplanationText`): one fact per line, one shared form for links (`LinkText`). `PlainText::name()`
+leaves a name bare only when it is valid UTF-8 without separators, control or
+format characters, commas and double quotes; otherwise it prints a quoted JSON
+string. Fixed notes such as `(no layer)` contain a space, so no name imitates
+them. Text drops an empty or false field only when its absence is unambiguous.
+Every gap, doubt, truncated list and declared exposure keeps a line, and a
+criterion that decided an answer appears even when the limit hides its test.
+`TreeText` prints the comparison of `snapshot:diff` as nested fields.
 JSON starts with `meta`, then status fields and completeness, then the query's
 own fields. Single-snapshot questions include ID, age, clock regression and
 `fresh`, `refreshed` with reason or `fixed snapshot`. Diff identifies its two

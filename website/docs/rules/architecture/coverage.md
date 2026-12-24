@@ -307,12 +307,23 @@ Use the [snapshot](../../usage/snapshots.md) to check which layer won and why.
 For a `service` layer (`App\Service\**`) before `rest` (`App\**`), try:
 
 ```bash
-bin/qmx snapshot:views:assignment 'App\Service\UserService' --view=default --format=json
-bin/qmx snapshot:views:explain 'App\Service\UserService' --view=default --format=json
+bin/qmx snapshot:views:assignment 'App\Service\UserService' --view=default
+bin/qmx snapshot:views:explain 'App\Service\UserService' --view=default
 ```
 
-After `meta` and snapshot status, the first answer includes the
-assignment data described below. Omit `--view` to inspect all views in declaration order;
+The first command answers in text:
+
+```text
+App\Service\UserService
+  default  service  pattern App\Service\**
+    also matches rest  pattern App\**  shadowed by service  exempt: narrower-declared-first
+```
+
+`explain` adds a line per layer with the criteria that match, fail or stay
+undecided. A layer with `exposes` also states whether it exposes the class.
+
+With `--format=json`, after `meta` and snapshot status, the first answer
+includes the assignment data described below. Omit `--view` to inspect all views in declaration order;
 omit the class to list all observed names. Each row represents one class in
 one view. Check `omitted` on each list before concluding a match is absent.
 

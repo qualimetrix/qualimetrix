@@ -19,4 +19,9 @@ final class SnapshotPathCommand extends QuestionCommand
         $this->addArgument('to', InputArgument::REQUIRED, 'Destination class');
         $this->addOption('max-paths', null, InputOption::VALUE_REQUIRED, 'Maximum number of shortest paths (default: 1)');
     }
+
+    protected function lines(array $answer): iterable
+    {
+        return GraphText::paths($answer);
+    }
 }

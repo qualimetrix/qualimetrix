@@ -19,4 +19,9 @@ final class SnapshotEdgesCommand extends QuestionCommand
         $this->addOption('view', null, InputOption::VALUE_REQUIRED, 'Named architecture view');
         $this->addOption('group-by', null, InputOption::VALUE_REQUIRED, 'Group by namespace:N instead of --view');
     }
+
+    protected function lines(array $answer): iterable
+    {
+        return GraphText::edges($answer);
+    }
 }

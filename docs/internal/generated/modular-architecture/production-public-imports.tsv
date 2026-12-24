@@ -3438,7 +3438,7 @@ Qualimetrix\Core\SourceText\SourceBytes	Core.Neutral	Qualimetrix\Core\Symbol\Sym
 Qualimetrix\Core\SourceText\SourceBytes	Core.Neutral	Qualimetrix\Infrastructure\Console\Snapshot\Export\Document\ExportDocument	Infrastructure.Console	src/Infrastructure/Console/Snapshot/Export/Document/ExportDocument.php	ast-name
 Qualimetrix\Core\SourceText\SourceBytes	Core.Neutral	Qualimetrix\Infrastructure\Console\Snapshot\Export\Document\ExportJson	Infrastructure.Console	src/Infrastructure/Console/Snapshot/Export/Document/ExportJson.php	ast-name
 Qualimetrix\Core\SourceText\SourceBytes	Core.Neutral	Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPresenter	Infrastructure.Console	src/Infrastructure/Console/Snapshot/History/SnapshotPresenter.php	ast-name
-Qualimetrix\Core\SourceText\SourceBytes	Core.Neutral	Qualimetrix\Infrastructure\Console\Snapshot\Query\QueryAnswer	Infrastructure.Console	src/Infrastructure/Console/Snapshot/Query/QueryAnswer.php	ast-name
+Qualimetrix\Core\SourceText\SourceBytes	Core.Neutral	Qualimetrix\Infrastructure\Console\Snapshot\Query\PlainText	Infrastructure.Console	src/Infrastructure/Console/Snapshot/Query/PlainText.php	ast-name
 Qualimetrix\Core\SourceText\SourceBytes	Core.Neutral	Qualimetrix\Infrastructure\Logging\LoggerHelperTrait	Infrastructure.Logging	src/Infrastructure/Logging/LoggerHelperTrait.php	ast-name
 Qualimetrix\Core\SourceText\SourceBytes	Core.Neutral	Qualimetrix\Reporting\Coverage\ReportCoverage	Reporting	src/Reporting/Coverage/ReportCoverage.php	ast-name
 Qualimetrix\Core\SourceText\SourceBytes	Core.Neutral	Qualimetrix\Reporting\Formatter\Json\JsonFormatter	Reporting	src/Reporting/Formatter/Json/JsonFormatter.php	ast-name

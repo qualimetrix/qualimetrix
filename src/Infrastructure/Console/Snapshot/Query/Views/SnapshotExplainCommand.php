@@ -18,4 +18,9 @@ final class SnapshotExplainCommand extends QuestionCommand
         $this->addArgument('class', InputArgument::REQUIRED, 'Fully qualified class name');
         $this->addOption('view', null, InputOption::VALUE_REQUIRED, 'Named architecture view');
     }
+
+    protected function lines(array $answer): iterable
+    {
+        return ExplanationText::answer($answer);
+    }
 }

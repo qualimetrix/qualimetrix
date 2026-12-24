@@ -311,11 +311,22 @@ Unreachable-layer и unmatched-exclude сохраняют собственные
 Если `service` (`App\Service\**`) объявлен раньше `rest` (`App\**`), выполните:
 
 ```bash
-bin/qmx snapshot:views:assignment 'App\Service\UserService' --view=default --format=json
-bin/qmx snapshot:views:explain 'App\Service\UserService' --view=default --format=json
+bin/qmx snapshot:views:assignment 'App\Service\UserService' --view=default
+bin/qmx snapshot:views:explain 'App\Service\UserService' --view=default
 ```
 
-После `meta` и статуса снимка первый ответ содержит данные назначения, описанные ниже.
+Текстовый ответ первой команды:
+
+```text
+App\Service\UserService
+  default  service  pattern App\Service\**
+    also matches rest  pattern App\**  shadowed by service  exempt: narrower-declared-first
+```
+
+`explain` добавляет по строке на слой: какие критерии совпали, не совпали или
+остались без ответа. Для слоя с `exposes` указано, открыт ли класс наружу.
+
+С `--format=json` после `meta` и статуса снимка первый ответ содержит данные назначения, описанные ниже.
 Без `--view` команда показывает все представления в порядке объявления, без
 класса — все наблюдавшиеся имена. Одна строка соответствует паре «класс —
 представление». Перед выводом об отсутствии совпадения проверьте `omitted`

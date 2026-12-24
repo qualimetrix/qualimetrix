@@ -20,4 +20,9 @@ final class SnapshotDepsCommand extends QuestionCommand
         $this->addOption('kind', null, InputOption::VALUE_REQUIRED, 'Dependency kind applied at every hop');
         $this->addOption('group-by', null, InputOption::VALUE_REQUIRED, 'Group by namespace:N or view:name');
     }
+
+    protected function lines(array $answer): iterable
+    {
+        return GraphText::neighbors($answer, 'dependencies');
+    }
 }

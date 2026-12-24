@@ -16,4 +16,9 @@ final class SnapshotCyclesCommand extends QuestionCommand
     {
         $this->addOption('level', null, InputOption::VALUE_REQUIRED, 'class, view:name or namespace:N', 'class');
     }
+
+    protected function lines(array $answer): iterable
+    {
+        return GraphText::cycles($answer);
+    }
 }

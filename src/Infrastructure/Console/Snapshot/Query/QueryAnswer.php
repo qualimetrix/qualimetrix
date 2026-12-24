@@ -6,23 +6,24 @@ namespace Qualimetrix\Infrastructure\Console\Snapshot\Query;
 
 use Closure;
 use Qualimetrix\Core\ProductIdentity;
-use Qualimetrix\Core\SourceText\SourceBytes;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Reach\ReachQuestion;
 
-/** Render already bounded public facts. Preserve lists and protect terminal text. */
+/** Render already bounded public facts: the snapshot status, then the question's own lines or JSON fields. */
 final readonly class QueryAnswer
 {
     /**
      * @param array<string,mixed> $fields
      * @param array<string,mixed> $data
+     * @param (Closure(array<string,mixed>):iterable<string>)|null $lines Without them the text prints every field as a tree.
      */
-    public function __construct(private array $fields, private array $data, public bool $complete) {}
+    public function __construct(private array $fields, private array $data, public bool $complete, private ?Closure $lines = null) {}
 
     /**
      * @param Closure():array<string,mixed> $question
      * @param array<string,mixed> $summary
+     * @param Closure(array<string,mixed>):iterable<string> $lines
      */
-    public static function to(Closure $question, array $summary): self
+    public static function to(Closure $question, array $summary, Closure $lines): self
     {
         $answer = ReachQuestion::ask($question, $summary);
         $age = time() - $summary['created'];
@@ -33,7 +34,7 @@ final readonly class QueryAnswer
             'status' => $summary['status'],
         ] + array_intersect_key($summary, ['reason' => true, 'warning' => true]);
 
-        return new self($fields, $answer, $summary['complete']);
+        return new self($fields, $answer, $summary['complete'], $lines);
     }
 
     public function render(string $format): string
@@ -42,13 +43,16 @@ final readonly class QueryAnswer
         if ($format === 'json') {
             $document = ['meta' => ProductIdentity::meta(gmdate('c'))] + $fields + $this->data;
 
-            return json_encode(self::safe($document), \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES) . "\n";
+            return json_encode(PlainText::framed($document), \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES) . "\n";
         }
-        return $this->text($fields);
+        return $this->text($fields, ($this->lines ?? TreeText::lines(...))($this->data));
     }
 
-    /** @param array<string,mixed> $fields */
-    private function text(array $fields): string
+    /**
+     * @param array<string,mixed> $fields
+     * @param iterable<string> $answer
+     */
+    private function text(array $fields, iterable $answer): string
     {
         $lines = [implode('  ', array_filter([
             $fields['id'] ?? null,
@@ -62,7 +66,7 @@ final readonly class QueryAnswer
         if (isset($fields['warning'])) {
             $lines[] = $fields['warning'];
         }
-        foreach (self::lines($this->data, '') as $line) {
+        foreach ($answer as $line) {
             $lines[] = $line;
         }
 
@@ -74,38 +78,5 @@ final readonly class QueryAnswer
     private static function age(?int $seconds): ?string
     {
         return $seconds === null ? null : $seconds . 's ago';
-    }
-
-    private static function safe(mixed $value): mixed
-    {
-        if (!\is_array($value)) {
-            return \is_string($value) ? SourceBytes::framed($value) : $value;
-        }
-
-        return array_map(self::safe(...), $value);
-    }
-
-    /**
-     * @param array<mixed> $data
-     *
-     * @return iterable<string>
-     */
-    private static function lines(array $data, string $indent): iterable
-    {
-        foreach ($data as $name => $value) {
-            if ($name === 'omitted' && ($value === 0 || $value === ['added' => 0, 'removed' => 0])) {
-                continue;
-            }
-            $label = \is_int($name) ? '-' : $name . ':';
-            if ($name === 'omitted') {
-                $label = 'Truncated: omitted';
-            }
-            if (\is_array($value) && $value !== []) {
-                yield $indent . $label;
-                yield from self::lines($value, $indent . '  ');
-                continue;
-            }
-            yield $indent . $label . ' ' . json_encode(self::safe($value), \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE);
-        }
     }
 }
