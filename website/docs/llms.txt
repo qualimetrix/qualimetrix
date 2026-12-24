@@ -58,13 +58,13 @@ Metrics without a rule of their own, available in `--format=metrics` and compute
 Commands:
 
 ```
-vendor/bin/qmx check <paths>  # analyze code, report violations
+vendor/bin/qmx check [paths]  # analyze code, report violations
 vendor/bin/qmx rules  # list all rules with options
 vendor/bin/qmx snapshot:create [paths] [--pin=name]  # save an immutable analysis and print its ID
 vendor/bin/qmx snapshot:show [id] [--format=json]  # current by default; exact ID reads offline
 vendor/bin/qmx snapshot:list [--limit=50]  # newest publications in this project
 vendor/bin/qmx snapshot:prune  # retain pins and five unpinned snapshots per scope
-vendor/bin/qmx snapshot:diff <a> <b>  # compare fixed IDs, including policy and membership
+vendor/bin/qmx snapshot:diff <before> <after>  # compare fixed IDs, including policy and membership
 vendor/bin/qmx snapshot:export [id] --format=json  # full evidence; dot for Graphviz, text for preview
 vendor/bin/qmx snapshot:graph:deps <class> [paths]  # outgoing dependencies, --depth=1
 vendor/bin/qmx snapshot:graph:dependents <class> [paths] # incoming references with sites
@@ -73,13 +73,13 @@ vendor/bin/qmx snapshot:graph:edges --from=A --to=B --view=NAME [paths]
 vendor/bin/qmx snapshot:graph:cycles --level=class [paths]
 vendor/bin/qmx snapshot:graph:consumers <class> [paths] [--by=entry-point|class|view:NAME] [--transitive]
 vendor/bin/qmx snapshot:graph:unreached [paths] [--view=NAME]
-vendor/bin/qmx snapshot:views:assignment [class] [--view=NAME] [--path=src] # repeat --path for live paths without a class
+vendor/bin/qmx snapshot:views:assignment [class] [paths] [--view=NAME] [--path=src] # repeat --path for live paths without a class
 vendor/bin/qmx snapshot:views:explain <class> --view=NAME [paths] # matches, failures and exclusions
-vendor/bin/qmx baseline:generate <file> [paths]  # capture current findings as a new baseline
-vendor/bin/qmx baseline:update <file> [paths]  # tighten an existing baseline against current findings
-vendor/bin/qmx baseline:cleanup <file> [paths]  # list/remove baseline entries nothing reports any more
-vendor/bin/qmx baseline:explain <subject> [paths] --baseline=<file>  # show a metric subject's effective boundary and its source
-vendor/bin/qmx baseline:rename-channels <file> <map>  # rewrite baseline channel names along a declared rename map
+vendor/bin/qmx baseline:generate <baseline> [paths]  # capture current findings as a new baseline
+vendor/bin/qmx baseline:update <baseline> [paths]  # tighten an existing baseline against current findings
+vendor/bin/qmx baseline:cleanup <baseline> [paths]  # list/remove baseline entries nothing reports any more
+vendor/bin/qmx baseline:explain <subject> [paths] [--baseline=FILE]  # show a metric subject's effective boundary and its source
+vendor/bin/qmx baseline:rename-channels <baseline> <map>  # rewrite baseline channel names along a declared rename map
 vendor/bin/qmx directives [paths]  # audit inline @qmx-* directives for stale/inert ones
 vendor/bin/qmx hook:install  # install git pre-commit hook
 vendor/bin/qmx hook:uninstall  # uninstall git pre-commit hook
@@ -149,16 +149,19 @@ Run `vendor/bin/qmx check src/ --only-rule='architecture.*' --format=text --deta
 | Forbid one layer using another | `layers`, `allow` | `architecture.layer-violation` | dependencies.md |
 | Restrict how it may be used (only `extends` and `implements`, no `new`, no PHPDoc, ...) | `relations` on an `allow` target | `architecture.layer-violation` | dependencies.md |
 | Public contract of a module | `exposes` on a layer | `architecture.internal-access` | dependencies.md |
-| Cycles between modules | `layers`; on by default, `acyclic: false` on a named view opts out | `architecture.group-cycle` | cycles.md |
+| Cycles between modules | `layers`; on by default, `acyclic` set to `false` on a named view opts out | `architecture.group-cycle` | cycles.md |
 | Ban indirect routes | `forbid_reach` | `architecture.forbidden-reach` | reachability.md |
 | Declarations no entry point reaches | `entry_points` (layers not needed); enable the rule | `architecture.unreached-declaration` | reachability.md |
-| One layer per module | layer template `module-{name}` | - | layers.md |
+| Group classes by namespace | `name` and `patterns` of a layer | - | layers.md |
+| One layer per module | the same with a capture, such as `module-{ctx}` | - | layers.md |
 | Membership by suffix, attribute, interface or parent | `suffix`, `attributes`, `member_attributes`, `implements`, `extends`; `match`, `exclude` | - | layers.md |
 | Several independent policies on the same code | `views` | the same rules, once per view | views.md |
 | Keep fine-grained layers inside one module | `refines` on a view | `architecture.view-refinement` | views.md |
-| Classes in no layer | `coverage: warn` (always fails the run), or the rule with `mode: warn` (follows `--fail-on`) | `architecture.coverage-gap`, `architecture.unassigned-class` | coverage.md |
+| Layer declared before its code exists | `pending` on a layer | `architecture.pending-layer-matched` | layers.md |
+| Classes in no layer | `coverage` set to `warn` (always fails the run), or the rule with `mode: warn` (follows `--fail-on`) | `architecture.coverage-gap`, `architecture.unassigned-class` | coverage.md |
 | Mistakes in the layer declaration | nothing | `architecture.layer-declaration` | coverage.md |
 | Moved and new classes in a Git report | `--report=git:...`; new classes also need `report_new: true` on the rule | `architecture.membership-change`, `architecture.new-declaration` | git-changes.md |
+| Raise a limit the run reported | `max_expanded_layers`, `max_reach_work`, `max_reach_output_bytes` | - | layers.md, [configuration](https://qualimetrix.dev/getting-started/configuration.md#architecture) |
 | Why a class is in a layer | - | `snapshot:views:assignment`, `snapshot:views:explain` | coverage.md |
 
 Before drawing conclusions:

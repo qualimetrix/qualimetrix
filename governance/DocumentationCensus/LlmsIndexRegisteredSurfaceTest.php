@@ -12,6 +12,7 @@ use Qualimetrix\Analysis\Configuration\ConfigSchema;
 use Qualimetrix\Analysis\Configuration\Preset\PresetResolver;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface;
 use Qualimetrix\Analysis\Finding\Contract\Control\ControlScope;
+use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureSection;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DeclarationBinding;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DeclarationReach;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\SuppressionType;
@@ -32,8 +33,8 @@ use Symfony\Component\Console\Command\Command;
 /**
  * `website/docs/llms.txt` is the map an agent reads instead of exploring the
  * CLI, so an element it drops is invisible rather than merely undocumented.
- * This keeps six closed sets — commands, rules, presets, `qmx.yaml` root keys,
- * output formats and inline `@qmx-*` directives — named in the index by
+ * This keeps seven closed sets — commands, rules, presets, `qmx.yaml` root keys,
+ * architecture keys, output formats and inline `@qmx-*` directives — named in the index by
  * checking every element against the live surface, never the other way
  * around: the index is never treated as a source of truth here.
  *
@@ -207,6 +208,38 @@ final class LlmsIndexRegisteredSurfaceTest extends TestCase
                 ),
             );
         }
+    }
+
+    /**
+     * The keys of `architecture`, of a view and of a layer. The keys of a ban
+     * and of a long-form `allow` target are left to their page.
+     */
+    #[Test]
+    public function itNamesEveryArchitectureKey(): void
+    {
+        $architecture = (new ArchitectureSection())->declaration()->schema;
+        $keys = array_values(array_unique([
+            ...array_keys($architecture->fields),
+            ...array_keys($architecture->fields['views']->entry->fields ?? []),
+            ...array_keys($architecture->fields['layers']->element->fields ?? []),
+        ]));
+        foreach (['views', 'refines', 'exposes'] as $level) {
+            self::assertContains($level, $keys, 'The architecture schema no longer declares its keys level by level.');
+        }
+
+        self::assertSame(
+            1,
+            preg_match('/^## Architecture checks\n(.*?)^## /ms', self::llmsTxt(), $section),
+            'llms.txt has no "## Architecture checks" section.',
+        );
+        self::assertSame(
+            [],
+            array_values(array_filter(
+                $keys,
+                static fn(string $key): bool => !self::containsBacktickToken($section[1], $key),
+            )),
+            'The "## Architecture checks" section of llms.txt does not name these keys.',
+        );
     }
 
     /**

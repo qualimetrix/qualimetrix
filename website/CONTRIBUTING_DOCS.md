@@ -116,7 +116,7 @@ There is no single file with the whole documentation: it exceeds 100,000 tokens 
 | Query of saved analyses                       | "Commands", and "What you can do" for a new kind of question                            |
 | Command, format, preset, root key, inline tag | its list in "Commands"                                                                  |
 
-`LlmsIndexRegisteredSurfaceTest` refuses a missing rule, command, format, preset, root key or inline tag. A missing task or architecture key is for you to notice.
+`LlmsIndexRegisteredSurfaceTest` refuses a missing rule, command, format, preset, root key, architecture key or inline tag. `LlmsIndexSynopsisTest` refuses arguments and options the commands do not have. A missing task and a wrong description are for you to notice.
 
 When you add a page to the nav, link its copy from `llms.txt`. The build warns, and fails under `--strict`, when:
 
