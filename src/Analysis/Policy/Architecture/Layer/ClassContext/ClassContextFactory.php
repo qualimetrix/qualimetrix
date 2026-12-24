@@ -233,10 +233,9 @@ final class ClassContextFactory
         }
 
         $source = $this->externalSupertypes;
-        $headerUnknown = $this->headerUnknown ?? static fn(string $name): bool => false;
-        $lookup = static fn(string $name) => $source?->isConfigured() === true && !$headerUnknown($name) ? $source->supertypesOf($name) : null;
-        $relations = new DeclarationRelations($graph, $spellings, $lookup, $this->work, $headerUnknown);
-        $ancestry = new Ancestry($relations, $this->analysed, $this->work);
+        $lookup = static fn(string $name) => $source?->isConfigured() === true ? $source->supertypesOf($name) : null;
+        $relations = new DeclarationRelations($graph, $spellings, $lookup, $this->work, $this->headerUnknown);
+        $ancestry = new Ancestry($relations, $this->analysed->except($this->headerUnknown), $this->work);
         $stringability = new ImplicitStringability($relations, $ancestry, $this->work);
         $stringability->applyToDeclarations();
         $this->relations = $relations;

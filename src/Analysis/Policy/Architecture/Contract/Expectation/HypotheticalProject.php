@@ -41,8 +41,7 @@ final readonly class HypotheticalProject
     public function withOnly(int ...$asked): self
     {
         return new self(
-            array_values(array_filter($this->dependencies, fn(Dependency $dependency): bool => \in_array($dependency->location->line(), $asked, true)
-                || $dependency->location->line() > $this->asked)),
+            array_values(array_filter($this->dependencies, fn(int $index): bool => \in_array($index + 1, $asked, true) || $index >= $this->asked, \ARRAY_FILTER_USE_KEY)),
             $this->declarations,
             $this->classes,
             $this->stated,

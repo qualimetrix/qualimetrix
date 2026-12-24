@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 
+use Closure;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 /**
@@ -54,6 +55,18 @@ final readonly class AnalysedDeclarations
         }
 
         return new self($index);
+    }
+
+    /**
+     * Analysed classes whose own header the reader may rely on.
+     *
+     * @param (Closure(string): bool)|null $headerUnknown
+     */
+    public function except(?Closure $headerUnknown): self
+    {
+        return $headerUnknown === null || $this->fqns === null
+            ? $this
+            : new self(array_filter($this->fqns, static fn(string $fqn): bool => !$headerUnknown($fqn), \ARRAY_FILTER_USE_KEY));
     }
 
     public function contains(string $fqn): bool

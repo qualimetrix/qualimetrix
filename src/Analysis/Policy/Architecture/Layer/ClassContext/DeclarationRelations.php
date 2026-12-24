@@ -35,14 +35,19 @@ final class DeclarationRelations
         private readonly ?Closure $headerUnknown = null,
     ) {
         $this->relations = new DeclarationRelationIndex($graph, $this->nameOf(...), $work);
-        $this->installed = new InstalledFacts($this->relations, $lookup, $work);
+        $this->installed = new InstalledFacts($this->relations, $headerUnknown === null ? $lookup : static fn(string $fqn): ?ExternalSupertypes => $headerUnknown($fqn) ? null : $lookup($fqn), $work);
         $this->collectDeclarations($graph);
     }
 
-    /** Edges of the graph may still name some of what the class extends or implements; the rest is anybody's guess. */
-    public function headerUnknown(string $fqn): bool
+    /**
+     * The classes nobody can answer for. The graph may still name some of what
+     * they extend or implement; the rest is unknown.
+     *
+     * @return array<string, true>
+     */
+    public function unknownHeaders(string ...$classes): array
     {
-        return $this->headerUnknown !== null && ($this->headerUnknown)($fqn);
+        return $this->headerUnknown === null ? [] : array_fill_keys(array_filter($classes, $this->headerUnknown), true);
     }
 
     public function spellingOf(string $fqn): string
@@ -137,7 +142,7 @@ final class DeclarationRelations
     {
         foreach ($graph->getClassLikeDeclarations() as $declaration) {
             $fqn = $this->nameOf($declaration->logical->symbolPath);
-            if ($fqn === null || $this->headerUnknown($fqn)) {
+            if ($fqn === null || $this->unknownHeaders($fqn) !== []) {
                 continue;
             }
             $this->recordBody($fqn, $declaration);

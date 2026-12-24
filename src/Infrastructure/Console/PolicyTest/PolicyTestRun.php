@@ -25,7 +25,7 @@ use Symfony\Component\Yaml\Yaml;
 /**
  * Reads every expectation file, then judges the cases one by one.
  *
- * @qmx-threshold coupling.instability 0.88 -- Only the command reads this coordinator of expectations, judgement and suppressions; the finite boundary keeps another dependency visible.
+ * @qmx-threshold coupling.instability 0.89 -- Only the command reads this coordinator of expectations, judgement and suppressions; the finite boundary keeps another dependency visible.
  */
 final readonly class PolicyTestRun
 {
@@ -58,7 +58,7 @@ final readonly class PolicyTestRun
                 $report->beginEntry();
                 foreach ($this->answers($entry, $weight) as [$case, $objections, $layers]) {
                     $mismatches = $this->expectations->compare($case, $objections, $layers);
-                    $report->record($file, $case, $mismatches, $this->notices->aboutCase($case, $layers, $mismatches === []));
+                    $report->record($file, $case, $mismatches, $this->notices->aboutCase($case, $layers, $mismatches));
                 }
             }
         }

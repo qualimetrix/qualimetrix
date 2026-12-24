@@ -64,18 +64,23 @@ snapshot stale.
   an empty template is the normal case.
 - A case costs up to a millisecond. Every kind of a full role matrix of 22,000
   cases takes over ten seconds; authors choose where to judge every kind.
-- The command adds four ceilings to the self-analysis baseline. `Infrastructure.Console`
-  and `Analysis.Finding` own them. Each closes when a complete `src/` analysis without
-  the baseline reports the value on the allowed side of its warning boundary:
+- Path suppressions cannot apply to a class without a file and are reported as
+  not applied.
+
+### Self-analysis ceilings
+
+The command adds four ceilings to the self-analysis baseline and moves the accepted
+`health.coupling` of `Analysis\Evidence` from 49.2 to 49.1. The namespace itself owns
+its entry. An entry closes when a complete `src/` analysis without the baseline reports
+the value below its warning boundary; health closes at 50 and above.
 
 | Namespace                              | Metric      | Accepted | Closes below | Why it is accepted                                                                       |
 | -------------------------------------- | ----------- | -------: | -----------: | ---------------------------------------------------------------------------------------- |
-| `Console\PolicyTest`                   | CBO         | @CBO@    | 16           | one command joins expectation files, the judgement, suppressions, `fail_on` and output   |
-| `Console\PolicyTest`                   | instability | @INS@    | 0.90         | only the command loader and the container read it                                        |
-| `Finding\Contract\Filter`              | distance    | @FIL@    | 0.50         | one more reader of the namespace filter `check` applies; a copy could drift from it      |
+| `Console\PolicyTest`                   | CBO         | 24       | 16           | one command joins expectation files, the judgement, suppressions, `fail_on` and output   |
+| `Console\PolicyTest`                   | instability | 0.945946 | 0.90         | only the command loader and the container read it                                        |
+| `Finding\Contract\Filter`              | distance    | 0.50     | 0.50         | one more reader of the namespace filter `check` applies; a copy could drift from it      |
 | `Console\Invocation\CommandDefinition` | distance    | 0.50     | 0.50         | one more command takes the shared options; a second declaration would be a second source |
 
-  A service that applies root suppressions and `fail_on` for both `check` and
-  `architecture:test` would lower the first three; no other consumer asks for it yet.
-- Path suppressions cannot apply to a class without a file and are reported as
-  not applied.
+A service that applies root suppressions and `fail_on` for both `check` and
+`architecture:test` would take those imports out of `Console\PolicyTest` and the extra
+reader off `Finding\Contract\Filter`. No other consumer asks for it yet.

@@ -218,9 +218,6 @@ condition. When an issue closes, drop its line here.
 Architecture views shipped in v0.34.0. Follow-up ideas without a plan are listed under "Later" in the closed
 [#240](https://github.com/qualimetrix/qualimetrix/issues/240).
 
-### Adoption feedback on architecture control (v0.34)
-
-
 ### Internal debt
 
 - [#175](https://github.com/qualimetrix/qualimetrix/issues/175) Self-analysis: namespace coupling and namespace cycles
