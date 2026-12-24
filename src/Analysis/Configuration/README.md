@@ -389,6 +389,10 @@ precedence index within this composed document).
   for `false` and one for `info` beside a general hint, and `format` one for
   the retired `text-verbose`. Two hints for one literal, or a hint for a word
   the node's set accepts, are refused at declaration.
+- A named map of scalars may declare one entry that states it whole
+  (`NodeSchema::namedMap(wholeEntry:)`): a bare scalar is that entry and replaces the
+  map of the layers below, while a written map still merges entry by entry.
+  `fail_on` uses it.
 - A value outside a word set is refused at a closed position: `written` is the
   value and `accepted` the declared words, in declaration order.
 - A node may carry a description (`NodeSchema::withWording(description:)`). The engine

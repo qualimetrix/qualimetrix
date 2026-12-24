@@ -63,10 +63,10 @@ final class ImportedConfigurationTest extends TestCase
         $this->write('cfg/a.yaml', "fail_on: warning\n");
         $this->write('cfg/b.yaml', "fail_on: error\n");
         $this->write('qmx.yaml', "imports: [cfg/a.yaml, cfg/b.yaml]\nfail_on: none\n");
-        self::assertSame('none', $this->resolve()->resolved()->get('fail_on')?->plain());
+        self::assertSame('none', $this->resolve()->resolved()->get('fail_on', 'default')?->plain());
 
         $this->write('qmx.yaml', "imports: [cfg/a.yaml, cfg/b.yaml]\n");
-        self::assertSame('error', $this->resolve()->resolved()->get('fail_on')?->plain());
+        self::assertSame('error', $this->resolve()->resolved()->get('fail_on', 'default')?->plain());
     }
 
     #[Test]
@@ -191,7 +191,7 @@ final class ImportedConfigurationTest extends TestCase
         $this->write('cfg/a.YAML', "fail_on: error\n");
         $this->write('qmx.yaml', "imports: [cfg/a.YAML]\n");
 
-        self::assertSame('error', $this->resolve()->resolved()->get('fail_on')?->plain());
+        self::assertSame('error', $this->resolve()->resolved()->get('fail_on', 'default')?->plain());
     }
 
     /** @return iterable<string, array{string, string}> */
@@ -211,7 +211,7 @@ final class ImportedConfigurationTest extends TestCase
 
         $document = $this->resolve();
 
-        self::assertSame('error', $document->resolved()->get('fail_on')?->plain());
+        self::assertSame('error', $document->resolved()->get('fail_on', 'default')?->plain());
         self::assertSame([], $document->diagnostics());
     }
 
@@ -272,7 +272,7 @@ final class ImportedConfigurationTest extends TestCase
         $resolved = $document->resolved();
 
         self::assertSame(['defaults', 'cfg/b.yaml', 'cfg/a.yaml', 'qmx.yaml'], $document->appliedSources());
-        self::assertSame('none', $resolved->get('fail_on')?->plain());
+        self::assertSame('none', $resolved->get('fail_on', 'default')?->plain());
         self::assertSame('json', $resolved->get('format')?->plain());
         self::assertSame('1G', $resolved->get('memory_limit')?->plain());
         self::assertNull($resolved->get('imports'));
@@ -316,7 +316,7 @@ final class ImportedConfigurationTest extends TestCase
             $document->appliedSources(),
             static fn(string $source): bool => !\in_array($source, ['defaults', 'composer.json', 'cli'], true),
         )));
-        self::assertSame('warning', $document->resolved()->get('fail_on')?->plain());
+        self::assertSame('warning', $document->resolved()->get('fail_on', 'default')?->plain());
     }
 
     #[Test]
@@ -327,7 +327,7 @@ final class ImportedConfigurationTest extends TestCase
 
         $resolved = $this->resolve(['fail_on' => 'none'], ['strict'])->resolved();
 
-        self::assertSame('none', $resolved->get('fail_on')?->plain());
+        self::assertSame('none', $resolved->get('fail_on', 'default')?->plain());
         self::assertSame(30, $resolved->get('rules', 'complexity.ccn', 'callable', 'warning')?->plain());
         self::assertSame(15, $resolved->get('rules', 'complexity.ccn', 'callable', 'error')?->plain());
     }
@@ -391,7 +391,7 @@ final class ImportedConfigurationTest extends TestCase
         $document = $this->resolve();
 
         self::assertSame(['defaults', 'cfg/a.yaml', 'cfg/b.yaml', 'qmx.yaml'], $document->appliedSources());
-        self::assertSame('error', $document->resolved()->get('fail_on')?->plain());
+        self::assertSame('error', $document->resolved()->get('fail_on', 'default')?->plain());
         self::assertSame('json', $document->resolved()->get('format')?->plain());
     }
 

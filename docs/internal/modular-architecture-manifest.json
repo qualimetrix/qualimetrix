@@ -389,6 +389,10 @@
         {
           "owner": "Analysis.Evidence.ComputedMetrics",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\ComputedMetrics\\ComputedMetricsConfigResolver"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\ExitPolicy"
         }
       ]
     },
@@ -529,6 +533,10 @@
         {
           "owner": "Analysis.Finding",
           "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Selection\\AuthoredSelectionDiagnostics"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\ExitPolicy"
         }
       ]
     },
@@ -8725,6 +8733,18 @@
         }
       ]
     },
+    "Qualimetrix\\Analysis\\Finding\\Contract\\Channel\\ChannelSelector": {
+      "path": "src/Analysis/Finding/Contract/Channel/ChannelSelector.php",
+      "kind": "class",
+      "owner": "Analysis.Finding",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\ExitPolicy"
+        }
+      ]
+    },
     "Qualimetrix\\Analysis\\Finding\\Contract\\Channel\\ChannelShape": {
       "path": "src/Analysis/Finding/Contract/Channel/ChannelShape.php",
       "kind": "enum",
@@ -8949,7 +8969,15 @@
       "consumers": [
         {
           "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Invocation\\Configuration\\ConfigurationInputAdapter"
+        },
+        {
+          "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuleListing\\RulesCommand"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\ExitPolicy"
         },
         {
           "owner": "Infrastructure.DependencyInjection",
@@ -9775,6 +9803,14 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\ExcludeBinding\\UnmatchedExcludeFinding"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\ExitPolicy"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\FailingFindingList"
         },
         {
           "owner": "Reporting",
@@ -18775,12 +18811,6 @@
         {
           "owner": "Infrastructure.Console",
           "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Check\\CheckCommand",
-          "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\RunConfiguration"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "relation": "contract_surface",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\MeasuredFindingSet",
           "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\RunConfiguration"
         },
@@ -18843,12 +18873,6 @@
         {
           "owner": "Infrastructure.Console",
           "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Check\\CheckCommand",
-          "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\ProjectScopeUniverse"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "relation": "contract_surface",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\MeasuredFindingSet",
           "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\ProjectScopeUniverse"
         },
@@ -18896,12 +18920,6 @@
       "owner": "Analysis.Run",
       "visibility": "contract",
       "consumers": [
-        {
-          "owner": "Infrastructure.Console",
-          "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Check\\CheckCommand",
-          "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\ProjectScopeReason"
-        },
         {
           "owner": "Infrastructure.Console",
           "relation": "contract_surface",
@@ -18953,12 +18971,6 @@
         {
           "owner": "Infrastructure.Console",
           "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Check\\CheckCommand",
-          "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\ProjectScopeMeasurement"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "relation": "contract_surface",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\MeasuredFindingSet",
           "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\ProjectScopeMeasurement"
         },
@@ -18994,12 +19006,6 @@
       "owner": "Analysis.Run",
       "visibility": "contract",
       "consumers": [
-        {
-          "owner": "Infrastructure.Console",
-          "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Check\\CheckCommand",
-          "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\ProjectScopeMeasurement"
-        },
         {
           "owner": "Infrastructure.Console",
           "relation": "contract_surface",
@@ -24440,6 +24446,10 @@
         },
         {
           "owner": "Analysis.Finding",
+          "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\Channel\\ChannelSelector"
+        },
+        {
+          "owner": "Analysis.Finding",
           "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\EnablementDecision"
         },
         {
@@ -27416,6 +27426,13 @@
           ]
         }
       ]
+    },
+    "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\FailingFindingList": {
+      "path": "src/Infrastructure/Console/RuntimePolicy/FailingFindingList.php",
+      "kind": "class",
+      "owner": "Infrastructure.Console",
+      "visibility": "internal",
+      "consumers": []
     },
     "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\MemoryLimitSection": {
       "path": "src/Infrastructure/Console/RuntimePolicy/MemoryLimitSection.php",

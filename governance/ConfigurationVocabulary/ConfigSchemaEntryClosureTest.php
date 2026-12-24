@@ -85,7 +85,7 @@ final class ConfigSchemaEntryClosureTest extends TestCase
                 $document->resolved()->roots(),
             );
             self::assertNotEmpty($config, 'Full config YAML should produce non-empty result');
-            self::assertSame(['paths' => ['dummy'], 'exclude' => [['subtree' => 'dummy']], 'format' => 'json', 'rules' => ['complexity.ccn' => ['enabled' => true]], 'disabled_rules' => ['complexity.cognitive'], 'only_rules' => ['complexity.ccn'], 'suppress_paths' => [['subtree' => 'dummy']], 'suppress_namespaces' => [['subtree' => 'Dummy']], 'fail_on' => 'error', 'cache' => ['dir' => 'dummy', 'enabled' => true], 'parallel' => ['workers' => 4], 'coupling' => ['framework_namespaces' => [['subtree' => 'Dummy']]], 'include_generated' => true, 'include_autoload_dev' => true, 'memory_limit' => '512M', 'architecture' => ['layers' => [['name' => 'dummy', 'patterns' => [['Dummy']]]]]], $config);
+            self::assertSame(['paths' => ['dummy'], 'exclude' => [['subtree' => 'dummy']], 'format' => 'json', 'rules' => ['complexity.ccn' => ['enabled' => true]], 'disabled_rules' => ['complexity.cognitive'], 'only_rules' => ['complexity.ccn'], 'suppress_paths' => [['subtree' => 'dummy']], 'suppress_namespaces' => [['subtree' => 'Dummy']], 'fail_on' => ['default' => 'error'], 'cache' => ['dir' => 'dummy', 'enabled' => true], 'parallel' => ['workers' => 4], 'coupling' => ['framework_namespaces' => [['subtree' => 'Dummy']]], 'include_generated' => true, 'include_autoload_dev' => true, 'memory_limit' => '512M', 'architecture' => ['layers' => [['name' => 'dummy', 'patterns' => [['Dummy']]]]]], $config);
 
             foreach (ConfigSchema::ENTRIES as [, $resultKey]) {
                 $cursor = $config;

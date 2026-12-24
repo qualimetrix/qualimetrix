@@ -13,6 +13,39 @@ bin/qmx check src/ --baseline=baseline.json
 Добавь проверенный файл в репозиторий. Сравнимое превышение становится Error;
 несравнимая группа сохраняет обычную серьёзность.
 
+## Храповик одним прогоном { #ratchet }
+
+Принятый долг — это потолок: выросшая принятая группа сообщается как Error и валит
+прогон по умолчанию. Новые предупреждения и ненужные записи — нет. Назови их в
+[`fail_on`](../getting-started/configuration.md#fail-on-map), и один `check` держит всё:
+
+```yaml
+fail_on:
+  default: error
+  'complexity.*': warning
+  design.god-class: warning
+  baseline.unused-entry: warning
+```
+
+```bash
+bin/qmx check --baseline=baseline.json                    # CI: падает и перечисляет причины
+bin/qmx baseline:update baseline.json --remove-stale      # локально: ужесточить и удалить stale за один прогон
+```
+
+Коммить diff baseline вместе с кодом. Не передавай `--fail-on` в задаче CI: опция
+заменяет карту.
+
+Прогон по части проекта не объявляет stale записи вне неё. Но принятые группы,
+зависящие от всего прогона (`cohesion.*`, `coupling.*`, `design.dit`), он сравнить не
+может: они возвращаются со своей серьёзностью и валят прогон, если так велит политика,
+с пометкой `accepted entry not compared: narrow run`. Это касается и
+[установленного хука](git-integration.md): он передаёт staged-файлы как пути.
+Анализируй всё и сужай отчёт:
+
+```bash
+bin/qmx check --baseline=baseline.json --report=git:staged
+```
+
 ## Принятие зависимостей внутри циклов классов { #class-cycle-sites }
 
 Ссылка из PHPDoc может замкнуть цикл. После обновления проверь всю

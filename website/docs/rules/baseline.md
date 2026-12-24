@@ -42,5 +42,6 @@ bin/qmx check src/ --baseline=baseline.json --disable-rule=baseline.unused-entry
 The audit cannot itself be accepted in a baseline or by --accept-new. Disabled or
 unselected audit retains count-only stderr diagnostics. Path/namespace suppression
 and Git projection cannot hide selected project warnings. An isolated warning
-exits 0 by default/error/none and 1 with --fail-on=warning; incomplete analysis exits
+exits 0 by default/error/none and 1 with --fail-on=warning or
+`fail_on: {baseline.unused-entry: warning}`; incomplete analysis exits
 4. Finding formats publish it; metrics, health and suppressed do not publish it.

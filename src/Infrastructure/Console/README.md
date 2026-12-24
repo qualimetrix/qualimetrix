@@ -189,6 +189,7 @@ Console/
 │   ├── ExitCodeResolver.php
 │   ├── ExitPolicy.php
 │   ├── ExitPolicySection.php
+│   ├── FailingFindingList.php # findings a fail_on map fails the run on
 │   ├── MemoryLimitSection.php
 │   ├── RuntimeEffects.php
 │   ├── RuntimeLimits.php
@@ -225,10 +226,15 @@ Console/
 ```
 
 `ExitPolicySection` and `MemoryLimitSection` declare the Console-owned
-`fail_on` and `memory_limit` roots. `fail_on` is a declared word set with
+`fail_on` and `memory_limit` roots. `fail_on` is a named map a bare word may
+state whole, as its `default` entry. Each entry is a declared word set with
 hints for the retired `false` and the report-only `info`, so the engine refuses
-any other value in every writing layer and `ExitPolicy` only converts the
-accepted word. `memory_limit`'s context-free form is judged in every writing
+any other value in every writing layer. `ExitPolicy` judges the merged map's
+selectors against the resolved channel universe through Finding's
+`ChannelSelector`, and answers which findings fail the run: the most exact
+selector decides, `default` answers for the rest. `ExitCodeResolver` takes the
+highest severity among them, and `FailingFindingList` names up to 20
+on stderr when the policy has selectors. `memory_limit`'s context-free form is judged in every writing
 layer through the same validator the resolved runtime value uses.
 `ExitPolicy::CONFIGURATION_KEY` and `RuntimeLimits::MEMORY_LIMIT_KEY` name
 those owner roots; `ConfigSchema` retains the flat ingress mappings.

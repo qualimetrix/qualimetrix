@@ -366,7 +366,7 @@ Offender selection uses the complete captured population before ranking and `top
 bin/qmx check src/ --format=html --format-opt=project-name="My Project" -o report.html
 ```
 
-### `--fail-on`
+### `--fail-on` { #fail-on }
 
 Set the minimum severity that causes a non-zero exit code. Default: `error`.
 
@@ -382,6 +382,10 @@ bin/qmx check src/ --fail-on=none
 ```
 
 By default, warnings are shown in the output but do not cause CI failure. Use `--fail-on=warning` to also fail on warnings.
+
+The option takes one word and replaces the whole `fail_on` policy of the
+configuration, including a [map of rules and groups](../getting-started/configuration.md#fail-on-map).
+A CI job that passes `--fail-on=error` therefore switches such a map off.
 
 Can also be set in `qmx.yaml`:
 

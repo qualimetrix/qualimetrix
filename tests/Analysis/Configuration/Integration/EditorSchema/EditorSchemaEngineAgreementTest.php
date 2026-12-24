@@ -127,7 +127,7 @@ final class EditorSchemaEngineAgreementTest extends TestCase
         yield '~ on an entry of an open named map' => ['ByName, open names', "computed_metrics:\n  computed.code-density: ~", self::ACCEPTS, self::SCHEMA_ACCEPTS];
         yield '{} on a list' => ['Replace/Accumulate', 'exclude_health: {}', self::ACCEPTS, self::SCHEMA_ACCEPTS];
         yield 'an empty list its owner refuses' => ['layerJudge, outside the promise', 'paths: {}', self::REFUSES, self::SCHEMA_ACCEPTS];
-        yield '{} on a scalar' => ['LastWriterWins', 'fail_on: {}', self::REFUSES, '/fail_on'];
+        yield '{} on a scalar' => ['LastWriterWins', 'memory_limit: {}', self::REFUSES, '/memory_limit'];
 
         yield 'an import list' => ['imports', 'imports: [cfg/base.yaml, team.YML]', self::ACCEPTS, self::SCHEMA_ACCEPTS];
         yield 'a bare import' => ['imports', 'imports: cfg/base.yaml', self::REFUSES, '/imports'];
@@ -176,6 +176,10 @@ final class EditorSchemaEngineAgreementTest extends TestCase
         yield 'a retired output format' => ['words, sensitive', 'format: text-verbose', self::REFUSES, '/format'];
         yield 'a fail_on threshold' => ['words, sensitive', 'fail_on: none', self::ACCEPTS, self::SCHEMA_ACCEPTS];
         yield 'a report-only severity as fail_on' => ['words, sensitive', 'fail_on: info', self::REFUSES, '/fail_on'];
+        yield 'a fail_on map' => ['ByName, stated whole by a word', "fail_on: {default: error, 'complexity.*': warning}", self::ACCEPTS, self::SCHEMA_ACCEPTS];
+        yield 'an empty fail_on map' => ['ByName, stated whole by a word', 'fail_on: {}', self::ACCEPTS, self::SCHEMA_ACCEPTS];
+        yield 'a fail_on map with a report-only severity' => ['ByName, stated whole by a word', 'fail_on: {complexity.ccn: info}', self::REFUSES, '/fail_on'];
+        yield 'a fail_on list' => ['ByName, stated whole by a word', 'fail_on: [error]', self::REFUSES, '/fail_on'];
         yield 'a coverage mode in another case' => ['words, folding', "architecture:\n  layers:\n    - {name: domain, patterns: ['App\\Domain\\**']}\n  coverage: WARN", self::ACCEPTS, self::SCHEMA_ACCEPTS];
         yield 'a coverage mode outside the vocabulary' => ['words, folding', "architecture:\n  coverage: warning", self::REFUSES, '/architecture/coverage'];
 

@@ -55,7 +55,7 @@ vendor/bin/qmx check src/ --only-rule=coupling.cbo     # run specific rule
 vendor/bin/qmx check src/ --only-rule='architecture.*' --format=json  # check metricsNotCollectedReason before interpreting rankings; add --top=10 for full metrics
 vendor/bin/qmx check src/ --baseline=baseline.json     # ignore known violations
 vendor/bin/qmx check src/ --preset=strict              # built-in preset (also: legacy, ci; composable: --preset=strict,ci)
-vendor/bin/qmx check src/ --fail-on=warning            # exit code threshold for CI (none|warning|error, default: error)
+vendor/bin/qmx check src/ --fail-on=warning            # exit code threshold for CI (none|warning|error, default: error); replaces the whole fail_on policy
 ```
 
 Output formats: `summary` (default), `text`, `json`, `checkstyle`, `sarif`, `gitlab`, `github`, `metrics`, `health` (text table), `html` (interactive treemap), `suppressed` (machine-readable composition of what was suppressed and why).
@@ -64,7 +64,7 @@ Presets: `strict` (greenfield, tight thresholds), `legacy` (relaxed thresholds),
 
 Rule groups: `complexity`, `coupling`, `size`, `design`, `maintainability`, `cohesion`, `architecture`, `duplication`, `code-smell`, `security`, `annotation`, `discovery`, `suppression`, `baseline`. Full rule list with IDs, thresholds, and options: `qmx rules`.
 
-Configuration: `qmx.yaml` (auto-discovered) or `--config=path`. Root keys: `imports`, `paths`, `exclude`, `format`, `rules`, `disabledRules`, `onlyRules`, `suppressPaths`, `suppressNamespaces`, `failOn`, `cache`, `parallel`, `coupling`, `includeGenerated`, `includeAutoloadDev`, `memoryLimit`, `architecture`, `computed_metrics`, `exclude_health`.
+Configuration: `qmx.yaml` (auto-discovered) or `--config=path`. Root keys: `imports`, `paths`, `exclude`, `format`, `rules`, `disabledRules`, `onlyRules`, `suppressPaths`, `suppressNamespaces`, `failOn`, `cache`, `parallel`, `coupling`, `includeGenerated`, `includeAutoloadDev`, `memoryLimit`, `architecture`, `computed_metrics`, `exclude_health`. `failOn` is a word or a map of rule/channel selectors, e.g. `{default: error, 'complexity.*': warning, baseline.unused-entry: warning}`.
 
 Suppression: Tags start a physical comment line after decoration: `@qmx-ignore` has bounded declaration/member reach, `@qmx-ignore-next-line` targets the line after the comment, and `@qmx-ignore-file` covers the file. `@qmx-threshold` retains whole-declaration binding. See [Inline syntax](https://qualimetrix.dev/usage/baseline.md#inline-suppression) and [Annotation rules](https://qualimetrix.dev/rules/annotation.md).
 

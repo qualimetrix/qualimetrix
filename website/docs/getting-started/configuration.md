@@ -587,6 +587,34 @@ The default is `error`: warnings and Info-level diagnostics are shown in the out
 Use `fail_on: none` to keep findings from failing the run. The former YAML
 `fail_on: false` is refused; replace it with `none`.
 
+#### Per rule or group { #fail-on-map }
+
+Write a map to give single rules, channels or groups their own threshold:
+
+```yaml
+fail_on:
+  default: error                   # everything not named below; error when omitted
+  'complexity.*': warning          # a new complexity warning fails the run
+  design.god-class: warning
+  baseline.unused-entry: warning   # so does an entry the baseline no longer needs
+  'health.*': none                 # health findings never fail it
+```
+
+Selectors are the ones `only_rules` accepts: an exact rule or channel, `X.*` for
+its descendants, either with a `:level`. The most exact selector decides,
+whichever file wrote it: a channel at one level, a channel, a rule, a group at
+one level, a group; of two nested groups, the longer name. A selector that
+matches nothing, or matches only [configuration errors](#fail-on-errors), is refused with exit 3.
+
+Across layers, a map adds to the policy below it entry by entry, and a word below
+stays its `default`. A word replaces the whole policy, map included; so does
+[`--fail-on`](../usage/cli-options.md#fail-on).
+
+The policy decides the exit code only: severities in reports do not change. When
+a policy names selectors and findings fail the run, stderr lists up to 20 of
+them, because a failing warning looks like any other in the report. For the
+baseline workflow see [One-run ratchet](../usage/baseline.md#ratchet).
+
 !!! info "`info` is report-only and is not a `fail_on` value"
     `warning` and `error` are the only severities `fail_on` accepts — `fail_on: info` is
     rejected with an error naming the accepted values. Severity `info` means "observe, do not
@@ -600,6 +628,8 @@ Use `fail_on: none` to keep findings from failing the run. The former YAML
       annotation.directive:
         unused-directive-severity: info
     ```
+
+<a id="fail-on-errors"></a>
 
 !!! warning "`fail_on` does not govern configuration errors"
     Some channels report a mistake in the configuration rather than debt in the code — the six
@@ -1015,7 +1045,8 @@ Override follows the merge policy of each key, so some edits have no spelling:
 
 | Node kind                                                                   | A later file…                                                           |
 | --------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| scalar (`fail_on`, `memory_limit`, thresholds)                              | replaces the value                                                      |
+| scalar (`memory_limit`, thresholds)                                         | replaces the value                                                      |
+| `fail_on`                                                                   | a word replaces the whole policy; a map merges entry by entry           |
 | map (`cache`, `coupling`, one rule's options)                               | merges key by key                                                       |
 | named map (`rules`, `computed_metrics`, `architecture.allow`)               | merges entry by entry                                                   |
 | list (`paths`, `only_rules`, `architecture.layers`, `framework_namespaces`) | **replaces the whole list** — cannot append                             |
@@ -1377,7 +1408,8 @@ reports at the namespace level.
 | `exclude[].subtree`                                                               | string                                                                                           | Read from the layer that wrote the list; never merged across layers.                                                                                                                                               | Not written: as if the key were absent.                                                  | Refused: a scalar is expected.                                                                  |
 | `exclude[].regex`                                                                 | string                                                                                           | Read from the layer that wrote the list; never merged across layers.                                                                                                                                               | Not written: as if the key were absent.                                                  | Refused: a scalar is expected.                                                                  |
 | `exclude_health`                                                                  | list (item: string)                                                                              | Every layer adds its elements; duplicates collapse.                                                                                                                                                                | Not written: the layer below stands. An item written `~` is refused.                     | Adds nothing.                                                                                   |
-| `fail_on`                                                                         | string                                                                                           | The last layer that writes the value wins.                                                                                                                                                                         | Not written: the layer below stands.                                                     | Refused: a scalar is expected.                                                                  |
+| `fail_on`                                                                         | map by name: any name; or a value for `default`                                                  | Merged entry by entry, keyed by name; each entry merges by its own policy. A value in place of the map replaces the whole map below.                                                                               | Not written: the layer below stands.                                                     | Changes nothing.                                                                                |
+| `fail_on.<name>`                                                                  | string                                                                                           | The last layer that writes the value wins.                                                                                                                                                                         | The name is judged; the body stays with the layer below.                                 | Refused: a scalar is expected.                                                                  |
 | `format`                                                                          | string                                                                                           | The last layer that writes the value wins.                                                                                                                                                                         | Not written: the layer below stands.                                                     | Refused: a scalar is expected.                                                                  |
 | `imports`                                                                         | list (item: read by its owner)                                                                   | Read per file, in the root file and in any file read through `imports`; never merged across layers.                                                                                                                | Not written: the file imports nothing. An item written `~` is refused.                   | The file imports nothing.                                                                       |
 | `include_autoload_dev`                                                            | boolean                                                                                          | The last layer that writes the value wins.                                                                                                                                                                         | Not written: the layer below stands.                                                     | Refused: a scalar is expected.                                                                  |

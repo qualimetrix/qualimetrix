@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\Check;
 
 use Closure;
+use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\RetiredSuppressionOptions;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
@@ -197,7 +198,10 @@ final class CheckCommand extends Command
         $findingExclusions = $resolved->findingExclusions;
         $outputFormat = $resolved->outputFormat;
         $requirement = $response->bindFormat($outputFormat) ? MetricRequirement::Required : MetricRequirement::Optional;
-        $exitPolicy = $this->configurationInputAdapter->exitPolicy($document);
+        $exitPolicy = $this->configurationInputAdapter->exitPolicy(
+            $document,
+            $findingConfiguration->channels ?? throw new LogicException('A resolved finding configuration carries its channels.'),
+        );
 
         // Configure runtime using resolved config
         $this->runtimeConfigurator->configure(

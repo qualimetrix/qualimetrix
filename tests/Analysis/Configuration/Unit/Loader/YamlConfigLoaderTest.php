@@ -325,7 +325,7 @@ YAML);
         self::assertSame(['rules' => 5, 'Fail_On' => 'error'], $loaded->authored->plain());
         $this->assertDocumentRefusal($path, \sprintf('"rules" in configuration file "%s" must be a map, got int.', $path), ['rules'], 'rules');
         $lawful = $this->lawfulDocument("rules: {}\nfail_on: error\n");
-        self::assertSame('error', $lawful->get('fail_on')?->plain());
+        self::assertSame('error', $lawful->get('fail_on', 'default')?->plain());
         file_put_contents($path, "rules: {}\nFail_On: error\n");
         self::assertSame(['rules' => [], 'Fail_On' => 'error'], $this->loader->read($path, self::configFile($path))->authored->plain());
         $this->assertDocumentRefusal($path, \sprintf('Key "Fail_On" in configuration file "%s" is not written in an accepted spelling; write "fail_on" (its snake_case, camelCase and kebab-case spellings are accepted).', $path), ['Fail_On'], 'Fail_On');

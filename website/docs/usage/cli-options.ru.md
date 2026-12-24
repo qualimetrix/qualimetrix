@@ -377,7 +377,7 @@ bin/qmx check src/ --format-opt=rank-by=density
 bin/qmx check src/ --format=html --format-opt=project-name="My Project" -o report.html
 ```
 
-### `--fail-on`
+### `--fail-on` { #fail-on }
 
 Минимальный уровень нарушения, при котором возвращается ненулевой код выхода. По умолчанию: `error`.
 
@@ -393,6 +393,10 @@ bin/qmx check src/ --fail-on=none
 ```
 
 Предупреждения по-прежнему отображаются в выводе, но по умолчанию не приводят к ненулевому коду завершения. Используйте `--fail-on=warning`, если хотите, чтобы предупреждения также блокировали CI.
+
+Опция принимает одно слово и заменяет политику `fail_on` из конфигурации целиком,
+включая [карту правил и групп](../getting-started/configuration.md#fail-on-map).
+Поэтому `--fail-on=error` в задаче CI отключает такую карту.
 
 Также можно задать в `qmx.yaml`:
 

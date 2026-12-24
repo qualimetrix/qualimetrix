@@ -41,5 +41,5 @@ bin/qmx check src/ --baseline=baseline.json --disable-rule=baseline.unused-entry
 Аудит нельзя принять в baseline или --accept-new. Отключённый/невыбранный аудит
 сохраняет только счётчики stderr. Подавления путей/пространств имён и Git не скрывают
 выбранные проектные предупреждения. Изолированное предупреждение даёт 0 по умолчанию/
-error/none и 1 с --fail-on=warning; неполный анализ — 4. Форматы находок публикуют аудит;
+error/none и 1 с --fail-on=warning или `fail_on: {baseline.unused-entry: warning}`; неполный анализ — 4. Форматы находок публикуют аудит;
 metrics, health и suppressed не публикуют его.

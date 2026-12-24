@@ -1,0 +1,215 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Tests\Infrastructure\Console\Functional\Check;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;
+use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
+use Qualimetrix\Infrastructure\Console\Baseline\Maintenance\BaselineUpdateCommand;
+use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
+use Qualimetrix\Infrastructure\Console\RuntimePolicy\FailingFindingList;
+use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
+use Qualimetrix\Tests\Analysis\Policy\Baseline\Support\TempDirectory;
+use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\Process\Process;
+
+/**
+ * The ratchet as one run: a `fail_on` map fails on new warnings of the named
+ * channels and on stale baseline entries, and `baseline:update --remove-stale`
+ * settles the file.
+ */
+#[CoversClass(CheckCommand::class)]
+#[CoversClass(FailingFindingList::class)]
+final class CheckCommandRatchetTest extends TestCase
+{
+    private const string RULES = <<<'YAML'
+        paths: [src]
+        cache: {enabled: false}
+        parallel: {workers: 0}
+        only_rules: [cohesion.lcom, code-smell.error-suppression, baseline.unused-entry]
+        rules:
+          cohesion.lcom: {warning: 2, error: 20, min_methods: 1}
+
+        YAML;
+
+    private string $root;
+    private string $cwd;
+    private ?ContainerBuilder $container = null;
+
+    protected function setUp(): void
+    {
+        $this->cwd = (string) getcwd();
+        $this->root = TempDirectory::create('qmx-ratchet-');
+        mkdir($this->root . '/src');
+        file_put_contents($this->root . '/composer.json', '{"autoload":{"psr-4":{"App\\\\":"src/"}}}');
+        file_put_contents($this->root . '/src/Accepted.php', self::classOf('Accepted', 4));
+        file_put_contents($this->root . '/src/Other.php', self::classOf('Other', 1));
+        chdir($this->root);
+        $this->configure('fail_on: error');
+        $generated = $this->invoke(BaselineGenerateCommand::class, ['baseline' => 'baseline.json']);
+        self::assertSame(Command::SUCCESS, $generated->getStatusCode(), $generated->getDisplay());
+    }
+
+    protected function tearDown(): void
+    {
+        chdir($this->cwd);
+        TempDirectory::remove($this->root);
+    }
+
+    #[Test]
+    public function itFailsOnANewWarningOfANamedChannelOnly(): void
+    {
+        file_put_contents($this->root . '/src/Fresh.php', self::classOf('Fresh', 3));
+        file_put_contents($this->root . '/src/quiet.php', "<?php\n\$x = @file('x');\n");
+
+        $this->configure("fail_on: {'cohesion.*': warning}");
+        $check = $this->check(['--format' => 'json']);
+
+        self::assertSame(1, $check->getStatusCode(), $check->getDisplay());
+        self::assertCount(2, self::violations($check));
+        self::assertStringContainsString("1 finding fails this run under fail_on:\n  cohesion.lcom  src/Fresh.php:", $check->getErrorOutput());
+        self::assertStringNotContainsString('error-suppression', $check->getErrorOutput());
+        self::assertStringNotContainsString('Warning:', $check->getErrorOutput());
+
+        $this->configure('fail_on: error');
+        $plain = $this->check(['--format' => 'json']);
+        self::assertSame(0, $plain->getStatusCode());
+        self::assertSame('', $plain->getErrorOutput());
+    }
+
+    #[Test]
+    #[DataProvider('provideCommandLineWords')]
+    public function itLetsTheCommandLineReplaceTheWholePolicy(string $word, int $exitCode): void
+    {
+        file_put_contents($this->root . '/src/Fresh.php', self::classOf('Fresh', 3));
+        $this->configure("fail_on: {'cohesion.*': warning}");
+
+        $check = $this->check(['--fail-on' => $word]);
+
+        self::assertSame($exitCode, $check->getStatusCode(), $check->getDisplay());
+        self::assertStringNotContainsString('under fail_on', $check->getErrorOutput());
+    }
+
+    /** @return iterable<string, array{string, int}> */
+    public static function provideCommandLineWords(): iterable
+    {
+        yield 'none' => ['none', 0];
+        yield 'error' => ['error', 0];
+        yield 'warning' => ['warning', 1];
+    }
+
+    #[Test]
+    public function itFailsOnAStaleEntryAndSettlesItInOneUpdate(): void
+    {
+        file_put_contents($this->root . '/src/Accepted.php', self::classOf('Accepted', 1));
+        $this->configure('fail_on: {baseline.unused-entry: warning}');
+
+        $check = $this->check(['--format' => 'json']);
+        self::assertSame(1, $check->getStatusCode(), $check->getDisplay());
+        self::assertSame(['baseline.unused-entry'], array_column(self::violations($check), 'channel'));
+        self::assertStringContainsString('  baseline.unused-entry  baseline.json  Baseline entry', $check->getErrorOutput());
+
+        $this->invoke(BaselineUpdateCommand::class, ['baseline' => 'baseline.json', '--remove-stale' => true]);
+        self::assertSame(0, $this->check()->getStatusCode());
+    }
+
+    /**
+     * A narrow run cannot compare a run-dependent group, so the accepted
+     * finding is published again and answers to the policy, as it does to
+     * the plain word; the line says why it is there.
+     */
+    #[Test]
+    public function itMarksAnAcceptedFindingANarrowRunCouldNotCompare(): void
+    {
+        $this->configure("fail_on: {'cohesion.*': warning, baseline.unused-entry: warning}");
+        self::assertSame(0, $this->check()->getStatusCode());
+
+        $narrow = $this->check(['paths' => ['src/Accepted.php']]);
+        self::assertSame(1, $narrow->getStatusCode(), $narrow->getDisplay());
+        self::assertStringContainsString('(accepted entry not compared: narrow run)', $narrow->getErrorOutput());
+
+        foreach (['git init -q', 'git add .', 'git -c user.name=t -c user.email=t@example.com commit -qm init'] as $command) {
+            Process::fromShellCommandline($command, $this->root, ['GIT_CONFIG_COUNT' => '1', 'GIT_CONFIG_KEY_0' => 'maintenance.auto', 'GIT_CONFIG_VALUE_0' => 'false'])->mustRun();
+        }
+        file_put_contents($this->root . '/src/Accepted.php', self::classOf('Accepted', 4) . "// touched\n");
+        Process::fromShellCommandline('git add src', $this->root)->mustRun();
+        self::assertSame(0, $this->check(['--report' => 'git:staged'])->getStatusCode());
+    }
+
+    #[Test]
+    public function itDoesNotCallEntriesOutsideANarrowRunStale(): void
+    {
+        $this->configure('fail_on: {baseline.unused-entry: warning}');
+
+        self::assertSame(0, $this->check(['paths' => ['src/Other.php']])->getStatusCode());
+        self::assertSame(0, $this->check(['--only-rule' => ['code-smell.error-suppression', 'baseline.unused-entry']])->getStatusCode());
+    }
+
+    #[Test]
+    public function itListsAtMostTwentyFindings(): void
+    {
+        file_put_contents($this->root . '/src/many.php', "<?php\n" . str_repeat("\$x = @file('x');\n", 23));
+        $this->configure('fail_on: {code-smell.error-suppression: warning}');
+
+        $error = $this->check()->getErrorOutput();
+
+        self::assertStringContainsString('23 findings fail this run under fail_on:', $error);
+        self::assertSame(20, substr_count($error, '  code-smell.error-suppression  '));
+        self::assertStringContainsString("  ... and 3 more\n", $error);
+    }
+
+    private function configure(string $failOn): void
+    {
+        file_put_contents($this->root . '/qmx.yaml', self::RULES . $failOn . "\n");
+    }
+
+    /** @param array<string, mixed> $options */
+    private function check(array $options = []): CommandTester
+    {
+        return $this->invoke(CheckCommand::class, ['--baseline' => 'baseline.json', '--no-snapshot' => true, ...$options]);
+    }
+
+    /**
+     * @param class-string<Command> $class
+     * @param array<string, mixed> $input
+     */
+    private function invoke(string $class, array $input): CommandTester
+    {
+        $container = $this->container ??= (new ContainerFactory())->create();
+        $manifest = $container->get(ManifestSnapshotControlInterface::class);
+        self::assertInstanceOf(ManifestSnapshotControlInterface::class, $manifest);
+        $manifest->beginInvocation();
+        $command = $container->get($class);
+        self::assertInstanceOf(Command::class, $command);
+        (new Application())->addCommand($command);
+        $tester = new CommandTester($command);
+        $tester->execute(['--no-progress' => true, ...$input], ['capture_stderr_separately' => true]);
+
+        return $tester;
+    }
+
+    /** @return list<array{channel: string}> */
+    private static function violations(CommandTester $check): array
+    {
+        return json_decode($check->getDisplay(), true, flags: \JSON_THROW_ON_ERROR)['violations'];
+    }
+
+    /** A class of `$groups` method groups sharing no field, so its LCOM is that number. */
+    private static function classOf(string $class, int $groups): string
+    {
+        $members = '';
+        for ($index = 0; $index < $groups; ++$index) {
+            $members .= \sprintf(' private int $f%1$d = 0; public function m%1$d(): void { ++$this->f%1$d; }', $index);
+        }
+
+        return \sprintf("<?php namespace App; final class %s {%s }\n", $class, $members);
+    }
+}

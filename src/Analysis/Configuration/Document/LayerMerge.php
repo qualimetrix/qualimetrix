@@ -88,7 +88,7 @@ final class LayerMerge
 
     private function mergeMaps(NodeSchema $schema, ResolvedMap $lower, ResolvedMap $upper): ResolvedMap
     {
-        $entries = $lower->entries();
+        $entries = $upper->entriesKeptFrom($lower);
 
         foreach ($upper->entries() as $key => $value) {
             $entrySchema = self::childSchema($schema, $key);
@@ -98,7 +98,7 @@ final class LayerMerge
             $entries[$key] = $this->merge($entrySchema ?? $schema, $entries[$key] ?? null, $value) ?? $value;
         }
 
-        return new ResolvedMap($entries, [...$lower->contributors(), ...$upper->contributors()]);
+        return new ResolvedMap($entries, $upper->writersOver($lower));
     }
 
     private static function childSchema(NodeSchema $schema, string $key): ?NodeSchema

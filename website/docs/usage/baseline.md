@@ -13,6 +13,40 @@ bin/qmx check src/ --baseline=baseline.json
 Commit the reviewed file with your project. A comparable breach is promoted to
 Error; an inapplicable or incomparable group retains its normal severity.
 
+## One-run ratchet { #ratchet }
+
+Accepted debt is a ceiling: an accepted group that grows is reported at Error and
+fails the default run. New warnings and entries nobody needs any more do not. Name
+them in [`fail_on`](../getting-started/configuration.md#fail-on-map) and one `check`
+holds all three:
+
+```yaml
+fail_on:
+  default: error
+  'complexity.*': warning
+  design.god-class: warning
+  baseline.unused-entry: warning
+```
+
+```bash
+bin/qmx check --baseline=baseline.json                    # CI: fails and lists what failed it
+bin/qmx baseline:update baseline.json --remove-stale      # locally: tighten and remove stale, one run
+```
+
+Commit the baseline diff with the code. The CI job must not pass `--fail-on`, which
+replaces the map.
+
+A run over part of the project reports no entry outside it as stale. It cannot
+compare accepted groups that depend on the whole run, such as `cohesion.*`,
+`coupling.*` or `design.dit`: they come back with their own severity and fail the
+run if the policy says so, marked `accepted entry not compared: narrow run`. That
+includes the [generated hook](git-integration.md), which passes staged files as
+paths. Analyse everything and narrow the report instead:
+
+```bash
+bin/qmx check --baseline=baseline.json --report=git:staged
+```
+
 ## Accepting class-cycle dependencies { #class-cycle-sites }
 
 PHPDoc references can close a cycle. On upgrade, inspect the whole component:
