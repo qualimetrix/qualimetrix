@@ -21,7 +21,7 @@ final readonly class AssignmentView
     public array $layers;
     /** @var array<string, mixed> */
     public array $policy;
-    /** @var array{hasDeclaredEntries:bool,emptyTemplates:list<string>,layers:list<string>,provisional:bool} */
+    /** @var array{hasDeclaredEntries:bool,emptyTemplates:list<string>,absorbedBindings:list<array{name:string,template:string,takenBy:list<string>}>,layers:list<string>,provisional:bool} */
     public array $metadata;
 
     /** @param array<string,true> $provisional */
@@ -46,6 +46,7 @@ final readonly class AssignmentView
         $this->metadata = [
             'hasDeclaredEntries' => !$view->isEmpty(),
             'emptyTemplates' => $view->emptyTemplateNames(),
+            'absorbedBindings' => self::absorbed($view, $work),
             'layers' => $view->registry()->layerNames(),
             'provisional' => isset($provisional[$view->name()]),
         ];
@@ -58,6 +59,22 @@ final readonly class AssignmentView
             'forbidReach' => self::bans($view, $work),
             'entries' => self::entries($view, $work),
         ];
+    }
+
+    /** @return list<array{name:string,template:string,takenBy:list<string>}> */
+    private static function absorbed(ViewDefinition $view, AssignmentWork $work): array
+    {
+        $bindings = $view->templates->absorbedBindings();
+        // One projection and the two definition comparisons.
+        $work->reserve(\count($bindings), 3);
+        foreach ($bindings as $binding) {
+            $work->reserve(\count($binding['takenBy']), 3);
+            foreach ([$binding['name'], $binding['template'], ...$binding['takenBy']] as $name) {
+                $work->bytes(\strlen($name), 3);
+            }
+        }
+
+        return $bindings;
     }
 
     /** @return list<array{name:string,from:string,to:string,via:string}> */

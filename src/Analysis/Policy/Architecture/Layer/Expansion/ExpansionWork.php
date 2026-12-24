@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion;
 
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 
@@ -43,6 +44,17 @@ final readonly class ExpansionWork
         }
         foreach ($template->membership->exclude->patterns ?? [] as $pattern) {
             $this->substitution($pattern, $length);
+        }
+    }
+
+    /** @param list<LayerDefinition> $earlier Every earlier layer is asked about each witness. */
+    public function precedence(array $earlier): void
+    {
+        // The answer, the matches and the open questions of one walk.
+        $this->work->reserve(\count($earlier), 4);
+        $membership = new MembershipWork($this->work);
+        foreach ($earlier as $layer) {
+            $membership->scan($layer->membership, 1);
         }
     }
 

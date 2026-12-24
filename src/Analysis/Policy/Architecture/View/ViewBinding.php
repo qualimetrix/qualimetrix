@@ -101,7 +101,7 @@ final readonly class ViewBinding
             if ($result->hasProvisionalTuples) {
                 $provisionalViews[$view->name()] = true;
             }
-            $prepared[] = $view->withExpansion($result->expandedLayers, $result->emptyTemplateNames, $contextFactory, $result->provisionalLayers, $result->appliedExcludes);
+            $prepared[] = $view->withExpansion($result->expandedLayers, $result->templates, $contextFactory, $result->provisionalLayers);
         }
 
         return [$classes, new ViewSet(

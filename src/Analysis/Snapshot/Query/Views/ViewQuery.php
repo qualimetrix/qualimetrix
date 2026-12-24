@@ -14,6 +14,8 @@ use UnexpectedValueException;
  * @phpstan-import-type Assignment from AssignmentSummary
  * @phpstan-import-type Layer from LayerDetails
  * @phpstan-import-type Names from EvidenceLimit
+ *
+ * @phpstan-type Absorbed array{items:list<array{name:string,template:string,takenBy:Names}>,omitted:int}
  */
 final class ViewQuery
 {
@@ -40,15 +42,20 @@ final class ViewQuery
         ];
     }
 
-    /** @return array{assignment:Assignment,emptyTemplates:Names,layers:array{items:list<Layer>,omitted:int}} */
+    /** @return array{assignment:Assignment,emptyTemplates:Names,absorbedBindings:Absorbed,layers:array{items:list<Layer>,omitted:int}} */
     public function explain(AssignmentEvidence $facts, string $class, string $view, int $limit): array
     {
         $preview = new EvidenceLimit($limit);
         $assignment = $this->assignment($facts, $class, $view, $limit);
+        $metadata = $facts->metadata($view);
 
         return [
             'assignment' => $assignment['assignments']['items'][0],
-            'emptyTemplates' => $preview->names($facts->metadata($view)['emptyTemplates']),
+            'emptyTemplates' => $preview->names($metadata['emptyTemplates']),
+            'absorbedBindings' => $preview->project($metadata['absorbedBindings'], static fn(array $binding): array => [
+                ...$binding,
+                'takenBy' => $preview->names($binding['takenBy']),
+            ]),
             'layers' => (new LayerDetails($preview))->layers($facts, $class, $view),
         ];
     }

@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\View;
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ConfiguredValueWriters;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\TemplateEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
@@ -49,12 +50,8 @@ final readonly class ViewDefinition
      *                                                                    derived
      *                                                                    from
      *                                                                    {@code $registry->definitions()}.
-     * @param list<string> $emptyTemplateNames Name templates that produced
-     *                                         zero concrete layers during
-     *                                         expansion (drained by the
-     *                                         rule layer into
-     *                                         {@code architecture.empty-template}
-     *                                         warnings).
+     * @param TemplateEvidence $templates What templates observed beyond the
+     *                                    concrete layers they became.
      * @param ConfiguredValueWriters|null $layerWriters The sources that wrote the
      *                                                  {@code layers} list. A list
      *                                                  is replaced whole by the last
@@ -68,7 +65,7 @@ final readonly class ViewDefinition
         private LayerPolicy $policy,
         private CoverageMode $coverage,
         ?array $entries = null,
-        public array $emptyTemplateNames = [],
+        public TemplateEvidence $templates = new TemplateEvidence(),
         public ?ConfiguredValueWriters $layerWriters = null,
         private ?NamedView $named = null,
     ) {
@@ -154,7 +151,7 @@ final readonly class ViewDefinition
      */
     public function emptyTemplateNames(): array
     {
-        return $this->emptyTemplateNames;
+        return $this->templates->emptyTemplates;
     }
 
     /**
@@ -219,31 +216,28 @@ final readonly class ViewDefinition
 
     /**
      * Returns a new VO carrying the post-expansion registry built from
-     * {@code $expandedLayers} and the empty-template list from
-     * {@code $emptyTemplateNames}. Preserves the original policy, coverage,
+     * {@code $expandedLayers} and what the templates observed beside it.
+     * Preserves the original policy, coverage,
      * entries and view identity.
      *
      * The registry has a private assignment cache and shares the run's
      * already-bound class contexts with every other view.
      *
      * @param list<LayerDefinition> $expandedLayers
-     * @param list<string> $emptyTemplateNames
      * @param array<string,true> $provisionalLayers
-     * @param array<string,true> $appliedExcludes
      */
     public function withExpansion(
         array $expandedLayers,
-        array $emptyTemplateNames,
+        TemplateEvidence $templates,
         ClassContextFactory $contexts,
         array $provisionalLayers = [],
-        array $appliedExcludes = [],
     ): self {
         return new self(
-            registry: new LayerRegistry($expandedLayers, $contexts, $provisionalLayers, $appliedExcludes),
+            registry: new LayerRegistry($expandedLayers, $contexts, $provisionalLayers),
             policy: $this->policy,
             coverage: $this->coverage,
             entries: $this->entries,
-            emptyTemplateNames: $emptyTemplateNames,
+            templates: $templates,
             layerWriters: $this->layerWriters,
             named: $this->named,
         );

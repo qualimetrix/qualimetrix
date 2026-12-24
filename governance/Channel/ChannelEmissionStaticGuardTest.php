@@ -444,6 +444,8 @@ final class ChannelEmissionStaticGuardTest extends TestCase
                 . ' rule class chain leads here at all.',
             'src/Analysis/Policy/Architecture/LayerDeclaration/PotentialShadowDiagnostic.php' =>
                 'Reached from LayerDeclarationValidator, like DeclaredLayerReachability above.',
+            'src/Analysis/Policy/Architecture/LayerDeclaration/TemplateInstanceDiagnostic.php' =>
+                'Reached from LayerDeclarationValidator, like DeclaredLayerReachability above.',
             'src/Analysis/Policy/Inline/Directive/InlineDirectiveValidator.php' =>
                 'A configuration validator, like the one above.',
             'src/Analysis/Run/ExcludeBinding/UnmatchedExcludeFinding.php' =>

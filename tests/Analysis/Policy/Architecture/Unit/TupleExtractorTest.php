@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\CriterionOutcome;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\TupleExtractor;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerCriteriaMatcher;
@@ -191,7 +192,7 @@ final class TupleExtractorTest extends TestCase
 
         $classes = self::classSet(['App\\Module\\Order\\Domain\\A']);
 
-        self::assertSame(['tuples' => [], 'hasProvisionalTuples' => false, 'provisional' => [], 'excludeApplied' => false], $this->extractor->collect($template, $classes));
+        self::assertSame(['tuples' => [], 'hasProvisionalTuples' => false, 'provisional' => [], 'exclude' => CriterionOutcome::DoesNotMatch, 'absorbed' => []], $this->extractor->collect($template, $classes));
     }
 
     #[Test]

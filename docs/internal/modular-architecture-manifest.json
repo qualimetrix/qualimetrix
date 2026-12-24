@@ -9718,6 +9718,10 @@
         },
         {
           "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\TemplateInstanceDiagnostic"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\UnassignedClass\\UnassignedClassSummary"
         },
         {
@@ -10062,6 +10066,10 @@
         },
         {
           "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\TemplateInstanceDiagnostic"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\UnassignedClass\\UnassignedClassSummary"
         },
         {
@@ -10171,6 +10179,10 @@
         {
           "owner": "Analysis.Evidence.Security",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Security\\SensitiveParameterRule"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\TemplateInstanceDiagnostic"
         },
         {
           "owner": "Analysis.Policy.Architecture",
@@ -14486,6 +14498,10 @@
         },
         {
           "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\TemplateInstanceDiagnostic"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\UnassignedClass\\UnassignedClassOptions"
         },
         {
@@ -15949,6 +15965,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\TemplateInstanceDiagnostic": {
+      "path": "src/Analysis/Policy/Architecture/LayerDeclaration/TemplateInstanceDiagnostic.php",
+      "kind": "class",
+      "owner": "Analysis.Policy.Architecture",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\UnmatchedExcludeDiagnostic": {
       "path": "src/Analysis/Policy/Architecture/LayerDeclaration/UnmatchedExcludeDiagnostic.php",
       "kind": "class",
@@ -16112,6 +16135,13 @@
     },
     "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\Expansion\\LayerInstantiator": {
       "path": "src/Analysis/Policy/Architecture/Layer/Expansion/LayerInstantiator.php",
+      "kind": "class",
+      "owner": "Analysis.Policy.Architecture",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\Expansion\\TemplateEvidence": {
+      "path": "src/Analysis/Policy/Architecture/Layer/Expansion/TemplateEvidence.php",
       "kind": "class",
       "owner": "Analysis.Policy.Architecture",
       "visibility": "internal",
@@ -23586,6 +23616,10 @@
         },
         {
           "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\TemplateInstanceDiagnostic"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\UnassignedClass\\UnassignedClassSummary"
         },
         {
@@ -24981,6 +25015,10 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\PotentialShadowDiagnostic"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\TemplateInstanceDiagnostic"
         },
         {
           "owner": "Analysis.Policy.Architecture",
@@ -32006,6 +32044,13 @@
     },
     "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\Expansion\\ExpansionWork": {
       "path": "src/Analysis/Policy/Architecture/Layer/Expansion/ExpansionWork.php",
+      "kind": "class",
+      "owner": "Analysis.Policy.Architecture",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\Expansion\\WitnessTally": {
+      "path": "src/Analysis/Policy/Architecture/Layer/Expansion/WitnessTally.php",
       "kind": "class",
       "owner": "Analysis.Policy.Architecture",
       "visibility": "internal",

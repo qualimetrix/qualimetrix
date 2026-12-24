@@ -10,8 +10,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CriterionOutcome;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerCriteriaMatcher;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MatchMode;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
@@ -29,6 +29,11 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
  *   bindings — a class that would be removed from the concrete layer
  *   at runtime is also removed from tuple observation, so excluded classes
  *   do not contribute "phantom" concrete layers.
+ *
+ * - **First match wins during observation too.** {@see WitnessTally} leaves a
+ *   class to the earlier layer that owns it. Instances of one template do not
+ *   take from each other: their order is not the author's, and an overlap
+ *   between them is a defect of the template worth reporting.
  *
  * - **Mode-aware non-pattern criteria.** Non-pattern criteria
  *   ({@code suffix}, {@code attributes}, {@code implements}, {@code extends})
@@ -54,6 +59,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
  * is stable across runs even though `metrics->all()` iteration is
  * parallel-collection-sensitive.
  *
+ * @phpstan-import-type Observation from WitnessTally
+ *
  * @qmx-threshold coupling.instability 0.833334 -- Both live and restored contexts use the same criteria and exclusion logic to determine witnesses.
  */
 final class TupleExtractor
@@ -65,10 +72,11 @@ final class TupleExtractor
      * Only isolated extractor tests omit the stage's cumulative budget.
      *
      * @param (Closure(string, int): void)|null $reserveOne Template name and one-based position within this template.
+     * @param list<LayerDefinition> $earlier Concrete layers of the declarations before this template.
      *
-     * @return array{tuples: list<array<string, string>>, hasProvisionalTuples: bool, provisional: array<int,true>, excludeApplied: bool}
+     * @return Observation
      */
-    public function collect(TemplateLayerDefinition $template, ClassSet $classes, ?Closure $reserveOne = null): array
+    public function collect(TemplateLayerDefinition $template, ClassSet $classes, ?Closure $reserveOne = null, array $earlier = []): array
     {
         $budget = $classes->contextFactory->work;
 
@@ -78,6 +86,7 @@ final class TupleExtractor
             \count($classes->classes),
             $budget === null ? null : new ExpansionWork($budget),
             $reserveOne,
+            $earlier,
         );
     }
 
@@ -92,8 +101,9 @@ final class TupleExtractor
     /**
      * @param iterable<ClassContext> $contexts Declaration contexts only, resolved lazily or already detached.
      * @param (Closure(string, int): void)|null $reserveOne
+     * @param list<LayerDefinition> $earlier Concrete layers of the declarations before this template.
      *
-     * @return array{tuples: list<array<string, string>>, hasProvisionalTuples: bool, provisional: array<int,true>, excludeApplied: bool}
+     * @return Observation
      */
     public function collectContexts(
         TemplateLayerDefinition $template,
@@ -101,45 +111,35 @@ final class TupleExtractor
         int $count,
         ?ExpansionWork $work,
         ?Closure $reserveOne = null,
+        array $earlier = [],
     ): array {
-        $observed = [];
-        $certain = [];
-        $excludeApplied = false;
+        $tally = new WitnessTally($earlier);
+        $reserve = static function (int $position) use ($template, $reserveOne): void {
+            $reserveOne?->__invoke($template->nameTemplate(), $position);
+        };
         $work?->template($template, $count);
-        foreach (self::witnesses($template, $contexts, $work) as $outcome => $tuple) {
-            if ($outcome === CriterionOutcome::DoesNotMatch) {
-                $excludeApplied = true;
-
+        foreach (self::witnesses($template, $contexts, $work) as $context => [$tuple, $positive, $removed]) {
+            if ($tally->excludes($removed)) {
                 continue;
             }
             $work?->tuple($template, $tuple);
-            $key = self::tupleKey($tuple);
-            if (!isset($observed[$key])) {
-                $reserveOne?->__invoke($template->nameTemplate(), \count($observed) + 1);
-                $observed[$key] = $tuple;
-            }
-            // Any certain witness establishes this binding within this template.
-            if ($outcome === CriterionOutcome::Matches) {
-                $certain[$key] = true;
+            $work?->precedence($earlier);
+            if (!$tally->absorbs($tuple, $context)) {
+                $tally->witness($tuple, $removed === CriterionOutcome::DoesNotMatch ? $positive : $removed, $reserve);
             }
         }
 
-        $tuples = self::sortTuplesLexicographically($observed, $template->variables());
-        $provisional = array_map(static fn(): true => true, array_filter(
-            array_keys($tuples),
-            static fn(string|int $key): bool => !isset($certain[$key]),
-        ));
-
-        return ['tuples' => array_values($tuples), 'hasProvisionalTuples' => $provisional !== [], 'provisional' => $provisional, 'excludeApplied' => $excludeApplied];
+        return $tally->observation($template->variables());
     }
 
     /**
      * Yield before deduplication: the first witness need not be certain.
-     * `DoesNotMatch` marks a class the `exclude:` clause removed.
+     * Each class comes with its tuple, the positive outcome and whether the
+     * `exclude:` clause removes it.
      *
      * @param iterable<ClassContext> $contexts
      *
-     * @return Generator<CriterionOutcome, array<string, string>>
+     * @return Generator<ClassContext, array{array<string, string>, CriterionOutcome, CriterionOutcome}>
      */
     private static function witnesses(TemplateLayerDefinition $template, iterable $contexts, ?ExpansionWork $work): Generator
     {
@@ -169,45 +169,15 @@ final class TupleExtractor
                 continue;
             }
 
-            $outcome = self::boundTupleOutcome($membership, $context, $tuple);
-            if ($outcome !== null) {
-                yield $outcome => $tuple;
+            // Under `match: any` a class that bound through the capture pattern
+            // is admitted regardless of the non-pattern criteria.
+            $positive = $membership->mode === MatchMode::All
+                ? self::nonPatternOutcome($membership, $context)
+                : CriterionOutcome::Matches;
+            if ($positive !== CriterionOutcome::DoesNotMatch) {
+                yield $context => [$tuple, $positive, self::excludeOutcome($membership, $context, $tuple)];
             }
         }
-    }
-
-    /**
-     * The checks that need the capture bound first. Under `match: any` the
-     * non-pattern criteria are not asked: a class that bound through the
-     * capture pattern is admitted regardless of them.
-     *
-     * The template's `exclude:` is applied with the substituted bindings. A
-     * class that would be removed from the concrete layer at runtime must not
-     * contribute a tuple, otherwise template expansion produces a "phantom"
-     * concrete layer driven solely by classes that are then unassigned (and the
-     * layer itself would be empty under runtime classification).
-     *
-     * @param array<string, string> $tuple
-     *
-     * @return ?CriterionOutcome `DoesNotMatch` only when the exclusion removed the class; null when the positive criteria did not admit it
-     */
-    private static function boundTupleOutcome(MembershipSpec $membership, ClassContext $context, array $tuple): ?CriterionOutcome
-    {
-        $positive = $membership->mode === MatchMode::All
-            ? self::nonPatternOutcome($membership, $context)
-            : CriterionOutcome::Matches;
-        if ($positive === CriterionOutcome::DoesNotMatch) {
-            return null;
-        }
-        if ($membership->exclude === null) {
-            return $positive;
-        }
-
-        return match (self::excludeOutcome($membership->exclude, $context, $tuple)) {
-            CriterionOutcome::Matches => CriterionOutcome::DoesNotMatch,
-            CriterionOutcome::Undecidable => CriterionOutcome::Undecidable,
-            CriterionOutcome::DoesNotMatch => $positive,
-        };
     }
 
     /**
@@ -304,8 +274,12 @@ final class TupleExtractor
      *
      * @param array<string, string> $bindings
      */
-    private static function excludeOutcome(ExcludeSpec $exclude, ClassContext $context, array $bindings): CriterionOutcome
+    private static function excludeOutcome(MembershipSpec $membership, ClassContext $context, array $bindings): CriterionOutcome
     {
+        $exclude = $membership->exclude;
+        if ($exclude === null) {
+            return CriterionOutcome::DoesNotMatch;
+        }
         $substitutedPatterns = array_map(
             static fn(string $pattern): string => CapturePattern::applySubstitution($pattern, $bindings),
             $exclude->patterns,
@@ -364,58 +338,5 @@ final class TupleExtractor
         }
 
         return $union;
-    }
-
-    /**
-     * Builds a deterministic string key for tuple deduplication. The
-     * delimiter pair ({@code 0x1F} between entries, {@code 0x00} between
-     * name and value) is unlikely to appear in any sane binding value
-     * (PHP FQN segments) but is fine even if it does — the only requirement
-     * is that {@code (variable name, value)} pairs in canonical order
-     * are uniquely encoded.
-     *
-     * Accepts a mutable copy on purpose: {@code ksort} mutates in place and
-     * we want the local copy sorted without affecting the caller's tuple,
-     * which is also stored in {@code $observed} for later dedup hits.
-     *
-     * @param array<string, string> $tuple
-     */
-    private static function tupleKey(array $tuple): string
-    {
-        ksort($tuple);
-
-        $parts = [];
-        foreach ($tuple as $name => $value) {
-            $parts[] = $name . "\x00" . $value;
-        }
-
-        return implode("\x1F", $parts);
-    }
-
-    /**
-     * Sorts the tuple list lexicographically by the template's variable
-     * order. {@see TemplateLayerDefinition::$variables} is already sorted
-     * alphabetically at construction, so callers see a deterministic
-     * order regardless of declaration form.
-     *
-     * @param array<string,array<string, string>> $tuples
-     * @param list<string> $variableOrder
-     *
-     * @return array<string,array<string, string>>
-     */
-    private static function sortTuplesLexicographically(array $tuples, array $variableOrder): array
-    {
-        uasort($tuples, static function (array $a, array $b) use ($variableOrder): int {
-            foreach ($variableOrder as $variable) {
-                $cmp = strcmp($a[$variable] ?? '', $b[$variable] ?? '');
-                if ($cmp !== 0) {
-                    return $cmp;
-                }
-            }
-
-            return 0;
-        });
-
-        return $tuples;
     }
 }

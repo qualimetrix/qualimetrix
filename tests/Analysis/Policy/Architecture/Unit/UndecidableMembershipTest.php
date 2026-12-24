@@ -662,7 +662,9 @@ final class UndecidableMembershipTest extends TestCase
         self::assertSame(['base-Api' => true], $views['first']->provisionalLayers);
         self::assertCount(4, $views['first']->expandedLayers);
         self::assertFalse($views['plain']->hasProvisionalTuples);
-        self::assertTrue($views['last']->hasProvisionalTuples);
+        // The certain template in front owns every witness of the uncertain one.
+        self::assertFalse($views['last']->hasProvisionalTuples);
+        self::assertSame(['base-{module}'], $views['last']->emptyTemplateNames());
     }
 
     #[Test]
@@ -717,7 +719,37 @@ final class UndecidableMembershipTest extends TestCase
         ));
 
         $extractor = new TupleExtractor();
-        self::assertSame(['tuples' => [], 'hasProvisionalTuples' => false, 'provisional' => [], 'excludeApplied' => true], $extractor->collect($template, $classes));
+        self::assertSame(['tuples' => [], 'hasProvisionalTuples' => false, 'provisional' => [], 'exclude' => CriterionOutcome::Matches, 'absorbed' => []], $extractor->collect($template, $classes));
+    }
+
+    /** An earlier layer takes a class only by an established match; see ADR 0168. */
+    #[Test]
+    public function itLetsOnlyAnEstablishedEarlierMatchTakeAWitness(): void
+    {
+        $factory = new ClassContextFactory();
+        $factory->bindGraph(self::graphWith([[self::CHILD, self::MIDDLE, DependencyType::Extends]]), [$this->child()]);
+        $classes = new ClassSet([$this->child()], $factory);
+        $template = new TemplateLayerDefinition('module-{module}', new MembershipSpec(['App\{module}\**']));
+        $unanswered = new LayerDefinition('unanswered', new MembershipSpec(extends: [self::BASE]));
+        $doubtedMatch = new LayerDefinition('doubted', new MembershipSpec(['App'], exclude: new ExcludeSpec(extends: [self::BASE])));
+        $excluded = new LayerDefinition('excluded', new MembershipSpec(['App'], exclude: new ExcludeSpec(['App'])));
+        $established = new LayerDefinition('established', new MembershipSpec(suffix: ['Controller']));
+        $extractor = new TupleExtractor();
+
+        foreach ([[$unanswered], [$doubtedMatch], [$excluded], [$unanswered, $doubtedMatch, $excluded]] as $earlier) {
+            $result = $extractor->collect($template, $classes, null, $earlier);
+            self::assertSame([['module' => 'Web']], $result['tuples']);
+            self::assertFalse($result['hasProvisionalTuples'], 'The doubt is about the class, not about the instance.');
+            self::assertSame([], $result['absorbed']);
+        }
+        $result = $extractor->collect($template, $classes, null, [$unanswered, $established]);
+        self::assertSame([], $result['tuples']);
+        self::assertSame([['bindings' => ['module' => 'Web'], 'takenBy' => ['established' => [self::CHILD]]]], $result['absorbed']);
+
+        $unsettled = new TemplateLayerDefinition('module-{module}', new MembershipSpec(['App\{module}\**'], exclude: new ExcludeSpec(extends: [self::BASE])));
+        $result = $extractor->collect($unsettled, $classes, null, [$established]);
+        self::assertSame([], $result['tuples']);
+        self::assertSame(CriterionOutcome::Undecidable, $result['exclude']);
     }
 
     #[Test]

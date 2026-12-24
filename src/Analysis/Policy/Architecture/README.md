@@ -183,7 +183,9 @@ Architecture/
 │   │   ├── LayerExpansionResult.php
 │   │   ├── LayerExpansionStage.php
 │   │   ├── LayerInstantiator.php
-│   │   └── TupleExtractor.php
+│   │   ├── TemplateEvidence.php
+│   │   ├── TupleExtractor.php
+│   │   └── WitnessTally.php
 │   ├── Pattern/               # CapturePatternCompiler, PatternEvaluationFailed
 │   ├── CapturePattern.php
 │   ├── ClassSet.php
@@ -234,6 +236,7 @@ Architecture/
 │   ├── LayerDeclarationValidator.php
 │   ├── LayerOverlapDiagnostic.php
 │   ├── PotentialShadowDiagnostic.php
+│   ├── TemplateInstanceDiagnostic.php
 │   ├── UnmatchedExcludeDiagnostic.php
 │   ├── UnmatchedTypeDiagnostic.php
 │   └── ViewRefinementDiagnostic.php
@@ -293,6 +296,11 @@ paired. Duplicate folded identities invalidate the whole comparison.
 
 `TupleExtractor` records certainty while collecting each template's bindings.
 One certain witness suffices for a binding, regardless of iteration order.
+A class with an established match in an earlier layer witnesses nothing, so a
+binding whose every class is taken becomes no layer. `TemplateEvidence` keeps
+what no concrete layer can carry: empty templates, `exclude:` answers and the
+absorbed bindings with their owners
+([ADR 0168](../../../../docs/adr/0168-template-instances-own-a-class.md)).
 `LayerExpansionStage` flags views with any solely provisional binding.
 `Assignments` uses these flags without repeating the template walk.
 
@@ -796,7 +804,8 @@ to live and restored declaration contexts. Edge-only names never contribute
 tuples. Only surviving witnesses pay for instantiation; any certain witness
 settles its tuple. `InstanceRecords` checks the complete sorted expansion,
 including empty results, against recorded names and substituted membership
-patterns. `LayerInstantiator` restores exclusions and exposure. Each view's
+patterns. It receives the layers restored before the template and rebuilds
+`TemplateEvidence`, which the file does not store. `LayerInstantiator` restores exclusions and exposure. Each view's
 provisional flag must agree with the union of its uncertain tuples. Exact
 allow sources must name declarations; glob and captured sources need no
 current instance. Static declarations
@@ -995,7 +1004,9 @@ The validator belongs to `architecture.layer-declaration` and emits six
 configuration-error occurrences: `architecture.coverage-gap`,
 `architecture.unreachable-layer`, `architecture.pending-layer-matched`,
 `architecture.empty-template`, `architecture.potential-shadow` and `architecture.view-refinement`.
-`DeclaredLayerReachability` builds the first four; `PotentialShadowDiagnostic`
+`DeclaredLayerReachability` builds the first three; `TemplateInstanceDiagnostic`
+names why a template is empty: earlier owners, its own `exclude:` or no match;
+`PotentialShadowDiagnostic`
 renders the fifth from observed shadows. `ViewRefinementDiagnostic` compares
 analysed logical assignments, including on narrow runs. It skips unassigned
 children, reports missing parents or uncertain assignments individually and

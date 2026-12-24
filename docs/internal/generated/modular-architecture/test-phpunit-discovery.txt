@@ -9341,8 +9341,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itCountsOnlyPopulatedTemplatesTowardTheCeilingInAMixedConfig
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itFailsFastWhenTheCeilingIsBelowTheObservedCount
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itFiresAConfigurationErrorForAnEmptyTemplate
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itNamesTheEarlierLayerThatLeftATemplateEmpty
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itNamesTheExpandedLayerInADisallowedEdgeMessage
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itProducesOneConcreteLayerPerObservedModule
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itStaysSilentWhileATemplateKeepsAnyInstance
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerViolationIntegrationTest::itDetectsAControllerToRepositoryLayerViolation
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerViolationIntegrationTest::itMatchesTheGoldenFileForTheFullPolicysOutput
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerViolationIntegrationTest::itReportsACoverageDiagnosticInWarnModeWhenOnlyOneLayerIsDeclared
@@ -9396,6 +9398,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\TemplateCriteriaExpansionIntegrationTest::itObservesNoTupleWhenAGraphBackedCriterionMatchesNothing"extends"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\TemplateCriteriaExpansionIntegrationTest::itObservesNoTupleWhenAGraphBackedCriterionMatchesNothing"implements"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\UnmatchedLayerExcludeIntegrationTest::itBuildsDeclarationEvidenceWhenAllOtherConsumerOptionsAreDisabled
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\UnmatchedLayerExcludeIntegrationTest::itDoesNotCallAClauseInertWhenItWentUnansweredForAnAbsorbedBinding#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\UnmatchedLayerExcludeIntegrationTest::itDoesNotCallAClauseInertWhenItWentUnansweredForAnAbsorbedBinding#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\UnmatchedLayerExcludeIntegrationTest::itDoesNotReportALayerWhosePositiveCriteriaMatchedNothing
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\UnmatchedLayerExcludeIntegrationTest::itFailsTheRunUnderFailOnWarning
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\UnmatchedLayerExcludeIntegrationTest::itJudgesATemplateExcludeClauseOnceAcrossEveryInstance
@@ -9541,6 +9545,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRejectsDifferentResolvedFactsAndAReplacedGeneration
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRejectsMissingInstancesEvenWhenTheRemainingRowsAgree#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRejectsMissingInstancesEvenWhenTheRemainingRowsAgree#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itReplaysAnExpansionThatLeftABindingToAnEarlierLayer
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itReservesFourFullMissScansBeforeReadingAnyRow#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itReservesFourFullMissScansBeforeReadingAnyRow#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresAllAnswersWithoutTheBindingOrReader#0
@@ -10207,7 +10212,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itAddsATemplateThatMatchesNoClassToTheEmptyList
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itAppliesANonCapturePatternAsAnAndFilter
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itAppliesAPhase1PrefixSemanticToANonGlobNonCaptureFilter
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itAsksNothingAboutTheNameOfAnAbsorbedBinding
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itChargesOnlyGeneratedInstancesAcrossViewsAndReportsTheStoppingPoint
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itCreatesNoInstanceWhoseEveryClassAnEarlierLayerOwns
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itDeduplicatesObservedTuplesForASingleVariableTemplate
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itDiscoversTuplesOnlyFromMembershipAndBindsExposurePerInstance
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itDoesNotNarrowTheTupleSetByANonCaptureSuffixUnderMatchAny
@@ -10216,6 +10223,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itFailsWithAnActionableMessageOnDisjointBindingPatternsUnderMatchAny
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itFiltersTheTupleSetByANonPatternSuffixUnderMatchAll
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itInterleavesStaticAndTemplateEntriesInDeclarationOrder
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itKeepsAnInstanceThatOwnsAtLeastOneClass
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itLetsAnEarlierTemplateTakeClassesButNeverASiblingInstance
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itOnlyFormatsExpansionDiagnosticsForOrdinaryBindings#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itOnlyFormatsExpansionDiagnosticsForOrdinaryBindings#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itOnlyFormatsExpansionDiagnosticsForOrdinaryBindings#2
@@ -10668,6 +10677,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itKeepsOptionalOwnersOnlyThroughTheFirstCertainNonProvisionalMatch
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itLetsADecidedHitSettleAnUndecidableSiblingKindUnderMatchAny
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itLetsADecidedMissSettleAnUndecidableSiblingKindUnderMatchAll
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itLetsOnlyAnEstablishedEarlierMatchTakeAWitness
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itMatchesACriterionNamingADirectParentOutsideTheAnalysedSet
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itMatchesACriterionNamingAPhpAncestor"PHP grandparent"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itMatchesACriterionNamingAPhpAncestor"direct PHP parent"
@@ -12789,6 +12799,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesASeparateReaderEvenWithoutLookups#1
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesASeparateReaderEvenWithoutLookups#2
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesASeparateReaderEvenWithoutLookups#3
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesAnotherBuildsSnapshotBeforeReadingItsBody
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#0
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#1
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#10
@@ -12940,6 +12951,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itGroupsByPossibleOwnersOnlyAndRetainsUncertaintyForASingleCandidate
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itKeepsEveryAlternativeAndExposureInOrderIncludingDuplicatesAndFailures
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itKeepsTheAssignedAndFirstEstablishedMatchesDistinct
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itNamesTheBindingsEarlierLayersAbsorbed
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itRejectsANonPositiveLimit
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itReportsTheOmissionsOfEachNestedListIndependently
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itSeparatesNoViewsFromAnEmptyExpansionAndAnUnansweredLayer

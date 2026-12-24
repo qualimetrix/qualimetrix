@@ -76,6 +76,52 @@ final class LayerTemplateExpansionIntegrationTest extends TestCase
     }
 
     #[Test]
+    public function itNamesTheEarlierLayerThatLeftATemplateEmpty(): void
+    {
+        $config = self::baseTemplateConfig();
+        $config['layers'] = [
+            ['name' => 'broad', 'patterns' => ['Fixtures\\TemplateSample\\Module\\**']],
+            ...$config['layers'],
+            ['name' => 'own-{module}', 'patterns' => ['Fixtures\\TemplateSample\\Module\\{module}\\**'], 'exclude' => ['patterns' => ['Fixtures\\**']]],
+        ];
+
+        $findings = $this->runPipelineWithConfig($config)->findings();
+
+        $emptyTemplates = $this->filterByRule($findings, LayerDeclarationValidator::EMPTY_TEMPLATE_DIAGNOSTIC_NAME);
+        self::assertCount(2, $emptyTemplates);
+        self::assertStringContainsString('earlier layers own the classes it matches: "broad" took 4 (Fixtures\\TemplateSample\\Module\\', $emptyTemplates[0]->message);
+        self::assertStringContainsString('before those layers', (string) $emptyTemplates[0]->recommendation);
+        self::assertStringContainsString('its own "exclude" removed every class', $emptyTemplates[1]->message);
+        self::assertSame([], $this->filterByRule($findings, LayerDeclarationValidator::UNREACHABLE_LAYER_DIAGNOSTIC_NAME));
+        self::assertSame([], $this->filterByRule($findings, LayerDeclarationValidator::POTENTIAL_SHADOW_DIAGNOSTIC_NAME));
+    }
+
+    /**
+     * Accepted cost of the rule: absorbing two contexts of three looks like an
+     * intended shared layer, so nothing fires until none is left. The trace is
+     * `absorbedBindings` in `snapshot:views:explain`.
+     */
+    #[Test]
+    public function itStaysSilentWhileATemplateKeepsAnyInstance(): void
+    {
+        $config = self::baseTemplateConfig();
+        $config['layers'] = [
+            ['name' => 'broad', 'patterns' => ['Fixtures\\TemplateSample\\Module\\Audit\\**', 'Fixtures\\TemplateSample\\Module\\Reports\\**']],
+            ...$config['layers'],
+        ];
+
+        $findings = $this->runPipelineWithConfig($config)->findings();
+
+        foreach ([
+            LayerDeclarationValidator::EMPTY_TEMPLATE_DIAGNOSTIC_NAME,
+            LayerDeclarationValidator::UNREACHABLE_LAYER_DIAGNOSTIC_NAME,
+            LayerDeclarationValidator::POTENTIAL_SHADOW_DIAGNOSTIC_NAME,
+        ] as $channel) {
+            self::assertSame([], $this->filterByRule($findings, $channel));
+        }
+    }
+
+    #[Test]
     public function itFailsFastWhenTheCeilingIsBelowTheObservedCount(): void
     {
         $config = self::baseTemplateConfig();

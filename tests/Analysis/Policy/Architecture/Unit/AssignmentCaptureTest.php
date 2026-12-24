@@ -622,6 +622,27 @@ final class AssignmentCaptureTest extends TestCase
     }
 
     #[Test]
+    public function itReplaysAnExpansionThatLeftABindingToAnEarlierLayer(): void
+    {
+        $source = self::source();
+        $policy = self::policy($source, [
+            ['name' => 'shared', 'patterns' => ['App\Shared\**']],
+            ['name' => '{m}-import', 'patterns' => ['App\{m}\Import\**']],
+            ['name' => '{m}-rest', 'patterns' => ['App\{m}\**']],
+        ]);
+        $graph = self::graph(['App\Shared\Money' => [], 'App\Billing\Import\Row' => [], 'App\Sales\Order' => []]);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000);
+        self::assertNotNull($facts);
+        self::assertSame(['shared', 'Billing-import', 'Sales-rest'], $facts->metadata('default')['layers']);
+        $absorbed = [
+            ['name' => 'Billing-rest', 'template' => '{m}-rest', 'takenBy' => ['Billing-import']],
+            ['name' => 'Shared-rest', 'template' => '{m}-rest', 'takenBy' => ['shared']],
+        ];
+        self::assertSame($absorbed, $facts->metadata('default')['absorbedBindings']);
+        self::assertSame($absorbed, self::roundTrip($facts)->metadata('default')['absorbedBindings']);
+    }
+
+    #[Test]
     #[TestWith([500, 100000])]
     #[TestWith([10000, 1000])]
     public function itChargesDuplicateExposuresEvenWithoutExpansion(int $entries, int $bytes): void

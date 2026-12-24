@@ -23,6 +23,17 @@ final readonly class MembershipWork
                 $this->work->bytes(\strlen($type->fqn), 7);
                 $this->provenance($type->provenance);
             }
+        }
+        $this->scan($spec, $repetitions);
+    }
+
+    /** The comparisons alone, for criteria whose construction is already paid. */
+    public function scan(MembershipSpec $spec, int $repetitions): void
+    {
+        foreach ([$spec, $spec->exclude] as $side) {
+            if ($side === null) {
+                continue;
+            }
             // Stringable uncertainty can require a second scan of these two lists.
             $this->work->reserve(\count($side->extends) + \count($side->implements), $repetitions);
             foreach ([$side->patterns, $side->suffix, $side->attributes, $side->memberAttributes, $side->extends, $side->implements] as $values) {
