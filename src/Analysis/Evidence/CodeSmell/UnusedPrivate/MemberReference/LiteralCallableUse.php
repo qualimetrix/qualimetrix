@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate;
+namespace Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\MemberReference;
 
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -20,14 +20,14 @@ final class LiteralCallableUse
      *
      * @return ?string Lowercase method name
      */
-    public static function method(Node $node, UnusedPrivateClassData $data, array $sameClassReceiverVariables): ?string
+    public static function method(Node $node, string $ownClass, array $sameClassReceiverVariables): ?string
     {
         $value = match (true) {
             $node instanceof Arg => $node->value instanceof String_ ? $node->value : null,
             $node instanceof String_ => null,
             default => $node,
         };
-        $method = $value === null ? null : OwnCallable::method($value, $data->qualifiedName(), $sameClassReceiverVariables);
+        $method = $value === null ? null : OwnCallable::method($value, $ownClass, $sameClassReceiverVariables);
 
         return $method === null || $method === OwnCallable::UNNAMED ? null : strtolower($method);
     }

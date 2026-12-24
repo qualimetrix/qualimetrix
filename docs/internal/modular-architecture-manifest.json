@@ -2646,22 +2646,29 @@
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\LiteralCallableUse": {
-      "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/LiteralCallableUse.php",
+    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\MemberReference\\LiteralCallableUse": {
+      "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/MemberReference/LiteralCallableUse.php",
       "kind": "class",
       "owner": "Analysis.Evidence.CodeSmell",
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\OwnClassReference": {
-      "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/OwnClassReference.php",
+    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\MemberReference\\OwnClassReference": {
+      "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/MemberReference/OwnClassReference.php",
       "kind": "class",
       "owner": "Analysis.Evidence.CodeSmell",
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\OwnMemberText": {
-      "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/OwnMemberText.php",
+    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\MemberReference\\OwnMemberText": {
+      "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/MemberReference/OwnMemberText.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.CodeSmell",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\ReadTraits": {
+      "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/ReadTraits.php",
       "kind": "class",
       "owner": "Analysis.Evidence.CodeSmell",
       "visibility": "internal",
@@ -2683,6 +2690,20 @@
     },
     "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UnusedPrivateCollector": {
       "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/UnusedPrivateCollector.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.CodeSmell",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UnusedPrivateCompositionCollector": {
+      "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/UnusedPrivateCompositionCollector.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.CodeSmell",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UnusedPrivateFacts": {
+      "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/UnusedPrivateFacts.php",
       "kind": "class",
       "owner": "Analysis.Evidence.CodeSmell",
       "visibility": "internal",
@@ -4670,6 +4691,10 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CircularDependency\\Contract\\CircularDependencyPreparationInterface"
         },
         {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UnusedPrivateCompositionCollector"
+        },
+        {
           "owner": "Analysis.Evidence.Coupling",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\AbstractnessCollector"
         },
@@ -6370,6 +6395,10 @@
       "visibility": "contract",
       "consumers": [
         {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UnusedPrivateCompositionCollector"
+        },
+        {
           "owner": "Analysis.Evidence.Coupling",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\AbstractnessCollector"
         },
@@ -6460,6 +6489,10 @@
         {
           "owner": "Analysis.Evidence.CodeSmell",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UnusedPrivateCollector"
+        },
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UnusedPrivateCompositionCollector"
         },
         {
           "owner": "Analysis.Evidence.Cohesion",
@@ -6698,6 +6731,10 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnreachableCode\\UnreachableCodeCollector"
         },
         {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UnusedPrivateCompositionCollector"
+        },
+        {
           "owner": "Analysis.Evidence.Complexity",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Complexity\\Cognitive\\CognitiveComplexityCollector"
         },
@@ -6766,10 +6803,6 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Size\\MethodStatementCountCollector"
         },
         {
-          "owner": "Analysis.Evidence.CodeSmell",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UnusedPrivateCollector"
-        },
-        {
           "owner": "Infrastructure.DependencyInjection",
           "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\MeasurementRepositoryFactory"
         },
@@ -6831,7 +6864,7 @@
         },
         {
           "owner": "Analysis.Evidence.CodeSmell",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UnusedPrivateCollector"
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UnusedPrivateCompositionCollector"
         },
         {
           "owner": "Analysis.Evidence.CodeSmell",
@@ -7086,6 +7119,10 @@
       "visibility": "contract",
       "consumers": [
         {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UnusedPrivateCompositionCollector"
+        },
+        {
           "owner": "Analysis.Evidence.ComputedMetrics",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\ComputedMetrics\\ComputedMetricReach"
         },
@@ -7181,6 +7218,10 @@
       "owner": "Analysis.Evidence.Measurement",
       "visibility": "contract",
       "consumers": [
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UnusedPrivateCompositionCollector"
+        },
         {
           "owner": "Analysis.Evidence.ComputedMetrics",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\ComputedMetrics\\Evaluation\\ComputedMetricEvaluator"
@@ -19922,7 +19963,7 @@
         },
         {
           "owner": "Analysis.Evidence.CodeSmell",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\OwnMemberText"
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\MemberReference\\OwnMemberText"
         },
         {
           "owner": "Analysis.Evidence.Cohesion",
@@ -20132,11 +20173,11 @@
       "consumers": [
         {
           "owner": "Analysis.Evidence.CodeSmell",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\LiteralCallableUse"
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\MemberReference\\LiteralCallableUse"
         },
         {
           "owner": "Analysis.Evidence.CodeSmell",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\OwnMemberText"
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\MemberReference\\OwnMemberText"
         },
         {
           "owner": "Analysis.Evidence.Cohesion",
@@ -20152,7 +20193,7 @@
       "consumers": [
         {
           "owner": "Analysis.Evidence.CodeSmell",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\OwnClassReference"
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\MemberReference\\OwnClassReference"
         },
         {
           "owner": "Analysis.Evidence.CodeSmell",
@@ -24140,6 +24181,10 @@
         },
         {
           "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UnusedPrivateCompositionCollector"
+        },
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UnusedPrivateRule"
         },
         {
@@ -24625,10 +24670,6 @@
         {
           "owner": "Reporting",
           "source_fqcn": "Qualimetrix\\Reporting\\FindingPublication\\PublishedFinding"
-        },
-        {
-          "owner": "Analysis.Evidence.CodeSmell",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UnusedPrivateCollector"
         },
         {
           "owner": "Analysis.Evidence.Measurement",
