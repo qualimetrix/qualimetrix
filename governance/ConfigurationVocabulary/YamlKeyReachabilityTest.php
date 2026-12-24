@@ -197,10 +197,10 @@ final class YamlKeyReachabilityTest extends TestCase
             "suppress_namespaces:\n  - subtree: 'App\\Generated'\n",
         ];
 
-        yield 'fail_on → failOn (scalar)' => [
+        yield 'fail_on → failOn (a word stands for the default entry)' => [
             'fail_on',
             "fail_on: error\n",
-            ['fail_on'],
+            ['fail_on', 'default'],
             'error',
         ];
 

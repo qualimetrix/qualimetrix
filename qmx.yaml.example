@@ -68,6 +68,12 @@
 
 # When to exit with non-zero code: "warning" or "error"
 # failOn: warning
+#
+# Or name rules and groups; a selector works as in onlyRules:
+# failOn:
+#   default: error
+#   'complexity.*': warning
+#   baseline.unused-entry: warning
 
 # PHP memory limit (default: php.ini value)
 # memory_limit: 1G

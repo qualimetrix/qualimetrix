@@ -36,6 +36,12 @@ bin/qmx hook:install
 
 This creates a `.git/hooks/pre-commit` script that automatically runs Qualimetrix on staged files before each commit. Only PHP files that are currently staged are analyzed, making it fast. If violations with severity `error` are found, the commit is blocked.
 
+The hook follows `fail_on`. Because it analyses the staged files alone, an accepted
+finding of a channel that needs the whole project (`cohesion.*`, `coupling.*`) cannot
+be compared with the baseline and blocks the commit when the policy fails on its
+warnings. With such a [policy](baseline.md#ratchet), run
+`bin/qmx check --baseline=baseline.json --report=git:staged` in a hook of your own.
+
 Check the hook status:
 
 ```bash

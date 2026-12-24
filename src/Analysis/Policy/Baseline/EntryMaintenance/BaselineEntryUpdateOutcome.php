@@ -40,12 +40,22 @@ final readonly class BaselineEntryUpdateOutcome
         );
     }
 
-    public static function removed(BaselineEntry $entry): self
+    public static function removedWithItsPopulation(BaselineEntry $entry): self
+    {
+        return self::removed($entry, BaselineCleanupReason::ExclusionsRemovedPopulation);
+    }
+
+    public static function removedAsStale(BaselineEntry $entry): self
+    {
+        return self::removed($entry, BaselineCleanupReason::Stale);
+    }
+
+    private static function removed(BaselineEntry $entry, BaselineCleanupReason $reason): self
     {
         return new self(
             $entry->identity,
             BaselineUpdateDisposition::Removed,
-            reasonCode: BaselineCleanupReason::ExclusionsRemovedPopulation->value,
+            reasonCode: $reason->value,
             selector: $entry->selector(),
         );
     }

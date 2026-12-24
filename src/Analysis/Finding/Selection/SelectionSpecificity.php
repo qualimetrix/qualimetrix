@@ -6,10 +6,10 @@ namespace Qualimetrix\Analysis\Finding\Selection;
 
 use Qualimetrix\Analysis\Configuration\Contract\Document\Provenance;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelSelectionRole;
+use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelSelector;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface;
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\EnablementDecision;
-use Qualimetrix\Analysis\Finding\Contract\Rule\ChannelLevel\ChannelLevelSelector;
 use Qualimetrix\Analysis\Finding\Contract\Selection\AuthoredCellDecision;
 use Qualimetrix\Analysis\Finding\Contract\Selection\CellAdmission;
 use Qualimetrix\Analysis\Finding\Contract\Selection\CellSwitch;
@@ -29,28 +29,7 @@ final class SelectionSpecificity
 
     public static function selector(string $raw, string $producer, FindingChannel $channel, ?SymbolLevel $level): ?int
     {
-        $selector = ChannelLevelSelector::tryParse($raw);
-        if ($selector === null) {
-            return null;
-        }
-        if (!$selector->matches($channel->code, $level)) {
-            return self::producerMatch($selector, $producer);
-        }
-        if ($selector->channel()->selectsDescendantsOnly()) {
-            return $selector->level() === null ? 1 : 2;
-        }
-        if ($selector->level() !== null) {
-            return 5;
-        }
-        return $channel->code === $producer ? 3 : 4;
-    }
-
-    private static function producerMatch(ChannelLevelSelector $selector, string $producer): ?int
-    {
-        if ($selector->level() !== null || !$selector->channel()->matches($producer)) {
-            return null;
-        }
-        return $selector->channel()->selectsDescendantsOnly() ? 1 : 3;
+        return ChannelSelector::of($raw)->specificityFor($producer, $channel, $level);
     }
 
     public static function admission(?SelectionFilter $filter, SelectionCellAddress $address): CellAdmission

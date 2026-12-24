@@ -6,6 +6,7 @@ namespace Qualimetrix\Tests\Infrastructure\Console\Functional\Refusal;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;
 use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
@@ -128,6 +129,31 @@ final class RetiredConfigurationMigrationTest extends TestCase
         self::assertSame(['suppress_paths.0.subtree'], $this->refusedPositions("suppress_paths: [{subtree: /x}]\n"));
     }
 
+    /**
+     * Were a refused word or entry dropped, the run would go on under the
+     * default policy instead of ending here.
+     *
+     * @param list<string> $expected
+     */
+    #[Test]
+    #[TestWith(['fail_on: loud', ['fail_on']])]
+    #[TestWith(['fail_on: {complexity.ccn: loud}', ['fail_on.complexity.ccn']])]
+    #[TestWith(['fail_on: {ghost.rule: warning}', ['fail_on.ghost.rule']])]
+    #[TestWith(['fail_on: {default: loud, complexity.ccn: info, bogus.rule: warning}', ['fail_on.default', 'fail_on.complexity.ccn']])]
+    #[TestWith(['fail_on: {ghost.rule: warning, complexity.ccn: error, phantom.*: none}', ['fail_on.ghost.rule', 'fail_on.phantom.*']])]
+    #[TestWith(["fail_on: {complexity.ccn: loud}\nbogus: 1", ['fail_on.complexity.ccn', 'bogus']])]
+    public function itNeverReplacesARefusedExitPolicyWithTheDefault(string $document, array $expected): void
+    {
+        self::assertSame($expected, $this->refusedPositions($document));
+    }
+
+    /** The word on the command line replaces the policy, not the judgement of the file that wrote another. */
+    #[Test]
+    public function itNamesARefusedPolicyWordUnderACommandLineWord(): void
+    {
+        self::assertSame(['fail_on.complexity.ccn', 'fail_on.default'], $this->refusedPositions('fail_on: {complexity.ccn: loud, default: loud}', ['--fail-on' => 'none']));
+    }
+
     /** Names are judged once the document is sound, thresholds once the names are. */
     #[Test]
     public function itNamesUnknownSelectorsTogetherAndThenRefusedThresholdsTogether(): void
@@ -139,11 +165,15 @@ final class RetiredConfigurationMigrationTest extends TestCase
         self::assertSame(['rules.complexity.npath.callable.warning', 'rules.size.method-count.warning'], $this->refusedPositions($bands));
     }
 
-    /** @return list<string> */
-    private function refusedPositions(string $document): array
+    /**
+     * @param array<string, mixed> $options
+     *
+     * @return list<string>
+     */
+    private function refusedPositions(string $document, array $options = []): array
     {
         $tester = self::tester(CheckCommand::class);
-        $tester->execute($this->arguments($document) + ['--format' => 'json'], ['capture_stderr_separately' => true]);
+        $tester->execute($this->arguments($document) + $options + ['--format' => 'json'], ['capture_stderr_separately' => true]);
         self::assertSame(3, $tester->getStatusCode());
         $envelope = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($envelope);

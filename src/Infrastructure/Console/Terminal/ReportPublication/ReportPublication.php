@@ -23,6 +23,10 @@ final readonly class ReportPublication
             // literally rather than be read as console markup.
             $this->errorStream->writer($output)->writeln('Warning: ' . $warning, OutputInterface::OUTPUT_RAW);
         }
+        foreach ($report->failing as $line) {
+            // Raw for the same reason: messages quote analysed names.
+            $this->errorStream->writer($output)->writeln($line, OutputInterface::OUTPUT_RAW);
+        }
         $this->writeOutput($report->formatted, $report->format, $input, $output, $runTargets);
     }
 

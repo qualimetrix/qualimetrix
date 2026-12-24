@@ -389,6 +389,10 @@
         {
           "owner": "Analysis.Evidence.ComputedMetrics",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\ComputedMetrics\\ComputedMetricsConfigResolver"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\ExitPolicy"
         }
       ]
     },
@@ -529,6 +533,10 @@
         {
           "owner": "Analysis.Finding",
           "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Selection\\AuthoredSelectionDiagnostics"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\ExitPolicy"
         }
       ]
     },
@@ -1421,6 +1429,10 @@
         },
         {
           "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateInvocation"
+        },
+        {
+          "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Invocation\\RuleOptions\\CliOptionsParser"
         },
         {
@@ -1690,6 +1702,10 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Configuration\\RunConfigurationResolver"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\ExitPolicy"
         },
         {
           "owner": "Reporting",
@@ -8786,6 +8802,18 @@
         }
       ]
     },
+    "Qualimetrix\\Analysis\\Finding\\Contract\\Channel\\ChannelSelector": {
+      "path": "src/Analysis/Finding/Contract/Channel/ChannelSelector.php",
+      "kind": "class",
+      "owner": "Analysis.Finding",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\ExitPolicy"
+        }
+      ]
+    },
     "Qualimetrix\\Analysis\\Finding\\Contract\\Channel\\ChannelShape": {
       "path": "src/Analysis/Finding/Contract/Channel/ChannelShape.php",
       "kind": "enum",
@@ -9010,7 +9038,15 @@
       "consumers": [
         {
           "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Invocation\\Configuration\\ConfigurationInputAdapter"
+        },
+        {
+          "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuleListing\\RulesCommand"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\ExitPolicy"
         },
         {
           "owner": "Infrastructure.DependencyInjection",
@@ -9077,6 +9113,10 @@
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Explanation\\BaselineExplainCommand"
         },
         {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateInvocation"
+        },
+        {
           "owner": "Infrastructure.DependencyInjection",
           "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\ChannelCatalog\\ChannelDeclarationCompilerPass"
         },
@@ -9099,10 +9139,6 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineRun"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateCommand"
         },
         {
           "owner": "Analysis.Policy.Baseline",
@@ -9836,6 +9872,18 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\ExcludeBinding\\UnmatchedExcludeFinding"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\ExitCodeResolver"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\ExitPolicy"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\FailingFindingList"
         },
         {
           "owner": "Reporting",
@@ -16698,16 +16746,16 @@
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\BaselineCommand"
         },
         {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateCommand"
+        },
+        {
           "owner": "Reporting",
           "source_fqcn": "Qualimetrix\\Reporting\\FindingProjection\\Contract\\FindingProjectionOptions"
         },
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineCleanupCommand"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateInvocation"
         }
       ]
     },
@@ -17224,6 +17272,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateCommand"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\StaleRemovalSummary"
         }
       ]
     },
@@ -17247,6 +17299,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateInvocation"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\StaleRemovalSummary"
         }
       ]
     },
@@ -24505,6 +24561,10 @@
         },
         {
           "owner": "Analysis.Finding",
+          "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\Channel\\ChannelSelector"
+        },
+        {
+          "owner": "Analysis.Finding",
           "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\EnablementDecision"
         },
         {
@@ -26477,6 +26537,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\StaleRemovalSummary": {
+      "path": "src/Infrastructure/Console/Baseline/Maintenance/StaleRemovalSummary.php",
+      "kind": "class",
+      "owner": "Infrastructure.Console",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineRun": {
       "path": "src/Infrastructure/Console/Baseline/Measurement/BaselineRun.php",
       "kind": "class",
@@ -27471,6 +27538,13 @@
         }
       ]
     },
+    "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\FailingFindingList": {
+      "path": "src/Infrastructure/Console/RuntimePolicy/FailingFindingList.php",
+      "kind": "class",
+      "owner": "Infrastructure.Console",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\MemoryLimitSection": {
       "path": "src/Infrastructure/Console/RuntimePolicy/MemoryLimitSection.php",
       "kind": "class",
@@ -27486,6 +27560,13 @@
           ]
         }
       ]
+    },
+    "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\RunVerdict": {
+      "path": "src/Infrastructure/Console/RuntimePolicy/RunVerdict.php",
+      "kind": "class",
+      "owner": "Infrastructure.Console",
+      "visibility": "internal",
+      "consumers": []
     },
     "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\RuntimeEffects": {
       "path": "src/Infrastructure/Console/RuntimePolicy/RuntimeEffects.php",

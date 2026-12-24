@@ -366,7 +366,7 @@ Offender selection uses the complete captured population before ranking and `top
 bin/qmx check src/ --format=html --format-opt=project-name="My Project" -o report.html
 ```
 
-### `--fail-on`
+### `--fail-on` { #fail-on }
 
 Set the minimum severity that causes a non-zero exit code. Default: `error`.
 
@@ -382,6 +382,10 @@ bin/qmx check src/ --fail-on=none
 ```
 
 By default, warnings are shown in the output but do not cause CI failure. Use `--fail-on=warning` to also fail on warnings.
+
+The option takes one word and replaces the whole `fail_on` policy of the
+configuration, including a [map of rules and groups](../getting-started/configuration.md#fail-on-map).
+A CI job that passes `--fail-on=error` therefore switches such a map off.
 
 Can also be set in `qmx.yaml`:
 
@@ -600,7 +604,7 @@ The commands below are the complete baseline write and inspection surface:
 
 ```text
 bin/qmx baseline:generate <baseline> [<paths>...] [--mode=MODE] [--force]
-bin/qmx baseline:update   <baseline> [<paths>...] [--force] [--accept-new=CHANNEL]... [--record-exclusions]
+bin/qmx baseline:update   <baseline> [<paths>...] [--force] [--accept-new=CHANNEL]... [--record-exclusions] [--remove-stale]
 bin/qmx baseline:cleanup  <baseline> [<paths>...] [--remove=REMOVE]... [--force]
 bin/qmx baseline:explain  <symbol> [<paths>...] [--baseline=BASELINE] [--channel=CHANNEL]
 bin/qmx baseline:rename-channels <baseline> <map> [--format=FORMAT]
@@ -609,7 +613,7 @@ bin/qmx baseline:rename-channels <baseline> <map> [--format=FORMAT]
 The first four commands accept `--config=CONFIG`, `--preset=PRESET`, `--disable-rule=DISABLE-RULE`, `--only-rule=ONLY-RULE`, and `--rule-opt=RULE-OPT`. All four also accept `--include-generated`, `--include-autoload-dev`, `--no-cache`, `--workers`/`-w` and `--memory-limit`. They do not accept any exclusion or suppression option. `baseline:rename-channels` accepts none of them: it runs no analysis, so there is no measured set for them to define.
 
 - `baseline:generate` captures the current measured findings. `--mode=ratchet` is the default; `--mode=suppress` records unconditional acceptance for captured identities. Its `--force` overwrites an existing file.
-- `baseline:update` tightens existing entries only. Its `--force` overrides the recorded-scope coverage guard.
+- `baseline:update` tightens existing entries only; with `--remove-stale` it also removes every stale one in the same run. Its `--force` overrides the recorded-scope coverage guard.
 - `baseline:cleanup` lists candidates by default and removes only repeated `--remove=REMOVE` selectors. Its `--force` also overrides the scope guard.
 - `baseline:explain` shows the configured threshold, accepted baseline level, and source override for a canonical symbol; `--channel=CHANNEL` narrows the answer.
 - `baseline:rename-channels` rewrites the `channel` field of the entries a declared tab-separated map names, and nothing else, without analysing anything. Content, grammar and environment refusals follow the command refusal policy (exit 3); no partial write is installed. See [Carry a baseline onto renamed channels](baseline.md#carry-a-baseline-onto-renamed-channels) — note that carrying an entry changes its selector.
@@ -621,13 +625,15 @@ and `baseline:generate` does not create a missing destination.
 Loadable baseline versions and the migration procedure for an older file are
 documented under [Replace an older baseline](baseline.md#replace-an-older-baseline).
 
-The removed `--generate-baseline` and `--baseline-ignore-stale` options have no aliases. Use `baseline:generate` and explicit `baseline:cleanup --remove` instead.
+The removed `--generate-baseline` and `--baseline-ignore-stale` options have no aliases. Use `baseline:generate`, and `baseline:cleanup --remove` or `baseline:update --remove-stale`, instead.
 
 ---
 
-### `--accept-new=CHANNEL` and `--record-exclusions`
+### `--accept-new=CHANNEL`, `--record-exclusions` and `--remove-stale`
 
-These are mutually exclusive baseline:update modes. Repeat --accept-new with
+These are mutually exclusive baseline:update modes. `--remove-stale` tightens as
+usual and removes the entries `check` reports as stale; see
+[Inspect and remove stale entries](baseline.md#stale-removal). Repeat --accept-new with
 exact selected declared channels to add only new complete comparable measured
 identities, preserving existing caps/modes. Wildcards, levels, undeclared,
 configuration-error and audit channels refuse with exit 3 before analysis.

@@ -10,10 +10,27 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeSchema;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\IndependentRefusals;
 use Qualimetrix\Analysis\Configuration\Document\Resolved\ResolvedBareName;
+use Qualimetrix\Analysis\Configuration\Document\Resolved\ResolvedMap;
 
 /** Reads each named entry whatever became of its siblings, while retaining a bare but authored name. */
 final class NamedEntryReading
 {
+    /**
+     * The map a bare scalar states whole, or null when the node is not written that way.
+     *
+     * @param Closure(NodeSchema, AuthoredNode, ReadingContext): ?ResolvedValueInterface $read
+     */
+    public static function whole(NodeSchema $schema, AuthoredNode $node, ReadingContext $at, Closure $read): ?ResolvedMap
+    {
+        $name = $schema->map->wholeEntry;
+        if ($name === null || $schema->entry === null || $node->shape !== AuthoredShape::Scalar || $node->isUnwritten()) {
+            return null;
+        }
+        $value = $read($schema->entry, $node, $at->atCanonicalPath([...$at->canonicalPath, $name]));
+
+        return $value === null ? null : new ResolvedMap([$name => $value], [$at->provenance($node)], whole: true);
+    }
+
     /**
      * @param Closure(NodeSchema, AuthoredNode, ReadingContext): ?ResolvedValueInterface $read
      *

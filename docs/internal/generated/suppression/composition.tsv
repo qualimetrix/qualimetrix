@@ -171,7 +171,7 @@ rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Confi
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Configuration/Contract/Refusal/RefusedPosition.php	Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition	error	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Evidence/Measurement/Contract/MetricBag.php	Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag	error	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Finding/Contract/Channel/FindingChannel.php	Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel	error	1
-rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Finding/Contract/Finding.php	Qualimetrix\Analysis\Finding\Contract\Finding	warning	1
+rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Finding/Contract/Finding.php	Qualimetrix\Analysis\Finding\Contract\Finding	error	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Finding/Contract/Population/GateInput.php	Qualimetrix\Analysis\Finding\Contract\Population\GateInput	warning	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Finding/Contract/Rule/OptionLanguage/ResolvedRuleOptionValues.php	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues	warning	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Finding/Contract/Rule/OptionLanguage/RuleOptionKeySet.php	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet	warning	1
