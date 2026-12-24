@@ -120,7 +120,7 @@ Run `vendor/bin/qmx check src/ --only-rule='architecture.*' --format=text --deta
 Before drawing conclusions:
 
 - A clean report covers assigned classes only. Check classes outside all layers.
-- Static paths miss DI, reflection, events, string references and excluded tests. An unreached declaration is not proven unused.
+- Static paths miss DI, reflection, events, string references and excluded tests. An unreached declaration is not proven unused. Every declared implementation of a referenced type counts as reached, wired or not; `forbid_reach` does not take that step.
 - PHPDoc types count as `docblock` dependencies here; coupling metrics ignore them.
 - With layers or views declared, a Git report compares layer membership. `movementComparison.status` of `partial` or `unavailable` exits 4.
 

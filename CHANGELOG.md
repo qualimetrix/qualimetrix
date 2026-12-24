@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `snapshot:graph:unreached`, `architecture.unreached-declaration` and `snapshot:graph:consumers --transitive` continue from a referenced interface or parent class to its implementations, so code behind ports is no longer listed as unreached. Such a path step has the new `kind` value `implementation`; add it if you match kinds against a fixed list. `forbid_reach` and `snapshot:graph:path` are unchanged.
 - The architecture rules have their own documentation section with [an overview by question](https://qualimetrix.dev/rules/architecture/) and separate pages for layers, views, dependencies, cycles, reachability, coverage and Git changes. SARIF `helpUri` of architecture rules now leads to the page of the rule.
 
 ### Fixed
