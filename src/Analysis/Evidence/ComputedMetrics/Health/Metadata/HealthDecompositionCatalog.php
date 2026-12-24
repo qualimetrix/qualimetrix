@@ -92,15 +92,15 @@ final class HealthDecompositionCatalog
         ],
         'health.coupling' => [
             SymbolLevel::Class_->value => [
-                ['key' => 'coupling.ce-packages', 'sources' => ['coupling.ce-packages', 'coupling.ce'], 'label' => 'Ce packages', 'direction' => 'lower', 'coverage' => null],
-                ['key' => 'coupling.ce', 'sources' => ['coupling.ce-packages', 'coupling.ce'], 'label' => 'Ce', 'direction' => 'lower', 'coverage' => null],
+                ['key' => 'coupling.ce-packages', 'sources' => ['coupling.ce-packages', MetricName::COUPLING_CE], 'label' => 'Ce packages', 'direction' => 'lower', 'coverage' => null],
+                ['key' => MetricName::COUPLING_CE, 'sources' => ['coupling.ce-packages', MetricName::COUPLING_CE], 'label' => 'Ce', 'direction' => 'lower', 'coverage' => null],
             ],
             SymbolLevel::Namespace_->value => [
                 ['key' => MetricName::COUPLING_DISTANCE, 'sources' => [MetricName::COUPLING_DISTANCE], 'label' => 'Distance', 'direction' => 'lower', 'coverage' => null],
                 ['key' => 'coupling.ce-packages.avg', 'sources' => ['coupling.ce-packages.avg', 'coupling.ce.avg'], 'label' => 'Ce pkg (avg)', 'direction' => 'lower', 'coverage' => CoverageUnit::Classes],
                 ['key' => 'coupling.ce.avg', 'sources' => ['coupling.ce-packages.avg', 'coupling.ce.avg'], 'label' => 'Ce (avg)', 'direction' => 'lower', 'coverage' => CoverageUnit::Classes],
                 ['key' => 'coupling.ce.max', 'sources' => ['coupling.ce.max'], 'label' => 'Ce max', 'direction' => 'lower', 'coverage' => CoverageUnit::Classes],
-                ['key' => 'coupling.ce', 'sources' => ['coupling.ce'], 'label' => 'Ce (namespace)', 'direction' => 'lower', 'coverage' => null],
+                ['key' => MetricName::COUPLING_CE, 'sources' => [MetricName::COUPLING_CE], 'label' => 'Ce (namespace)', 'direction' => 'lower', 'coverage' => null],
             ],
             SymbolLevel::Project->value => [
                 ['key' => 'coupling.distance-own.avg', 'sources' => ['coupling.distance-own.avg'], 'label' => 'Distance', 'direction' => 'lower', 'coverage' => CoverageUnit::DeclaringNamespaces],
@@ -164,7 +164,7 @@ final class HealthDecompositionCatalog
             ['classKey' => MetricName::COHESION_LCOM, 'label' => 'LCOM', 'direction' => 'lower'],
         ],
         'health.coupling' => [
-            ['classKey' => 'coupling.ce', 'label' => 'Ce (avg)', 'direction' => 'lower'],
+            ['classKey' => MetricName::COUPLING_CE, 'label' => 'Ce (avg)', 'direction' => 'lower'],
             ['classKey' => 'coupling.ce-packages', 'label' => 'Ce packages', 'direction' => 'lower'],
             ['classKey' => MetricName::COUPLING_DISTANCE, 'label' => 'Distance', 'direction' => 'lower'],
         ],
