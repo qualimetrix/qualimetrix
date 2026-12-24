@@ -317,7 +317,7 @@ for either format. If the history cannot be inspected, `ProtectedFiles` closes
 a regular process stream that is both nonempty and private to its owner: snapshots
 are created that way. A history file whose mode the user widened is missed.
 The facts are taken before the first write. An undefined default cache
-directory means no history, so nothing is closed.
+directory leaves no history to inspect, so nothing is closed.
 Other files, pipes and terminals still carry the answer and the refusal.
 This includes an early failure with an embedded `--` separator: Symfony's
 raw option lookup can miss bound options that change the history scope.

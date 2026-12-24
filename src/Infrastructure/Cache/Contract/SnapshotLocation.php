@@ -24,7 +24,7 @@ final readonly class SnapshotLocation
     /** @param list<string> $keys */
     private function __construct(private AbsolutePath $project, public AbsolutePath $cache, private array $keys) {}
 
-    /** Without an override or a user default no history can exist, so there is none to protect. */
+    /** Without an override or a user default this run has no history to inspect or protect. */
     public static function isDefined(?string $directory): bool
     {
         return $directory !== null || DefaultCacheDirectory::for(getenv(), \PHP_OS_FAMILY) !== null;

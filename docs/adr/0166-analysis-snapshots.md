@@ -109,7 +109,7 @@ if its facts at the start of the invocation exclude history. Snapshots and
 their temporary siblings are created with mode 0600 or stricter, so a file
 that group or others may access is not one. An empty file, such as the
 project lock, has no bytes to protect. Without an override or a user cache
-directory there is no history, and nothing is closed. A blanket ban hid
+directory the run has no history to inspect, and nothing is closed. A blanket ban hid
 the reason of ordinary refusals from every shell redirection. A nonempty
 private file stays closed, so appending to one can still leave only the exit
 status; the mode evidence also misses a history file whose mode the user
