@@ -4,62 +4,23 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records;
 
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentView;
-use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\DetachedAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 
+/**
+ * Restore a view in declaration order. A template consumes its own expansion
+ * records before the next declaration. Only after the full set of layer names
+ * is known can permission selectors and reach bans be checked.
+ */
 final class ViewRecords
 {
-    /** @return iterable<list<mixed>> */
-    public static function encode(DetachedAssignments $facts, string $name): iterable
-    {
-        $policy = $facts->policy($name);
-        $metadata = $facts->metadata($name);
-        yield [
-            'view', $name, $policy['coverage'], $policy['acyclic'], $policy['provenAcyclic'], $policy['refines'],
-            $metadata['provisional'], \count($policy['entries']), \count($policy['allow']),
-        ];
-        yield from self::declarations($policy['entries'], $facts->definitions($name));
-        yield from PermissionRecords::encode($policy['allow']);
-    }
-
-    /**
-     * @param list<array<string,mixed>> $entries
-     * @param list<array<string,mixed>> $layers
-     *
-     * @return iterable<list<mixed>>
-     */
-    private static function declarations(array $entries, array $layers): iterable
-    {
-        // A static declaration occupies one slot; each template occupies a contiguous run.
-        $index = 0;
-        foreach ($entries as $entry) {
-            yield from LayerRecords::encode($entry);
-            if ($entry['template'] === false) {
-                ++$index;
-
-                continue;
-            }
-            $start = $index;
-            while (($layers[$index]['declaration'] ?? null) === $entry['name']) {
-                ++$index;
-            }
-            yield ['expansion', $index - $start];
-            for ($i = $start; $i < $index; ++$i) {
-                yield ['instance', $layers[$i]['name']];
-                foreach ($layers[$i]['membership']['patterns'] as $pattern) {
-                    yield ['value', $pattern];
-                }
-            }
-        }
-    }
-
     /**
      * @param list<ClassContext> $declarations
      *
@@ -67,13 +28,11 @@ final class ViewRecords
      */
     public static function decode(AssignmentInput $input, array $declarations, int $names): array
     {
-        [, $name, $coverage, $acyclic, $proven, $parent, $provisional, $count, $permissions] = $input->read('view', 8);
-        $name = $input->text($name);
-        AssignmentInput::same(preg_match('/\A[a-z][a-z0-9-]*\z/', $name), 1);
-        $named = new NamedView($name, $input->flag($acyclic), $parent === null ? null : $input->text($parent));
+        [, $name, $coverage, $acyclic, $proven, $parent, $provisional, $count, $permissions, $bans] = $input->read('view', 9);
+        $named = self::identity($input, $name, $acyclic, $parent);
         [$entries, $layers, $empty, $uncertain] = self::layers($input, $input->positive($count), $declarations);
         AssignmentInput::same($provisional, $uncertain);
-        $policy = PermissionRecords::decode($input, $input->number($permissions), $entries, $named);
+        $policy = PermissionRecords::decode($input, $input->number($permissions), $entries, $named, $input->number($bans));
         AssignmentInput::same($policy->provenAcyclic, $proven);
         $view = new ViewDefinition(
             new LayerRegistry($layers),
@@ -84,7 +43,15 @@ final class ViewRecords
             named: $named,
         );
 
-        return [$name, new AssignmentView($view, $uncertain ? [$name => true] : [], $input->work, $names)];
+        return [$view->name(), new AssignmentView($view, $uncertain ? [$view->name() => true] : [], $input->work, $names)];
+    }
+
+    private static function identity(AssignmentInput $input, mixed $name, mixed $acyclic, mixed $parent): NamedView
+    {
+        $name = $input->text($name);
+        AssignmentInput::same(ViewName::valid($name), true);
+
+        return new NamedView($name, $input->flag($acyclic), $parent === null ? null : $input->text($parent));
     }
 
     /**
@@ -110,9 +77,7 @@ final class ViewRecords
             if ($instances === []) {
                 $empty[] = $key;
             }
-            foreach ($instances as $instance) {
-                $layers[] = $instance;
-            }
+            array_push($layers, ...$instances);
         }
 
         return [$entries, $layers, $empty, $provisional];

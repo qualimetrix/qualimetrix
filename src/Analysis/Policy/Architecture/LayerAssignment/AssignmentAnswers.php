@@ -83,4 +83,30 @@ final class AssignmentAnswers
             'undecidable' => array_map(static fn($kind): string => $kind->value, $evaluation->undecidable),
         ];
     }
+
+    /**
+     * @param array<string,mixed> $row
+     *
+     * @return iterable<list<mixed>>
+     */
+    public static function records(array $row): iterable
+    {
+        yield ['assignment', $row['observedName'], $row['viewName'], $row['edgeEndOnly']];
+        foreach (['matches', 'established'] as $kind) {
+            foreach ($row[$kind] as $match) {
+                yield [$kind, $match['layerName'], $match['ownsItsPatterns']];
+                foreach ($match['matchedCriteria'] as $criterion) {
+                    yield ['criterion', $criterion['kind'], $criterion['value']];
+                }
+            }
+        }
+        foreach ($row['shadowVerdicts'] as $shadow) {
+            yield ['shadow', $shadow['earlier'], $shadow['later'], $shadow['exemption']];
+        }
+        foreach (['excluded', 'undecided', 'unansweredExcludes', 'contenders', 'chainStopsAt'] as $kind) {
+            foreach ($row[$kind] as $name) {
+                yield [$kind, $name];
+            }
+        }
+    }
 }

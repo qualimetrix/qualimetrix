@@ -156,7 +156,7 @@ final class LayerExpansionStage
     {
         $expandedLayers = [];
         $emptyTemplates = [];
-        $hasProvisionalTuples = false;
+        $provisionalLayers = [];
         /** @var array<string, LayerDefinition|TemplateLayerDefinition> */
         $seenNames = [];
 
@@ -174,8 +174,7 @@ final class LayerExpansionStage
                 continue;
             }
 
-            ['tuples' => $tuples, 'hasProvisionalTuples' => $provisional] = $this->tupleExtractor->collect($entry, $classes, $reserveOne);
-            $hasProvisionalTuples = $hasProvisionalTuples || $provisional;
+            ['tuples' => $tuples, 'provisional' => $provisional] = $this->tupleExtractor->collect($entry, $classes, $reserveOne);
 
             if ($tuples === []) {
                 $emptyTemplates[] = $entry->nameTemplate();
@@ -183,14 +182,17 @@ final class LayerExpansionStage
                 continue;
             }
 
-            foreach ($tuples as $tuple) {
+            foreach ($tuples as $index => $tuple) {
                 $concreteLayer = $this->layerInstantiator->instantiate($entry, $tuple, $path);
                 self::recordName($seenNames, $concreteLayer->name(), $entry, $view, $path);
+                if (isset($provisional[$index])) {
+                    $provisionalLayers[$concreteLayer->name()] = true;
+                }
                 $expandedLayers[] = $concreteLayer;
             }
         }
 
-        return new LayerExpansionResult($expandedLayers, $emptyTemplates, $hasProvisionalTuples);
+        return new LayerExpansionResult($expandedLayers, $emptyTemplates, $provisionalLayers);
     }
 
     /**

@@ -313,6 +313,91 @@ bin/qmx check src/ --report=git:staged --rule-opt=architecture.new-declaration:r
 [выбор правил](../getting-started/configuration.ru.md#git-events) и
 [baseline и директивы](../usage/baseline.ru.md#git-events).
 
+## Запрещённые пути { #forbidden-reach }
+
+**Идентификатор правила:** `architecture.forbidden-reach`
+
+**Уровень:** Warning (включено по умолчанию)
+
+### Как закрыть обход между слоями (C1e)
+
+Допустим, `Billing\Invoice` использует `Shared\Bridge`, а тот ссылается
+на `Orders\Order`. У посредника нет слоя. Чтобы обнаружить обход и сохранить
+разрешённые пути через сервис с назначенным слоем, добавьте запрет рядом с `layers`:
+
+```yaml
+architecture:
+  layers:
+    - {name: billing, patterns: ['App\Billing\**']}
+    - {name: orders, patterns: ['App\Orders\**']}
+  forbid_reach:
+    - {name: no-orders-via-unassigned, from: billing, to: orders, via: unassigned}
+```
+
+```bash
+bin/qmx check src/ --only-rule=architecture.forbidden-reach --format=text --detail
+```
+
+Получите одно предупреждение на ссылке из `Bridge` в `orders`. Перенесите
+операцию в разрешённый сервис и уберите обход. Для именованного представления
+поместите оба списка в `architecture.views.business`.
+
+- При `unassigned` у **каждого** промежуточного класса должны быть исключены
+  все слои. `any` также выявляет пути через назначенные сервисы, даже по
+  разрешённым связям. Внутри пути исключены обе граничные группы. Совпадение
+  групп означает выход и возврат. Прямые ссылки проверяет политика слоёв.
+- Оба граничных назначения должны быть достоверны. Ключ включает представление,
+  имя запрета и оба ребра (объявление источника с порядковым номером,
+  логическая цель и вид связи). Второй выход к тому же посреднику даёт вторую
+  находку. Повторные ссылки, сдвиг строк и смена пути внутри границ сохраняют ключ.
+- Для каждой связанной пары показан один кратчайший путь с местом каждой ссылки.
+  При равенстве сравниваются имена классов по ходу пути, затем места ссылок.
+  [Строгий отчёт Git](../usage/git-integration.ru.md) может пропустить изменение
+  только выхода: находка относится к файлу со ссылкой на целевую группу.
+
+## Недостигнутые объявления { #unreached-declaration }
+
+**Идентификатор правила:** `architecture.unreached-declaration`
+
+**Уровень:** Info (выключено по умолчанию)
+
+Начните с [запросов о потребителях](../usage/snapshots.ru.md#static-reach).
+Для Symfony отдельно задайте маршруты на классах и методах, добавьте
+консольные команды. Включите правило для отчёта по каждому физическому объявлению:
+
+```yaml
+architecture:
+  entry_points:
+    - attributes: ['Symfony\Component\Routing\Attribute\Route', 'Symfony\Component\Console\Attribute\AsCommand']
+    - member_attributes: ['Symfony\Component\Routing\Attribute\Route']
+rules:
+  architecture.unreached-declaration:
+    enabled: true
+```
+
+```bash
+bin/qmx check src/ --only-rule=architecture.unreached-declaration
+```
+
+Правило исключает подтверждённые и возможные точки входа и все достижимые
+из них классы. Достижимость только из возможных точек означает пробел в данных.
+При неполном сборе данных или без подтверждённых точек находок нет. Если
+правило включено без критериев, код выхода — 3.
+
+Оба правила следуют статическим зависимостям классов, включая PHPDoc.
+Проверьте регистрацию в DI, рефлексию, события, строковые ссылки и исключённые
+тесты. Добавьте пропущенные точки входа или расширьте охват и повторите проверку.
+По одной находке нельзя заключить, что класс безопасно удалить.
+
+С критериями Symfony из примера мы вручную проверили по 20 случайных находок
+в каждом из четырёх приложений. Из 80 объявлений у 35 нашлись ссылки в коде
+вне путей от выбранных точек входа, у 24 — признаки использования фреймворком
+или в конфигурации (включая миграции), у 6 — ссылки только в тестах.
+Для остальных 15 данных не хватило. Подтвердить, что объявление не используется,
+удалось в **0 случаях из 80**. Это результат проверки кандидатов на удаление.
+По одним ссылкам нельзя установить, исполняется ли код, или оценить точность
+поиска мёртвого кода.
+
 ## Циклы между группами { #group-cycle }
 
 **Идентификатор правила:** `architecture.group-cycle`
@@ -515,6 +600,9 @@ pattern допустим как дополнительное условие. Sta
 интерфейсных замыкания; классы — через `implements`. Неразрешённая trait
 adaptation, дающая методу псевдоним `__toString`, оставляет этот вопрос под
 сомнением. Выведенные факты не создают dependency edges и не увеличивают coupling.
+Если у имени несколько объявлений одного вида, метод в любом из них имеет
+приоритет над неразрешённым псевдонимом. При конфликте видов объявлений
+неявный `Stringable` остаётся под сомнением.
 
 Все шесть видов принимают строку или список. Атрибутные критерии и критерии
 наследования требуют FQN; глобальное имя пишется с ведущим слешем, например
@@ -1167,8 +1255,8 @@ Unreachable-layer и unmatched-exclude сохраняют собственные
 обычными (`architecture.unmatched-exclude`, `architecture.doubted-assignment`, `architecture.layer-overlap`,
 `architecture.unmatched-type`). Опубликованная ошибка
 конфигурации всегда валит прогон; baseline и inline-подавление её не принимают.
-Вместе с `architecture.layer-violation`, `architecture.internal-access`, `architecture.group-cycle` и `architecture.unassigned-class`
-политика слоёв содержит 14 каналов, доступных вне Git.
+Вместе с `architecture.layer-violation`, `architecture.internal-access`, `architecture.group-cycle`, `architecture.forbidden-reach`, `architecture.unreached-declaration` и `architecture.unassigned-class`
+политика слоёв содержит 16 каналов, доступных вне Git.
 В Git-отчётах добавляются два независимых канала событий: `architecture.membership-change` и `architecture.new-declaration`.
 
 `architecture.unmatched-exclude`, `architecture.unreachable-layer` и

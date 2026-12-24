@@ -1,0 +1,12 @@
+{
+    "id": "forbidden-reach",
+    "description": "Billing reaches orders through an unassigned relay alongside an allowed direct edge.",
+    "coverage": "authoritative",
+    "paths": [
+        "src"
+    ],
+    "config": "qmx.yaml",
+    "channels": [
+        "architecture.forbidden-reach@class"
+    ]
+}

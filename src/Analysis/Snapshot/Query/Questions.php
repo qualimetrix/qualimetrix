@@ -11,6 +11,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphQuer
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
 use Qualimetrix\Analysis\Snapshot\Query\Graph\Grouping;
 use Qualimetrix\Analysis\Snapshot\Query\Graph\QuestionNames;
+use Qualimetrix\Analysis\Snapshot\Query\Graph\ReachQuery;
 use Qualimetrix\Analysis\Snapshot\Query\Views\ViewQuery;
 
 /** One question against a verified graph and its corresponding assignment evidence. */
@@ -27,19 +28,45 @@ final readonly class Questions
 
     /**
      * @param array<string,mixed> $arguments
+     * @param array{complete:bool,declarationLines:array<string,int>}|null $coverage
      *
      * @return array<string,mixed>
      */
-    public static function ask(GraphObservation $graph, AssignmentEvidence $facts, string $question, array $arguments, int $limit): array
-    {
-        $query = new self($graph, $facts, $limit);
+    public static function ask(
+        GraphObservation $graph,
+        AssignmentEvidence $facts,
+        string $question,
+        array $arguments,
+        int $limit,
+        ?array $coverage = null,
+    ): array {
+        if (\in_array($question, ['consumers', 'unreached'], true)) {
+            if ($coverage === null) {
+                throw new InvalidArgumentException('Static reach requires verified collection coverage.');
+            }
+            $reach = new ReachQuery($graph, $facts, $limit, $coverage['complete'], $arguments['maxReachWork'] ?? null);
 
+            return $question === 'consumers'
+                ? $reach->consumers($arguments['class'], $arguments['by'] ?? 'entry-point', ($arguments['transitive'] ?? false) === true ? null : 1)
+                : $reach->unreached($arguments['view'] ?? null, $coverage['declarationLines']);
+        }
+
+        return (new self($graph, $facts, $limit))->answer($question, $arguments);
+    }
+
+    /**
+     * @param array<string,mixed> $arguments
+     *
+     * @return array<string,mixed>
+     */
+    private function answer(string $question, array $arguments): array
+    {
         return match ($question) {
-            'deps', 'dependents' => $query->neighbors($question, $arguments),
-            'path' => $query->paths($arguments),
-            'edges' => $query->edges($arguments),
-            'cycles' => $query->cycles($arguments['level'] ?? 'class'),
-            'assignment', 'explain' => $query->views($question, $arguments),
+            'deps', 'dependents' => $this->neighbors($question, $arguments),
+            'path' => $this->paths($arguments),
+            'edges' => $this->edges($arguments),
+            'cycles' => $this->cycles($arguments['level'] ?? 'class'),
+            'assignment', 'explain' => $this->views($question, $arguments),
             default => throw new InvalidArgumentException('Unknown snapshot question.'),
         };
     }

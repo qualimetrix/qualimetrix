@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
+- Fixed snapshot reads now require v2 to verify entry-point evidence. Recreate v1 snapshots with `snapshot:create` from the original sources and configuration, or read existing pins with a compatible v1 build. Live queries refresh automatically unless `--no-refresh` is set.
+
 - Configuration refusals now protect identified inputs even when parsing fails. Keep redirected diagnostics and `check` or live `snapshot:export` output separate from all configuration inputs, including a skipped dist file read for diagnostics.
 
 - Move `check` and `snapshot:export` output paths outside snapshot storage. Live capture also refuses writes to identified Composer inputs. Use independent report, profile and log files.
@@ -55,6 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Check indirect dependencies with `architecture.forbidden-reach`, trace consumers with `snapshot:graph:consumers` and investigate declarations outside static entry-point paths with `snapshot:graph:unreached` or the optional `architecture.unreached-declaration` rule.
+
 - Query dependencies, dependents, paths, edges, cycles and membership on current or fixed snapshots. Compare two IDs with `snapshot:diff` to review changes in dependencies, policy and exposed APIs.
 
 - Save an analysis with `snapshot:create [paths]`, inspect current or fixed results with `snapshot:show [id]`, and manage project history with `snapshot:list` and `snapshot:prune`.
@@ -73,6 +77,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Text reports show the recorded dependency line for `architecture.layer-violation`. Layer and class-cycle recommendations explain who should own a dependency or interface, and summary hints point to the module boundary guide or `snapshot:views:assignment`.
 
 ### Fixed
+
+- Architecture criteria now combine direct `__toString()` declarations and trait aliases across repeated declarations. Conflicting declaration kinds leave implicit `Stringable` uncertain even when neither body declares the method.
 
 - Template expansion now stops at the first layer over `architecture.max_expanded_layers`, avoiding unnecessary memory use. The error reports counts up to that point.
 

@@ -1,0 +1,12 @@
+{
+    "id": "unreached-declaration",
+    "description": "A controller reaches a reader and its token while a separate declaration remains isolated.",
+    "coverage": "authoritative",
+    "paths": [
+        "src"
+    ],
+    "config": "qmx.yaml",
+    "channels": [
+        "architecture.unreached-declaration@class"
+    ]
+}

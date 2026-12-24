@@ -17,7 +17,7 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 /** Declaration relations used to build one run's class contexts. */
 final class DeclarationRelations
 {
-    /** @var array<string, ClassLikeDeclaration> */
+    /** @var array<string, ClassLikeDeclaration|null> Strongest Stringable evidence, null for conflicting declaration kinds. */
     private array $declarations = [];
 
     private readonly DeclarationRelationIndex $relations;
@@ -107,6 +107,11 @@ final class DeclarationRelations
         return $this->declarations[$fqn] ?? null;
     }
 
+    public function hasDeclaration(string $fqn): bool
+    {
+        return \array_key_exists($fqn, $this->declarations);
+    }
+
     /** @return list<string> */
     public function declarationNames(): array
     {
@@ -125,8 +130,25 @@ final class DeclarationRelations
             if ($fqn === null) {
                 continue;
             }
-            $this->declarations[$fqn] = $declaration;
+            $this->recordBody($fqn, $declaration);
             $this->relations->recordDeclarationKind($fqn, $declaration->type);
+        }
+    }
+
+    private function recordBody(string $fqn, ClassLikeDeclaration $body): void
+    {
+        if (!$this->hasDeclaration($fqn)) {
+            $this->declarations[$fqn] = $body;
+            return;
+        }
+        $previous = $this->declarations[$fqn];
+        if ($previous === null || $previous->type !== $body->type) {
+            $this->declarations[$fqn] = null;
+            return;
+        }
+        // A declared method proves the result; an alias alone preserves doubt.
+        if (!$previous->declaresToString && ($body->declaresToString || $body->aliasesTraitMethodAsToString)) {
+            $this->declarations[$fqn] = $body;
         }
     }
 

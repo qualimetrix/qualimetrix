@@ -6,6 +6,7 @@ namespace Qualimetrix\Infrastructure\Console\Snapshot\Query;
 
 use InvalidArgumentException;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyRelationTokens;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputInterface;
@@ -18,6 +19,25 @@ final class QueryArguments
         if ($id !== null) {
             self::fixed($input, $definition);
         }
+        $arguments = self::subjects($input, $definition);
+        $view = CommandLineSpelling::option($input, 'view');
+        $group = CommandLineSpelling::option($input, 'group-by');
+        $kind = CommandLineSpelling::option($input, 'kind');
+        $level = CommandLineSpelling::option($input, 'level') ?? 'class';
+        self::validate($operation, $arguments, $view, $group, $kind, $level);
+        if ($operation === 'consumers' || $operation === 'unreached') {
+            $arguments += self::reach($input);
+        }
+
+        return $arguments + [
+            'class' => null, 'view' => $view, 'groupBy' => $group, 'kind' => $kind, 'level' => $level,
+            'depth' => self::positive($input, 'depth'), 'maxPaths' => self::positive($input, 'max-paths'),
+        ];
+    }
+
+    /** @return array<string,string> */
+    private static function subjects(InputInterface $input, InputDefinition $definition): array
+    {
         $arguments = [];
         foreach (['class', 'from', 'to'] as $name) {
             $value = $definition->hasArgument($name) && $definition->getArgument($name)->isRequired()
@@ -27,15 +47,26 @@ final class QueryArguments
                 $arguments[$name] = self::name($value);
             }
         }
-        $view = CommandLineSpelling::option($input, 'view');
-        $group = CommandLineSpelling::option($input, 'group-by');
-        $kind = CommandLineSpelling::option($input, 'kind');
-        $level = CommandLineSpelling::option($input, 'level') ?? 'class';
-        self::validate($operation, $arguments, $view, $group, $kind, $level);
 
-        return $arguments + [
-            'class' => null, 'view' => $view, 'groupBy' => $group, 'kind' => $kind, 'level' => $level,
-            'depth' => self::positive($input, 'depth'), 'maxPaths' => self::positive($input, 'max-paths'),
+        return $arguments;
+    }
+
+    /** @return array<string,mixed> */
+    private static function reach(InputInterface $input): array
+    {
+        $by = CommandLineSpelling::option($input, 'by') ?? 'entry-point';
+        $grouped = str_starts_with($by, 'view:') && ViewName::valid(substr($by, 5));
+        if (!$grouped && !\in_array($by, ['entry-point', 'class'], true)) {
+            throw new InvalidArgumentException('Expected --by=entry-point, class or view:<name>.');
+        }
+        if (!ViewName::valid(CommandLineSpelling::option($input, 'view') ?? 'default')) {
+            throw new InvalidArgumentException('Expected a valid --view name.');
+        }
+
+        return [
+            'by' => $by,
+            'transitive' => $input->hasOption('transitive') && $input->getOption('transitive') === true,
+            'maxReachWork' => CommandLineSpelling::option($input, 'max-reach-work') === null ? null : self::positive($input, 'max-reach-work'),
         ];
     }
 

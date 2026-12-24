@@ -371,7 +371,7 @@ Available tests:
  - QmxFindingGate\Tests\DeclaredRecordsTest::itWithdrawsAnUncapturableProjectGroupWithoutInventingABaselineEntry
  - QmxFindingGate\Tests\DeclaredStructuralMapsTest::itMovesOriginalValuesSimultaneouslyWithoutInventingCredit
  - QmxFindingGate\Tests\DeclaredStructuralMapsTest::itPreservesIdleInputBytesAndKeepsTheMoveStale
- - QmxFindingGate\Tests\DeclaredStructuralMapsTest::itProjectsOnlyWitnessedViewInputsAndCreditsOnlyTheirOwnCases
+ - QmxFindingGate\Tests\DeclaredStructuralMapsTest::itProjectsOnlyWitnessedArchitectureInputsAndCreditsOnlyTheirOwnCases
  - QmxFindingGate\Tests\DeclaredStructuralMapsTest::itRefusesAStructuralMapRowItCouldNotApply"a misdirected lift"
  - QmxFindingGate\Tests\DeclaredStructuralMapsTest::itRefusesAStructuralMapRowItCouldNotApply"a move onto itself"
  - QmxFindingGate\Tests\DeclaredStructuralMapsTest::itRefusesAStructuralMapRowItCouldNotApply"a path that is no key path"
@@ -990,11 +990,13 @@ Available tests:
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:create"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:diff"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:export"
+ - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:graph:consumers"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:graph:cycles"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:graph:dependents"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:graph:deps"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:graph:edges"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:graph:path"
+ - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:graph:unreached"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:list"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:prune"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:show"
@@ -1021,11 +1023,13 @@ Available tests:
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:create"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:diff"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:export"
+ - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:graph:consumers"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:graph:cycles"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:graph:dependents"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:graph:deps"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:graph:edges"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:graph:path"
+ - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:graph:unreached"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:list"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:prune"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:show"
@@ -1345,12 +1349,14 @@ Available tests:
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Evidence\Size\MethodCount\MethodCountOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Evidence\Size\PropertyCount\PropertyCountOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Finding\SuppressionBinding\UnboundSuppressionOptions"
+ - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\EntryPoint\UnreachedDeclarationOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\Movement\MembershipChangeOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\Movement\NewDeclarationOptions"
+ - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\Reach\ForbiddenReachOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Baseline\EntryBinding\UnusedEntryOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Inline\Directive\InlineDirectiveOptions"
@@ -6048,6 +6054,18 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\NamespaceCouplingsTest::itAnswersZeroForANamespaceItDoesNotHold
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\NamespaceCouplingsTest::itHoldsANamespaceOnlyOneScopeNames
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\NamespaceCouplingsTest::itKeepsTheSubtreeAndOwnScopesApart
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachBudgetTest::itChargesEveryRepeatedByteAcrossResults
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachBudgetTest::itDoesNotRefundWorkForNegativeInputs
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachBudgetTest::itRefusesBeforeMultiplicationCanOverflow
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itAgreesWithExhaustiveSimplePathsOnEveryThreeVertexGraph
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itChargesCachedAdjacencyToEachBanWithoutChangingEarlierTrees
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itChargesIndexDiscoveryReverseSelectionAndEveryReconstructedHop
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itPrefersTheLeastForwardPrefixEvenWhenTheOtherSuffixComesFirst
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itPreservesPhysicalOrdinalsAndDocumentedSitesAcrossLiveAndDetachedFacts
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itRefusesAWholeWitnessWhenTheLastHopDoesNotFit
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itReusesTheChosenReverseSuccessorAcrossWitnessesWithSharedDeadEnds
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itSharesVisitedNamesBetweenPassesAndAdmitsOnlySelectedSites
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itTraversesTheGraphSpellingWhileRetainingTheWrittenSource
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\StringSetTest::itAddsEveryStringFromAddAll
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\StringSetTest::itAddsUniqueStrings
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\StringSetTest::itCombinesBothSetsInUnion
@@ -8192,6 +8210,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Finding\Unit\AnalysisContextTest::itCarriesDependencyEvidenceWithoutRuntimeConfigurationPayloads
  - Qualimetrix\Tests\Analysis\Finding\Unit\AnalysisContextTest::itDefaultsOptionalEvidenceToAbsent
  - Qualimetrix\Tests\Analysis\Finding\Unit\AnalysisContextTest::itIsReadonly
+ - Qualimetrix\Tests\Analysis\Finding\Unit\AnalysisContextTest::itPreservesIncompleteCollectionWhenBindingAPopulation
  - Qualimetrix\Tests\Analysis\Finding\Unit\AnalysisContextThresholdTest::itBoundedOverrideWinsOverUnbounded
  - Qualimetrix\Tests\Analysis\Finding\Unit\AnalysisContextThresholdTest::itGetThresholdOverrideMatchesExact
  - Qualimetrix\Tests\Analysis\Finding\Unit\AnalysisContextThresholdTest::itGetThresholdOverrideReturnsNullForNonMatchingRule
@@ -9271,6 +9290,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\FailClosedModularTopologyIntegrationTest::itFailsCoverageForAnUncoveredDependencyEndpoint
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\FailClosedModularTopologyIntegrationTest::itKeepsAContractAndItsInternalSiblingInOneCoarseOwnerLayer
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\FailClosedModularTopologyIntegrationTest::itLeavesAClassDirectlyUnderTheAnalysisTaxonomyUncovered
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ForbiddenReachTest::itKeepsTheAcceptedPairAcrossInteriorChangesAndProjectsNewExitsByEntryFile
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ForbiddenReachTest::itReportsTheEnteringSiteAndBothStepsOfC1e#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ForbiddenReachTest::itReportsTheEnteringSiteAndBothStepsOfC1e#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ForbiddenReachTest::itSeparatesAllowedDirectAccessFromAMixedInterior
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itDistinguishesAnEmptyComparisonFromAnUnverifiableStagedRoster
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itLosesTheC7aViolationWhenThePolicyMovesIntoOrders
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itMarksHistoricalLinesOnlyWhileTheAnalyzedBytesMatchTheRightCommit
@@ -9478,9 +9501,11 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesCompiledExposureAndReleasesADeclinedAttempt
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesDuplicateExposuresEvenWithoutExpansion#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesDuplicateExposuresEvenWithoutExpansion#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesEveryEntryAlternativeBeforeShortCircuiting
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesInstantiationOnlyAfterTheTemplateFiltersPass
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesTheSameInheritedInterfaceForEveryDescendant
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChecksAllFactorsBeforeMultiplication
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChecksOrderedEntryEvidenceAndViewBansBeforeExposure
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChecksProvisionalAgainstEveryWitness#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChecksProvisionalAgainstEveryWitness#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChecksProvisionalAgainstEveryWitness#2
@@ -9495,6 +9520,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itDiscardsTheEntireAttemptOnALatePatternFailure#2
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itDistinguishesZeroViewsFromEmptyExpansion#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itDistinguishesZeroViewsFromEmptyExpansion#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itKeepsDeclaredEntryAnswersIndependentOfThePhysicalWalk#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itKeepsDeclaredEntryAnswersIndependentOfThePhysicalWalk#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itKeepsDeclaredEntryAnswersIndependentOfThePhysicalWalk#2
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itKeepsDeclaredEntryAnswersIndependentOfThePhysicalWalk#3
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itKeepsOnlyRestartableAnswersAcrossResetAndClosedReplay
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itKeepsTheSameOrderedDeclarationsAcrossDifferentExpansions
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itNeverUsesBuiltinEdgeEndsAsTemplateWitnesses
@@ -9510,6 +9539,19 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itReservesFourFullMissScansBeforeReadingAnyRow#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresAllAnswersWithoutTheBindingOrReader#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresAllAnswersWithoutTheBindingOrReader#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#10
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#11
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#12
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#2
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#3
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#4
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#5
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#6
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#7
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#8
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#9
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itSharesOneObservedLookupAcrossStaticDecisionsInEveryView
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itSharesTheBindingAllowanceAcrossKnownTypeQueries
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itStreamsLargeAlternativeListsAndChecksLateExplanations
@@ -9594,6 +9636,11 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itKeepsTheParentsOfAClassOutOfItsInterfaces
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itKeepsUnreadableAndUnmappedExternalLinksAsDoubts
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itMemoizesTheBuiltContextAcrossRepeatedCalls
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itMergesStringableEvidenceAcrossBodiesInEitherOrder#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itMergesStringableEvidenceAcrossBodiesInEitherOrder#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itMergesStringableEvidenceAcrossBodiesInEitherOrder#2
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itMergesStringableEvidenceAcrossBodiesInEitherOrder#3
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itMergesStringableEvidenceAcrossBodiesInEitherOrder#4
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itPlacesImplicitStringableByTheExternalDeclarationKind
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itReadsDirectSelfInheritanceAsABoundedDeclarationFactWithoutCoupling
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itReadsOnlyCachedContextsWithTheExactObservedName
@@ -9944,7 +9991,43 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\LayersValidatorTest::itRejectsTheLegacyMapShapeForLayers
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\LayersValidatorTest::itRejectsTheSingleKeyMapShorthandForALayerEntry
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\LayersValidatorTest::itStillRejectsTheSamePatternWhenOnlyTheLaterLayerExcludes
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itBindsOrderedEntryCriteriaWithoutInventingAView
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itChecksReferencesAfterMergingAndPreservesSourceBindingsPerView
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"bytes"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"clause 0"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"clause 1"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"clause 2"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"clause 3"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"clause 4"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"clause 5"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"clause 6"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"clause 7"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"clause 8"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"clause 9"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"duplicate"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"empty ban"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"empty clause"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"float"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"invalid from"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"invalid name"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"invalid to"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"invalid via"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"missing from"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"missing name"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"missing to"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"missing via"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"unknown capture"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRejectsMalformedWritersBeforeReplacement"work"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itReplacesAndClearsWholeLists
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRequiresAConsistentPartition"mixed"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRequiresAConsistentPartition"no layers"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRequiresAConsistentPartition"unknown source"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRequiresAConsistentPartition"unknown target"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\Reading\LayersValidatorEmptyMembershipRefusalTest::itLetsEmptyMembershipCriteriaReachTheConfigurationCarrier
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Contract\Observation\EntryReachTest::itDoesNotRevisitPossibleRootsAlreadyReachedByAProvenRoot
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Contract\Observation\EntryReachTest::itRefusesTheWholeAnswerWhenTheFinalGapDoesNotFit
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Contract\Observation\EntryReachTest::itWithholdsAbsenceWhenCollectionIsIncompleteOrNoRootIsProven
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Contract\Observation\EntryReachTest::itWithholdsOnlyTheSecondWaveFromTheCompleteComplement
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\CoverageDiagnosticsTest::itDeduplicatesAnUncoveredClassSeenInTheRepositoryAndDependencyGraph
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\CoverageDiagnosticsTest::itDoesNotReportAnOwnedIsolatedClassWithoutDependencyEdges
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\CoverageDiagnosticsTest::itEmitsASingleWarningSeverityDiagnosticInWarnMode
@@ -9966,6 +10049,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\CoverageModeTest::itResolvesAKnownValueCaseInsensitively"ignore uppercase"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\CoverageModeTest::itResolvesAKnownValueCaseInsensitively"warn lowercase"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\CoverageModeTest::itResolvesAKnownValueCaseInsensitively"warn uppercase"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EntryPoint\EntryCriteriaTest::itCombinesEveryPositiveAndExclusionStateInClauseOrder
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EntryPoint\EntryCriteriaTest::itRefusesBothAncestryPassesAndAllAlternativesBeforeReadingAnUnboundContext
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EntryPoint\EntryCriteriaTest::itReservesOnlyDistinctDeclaredNamesAndRetainsDuplicateAlternatives
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EntryPoint\EntryCriteriaTest::itUsesEachSidesOwnModeAndSeparatesMemberAttributes
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itAbstainsOncePerProducerForMissingGraphAndNeverForKnownEmptyGraph
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itCapturesTheLogicalRosterOnceIncludingUncoveredAndUncertainAssignments
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itJudgesOnlyAcyclicViewsAndOnlyWhenTheProducerRuns
@@ -10372,6 +10459,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Pairing\PairingTest::itSeparatesUncertaintyFromNewDeclarationsAndIndirectPairs
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Pairing\PairingTest::itTreatsSplitsAndRewritesWithoutRenameAsOrdinaryChanges
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Pairing\PairingTest::itUsesDeclaredNamesAcrossSwappedFilesBeforeRenameHintsAndRetainsBothKinds
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Observation\ReachEvidenceTest::itEvaluatesEachQuestionAndChargesEachGapOncePerPreparedSet
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\PendingLayerDiagnosticsTest::itCountsEachMatchedSymbolOnceAcrossEveryEdgeItTouches
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\PendingLayerDiagnosticsTest::itDeclaresTheChannelAsAConfigurationError
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\PendingLayerDiagnosticsTest::itDoesNotReportAPendingLayerAsUnreachable
@@ -10384,6 +10472,19 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\PotentialShadowDiagnosticTest::itCapsTheSampleAndCountsTheRest
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\PotentialShadowDiagnosticTest::itEmitsNothingWithoutShadowEvidence
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\PotentialShadowDiagnosticTest::itOrdersPairsAndSamplesIndependentlyOfWalkOrder
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Reach\ForbiddenRoutesTest::itAllowsOnlyTerminalRolesForExternalTargets
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Reach\ForbiddenRoutesTest::itChargesAdditionalOwnersOncePerPositionInEveryConcreteAnyPair
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Reach\ForbiddenRoutesTest::itChargesEachBanSeparatelyAndAllOutputTogether
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Reach\ForbiddenRoutesTest::itDistinguishesActualBoundaryProductsFromLayerSizes
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Reach\ForbiddenRoutesTest::itKeepsDoubtPerOccurrenceAcrossExpansionsEvenBesideAProvenRoute
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Reach\ForbiddenRoutesTest::itKeepsTheLeastForwardWitnessWhenAnotherExitChangesSearchDirection
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Reach\ForbiddenRoutesTest::itMatchesExhaustiveSimplePathsAcrossCyclesTiesAndMergedExits
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Reach\ForbiddenRoutesTest::itReentersTheSameGroupAndRejectsMixedInteriorsForUnassigned
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Reach\ForbiddenRoutesTest::itRefusesLongInteriorNamesAndRepeatedGapOccurrencesBeforeReturningEvidence
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Reach\ForbiddenRoutesTest::itSearchesFromTheSmallerSideEvenWithSharedDeadEnds
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Reach\ForbiddenRoutesTest::itSeparatesKindsDeclarationsAndViewsButCollapsesRepeatedSites
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Reach\ForbiddenRoutesTest::itSharesUnassignedSearchesAndJoinsOnlyMatchingCaptures
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Reach\ForbiddenRoutesTest::itUnionsDoubtWithoutAdmittingAnUncertainBoundary
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itAcceptsAMultiSegmentAuxiliaryCaptureNotUsedInTheLayerName
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itAcceptsANameVariableBoundByOneOfMultiplePatterns
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itAcceptsExcludePatternsUsingADeclaredVariable
@@ -10522,9 +10623,11 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itDoesNotNameALayerDeclaredAfterTheAssignedOneAsUndecided
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itDoesNotWithdrawALaterLayersMatchBecauseAnEarlierOneIsUndecidable
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itDoubtsBothKindsWhenTheParentChainLeavesTheAnalysedSet
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itExcludesImpossibleReachOwnersDespiteAnUnknownAncestor
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itKeepsAHitFoundOnATruncatedChain
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itKeepsANamespaceSymbolDecisive
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itKeepsMembershipAndPublishesTheDoubtWhenTheExcludeClauseCannotBeAnswered
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itKeepsOptionalOwnersOnlyThroughTheFirstCertainNonProvisionalMatch
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itLetsADecidedHitSettleAnUndecidableSiblingKindUnderMatchAny
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itLetsADecidedMissSettleAnUndecidableSiblingKindUnderMatchAll
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itMatchesACriterionNamingADirectParentOutsideTheAnalysedSet
@@ -11315,6 +11418,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ThresholdDirectiveAuditTest::itDoesNotCallAPairMaskedWhereTheRuleNeverReports
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ThresholdDirectiveAuditTest::itExcludesChangeEventsFromBothSidesOfEachSweep
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ThresholdDirectiveAuditTest::itJudgesByWhatTheRulesProducedRatherThanWhatTheyPublished
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ThresholdDirectiveAuditTest::itKeepsIncompleteCollectionAcrossCounterfactualRuns
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ThresholdDirectiveAuditTest::itMarksTheBoundaryUnobservableWhenTheRulePublishedNone
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ThresholdDirectiveAuditTest::itNamesTheNeighbourThatActuallyHidesIt
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ThresholdDirectiveAuditTest::itProducesTheSameVerdictsUnderANarrowAndAFullSweepOnATreeWithSeveralRules
@@ -11849,6 +11953,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itObservesTheFullMetricPopulationInGraphDeclarations"layer policies"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.*"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.circular-dependency"
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.forbidden-reach"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.group-cycle"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.internal-access"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.layer-declaration"
@@ -11856,6 +11961,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.membership-change"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.new-declaration"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.unassigned-class"
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.unreached-declaration"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesCollectionModeAndInlineEvidenceAcrossWorkerRetries
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesMovementReplayAcrossGeneratedTransitions#0
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesMovementReplayAcrossGeneratedTransitions#1
@@ -12609,6 +12715,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEachHeadProducerAlone#2
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEachHeadProducerAlone#3
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEachHeadProducerAlone#4
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEachHeadProducerAlone#5
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEachHeadProducerAlone#6
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyWhenLayerViolationRuleIsEnabled
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesTheArchitectureProducerWhenOnlyADiagnosticChannelIsSelected
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itRequiresConfigurationIdentityAndQueryAgreementEvenWhenDisabled#0
@@ -12680,6 +12788,14 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotHistoryTest::itSweepsAnAbandonedFirstStageWithoutPublishing
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotHistoryTest::itSweepsOnlyOldOwnedTemporaryNamesAndKeepsThePinnedHardLink#0
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotHistoryTest::itSweepsOnlyOldOwnedTemporaryNamesAndKeepsThePinnedHardLink#1
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotReachProjectionTest::itExportsOrderedProjectEvidenceWithoutViewsAndDiffsCompactRowsOffline
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotReachProjectionTest::itKeepsBansInViewPolicyWithoutChangingMembershipOrExposure
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotReachProjectionTest::itReportsAnOverrideEvenWithoutBansOrEntryPoints
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Capture\AssignmentRecordsTest::itPreservesTheClosedQuestionSequenceWithAndWithoutEntryClauses#0
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Capture\AssignmentRecordsTest::itPreservesTheClosedQuestionSequenceWithAndWithoutEntryClauses#1
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Capture\AssignmentRecordsTest::itPreservesTheClosedQuestionSequenceWithAndWithoutEntryClauses#2
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Capture\AssignmentRecordsTest::itPreservesTheClosedQuestionSequenceWithAndWithoutEntryClauses#3
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Capture\AssignmentRecordsTest::itRejectsAConsistentlyChangedContextAndAnswerAgainstTheClosedGraph
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\ClosedInstallTest::itRefusesMissingOrOutOfSequenceQuestions#0
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\ClosedInstallTest::itRefusesMissingOrOutOfSequenceQuestions#1
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\ClosedInstallTest::itRefusesMissingOrOutOfSequenceQuestions#2
@@ -12690,9 +12806,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\DocumentTest::itKeepsIdenticalRunsDistinctWithinOneMinute
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\DocumentTest::itRefusesDamagedDocuments"altered pin"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\DocumentTest::itRefusesDamagedDocuments"duplicate terminal"
- - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\DocumentTest::itRefusesDamagedDocuments"foreign schema"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\DocumentTest::itRefusesDamagedDocuments"missing record"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\DocumentTest::itRefusesDamagedDocuments"missing terminal"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\DocumentTest::itRefusesDamagedDocuments"previous schema"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\DocumentTest::itRefusesDamagedDocuments"reordered"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\DocumentTest::itRefusesDamagedDocuments"trailing blank"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\DocumentTest::itRefusesDamagedDocuments"truncated"
@@ -12778,6 +12894,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itResolvesCanonicalAndUniqueShortNamesForDirectedQueries
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itReturnsTheViewAnswersDirectlyIncludingEmptyViewsAndEdgeEnds
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itUsesTheSelectedCycleLevel
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\ReachQueryTest::itChargesOnlySelectedWitnessesAndNeverReturnsPartialSteps
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\ReachQueryTest::itPreservesAssignmentDoubtBeyondThePreview
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\ReachQueryTest::itRefusesMissingPhysicalLines
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\ReachQueryTest::itSeparatesPossibleRootsFromProvenConsumersAndTheComplement
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itFiltersTheClassViewMatrixBeforeLimitingInOwnerOrder
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itGroupsByPossibleOwnersOnlyAndRetainsUncertaintyForASingleCandidate
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itKeepsEveryAlternativeAndExposureInOrderIncludingDuplicatesAndFailures
@@ -15228,6 +15348,19 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConsumerGraphTest::itPreservesTheThreeC4bRoutesAndBothDtosAtControllerLevel
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyIdentityTest::itRefusesASecondResolutionBetweenConfigurationAndPreparation#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyIdentityTest::itRefusesASecondResolutionBetweenConfigurationAndPreparation#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itChargesAnInvocationGapEvenWhenNoDeclarationCanBeReported
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itDoesNotChargeRuleWorkForSnapshotOnlyEntryCriteria
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itKeepsRuleDemandIndependentOfUnavailableSnapshotStorage#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itKeepsRuleDemandIndependentOfUnavailableSnapshotStorage#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itLeavesUnreachedOffByDefaultEvenWithCriteriaAndAnArchitectureFilter
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itProtectsADistantEntryWhileBridgeMembershipIsUncertain
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itProtectsTheBaselineUntilTheProvenRootReachesThePossibleChain
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itRefusesBeforePublishingAReportBaselineOrReplacementSnapshot#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itRefusesBeforePublishingAReportBaselineOrReplacementSnapshot#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itRefusesBeforePublishingAReportBaselineOrReplacementSnapshot#2
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itRefusesForbiddenReachExhaustionBeforeWritingABaseline
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itReportsPhysicalDeclarationsWithoutViewsAndWithholdsAbsenceAfterParseFailure
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itWithholdsTheWholeComplementWithoutAProvenRoot
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ReportAssemblerTest::itAcceptsAWritableOutputFileInADirectoryItCannotWrite
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ReportAssemblerTest::itAcceptsAWritableOutputTargetOrNoTargetAtAll
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ReportAssemblerTest::itAppliesTheExplicitExitPolicyWithoutAConfigurationProvider
@@ -15302,6 +15435,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itHonorsTheExportClaimSignalDuringRefresh#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itHonorsTheExportClaimSignalDuringRefresh#2
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itHonorsTheExportClaimSignalDuringRefresh#3
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itKeepsHistoryAndBothCausesWhenDiscardFailsAfterReachExhaustion#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itKeepsHistoryAndBothCausesWhenDiscardFailsAfterReachExhaustion#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itKeepsTheIdAndCauseAfterLink#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itKeepsTheIdAndCauseAfterLink#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itPreservesTheDefiniteFailureEvenWhenDiscardFails#0
@@ -15375,6 +15510,11 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itRefusesNullRequiredQuestionArgumentsBeforeResolvingLiveInputs
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itRejectsInvalidQuestionsBeforeAnyRefresh
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itTraversesTheSameObservationOfflineAndBoundsEveryPreview
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotReachTest::itAccountsForTestsOnlyWithinTheSelectedScope
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotReachTest::itAppliesWorkOverridesOnlyToTheQuestion
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotReachTest::itRefusesMalformedOptionsBeforeRefreshAndRequiresCriteriaOnlyForEntryQuestions
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotReachTest::itUsesTheSameStaticWitnessesAndDeclarationRosterOffline
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotReachTest::itWithholdsTheComplementWhenRootsOrCollectionAreMissing
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ApplicationTest::itAppendsTheDocumentationPointerToGetHelp
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ApplicationTest::itAppendsTheDocumentationPointerToTheListCommandsOwnHelp
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ApplicationTest::itBeginsANewManifestSnapshotAfterWorkingDirectorySelectionForEachInvocation
@@ -15660,6 +15800,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Progress\SwitchableProgressReporterTest::itDelegatesToTheEnabledReporter
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Progress\SwitchableProgressReporterTest::itIsANoOpByDefaultAndAfterReset
  - Qualimetrix\Tests\Infrastructure\Console\Unit\QueryAnswerTest::itKeepsByteNamesDistinctFromLiteralEscapesAtEveryDepth
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\QueryAnswerTest::itOffersJsonExportOnlyForACompleteSnapshotWhenTheFirstConsumerCannotFit
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\ConsoleExitCodeTest::itCarriesThePublicTerminalExitCodes
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\MachineReadableFormatsTest::itRecognisesEveryJsonDocumentFormat#0
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\MachineReadableFormatsTest::itRecognisesEveryJsonDocumentFormat#1
@@ -15757,6 +15898,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itDoesNotPublishAfterARealAmpWorkerWasInterrupted"worker SIGTERM stdout"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itFreezesAnInterruptedLookupBeforeThePresenterCanRetryIt
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itKeepsEquivalentFileBackedDiagnosticsAfterReleasingTheSourceLookup
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itKeepsReachExhaustionInTheJsonEnvelopeWhenLoggerCleanupFails
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itKeepsTerminalDiagnosticsFreeOfALaterCleanupEnvelope
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itKeepsThePrimaryFailureWhenTheLogBecomesAnInput#0
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itKeepsThePrimaryFailureWhenTheLogBecomesAnInput#1

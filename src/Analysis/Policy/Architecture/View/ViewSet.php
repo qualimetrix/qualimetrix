@@ -7,14 +7,22 @@ namespace Qualimetrix\Analysis\Policy\Architecture\View;
 use InvalidArgumentException;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleExecutionIdentity;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\UnmatchedTypeJudgement;
 
-/** Ordered partitions of the same declaration universe. */
+/**
+ * Ordered partitions of the same declaration universe.
+ *
+ * @qmx-threshold coupling.cbo 22 -- Reach and layer readers use one prepared generation for the same class universe and observation schedule.
+ */
 final class ViewSet
 {
     public const int DEFAULT_MAX_EXPANDED_LAYERS = 500;
+    public const int DEFAULT_MAX_REACH_WORK = 100_000_000;
+    public const int DEFAULT_MAX_REACH_OUTPUT_BYTES = 67_108_864;
 
     /** @var array<string, ViewDefinition> */
     private readonly array $byName;
@@ -62,9 +70,18 @@ final class ViewSet
         return $this->schedule?->beginEvidence($scope, $identity);
     }
 
-    /** @param list<ViewDefinition> $views */
-    public function __construct(array $views, public readonly int $maxExpandedLayers = self::DEFAULT_MAX_EXPANDED_LAYERS)
-    {
+    /**
+     * @param list<ViewDefinition> $views
+     * @param list<MembershipSpec> $entryPoints
+     */
+    public function __construct(
+        array $views,
+        public readonly int $maxExpandedLayers = self::DEFAULT_MAX_EXPANDED_LAYERS,
+        public readonly array $entryPoints = [],
+        public readonly int $maxReachWork = self::DEFAULT_MAX_REACH_WORK,
+        public readonly int $maxReachOutputBytes = self::DEFAULT_MAX_REACH_OUTPUT_BYTES,
+        public readonly ?ClassSet $classes = null,
+    ) {
         $byName = [];
         foreach ($views as $view) {
             if (isset($byName[$view->name()])) {

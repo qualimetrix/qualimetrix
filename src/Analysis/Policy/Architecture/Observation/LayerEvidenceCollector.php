@@ -46,8 +46,18 @@ final class LayerEvidenceCollector
         return $this->memo[$context] ??= $this->walk($context);
     }
 
+    public function reachViews(AnalysisContext $context): ViewSet
+    {
+        $views = $this->preparedArchitecture();
+        if ($views->all() !== []) {
+            $this->memo[$context] ??= $this->walk($context, $views);
+        }
+
+        return $views;
+    }
+
     /** @return array<string, LayerEvidence> */
-    private function walk(AnalysisContext $context): array
+    private function walk(AnalysisContext $context, ?ViewSet $architecture = null): array
     {
         $unassigned = ($this->unassignedClass)();
         $producers = array_keys(array_filter([
@@ -55,17 +65,17 @@ final class LayerEvidenceCollector
             ArchitectureChannels::INTERNAL_ACCESS => ($this->internalAccess)()->isEnabled(),
             ArchitectureChannels::GROUP_CYCLE => ($this->groupCycle)()->isEnabled(),
         ]));
-        if ($producers === [] && !$unassigned->isEnabled() && !($this->layerDeclaration)()->isEnabled()) {
+        if ($architecture === null && $producers === [] && !$unassigned->isEnabled() && !($this->layerDeclaration)()->isEnabled()) {
             return [];
         }
-        $architecture = $this->preparedArchitecture();
+        $architecture ??= $this->preparedArchitecture();
         $views = $architecture->all();
-        $schedule = $views === [] ? null : $architecture->beginEvidence($context->projectScope, $context->executionIdentity);
-        $edges = (new EdgeEvidenceWalk($architecture, $context, $producers))->collect();
         if ($views === []) {
             return [];
         }
 
+        $schedule = $architecture->beginEvidence($context->projectScope, $context->executionIdentity);
+        $edges = (new EdgeEvidenceWalk($architecture, $context, $producers))->collect();
         $classes = (new ClassEvidenceWalk($architecture, $context, $unassigned))->collect($schedule);
         $results = [];
         foreach ($views as $view) {

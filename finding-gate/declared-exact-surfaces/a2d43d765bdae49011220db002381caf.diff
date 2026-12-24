@@ -1,0 +1,11 @@
+--- candidate
++++ reference (mapped)
+@@ -1,5 +1,3 @@
+-visible 359
+-::warning file=src/Relay.php,line=9,title=architecture.forbidden-reach::View "domains": forbidden route "no-relay": Corpus\Transit\Billing —[type_hint src/Billing.php:9]→ Corpus\Transit\Relay —[type_hint src/Relay.php:9]→ Corpus\Transit\Orders. Static dependencies only; DI, reflection, events, string references and out-of-scope tests may be missed.
+-
+-invocation-format:github 359
+-::warning file=src/Relay.php,line=9,title=architecture.forbidden-reach::View "domains": forbidden route "no-relay": Corpus\Transit\Billing —[type_hint src/Billing.php:9]→ Corpus\Transit\Relay —[type_hint src/Relay.php:9]→ Corpus\Transit\Orders. Static dependencies only; DI, reflection, events, string references and out-of-scope tests may be missed.
++visible 0
++
++invocation-format:github 0

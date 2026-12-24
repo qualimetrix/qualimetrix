@@ -23,6 +23,9 @@ final class ViewPolicy
             foreach (['coverage', 'acyclic', 'refines', 'allow'] as $field) {
                 self::fields($rows, $view, null, $field, $policy[$field]);
             }
+            foreach ($policy['forbidReach'] as $position => $ban) {
+                self::fields($rows, $view, null, "forbidReach[$position]", $ban);
+            }
             foreach ($policy['entries'] as $position => $entry) {
                 self::fields($rows, $view, $entry['name'], "entries[$position]", $entry);
             }
@@ -53,14 +56,22 @@ final class ViewPolicy
     /** @param list<Field> $rows */
     private static function fields(array &$rows, string $view, ?string $layer, string $field, mixed $value): void
     {
+        foreach (self::values($field, $value) as $path => $scalar) {
+            $rows[] = ['view' => $view, 'layer' => $layer, 'field' => $path, 'value' => $scalar];
+        }
+    }
+
+    /** @return iterable<string,string|int|bool|null> */
+    public static function values(string $field, mixed $value): iterable
+    {
         if (\is_array($value)) {
             // An empty exposure list closes a layer; null permits all its members.
             if ($value === []) {
-                $rows[] = ['view' => $view, 'layer' => $layer, 'field' => $field . '.count', 'value' => 0];
+                yield $field . '.count' => 0;
             }
             foreach ($value as $key => $child) {
                 $suffix = \is_int($key) ? "[$key]" : '.' . $key;
-                self::fields($rows, $view, $layer, $field . $suffix, $child);
+                yield from self::values($field . $suffix, $child);
             }
 
             return;
@@ -68,6 +79,6 @@ final class ViewPolicy
         if (!\is_string($value) && !\is_bool($value) && $value !== null) {
             throw new UnexpectedValueException('Unexpected view policy field.');
         }
-        $rows[] = compact('view', 'layer', 'field', 'value');
+        yield $field => $value;
     }
 }

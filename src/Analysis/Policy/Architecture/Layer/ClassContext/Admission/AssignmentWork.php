@@ -23,6 +23,17 @@ final class AssignmentWork
         }
     }
 
+    /** @param list<mixed> $row */
+    public function record(array $row): void
+    {
+        $this->reserve(1);
+        foreach ($row as $value) {
+            if (\is_string($value)) {
+                $this->bytes(\strlen($value));
+            }
+        }
+    }
+
     public function reserve(int $count, int $repeat = 1): void
     {
         self::charge($this->entries, $count, $repeat);

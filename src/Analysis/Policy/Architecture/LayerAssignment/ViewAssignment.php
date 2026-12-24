@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 
 use LogicException;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerMatch;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerShadowing;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerShadowVerdict;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -47,7 +48,7 @@ final readonly class ViewAssignment
         $this->edgeEndOnly = self::isEdgeEndOnly($view, $observedName);
         $path = SymbolPath::fromClassFqn($observedName);
         $this->established = $registry->establishedMatches($path);
-        $this->shadowVerdicts = $registry->shadowVerdicts($path);
+        $this->shadowVerdicts = LayerShadowing::verdicts($this->established);
         $this->matches = $registry->resolveAll($path);
         $this->excluded = $registry->excludedLayers($path);
         $this->unansweredExcludes = $registry->unansweredExcludeLayers($path);

@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Configuration\Compute
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\RuleOptionsBuild;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\Selection\RuleEnablementResolver;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\EntryPointRequirement;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\UnassignedClassLayerRequirementInterface;
 use Qualimetrix\Infrastructure\Rule\Contract\RuleChannelSnapshotFactoryInterface;
 
@@ -32,6 +33,7 @@ final readonly class FindingConfigurationPreparation
         $options = $this->optionsBuild->build($configuration, $stated);
         $configuration = $configuration->withResolvedOptions($options)->withEnablement($this->enablementResolver->conclude($stated, $options));
         $this->unassignedClassLayerRequirement->assertSatisfied($configuration);
+        EntryPointRequirement::assertSatisfied($configuration);
         return $configuration;
     }
 

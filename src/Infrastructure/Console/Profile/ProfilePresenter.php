@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Profile;
 
+use InvalidArgumentException;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
+use Qualimetrix\Analysis\Run\Contract\Coverage\IncompleteAnalysisException;
+use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
+use Qualimetrix\Infrastructure\Console\Exhaustion\ReachFailure;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
-
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
+
 use Qualimetrix\Infrastructure\Console\RunTarget\RunTargets;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\Profiler\Contract\ProfileFormat;
 use Qualimetrix\Infrastructure\Profiler\Contract\ProfileReportInterface;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Throwable;
 
 /**
  * Handles profiling output: summary to stderr or export to file.
@@ -26,6 +32,14 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 final class ProfilePresenter
 {
+    public static function failureOutcome(Throwable $failure): string
+    {
+        if ($failure instanceof IncompleteAnalysisException || ReachFailure::analysis($failure) !== null) {
+            return 'incomplete';
+        }
+        return $failure instanceof RefusalInterface || $failure instanceof EnvironmentFailureInterface || $failure instanceof InvalidArgumentException ? 'refused' : 'internal';
+    }
+
     public function __construct(
         private readonly ProfileReportInterface $profileReport,
         private readonly ErrorStream $errorStream,

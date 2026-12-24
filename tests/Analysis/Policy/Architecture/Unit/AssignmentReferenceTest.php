@@ -221,7 +221,7 @@ final class AssignmentReferenceTest extends TestCase
         $subject = SymbolPath::fromClassFqn($names[0]);
         $matches = $registry->resolveAll($subject);
         $established = $registry->establishedMatches($subject);
-        $shadows = $registry->shadowVerdicts($subject);
+        $shadows = \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerShadowing::verdicts($established);
 
         $reference = $policy->assignmentReference($graph, $classes, null, null, []);
         self::assertSame($names, $reference->observedNames());

@@ -35,6 +35,8 @@ use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureFactoryResult;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
+use Qualimetrix\Analysis\Policy\Architecture\EntryPoint\UnreachedDeclarationOptions;
+use Qualimetrix\Analysis\Policy\Architecture\EntryPoint\UnreachedDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions;
 use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleRule;
 use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions;
@@ -48,6 +50,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Movement\MembershipChangeOptions;
 use Qualimetrix\Analysis\Policy\Architecture\Movement\MembershipChangeRule;
 use Qualimetrix\Analysis\Policy\Architecture\Movement\NewDeclarationOptions;
 use Qualimetrix\Analysis\Policy\Architecture\Movement\NewDeclarationRule;
+use Qualimetrix\Analysis\Policy\Architecture\Reach\ForbiddenReachOptions;
+use Qualimetrix\Analysis\Policy\Architecture\Reach\ForbiddenReachRule;
 use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions;
 use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
@@ -214,6 +218,8 @@ final class RuleProducerPreparationTest extends TestCase
     #[TestWith([[ArchitectureChannels::PRODUCER_RULE_NAME]])]
     #[TestWith([[ArchitectureChannels::INTERNAL_ACCESS]])]
     #[TestWith([[ArchitectureChannels::GROUP_CYCLE]])]
+    #[TestWith([[ArchitectureChannels::FORBIDDEN_REACH]])]
+    #[TestWith([[ArchitectureChannels::UNREACHED_DECLARATION]])]
     #[TestWith([[ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME]])]
     #[TestWith([[ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME]])]
     public function itPreparesArchitecturePolicyForEachHeadProducerAlone(array $only): void
@@ -226,7 +232,10 @@ final class RuleProducerPreparationTest extends TestCase
         $this->preparation(
             architecture: $architecture,
             only: $only,
-            ruleOptions: [ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME => ['mode' => 'warn']],
+            ruleOptions: [
+                ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME => ['mode' => 'warn'],
+                ArchitectureChannels::UNREACHED_DECLARATION => ['enabled' => $only === [ArchitectureChannels::UNREACHED_DECLARATION]],
+            ],
         )->prepareArchitecture($graph, self::createStub(ProfilerInterface::class));
     }
 
@@ -304,6 +313,8 @@ final class RuleProducerPreparationTest extends TestCase
         ArchitectureChannels::PRODUCER_RULE_NAME => ['enabled' => false],
         ArchitectureChannels::INTERNAL_ACCESS => false,
         ArchitectureChannels::GROUP_CYCLE => false,
+        ArchitectureChannels::FORBIDDEN_REACH => false,
+        ArchitectureChannels::UNREACHED_DECLARATION => false,
         ArchitectureChannels::MEMBERSHIP_CHANGE => false,
         ArchitectureChannels::NEW_DECLARATION => false,
         ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME => false,
@@ -313,6 +324,8 @@ final class RuleProducerPreparationTest extends TestCase
         ArchitectureChannels::PRODUCER_RULE_NAME => false,
         ArchitectureChannels::INTERNAL_ACCESS => ['enabled' => false],
         ArchitectureChannels::GROUP_CYCLE => ['enabled' => false],
+        ArchitectureChannels::FORBIDDEN_REACH => ['enabled' => false],
+        ArchitectureChannels::UNREACHED_DECLARATION => ['enabled' => false],
         ArchitectureChannels::MEMBERSHIP_CHANGE => ['enabled' => false],
         ArchitectureChannels::NEW_DECLARATION => ['enabled' => false],
         ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME => ['enabled' => false],
@@ -456,6 +469,8 @@ final class RuleProducerPreparationTest extends TestCase
             new RuleMetadata(ArchitectureChannels::PRODUCER_RULE_NAME, LayerViolationOptions::class, '', [], false),
             new RuleMetadata(ArchitectureChannels::INTERNAL_ACCESS, InternalAccessOptions::class, '', [], false),
             new RuleMetadata(ArchitectureChannels::GROUP_CYCLE, GroupCycleOptions::class, '', [], false),
+            new RuleMetadata(ArchitectureChannels::FORBIDDEN_REACH, ForbiddenReachOptions::class, '', [], false),
+            new RuleMetadata(ArchitectureChannels::UNREACHED_DECLARATION, UnreachedDeclarationOptions::class, '', [], false),
             new RuleMetadata(ArchitectureChannels::MEMBERSHIP_CHANGE, MembershipChangeOptions::class, '', [], false),
             new RuleMetadata(ArchitectureChannels::NEW_DECLARATION, NewDeclarationOptions::class, '', [], false),
             new RuleMetadata(ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME, UnassignedClassOptions::class, '', [], false),
@@ -466,6 +481,8 @@ final class RuleProducerPreparationTest extends TestCase
             ArchitectureChannels::PRODUCER_RULE_NAME => LayerViolationRule::channelDeclarations(),
             ArchitectureChannels::INTERNAL_ACCESS => InternalAccessRule::channelDeclarations(),
             ArchitectureChannels::GROUP_CYCLE => GroupCycleRule::channelDeclarations(),
+            ArchitectureChannels::FORBIDDEN_REACH => ForbiddenReachRule::channelDeclarations(),
+            ArchitectureChannels::UNREACHED_DECLARATION => UnreachedDeclarationRule::channelDeclarations(),
             ArchitectureChannels::MEMBERSHIP_CHANGE => MembershipChangeRule::channelDeclarations(),
             ArchitectureChannels::NEW_DECLARATION => NewDeclarationRule::channelDeclarations(),
             ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME => [

@@ -1,0 +1,21 @@
+suppress_paths: []
+computed_metrics:
+  health.complexity: { enabled: false }
+  health.cohesion: { enabled: false }
+  health.coupling: { enabled: false }
+  health.typing: { enabled: false }
+  health.maintainability: { enabled: false }
+  health.overall: { enabled: false }
+architecture:
+  views:
+    domains:
+      layers:
+        - name: billing
+          patterns: ['Corpus\Transit\Billing']
+        - name: orders
+          patterns: ['Corpus\Transit\Orders']
+      allow:
+        billing: [orders]
+        orders: []
+      forbid_reach:
+        - {name: no-relay, from: billing, to: orders, via: unassigned}

@@ -14,7 +14,7 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  * A dependency captures the relationship between a source class and a target class,
  * including the type of dependency and its location in the source code.
  *
- * @qmx-threshold coupling.cbo 24 -- Every traversal consumes the same occurrence with its physical source and site.
+ * @qmx-threshold coupling.cbo 30 -- Forward and reverse reach searches retain the same physical occurrences and sites as graph queries.
  */
 final readonly class Dependency
 {

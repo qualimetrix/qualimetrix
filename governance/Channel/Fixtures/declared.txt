@@ -87,6 +87,7 @@ architecture.coverage-gap - project config-error filter-exempt
 architecture.cycle-edge - class no-warning-boundary
 architecture.doubted-assignment - project
 architecture.empty-template - project config-error filter-exempt
+architecture.forbidden-reach - class
 architecture.group-cycle - class
 architecture.internal-access - class
 architecture.layer-overlap - project
@@ -99,6 +100,7 @@ architecture.unassigned-class higher project
 architecture.unmatched-exclude - project
 architecture.unmatched-type - project
 architecture.unreachable-layer - project config-error filter-exempt
+architecture.unreached-declaration - class
 architecture.view-refinement - project config-error filter-exempt
 baseline.unused-entry - project
 code-smell.boolean-argument - callable,file

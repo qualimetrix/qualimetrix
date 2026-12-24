@@ -1245,8 +1245,12 @@ only `snapshot:export` accepts `-f` for `--format`.
 | `snapshot:graph:path <from> <to>`                 | Shortest directed paths with sites; `--max-paths=1` by default.               |
 | `snapshot:graph:edges --from=A --to=B`            | Occurrences between groups; select `--view=NAME` or `--group-by=namespace:N`. |
 | `snapshot:graph:cycles`                           | Choose `--level=class`, `--level=view:NAME` or `--level=namespace:N`.         |
+| `snapshot:graph:consumers <class>` | Direct consumers; add `--transitive` for indirect ones. `--by=entry-point` (default), `--by=class` or `--by=view:NAME`. |
+| `snapshot:graph:unreached` | Declarations outside static entry paths. Group with `--view=NAME`. |
 | `snapshot:views:assignment [class] [--view=NAME]` | List assignments; omit filters for all observed names and views.              |
 | `snapshot:views:explain <class> --view=NAME`      | Inspect criteria for one class in one required view.                          |
+
+For `consumers` and `unreached`, `--max-reach-work=N` (positive integer) overrides the saved work limit for the answer, including `--snapshot=ID`. Refresh still uses YAML. See [entry points and limits](snapshots.md#static-reach).
 
 `snapshot:create`, `snapshot:show` and `snapshot:export` without an ID, and
 live graph and view queries accept `--config`, `--preset`, `--workers`,

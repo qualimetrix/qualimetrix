@@ -8,6 +8,7 @@ architecture.cycle-edge#architecture.cycle-edge	class
 architecture.coverage-gap#architecture.coverage-gap	project
 architecture.doubted-assignment#architecture.doubted-assignment	project
 architecture.empty-template#architecture.empty-template	project
+architecture.forbidden-reach#architecture.forbidden-reach	class
 architecture.group-cycle#architecture.group-cycle	class
 architecture.internal-access#architecture.internal-access	class
 architecture.layer-overlap#architecture.layer-overlap	project
@@ -18,6 +19,7 @@ architecture.unassigned-class#architecture.unassigned-class	project
 architecture.unmatched-exclude#architecture.unmatched-exclude	project
 architecture.layer-declaration#architecture.unmatched-type	project
 architecture.unreachable-layer#architecture.unreachable-layer	project
+architecture.unreached-declaration#architecture.unreached-declaration	class
 architecture.view-refinement#architecture.view-refinement	project
 code-smell.boolean-argument#code-smell.boolean-argument	callable file
 code-smell.constructor-overinjection#code-smell.constructor-overinjection	callable

@@ -26,6 +26,8 @@ use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCreateCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotListCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPruneCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotShowCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\Reach\SnapshotConsumersCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\Reach\SnapshotUnreachedCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotAssignmentCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotCyclesCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotDependentsCommand;
@@ -42,7 +44,7 @@ use Symfony\Component\DependencyInjection\Exception\ExceptionInterface as Depend
 use Throwable;
 
 /**
- * @qmx-threshold coupling.cbo 36 -- A single explicit lazy map keeps the full command family discoverable without container construction.
+ * @qmx-threshold coupling.cbo 38 -- A single explicit lazy map keeps the full command family discoverable without container construction.
  */
 final class ProductCommandLoader implements CommandLoaderInterface
 {
@@ -68,6 +70,8 @@ final class ProductCommandLoader implements CommandLoaderInterface
         'snapshot:graph:deps' => SnapshotDepsCommand::class,
         'snapshot:graph:dependents' => SnapshotDependentsCommand::class,
         'snapshot:graph:path' => SnapshotPathCommand::class,
+        'snapshot:graph:consumers' => SnapshotConsumersCommand::class,
+        'snapshot:graph:unreached' => SnapshotUnreachedCommand::class,
         'snapshot:graph:edges' => SnapshotEdgesCommand::class,
         'snapshot:graph:cycles' => SnapshotCyclesCommand::class,
         'snapshot:views:assignment' => SnapshotAssignmentCommand::class,

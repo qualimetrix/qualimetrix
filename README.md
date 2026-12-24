@@ -72,9 +72,15 @@ layer, run these from your project root with your own class and view names:
 
 ```bash
 vendor/bin/qmx snapshot:graph:dependents 'App\Orders\FilterExpressionReader'
+vendor/bin/qmx snapshot:graph:consumers 'App\Orders\FilterToken' --by=class --transitive
 vendor/bin/qmx snapshot:views:explain 'App\Orders\FilterExpressionReader' --view=default
 vendor/bin/qmx snapshot:export --format=json --output=graph.json
 ```
+
+Use [architecture rules](https://qualimetrix.dev/rules/architecture/#forbidden-reach)
+to forbid indirect access through other classes. Configure `architecture.entry_points`
+to run `snapshot:graph:unreached`. Review the results for dynamic uses such as
+dependency injection and for tests outside the analysed scope.
 
 Queries refresh stale results by default. To reproduce an answer later,
 keep the full ID from `snapshot:create --pin=before` and pass it to graph

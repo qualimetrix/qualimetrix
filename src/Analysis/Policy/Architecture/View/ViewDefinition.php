@@ -228,11 +228,16 @@ final readonly class ViewDefinition
      *
      * @param list<LayerDefinition> $expandedLayers
      * @param list<string> $emptyTemplateNames
+     * @param array<string,true> $provisionalLayers
      */
-    public function withExpansion(array $expandedLayers, array $emptyTemplateNames, ClassContextFactory $contexts): self
-    {
+    public function withExpansion(
+        array $expandedLayers,
+        array $emptyTemplateNames,
+        ClassContextFactory $contexts,
+        array $provisionalLayers = [],
+    ): self {
         return new self(
-            registry: new LayerRegistry($expandedLayers, $contexts),
+            registry: new LayerRegistry($expandedLayers, $contexts, $provisionalLayers),
             policy: $this->policy,
             coverage: $this->coverage,
             entries: $this->entries,

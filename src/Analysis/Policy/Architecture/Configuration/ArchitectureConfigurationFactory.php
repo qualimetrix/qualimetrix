@@ -8,7 +8,6 @@ use InvalidArgumentException;
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument;
 
-use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedOpaqueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureConfigurationWarning;
@@ -101,29 +100,38 @@ final class ArchitectureConfigurationFactory
      */
     public function fromResolved(ResolvedDocument $document): ArchitectureFactoryResult
     {
-        $node = $document->get(ArchitectureSection::KEY);
-        if ($node instanceof ResolvedOpaqueInterface) {
-            throw new LogicException(\sprintf(
-                'The "%s" section reached the configuration document undeclared; %s must be registered with the configuration pipeline.',
-                ArchitectureSection::KEY,
-                ArchitectureSection::class,
-            ));
-        }
-
-        return $this->fromSection(SectionSpot::section(ArchitectureSection::KEY, $node));
+        return $this->fromSection(ArchitectureSection::resolved($document->get(ArchitectureSection::KEY)));
     }
 
     private function fromSection(SectionSpot $section): ArchitectureFactoryResult
     {
         $limit = CarriedValueForm::maxExpandedLayers($section->child('max_expanded_layers'));
-        $named = $section->child('views');
         $warnings = [];
+        $views = $this->definitions($section, $warnings);
+
+        return new ArchitectureFactoryResult(new ViewSet(
+            $views,
+            $limit,
+            $this->layersValidator->entryPoints($section->child('entry_points')),
+            $section->child('max_reach_work')->value() ?? ViewSet::DEFAULT_MAX_REACH_WORK,
+            $section->child('max_reach_output_bytes')->value() ?? ViewSet::DEFAULT_MAX_REACH_OUTPUT_BYTES,
+        ), $warnings);
+    }
+
+    /**
+     * @param list<ArchitectureConfigurationWarning> $warnings
+     *
+     * @return list<ViewDefinition>
+     */
+    private function definitions(SectionSpot $section, array &$warnings): array
+    {
+        $named = $section->child('views');
         if (!$named->isWritten()) {
             $default = $this->view('default', $section, $warnings);
-            return new ArchitectureFactoryResult(new ViewSet($default->isEmpty() ? [] : [$default], $limit), $warnings);
+            return $default->isEmpty() ? [] : [$default];
         }
 
-        foreach (['layers', 'allow', 'coverage'] as $key) {
+        foreach (['layers', 'allow', 'coverage', 'forbid_reach'] as $key) {
             $other = $section->child($key);
             if ($other->isWritten()) {
                 throw SectionSpot::refusalAcross([$other, $named], \sprintf(
@@ -139,7 +147,7 @@ final class ArchitectureConfigurationFactory
         }
         self::validateRefinements($named, $definitions);
 
-        return new ArchitectureFactoryResult(new ViewSet(array_values($definitions), $limit), $warnings);
+        return array_values($definitions);
     }
 
     /** @param array<string,ViewDefinition> $definitions */
@@ -179,9 +187,10 @@ final class ArchitectureConfigurationFactory
 
         $localWarnings = [];
         $allow = $section->child('allow');
+        $names = self::collectAllReferenceableNames($entries);
         $allowEntries = $this->allowValidator->validate(
             $allow,
-            self::collectAllReferenceableNames($entries),
+            $names,
             $localWarnings,
         );
         foreach ($localWarnings as $warning) {
@@ -199,7 +208,7 @@ final class ArchitectureConfigurationFactory
 
         return new ViewDefinition(
             registry: $initialRegistry,
-            policy: new LayerPolicy($allowEntries, provenAcyclic: $provenAcyclic),
+            policy: new LayerPolicy($allowEntries, $provenAcyclic, ReachValidator::bans($section->child('forbid_reach'), $names)),
             coverage: $coverage,
             entries: $entries,
             layerWriters: $layers->isWritten() ? $layers->writers() : null,

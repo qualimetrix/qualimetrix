@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
@@ -54,8 +55,24 @@ final readonly class AssignmentView
             'provenAcyclic' => $view->policy()->provenAcyclic,
             'refines' => $view->refines(),
             'allow' => self::permissions($view, $work),
+            'forbidReach' => self::bans($view, $work),
             'entries' => self::entries($view, $work),
         ];
+    }
+
+    /** @return list<array{name:string,from:string,to:string,via:string}> */
+    private static function bans(ViewDefinition $view, AssignmentWork $work): array
+    {
+        $work->reserve(\count($view->policy()->forbidReach), 3);
+        $bans = [];
+        foreach ($view->policy()->forbidReach as $ban) {
+            $from = $ban['from']->originalString();
+            $to = $ban['to']->originalString();
+            $work->bytes(\strlen($ban['name']) + \strlen($from) + \strlen($to) + \strlen($ban['via']), 3);
+            $bans[] = ['name' => $ban['name'], 'from' => $from, 'to' => $to, 'via' => $ban['via']];
+        }
+
+        return $bans;
     }
 
     /** @return list<array<string,mixed>> */
@@ -126,10 +143,39 @@ final readonly class AssignmentView
             }
         }
 
+        return self::membership($entry->membership, $work) + ['exposes' => $exposes];
+    }
+
+    /**
+     * @param list<MembershipSpec> $clauses
+     * @param array<string,ClassContext|null> $contexts
+     * @param array<string,true> $ends
+     */
+    public static function entryPoints(array $clauses, array $contexts, array $ends, int $limit, AssignmentWork $work): EntryAssignments
+    {
+        if ($clauses === []) {
+            return new EntryAssignments([], [], [], $limit);
+        }
+        $names = \count($contexts) - \count($ends);
+        $work->reserve($names, 2); // Ordered declaration index and compact answer map.
+        $work->reserve(\count($clauses), 1 + $names);
+        $work->bytes(\count($clauses), $names);
+        $membership = new MembershipWork($work);
+        $criteria = [];
+        foreach ($clauses as $clause) {
+            $membership->criteria($clause, $names);
+            $criteria[] = self::membership($clause, $work);
+        }
+
+        return new EntryAssignments($criteria, $clauses, array_diff_key($contexts, $ends), $limit);
+    }
+
+    /** @return array{membership:array<string,mixed>,exclude:array<string,mixed>|null} */
+    private static function membership(MembershipSpec $spec, ?AssignmentWork $work): array
+    {
         return [
-            'membership' => self::criteria($entry->membership, $work),
-            'exclude' => $entry->membership->exclude === null ? null : self::criteria($entry->membership->exclude, $work),
-            'exposes' => $exposes,
+            'membership' => self::criteria($spec, $work),
+            'exclude' => $spec->exclude === null ? null : self::criteria($spec->exclude, $work),
         ];
     }
 

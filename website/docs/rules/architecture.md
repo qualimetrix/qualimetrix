@@ -309,6 +309,89 @@ Both rules have fixed severity and no numeric thresholds. See
 [selection](../getting-started/configuration.md#git-events) and
 [baseline and inline controls](../usage/baseline.md#git-events).
 
+## Forbidden routes { #forbidden-reach }
+
+**Rule ID:** `architecture.forbidden-reach`
+
+**Severity:** Warning (enabled by default)
+
+### Close a gap between layers (C1e)
+
+Suppose `Billing\Invoice` uses `Shared\Bridge`, which refers to `Orders\Order`.
+The bridge has no layer. To catch this detour while permitting paths through
+an assigned service, put the ban beside `layers`:
+
+```yaml
+architecture:
+  layers:
+    - {name: billing, patterns: ['App\Billing\**']}
+    - {name: orders, patterns: ['App\Orders\**']}
+  forbid_reach:
+    - {name: no-orders-via-unassigned, from: billing, to: orders, via: unassigned}
+```
+
+```bash
+bin/qmx check src/ --only-rule=architecture.forbidden-reach --format=text --detail
+```
+
+Expect one warning at the reference in `Bridge` entering `orders`. Move the
+operation behind an approved service and remove the bypass. With named views,
+move both lists under `architecture.views.business` for the same check.
+
+- `unassigned` requires **every** intermediate class to have no possible layer.
+  `any` also catches paths through assigned services, even along allowed edges.
+  No intermediate class may belong to either boundary group. Equal groups
+  mean leaving and re-entering. Direct links stay under layer policy.
+- Both boundary assignments must be certain. The key combines view, ban name
+  and both edges (source declaration with ordinal, logical target and kind).
+  A second exit into the same bridge gives a second finding. Repeated sites,
+  line moves and changes inside the path preserve the key.
+- Each connected pair shows one shortest path with a site per step. Ties use
+  forward class names, then sites. [Strict Git reports](../usage/git-integration.md)
+  can miss an exit-only change because the entry file owns the finding.
+
+## Unreached declarations { #unreached-declaration }
+
+**Rule ID:** `architecture.unreached-declaration`
+
+**Severity:** Info (disabled by default)
+
+Start with the [consumer queries](../usage/snapshots.md#static-reach).
+For Symfony, match routes on classes and methods separately and include
+console commands. Enable the rule to report each physical declaration:
+
+```yaml
+architecture:
+  entry_points:
+    - attributes: ['Symfony\Component\Routing\Attribute\Route', 'Symfony\Component\Console\Attribute\AsCommand']
+    - member_attributes: ['Symfony\Component\Routing\Attribute\Route']
+rules:
+  architecture.unreached-declaration:
+    enabled: true
+```
+
+```bash
+bin/qmx check src/ --only-rule=architecture.unreached-declaration
+```
+
+The rule excludes proven and possible entry points and all classes reachable
+from either. A class reached only from possible roots represents a gap.
+Incomplete collection or no proven roots withholds all findings. Missing
+criteria with the rule enabled exits 3.
+
+Both rules follow static class dependencies, including PHPDoc. Check DI
+registrations, reflection, events, string references and excluded tests
+before acting. Add missing roots or widen the scope and rerun; a finding
+alone cannot establish that deletion is safe.
+
+With the Symfony criteria above, we manually checked a random sample of 20
+findings from each of four applications. Of 80 declarations, 35 had code
+references outside the paths reached from those roots, 24 showed framework
+or configuration evidence (including migrations), and 6 had only test
+references in our search. The other 15 remained unresolved. We confirmed
+**0 of 80** as unused. This measures the yield of a deletion review;
+references alone cannot establish runtime use or the precision of a dead-code detector.
+
 ## Group cycles { #group-cycle }
 
 **Rule ID:** `architecture.group-cycle`
@@ -508,6 +591,9 @@ and nested trait uses: a class inheriting `__toString()` from a trait matches,
 while the trait itself is not Stringable. Interfaces expose Stringable in both
 interface closures; classes expose it through `implements`. An unresolved
 trait adaptation aliasing a method to `__toString` leaves that question in doubt.
+For repeated declarations of the same kind, a method in any body takes
+precedence over an unresolved alias. Conflicting declaration kinds leave
+implicit `Stringable` uncertain.
 These inferred facts do not invent dependency edges or increase coupling.
 
 All six kinds accept one string or a list. Attribute and ancestry kinds require
@@ -1148,8 +1234,8 @@ option. It owns six configuration-error channels (`architecture.coverage-gap`,
 `architecture.view-refinement`, `architecture.empty-template`) and four ordinary channels (`architecture.unmatched-exclude`,
 `architecture.doubted-assignment`, `architecture.layer-overlap`, `architecture.unmatched-type`). Configuration errors always fail when published; baseline and
 inline suppression cannot accept them.
-Together with `architecture.layer-violation`, `architecture.internal-access`, `architecture.group-cycle` and `architecture.unassigned-class`,
-the layer policy has 14 channels available outside Git.
+Together with `architecture.layer-violation`, `architecture.internal-access`, `architecture.group-cycle`, `architecture.forbidden-reach`, `architecture.unreached-declaration` and `architecture.unassigned-class`,
+the layer policy has 16 channels available outside Git.
 Git reports add two independent event channels: `architecture.membership-change` and `architecture.new-declaration`.
 
 `architecture.unmatched-exclude`, `architecture.unreachable-layer` and

@@ -81,6 +81,25 @@ final class ThresholdDirectiveAuditTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsIncompleteCollectionAcrossCounterfactualRuns(): void
+    {
+        $subject = self::subject('Widget', 'render');
+        $executor = self::executor([['subject' => $subject, 'value' => 25]]);
+        $context = new AnalysisContext(
+            metrics: new InMemoryMetricRepository(),
+            thresholdOverrides: [self::FILE => [self::override(10, $subject, warning: 30, error: 40)]],
+            collectionComplete: false,
+        );
+        $registry = new RuleOptionsRegistry();
+        self::productionUniverse();
+        $registry->replace(ResolvedOptionsFixture::ready(FindingConfiguration::none(), self::$metadata, channels: self::$scriptedUniverse));
+        $audit = new ThresholdDirectiveAudit($registry, new RefusedDirectives(self::productionUniverse()));
+        $audit->verdicts(new ThresholdDirectiveAuditInput($context, $executor, $executor->execute($context)));
+        self::assertGreaterThan(1, \count($executor->collectionStates));
+        self::assertNotContains(true, $executor->collectionStates);
+    }
+
+    #[Test]
     public function itCallsADirectiveEffectiveWhenRemovingItChangesWhatTheRulesProduced(): void
     {
         $subject = self::subject('Widget', 'render');

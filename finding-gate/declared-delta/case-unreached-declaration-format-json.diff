@@ -1,0 +1,34 @@
+--- candidate
++++ reference (mapped)
+@@ -13,6 +13,6 @@
+-        "violationCount": 1,
+-        "errorCount": 0,
+-        "warningCount": 0,
+-        "infoCount": 1,
+-        "techDebtMinutes": 5,
+-        "debtPer1kLoc": 131.6
++        "violationCount": 0,
++        "errorCount": 0,
++        "warningCount": 0,
++        "infoCount": 0,
++        "techDebtMinutes": 0,
++        "debtPer1kLoc": 0
+@@ -319,11 +319,7 @@
+-    "violations": [
+-        
+-    ],
+-    "violationsMeta": {
+-        "total": 1,
+-        "shown": 1,
+-        "limit": null,
+-        "truncated": false,
+-        "byRule": {
+-            "architecture.unreached-declaration": 1
+-        }
++    "violations": [],
++    "violationsMeta": {
++        "total": 0,
++        "shown": 0,
++        "limit": null,
++        "truncated": false,
++        "byRule": []

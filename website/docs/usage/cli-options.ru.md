@@ -1263,8 +1263,12 @@ JSON по-прежнему публикует `file`, `line`, `form` и `target`
 | `snapshot:graph:path <from> <to>`                 | Кратчайшие направленные пути с местами ссылок; по умолчанию `--max-paths=1`.      |
 | `snapshot:graph:edges --from=A --to=B`            | Связи между группами; выберите `--view=NAME` или `--group-by=namespace:N`.        |
 | `snapshot:graph:cycles`                           | Выберите `--level=class`, `--level=view:NAME` или `--level=namespace:N`.          |
+| `snapshot:graph:consumers <class>` | Прямые потребители; `--transitive` добавляет косвенных. `--by=entry-point` (по умолчанию), `--by=class` или `--by=view:NAME`. |
+| `snapshot:graph:unreached` | Объявления вне статических путей от точек входа. Группировка: `--view=NAME`. |
 | `snapshot:views:assignment [class] [--view=NAME]` | Назначения; без фильтров — для всех известных имён и представлений.               |
 | `snapshot:views:explain <class> --view=NAME`      | Критерии для одного класса в обязательном представлении.                          |
+
+В `consumers` и `unreached` параметр `--max-reach-work=N` (целое положительное число) заменяет сохранённый лимит работы для ответа, в том числе с `--snapshot=ID`. При обновлении снимка действуют лимиты YAML. См. [точки входа и ограничения](snapshots.ru.md#static-reach).
 
 Команда `snapshot:create`, команды `snapshot:show` и `snapshot:export` без ID
 и запросы графа и представлений по текущему коду принимают `--config`,

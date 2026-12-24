@@ -102,7 +102,66 @@ Class cycles use eligible class dependencies. Group cycles consider crossings
 between groups, skip internal links and flag uncertain assignments. Namespace
 groups exist only for the query. These commands produce no rule findings.
 
+## Trace consumers and check entry points (C4) { #static-reach }
+
+Add `entry_points: [{suffix: [Controller]}]` under `architecture` or use the
+[Symfony example](../rules/architecture.md#unreached-declaration).
+Capture the configured scope and use its ID:
+
+```bash
+vendor/bin/qmx snapshot:graph:consumers 'App\Orders\FilterExpressionReader' --snapshot="$id"
+vendor/bin/qmx snapshot:graph:consumers 'App\Orders\FilterToken' --transitive --snapshot="$id"
+vendor/bin/qmx snapshot:graph:unreached --snapshot="$id"
+```
+
+- **C4a.** If two controllers use the reader and only the reader references
+  `FilterToken`, both controllers appear for the reader. The token needs
+  `--transitive` to show them. Each consuming class gets one shortest forward
+  path with one site per hop. The subject itself is excluded.
+- **C4b.** Query each DTO with `--by=class` to find the controller. Follow
+  the file and line to inspect the method. For repeated references use
+  `dependents` for final sites or export all occurrences. `--by=view:NAME`
+  groups classes by layer, including unassigned classes. Check uncertainty
+  and provisional assignments before interpreting groups.
+- **C4c.** With only production controllers as roots, `PreviewFilter` used
+  solely by excluded tests can appear beside `UnusedFilter`. Include tests
+  in scope **and** add a test root such as `- suffix: [Test]`, then recapture.
+  If a test references `PreviewFilter`, only `UnusedFilter` remains of the two.
+  Check DI, reflection, events and string references before drawing conclusions.
+
+Default `--by=entry-point` shows proven roots only. It and `unreached`
+require nonempty criteria (exit 3); class and view consumers work without them.
+With no proven root expect a gap. Incomplete collection withholds the unreached
+list. Even with complete collection, possible roots and their dependencies
+stay off that list. `--view=NAME` only groups the result. `--limit` applies
+separately to logical names and total displayed declaration sites.
+
+### Work and preview limits
+
+Reading a fixed snapshot verifies the stored entry answers against the
+recorded class facts. This work grows with the number of classes and entry
+criteria. A diff verifies both snapshots before comparing them.
+
+`--max-reach-work` changes only the answer budget. Reducing `--limit` trims
+previews; the search still covers the graph. A reach preview allows 64 MiB
+estimated and 50,000 paths and displayed steps combined. Overflow refuses
+the answer (exit 3). Lower `--limit`; if one path alone exceeds the limit,
+inspect `snapshot:export "$id" --format=json` on a complete snapshot.
+
+Exhausting a [YAML reach limit](../getting-started/configuration.md#architecture)
+during required analysis stops `check`, `directives`, measuring baseline commands
+and `snapshot:create` before publication (exit 4). A live refresh reports
+exit 3 instead, even for export. Raise the named setting for refresh.
+Snapshot verification has separate limits even with the rule off. If only
+capture exceeds them, automatic `check` warns and keeps its verdict;
+explicit capture or refresh exits 3.
+
 ## Check membership and compare revisions
+
+Snapshot v2 adds per-view bans, ordered entry criteria, their outcomes and
+the work limit to export and diff. Fixed reads refuse v1. Keep a compatible
+reader for old pins or run `snapshot:create` with the original inputs for
+a new ID. Live reads refresh unless `--no-refresh` prevents it.
 
 ```bash
 vendor/bin/qmx snapshot:views:assignment --view=default --limit=10

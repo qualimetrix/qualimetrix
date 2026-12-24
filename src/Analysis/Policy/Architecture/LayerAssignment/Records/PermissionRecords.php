@@ -8,31 +8,16 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowListEntry;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowTarget;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelectorParser;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
 use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
+use UnexpectedValueException;
 
+/** @phpstan-import-type ReachBan from LayerPolicy */
 final class PermissionRecords
 {
-    /**
-     * @param list<array<string,mixed>> $allow
-     *
-     * @return iterable<list<mixed>>
-     */
-    public static function encode(array $allow): iterable
-    {
-        foreach ($allow as $entry) {
-            yield ['allow', $entry['source'], \count($entry['targets'])];
-            foreach ($entry['targets'] as $target) {
-                yield ['target', $target['target'], $target['allowCrossInstance'], $target['relations'] === null ? null : \count($target['relations'])];
-                foreach ($target['relations'] ?? [] as $relation) {
-                    yield ['value', $relation];
-                }
-            }
-        }
-    }
-
     /** @param array<string,mixed> $entries */
-    public static function decode(AssignmentInput $input, int $count, array $entries, NamedView $view): LayerPolicy
+    public static function decode(AssignmentInput $input, int $count, array $entries, NamedView $view, int $bans): LayerPolicy
     {
         $allow = $edges = [];
         $complete = $view->acyclic;
@@ -54,7 +39,36 @@ final class PermissionRecords
             self::checkDag($edges);
         }
 
-        return new LayerPolicy(array_values($allow), $complete);
+        return new LayerPolicy(array_values($allow), $complete, self::bans($input, $bans, $entries));
+    }
+
+    /**
+     * @param array<string,mixed> $entries
+     *
+     * @return list<ReachBan>
+     */
+    private static function bans(AssignmentInput $input, int $count, array $entries): array
+    {
+        $bans = [];
+        for ($i = 0; $i < $count; ++$i) {
+            [, $index, $name, $source, $target, $via] = $input->read('forbidReach', 5);
+            AssignmentInput::same($index, $i);
+            $name = $input->text($name);
+            AssignmentInput::same(ViewName::valid($name), true);
+            AssignmentInput::fresh($bans, $name);
+            if ($via !== 'any' && $via !== 'unassigned') {
+                throw new UnexpectedValueException('Invalid reach mode.');
+            }
+            $from = LayerSelectorParser::parse($input->text($source));
+            $to = LayerSelectorParser::parse($input->text($target));
+            foreach ([$from, $to] as $selector) {
+                AssignmentInput::same(!$selector->isExact() || isset($entries[$selector->originalString()]), true);
+            }
+            self::checkBindings($from->captureVariableShapes(), $to->captureVariableShapes());
+            $bans[$name] = compact('name', 'from', 'to', 'via');
+        }
+
+        return array_values($bans);
     }
 
     /** @param array<string,mixed> $entries */
@@ -88,11 +102,20 @@ final class PermissionRecords
     {
         [, $name, $cross, $size] = $input->read('target', 3);
         $target = LayerSelectorParser::parse($input->text($name));
-        foreach ($target->captureVariableShapes() as $key => $shape) {
-            AssignmentInput::same($shapes[$key] ?? null, $shape);
-        }
+        self::checkBindings($shapes, $target->captureVariableShapes());
 
         return new AllowTarget($target, $size === null ? null : self::relations($input, $size), $input->flag($cross));
+    }
+
+    /**
+     * @param array<string,bool> $source
+     * @param array<string,bool> $target
+     */
+    private static function checkBindings(array $source, array $target): void
+    {
+        foreach ($target as $key => $shape) {
+            AssignmentInput::same($source[$key] ?? null, $shape);
+        }
     }
 
     /** @return list<DependencyType> */

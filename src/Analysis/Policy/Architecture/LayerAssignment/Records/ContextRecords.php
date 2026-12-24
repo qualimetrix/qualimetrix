@@ -10,40 +10,14 @@ use Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry;
 
 final class ContextRecords
 {
-    /**
-     * @param array<string,mixed> $context
-     *
-     * @return iterable<list<mixed>>
-     */
-    public static function encode(array $context): iterable
-    {
-        $lists = [
-            $context['attributeFqns'], $context['interfaces'], $context['parentClasses'],
-            $context['ancestryCuts']['parentChain'], $context['ancestryCuts']['interfaces'], $context['memberAttributeFqns'],
-        ];
-        yield ['context', $context['fqn'], $context['implicitStringableKnown'], $context['declarationAnalysed'], ...array_map(\count(...), $lists)];
-        foreach ($lists as $list) {
-            foreach ($list as $value) {
-                yield ['value', $value];
-            }
-        }
-    }
-
     /** @return array{array<string,ClassContext|null>,array<string,true>,list<ClassContext>} */
-    public static function observed(AssignmentInput $input, int $names, int $views): array
+    public static function observed(AssignmentInput $input, int $names, int $views, int $points): array
     {
         $contexts = $ends = $seen = $declarations = [];
         for ($i = 0; $i < $names; ++$i) {
-            [, $name, $edge] = $input->read('observed', 2);
-            $name = $input->text($name);
-            // Fold for uniqueness only. Answers use the recorded spelling, even with no views.
-            $identity = ClassNameSpelling::fold($name);
-            AssignmentInput::fresh($seen, $identity);
-            AssignmentInput::same($name, trim($name, '\\'));
-            AssignmentInput::same(is_numeric($name), false);
-            $seen[$identity] = true;
-            $context = $views === 0 ? null : self::decode($input, $name, $views);
-            if ($input->flag($edge)) {
+            [$name, $edge] = self::identity($input, $seen);
+            $context = $views > 0 || ($points > 0 && !$edge) ? self::decode($input, $name, $views) : null;
+            if ($edge) {
                 $ends[$name] = true;
             } elseif ($context !== null) {
                 // Builtin edge ends have declaration facts but never witness a template.
@@ -55,6 +29,25 @@ final class ContextRecords
         }
 
         return [$contexts, $ends, $declarations];
+    }
+
+    /**
+     * @param array<string,true> $seen
+     *
+     * @return array{string,bool}
+     */
+    private static function identity(AssignmentInput $input, array &$seen): array
+    {
+        [, $name, $edge] = $input->read('observed', 2);
+        $name = $input->text($name);
+        // Fold for uniqueness only. Answers use the recorded spelling, even with no views.
+        $identity = ClassNameSpelling::fold($name);
+        AssignmentInput::fresh($seen, $identity);
+        AssignmentInput::same($name, trim($name, '\\'));
+        AssignmentInput::same(is_numeric($name), false);
+        $seen[$identity] = true;
+
+        return [$name, $input->flag($edge)];
     }
 
     private static function decode(AssignmentInput $input, string $name, int $views): ClassContext

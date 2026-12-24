@@ -181,6 +181,7 @@ final class RunPreparation
                 namespaceTree: $collection->measurements->namespaceTree,
                 thresholdOverrides: $collection->thresholdOverrides,
                 projectScope: $discovery->measuredScope->judgement(),
+                collectionComplete: $coverage->isComplete(),
             );
             $unmatchedTypeWarning = $this->ruleProducerPreparation->unmatchedTypeWarning(
                 $context->projectScope,

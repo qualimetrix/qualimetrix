@@ -10,7 +10,11 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInt
 use Qualimetrix\Core\Symbol\SymbolPath;
 use UnexpectedValueException;
 
-/** Restartable, exact-spelling reads. All projections contain only arrays and scalar values or null. */
+/**
+ * Restartable, exact-spelling reads. All projections contain only arrays and scalar values or null.
+ *
+ * @qmx-threshold coupling.cbo 21 -- Replay, export, diff and graph questions read the same verified assignment evidence.
+ */
 abstract readonly class AssignmentEvidence
 {
     /**
@@ -99,10 +103,18 @@ abstract readonly class AssignmentEvidence
     /** @return list<string> */
     abstract public function viewNames(): array;
 
+    /** @return list<array{membership:array<string,mixed>,exclude:array<string,mixed>|null}> */
+    abstract public function entryCriteria(): array;
+
+    /** @return array<string,string> Declared FQN to one byte per ordered clause (1, 0 or ?). Empty without clauses. */
+    abstract public function entryOutcomes(): array;
+
+    abstract public function maxReachWork(): int;
+
     /** @return array{hasDeclaredEntries:bool,emptyTemplates:list<string>,layers:list<string>,provisional:bool} */
     abstract public function metadata(string $viewName): array;
 
-    /** @return array<string, mixed>|null Null without views. */
+    /** @return array<string, mixed>|null Null unless required by a view or an entry criterion. */
     abstract public function context(string $observedName): ?array;
 
     /** @return array<string, mixed> */

@@ -118,12 +118,14 @@ use Qualimetrix\Analysis\Finding\RuleExecution;
 use Qualimetrix\Analysis\Finding\SuppressionBinding\UnboundSuppressionRule;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitecturePolicyConfiguratorInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
+use Qualimetrix\Analysis\Policy\Architecture\EntryPoint\UnreachedDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleRule;
 use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule;
 use Qualimetrix\Analysis\Policy\Architecture\Movement\MembershipChangeRule;
 use Qualimetrix\Analysis\Policy\Architecture\Movement\NewDeclarationRule;
+use Qualimetrix\Analysis\Policy\Architecture\Reach\ForbiddenReachRule;
 use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule;
 use Qualimetrix\Analysis\Policy\Baseline\EntryBinding\UnusedEntryRule;
 use Qualimetrix\Analysis\Policy\Inline\Contract\AnnotationSuppressionInterface;
@@ -1172,6 +1174,8 @@ PHP;
             MembershipChangeRule::class,
             NewDeclarationRule::class,
             GroupCycleRule::class,
+            ForbiddenReachRule::class,
+            UnreachedDeclarationRule::class,
             InternalAccessRule::class,
             LayerDeclarationRule::class,
             UnusedDirectiveRule::class,

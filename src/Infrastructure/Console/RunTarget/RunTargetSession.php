@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\RunTarget;
 
 use Closure;
+
 use InvalidArgumentException;
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use Qualimetrix\Infrastructure\Console\CacheLifecycle\CacheRunLifecycle;
+use Qualimetrix\Infrastructure\Console\Exhaustion\ReachFailure;
 use Qualimetrix\Infrastructure\Console\Refusal\ConsoleExitCode;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
@@ -174,6 +176,9 @@ final readonly class RunTargetSession
 
     private function cleanupDominates(Throwable $primary, Throwable $cleanup): bool
     {
+        if (ReachFailure::analysis($primary) !== null) {
+            return false;
+        }
         return self::cleanupExit($cleanup) === ConsoleExitCode::InternalError->value
             || $this->failureExit($primary) !== ConsoleExitCode::InternalError->value;
     }

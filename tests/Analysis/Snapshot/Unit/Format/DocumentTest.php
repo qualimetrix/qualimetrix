@@ -80,7 +80,7 @@ final class DocumentTest extends TestCase
         $first = substr($writer->line(['source']), \strlen($header));
         $second = $writer->line(['graph']);
         $last = $writer->finish(self::pin());
-        yield 'foreign schema' => [[str_replace('1', '2', $header), $first, $second, $last]];
+        yield 'previous schema' => [["[\"qmx-snapshot\",1]\n", $first, $second, $last]];
         yield 'missing terminal' => [[$header, $first, $second]];
         yield 'reordered' => [[$header, $second, $first, $last]];
         yield 'missing record' => [[$header, $first, $last]];

@@ -31,7 +31,7 @@ and `RuleListing/RuleListingConfigurator` own their respective command bindings.
 pipeline and binds the private Console adapter, installation observer and
 Snapshot assembler. Invocation state is created at the call site.
 `RunSetupConfigurator` invokes `SnapshotConfigurator` to register the four
-history commands, diff, export, five graph questions and two view questions
+history commands, diff, export, graph questions and view questions
 as public services for the lazy product loader. They share `SnapshotSession`.
 `CurrentSnapshot` receives live discovery, installation and the assignment
 codec. `ArchitectureConfigurator` binds `AssignmentRecordsInterface` to the

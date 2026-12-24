@@ -265,6 +265,10 @@ are refused. Run supplies facts, and readers ask their own question.
 Settled `Removed` and named inaccessible evidence survive withheld selector
 completeness. See [ADR 0093](../../../docs/adr/0093-measured-run-scope-and-project-tree-queries.md).
 
+`AnalysisContext::$collectionComplete` records whether the selected inputs
+were collected successfully. A deliberately narrow scope can be complete.
+Rules that draw conclusions from absent dependencies must check this fact.
+
 `AnalysisContext::requiresEvidence()` lets shared collectors skip work outside
 the executing producer restriction and selected channel levels. Without an
 execution session it conservatively requests evidence. Hosted population

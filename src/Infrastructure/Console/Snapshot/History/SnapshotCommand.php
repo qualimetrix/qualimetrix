@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Cache\Contract\SnapshotLocation;
+use Qualimetrix\Infrastructure\Console\Exhaustion\ReachFailure;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\QueryAnswer;
@@ -35,10 +36,12 @@ use Throwable;
  *
  * @template Answer of Summary|Listing|Outcome|QueryAnswer = Summary
  *
- * @qmx-threshold coupling.cbo 25 -- All snapshot previews share output protection, option validation and refusal delivery.
+ * @qmx-threshold coupling.cbo 26 -- All snapshot previews share output protection, option validation and refusal delivery.
  */
 abstract class SnapshotCommand extends Command
 {
+    protected const bool REQUIRES_ANALYSIS = false;
+
     public function __construct(
         protected readonly SnapshotSession $session,
         private readonly RefusalPresenter $refusals,
@@ -130,6 +133,12 @@ abstract class SnapshotCommand extends Command
 
     private function failure(OutputInterface $output, string $format, RefusalInterface|EnvironmentFailureInterface $failure): int
     {
+        if (static::REQUIRES_ANALYSIS && $failure instanceof SnapshotFailure && $failure->getCode() === 0) {
+            $limit = ReachFailure::analysis($failure, $failure->getPrevious());
+            if ($limit !== null) {
+                return $this->refusals->resourceExhausted($output, $format, $limit);
+            }
+        }
         if (!$failure instanceof SnapshotFailure || $failure->getCode() < 128) {
             return $this->refusals->unhandled($output, $format, $failure);
         }

@@ -1,31 +1,63 @@
 case	surface	file	reason
-attribute-argument-edges	format:summary	declared-exact-surfaces/33d2d5b0e69d71dca464b3b2a6a077bf.diff	Point the architecture hint to snapshot:views:assignment.
-computed-cross-level	snapshot:export	declared-exact-surfaces/97901e0328b18f5bf89c92874a0026e2.diff	Live export refuses a project formula reading a class-only metric instead of emitting the legacy graph.
-documented-types	format:summary	declared-exact-surfaces/5ddb307ac77fd778f5b5d4209ffd7e25.diff	Point the architecture hint to snapshot:views:assignment.
-group-cycle	format:summary	declared-exact-surfaces/faae8a808692ea2fca2c926823989747.diff	Point the architecture hint to snapshot:views:assignment.
-group-cycle	snapshot:export	declared-exact-surfaces/18b2dbb30cd9da33f520b7e1b3a9c8dd.diff	Live export reports the wildcard self-allow warning from architecture policy resolution.
-incomplete-directory-symlink	snapshot:export	declared-exact-surfaces/9ab9d50ce5fdc5a8905ce4948c414abd.diff	Keep exit 4 and empty stdout; identify the incomplete snapshot and the same skipped directory symlink.
-internal-access	format:summary	declared-exact-surfaces/ab9ee6be7c8bc18d3e9132961acabd23.diff	Point the architecture hint to snapshot:views:assignment.
-layers	format:checkstyle	declared-exact-surfaces/6a0cfe141b667fda5b755bcb43eb99b5.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
-layers	format:github	declared-exact-surfaces/0edbc508c8b304ca1ab872f141e6d9ca.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
-layers	format:gitlab	declared-exact-surfaces/85eb82713d181f80259763d3b2685b71.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
-layers	format:sarif	declared-exact-surfaces/f6cd94974dd5e73771825505b5bfedd7.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
-layers	format:summary	declared-exact-surfaces/528469bfefd7396b6e00d0641cb329df.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
-layers	format:text	declared-exact-surfaces/c0529e2d05ee6b7d2a7621dd7871bee3.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
-layers	format:text-detail	declared-exact-surfaces/af77a610044f6e616cced64300b42c12.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
-layers	show-suppressed	declared-exact-surfaces/3aa1932f3d64256570f3db4518dd184c.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
-name-case	snapshot:export	declared-exact-surfaces/94d1f18cd0e5e9b05fe0adaed1ef97e7.diff	Live export also warns about the Web and web namespace spellings.
-scoped-layers	format:checkstyle	declared-exact-surfaces/f53726d733fb93b2bdc58215dc4a9a4b.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
-scoped-layers	format:github	declared-exact-surfaces/b170aee9791e0c226cbc47cb0649742e.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
-scoped-layers	format:gitlab	declared-exact-surfaces/567a2fd21fdc4ae53fcb00f9ec473e36.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
-scoped-layers	format:sarif	declared-exact-surfaces/9dbdc2f41a10a6a616fbc6ca5a9a8a34.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
-scoped-layers	format:summary	declared-exact-surfaces/2c00e15a82d756a26a4ce89f74f71933.diff	Point the architecture hint to snapshot:views:assignment.
-scoped-layers	format:text	declared-exact-surfaces/9b8e7737511d8064d437fcb18682a7d8.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
-scoped-layers	format:text-detail	declared-exact-surfaces/f1026a80135785fccb73155efd3045ef.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
-scoped-layers	show-suppressed	declared-exact-surfaces/a702581522122444678b21d041403b31.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
-scoped-layers	snapshot:views:assignment:Corpus\ScopedLayers\Service	declared-exact-surfaces/423b28675cc7348f9b5619bf45c3d3ec.diff	Publish the independently verified assignment as a bounded view snapshot with cold status and structured match evidence.
-selector-after-split	snapshot:export	declared-exact-surfaces/f98e80f3243c6f4eb1f4dff553699ce2.diff	Live export refuses the bare complexity selector and recommends complexity.* instead of emitting the legacy graph.
-stderr-warning	snapshot:export	declared-exact-surfaces/0dc05e33b1a03e1c3f136e1c873ec54d.diff	Live export reports the incomplete inheritance chain and DIT lower bound.
-utf8-identifier	format:summary	declared-exact-surfaces/ae22d421a225038ad71fb24153164549.diff	Point the architecture hint to snapshot:views:assignment.
-view-refinement	format:summary	declared-exact-surfaces/c5d550dbc788056a8f75437dc9f8e8df.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
-view-refinement	format:text-detail	declared-exact-surfaces/a8b8737138bd57bab212d49cab11097a.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
+annotations	rules	declared-exact-surfaces/48efaa4c7b85f1c8bed4ca6c6c972168.diff	The catalogue adds forbidden reach and optional unreached declarations.
+applied-threshold	rules	declared-exact-surfaces/ab9b3abe2612f7f9ec2f1f39f9619752.diff	The catalogue adds forbidden reach and optional unreached declarations.
+attribute-argument-edges	rules	declared-exact-surfaces/c6520c5d28a0b81d3c5a72717279247a.diff	The catalogue adds forbidden reach and optional unreached declarations.
+baseline-cycle	rules	declared-exact-surfaces/fc14193fbcff7e898f0d083aaf36aff1.diff	The catalogue adds forbidden reach and optional unreached declarations.
+complexity	rules	declared-exact-surfaces/7df1d31f143c339e1f9ed1c87adbce02.diff	The catalogue adds forbidden reach and optional unreached declarations.
+config-precedence	rules	declared-exact-surfaces/7085f30085892f74f6115645f8b8a636.diff	The catalogue adds forbidden reach and optional unreached declarations.
+coupling	rules	declared-exact-surfaces/c68dea1714bae15a82d30e88f9c06f27.diff	The catalogue adds forbidden reach and optional unreached declarations.
+cycle	rules	declared-exact-surfaces/51dacbeb93a7c65e1f16fd7811f32cb4.diff	The catalogue adds forbidden reach and optional unreached declarations.
+design	rules	declared-exact-surfaces/5ebe47bf6cdc376cd517f844a475843d.diff	The catalogue adds forbidden reach and optional unreached declarations.
+detectors	rules	declared-exact-surfaces/d4901997a2f3032c8e497d21e3704f8c.diff	The catalogue adds forbidden reach and optional unreached declarations.
+detectors-security	rules	declared-exact-surfaces/a4e0c0d9c2a21c0978b265135c8b725e.diff	The catalogue adds forbidden reach and optional unreached declarations.
+detectors-smells	rules	declared-exact-surfaces/530f9e3e324735e52ca0fd3bda0ca6ce.diff	The catalogue adds forbidden reach and optional unreached declarations.
+directive-placement	rules	declared-exact-surfaces/d89f94cd002b90d4ec2fb69aa41abc66.diff	The catalogue adds forbidden reach and optional unreached declarations.
+disabled-rule	rules	declared-exact-surfaces/5e1e676c79106d2b1f5cc19c085a88d5.diff	The catalogue adds forbidden reach and optional unreached declarations.
+disabled-rule-duplication	rules	declared-exact-surfaces/5b9d7d13c54ac22928b3c5870b1335c2.diff	The catalogue adds forbidden reach and optional unreached declarations.
+discovery	rules	declared-exact-surfaces/19697b99092f785ed469be31ddbc028a.diff	The catalogue adds forbidden reach and optional unreached declarations.
+documented-types	rules	declared-exact-surfaces/6a2a1a30fb4cb416dbe80e7eab07ca15.diff	The catalogue adds forbidden reach and optional unreached declarations.
+drill-down	rules	declared-exact-surfaces/41459cd739d2dd722642872d14badc09.diff	The catalogue adds forbidden reach and optional unreached declarations.
+duplicate-declaration	rules	declared-exact-surfaces/0941cd444fa113a7e0c113c4954f6c71.diff	The catalogue adds forbidden reach and optional unreached declarations.
+duplication	rules	declared-exact-surfaces/212a176448881e1b1e73763ef0fec46c.diff	The catalogue adds forbidden reach and optional unreached declarations.
+duplication-size	rules	declared-exact-surfaces/2df2ddc1a0283349da9762eb5fdddb41.diff	The catalogue adds forbidden reach and optional unreached declarations.
+excluded-path	rules	declared-exact-surfaces/301437efb35e84aea1ca2f6bb271b34f.diff	The catalogue adds forbidden reach and optional unreached declarations.
+external-parent	rules	declared-exact-surfaces/68142994a2a2a93c16da0eec9e6e0e36.diff	The catalogue adds forbidden reach and optional unreached declarations.
+forbidden-reach	format:checkstyle	declared-exact-surfaces/c1dadce3d219333813999012869ed87f.diff	Report the single warning for the relay entering orders.
+forbidden-reach	format:github	declared-exact-surfaces/a2d43d765bdae49011220db002381caf.diff	Report the single warning for the relay entering orders.
+forbidden-reach	format:gitlab	declared-exact-surfaces/0aca539978b905c7e81968d5c969edd4.diff	Report the single warning for the relay entering orders.
+forbidden-reach	format:health	declared-exact-surfaces/9c4a6f67e5edb0e597f89410c9737bb3.diff	Report the single warning for the relay entering orders.
+forbidden-reach	format:sarif	declared-exact-surfaces/fc21076b98134b1e5a1554ad9cbd5cfd.diff	Report the single warning for the relay entering orders.
+forbidden-reach	format:summary	declared-exact-surfaces/633499690980c5059cfee0fc7ee8b8ef.diff	Report the single warning for the relay entering orders.
+forbidden-reach	format:text	declared-exact-surfaces/03c810526bea9668d856f012cab2ba53.diff	Report the single warning for the relay entering orders.
+forbidden-reach	format:text-detail	declared-exact-surfaces/7671a69e2f6ff5978b5d0e25a7d88a22.diff	Report the single warning for the relay entering orders.
+forbidden-reach	rules	declared-exact-surfaces/f7c0814bd58c46c05af286bf87a793b6.diff	The catalogue adds forbidden reach and optional unreached declarations.
+forbidden-reach	show-suppressed	declared-exact-surfaces/4639db664d9d856f47284a11b6c21ffc.diff	Report the single warning for the relay entering orders.
+group-cycle	rules	declared-exact-surfaces/4ec656b2e1f6c98188df4980acd3d449.diff	The catalogue adds forbidden reach and optional unreached declarations.
+health	rules	declared-exact-surfaces/64ca633609986d4b572b8904239f4d63.diff	The catalogue adds forbidden reach and optional unreached declarations.
+incomplete-directory-symlink	rules	declared-exact-surfaces/160580943cbb18d6f629a856af6104c2.diff	The catalogue adds forbidden reach and optional unreached declarations.
+internal-access	rules	declared-exact-surfaces/4df3df0cd7451bc64da9d4e89dd799e8.diff	The catalogue adds forbidden reach and optional unreached declarations.
+layered-threshold	rules	declared-exact-surfaces/9b40275611912915b6fd14958ceef360.diff	The catalogue adds forbidden reach and optional unreached declarations.
+layers	rules	declared-exact-surfaces/3e001b0411b4f8d8ff534b8e65f27ef9.diff	The catalogue adds forbidden reach and optional unreached declarations.
+name-case	rules	declared-exact-surfaces/8a3d25854b32ca035fe03cbe6f309480.diff	The catalogue adds forbidden reach and optional unreached declarations.
+only-rules	rules	declared-exact-surfaces/50cc08fd2ef165f688b16d0a7f15f7e9.diff	The catalogue adds forbidden reach and optional unreached declarations.
+parallel-files	rules	declared-exact-surfaces/f2df8751f14f3ab1a882378ccc94e8a6.diff	The catalogue adds forbidden reach and optional unreached declarations.
+rule-exclusion-ledger	rules	declared-exact-surfaces/0f3b8b1d97f2dcc1a96ddf7b8e1191ab.diff	The catalogue adds forbidden reach and optional unreached declarations.
+scoped-layers	rules	declared-exact-surfaces/f2a6d0699d071e113aacabd09f61ff22.diff	The catalogue adds forbidden reach and optional unreached declarations.
+security	rules	declared-exact-surfaces/05314e1beaba890e5df9e6bfbb1775bd.diff	The catalogue adds forbidden reach and optional unreached declarations.
+smells	rules	declared-exact-surfaces/39e4112fc70d0c4d3bd76c7f99326a6a.diff	The catalogue adds forbidden reach and optional unreached declarations.
+stderr-warning	rules	declared-exact-surfaces/692ba3e89e6606ab39746ad4357bf910.diff	The catalogue adds forbidden reach and optional unreached declarations.
+suppression	rules	declared-exact-surfaces/290f29c77a64d87e008ea3786879c3c6.diff	The catalogue adds forbidden reach and optional unreached declarations.
+threshold-raising	rules	declared-exact-surfaces/b0359db01fe8ccd0b2d224f9835d546b.diff	The catalogue adds forbidden reach and optional unreached declarations.
+tree	rules	declared-exact-surfaces/8544abca8c8ee637ba8240d29e7bb32f.diff	The catalogue adds forbidden reach and optional unreached declarations.
+unreached-declaration	format:checkstyle	declared-exact-surfaces/3aed06be77f09eb99efab4876ad69352.diff	Report the single informational finding for Detached outside controller reach.
+unreached-declaration	format:github	declared-exact-surfaces/fc3ecea4f95cbb9f92872b45fd412992.diff	Report the single informational finding for Detached outside controller reach.
+unreached-declaration	format:gitlab	declared-exact-surfaces/393841018a5ed3f1a6a81b187161ae2f.diff	Report the single informational finding for Detached outside controller reach.
+unreached-declaration	format:health	declared-exact-surfaces/2db57823af7777573e5468afdf3487bb.diff	Report the single informational finding for Detached outside controller reach.
+unreached-declaration	format:sarif	declared-exact-surfaces/fee33ab67ba24979a7dec37c4508c5c0.diff	Report the single informational finding for Detached outside controller reach.
+unreached-declaration	format:summary	declared-exact-surfaces/4cac152e0cac000a0aa750891d4c17aa.diff	Report the single informational finding for Detached outside controller reach.
+unreached-declaration	format:text	declared-exact-surfaces/83d676237cfafcf508575759dc5d56f1.diff	Report the single informational finding for Detached outside controller reach.
+unreached-declaration	format:text-detail	declared-exact-surfaces/de45ae15b623156bc9a162ebf23e1b4b.diff	Report the single informational finding for Detached outside controller reach.
+unreached-declaration	rules	declared-exact-surfaces/2f957becb4d1a1fceb5706ecfad4154a.diff	The catalogue adds forbidden reach and optional unreached declarations.
+unreached-declaration	show-suppressed	declared-exact-surfaces/3f0c41038ad9c5879266b929b0113831.diff	Report the single informational finding for Detached outside controller reach.
+utf8-identifier	rules	declared-exact-surfaces/496d3fc31e7cb3baf94c2bad1aba769e.diff	The catalogue adds forbidden reach and optional unreached declarations.
+view-refinement	rules	declared-exact-surfaces/571c49f0e41be5d0274f1d657faedb22.diff	The catalogue adds forbidden reach and optional unreached declarations.

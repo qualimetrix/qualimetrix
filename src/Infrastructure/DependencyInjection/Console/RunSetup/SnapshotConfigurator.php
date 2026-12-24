@@ -16,6 +16,8 @@ use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCreateCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotListCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPruneCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotShowCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\Reach\SnapshotConsumersCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\Reach\SnapshotUnreachedCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotAssignmentCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotCyclesCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotDependentsCommand;
@@ -31,7 +33,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 /**
  * The observation uses the same pipeline and installed declarations as ordinary analysis.
  *
- * @qmx-threshold coupling.cbo 25 -- The explicit service list binds one analysis pipeline to the entire snapshot command family.
+ * @qmx-threshold coupling.cbo 27 -- The explicit service list binds one analysis pipeline to the entire snapshot command family.
  */
 final class SnapshotConfigurator
 {
@@ -65,6 +67,8 @@ final class SnapshotConfigurator
         $container->register(SnapshotDepsCommand::class)->setAutowired(true)->setPublic(true);
         $container->register(SnapshotDependentsCommand::class)->setAutowired(true)->setPublic(true);
         $container->register(SnapshotPathCommand::class)->setAutowired(true)->setPublic(true);
+        $container->register(SnapshotConsumersCommand::class)->setAutowired(true)->setPublic(true);
+        $container->register(SnapshotUnreachedCommand::class)->setAutowired(true)->setPublic(true);
         $container->register(SnapshotEdgesCommand::class)->setAutowired(true)->setPublic(true);
         $container->register(SnapshotCyclesCommand::class)->setAutowired(true)->setPublic(true);
     }

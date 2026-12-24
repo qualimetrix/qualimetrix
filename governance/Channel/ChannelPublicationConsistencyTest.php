@@ -8,6 +8,7 @@ use FilesystemIterator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeChannels;
+use Qualimetrix\Analysis\Policy\Architecture\EntryPoint\UnreachedDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleRule;
 use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule;
@@ -15,6 +16,7 @@ use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationVa
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule;
 use Qualimetrix\Analysis\Policy\Architecture\Movement\MembershipChangeRule;
 use Qualimetrix\Analysis\Policy\Architecture\Movement\NewDeclarationRule;
+use Qualimetrix\Analysis\Policy\Architecture\Reach\ForbiddenReachRule;
 use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule;
 use Qualimetrix\Analysis\Policy\Inline\Directive\InlineDirectiveValidator;
 use Qualimetrix\Analysis\Policy\Inline\Directive\UnusedDirectiveRule;
@@ -511,6 +513,8 @@ final class ChannelPublicationConsistencyTest extends TestCase
             ...array_keys(LayerViolationRule::channelDeclarations()),
             ...array_keys(InternalAccessRule::channelDeclarations()),
             ...array_keys(GroupCycleRule::channelDeclarations()),
+            ...array_keys(ForbiddenReachRule::channelDeclarations()),
+            ...array_keys(UnreachedDeclarationRule::channelDeclarations()),
             ...array_keys(UnassignedClassRule::channelDeclarations()),
             ...array_keys(LayerDeclarationRule::channelDeclarations()),
             ...array_keys(LayerDeclarationValidator::channelDeclarations()),

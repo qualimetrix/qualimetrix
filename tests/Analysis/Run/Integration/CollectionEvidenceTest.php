@@ -521,6 +521,7 @@ final class CollectionEvidenceTest extends TestCase
         self::assertSame(['Lost.php'], $evidence->inspectionFailures);
         self::assertSame(hash('sha256', $bytes), $evidence->outcomes[0]->proof?->sha256);
         self::assertCount(1, $late->coverage->failures);
+        self::assertFalse($late->context->collectionComplete);
         self::assertSame($parse ? AnalysisFailureKind::Parse : AnalysisFailureKind::UnreadableFile, $late->coverage->failures[0]->kind);
         if (!$parse) {
             self::assertNotNull($late->context->dependencyGraph);

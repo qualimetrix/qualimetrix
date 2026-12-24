@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records;
 
 use Generator;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
 use UnexpectedValueException;
 
 /** One forward pass; counts never drive allocation ahead of the actual rows. */
@@ -13,11 +14,13 @@ final class AssignmentInput
 {
     /** @var Generator<mixed,mixed> */
     private Generator $rows;
+    private readonly MembershipWork $membership;
 
     /** @param iterable<mixed> $records */
     public function __construct(iterable $records, public readonly AssignmentWork $work)
     {
         $this->rows = self::sequence($records);
+        $this->membership = new MembershipWork($work);
     }
 
     /**
@@ -48,6 +51,11 @@ final class AssignmentInput
         self::same($this->rows->valid(), false);
     }
 
+    public function compilation(string $pattern, int $passes = 1): void
+    {
+        $this->membership->compilation(\strlen($pattern), $passes);
+    }
+
     /** @return list<mixed> */
     public function read(string $tag, int $fields): array
     {
@@ -55,12 +63,7 @@ final class AssignmentInput
         if (!\is_array($row) || \count($row) !== $fields + 1 || !array_is_list($row) || $row[0] !== $tag) {
             throw new UnexpectedValueException('Invalid assignment record.');
         }
-        $this->work->reserve(1);
-        foreach ($row as $value) {
-            if (\is_string($value)) {
-                $this->work->bytes(\strlen($value));
-            }
-        }
+        $this->work->record($row);
         $this->rows->next();
 
         return $row;

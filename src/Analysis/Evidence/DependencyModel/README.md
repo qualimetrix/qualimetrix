@@ -37,6 +37,12 @@ DependencyModel/
 │   │   ├── GraphRecords.php
 │   │   └── SpellingBindingInterface.php
 │   ├── ObservedGraphBuilderInterface.php
+│   ├── Reach/
+│   │   ├── ReachIndex.php         # ordered ordinary adjacency and physical site order
+│   │   ├── ReachLimit.php         # exhausted dimension and configured limit
+│   │   ├── ReachOutput.php        # cumulative result, hop and preview allowances
+│   │   ├── ReachTree.php          # distances and forward witnesses
+│   │   └── ReachWork.php          # one operation's work allowance
 │   └── TypeShape.php
 ├── Extraction/
 │   ├── DependencyContext.php     # current declaration shared by native and documented references
@@ -68,6 +74,10 @@ DependencyModel/
 │   ├── Reachability.php          # grouped neighbor previews
 │   ├── ShortestPaths.php         # bounded lexical path selection
 │   └── Traversal.php             # minimum distances and tied final occurrences
+├── Reach/
+│   ├── Allowance.php             # checked reservations before multiplication
+│   ├── BreadthFirst.php          # search queue and reverse successor selection
+│   └── ShortestPaths.php         # private link tables behind the read-only ReachTree
 ├── CanonicalGraphInput.php       # canonical logical projections plus spelling evidence
 ├── DependencyIdentityCanonicalizer.php # PHP class identity folding for graph inputs
 ├── ClassCouplings.php        # class boundary-crossing occurrences and distinct degrees
@@ -308,6 +318,55 @@ endpoints, including unassigned classes and hidden rows: a missing assignment
 can hide a match or a return path even when the answer is empty. Individual
 edge flags cover just the two endpoints of that occurrence.
 
+### Bounded static reach
+
+Architecture and Snapshot build a run-local `Contract/Reach/ReachIndex` from
+`DependencyFactsInterface` and one `ReachWork` per operation. Both the live
+graph and detached facts supply the same canonical class spellings
+(`SymbolPath::toString()`), isolated declarations and ordinary occurrences,
+including documented references. Only declarations can start a forward
+search. An external or unresolved target is terminal; a reverse question
+can start there after resolving its subject against the observed names.
+
+`multiSourceReach()` admits roots and subsequent vertices by name and edges
+by original `Dependency`, in either direction. Supply stable predicates or
+null for unrestricted admission. Pass `depth: 1` for direct consumers.
+For a second pass over possible roots, reject names reached by the proven
+tree in the node predicate, including at seeding. `ReachTree::names()` yields
+discovery order including roots; `distance()` returns null for absence.
+`shortestPath()` returns null for absence, an empty list for a root and
+otherwise one complete list of original forward occurrences. The existing
+`neighbors()` preview keeps every tied final site and has separate limits.
+
+FIFO over ordered roots and outgoing sites chooses the bytewise least
+forward class sequence among shortest paths. A reverse search chooses the
+first admitted forward successor reducing distance by one at each reached
+non-root, once per search. `ReachIndex::compareSites()` extends the ordinary
+site order with exact declaration (including ordinal), shape, attribute site
+and declaration flags. After adjacency sorting, a search takes linear time
+in vertices and occurrences, plus root sorting; reconstruction takes one
+step per hop. No tree retains the adjacency or predicates.
+
+`ReachWork::charge(units, count)` checks the product before multiplication.
+Indexing charges each physical declaration and ordinary occurrence once.
+`forOperation()` shares sorted adjacency across bans and charges this same
+cost to each independent budget. Previously returned trees keep their budget.
+Search charges each discovered vertex and each inspected adjacency, including
+reverse successor selection. Callers charge classification, joins, gaps and
+other policy work against the same allowance. The default is 100,000,000.
+
+Share a `ReachOutput` across prepared results. Call `reserveResult()` before
+retaining a result, passing every repeated identity and label component;
+`reserveText()` covers additional fields before concatenation. Each result
+reserves 4096 bytes and each `reserveHop()` reserves 512 bytes plus four
+times the byte lengths of names, kind and file. Text fields also cost four
+times their lengths. `shortestPath()` charges work and reserves output before
+appending each hop. Callers do both for any boundary steps they add.
+`ReachOutput::preview()` allows 50,000 combined results and steps within the
+default 64 MiB estimate. Only reconstruct selected rows. On `ReachLimit`
+(`work`, `output_bytes` or `preview`) discard the operation; no partial
+witness is returned. Console owns diagnostics and remedies.
+
 ### Built-in targets and declaration evidence
 
 The builder leaves every edge whose target is a class PHP itself declares out
@@ -447,6 +506,7 @@ The module owns these Unit test classes under
 - `DependencyResolverTest`, `DependencyVisitorTest`, and
   `DuplicateDeclarationEdgeSourceTest` in `Extraction/`
 - `TypeDependencyHelperTest` in `Extraction/Handler/`
+- `ReachIndexTest` and `ReachBudgetTest` in `Reach/`
 
 Run them with:
 

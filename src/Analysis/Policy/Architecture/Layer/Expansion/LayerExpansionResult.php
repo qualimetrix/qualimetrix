@@ -37,15 +37,20 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
  */
 final readonly class LayerExpansionResult
 {
+    public bool $hasProvisionalTuples;
+
     /**
      * @param list<LayerDefinition> $expandedLayers
      * @param list<string> $emptyTemplateNames
+     * @param array<string,true> $provisionalLayers Concrete names lacking a certain witness.
      */
     public function __construct(
         public array $expandedLayers,
         public array $emptyTemplateNames,
-        public bool $hasProvisionalTuples = false,
-    ) {}
+        public array $provisionalLayers = [],
+    ) {
+        $this->hasProvisionalTuples = $provisionalLayers !== [];
+    }
 
     /**
      * Convenience factory for the empty-expansion case (e.g. no templates in

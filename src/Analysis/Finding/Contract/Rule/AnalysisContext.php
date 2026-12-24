@@ -29,6 +29,8 @@ final readonly class AnalysisContext
      * executions that must answer the same scope question as their baseline.
      *
      * @param array<string, list<ThresholdOverride>> $thresholdOverrides Per-file threshold overrides
+     *
+     * @qmx-threshold code-smell.constructor-overinjection 9 -- One rule execution carries its measured evidence and population binding; collection completeness cannot be inferred from scope selection.
      */
     public function __construct(
         public MetricRepositoryInterface $metrics,
@@ -38,6 +40,7 @@ final readonly class AnalysisContext
         public ProjectScopeJudgement $projectScope = new ProjectScopeJudgement(),
         private ?PopulationSession $populationSession = null,
         public ?RuleExecutionIdentity $executionIdentity = null,
+        public bool $collectionComplete = true,
     ) {
         $winners = [];
         foreach ($thresholdOverrides as $overrides) {
@@ -55,7 +58,7 @@ final readonly class AnalysisContext
     /** @internal Finding execution binds a fresh accounting session. */
     public function withPopulationTrace(PopulationSession $session, ?RuleExecutionIdentity $identity = null): self
     {
-        return new self($this->metrics, $this->dependencyGraph, $this->namespaceTree, $this->thresholdOverrides, $this->projectScope, $session, $identity);
+        return new self($this->metrics, $this->dependencyGraph, $this->namespaceTree, $this->thresholdOverrides, $this->projectScope, $session, $identity, $this->collectionComplete);
     }
 
     public function requiresEvidence(string $producer, FindingChannel $channel, SymbolLevel $level): bool

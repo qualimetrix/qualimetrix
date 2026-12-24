@@ -243,10 +243,11 @@ own projections; observed builds also keep the original ordered dependency and
 declaration lists for the lifetime of the input evidence.
 Console publishes final measurement rather than the pre-discovery target state.
 `RunPreparation` builds Finding's `SubjectCoverageFacts` after execution.
-Run queries `JudgedPopulation` for gaps on `ArchitectureChannels::RETURN_PATH_CHANNELS`.
-A data gap in the selected `architecture.group-cycle` population prevents
-absence proofs across all files and views: a missing edge can complete a
-distant cycle. Ordinary population exclusions leave that proof available.
+Run queries `JudgedPopulation` for gaps on `ArchitectureChannels::GRAPH_GAP_CHANNELS`.
+A gap in group cycles, forbidden reach or unreached declarations prevents
+absence proofs for that channel across files and views. A missing edge can
+complete a distant cycle or connect a root to an apparently isolated class.
+Ordinary population exclusions leave that proof available.
 Inline judges misses against these facts in both audit sweeps. During normal
 analysis it also returns every affected directive site file, even beyond the
 population example limit. `InlineDirectiveRun` adds those file exceptions for
@@ -548,6 +549,9 @@ regressions prove that a disabled expensive participant performs no inspection,
 participant ordering is deterministic, and two sequential runs reset state.
 
 ## Definition of Done
+
+Pass measured collection completeness to rule execution separately from
+scope selection. A missing input can hide an entire dependency path.
 
 - Discovery, sequential collection, and parallel collection preserve the same
   analysis facts.

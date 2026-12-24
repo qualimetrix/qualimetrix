@@ -38,8 +38,6 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureConfigurationW
  * {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy::isAllowed()} checks
  * the actual dependency edge against. Bare-string targets keep the legacy
  * "all relations allowed" semantics.
- *
- * @qmx-threshold coupling.instability 0.800001 -- Authored-layer and resolved-policy callers share this typed allow-language judgement; splitting the phases would duplicate selector and relation semantics, while the finite boundary keeps another dependency visible.
  */
 final class AllowValidator
 {
@@ -144,15 +142,13 @@ final class AllowValidator
         SectionSpot $targets,
         array $layerSet,
     ): array {
-        $sourceShapes = $sourceSelector->captureVariableShapes();
-
         $result = [];
         $seenBareExact = [];
         foreach (array_keys((array) $targets->value()) as $index) {
             $entry = $targets->child($index);
             [$targetSelector, $allowCrossInstance, $relations] = $this->normalizeAllowEntry($source, $index, $entry);
 
-            $this->crossValidateCapturedTarget($source, $index, $sourceSelector, $sourceShapes, $targetSelector, $entry);
+            self::crossValidateCapturedTarget($entry->displayAllowEntry($source, $index), $sourceSelector, $targetSelector, $entry);
 
             $isBare = $relations === null && !$allowCrossInstance;
             if ($this->shouldSkipExactTarget($source, $index, $targetSelector, $layerSet, $isBare, $seenBareExact, $entry)) {
@@ -187,16 +183,10 @@ final class AllowValidator
      * affects the **runtime** binding identity (whether the bound value is
      * substituted), not the grammar of which variables may appear or what
      * shape they have on the target side.
-     *
-     * @param array<string, bool> $sourceShapes Map of variable name → multi-segment
-     *                                          flag, from {@see LayerSelector::captureVariableShapes()}.
-     *                                          Empty when source is exact / glob.
      */
-    private function crossValidateCapturedTarget(
-        string $source,
-        int $index,
+    public static function crossValidateCapturedTarget(
+        string $context,
         LayerSelector $sourceSelector,
-        array $sourceShapes,
         LayerSelector $targetSelector,
         SectionSpot $entry,
     ): void {
@@ -204,6 +194,7 @@ final class AllowValidator
             return;
         }
 
+        $sourceShapes = $sourceSelector->captureVariableShapes();
         $targetShapes = $targetSelector->captureVariableShapes();
         $undeclared = [];
         $shapeMismatches = [];
@@ -224,8 +215,8 @@ final class AllowValidator
 
         if ($undeclared !== []) {
             throw $entry->refusal(
-                $this->renderUndeclaredCaptureMessage(
-                    $entry->displayAllowEntry($source, $index),
+                self::renderUndeclaredCaptureMessage(
+                    $context,
                     $sourceSelector,
                     $targetSelector,
                     $undeclared,
@@ -236,8 +227,8 @@ final class AllowValidator
 
         if ($shapeMismatches !== []) {
             throw $entry->refusal(
-                $this->renderShapeMismatchMessage(
-                    $entry->displayAllowEntry($source, $index),
+                self::renderShapeMismatchMessage(
+                    $context,
                     $sourceSelector,
                     $targetSelector,
                     $shapeMismatches,
@@ -255,7 +246,7 @@ final class AllowValidator
      *
      * @param list<string> $undeclared
      */
-    private function renderUndeclaredCaptureMessage(
+    private static function renderUndeclaredCaptureMessage(
         string $context,
         LayerSelector $sourceSelector,
         LayerSelector $targetSelector,
@@ -306,7 +297,7 @@ final class AllowValidator
      *
      * @param array<string, array{source: bool, target: bool}> $mismatches
      */
-    private function renderShapeMismatchMessage(
+    private static function renderShapeMismatchMessage(
         string $context,
         LayerSelector $sourceSelector,
         LayerSelector $targetSelector,

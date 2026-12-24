@@ -10,6 +10,7 @@ use LogicException;
 
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
+use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowListEntry;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\InvalidSelectorException;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelector;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelectorParser;
@@ -27,6 +28,18 @@ use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
  */
 final class CarriedValueForm
 {
+    /** @param list<string> $declared */
+    public static function refersToALayer(string $source, array $declared): bool
+    {
+        try {
+            $selector = LayerSelectorParser::parse($source);
+        } catch (InvalidSelectorException) {
+            return true;
+        }
+
+        return AllowListEntry::acceptsSource($selector, static fn(string $name): bool => \in_array($name, $declared, true));
+    }
+
     /** @param list<string> $path */
     public static function ofExpansionCeiling(ResolvedValueInterface $value, array $path): void
     {
@@ -182,7 +195,6 @@ final class CarriedValueForm
         $entries = [];
         foreach (self::coerceToStringList($index, $layerName, $kind, $value) as $entryIndex => $entry) {
             $spot = \is_array($value->value()) ? $value->child($entryIndex) : $value;
-
             if (!\is_string($entry) || $entry === '') {
                 throw $spot->refusal(
                     \sprintf(
@@ -197,10 +209,18 @@ final class CarriedValueForm
                 );
             }
 
+            self::rejectEntryCapture($spot, $entry);
             $entries[$entryIndex] = [$entry, $spot];
         }
 
         return $entries;
+    }
+
+    private static function rejectEntryCapture(SectionSpot $spot, string $entry): void
+    {
+        if (($spot->path[1] ?? null) === 'entry_points' && TemplateLayerDefinition::containsCaptureVariable($entry)) {
+            throw $spot->refusal($spot->display() . ': entry points cannot bind capture variables.', written: $entry);
+        }
     }
 
     /**

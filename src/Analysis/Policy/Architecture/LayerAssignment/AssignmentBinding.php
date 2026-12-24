@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -93,7 +94,25 @@ final readonly class AssignmentBinding
                 $work,
             );
 
-            return $reference->detach($this->accepted, $this->provisional);
+            $facts = $reference->detach($this->accepted, $this->provisional);
+            if ($facts !== null) {
+                self::admit($facts, $work);
+            }
+
+            return $facts;
+        });
+    }
+
+    private static function admit(DetachedAssignments $facts, AssignmentWork $work): void
+    {
+        $rows = new AssignmentRows(new MembershipWork($work));
+        foreach ($rows->metadata($facts) as $record) {
+            $work->record($record);
+        }
+        $facts->validate(static function (array $row) use ($work): void {
+            foreach (AssignmentAnswers::records($row) as $record) {
+                $work->record($record);
+            }
         });
     }
 

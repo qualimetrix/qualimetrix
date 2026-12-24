@@ -66,7 +66,7 @@ final class TupleExtractor
      *
      * @param (Closure(string, int): void)|null $reserveOne Template name and one-based position within this template.
      *
-     * @return array{tuples: list<array<string, string>>, hasProvisionalTuples: bool}
+     * @return array{tuples: list<array<string, string>>, hasProvisionalTuples: bool, provisional: array<int,true>}
      */
     public function collect(TemplateLayerDefinition $template, ClassSet $classes, ?Closure $reserveOne = null): array
     {
@@ -93,7 +93,7 @@ final class TupleExtractor
      * @param iterable<ClassContext> $contexts Declaration contexts only, resolved lazily or already detached.
      * @param (Closure(string, int): void)|null $reserveOne
      *
-     * @return array{tuples: list<array<string, string>>, hasProvisionalTuples: bool}
+     * @return array{tuples: list<array<string, string>>, hasProvisionalTuples: bool, provisional: array<int,true>}
      */
     public function collectContexts(
         TemplateLayerDefinition $template,
@@ -113,13 +113,20 @@ final class TupleExtractor
                 $observed[$key] = $tuple;
             }
             // Any certain witness establishes this binding within this template.
-            $certain[$key] = ($certain[$key] ?? false) || $outcome === CriterionOutcome::Matches;
+            if ($outcome === CriterionOutcome::Matches) {
+                $certain[$key] = true;
+            }
         }
 
-        return [
-            'tuples' => self::sortTuplesLexicographically(array_values($observed), $template->variables()),
-            'hasProvisionalTuples' => \in_array(false, $certain, true),
-        ];
+        $tuples = self::sortTuplesLexicographically($observed, $template->variables());
+        $provisional = [];
+        foreach (array_keys($tuples) as $index => $key) {
+            if (!isset($certain[$key])) {
+                $provisional[$index] = true;
+            }
+        }
+
+        return ['tuples' => array_values($tuples), 'hasProvisionalTuples' => $provisional !== [], 'provisional' => $provisional];
     }
 
     /**
@@ -381,14 +388,14 @@ final class TupleExtractor
      * alphabetically at construction, so callers see a deterministic
      * order regardless of declaration form.
      *
-     * @param list<array<string, string>> $tuples
+     * @param array<string,array<string, string>> $tuples
      * @param list<string> $variableOrder
      *
-     * @return list<array<string, string>>
+     * @return array<string,array<string, string>>
      */
     private static function sortTuplesLexicographically(array $tuples, array $variableOrder): array
     {
-        usort($tuples, static function (array $a, array $b) use ($variableOrder): int {
+        uasort($tuples, static function (array $a, array $b) use ($variableOrder): int {
             foreach ($variableOrder as $variable) {
                 $cmp = strcmp($a[$variable] ?? '', $b[$variable] ?? '');
                 if ($cmp !== 0) {

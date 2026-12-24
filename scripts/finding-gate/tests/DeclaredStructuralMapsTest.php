@@ -57,18 +57,25 @@ final class DeclaredStructuralMapsTest extends TestCase
     }
 
     #[Test]
-    public function itProjectsOnlyWitnessedViewInputsAndCreditsOnlyTheirOwnCases(): void
+    public function itProjectsOnlyWitnessedArchitectureInputsAndCreditsOnlyTheirOwnCases(): void
     {
         $this->write(DeclaredStructuralMaps::INDEX, DeclaredStructuralMaps::COLUMNS, [
             ['config', 'architecture.layers', 'architecture.layers', 'internal-access', 'Drop the witnessed exposure.'],
             ['config', 'architecture', 'architecture.views', 'view-refinement', 'Lift the witnessed parent.'],
+            ['config', 'architecture.views.domains', 'architecture.views.domains', 'forbidden-reach', 'Drop the witnessed ban.'],
+            ['config', 'architecture.entry_points', 'architecture.entry_points', 'unreached-declaration', 'Drop the witnessed roots and rule.'],
         ]);
         $maps = DeclaredStructuralMaps::load($this->root);
-        foreach (['internal-access', 'view-refinement'] as $case) {
+        $cases = ['internal-access', 'view-refinement', 'forbidden-reach', 'unreached-declaration'];
+        foreach ($cases as $index => $case) {
             $input = Fs::read(\dirname(__DIR__, 3) . '/finding-gate/cases/' . $case . '/qmx.yaml');
             self::assertSame($input, $maps->reverseDocument('config', $input, 'other', 'qmx.yaml'));
             self::assertSame($input, $maps->reverseDocument('config', $input, $case, 'other.yaml'));
-            $changed = str_replace(['exposes: []', 'refines: contexts'], ['exposes: [Other]', 'refines: other'], $input);
+            $changed = str_replace(
+                ['exposes: []', 'refines: contexts', 'via: unassigned', 'suffix: Controller'],
+                ['exposes: [Other]', 'refines: other', 'via: any', 'suffix: Command'],
+                $input,
+            );
             $unmapped = $input . "  max_expanded_layers: 5\n";
             foreach ([[$changed, $changed], [$input, $changed], [$unmapped, $unmapped]] as [$text, $original]) {
                 try {
@@ -78,12 +85,16 @@ final class DeclaredStructuralMapsTest extends TestCase
                     self::assertStringContainsString('witnessed candidate input changed', $error->getMessage());
                 }
             }
-            self::assertCount($case === 'internal-access' ? 2 : 1, $maps->stale());
+            self::assertCount(\count($cases) - $index, $maps->stale());
             $expected = Yaml::parse($input);
             if ($case === 'internal-access') {
                 unset($expected['architecture']['layers'][1]['exposes']);
-            } else {
+            } elseif ($case === 'view-refinement') {
                 $expected['architecture'] = $expected['architecture']['views']['contexts'];
+            } elseif ($case === 'forbidden-reach') {
+                unset($expected['architecture']['views']['domains']['forbid_reach']);
+            } else {
+                unset($expected['architecture'], $expected['rules']);
             }
             $projected = $maps->reverseDocument('config', $input, $case, 'qmx.yaml');
             self::assertStringContainsString('suppress_paths: []', $projected);

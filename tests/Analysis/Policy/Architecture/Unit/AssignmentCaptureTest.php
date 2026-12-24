@@ -18,6 +18,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachWork;
 use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
 use Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
@@ -28,6 +29,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\ExternalAnswerUnavailable;
+use Qualimetrix\Analysis\Policy\Architecture\EntryPoint\EntryCriteria;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
@@ -45,6 +47,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentBinding;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentView;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\DetachedAssignments;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\EntryAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentStream;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
@@ -71,9 +74,194 @@ use WeakReference;
 #[CoversClass(MembershipWork::class)]
 #[CoversClass(CapturePattern::class)]
 #[CoversClass(DetachedAssignments::class)]
+#[CoversClass(EntryAssignments::class)]
 final class AssignmentCaptureTest extends TestCase
 {
     private const array DISABLED = ['prepared' => false, 'queried' => false, 'paths' => null];
+
+    #[Test]
+    #[TestWith([false, false])]
+    #[TestWith([false, true])]
+    #[TestWith([true, false])]
+    #[TestWith([true, true])]
+    public function itKeepsDeclaredEntryAnswersIndependentOfThePhysicalWalk(bool $prepared, bool $views): void
+    {
+        $source = self::source();
+        $policy = new ArchitecturePolicy(install: $source);
+        $section = $views ? ['layers' => [['name' => 'app', 'patterns' => ['App\**']]]] : [];
+        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file($section + [
+            'entry_points' => [
+                ['suffix' => ['Page', 'Page'], 'match' => 'all', 'exclude' => ['suffix' => 'AdminPage']],
+                ['extends' => 'Lib\Unknown'],
+            ],
+            'max_reach_work' => 1,
+        ])));
+        $graph = self::graph(['App\Page' => [['Lib\Base', DependencyType::Extends]], 'App\AdminPage' => []]);
+        $scope = new ProjectScopeJudgement();
+        $paths = array_map(SymbolPath::fromClassFqn(...), ['App\Page', 'App\AdminPage']);
+        [$binding, $schedule] = $prepared ? self::prepared($policy, $graph, $paths, $scope) : [$policy->reset(), self::DISABLED];
+        $expected = ['App\AdminPage' => '00', 'App\Page' => '1?'];
+        if ($prepared) {
+            $active = $policy->getPreparedConfiguration();
+            self::assertNotNull($active);
+            self::assertNotNull($active->classes);
+            self::assertSame($expected, EntryCriteria::live($active->classes, $active->entryPoints, new ReachWork(1000)));
+        }
+        $facts = $policy->captureAssignments($binding, $graph, $source, $scope, $schedule, 10000, 1000000);
+        self::assertNotNull($facts);
+        $restored = self::roundTrip($facts);
+        self::assertSame(1, $restored->maxReachWork());
+        self::assertSame($expected, $restored->entryOutcomes());
+        self::assertSame(['Page', 'Page'], $restored->entryCriteria()[0]['membership']['suffix']);
+        self::assertSame(['AdminPage'], $restored->entryCriteria()[0]['exclude']['suffix'] ?? null);
+        self::assertSame(['Lib\Unknown'], $restored->entryCriteria()[1]['membership']['extends']);
+        self::assertNotNull($restored->context('App\Page'));
+        self::assertSame($views, $restored->context('Lib\Base') !== null);
+        self::assertSame($views ? ['default'] : [], $restored->viewNames());
+        $questions = $prepared && $views ? array_map(static fn(SymbolPath $path): string => $path->toCanonical(), $paths) : null;
+        $restored->verifyGraph($graph, $source, [$prepared, $prepared, $questions], 10000, 1000000);
+    }
+
+    #[Test]
+    public function itChecksOrderedEntryEvidenceAndViewBansBeforeExposure(): void
+    {
+        $source = self::source();
+        $policy = new ArchitecturePolicy(install: $source);
+        $bans = [
+            ['name' => 'first', 'from' => 'app', 'to' => 'other', 'via' => 'any'],
+            ['name' => 'second', 'from' => 'app-{m}', 'to' => 'other-{m}', 'via' => 'unassigned'],
+        ];
+        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
+            'layers' => [['name' => 'app', 'patterns' => ['App\**']], ['name' => 'other', 'patterns' => ['Other\**']]],
+            'forbid_reach' => $bans,
+            'entry_points' => [['suffix' => 'Page'], ['patterns' => 'Other\**']],
+        ])));
+        $graph = self::graph(['App\Page' => [], 'Other\Item' => []]);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000);
+        self::assertNotNull($facts);
+        self::assertSame($bans, self::roundTrip($facts)->policy('default')['forbidReach']);
+        $codec = new AssignmentStream();
+        $rows = iterator_to_array($codec->encode($facts), false);
+        $positions = array_flip(array_column($rows, 0));
+        foreach ([
+            ['assignments', 4, 0], ['assignments', 3, 1], ['entryPoint', 1, 0],
+            ['entryClass', 1, 'App\Page'], ['entryOutcomes', 1, 1], ['entryOutcomes', 2, '10'],
+            ['entryOutcomes', 2, '0?'], ['entryOutcomes', 2, '0x'], ['entryOutcomes', 2, '0'],
+            ['forbidReach', 1, 0], ['forbidReach', 2, 'first'], ['forbidReach', 2, 'Invalid'],
+            ['forbidReach', 3, 'absent'], ['forbidReach', 4, 'absent'], ['forbidReach', 4, 'other-{x}'],
+            ['forbidReach', 5, 'all'],
+        ] as [$tag, $field, $value]) {
+            $damaged = $rows;
+            $damaged[$positions[$tag]] = array_values(array_replace($rows[$positions[$tag]], [$field => $value]));
+            self::refused($damaged);
+        }
+        $first = array_search(['value', 'Page'], $rows, true);
+        self::assertIsInt($first);
+        foreach (['Item', '{name}', 'App\Page'] as $suffix) {
+            $damaged = $rows;
+            $damaged[$first] = ['value', $suffix];
+            self::refused($damaged);
+        }
+        foreach ([['assignments', 4, 1], ['forbidReach', 5, 'any'], ['value', 1, 'age']] as [$tag, $field, $value]) {
+            $changed = $rows;
+            $changed[$tag === 'value' ? $first : $positions[$tag]][$field] = $value;
+            self::assertFalse($facts->equivalentTo($codec->decode($changed, 10000, 100000)));
+        }
+    }
+
+    #[Test]
+    #[TestWith(['alternatives'])]
+    #[TestWith(['clauses'])]
+    #[TestWith(['patterns'])]
+    #[TestWith(['views'])]
+    #[TestWith(['template'])]
+    #[TestWith(['empty-template'])]
+    #[TestWith(['empty-static'])]
+    #[TestWith(['empty-bans'])]
+    #[TestWith(['empty-clauses'])]
+    #[TestWith(['empty-project'])]
+    #[TestWith(['overlap'])]
+    #[TestWith(['permissions'])]
+    #[TestWith(['instances'])]
+    public function itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits(string $case): void
+    {
+        $page = new MembershipSpec(suffix: array_fill(0, 200, 'Page'));
+        $patterns = array_fill(0, 80, 'App\**');
+        $clauses = match ($case) {
+            'alternatives', 'overlap', 'permissions' => [$page],
+            'empty-project' => [],
+            'clauses', 'empty-clauses' => array_fill(0, 100, new MembershipSpec(suffix: ['Page'], exclude: new ExcludeSpec(suffix: ['Test']))),
+            default => [new MembershipSpec(patterns: $patterns, exclude: new ExcludeSpec(patterns: $patterns))],
+        };
+        $layers = match ($case) {
+            'overlap' => array_map(static fn(int $i): array => ['name' => 'layer-' . $i, 'suffix' => 'Page'], range(1, 12)),
+            'instances' => [['name' => 'app-{m}', 'patterns' => array_map(static fn(int $i): string => 'App\{m}\C' . $i, range(1, 40))]],
+            'permissions' => [['name' => 'app', 'suffix' => 'Page']],
+            'views', 'empty-bans' => [['name' => 'app', 'patterns' => ['App\**']]],
+            'template' => [['name' => 'app-{m}', 'patterns' => ['App\{m}\**']]],
+            'empty-template' => [[
+                'name' => 'app-{m}', 'patterns' => ['App\{m}\**'], 'exclude' => ['patterns' => ['App\{m}\Test']],
+                'exposes' => array_fill(0, 50, 'App\{m}\Api'),
+            ]],
+            'empty-static' => [['name' => 'app', 'suffix' => $page->suffix]],
+            default => [],
+        };
+        $section = $layers === [] ? [] : ['layers' => $layers];
+        if ($case === 'permissions') {
+            $section['allow'] = ['app' => array_map(static fn(int $i): string => 'domain-' . $i . '*', range(1, 200))];
+        }
+        if ($case === 'empty-bans') {
+            foreach (range(1, 100) as $index) {
+                $section['forbid_reach'][] = ['name' => 'ban-' . $index, 'from' => 'app', 'to' => 'app', 'via' => 'any'];
+            }
+        }
+        $views = (new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file($section))->views->all();
+        $binding = AssignmentBinding::forReference(new ViewSet($views, entryPoints: $clauses));
+        $graph = self::graph(str_starts_with($case, 'empty-') ? [] : [
+            'App\Web\Page' => [['Lib\Base', DependencyType::Extends], ['Lib\Extra', DependencyType::Docblock]],
+        ]);
+        if ($case === 'overlap') {
+            $graph = self::graph(array_fill_keys(array_map(static fn(int $i): string => 'C' . $i . 'Page', range(1, 12)), []));
+        }
+        if ($case === 'instances') {
+            $graph = self::graph(array_fill_keys(array_map(static fn(int $i): string => 'App\M' . $i . '\C1', range(1, 5)), []));
+        }
+        $args = [$graph, self::source(), new ProjectScopeJudgement(), self::DISABLED];
+        $stream = new AssignmentStream();
+        foreach ([0, 1] as $dimension) {
+            $limits = [1000000, 1000000];
+            $low = 0;
+            $high = $limits[$dimension];
+            while ($low + 1 < $high) {
+                $limits[$dimension] = intdiv($low + $high, 2);
+                if ($binding->capture(...$args, ...$limits) === null) {
+                    $low = $limits[$dimension];
+                } else {
+                    $high = $limits[$dimension];
+                }
+            }
+            $limits[$dimension] = $high;
+            $facts = $binding->capture(...$args, ...$limits);
+            self::assertNotNull($facts);
+            self::assertTrue($facts->equivalentTo($stream->decode($stream->encode($facts), ...$limits)));
+        }
+    }
+
+    #[Test]
+    public function itChargesEveryEntryAlternativeBeforeShortCircuiting(): void
+    {
+        $graph = self::graph(['App\Page' => [], 'App\Other' => []]);
+        $binding = AssignmentBinding::forReference(new ViewSet([], entryPoints: [
+            new MembershipSpec(suffix: array_fill(0, 200, 'Page'), exclude: new ExcludeSpec(extends: array_fill(0, 200, 'Lib\Base'))),
+        ]));
+        $args = [$graph, self::source(), new ProjectScopeJudgement(), self::DISABLED];
+        self::assertNull($binding->capture(...$args, maxEntries: 2000, maxBytes: 1000000));
+        self::assertNull($binding->capture(...$args, maxEntries: 10000, maxBytes: 3000));
+        $facts = $binding->capture(...$args, maxEntries: 10000, maxBytes: 1000000);
+        self::assertNotNull($facts);
+        self::roundTrip($facts);
+        self::refused(iterator_to_array((new AssignmentStream())->encode($facts), false), 2000, 1000000);
+    }
 
     #[Test]
     #[TestWith([true, true])]
@@ -576,8 +764,9 @@ final class AssignmentCaptureTest extends TestCase
         $source = self::source();
         $policy = self::policy($source, [['name' => 'app', 'patterns' => ['App']]]);
         $args = [$policy->reset(), self::graph($edges), $source, new ProjectScopeJudgement(), self::DISABLED, 100000];
-        self::assertNull($policy->captureAssignments(...$args, maxBytes: 2500000));
-        $result = $policy->captureAssignments(...$args, maxBytes: 2600000);
+        // Each descendant also carries the inherited name in its serialized context.
+        self::assertNull($policy->captureAssignments(...$args, maxBytes: 4600000));
+        $result = $policy->captureAssignments(...$args, maxBytes: 4700000);
         self::assertNotNull($result);
         self::assertSame([$interface], $result->context('App\Child99')['interfaces'] ?? null);
     }
@@ -600,10 +789,10 @@ final class AssignmentCaptureTest extends TestCase
         $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file(['views' => $views])));
         $args = [$policy->reset(), $graph, $source, $scope, self::DISABLED, 100000];
         // One missing escaped key would save at least 150,000 bytes.
-        self::assertNull($policy->captureAssignments(...$args, maxBytes: 1150000));
-        $first = $policy->captureAssignments(...$args, maxBytes: 1200000);
+        self::assertNull($policy->captureAssignments(...$args, maxBytes: 1500000));
+        $first = $policy->captureAssignments(...$args, maxBytes: 1550000);
         self::assertNotNull($first);
-        $second = $policy->captureAssignments(...$args, maxBytes: 1200000);
+        $second = $policy->captureAssignments(...$args, maxBytes: 1550000);
         self::assertNotNull($second);
         self::assertTrue($first->equivalentTo($second));
         self::assertCount(32, iterator_to_array($second->assignments()));
@@ -852,7 +1041,7 @@ final class AssignmentCaptureTest extends TestCase
         $policy = self::policy($source, [['name' => 'all', 'suffix' => array_fill(0, 200, 'A')]]);
         $binding = $policy->reset();
         self::assertNull($policy->captureAssignments($binding, $shallow, $source, $scope, self::DISABLED, 500, 20000));
-        $changed = $policy->captureAssignments($binding, $shallow, $source, $scope, self::DISABLED, 2000, 20000);
+        $changed = $policy->captureAssignments($binding, $shallow, $source, $scope, self::DISABLED, 2100, 20000);
         self::assertNotNull($changed);
         self::assertFalse($first->equivalentTo($changed));
     }

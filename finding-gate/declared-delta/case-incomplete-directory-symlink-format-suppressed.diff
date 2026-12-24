@@ -1,0 +1,15 @@
+--- candidate
++++ reference (mapped)
+@@ -332,12 +332,0 @@
+-            "producer": "architecture.forbidden-reach",
+-            "reason": "filtered",
+-            "statement": "only_rules: [code-smell.boolean-argument]",
+-            "layer": "configuration file \"qmx.yaml\""
+-        },
+-        {
+-            "producer": "architecture.unreached-declaration",
+-            "reason": "disabled",
+-            "statement": "inactive by default",
+-            "layer": "default"
+-        },
+-        {

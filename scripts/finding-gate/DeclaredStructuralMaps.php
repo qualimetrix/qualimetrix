@@ -31,10 +31,12 @@ final class DeclaredStructuralMaps
     /** The value moves as it is. The forms a value can change into are added with the translation that applies them. */
     public const string SHAPE_SAME = 'same';
 
-    public const array SHAPES = [self::SHAPE_SAME, 'internal-access', 'view-refinement'];
+    public const array SHAPES = [self::SHAPE_SAME, 'internal-access', 'view-refinement', 'forbidden-reach', 'unreached-declaration'];
 
     // Pin the entire candidate document, including the clauses with no legacy representation.
     private const array PROJECTIONS = [
+        'forbidden-reach' => ['architecture.views.domains', 'architecture.views.domains', '9e6284e666643ceec1e9746dfb35d200c865e88ae3b28ba1eaf3ed2ffc9f7d03'],
+        'unreached-declaration' => ['architecture.entry_points', 'architecture.entry_points', '2e105ac7e93aa49bcd0394656b9a25004930b5338a2bdf5870bc19f3c393b182'],
         'internal-access' => ['architecture.layers', 'architecture.layers', 'ed1e59adefc25179c56172d3b3c60fb467aafb30b54f0312340f4bbe6e1ff097'],
         'view-refinement' => ['architecture', 'architecture.views', '616f5684aed7f13ee963241749bcb6cd8e96fb24f9a6133df2bd71636ea1d00b'],
     ];
@@ -185,15 +187,22 @@ final class DeclaredStructuralMaps
                 unset($item[1]['exposes']);
             } elseif ($row['shape'] === 'view-refinement') {
                 $item = $item['contexts'];
+            } elseif ($row['shape'] === 'forbidden-reach') {
+                unset($item['forbid_reach']);
+            } elseif ($row['shape'] === 'unreached-declaration') {
+                // Neither the entry criteria nor their sole consumer exists in the reference.
+                self::remove($value, ['rules', 'architecture.unreached-declaration']);
+                continue;
             }
             $items[] = $item;
         }
-        foreach ($translated as $index => $row) {
+        foreach ($items as $index => $item) {
+            $row = $translated[$index];
             $target = explode('.', $row['from']);
             if (self::contains($value, $target)) {
                 throw new GateError('A structural input translation collides with its destination: ' . $row['from']);
             }
-            self::insert($value, $target, $items[$index]);
+            self::insert($value, $target, $item);
         }
         $result = Yaml::dump($value, 20, 2, Yaml::DUMP_EMPTY_ARRAY_AS_SEQUENCE);
         if (Yaml::parse($result) !== $value) {

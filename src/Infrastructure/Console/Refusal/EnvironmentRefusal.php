@@ -7,6 +7,7 @@ namespace Qualimetrix\Infrastructure\Console\Refusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
+use Qualimetrix\Infrastructure\Console\Exhaustion\ReachFailure;
 use RuntimeException;
 use Throwable;
 
@@ -53,7 +54,9 @@ final class EnvironmentRefusal extends RuntimeException implements RefusalInterf
 
     public static function fromFailure(EnvironmentFailureInterface $failure): self
     {
-        return new self($failure->getMessage(), $failure);
+        $message = ReachFailure::analysis($failure, $failure->getPrevious()) ?? $failure->getMessage();
+
+        return new self($message, $failure);
     }
 
     public function summary(): string

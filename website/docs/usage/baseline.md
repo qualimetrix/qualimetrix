@@ -59,6 +59,8 @@ When every permission has exact endpoints, preflight proves acyclicity. Uncertai
 
 In a view requiring runtime cycle checks, a missing graph or uncertain endpoint can hide a distant return path even when every file was read. This gap affects the whole `architecture.group-cycle` channel across views. A definitely unassigned endpoint simply contributes no edge. Inspect assignments with `snapshot:views:assignment` and rerun over the full scope.
 
+A [forbidden route](../rules/architecture.md#forbidden-reach) keeps both boundary edges in its identity. A relevant assignment gap can hide a route anywhere in that channel. The unreached channel also loses proof of absence when no root is proven or a possible root reaches additional names. In either case QMX protects existing entries across the affected channel, withholds directive judgements based on absence and refuses `baseline:generate` (exit 4) without replacing the file.
+
 - Proven sites and breaches still count. Absence cannot prove an entry stale (`not-compared`, `analysis-incomplete`), and lower counts cannot tighten the baseline, even in suppress mode. Cleanup cannot retire these entries on that evidence.
 - An otherwise unused suppression that could reach such a class finding (exact, prefix or blanket) is unmeasured (`scope-unmeasured`). The same baseline safeguards cover `annotation.unused-directive` in affected files.
 - Filtering out a rule can also leave a suppression unmeasured. `baseline:update` keeps the file's existing unused-directive ceiling and cleanup cannot infer that it is stale. Fresh generation captures only visible findings; select all relevant rules before replacing a baseline.

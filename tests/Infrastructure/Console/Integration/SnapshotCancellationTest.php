@@ -59,6 +59,43 @@ final class SnapshotCancellationTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['reach-cleanup', 4])]
+    #[TestWith(['reach-interrupt', 130])]
+    public function itKeepsHistoryAndBothCausesWhenDiscardFailsAfterReachExhaustion(string $point, int $exit): void
+    {
+        if ($point === 'reach-interrupt' && (!\function_exists('pcntl_signal') || !\function_exists('posix_kill'))) {
+            self::markTestSkipped('Requires asynchronous signals.');
+        }
+        $summary = $this->invoke('seed', 0, 'snapshot:create', 'src', '--pin=before', '--format=json');
+        $id = json_decode($summary, true, flags: \JSON_THROW_ON_ERROR)['id'];
+        $pattern = $this->root . '/cache/snapshots/*/*.qmx';
+        $history = glob($pattern);
+        self::assertIsArray($history);
+        self::assertCount(1, $history);
+        self::assertStringContainsString($id, $history[0]);
+        $digest = hash_file('sha256', $history[0]);
+        self::assertIsString($digest);
+
+        file_put_contents($this->root . '/project/qmx.yaml', <<<'YAML'
+            rules:
+              architecture.unreached-declaration: {enabled: true}
+            architecture:
+              entry_points: [{patterns: [Example]}]
+              max_reach_work: 1
+            YAML);
+        $diagnostic = $this->invoke($point, $exit);
+        self::assertStringContainsString('Reach work limit exceeded (1)', $diagnostic);
+        self::assertStringContainsString('cannot remove the temporary file', $diagnostic);
+        if ($exit === 4) {
+            self::assertStringContainsString('architecture.max_reach_work', $diagnostic);
+        }
+        self::assertStringNotContainsString('was published', $diagnostic);
+        self::assertStringNotContainsString('Could not confirm snapshot', $diagnostic);
+        self::assertSame($history, glob($pattern));
+        self::assertSame($digest, hash_file('sha256', $history[0]));
+    }
+
+    #[Test]
     #[TestWith(['refused'])]
     #[TestWith(['combined'])]
     public function itPreservesTheDefiniteFailureEvenWhenDiscardFails(string $point): void
@@ -210,10 +247,10 @@ final class SnapshotCancellationTest extends TestCase
                             $GLOBALS['point'] = 'recovered';
                             posix_kill(getmypid(), SIGTERM);
                         }
-                        if (in_array($GLOBALS['point'], ['discard', 'link-repeat'], true)) {
+                        if (in_array($GLOBALS['point'], ['discard', 'link-repeat', 'reach-interrupt'], true)) {
                             posix_kill(getmypid(), SIGINT);
                         }
-                        if (in_array($GLOBALS['point'], ['combined', 'cleanup', 'link-cleanup'], true)) {
+                        if (in_array($GLOBALS['point'], ['combined', 'cleanup', 'link-cleanup', 'reach-cleanup', 'reach-interrupt'], true)) {
                             return false;
                         }
                     }

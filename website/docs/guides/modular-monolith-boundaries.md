@@ -6,8 +6,7 @@ the dependency may take. A class count or a coupling score cannot make that deci
 
 Use the following `qmx.yaml` for C1 and again for C4, C6 and C7. For C2, C3 and C5,
 replace the entire `architecture` section, keeping `paths`. Examples describe the
-named rules in isolation. The **Not expressible yet** sections describe planned
-stages, so you can keep their features out of today's configuration.
+named rules in isolation.
 
 ## C1. Can a module cycle exist without a class cycle?
 
@@ -79,6 +78,21 @@ bin/qmx check src/ --only-rule='architecture.*' --format=text --detail=all
 ```
 
 Expect two `architecture.group-cycle` findings under one heading, one per constructor reference. Remove either reference and both disappear. `allow_cross_instance` acknowledges broad permission; it leaves the cycle check active. If the return path goes through a class without a layer, it cannot complete a group cycle. Set `coverage: error` in `subjects` to catch the missing assignment. Restore C1's original configuration for C4, C6 and C7.
+
+### C1e. What if Billing uses an unassigned bridge?
+
+Restore C1. Replace the constructor type in `TariffPolicy` with `\App\Shared\Bridge`
+and let that class reference `\App\Orders\SurchargeRule`. Add this under `architecture`:
+
+```yaml
+forbid_reach:
+  - {name: no-orders-via-unassigned, from: billing, to: orders, via: unassigned}
+```
+
+Run `bin/qmx check src/ --only-rule=architecture.forbidden-reach`. The warning
+points to the reference in `Bridge`. A new exit in a separate Billing file
+adds a finding that strict Git filtering can hide if `Bridge` stays unchanged.
+See [boundary pairs](../rules/architecture.md#forbidden-reach).
 
 ## C2. Can I check both business ownership and technical roles?
 
@@ -157,10 +171,11 @@ The second lists only the reader. Add `--depth=2` to see the controllers from
 the token. The C1 layer check allows these links within Orders. An empty list
 of dependents alone cannot prove that a class is unused.
 
-### Not expressible yet
-
-Stage 08 adds static reachability from entry points. A class reference alone
-cannot tell you which controller method ran, or whether a container loads a service.
+Add `entry_points: [{suffix: [Controller]}]` under `architecture`. Run
+`bin/qmx snapshot:graph:consumers 'App\Orders\FilterToken' --transitive`
+to see the shortest path from each controller. Use `bin/qmx snapshot:graph:unreached`
+to investigate classes outside those paths. See [C4a–c](../usage/snapshots.md#static-reach)
+for DTO sites, test scope and the limits of static evidence.
 
 ## C5. How do I allow a public contract and catch internal access?
 

@@ -1,0 +1,9 @@
+--- candidate
++++ reference (mapped)
+@@ -121,6 +121,0 @@
+-            "producer": "architecture.unreached-declaration",
+-            "reason": "disabled",
+-            "statement": "inactive by default",
+-            "layer": "default"
+-        },
+-        {
