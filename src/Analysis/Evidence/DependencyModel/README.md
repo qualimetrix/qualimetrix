@@ -341,8 +341,9 @@ seeding. Treat a vertex as opaque: only `ReachTree::reaches()` accepts it.
 *demanded* type to its declared subtypes, transitively. A reference demands
 its target unless it names one exact class (`extends`, `implements`,
 `trait_use`, `new`, an applied attribute) or is PHPDoc naming the source's
-own parent (`@extends Base<Item>`). So a class never leads through its parent
-to its siblings. A subtype's own `@param Base` is given up with it, because
+own parent (`@extends Base<Item>`). So inheritance
+alone never leads to siblings; naming the parent in a type hint, a constant or a
+static call does. A subtype's own `@param Base` is given up with it, because
 the graph does not record the tag. Roots name themselves only. A supertype
 outside the project, a trait and an edge describing an anonymous class lead
 nowhere. Policy bans use the plain index ([ADR 0169](../../../../docs/adr/0169-reach-follows-demanded-types.md)).
@@ -531,7 +532,7 @@ The module owns these Unit test classes under
 - `DependencyResolverTest`, `DependencyVisitorTest`, and
   `DuplicateDeclarationEdgeSourceTest` in `Extraction/`
 - `TypeDependencyHelperTest` in `Extraction/Handler/`
-- `ReachIndexTest` and `ReachBudgetTest` in `Reach/`
+- `ReachIndexTest`, `ImplementationReachTest` and `ReachBudgetTest` in `Reach/`
 
 Run them with:
 

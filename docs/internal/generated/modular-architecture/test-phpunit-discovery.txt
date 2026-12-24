@@ -12982,6 +12982,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\ReachQueryTest::itPreservesAssignmentDoubtBeyondThePreview
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\ReachQueryTest::itRefusesMissingPhysicalLines
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\ReachQueryTest::itSeparatesPossibleRootsFromProvenConsumersAndTheComplement
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\ReachQueryTest::itShowsTheFirstReferenceOfADirectConsumerWhateverTheTypeLeadsTo
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itFiltersTheClassViewMatrixBeforeLimitingInOwnerOrder
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itGroupsByPossibleOwnersOnlyAndRetainsUncertaintyForASingleCandidate
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itKeepsEveryAlternativeAndExposureInOrderIncludingDuplicatesAndFailures

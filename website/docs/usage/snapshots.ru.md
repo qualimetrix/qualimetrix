@@ -160,7 +160,8 @@ vendor/bin/qmx snapshot:graph:consumers 'App\Orders\CardPayment' --transitive --
 где `CardPayment` называет интерфейс.
 
 - Шаг начинается только там, где класс запрашивает тип: в объявлении типа,
-  `instanceof`, `::class`, PHPDoc и подобных местах. `extends`, `implements`,
+  `instanceof`, `::class`, обращении к константе или статическому члену, PHPDoc
+  и подобных местах. `extends`, `implements`,
   `new` и сам атрибут называют ровно один класс. Поэтому контроллер не ведёт
   через абстрактного родителя к другим контроллерам. PHPDoc с собственным
   родителем класса (`@extends Base<Item>`) тоже не учитывается.

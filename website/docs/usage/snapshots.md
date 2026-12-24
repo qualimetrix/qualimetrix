@@ -151,7 +151,7 @@ The path runs from `PayController` to `PaymentPort` by `type_hint` and on to
 `CardPayment` names the interface.
 
 - The step starts only where a class asks for the type: a type declaration,
-  `instanceof`, `::class`, PHPDoc and similar. `extends`, `implements`, `new` and
+  `instanceof`, `::class`, a constant or static member, PHPDoc and similar. `extends`, `implements`, `new` and
   an applied attribute name one exact class. A controller therefore does not
   lead through its abstract parent to other controllers. PHPDoc naming the
   class's own parent (`@extends Base<Item>`) does not count either.

@@ -58,12 +58,7 @@ final class ReachQueryTest extends TestCase
             self::edge($paths['B'], 'Other'),
             self::edge($paths['B'], 'Dto'),
         ];
-        $resolver = new UnplacedExternalClassSpelling();
-        $input = (new DependencyGraphBuilder($resolver))->buildObserved($edges, $declarations)->input;
-        self::assertNotNull($input);
-        $graph = GraphObservation::capture($input, $resolver, 100000, 1000000);
-        self::assertNotNull($graph);
-        $this->graph = $graph;
+        $this->graph = self::observe($edges, $declarations);
         $facts = self::createStub(AssignmentEvidence::class);
         $facts->method('entryCriteria')->willReturn([['membership' => ['suffix' => ['A']], 'exclude' => null]]);
         $facts->method('entryOutcomes')->willReturn(['A' => '1', 'B' => '?', 'Dto' => '0', 'Other' => '0', 'Z' => '0']);
@@ -90,6 +85,28 @@ final class ReachQueryTest extends TestCase
         self::assertSame(['A'], array_column($consumers['items'], 'name'));
         self::assertSame(1, $consumers['possibleConsumers']);
         self::assertTrue($consumers['gap']);
+    }
+
+    #[Test]
+    public function itShowsTheFirstReferenceOfADirectConsumerWhateverTheTypeLeadsTo(): void
+    {
+        $file = RelativePath::fromString('Source.php');
+        $declarations = $paths = $lines = [];
+        foreach (['Base', 'Impl', 'User'] as $rank => $name) {
+            $paths[$name] = DeclarationPath::of(SymbolPath::fromClassFqn($name), $file, DeclarationOrdinal::fromRank($rank));
+            $declarations[] = ClassLikeDeclaration::of($paths[$name], ClassType::Class_, false, false);
+            $lines[$paths[$name]->toCanonical()] = $rank + 1;
+        }
+        $graph = self::observe([
+            self::edge($paths['Impl'], 'Base', DependencyType::Extends, 2),
+            self::edge($paths['User'], 'Base', DependencyType::New_, 10),
+            self::edge($paths['User'], 'Base', DependencyType::TypeHint, 20),
+        ], $declarations);
+
+        $coverage = ['complete' => true, 'declarationLines' => $lines];
+        $answer = Questions::ask($graph, $this->facts, 'consumers', ['class' => 'Base', 'by' => 'class'], 5, $coverage);
+        self::assertSame(['Impl', 'User'], array_column($answer['items'], 'name'));
+        self::assertSame(['line' => 10, 'kind' => 'new'], array_intersect_key($answer['items'][1]['steps'][0], ['line' => 0, 'kind' => 0]));
     }
 
     #[Test]
@@ -132,6 +149,21 @@ final class ReachQueryTest extends TestCase
         $preview->consumers(['Node0'], $tree);
     }
 
+    /**
+     * @param list<Dependency> $edges
+     * @param list<ClassLikeDeclaration> $declarations
+     */
+    private static function observe(array $edges, array $declarations): GraphObservation
+    {
+        $resolver = new UnplacedExternalClassSpelling();
+        $input = (new DependencyGraphBuilder($resolver))->buildObserved($edges, $declarations)->input;
+        self::assertNotNull($input);
+        $graph = GraphObservation::capture($input, $resolver, 100000, 1000000);
+        self::assertNotNull($graph);
+
+        return $graph;
+    }
+
     private static function chain(int $length): ReachTree
     {
         $file = RelativePath::fromString(str_repeat('s', 30000) . '.php');
@@ -147,13 +179,13 @@ final class ReachQueryTest extends TestCase
         return (new ReachIndex($graph, new ReachWork()))->multiSourceReach(['Node' . $length], direction: 'reverse');
     }
 
-    private static function edge(DeclarationPath $path, string $to): Dependency
+    private static function edge(DeclarationPath $path, string $to, DependencyType $type = DependencyType::New_, int $line = 10): Dependency
     {
         return Dependency::ofKind(
             $path,
             new LogicalClassPath(SymbolPath::fromClassFqn($to)),
-            DependencyType::New_,
-            new DependencyLocation($path->file, 10),
+            $type,
+            new DependencyLocation($path->file, $line),
         );
     }
 }
