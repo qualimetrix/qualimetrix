@@ -190,6 +190,17 @@ final class ViewQueryTest extends TestCase
     }
 
     #[Test]
+    public function itNamesTheBindingsEarlierLayersAbsorbed(): void
+    {
+        $facts = self::facts(['roles' => ['layers' => [
+            ['name' => 'sales', 'patterns' => ['App\Sales']],
+            ['name' => '{m}-rest', 'patterns' => ['App\{m}\**']],
+        ]]]);
+        $sales = [['name' => 'Sales-rest', 'template' => '{m}-rest', 'takenBy' => ['items' => ['sales'], 'omitted' => 0]]];
+        self::assertSame(['items' => $sales, 'omitted' => 0], (new ViewQuery())->explain($facts, self::ITEM, 'roles', 1)['absorbedBindings']);
+    }
+
+    #[Test]
     public function itRejectsANonPositiveLimit(): void
     {
         $this->expectException(InvalidArgumentException::class);

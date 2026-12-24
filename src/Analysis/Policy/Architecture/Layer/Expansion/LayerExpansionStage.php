@@ -38,6 +38,11 @@ use Qualimetrix\Analysis\Run\Collection\CollectionOrchestrator;
  * never together produces zero layers, not the cartesian {@code AcmeCorp×Order}
  * combinations.
  *
+ * **Declaration order applies here too.** A binding becomes a layer only when
+ * at least one of its classes is not already taken by an earlier layer, so an
+ * instance that could own nothing is never created
+ * ([ADR 0168](../../../../../../docs/adr/0168-template-instances-own-a-class.md)).
+ *
  * **Failure modes** surface as {@see ConfigurationRefusal} during ordinary
  * expansion. Private assignment bindings decline with {@see AssignmentLimit}
  * before rendering contextual diagnostics:
@@ -55,11 +60,9 @@ use Qualimetrix\Analysis\Run\Collection\CollectionOrchestrator;
  * class is the orchestrator: it iterates entries, calls the helpers, and
  * enforces the cumulative-expansion ceiling + uniqueness invariant.
  *
- * **Empty-template signal.** Templates that observe zero tuples are
- * collected into {@see LayerExpansionResult::$emptyTemplateNames}; the
- * {@see \Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule} drains the list
- * into one {@code architecture.empty-template} warning per name at the end
- * of the run.
+ * **What no concrete layer can carry** — templates without instances, their
+ * `exclude:` answers and the bindings earlier layers absorbed — travels as
+ * {@see TemplateEvidence}.
  */
 final class LayerExpansionStage
 {
@@ -155,9 +158,8 @@ final class LayerExpansionStage
     private function expandView(array $entries, ClassSet $classes, string $view, ?string $path, Closure $reserveOne): LayerExpansionResult
     {
         $expandedLayers = [];
-        $emptyTemplates = [];
+        $templates = new TemplateEvidence();
         $provisionalLayers = [];
-        $appliedExcludes = [];
         /** @var array<string, LayerDefinition|TemplateLayerDefinition> */
         $seenNames = [];
 
@@ -175,14 +177,9 @@ final class LayerExpansionStage
                 continue;
             }
 
-            ['tuples' => $tuples, 'provisional' => $provisional, 'excludeApplied' => $excludeApplied] = $this->tupleExtractor->collect($entry, $classes, $reserveOne);
-            $appliedExcludes[$entry->nameTemplate()] = $excludeApplied;
-
-            if ($tuples === []) {
-                $emptyTemplates[] = $entry->nameTemplate();
-
-                continue;
-            }
+            $observation = $this->tupleExtractor->collect($entry, $classes, $reserveOne, $expandedLayers);
+            ['tuples' => $tuples, 'provisional' => $provisional] = $observation;
+            $templates = $templates->with($entry->nameTemplate(), $observation);
 
             foreach ($tuples as $index => $tuple) {
                 $concreteLayer = $this->layerInstantiator->instantiate($entry, $tuple, $path);
@@ -194,7 +191,7 @@ final class LayerExpansionStage
             }
         }
 
-        return new LayerExpansionResult($expandedLayers, $emptyTemplates, $provisionalLayers, array_filter($appliedExcludes));
+        return new LayerExpansionResult($expandedLayers, $templates, $provisionalLayers);
     }
 
     /**

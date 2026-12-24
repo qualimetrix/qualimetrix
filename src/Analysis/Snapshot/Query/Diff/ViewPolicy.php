@@ -39,10 +39,10 @@ final class ViewPolicy
     {
         $rows = [];
         foreach ($views->viewNames() as $view) {
-            $metadata = $views->metadata($view);
-            self::fields($rows, $view, null, 'provisional', $metadata['provisional']);
-            self::fields($rows, $view, null, 'provenAcyclic', $views->policy($view)['provenAcyclic']);
-            self::fields($rows, $view, null, 'emptyTemplates', $metadata['emptyTemplates']);
+            $facts = $views->metadata($view) + $views->policy($view);
+            foreach (['provisional', 'provenAcyclic', 'emptyTemplates', 'absorbedBindings'] as $field) {
+                self::fields($rows, $view, null, $field, $facts[$field]);
+            }
             foreach ($views->definitions($view) as $position => $layer) {
                 if ($layer['name'] !== $layer['declaration']) {
                     self::fields($rows, $view, $layer['name'], "layers[$position]", $layer);

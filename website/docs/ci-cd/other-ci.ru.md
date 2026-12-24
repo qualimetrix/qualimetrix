@@ -185,6 +185,11 @@ Qualimetrix использует стандартные коды возврат�
 vendor/bin/qmx check src/ --fail-on=warning
 ```
 
+Чтобы валить прогон только на предупреждениях выбранных правил и на stale-записях
+baseline, задай [карту `fail_on`](../getting-started/configuration.md#fail-on-map) в
+`qmx.yaml` и не передавай `--fail-on`: опция заменяет карту. См.
+[Храповик одним прогоном](../usage/baseline.md#ratchet).
+
 Чтобы продолжить пайплайн независимо от нарушений:
 
 ```bash

@@ -126,7 +126,7 @@ final class ConfigurationPipelineTest extends TestCase
 
         $document = $pipeline->resolve(new ConfigurationResolutionRequest(AbsolutePath::fromString('/project')));
 
-        self::assertSame('error', $document->resolved()->get('fail_on')?->plain());
+        self::assertSame('error', $document->resolved()->get('fail_on', 'default')?->plain());
         self::assertSame(['preset:strict,ci'], $document->appliedSources());
     }
 
@@ -161,7 +161,7 @@ final class ConfigurationPipelineTest extends TestCase
         $document = $pipeline->resolve(new ConfigurationResolutionRequest(AbsolutePath::fromString('/project')));
         $failOn = $document->resolved()->get('fail_on');
         self::assertNotNull($failOn);
-        self::assertSame('warning', $failOn->plain());
+        self::assertSame(['default' => 'warning'], $failOn->plain());
         self::assertSame(['/project/qmx.yaml'], array_map(static fn(Provenance $writer): ?string => $writer->origin->locator(), $failOn->contributors()));
         self::assertSame(['App'], $document->resolved()->get('coupling', 'framework_namespaces')?->plain(), 'An owner-registered section is read.');
         $rules = $document->resolved()->get('rules');
@@ -196,7 +196,7 @@ final class ConfigurationPipelineTest extends TestCase
         $accepted = new ConfigurationPipeline(LayeredDocument::standaloneSections());
         $accepted->addStage($this->stage(20, 'qmx.yaml', [], [self::file(['fail_on' => 'error'])]));
         $document = $accepted->resolve(new ConfigurationResolutionRequest(AbsolutePath::fromString('/project')));
-        self::assertSame('error', $document->resolved()->get('fail_on')?->plain());
+        self::assertSame('error', $document->resolved()->get('fail_on', 'default')?->plain());
         $refused = new ConfigurationPipeline(LayeredDocument::standaloneSections());
         $refused->addStage($this->stage(20, 'qmx.yaml', [], [self::file(['Fail_On' => 'error'])]));
         try {

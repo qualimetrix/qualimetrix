@@ -1,0 +1,26 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 22019
++visible 21949
+@@ -160,4 +160,4 @@
+-                                "text": "Reports a template layer without a concrete instance, or a named instance the run did not produce."
+-                            },
+-                            "fullDescription": {
+-                                "text": "Reports a template layer without a concrete instance, or a named instance the run did not produce."
++                                "text": "Reports a template layer that expanded to no concrete instance."
++                            },
++                            "fullDescription": {
++                                "text": "Reports a template layer that expanded to no concrete instance."
+@@ -385,1 +385,1 @@
+-invocation-format:sarif 22019
++invocation-format:sarif 21949
+@@ -544,4 +544,4 @@
+-                                "text": "Reports a template layer without a concrete instance, or a named instance the run did not produce."
+-                            },
+-                            "fullDescription": {
+-                                "text": "Reports a template layer without a concrete instance, or a named instance the run did not produce."
++                                "text": "Reports a template layer that expanded to no concrete instance."
++                            },
++                            "fullDescription": {
++                                "text": "Reports a template layer that expanded to no concrete instance."

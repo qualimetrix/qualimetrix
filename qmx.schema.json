@@ -228,16 +228,7 @@
             "$ref": "#/definitions/5d660e7a63ce"
         },
         "fail_on": {
-            "type": [
-                "string",
-                "null"
-            ],
-            "enum": [
-                "none",
-                "warning",
-                "error",
-                null
-            ]
+            "$ref": "#/definitions/23c92e880d75"
         },
         "format": {
             "type": [
@@ -4813,16 +4804,7 @@
             "$ref": "#/definitions/5d660e7a63ce"
         },
         "^(?:fail-on|failOn)$": {
-            "type": [
-                "string",
-                "null"
-            ],
-            "enum": [
-                "none",
-                "warning",
-                "error",
-                null
-            ]
+            "$ref": "#/definitions/23c92e880d75"
         },
         "^(?:include-autoload-dev|includeAutoloadDev)$": {
             "type": [
@@ -5026,6 +5008,41 @@
                 "^<<$": true
             },
             "additionalProperties": false
+        },
+        "23c92e880d75": {
+            "anyOf": [
+                {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "warning",
+                        "error"
+                    ]
+                },
+                {
+                    "type": [
+                        "object",
+                        "array",
+                        "null"
+                    ],
+                    "maxItems": 0,
+                    "patternProperties": {
+                        "^<<$": true
+                    },
+                    "additionalProperties": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "none",
+                            "warning",
+                            "error",
+                            null
+                        ]
+                    }
+                }
+            ]
         },
         "3d39ed9a4201": {
             "type": [

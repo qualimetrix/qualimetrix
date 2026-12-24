@@ -53,3 +53,4 @@ tree	rules	declared-exact-surfaces/8544abca8c8ee637ba8240d29e7bb32f.diff	The cat
 unreached-declaration	rules	declared-exact-surfaces/2f957becb4d1a1fceb5706ecfad4154a.diff	The catalogue adds the optional outgoing dependency limits.
 utf8-identifier	rules	declared-exact-surfaces/496d3fc31e7cb3baf94c2bad1aba769e.diff	The catalogue adds the optional outgoing dependency limits.
 view-refinement	rules	declared-exact-surfaces/571c49f0e41be5d0274f1d657faedb22.diff	The catalogue adds the optional outgoing dependency limits.
+layers	format:sarif	declared-exact-surfaces/f6cd94974dd5e73771825505b5bfedd7.diff	The empty-template description covers a named instance the run did not produce.

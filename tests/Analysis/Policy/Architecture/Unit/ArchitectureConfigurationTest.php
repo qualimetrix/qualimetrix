@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ConfiguredValueWriters;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\TemplateEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
@@ -81,11 +82,11 @@ final class ArchitectureConfigurationTest extends TestCase
             named: new NamedView('default', acyclic: false, refines: 'parent'),
         );
 
-        $expanded = $config->withExpansion([], ['module-{module}'], $config->registry()->contextFactory());
+        $expanded = $config->withExpansion([], new TemplateEvidence(['module-{module}']), $config->registry()->contextFactory());
 
         self::assertSame($writers, $expanded->layerWriters);
         self::assertSame('default', $expanded->name());
-        self::assertSame('architecture.views.default.layers', $expanded->layersPath());
+        self::assertSame('architecture.views.default.layers', $expanded->sectionPath('layers'));
         self::assertFalse($expanded->acyclic());
         self::assertSame('parent', $expanded->refines());
         self::assertSame(' Written by configuration file "/project/qmx.yaml".', $expanded->layerWritersSentence());

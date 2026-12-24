@@ -17,10 +17,12 @@ final readonly class ResolvedMap implements ResolvedMapInterface
     /**
      * @param array<string, ResolvedValueInterface> $entries never empty: a map nothing was written into is absent
      * @param non-empty-list<Provenance> $writers this map's own spot in each contributing layer
+     * @param bool $whole whether its layer stated the map whole, so no entry of a lower layer joins it
      */
     public function __construct(
         private array $entries,
         private array $writers,
+        private bool $whole = false,
     ) {}
 
     public function get(string $key): ?ResolvedValueInterface
@@ -32,6 +34,18 @@ final readonly class ResolvedMap implements ResolvedMapInterface
     public function entries(): array
     {
         return $this->entries;
+    }
+
+    /** @return array<string, ResolvedValueInterface> the entries of a lower layer that this one merges over */
+    public function entriesKeptFrom(self $lower): array
+    {
+        return $this->whole ? array_intersect_key($lower->entries, $this->entries) : $lower->entries;
+    }
+
+    /** @return non-empty-list<Provenance> the layers whose writing survives once this one is merged over a lower one */
+    public function writersOver(self $lower): array
+    {
+        return $this->whole ? $this->writers : [...$lower->writers, ...$this->writers];
     }
 
     /** @return array<string, mixed> */

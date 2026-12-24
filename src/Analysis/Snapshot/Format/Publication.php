@@ -58,6 +58,12 @@ final readonly class Publication
         return $this->scope . '-' . $this->build . '-' . $this->category->name . '-' . $this->id . '.qmx';
     }
 
+    /** Read from the filename alone, before any record. The trailer must still agree with it. */
+    public static function buildOf(string $suffix): ?string
+    {
+        return explode('-', $suffix, 3)[1] ?? null;
+    }
+
     public function terminal(string $bodyDigest): string
     {
         $fields = ['end', $this->project, $this->scope, $this->build, $this->id, $this->created, $this->category->name, $this->pin, $bodyDigest];

@@ -36,8 +36,9 @@ use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
  *
  * An allow source is judged against the layer names `layers` declares once
  * every layer is merged, so a preset's layer is known to the file that allows
- * it. Only an exact name must be declared: a glob or captured selector names
- * layers that exist only after template expansion, and a malformed selector
+ * it. Only an exact name is checked: it must be declared or be a possible
+ * instance of a declared template. A glob or captured selector names layers
+ * that exist only after template expansion, and a malformed selector
  * is refused in the layer that wrote it, in the words of the selector grammar.
  */
 final readonly class ArchitectureSection implements DocumentSectionSchemaInterface

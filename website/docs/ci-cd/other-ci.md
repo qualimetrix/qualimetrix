@@ -184,6 +184,11 @@ Most CI systems treat a non-zero exit code as a failure. By default, Qualimetrix
 vendor/bin/qmx check src/ --fail-on=warning
 ```
 
+To fail only on warnings of chosen rules and on stale baseline entries, write a
+[`fail_on` map](../getting-started/configuration.md#fail-on-map) in `qmx.yaml` and
+leave `--fail-on` out of the job: the option replaces the map. See
+[One-run ratchet](../usage/baseline.md#ratchet).
+
 To continue the pipeline regardless of violations:
 
 ```bash

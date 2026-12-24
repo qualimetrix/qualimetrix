@@ -7,6 +7,7 @@ namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Integration;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
@@ -274,8 +275,8 @@ final class UnmatchedLayerExcludeIntegrationTest extends TestCase
 
     /**
      * The clause keeps a whole binding from becoming a layer, so no instance is
-     * left to count the removal. Dropping it, as the finding advised, turned the
-     * run red with an unreachable `Shared` instance.
+     * left to count the removal. The earlier layer owns those classes, so the
+     * run is clean without the clause as well.
      */
     #[Test]
     public function itStaysSilentWhenTheTemplateClauseRemovedAWholeBinding(): void
@@ -304,7 +305,43 @@ final class UnmatchedLayerExcludeIntegrationTest extends TestCase
 
         self::assertSame([], $this->findingsOn($guarded, ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME));
         self::assertSame(0, $guarded->getStatusCode(), $guarded->getDisplay());
-        self::assertCount(1, $this->findingsOn($unguarded, LayerDeclarationValidator::UNREACHABLE_LAYER_DIAGNOSTIC_NAME));
+        self::assertSame([], $this->findingsOn($unguarded, LayerDeclarationValidator::UNREACHABLE_LAYER_DIAGNOSTIC_NAME));
+        self::assertSame([], $this->findingsOn($unguarded, LayerDeclarationValidator::POTENTIAL_SHADOW_DIAGNOSTIC_NAME));
+        self::assertSame(0, $unguarded->getStatusCode(), $unguarded->getDisplay());
+    }
+
+    /**
+     * Run without the Lib source, the clause has no answer about the class the
+     * earlier layer owns, and no instance is left to carry that doubt. The run
+     * has not shown the clause to be inert.
+     */
+    #[Test]
+    #[TestWith(['class Money extends \Lib\Value {}', 0])]
+    #[TestWith(['class Money {}', 1])]
+    public function itDoesNotCallAClauseInertWhenItWentUnansweredForAnAbsorbedBinding(string $money, int $findings): void
+    {
+        $sources = ['Shared' => ['Money', $money], 'Billing' => ['Tariff', 'class Tariff {}']];
+        foreach ($sources as $module => [$name, $body]) {
+            mkdir($this->fixture . '/src/' . $module . '/Domain', 0o755, true);
+            file_put_contents($this->fixture . '/src/' . $module . '/Domain/' . $name . '.php', "<?php\nnamespace Sample\\" . $module . "\\Domain;\n" . $body . "\n");
+        }
+
+        try {
+            $tester = $this->check(<<<'YAML'
+                architecture:
+                  layers:
+                    - {name: shared, patterns: ['Sample\Shared\**']}
+                    - {name: '{module}-domain', patterns: ['Sample\{module}\Domain\**'], exclude: {extends: ['Lib\Entity']}}
+                YAML);
+        } finally {
+            foreach ($sources as $module => [$name]) {
+                unlink($this->fixture . '/src/' . $module . '/Domain/' . $name . '.php');
+                rmdir($this->fixture . '/src/' . $module . '/Domain');
+                rmdir($this->fixture . '/src/' . $module);
+            }
+        }
+
+        self::assertCount($findings, $this->findingsOn($tester, ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME));
     }
 
     /**

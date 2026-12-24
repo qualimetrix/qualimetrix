@@ -10,7 +10,6 @@ use LogicException;
 
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
-use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowListEntry;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\InvalidSelectorException;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelector;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelectorParser;
@@ -28,7 +27,12 @@ use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
  */
 final class CarriedValueForm
 {
-    /** @param list<string> $declared */
+    /**
+     * An exact name must be declared, or be one a declared template could
+     * produce. Other selectors, malformed ones included, are not judged here.
+     *
+     * @param list<string> $declared Layer names and name templates.
+     */
     public static function refersToALayer(string $source, array $declared): bool
     {
         try {
@@ -37,7 +41,9 @@ final class CarriedValueForm
             return true;
         }
 
-        return AllowListEntry::acceptsSource($selector, static fn(string $name): bool => \in_array($name, $declared, true));
+        return !$selector->isExact()
+            || \in_array($source, $declared, true)
+            || CapturePattern::templatesFor($source, $declared) !== [];
     }
 
     /** @param list<string> $path */

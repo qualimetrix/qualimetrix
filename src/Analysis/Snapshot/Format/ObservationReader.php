@@ -31,6 +31,10 @@ final readonly class ObservationReader
     public function held(ProjectFilesInterface $files, string $id, array $input): LoadedSnapshot
     {
         [$suffix, $lines] = $input;
+        // A body written under another build's rules can fail anywhere. Say what is wrong with the file first.
+        if (Publication::buildOf($suffix) !== $this->build) {
+            throw new UnexpectedValueException('Incompatible snapshot: another QMX build or PHP runtime created it. Create a new snapshot, or read this one with that build.');
+        }
         $cursor = new RecordCursor($lines);
         $sources = $this->sources($cursor);
         $scope = ScopeRecord::read($cursor, $this->limits->maxEntries);

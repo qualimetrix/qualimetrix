@@ -137,6 +137,11 @@ final class LayerReading
 
     private function readNamedMap(NodeSchema $schema, AuthoredNode $node, ReadingContext $at): ?ResolvedMap
     {
+        $whole = NamedEntryReading::whole($schema, $node, $at, $this->read(...));
+        if ($whole !== null) {
+            return $whole;
+        }
+
         if (!WrittenForm::isMap($schema, $node, $at)) {
             return null;
         }

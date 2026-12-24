@@ -19,8 +19,10 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\ExpansionWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionResult;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerInstantiator;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\TemplateEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\TupleExtractor;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerLifecycle;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MatchMode;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
@@ -159,7 +161,7 @@ final class LayerExpansionStageTest extends TestCase
 
         $result = $this->expandDefault([$template], $classes, 500);
 
-        self::assertSame([], $result->emptyTemplateNames);
+        self::assertSame([], $result->emptyTemplateNames());
         self::assertCount(2, $result->expandedLayers);
         self::assertSame('domain-Audit', $result->expandedLayers[0]->name(), 'lex-sorted first');
         self::assertSame('domain-Order', $result->expandedLayers[1]->name());
@@ -269,7 +271,7 @@ final class LayerExpansionStageTest extends TestCase
         $result = $this->expandDefault([$template], $classes, 500);
 
         self::assertSame([], $result->expandedLayers);
-        self::assertSame(['domain-{module}'], $result->emptyTemplateNames);
+        self::assertSame(['domain-{module}'], $result->emptyTemplateNames());
         self::assertFalse($result->hasProvisionalTuples);
     }
 
@@ -691,7 +693,7 @@ final class LayerExpansionStageTest extends TestCase
         $result = $this->expandDefault([$template], $classes, 500);
 
         self::assertSame([], $result->expandedLayers);
-        self::assertSame(['mod-{module}'], $result->emptyTemplateNames);
+        self::assertSame(['mod-{module}'], $result->emptyTemplateNames());
     }
 
     // -------------------------------------------------------------------------
@@ -709,7 +711,7 @@ final class LayerExpansionStageTest extends TestCase
         $result = $this->expandDefault($layers, self::classSet([]), 500);
 
         self::assertSame($layers, $result->expandedLayers);
-        self::assertSame([], $result->emptyTemplateNames);
+        self::assertSame([], $result->emptyTemplateNames());
         self::assertFalse($result->hasProvisionalTuples);
     }
 
@@ -723,6 +725,103 @@ final class LayerExpansionStageTest extends TestCase
         $this->expectExceptionMessage('"infra"');
 
         $this->expandDefault([$first, $second], self::classSet([]), 500);
+    }
+
+    // -------------------------------------------------------------------------
+    // Classes of earlier layers
+    // -------------------------------------------------------------------------
+
+    #[Test]
+    public function itCreatesNoInstanceWhoseEveryClassAnEarlierLayerOwns(): void
+    {
+        $shared = new LayerDefinition('shared', new MembershipSpec(['App\Shared\**']), LayerLifecycle::Pending);
+        $template = new TemplateLayerDefinition('{module}-domain', new MembershipSpec(['App\{module}\Domain\**']));
+        $fqns = ['App\Shared\Domain\Money', 'App\Billing\Domain\Tariff', 'App\Shared\Domain\Clock'];
+
+        foreach ([$fqns, array_reverse($fqns)] as $order) {
+            // One instance fits the ceiling: an absorbed binding is not counted.
+            $result = $this->expandDefault([$shared, $template], self::classSet($order), 1);
+            self::assertSame(['shared', 'Billing-domain'], self::names($result));
+            self::assertSame([], $result->emptyTemplateNames());
+            self::assertSame(
+                ['{module}-domain' => ['Shared-domain' => ['shared' => ['App\Shared\Domain\Clock', 'App\Shared\Domain\Money']]]],
+                $result->templates->absorbed,
+            );
+        }
+
+        $views = $this->stage->expand([
+            'first' => ['entries' => [$shared, $template], 'path' => 'architecture.views.first.layers'],
+            'last' => ['entries' => [$template, $shared], 'path' => 'architecture.views.last.layers'],
+        ], self::classSet($fqns), 10);
+        self::assertSame(['shared', 'Billing-domain'], self::names($views['first']));
+        self::assertSame(['Billing-domain', 'Shared-domain', 'shared'], self::names($views['last']));
+        self::assertSame([], $views['last']->templates->absorbed);
+    }
+
+    #[Test]
+    public function itKeepsAnInstanceThatOwnsAtLeastOneClass(): void
+    {
+        $exceptions = new LayerDefinition('exceptions', new MembershipSpec(suffix: ['Exception']));
+        $template = new TemplateLayerDefinition('{module}-domain', new MembershipSpec(['App\{module}\Domain\**']));
+
+        $result = $this->expandDefault([$exceptions, $template], self::classSet([
+            'App\Billing\Domain\TariffException', 'App\Billing\Domain\Tariff', 'App\Sales\Domain\SaleException',
+        ]), 10);
+
+        self::assertSame(['exceptions', 'Billing-domain'], self::names($result));
+        self::assertSame(
+            [['name' => 'Sales-domain', 'template' => '{module}-domain', 'takenBy' => ['exceptions']]],
+            $result->templates->absorbedBindings(),
+        );
+    }
+
+    #[Test]
+    public function itLetsAnEarlierTemplateTakeClassesButNeverASiblingInstance(): void
+    {
+        $import = new TemplateLayerDefinition('{module}-import', new MembershipSpec(['App\{module}\Import\**']));
+        $rest = new TemplateLayerDefinition('{module}-rest', new MembershipSpec(['App\{module}\**']));
+        $result = $this->expandDefault([$import, $rest], self::classSet(['App\Billing\Import\Row', 'App\Sales\Order']), 10);
+        self::assertSame(['Billing-import', 'Sales-rest'], self::names($result));
+
+        // Both instances match both classes; only the template author can untangle that.
+        $overlapping = new TemplateLayerDefinition('any-{module}', new MembershipSpec(['App\{module}\**', '**\{module}']));
+        $result = $this->expandDefault([$overlapping], self::classSet(['App\Billing\Sales', 'App\Sales\Billing']), 10);
+        self::assertSame(['any-Billing', 'any-Sales'], self::names($result));
+    }
+
+    #[Test]
+    public function itAsksNothingAboutTheNameOfAnAbsorbedBinding(): void
+    {
+        $taken = new LayerDefinition('order-domain', new MembershipSpec(['App\order\**', 'App\_Legacy\**']));
+        $template = new TemplateLayerDefinition('{module}-domain', new MembershipSpec(['App\{module}\Domain\**']));
+        $classes = self::classSet(['App\order\Domain\Item', 'App\_Legacy\Domain\Item', 'App\Billing\Domain\Item']);
+
+        self::assertSame(['order-domain', 'Billing-domain'], self::names($this->expandDefault([$taken, $template], $classes, 10)));
+
+        $this->expectException(ConfigurationRefusal::class);
+        $this->expandDefault([$template, $taken], $classes, 10);
+    }
+
+    /**
+     * The shared suffix must not make unlike contexts look close.
+     *
+     * @param list<string> $layers
+     */
+    #[Test]
+    #[TestWith(['{bc}-admin', 'Order-admin', ['User-admin', 'Bank-admin'], null])]
+    #[TestWith(['{bc}-infrastructure', 'Geo-infrastructure', ['Tax-infrastructure'], null])]
+    #[TestWith(['{bc}-admin', 'Odrer-admin', ['User-admin', 'Order-admin', 'Order-api'], 'Order-admin'])]
+    #[TestWith(['{bc}-admin', 'billing-admin', ['Billings-admin', 'Billing-admin'], 'Billing-admin'])]
+    #[TestWith(['{a}-{b}', 'Billing-Admin', ['Billing-Orders', 'Billing-Admins'], 'Billing-Admins'])]
+    public function itSuggestsAnInstanceByItsCapturedParts(string $template, string $name, array $layers, ?string $expected): void
+    {
+        self::assertSame($expected, (new TemplateEvidence())->closest($template, $name, $layers));
+    }
+
+    /** @return list<string> */
+    private static function names(LayerExpansionResult $result): array
+    {
+        return array_map(static fn(LayerDefinition $layer): string => $layer->name(), $result->expandedLayers);
     }
 
     // -------------------------------------------------------------------------

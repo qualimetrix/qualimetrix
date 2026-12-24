@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationPipelineIn
 use Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationResolutionRequest;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 
+use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionDocumentFormsInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 
@@ -86,9 +87,9 @@ final class ConfigurationInputAdapter
             : ConfigurationRefusal::aboutResolvedInput($summary, ConfigSchema::PATHS);
     }
 
-    public function exitPolicy(ConfigurationDocument $document): ExitPolicy
+    public function exitPolicy(ConfigurationDocument $document, ChannelUniverseInterface $channels): ExitPolicy
     {
-        return ExitPolicy::fromResolvedValue($document->resolved()->get(ConfigSchema::FAIL_ON));
+        return ExitPolicy::fromResolvedValue($document->resolved()->get(ConfigSchema::FAIL_ON), $channels);
     }
 
     /** @param ?list<array{optionName: string, text: string, ordinal: int}> $authoredRuleRecords */

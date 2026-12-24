@@ -389,6 +389,10 @@
         {
           "owner": "Analysis.Evidence.ComputedMetrics",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\ComputedMetrics\\ComputedMetricsConfigResolver"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\ExitPolicy"
         }
       ]
     },
@@ -529,6 +533,10 @@
         {
           "owner": "Analysis.Finding",
           "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Selection\\AuthoredSelectionDiagnostics"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\ExitPolicy"
         }
       ]
     },
@@ -1410,6 +1418,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Application\\Application"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateInvocation"
         },
         {
           "owner": "Infrastructure.Console",
@@ -8808,6 +8820,18 @@
         }
       ]
     },
+    "Qualimetrix\\Analysis\\Finding\\Contract\\Channel\\ChannelSelector": {
+      "path": "src/Analysis/Finding/Contract/Channel/ChannelSelector.php",
+      "kind": "class",
+      "owner": "Analysis.Finding",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\ExitPolicy"
+        }
+      ]
+    },
     "Qualimetrix\\Analysis\\Finding\\Contract\\Channel\\ChannelShape": {
       "path": "src/Analysis/Finding/Contract/Channel/ChannelShape.php",
       "kind": "enum",
@@ -9036,7 +9060,15 @@
       "consumers": [
         {
           "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Invocation\\Configuration\\ConfigurationInputAdapter"
+        },
+        {
+          "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuleListing\\RulesCommand"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\ExitPolicy"
         },
         {
           "owner": "Infrastructure.DependencyInjection",
@@ -9103,6 +9135,10 @@
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Explanation\\BaselineExplainCommand"
         },
         {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateInvocation"
+        },
+        {
           "owner": "Infrastructure.DependencyInjection",
           "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\ChannelCatalog\\ChannelDeclarationCompilerPass"
         },
@@ -9125,10 +9161,6 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineRun"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateCommand"
         },
         {
           "owner": "Analysis.Policy.Baseline",
@@ -9813,6 +9845,10 @@
         },
         {
           "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\TemplateInstanceDiagnostic"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\UnassignedClass\\UnassignedClassSummary"
         },
         {
@@ -9866,6 +9902,18 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\ExcludeBinding\\UnmatchedExcludeFinding"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\ExitCodeResolver"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\ExitPolicy"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\FailingFindingList"
         },
         {
           "owner": "Reporting",
@@ -10157,6 +10205,10 @@
         },
         {
           "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\TemplateInstanceDiagnostic"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\UnassignedClass\\UnassignedClassSummary"
         },
         {
@@ -10266,6 +10318,10 @@
         {
           "owner": "Analysis.Evidence.Security",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Security\\SensitiveParameterRule"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\TemplateInstanceDiagnostic"
         },
         {
           "owner": "Analysis.Policy.Architecture",
@@ -14669,6 +14725,10 @@
         },
         {
           "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\TemplateInstanceDiagnostic"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\UnassignedClass\\UnassignedClassOptions"
         },
         {
@@ -16136,6 +16196,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\TemplateInstanceDiagnostic": {
+      "path": "src/Analysis/Policy/Architecture/LayerDeclaration/TemplateInstanceDiagnostic.php",
+      "kind": "class",
+      "owner": "Analysis.Policy.Architecture",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\UnmatchedExcludeDiagnostic": {
       "path": "src/Analysis/Policy/Architecture/LayerDeclaration/UnmatchedExcludeDiagnostic.php",
       "kind": "class",
@@ -16299,6 +16366,13 @@
     },
     "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\Expansion\\LayerInstantiator": {
       "path": "src/Analysis/Policy/Architecture/Layer/Expansion/LayerInstantiator.php",
+      "kind": "class",
+      "owner": "Analysis.Policy.Architecture",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\Expansion\\TemplateEvidence": {
+      "path": "src/Analysis/Policy/Architecture/Layer/Expansion/TemplateEvidence.php",
       "kind": "class",
       "owner": "Analysis.Policy.Architecture",
       "visibility": "internal",
@@ -16820,16 +16894,16 @@
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\BaselineCommand"
         },
         {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateCommand"
+        },
+        {
           "owner": "Reporting",
           "source_fqcn": "Qualimetrix\\Reporting\\FindingProjection\\Contract\\FindingProjectionOptions"
         },
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineCleanupCommand"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateInvocation"
         }
       ]
     },
@@ -17346,6 +17420,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateCommand"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\StaleRemovalSummary"
         }
       ]
     },
@@ -17369,6 +17447,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateInvocation"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\StaleRemovalSummary"
         }
       ]
     },
@@ -23777,6 +23859,10 @@
         },
         {
           "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\TemplateInstanceDiagnostic"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\UnassignedClass\\UnassignedClassSummary"
         },
         {
@@ -24635,6 +24721,10 @@
         },
         {
           "owner": "Analysis.Finding",
+          "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\Channel\\ChannelSelector"
+        },
+        {
+          "owner": "Analysis.Finding",
           "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\EnablementDecision"
         },
         {
@@ -25188,6 +25278,10 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\PotentialShadowDiagnostic"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\TemplateInstanceDiagnostic"
         },
         {
           "owner": "Analysis.Policy.Architecture",
@@ -26615,6 +26709,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\StaleRemovalSummary": {
+      "path": "src/Infrastructure/Console/Baseline/Maintenance/StaleRemovalSummary.php",
+      "kind": "class",
+      "owner": "Infrastructure.Console",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineRun": {
       "path": "src/Infrastructure/Console/Baseline/Measurement/BaselineRun.php",
       "kind": "class",
@@ -27609,6 +27710,13 @@
         }
       ]
     },
+    "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\FailingFindingList": {
+      "path": "src/Infrastructure/Console/RuntimePolicy/FailingFindingList.php",
+      "kind": "class",
+      "owner": "Infrastructure.Console",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\MemoryLimitSection": {
       "path": "src/Infrastructure/Console/RuntimePolicy/MemoryLimitSection.php",
       "kind": "class",
@@ -27624,6 +27732,13 @@
           ]
         }
       ]
+    },
+    "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\RunVerdict": {
+      "path": "src/Infrastructure/Console/RuntimePolicy/RunVerdict.php",
+      "kind": "class",
+      "owner": "Infrastructure.Console",
+      "visibility": "internal",
+      "consumers": []
     },
     "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\RuntimeEffects": {
       "path": "src/Infrastructure/Console/RuntimePolicy/RuntimeEffects.php",
@@ -32217,6 +32332,13 @@
     },
     "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\Expansion\\ExpansionWork": {
       "path": "src/Analysis/Policy/Architecture/Layer/Expansion/ExpansionWork.php",
+      "kind": "class",
+      "owner": "Analysis.Policy.Architecture",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\Expansion\\WitnessTally": {
+      "path": "src/Analysis/Policy/Architecture/Layer/Expansion/WitnessTally.php",
       "kind": "class",
       "owner": "Analysis.Policy.Architecture",
       "visibility": "internal",
