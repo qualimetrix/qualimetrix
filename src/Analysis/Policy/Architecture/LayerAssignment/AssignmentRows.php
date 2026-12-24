@@ -82,8 +82,10 @@ final readonly class AssignmentRows
             $metadata['provisional'], \count($policy['entries']), \count($policy['allow']), \count($policy['forbidReach']),
         ];
         yield from $this->declarations($policy['entries'], $facts->definitions($name));
-        yield from $this->permissions($policy['allow']);
+        $names = array_column($policy['entries'], 'name');
+        yield from $this->permissions($policy['allow'], $names);
         foreach ($policy['forbidReach'] as $index => $ban) {
+            $this->names($names, 2);
             yield ['forbidReach', $index, $ban['name'], $ban['from'], $ban['to'], $ban['via']];
         }
     }
@@ -115,12 +117,14 @@ final readonly class AssignmentRows
 
     /**
      * @param list<array<string,mixed>> $allow
+     * @param list<string> $names
      *
      * @return iterable<list<mixed>>
      */
-    private function permissions(array $allow): iterable
+    private function permissions(array $allow, array $names): iterable
     {
         foreach ($allow as $entry) {
+            $this->names($names, 1 + \count($entry['targets']));
             yield ['allow', $entry['source'], \count($entry['targets'])];
             foreach ($entry['targets'] as $target) {
                 yield ['target', $target['target'], $target['allowCrossInstance'], $target['relations'] === null ? null : \count($target['relations'])];
@@ -128,6 +132,18 @@ final readonly class AssignmentRows
                     yield ['value', $relation];
                 }
             }
+        }
+    }
+
+    /**
+     * Any selector may name a template instance, which the decoder matches against every declaration.
+     *
+     * @param list<string> $names
+     */
+    private function names(array $names, int $selectors): void
+    {
+        foreach ($names as $name) {
+            $this->reader?->compilation(\strlen($name), $selectors);
         }
     }
 

@@ -7,8 +7,10 @@ namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowListEntry;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowTarget;
+use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelector;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelectorParser;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
 use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
 use UnexpectedValueException;
@@ -62,7 +64,7 @@ final class PermissionRecords
             $from = LayerSelectorParser::parse($input->text($source));
             $to = LayerSelectorParser::parse($input->text($target));
             foreach ([$from, $to] as $selector) {
-                AssignmentInput::same(!$selector->isExact() || isset($entries[$selector->originalString()]), true);
+                self::checkName($input, $selector, $entries);
             }
             self::checkBindings($from->captureVariableShapes(), $to->captureVariableShapes());
             $bans[$name] = compact('name', 'from', 'to', 'via');
@@ -76,18 +78,18 @@ final class PermissionRecords
     {
         [, $name, $size] = $input->read('allow', 2);
         $source = LayerSelectorParser::parse($input->text($name));
-        AssignmentInput::same(AllowListEntry::acceptsSource($source, static fn(string $layer): bool => isset($entries[$layer])), true);
+        self::checkName($input, $source, $entries);
         $shapes = $source->captureVariableShapes();
         $targets = $bare = [];
         $size = $input->number($size);
         for ($i = 0; $i < $size; ++$i) {
             $target = self::target($input, $shapes);
             $targets[] = $target;
+            self::checkName($input, $target->target, $entries);
             if (!$target->target->isExact()) {
                 continue;
             }
             $to = $target->target->originalString();
-            AssignmentInput::same(isset($entries[$to]), true);
             if ($target->relations === null && !$target->allowCrossInstance) {
                 AssignmentInput::fresh($bare, $to);
                 $bare[$to] = true;
@@ -95,6 +97,23 @@ final class PermissionRecords
         }
 
         return new AllowListEntry($source, $targets);
+    }
+
+    /**
+     * The name must be declared or be a possible instance of a template.
+     *
+     * @param array<string,mixed> $entries
+     */
+    private static function checkName(AssignmentInput $input, LayerSelector $selector, array $entries): void
+    {
+        $name = $selector->originalString();
+        if (!$selector->isExact() || isset($entries[$name])) {
+            return;
+        }
+        foreach (array_keys($entries) as $declared) {
+            $input->compilation($declared);
+        }
+        AssignmentInput::same(CapturePattern::templatesFor($name, array_keys($entries)) !== [], true);
     }
 
     /** @param array<string,bool> $shapes */

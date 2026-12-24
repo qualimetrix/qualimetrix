@@ -18,15 +18,16 @@ use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 /**
- * Builds four of the five diagnostics that compare the declared layer policy
- * against what the run actually reached. The fifth,
- * `architecture.potential-shadow`, renders shadow evidence no other verdict
- * reads, and is built by {@see PotentialShadowDiagnostic}.
+ * Builds three of the diagnostics that compare the declared layer policy
+ * against what the run actually reached. `architecture.potential-shadow`
+ * renders shadow evidence no other verdict reads, and is built by
+ * {@see PotentialShadowDiagnostic}; `architecture.empty-template` judges
+ * template instances, and is built by {@see TemplateInstanceDiagnostic}.
  *
  * They share one question — "does the declaration still describe the code?" —
  * and one answer shape: a project-subject finding that reports a mistake in
  * the configuration rather than debt in the code. None of them can be
- * accepted by a baseline. The three besides `coverage()` share {@see DIAGNOSTIC_SEVERITY}
+ * accepted by a baseline. The two besides `coverage()` share {@see DIAGNOSTIC_SEVERITY}
  * instead of taking a severity option; `coverage()` is the exception, because
  * its severity has always come from the three-state `coverage:` mode
  * (`ignore`/`warn`/`error`) rather than a fixed value.
@@ -44,8 +45,6 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  *   evidence for a layer declared `pending: true`. Its predicate is MATCHED,
  *   not assigned, and {@see pendingLayersMatched()} explains why the
  *   difference is the whole point of the channel.
- * - `architecture.empty-template` — a template that expanded to no layers at
- *   all.
  *
  * `architecture.doubted-assignment`, the rule's count of what the run could
  * not decide, reads the same population `coverage()` prints its undecided
@@ -423,52 +422,7 @@ final class DeclaredLayerReachability
     }
 
     /**
-     * Emits one diagnostic per template name that produced zero concrete
-     * layers during expansion.
-     *
-     * The list is populated by
-     * {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage} and
-     * surfaced through
-     * {@see \Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy::getPreparedConfiguration()}
-     * on the configuration the rule reads.
-     *
-     * An empty template is a typo, a missing dependency in the scanned paths,
-     * or a recent refactor that removed the matching classes — in every case
-     * the declared configuration no longer describes the code, which is what
-     * a {@see \Qualimetrix\Analysis\Finding\Contract\ConfigurationValidatorInterface}'s
-     * channels name.
-     *
-     * @return list<Finding>
-     */
-    public static function emptyTemplates(LayerEvidence $evidence): array
-    {
-        $architecture = $evidence->architecture;
-        $findings = [];
-
-        foreach ($architecture->emptyTemplateNames() as $template) {
-            $findings[] = self::projectDiagnostic(
-                $evidence,
-                $template,
-                ArchitectureChannels::EMPTY_TEMPLATE_DIAGNOSTIC_NAME,
-                \sprintf(
-                    'Template layer "%s" expanded to zero concrete layers — no class in the analysed codebase '
-                    . 'matched the template\'s criteria. Common causes: (1) a typo in the template name or '
-                    . 'pattern, (2) matching classes were filtered out by file discovery (`suppress_paths` / '
-                    . '`suppress_namespaces` at top level or in rule options), (3) the module disappeared in a '
-                    . 'recent refactor, or (4) a single-segment capture `{var}` is used where the binding spans '
-                    . 'multiple namespace segments — try `{var:**}` for cross-segment captures.%s',
-                    $template,
-                    $architecture->layerWritersSentence(),
-                ),
-                'Verify the template patterns against the project structure, or remove the template if no longer relevant.',
-            );
-        }
-
-        return $findings;
-    }
-
-    /**
-     * All three diagnostics judge the declaration as a whole, so they carry
+     * Both diagnostics judge the declaration as a whole, so they carry
      * the project subject and no location — there is no single line to point
      * at, and pointing at one would make the finding look file-scoped when
      * {@see ArchitectureChannels::PROJECT_SCOPED_CHANNELS} says it is not.
@@ -489,7 +443,7 @@ final class DeclaredLayerReachability
     }
 
     /**
-     * The severity every layer-declaration diagnostic reports.
+     * The severity both diagnostics report.
      *
      * It is a constant, and the three options that used to set it per
      * channel are gone, because these channels belong to

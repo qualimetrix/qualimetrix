@@ -251,6 +251,30 @@ final readonly class CapturePattern
     }
 
     /**
+     * The name templates that could produce a layer called `$name`.
+     *
+     * A captured value is a fragment of one namespace segment, so it holds no
+     * hyphen: `Foo-Bar-admin` is no instance of `{bc}-admin`. Which instances
+     * exist is known only after expansion.
+     *
+     * @param list<string> $declared Layer names and name templates of one view.
+     *
+     * @return list<string>
+     */
+    public static function templatesFor(string $name, array $declared): array
+    {
+        if (preg_match('/\A[A-Za-z]/', $name) !== 1) {
+            return [];
+        }
+
+        return array_values(array_filter($declared, static function (string $template) use ($name): bool {
+            $bindings = self::isCaptureProducing($template) ? self::compile($template)->match($name) : null;
+
+            return $bindings !== null && preg_match('/\A[A-Za-z0-9_]+\z/', implode('', $bindings)) === 1;
+        }));
+    }
+
+    /**
      * Stateless substitution helper. Walks the pattern char-by-char, replacing
      * {@code {var}} / {@code {var:**}} occurrences with their binding values.
      * The {@code \} character is always a literal namespace separator.

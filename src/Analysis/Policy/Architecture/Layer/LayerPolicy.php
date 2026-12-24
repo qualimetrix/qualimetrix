@@ -58,6 +58,28 @@ final readonly class LayerPolicy
         return $this->entries;
     }
 
+    /** @return array<string, non-empty-list<'allow'|'forbid_reach'>> Each exactly named layer => where it is named. */
+    public function exactReferences(): array
+    {
+        $references = [];
+        foreach ($this->entries as $entry) {
+            foreach ([$entry->source, ...array_map(static fn(AllowTarget $target): LayerSelector => $target->target, $entry->targets)] as $selector) {
+                if ($selector->isExact()) {
+                    $references[$selector->originalString()]['allow'] = 'allow';
+                }
+            }
+        }
+        foreach ($this->forbidReach as $ban) {
+            foreach ([$ban['from'], $ban['to']] as $selector) {
+                if ($selector->isExact()) {
+                    $references[$selector->originalString()]['forbid_reach'] = 'forbid_reach';
+                }
+            }
+        }
+
+        return array_map(array_values(...), $references);
+    }
+
     /**
      * Returns true if a dependency from `$from` to `$to` is permitted.
      *

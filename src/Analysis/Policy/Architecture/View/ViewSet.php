@@ -113,7 +113,7 @@ final class ViewSet
     {
         return array_map(static fn(ViewDefinition $view): array => [
             'entries' => $view->entries(),
-            'path' => $view->layersPath(),
+            'path' => $view->sectionPath('layers'),
         ], $this->byName);
     }
 

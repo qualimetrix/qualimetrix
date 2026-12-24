@@ -76,6 +76,113 @@ final class LayerTemplateExpansionIntegrationTest extends TestCase
     }
 
     #[Test]
+    public function itNamesTheEarlierLayerThatLeftATemplateEmpty(): void
+    {
+        $config = self::baseTemplateConfig();
+        $config['layers'] = [
+            ['name' => 'broad', 'patterns' => ['Fixtures\\TemplateSample\\Module\\**']],
+            ...$config['layers'],
+            ['name' => 'own-{module}', 'patterns' => ['Fixtures\\TemplateSample\\Module\\{module}\\**'], 'exclude' => ['patterns' => ['Fixtures\\**']]],
+        ];
+
+        $findings = $this->runPipelineWithConfig($config)->findings();
+
+        $emptyTemplates = $this->filterByRule($findings, LayerDeclarationValidator::EMPTY_TEMPLATE_DIAGNOSTIC_NAME);
+        self::assertCount(2, $emptyTemplates);
+        self::assertStringContainsString('earlier layers own the classes it matches: "broad" took 4 (Fixtures\\TemplateSample\\Module\\', $emptyTemplates[0]->message);
+        self::assertStringContainsString('before those layers', (string) $emptyTemplates[0]->recommendation);
+        self::assertStringContainsString('its own "exclude" removed every class', $emptyTemplates[1]->message);
+        self::assertSame([], $this->filterByRule($findings, LayerDeclarationValidator::UNREACHABLE_LAYER_DIAGNOSTIC_NAME));
+        self::assertSame([], $this->filterByRule($findings, LayerDeclarationValidator::POTENTIAL_SHADOW_DIAGNOSTIC_NAME));
+    }
+
+    /**
+     * Accepted cost of the rule: absorbing two contexts of three looks like an
+     * intended shared layer, so nothing fires until none is left. The trace is
+     * `absorbedBindings` in `snapshot:views:explain`.
+     */
+    #[Test]
+    public function itStaysSilentWhileATemplateKeepsAnyInstance(): void
+    {
+        $config = self::baseTemplateConfig();
+        $config['layers'] = [
+            ['name' => 'broad', 'patterns' => ['Fixtures\\TemplateSample\\Module\\Audit\\**', 'Fixtures\\TemplateSample\\Module\\Reports\\**']],
+            ...$config['layers'],
+        ];
+
+        $findings = $this->runPipelineWithConfig($config)->findings();
+
+        foreach ([
+            LayerDeclarationValidator::EMPTY_TEMPLATE_DIAGNOSTIC_NAME,
+            LayerDeclarationValidator::UNREACHABLE_LAYER_DIAGNOSTIC_NAME,
+            LayerDeclarationValidator::POTENTIAL_SHADOW_DIAGNOSTIC_NAME,
+        ] as $channel) {
+            self::assertSame([], $this->filterByRule($findings, $channel));
+        }
+    }
+
+    /** One context gets the extra permission; the others keep the template's. */
+    #[Test]
+    public function itAppliesAPermissionToTheNamedInstanceOnly(): void
+    {
+        $config = self::baseTemplateConfig();
+        foreach (['Order' => 0, 'Audit' => 1] as $module => $violations) {
+            $config['allow'] = ['domain-{module}' => [], 'domain-' . $module => ['shared']];
+            $findings = $this->runPipelineWithConfig($config)->findings();
+
+            self::assertCount($violations, $this->filterByRule($findings, LayerViolationRule::NAME));
+            self::assertSame([], $this->filterByRule($findings, LayerDeclarationValidator::EMPTY_TEMPLATE_DIAGNOSTIC_NAME));
+        }
+    }
+
+    #[Test]
+    public function itReportsANamedInstanceTheRunDidNotProduce(): void
+    {
+        $config = self::baseTemplateConfig();
+        $config['layers'] = [
+            ['name' => 'reports', 'patterns' => ['Fixtures\\TemplateSample\\Module\\Reports\\**']],
+            ...$config['layers'],
+            ['name' => 'noop-{module}', 'patterns' => ['Fixtures\\TemplateSample\\Mdule\\{module}\\**']],
+        ];
+        $config['allow'] = [
+            'domain-Order' => ['shared'],
+            'domain-Odrer' => ['shared'],
+            'domain-Reports' => ['shared'],
+            'domain-Unrelated' => null,
+            'noop-Order' => ['shared'],
+        ];
+        $config['forbid_reach'] = [
+            ['name' => 'typo', 'from' => 'shared', 'to' => 'domain-Odrer', 'via' => 'any'],
+            ['name' => 'far', 'from' => 'shared', 'to' => 'domain-SomethingElseEntirely', 'via' => 'any'],
+        ];
+
+        $findings = $this->filterByRule($this->runPipelineWithConfig($config)->findings(), LayerDeclarationValidator::EMPTY_TEMPLATE_DIAGNOSTIC_NAME);
+        $messages = array_map(static fn(Finding $finding): string => $finding->message, $findings);
+
+        self::assertCount(4, $messages, 'The empty template speaks for its own instances: ' . implode("\n", $messages));
+        self::assertStringContainsString('Template layer "noop-{module}"', $messages[0]);
+        self::assertSame('"architecture.allow" and "architecture.forbid_reach" name layer "domain-Odrer", but the run produced no such instance of "domain-{module}" (did you mean "domain-Order"?).', $messages[1]);
+        self::assertStringContainsString('"domain-Reports", but the run produced no such instance of "domain-{module}". Earlier layers own its classes: "reports" took 1 (', $messages[2]);
+        self::assertSame('"architecture.forbid_reach" names layer "domain-SomethingElseEntirely", but the run produced no such instance of "domain-{module}".', $messages[3]);
+        self::assertStringContainsString('"domain-{module}"', (string) $findings[3]->recommendation);
+    }
+
+    /** Correcting a name the template would accept is no cure for its own exclusion. */
+    #[Test]
+    public function itNamesTheTemplatesOwnExcludeForAMissingInstance(): void
+    {
+        $config = self::baseTemplateConfig();
+        $config['layers'][1]['exclude'] = ['patterns' => ['Fixtures\\TemplateSample\\Module\\Audit\\**']];
+        $config['allow'] = ['domain-Audit' => ['shared'], 'domain-Order' => ['shared']];
+
+        $findings = $this->filterByRule($this->runPipelineWithConfig($config)->findings(), LayerDeclarationValidator::EMPTY_TEMPLATE_DIAGNOSTIC_NAME);
+
+        self::assertCount(1, $findings);
+        self::assertStringEndsWith('of "domain-{module}". The template\'s own "exclude" removed every class it would hold.', $findings[0]->message);
+        self::assertStringNotContainsString('Correct the name', (string) $findings[0]->recommendation);
+    }
+
+    #[Test]
     public function itFailsFastWhenTheCeilingIsBelowTheObservedCount(): void
     {
         $config = self::baseTemplateConfig();

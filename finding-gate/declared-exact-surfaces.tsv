@@ -1,1 +1,2 @@
 case	surface	file	reason
+layers	format:sarif	declared-exact-surfaces/f6cd94974dd5e73771825505b5bfedd7.diff	The empty-template description covers a named instance the run did not produce.

@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records;
 
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\TemplateEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
@@ -30,7 +31,7 @@ final class ViewRecords
     {
         [, $name, $coverage, $acyclic, $proven, $parent, $provisional, $count, $permissions, $bans] = $input->read('view', 9);
         $named = self::identity($input, $name, $acyclic, $parent);
-        [$entries, $layers, $empty, $uncertain] = self::layers($input, $input->positive($count), $declarations);
+        [$entries, $layers, $templates, $uncertain] = self::layers($input, $input->positive($count), $declarations);
         AssignmentInput::same($provisional, $uncertain);
         $policy = PermissionRecords::decode($input, $input->number($permissions), $entries, $named, $input->number($bans));
         AssignmentInput::same($policy->provenAcyclic, $proven);
@@ -39,7 +40,7 @@ final class ViewRecords
             $policy,
             CoverageMode::from($input->text($coverage)),
             array_values($entries),
-            $empty,
+            $templates,
             named: $named,
         );
 
@@ -57,11 +58,12 @@ final class ViewRecords
     /**
      * @param list<ClassContext> $declarations
      *
-     * @return array{array<string,LayerDefinition|TemplateLayerDefinition>,list<LayerDefinition>,list<string>,bool}
+     * @return array{array<string,LayerDefinition|TemplateLayerDefinition>,list<LayerDefinition>,TemplateEvidence,bool}
      */
     private static function layers(AssignmentInput $input, int $count, array $declarations): array
     {
-        $entries = $layers = $empty = [];
+        $entries = $layers = [];
+        $templates = new TemplateEvidence();
         $provisional = false;
         for ($i = 0; $i < $count; ++$i) {
             [$key, $entry] = LayerRecords::decode($input);
@@ -72,14 +74,11 @@ final class ViewRecords
 
                 continue;
             }
-            [$instances, $uncertain] = InstanceRecords::decode($input, $entry, $declarations);
+            [$instances, $uncertain, $templates] = InstanceRecords::decode($input, $entry, $declarations, $layers, $templates);
             $provisional = $provisional || $uncertain;
-            if ($instances === []) {
-                $empty[] = $key;
-            }
             array_push($layers, ...$instances);
         }
 
-        return [$entries, $layers, $empty, $provisional];
+        return [$entries, $layers, $templates, $provisional];
     }
 }

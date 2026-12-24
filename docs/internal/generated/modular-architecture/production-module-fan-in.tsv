@@ -167,10 +167,10 @@ Qualimetrix\Analysis\Finding\Contract\Filter\FindingNamespace	Analysis.Finding	1
 Qualimetrix\Analysis\Finding\Contract\Filter\NamespaceExclusionFilter	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Filter\PathExclusionFilter	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Filter\PredicateFilterStage	Analysis.Finding	2	1
-Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	93	19
+Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	94	19
 Qualimetrix\Analysis\Finding\Contract\GlobalValueWriters	Analysis.Finding	2	1
-Qualimetrix\Analysis\Finding\Contract\Location	Analysis.Finding	49	16
-Qualimetrix\Analysis\Finding\Contract\OccurrenceKey	Analysis.Finding	28	9
+Qualimetrix\Analysis\Finding\Contract\Location	Analysis.Finding	50	16
+Qualimetrix\Analysis\Finding\Contract\OccurrenceKey	Analysis.Finding	29	9
 Qualimetrix\Analysis\Finding\Contract\Population\ContextGuard	Analysis.Finding	9	4
 Qualimetrix\Analysis\Finding\Contract\Population\FlagExcludes	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Population\GateInput	Analysis.Finding	32	12
@@ -252,7 +252,7 @@ Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdOptionQueries	Analysis.Findi
 Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdOverrideSupportReader	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Selection\SelectionRecord	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Selection\StatedEnablement	Analysis.Finding	1	1
-Qualimetrix\Analysis\Finding\Contract\Severity	Analysis.Finding	97	18
+Qualimetrix\Analysis\Finding\Contract\Severity	Analysis.Finding	98	18
 Qualimetrix\Analysis\Finding\Contract\ThresholdCrossing	Analysis.Finding	14	6
 Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride	Analysis.Finding	9	4
 Qualimetrix\Analysis\Finding\Contract\ValueReach	Analysis.Finding	6	3
@@ -454,7 +454,7 @@ Qualimetrix\Core\Symbol\DeclarationOrdinal	Core.Symbol	5	2
 Qualimetrix\Core\Symbol\DeclarationPath	Core.Symbol	14	6
 Qualimetrix\Core\Symbol\FileDeclarationIndex	Core.Symbol	12	2
 Qualimetrix\Core\Symbol\LogicalClassPath	Core.Symbol	13	7
-Qualimetrix\Core\Symbol\MetricSubject	Core.Symbol	89	20
+Qualimetrix\Core\Symbol\MetricSubject	Core.Symbol	90	20
 Qualimetrix\Core\Symbol\MetricSubjectCodec	Core.Symbol	8	3
 Qualimetrix\Core\Symbol\MixedSpelling	Core.Symbol	3	2
 Qualimetrix\Core\Symbol\PhpBuiltinClassHierarchy	Core.Symbol	5	2
@@ -462,7 +462,7 @@ Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry	Core.Symbol	9	3
 Qualimetrix\Core\Symbol\SymbolInfo	Core.Symbol	33	13
 Qualimetrix\Core\Symbol\SymbolLevel	Core.Symbol	175	22
 Qualimetrix\Core\Symbol\SymbolLevelProjection	Core.Symbol	6	4
-Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	97	20
+Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	98	20
 Qualimetrix\Core\Symbol\SymbolType	Core.Symbol	44	14
 Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitCompositionFailure	Core.Symbol	3	3
 Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitCompositionResult	Core.Symbol	2	2

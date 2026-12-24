@@ -622,6 +622,49 @@ final class AssignmentCaptureTest extends TestCase
     }
 
     #[Test]
+    public function itReplaysAnExpansionThatLeftABindingToAnEarlierLayer(): void
+    {
+        $source = self::source();
+        $policy = self::policy($source, [
+            ['name' => 'shared', 'patterns' => ['App\Shared\**']],
+            ['name' => '{m}-import', 'patterns' => ['App\{m}\Import\**']],
+            ['name' => '{m}-rest', 'patterns' => ['App\{m}\**']],
+        ]);
+        $graph = self::graph(['App\Shared\Money' => [], 'App\Billing\Import\Row' => [], 'App\Sales\Order' => []]);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000);
+        self::assertNotNull($facts);
+        self::assertSame(['shared', 'Billing-import', 'Sales-rest'], $facts->metadata('default')['layers']);
+        $absorbed = [
+            ['name' => 'Billing-rest', 'template' => '{m}-rest', 'takenBy' => ['Billing-import']],
+            ['name' => 'Shared-rest', 'template' => '{m}-rest', 'takenBy' => ['shared']],
+        ];
+        self::assertSame($absorbed, $facts->metadata('default')['absorbedBindings']);
+        self::assertSame($absorbed, self::roundTrip($facts)->metadata('default')['absorbedBindings']);
+    }
+
+    #[Test]
+    public function itRestoresPermissionsThatNameATemplateInstance(): void
+    {
+        $source = self::source();
+        $policy = new ArchitecturePolicy(install: $source);
+        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
+            'layers' => [['name' => 'fields', 'patterns' => ['App\Fields']], ['name' => '{m}-rest', 'patterns' => ['App\{m}\**']]],
+            // The second instance does not exist: that is the declaration's verdict, not the file's.
+            'allow' => ['Sales-rest' => ['fields', 'Absent-rest']],
+            'forbid_reach' => [['name' => 'ban', 'from' => 'fields', 'to' => 'Sales-rest', 'via' => 'any']],
+        ])));
+        $facts = $policy->captureAssignments($policy->reset(), self::graph(['App\Sales\Order' => []]), $source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000);
+        self::assertNotNull($facts);
+        self::assertSame($facts->policy('default'), self::roundTrip($facts)->policy('default'));
+
+        $rows = array_map(
+            static fn(array $row): array => $row === ['target', 'Absent-rest', false, null] ? ['target', 'Absent-rst', false, null] : $row,
+            iterator_to_array((new AssignmentStream())->encode($facts), false),
+        );
+        self::refused($rows);
+    }
+
+    #[Test]
     #[TestWith([500, 100000])]
     #[TestWith([10000, 1000])]
     public function itChargesDuplicateExposuresEvenWithoutExpansion(int $entries, int $bytes): void
