@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\ConfigSchema;
 use Qualimetrix\Analysis\Configuration\Preset\PresetResolver;
+use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface;
 use Qualimetrix\Analysis\Finding\Contract\Control\ControlScope;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DeclarationBinding;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DeclarationReach;
@@ -20,6 +21,7 @@ use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\Console\Refusal\MachineReadableFormats;
+use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ReflectionClass;
@@ -30,7 +32,7 @@ use Symfony\Component\Console\Command\Command;
 /**
  * `website/docs/llms.txt` is the map an agent reads instead of exploring the
  * CLI, so an element it drops is invisible rather than merely undocumented.
- * This keeps five closed sets — commands, presets, `qmx.yaml` root keys,
+ * This keeps six closed sets — commands, rules, presets, `qmx.yaml` root keys,
  * output formats and inline `@qmx-*` directives — named in the index by
  * checking every element against the live surface, never the other way
  * around: the index is never treated as a source of truth here.
@@ -120,6 +122,34 @@ final class LlmsIndexRegisteredSurfaceTest extends TestCase
                 \sprintf('llms.txt\'s "Commands:" block does not name the "%s" command.', $name),
             );
         }
+    }
+
+    /**
+     * Checked against the whole "## Rules" section. It names each rule but does
+     * not prove what the section says about it, such as the *off* marks.
+     */
+    #[Test]
+    public function itNamesEveryRule(): void
+    {
+        $universe = (new ContainerFactory())->create()->get(ChannelUniverseInterface::class);
+        \assert($universe instanceof ChannelUniverseInterface);
+
+        $rules = $universe->ruleNames();
+        self::assertGreaterThan(1, \count($rules), 'The channel universe names an empty or single-element set of rules.');
+
+        self::assertSame(
+            1,
+            preg_match('/^## Rules\n(.*?)^## /ms', self::llmsTxt(), $section),
+            'llms.txt has no "## Rules" section.',
+        );
+        self::assertSame(
+            [],
+            array_values(array_filter(
+                $rules,
+                static fn(string $rule): bool => !self::containsBacktickToken($section[1], $rule),
+            )),
+            'The "## Rules" section of llms.txt does not name these rules.',
+        );
     }
 
     #[Test]

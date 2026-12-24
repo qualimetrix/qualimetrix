@@ -103,10 +103,20 @@ Shared configuration section goes at the bottom of the page.
 
 An agent reads one short index and then only the pages it needs:
 
-- **`llms.txt`** is the index: a hand-written static file in `docs/`. It names every command, configuration root key and architecture capability, and links to every page copy. Keep it short.
+- **`llms.txt`** is the index: a hand-written static file in `docs/`. An agent starts here and must learn from it alone everything the tool can do and which page to open. Give each capability one line; leave options and edge cases to the page.
 - **Page copies** are plain markdown versions of the English pages, served under their source paths (`https://qualimetrix.dev/rules/architecture/cycles.md`). `hooks/publish_llm_pages.py` writes them during `mkdocs build`.
 
 There is no single file with the whole documentation: it exceeds 100,000 tokens and displaces the agent's task from its context.
+
+| New or changed in the product                 | Update in `llms.txt`                                                                    |
+| --------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Something a user can now do                   | "What you can do": task, command or key, page                                           |
+| Rule                                          | "Rules": ID and what it finds, in a few words; mark *off* if it does not run by default |
+| Architecture key or rule                      | the "Architecture checks" table; a rule also goes to "Rules"                            |
+| Query of saved analyses                       | "Commands", and "What you can do" for a new kind of question                            |
+| Command, format, preset, root key, inline tag | its list in "Commands"                                                                  |
+
+`LlmsIndexRegisteredSurfaceTest` refuses a missing rule, command, format, preset, root key or inline tag. A missing task or architecture key is for you to notice.
 
 When you add a page to the nav, link its copy from `llms.txt`. The build warns, and fails under `--strict`, when:
 
