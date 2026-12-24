@@ -25,6 +25,7 @@ final class ExplanationText
             yield 'Templates without a layer: ' . PlainText::layers($templates);
         }
         yield from PlainText::truncated('templates', \count($templates), $hidden);
+        yield from self::absorbed($answer['absorbedBindings']);
         ['items' => $layers, 'omitted' => $omitted] = $answer['layers'];
         if ($layers === []) {
             yield 'No layers to explain.';
@@ -33,6 +34,24 @@ final class ExplanationText
             yield from self::layer($layer);
         }
         yield from PlainText::truncated('layers', \count($layers), $omitted);
+    }
+
+    /**
+     * No other line tells that a template left out an instance.
+     *
+     * @param array<string,mixed> $bindings
+     *
+     * @return iterable<string>
+     */
+    private static function absorbed(array $bindings): iterable
+    {
+        foreach ($bindings['items'] as $binding) {
+            ['items' => $owners, 'omitted' => $hidden] = $binding['takenBy'];
+            yield 'Layer not created: ' . PlainText::name($binding['name']) . '  from ' . PlainText::name($binding['template'])
+                . '  classes taken by ' . PlainText::layers($owners);
+            yield from PlainText::truncated('owners', \count($owners), $hidden, '  ');
+        }
+        yield from PlainText::truncated('layers not created', \count($bindings['items']), $bindings['omitted']);
     }
 
     /**

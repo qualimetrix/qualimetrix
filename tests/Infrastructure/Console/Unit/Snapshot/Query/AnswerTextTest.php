@@ -269,7 +269,7 @@ final class AnswerTextTest extends TestCase
         self::assertSame(['  roles  (no layer)  view declares no layers  provisional'], self::lines(AssignmentText::row($row)));
         self::assertSame(
             ['A', '  roles  (no layer)', 'No layers to explain.'],
-            self::lines(ExplanationText::answer(['assignment' => self::assignment([]), 'emptyTemplates' => self::NONE, 'layers' => self::NONE])),
+            self::lines(ExplanationText::answer(['assignment' => self::assignment([]), 'emptyTemplates' => self::NONE, 'absorbedBindings' => self::NONE, 'layers' => self::NONE])),
         );
     }
 
@@ -305,6 +305,22 @@ final class AnswerTextTest extends TestCase
     }
 
     #[Test]
+    public function itNamesEveryLayerATemplateDidNotCreate(): void
+    {
+        self::assertSame([
+            'Layer not created: Shared-domain  from {bc}-domain  classes taken by shared, legacy',
+            '  Truncated: owners omitted 1; use --limit=3.',
+            'Truncated: layers not created omitted 2; use --limit=3.',
+            'No layers to explain.',
+        ], \array_slice(self::lines(ExplanationText::answer([
+            'assignment' => self::assignment([]), 'emptyTemplates' => self::NONE, 'layers' => self::NONE,
+            'absorbedBindings' => ['items' => [
+                ['name' => 'Shared-domain', 'template' => '{bc}-domain', 'takenBy' => ['items' => ['shared', 'legacy'], 'omitted' => 1]],
+            ], 'omitted' => 2],
+        ])), 2));
+    }
+
+    #[Test]
     public function itStatesUndecidedCriteriaHiddenByTheLimitAndDeclarationNotes(): void
     {
         $layer = [
@@ -317,7 +333,7 @@ final class AnswerTextTest extends TestCase
             'alternatives' => ['items' => [['side' => 'positive', 'kind' => 'pattern', 'position' => 0, 'value' => 'P', 'outcome' => 'DoesNotMatch']], 'omitted' => 2],
         ];
         $answer = static fn(array $layer): array => \array_slice(self::lines(ExplanationText::answer([
-            'assignment' => self::assignment([]), 'emptyTemplates' => ['items' => ['{x}'], 'omitted' => 0],
+            'assignment' => self::assignment([]), 'emptyTemplates' => ['items' => ['{x}'], 'omitted' => 0], 'absorbedBindings' => self::NONE,
             'layers' => ['items' => [$layer], 'omitted' => 0],
         ])), 2);
         self::assertSame([

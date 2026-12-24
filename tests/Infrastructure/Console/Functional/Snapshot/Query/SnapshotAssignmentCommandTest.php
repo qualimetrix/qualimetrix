@@ -322,6 +322,25 @@ final class SnapshotAssignmentCommandTest extends TestCase
     }
 
     #[Test]
+    public function itShowsTheTemplateInstanceAnEarlierLayerAbsorbed(): void
+    {
+        $this->declare('App\Shared\Domain\Money');
+        $this->declare('App\Sales\Domain\Order');
+        $this->layers([
+            ['name' => 'shared', 'patterns' => ['App\Shared\**']],
+            ['name' => '{bc}-domain', 'patterns' => ['App\{bc}\Domain\**']],
+        ]);
+        $text = $this->execute(['class' => 'App\Shared\Domain\Money', '--view' => 'default'], self::EXPLAIN)->getDisplay();
+        self::assertStringContainsString(<<<'TEXT'
+            App\Shared\Domain\Money
+              default  shared  pattern App\Shared\**
+            Layer not created: Shared-domain  from {bc}-domain  classes taken by shared
+            shared  matches  pattern App\Shared\**
+            Sales-domain  from {bc}-domain  does not match  pattern App\Sales\Domain\**
+            TEXT, $text);
+    }
+
+    #[Test]
     public function itStatesDeclaredExposureEvenWhenTheListIsEmptyOrTheClassStaysPrivate(): void
     {
         $this->declare(self::FOO);

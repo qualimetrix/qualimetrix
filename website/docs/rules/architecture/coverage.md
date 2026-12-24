@@ -321,6 +321,12 @@ App\Service\UserService
 
 `explain` adds a line per layer with the criteria that match, fail or stay
 undecided. A layer with `exposes` also states whether it exposes the class.
+A template instance left out because earlier layers own all its classes has
+its own line:
+
+```text
+Layer not created: Shared-domain  from {bc}-domain  classes taken by shared
+```
 
 With `--format=json`, after `meta` and snapshot status, the first answer
 includes the assignment data described below. Omit `--view` to inspect all views in declaration order;
