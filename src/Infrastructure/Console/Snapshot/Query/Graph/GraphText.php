@@ -59,13 +59,16 @@ final class GraphText
         if ($shown === 0) {
             yield 'No path.';
         }
+        $needed = $shown + $answer['omitted'];
         foreach ($answer['items'] as $path) {
+            // One limit bounds both the paths and the steps of each.
+            $needed = max($needed, \count($path['steps']) + $path['omitted']);
             yield from LinkText::route(LinkText::endpoints($path), $path['steps'], $path['omitted']);
         }
         if ($answer['lowerBound'] === true) {
             yield \sprintf('Truncated: paths omitted at least %d.', $answer['omitted']);
         } elseif ($answer['omitted'] > 0) {
-            yield \sprintf('Truncated: paths omitted %d; use --max-paths=%2$d --limit=%2$d.', $answer['omitted'], $shown + $answer['omitted']);
+            yield \sprintf('Truncated: paths omitted %d; use --max-paths=%d --limit=%d.', $answer['omitted'], $shown + $answer['omitted'], $needed);
         }
     }
 

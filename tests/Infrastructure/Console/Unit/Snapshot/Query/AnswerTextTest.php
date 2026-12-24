@@ -129,6 +129,15 @@ final class AnswerTextTest extends TestCase
     }
 
     #[Test]
+    public function itAdvisesALimitThatKeepsEveryStepOfALongPath(): void
+    {
+        $path = ['from' => 'A', 'to' => 'D', 'steps' => [self::link('A', 'B', 1), self::link('B', 'C', 2)], 'omitted' => 5];
+        $lines = self::lines(GraphText::paths(['items' => [$path], 'omitted' => 1, 'lowerBound' => false]));
+        self::assertSame('  Truncated: steps omitted 5; use --limit=7.', $lines[3]);
+        self::assertSame('Truncated: paths omitted 1; use --max-paths=2 --limit=7.', $lines[4]);
+    }
+
+    #[Test]
     public function itCountsHiddenCycleMembersAndWarnsAboutUncountedLinks(): void
     {
         self::assertSame(['No cycles.'], self::lines(GraphText::cycles(self::NONE + self::CERTAIN)));
@@ -225,7 +234,7 @@ final class AnswerTextTest extends TestCase
     public function itClaimsAnEmptyUnreachedListOnlyWithoutAGap(): void
     {
         $base = [
-            'evidence' => 'Unreached.', 'gap' => false, 'provenRoots' => 1, 'possibleRoots' => 0,
+            'evidence' => 'Unreached.', 'view' => null, 'gap' => false, 'provenRoots' => 1, 'possibleRoots' => 0,
             'uncertainDeclarations' => 0, 'limitations' => 'Static only.', 'omittedSites' => 0,
         ] + self::NONE;
         $status = static fn(array $change): string => self::lines(ReachText::unreached($change + $base))[2];

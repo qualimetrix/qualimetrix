@@ -65,7 +65,8 @@ final class ReachText
     {
         $uncertain = $answer['uncertainDeclarations'];
         yield $answer['evidence'];
-        yield "Entry points: {$answer['provenRoots']} proven, {$answer['possibleRoots']} possible. Uncertain declarations: $uncertain.";
+        yield "Entry points: {$answer['provenRoots']} proven, {$answer['possibleRoots']} possible. Uncertain declarations: $uncertain."
+            . ($answer['view'] === null ? '' : ' View: ' . PlainText::name($answer['view']) . '.');
         yield match (true) {
             $answer['gap'] !== true => $answer['items'] === [] ? 'No unreached declarations.' : 'Unreached declarations:',
             $answer['provenRoots'] === 0 => 'List withheld: no entry point is proven.',
