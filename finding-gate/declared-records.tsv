@@ -1,2 +1,1 @@
 change	case	report	view	selector	reason
-introduced	efferent	json	format:json	{"channel":"coupling.ce"}	The new rule reports the dispatcher and its namespace, whose configured limits the reference does not know.
