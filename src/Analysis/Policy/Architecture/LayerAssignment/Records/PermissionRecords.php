@@ -28,20 +28,24 @@ final class PermissionRecords
             $name = $entry->source->originalString();
             AssignmentInput::fresh($allow, $name);
             $allow[$name] = $entry;
-            // Only exact pairs participate in the declaration-time DAG.
             foreach ($entry->targets as $target) {
-                if ($entry->source->isExact() && $target->target->isExact()) {
-                    $edges[$name][] = $target->target->originalString();
-                } else {
+                // Only unmarked exact pairs participate in the declaration-time DAG.
+                $to = $target->target->originalString();
+                if (!$entry->source->isExact() || !$target->target->isExact()) {
                     $complete = false;
+                } elseif (!$target->allowCycle || $to === $name) {
+                    $edges[$name][] = $to;
                 }
             }
         }
+        $policy = new LayerPolicy(array_values($allow), $complete, self::bans($input, $bans, $entries));
         if ($view->acyclic) {
             self::checkDag($edges);
+        } else {
+            AssignmentInput::same($policy->returnMarks, []);
         }
 
-        return new LayerPolicy(array_values($allow), $complete, self::bans($input, $bans, $entries));
+        return $policy;
     }
 
     /**
@@ -86,11 +90,12 @@ final class PermissionRecords
             $target = self::target($input, $shapes);
             $targets[] = $target;
             self::checkName($input, $target->target, $entries);
+            AssignmentInput::same($target->allowCycle && !($source->isExact() && $target->target->isExact()), false);
             if (!$target->target->isExact()) {
                 continue;
             }
             $to = $target->target->originalString();
-            if ($target->relations === null && !$target->allowCrossInstance) {
+            if ($target->relations === null && !$target->allowCrossInstance && !$target->allowCycle) {
                 AssignmentInput::fresh($bare, $to);
                 $bare[$to] = true;
             }
@@ -119,11 +124,11 @@ final class PermissionRecords
     /** @param array<string,bool> $shapes */
     private static function target(AssignmentInput $input, array $shapes): AllowTarget
     {
-        [, $name, $cross, $size] = $input->read('target', 3);
+        [, $name, $cross, $cycle, $size] = $input->read('target', 4);
         $target = LayerSelectorParser::parse($input->text($name));
         self::checkBindings($shapes, $target->captureVariableShapes());
 
-        return new AllowTarget($target, $size === null ? null : self::relations($input, $size), $input->flag($cross));
+        return new AllowTarget($target, $size === null ? null : self::relations($input, $size), $input->flag($cross), $input->flag($cycle));
     }
 
     /**

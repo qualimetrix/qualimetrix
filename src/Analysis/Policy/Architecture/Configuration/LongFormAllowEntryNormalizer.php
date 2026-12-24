@@ -9,7 +9,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 
 /**
  * Parses the long-form allow-target map ({@code [target: ..., relations:
- * [...], allow_cross_instance: bool]}) into the structured triple consumed by
+ * [...], allow_cross_instance: bool, allow_cycle: bool]}) into the tuple consumed by
  * {@see AllowValidator}.
  *
  * Extracted out of {@see AllowValidator} so that the validator stays the
@@ -34,10 +34,10 @@ final class LongFormAllowEntryNormalizer
      * {@code relatons:} would otherwise allow every relation kind instead of
      * the user's intended subset).
      */
-    private const array KEYS = ['target', 'relations', 'allow_cross_instance'];
+    private const array KEYS = ['target', 'relations', 'allow_cross_instance', 'allow_cycle'];
 
     /**
-     * Returns the parsed (targetRaw, allowCrossInstance, relations) triple for
+     * Returns the parsed (targetRaw, allowCrossInstance, relations, relations spot, allowCycle) tuple for
      * a long-form entry. Caller is responsible for parsing {@code targetRaw}
      * into a {@see \Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelector}.
      *
@@ -45,7 +45,7 @@ final class LongFormAllowEntryNormalizer
      *                              target field is missing/empty, or the
      *                              per-key shape is violated.
      *
-     * @return array{0: string, 1: bool, 2: list<string>|null, 3: SectionSpot}
+     * @return array{0: string, 1: bool, 2: list<string>|null, 3: SectionSpot, 4: bool}
      */
     public static function normalize(string $source, int $index, SectionSpot $entry): array
     {
@@ -56,9 +56,10 @@ final class LongFormAllowEntryNormalizer
 
         return [
             $targetRaw,
-            self::parseAllowCrossInstanceFlag($context, $entry->child($keys['allow_cross_instance'] ?? 'allow_cross_instance')),
+            self::parseFlag($context, $entry->child($keys['allow_cross_instance'] ?? 'allow_cross_instance')),
             self::parseRelationList($relations, $context),
             $relations,
+            self::parseFlag($context, $entry->child($keys['allow_cycle'] ?? 'allow_cycle')),
         ];
     }
 
@@ -139,13 +140,11 @@ final class LongFormAllowEntryNormalizer
     }
 
     /**
-     * Extracts the {@code allow_cross_instance} long-form flag. Not written →
-     * false. Non-boolean values are rejected so a user typo (e.g.
-     * {@code allow_cross_instance: 'yes'}) cannot silently fall through to the
-     * "false" default and surprise the user with wildcard self-allow warnings
-     * they thought they had silenced.
+     * Reads a boolean long-form flag. Not written → false. Non-boolean values
+     * are rejected so a user typo (e.g. {@code allow_cross_instance: 'yes'})
+     * cannot silently fall through to the "false" default.
      */
-    private static function parseAllowCrossInstanceFlag(string $context, SectionSpot $flag): bool
+    private static function parseFlag(string $context, SectionSpot $flag): bool
     {
         $value = $flag->value();
         if ($value === null) {

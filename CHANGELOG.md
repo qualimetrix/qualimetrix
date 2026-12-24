@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `allow` and `forbid_reach` accept the exact name of a template instance: beside `{bc}-admin`, `Billing-admin: [fields]` gives one context an extra permission. When a complete run does not produce the instance, `architecture.empty-template` reports it with the closest name.
 - `fail_on` also accepts a map of rule, channel and group selectors, so one run can fail on new warnings of chosen rules and on stale baseline entries: `fail_on: {default: error, 'complexity.*': warning, baseline.unused-entry: warning}`. The most exact selector decides, a word in a later layer or `--fail-on` replaces the whole map, and stderr lists the findings that fail the run. See [One-run ratchet](https://qualimetrix.dev/usage/baseline/#ratchet).
 - `baseline:update --remove-stale` tightens the baseline and removes every stale entry in one run, printing how many entries each channel lost.
+- One intended return direction no longer costs a view its cycle check: write `catalog: [{target: billing, allow_cycle: true}]` instead of `acyclic: false`. Both layers must be named exactly, and in a view without templates a mark that closes no cycle is refused. The load refusal and the `architecture.group-cycle` advice name the key; `snapshot:export` shows it as `allowCycle`.
 
 ### Fixed
 

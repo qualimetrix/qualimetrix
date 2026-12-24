@@ -234,7 +234,9 @@ class PaymentService
 
 In each declared view with `acyclic: true` (the default), a group is a concrete layer. A dependency connects two different groups only if both assignments are certain. Unassigned classes cannot bridge groups. A doubtful assignment can still yield a layer or access finding, but cannot prove a cycle.
 
-If every permission names both layers exactly, the configuration check already proves that allowed dependencies cannot form a group cycle. The runtime check skips that view. Forbidden dependencies can still close observed cycles.
+If every permission names both layers exactly, the configuration check already proves that the unmarked ones cannot form a group cycle. The runtime check skips that view. Forbidden dependencies can still close observed cycles.
+
+Uses admitted by a target marked [`allow_cycle: true`](dependencies.md#allow-cycle) stay out of both graphs below. They get no group-cycle finding, and an internal-access finding on them carries no cycle explanation.
 
 Qualimetrix checks two graphs:
 
@@ -255,7 +257,7 @@ The directional count describes distinct source and target class pairs. Several 
 
 ### How to fix
 
-Compare the directions first: `bin/qmx snapshot:graph:cycles --level=view:NAME` lists them [from the rarest](../../usage/snapshots.md#group-matrix) with class pairs and an example. Choose the intended direction, remove the reverse permission and update callers. Alternatively, define a port in the consuming module and implement it in the provider. For intentional mutual ports set `acyclic: false` in that named view. This skips the exact permission cycle check and all group cycle explanations and findings there. Access, routing and class-cycle rules still apply.
+Compare the directions first: `bin/qmx snapshot:graph:cycles --level=view:NAME` lists them [from the rarest](../../usage/snapshots.md#group-matrix) with class pairs and an example. Choose the intended direction, remove the reverse permission and update callers. Alternatively, define a port in the consuming module and implement it in the provider. If the return direction is intended, mark it with [`allow_cycle: true`](dependencies.md#allow-cycle): every other direction stays checked. If the layers of a view have no intended order at all, set `acyclic: false` in that named view. This skips the exact permission cycle check and all group cycle explanations and findings there. Access, routing and class-cycle rules still apply.
 
 ### Configuration
 

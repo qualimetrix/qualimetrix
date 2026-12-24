@@ -2538,6 +2538,7 @@ function documentationDisposition(string $path): array
         'docs/adr/0169-reach-follows-demanded-types.md' => 'Analysis.Evidence.DependencyModel',
         'docs/adr/0170-stale-entry-removal.md' => 'Analysis.Policy.Baseline',
         'docs/adr/0174-one-refusal-names-every-independent-mistake.md' => 'Analysis.Configuration',
+        'docs/adr/0172-marked-return-directions.md' => 'Analysis.Policy.Architecture',
         'src/Analysis/README.md' => 'Analysis.Run',
         'src/Analysis/Configuration/README.md' => 'Analysis.Configuration',
         'src/Analysis/ProjectManifest/README.md' => 'Analysis.ProjectManifest',

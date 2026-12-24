@@ -37,7 +37,7 @@ final class GroupGraphTest extends TestCase
             self::assertNotNull($out);
             self::assertNotNull($back);
             self::assertSame($out->groupingKey(), $back->groupingKey());
-            self::assertStringContainsString('architecture.views.default', $out->sharedAdvice());
+            self::assertStringContainsString('allow_cycle: true', $out->sharedAdvice());
             $keys[] = $out->groupingKey();
         }
         self::assertNotSame($keys[0], $keys[1]);
