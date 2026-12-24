@@ -68,6 +68,13 @@ plugins:
             Cohesion: Связность (Cohesion)
             Design: Проектирование
             Architecture: Архитектура
+            Layers: Слои
+            Views: Представления
+            Allowed dependencies: Разрешённые зависимости
+            Cycles: Циклы
+            Reachability: Достижимость
+            Coverage and diagnostics: Покрытие и диагностики
+            Changes in Git: Изменения в Git
             Duplication: Дублирование
             Code Smells: Запахи кода
             Security: Безопасность
@@ -120,7 +127,15 @@ nav:
       - Maintainability: rules/maintainability.md
       - Cohesion: rules/cohesion.md
       - Design: rules/design.md
-      - Architecture: rules/architecture.md
+      - Architecture:
+          - Overview: rules/architecture/index.md
+          - Layers: rules/architecture/layers.md
+          - Views: rules/architecture/views.md
+          - Allowed dependencies: rules/architecture/dependencies.md
+          - Cycles: rules/architecture/cycles.md
+          - Reachability: rules/architecture/reachability.md
+          - Coverage and diagnostics: rules/architecture/coverage.md
+          - Changes in Git: rules/architecture/git-changes.md
       - Duplication: rules/duplication.md
       - Code Smells: rules/code-smell.md
       - Security: rules/security.md

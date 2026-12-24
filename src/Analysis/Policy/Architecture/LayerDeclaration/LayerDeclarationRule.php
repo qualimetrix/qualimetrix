@@ -25,7 +25,7 @@ final class LayerDeclarationRule extends AbstractRule
     public const string NAME = ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME;
 
     public const string DESCRIPTION = 'Reports declared layer criteria whose observed effects differ from the declaration.';
-    public const string DOCS_PAGE = 'rules/architecture.md';
+    public const string DOCS_PAGE = 'rules/architecture/coverage.md';
     public const int REMEDIATION_MINUTES = 15;
     public const ChannelShape SHAPE = ChannelShape::Occurrence;
 

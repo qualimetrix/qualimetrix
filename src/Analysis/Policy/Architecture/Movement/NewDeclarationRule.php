@@ -23,7 +23,7 @@ final class NewDeclarationRule extends AbstractRule
     public const string NAME = ArchitectureChannels::NEW_DECLARATION;
     public const string DESCRIPTION = 'Reports each new class-like declaration in a Git comparison with its membership in every view.';
     public const ChannelShape SHAPE = ChannelShape::Occurrence;
-    public const string DOCS_PAGE = 'rules/architecture.md';
+    public const string DOCS_PAGE = 'rules/architecture/git-changes.md';
     public const int REMEDIATION_MINUTES = 0;
     private const string OCCURRENCE_KIND = 'architecture.new-declaration';
 

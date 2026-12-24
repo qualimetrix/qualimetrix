@@ -25,7 +25,7 @@ final class MembershipChangeRule extends AbstractRule
     public const string NAME = ArchitectureChannels::MEMBERSHIP_CHANGE;
     public const string DESCRIPTION = 'Reports changes in layer membership per view for paired declarations in a Git comparison.';
     public const ChannelShape SHAPE = ChannelShape::Occurrence;
-    public const string DOCS_PAGE = 'rules/architecture.md';
+    public const string DOCS_PAGE = 'rules/architecture/git-changes.md';
     public const int REMEDIATION_MINUTES = 0;
     private const string OCCURRENCE_KIND = 'architecture.membership-change';
 

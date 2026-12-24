@@ -92,7 +92,7 @@ forbid_reach:
 Run `bin/qmx check src/ --only-rule=architecture.forbidden-reach`. The warning
 points to the reference in `Bridge`. A new exit in a separate Billing file
 adds a finding that strict Git filtering can hide if `Bridge` stays unchanged.
-See [boundary pairs](../rules/architecture.md#forbidden-reach).
+See [boundary pairs](../rules/architecture/reachability.md#forbidden-reach).
 
 ## C2. Can I check both business ownership and technical roles?
 
@@ -197,7 +197,7 @@ architecture:
 bin/qmx check src/ --only-rule='architecture.*' --format=text
 ```
 
-`Orders\Checkout` may use `Billing\Contract\AmountQuery`. Calling `Billing\Internal\Calculator` through a recorded type produces `architecture.internal-access`. Each module exposes only its own contract. The wildcard permits all module pairs; `allow_cross_instance` acknowledges this breadth. For just two static layers, use `allow: {orders: [billing], billing: [orders]}` with `acyclic: false` in that view to allow mutual ports. With the wildcard above, a return dependency can still form a [group cycle](../rules/architecture.md#group-cycle). A private target keeps its internal-access finding with a cycle explanation. Class cycles remain independently reportable.
+`Orders\Checkout` may use `Billing\Contract\AmountQuery`. Calling `Billing\Internal\Calculator` through a recorded type produces `architecture.internal-access`. Each module exposes only its own contract. The wildcard permits all module pairs; `allow_cross_instance` acknowledges this breadth. For just two static layers, use `allow: {orders: [billing], billing: [orders]}` with `acyclic: false` in that view to allow mutual ports. With the wildcard above, a return dependency can still form a [group cycle](../rules/architecture/cycles.md#group-cycle). A private target keeps its internal-access finding with a cycle explanation. Class cycles remain independently reportable.
 
 ## C6. Will a baseline hide a new dependency?
 
@@ -231,7 +231,7 @@ warning. Selecting only `architecture.layer-violation` omits that warning.
 
 ### What if two accepted class cycles merge?
 
-Suppose the baseline accepts both summaries and all four references in `A ↔ B` and `C ↔ D`. Add `B → C` and `D → A`. A full run reports one new four-class summary and two new [cycle sites](../rules/architecture.md#cycle-edge). The four original references stay accepted. Both previous summaries are stale. The displayed loop may omit both joining references.
+Suppose the baseline accepts both summaries and all four references in `A ↔ B` and `C ↔ D`. Add `B → C` and `D → A`. A full run reports one new four-class summary and two new [cycle sites](../rules/architecture/cycles.md#cycle-edge). The four original references stay accepted. Both previous summaries are stale. The displayed loop may omit both joining references.
 
 ## C7. What if moving a class makes the check pass?
 
@@ -281,5 +281,5 @@ The same command reports a genuinely new Orders class once with its assignments.
 By default additions are silent. Check the [comparison status](../usage/git-integration.md#movement)
 before interpreting silence. Neither event decides business ownership.
 
-See [Architecture rules](../rules/architecture.md) for the layer grammar and
+See [Architecture rules](../rules/architecture/index.md) for the layer grammar and
 [Investigating architecture](architecture-investigation.md) for graph and metric commands.

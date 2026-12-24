@@ -179,7 +179,7 @@ do not suppress them. Migrate intended namespace suppression to
 
     Inline directives and baselines still apply to layer violations, but not
     to the six configuration validators. Their separate controls are described
-    under [Architecture rules](../rules/architecture.md#layer-declaration).
+    under [Architecture rules](../rules/architecture/coverage.md#layer-declaration).
     Per-rule exclusions remain available independently of global channel scope.
 
 ### Suppress Namespaces
@@ -213,7 +213,7 @@ Also available as a CLI option: `--suppress-namespace` (merged with YAML config)
 
     Inline directives and baselines still apply to layer violations, but not
     to the six configuration validators. Their separate controls are described
-    under [Architecture rules](../rules/architecture.md#layer-declaration).
+    under [Architecture rules](../rules/architecture/coverage.md#layer-declaration).
     Per-rule exclusions remain available independently of global channel scope.
 
 ### Rules
@@ -432,7 +432,7 @@ unchanged and stays producer-wide across class and namespace findings.
     this is deliberately not opt-in per rule. That includes `architecture.layer-violation`.
     Global exclusions apply to source-owned layer violations. The per-rule form explicitly
     names the producer whose findings should be suppressed. See the architecture rule's
-    [Suppression section](../rules/architecture.md#suppression) for the reasoning.
+    [Suppression section](../rules/architecture/dependencies.md#suppression) for the reasoning.
 
 #### Producers with project-scoped findings only {#per-rule-project-scoped-producers}
 
@@ -454,7 +454,7 @@ The refusal happens in every command that resolves rule options: `check`,
 `baseline:update`, `baseline:cleanup`, `baseline:explain`. To accept known findings of
 such a producer, see the [baseline](../usage/baseline.md) page for which findings a
 baseline can accept; for class cycles, narrow what counts as an edge with
-`ignore-relations` of [`architecture.circular-dependency`](../rules/architecture.md).
+`ignore-relations` of [`architecture.circular-dependency`](../rules/architecture/index.md).
 
 **Suppress paths for a rule:**
 
@@ -713,19 +713,19 @@ Use one `architecture.views` map for independent policies. Names match `[a-z][a-
 
 - `layers`: a non-empty ordered list after merging. First match wins. `allow` defaults to no cross-layer permissions.
 - `coverage`: `ignore` (default), `warn` or `error`. Use `error` for one assignment per class and edge endpoint; check doubts separately. Rename `coverage-gap` to `coverage` in every file, including imports. The diagnostic remains `architecture.coverage-gap`.
-- `acyclic`: `true` by default. Rejects cycles of exact `allow` entries at load time. During analysis [group cycles](../rules/architecture.md#group-cycle) use actual dependencies, including those allowed by globs and captures. Set `false` in a named view to skip both checks and cycle advice there. Class cycles are independent.
+- `acyclic`: `true` by default. Rejects cycles of exact `allow` entries at load time. During analysis [group cycles](../rules/architecture/cycles.md#group-cycle) use actual dependencies, including those allowed by globs and captures. Set `false` in a named view to skip both checks and cycle advice there. Class cycles are independent.
 - `refines`: another view name, including a later one. Each concrete child group must fit inside one parent group. Unknown parents and refinement cycles fail loading.
-- `forbid_reach`: [indirect bans](../rules/architecture.md#forbidden-reach) require layers, a unique `name` per view (same syntax as view names), `from` and `to` selectors as in `allow`, and `via: any` or `via: unassigned`. A selector without instances produces no finding.
+- `forbid_reach`: [indirect bans](../rules/architecture/reachability.md#forbidden-reach) require layers, a unique `name` per view (same syntax as view names), `from` and `to` selectors as in `allow`, and `via: any` or `via: unassigned`. A selector without instances produces no finding.
 
 Views merge by name. Within each view the last writer replaces `layers` and `forbid_reach` as whole lists, replaces each written source's target list in `allow` and wins for scalars. References resolve locally after merging. The shorthand below names the view `default`. Mixing its `layers`, `allow`, `forbid_reach` or `coverage` with `views`, even across imports, exits 3. Empty `views` or an empty final layer list also exits 3.
 
 These project settings live directly under `architecture`, even without views:
 
-- `entry_points`: ordered [entry criteria](../rules/architecture.md#unreached-declaration). Any matching map qualifies the logical class. Each needs a positive layer criterion (`patterns`, `suffix`, `attributes`, `member_attributes`, `implements` or `extends`); `match: any` (default), `match: all` and `exclude` work as on layers. Omit `name`, `pending`, captures and `exposes`. The list replaces inherited criteria; `[]` clears them.
+- `entry_points`: ordered [entry criteria](../rules/architecture/reachability.md#unreached-declaration). Any matching map qualifies the logical class. Each needs a positive layer criterion (`patterns`, `suffix`, `attributes`, `member_attributes`, `implements` or `extends`); `match: any` (default), `match: all` and `exclude` work as on layers. Omit `name`, `pending`, captures and `exposes`. The list replaces inherited criteria; `[]` clears them.
 - `max_reach_work` (positive integer, default `100000000`): per ban across expansions, per entry analysis or per query. Criteria, indexing, selector pairs, traversal, joins and path reconstruction consume work. `any` searches separately per concrete layer pair. Narrow broad selectors first.
 - `max_reach_output_bytes` (positive integer, default `67108864`): shared estimate for all reach findings and gaps during analysis. Allow 4 KiB per result, 512 bytes per hop and four times the repeated text bytes (identities, labels, names and paths). Process memory can be higher. See [query limits](../usage/snapshots.md#static-reach).
 
-On a layer, `exposes` is a list of FQN patterns. Omission exposes all members; `[]` exposes none to other layers. In templates reuse existing variables, e.g. `exposes: ['App\{module}\Contract\**']`. These patterns never assign classes or generate instances. `max_expanded_layers` stays at the root of `architecture` and counts template instances across all views, excluding static layers. Overflow reports counts by view. See [Architecture rules](../rules/architecture.md).
+On a layer, `exposes` is a list of FQN patterns. Omission exposes all members; `[]` exposes none to other layers. In templates reuse existing variables, e.g. `exposes: ['App\{module}\Contract\**']`. These patterns never assign classes or generate instances. `max_expanded_layers` stays at the root of `architecture` and counts template instances across all views, excluding static layers. Overflow reports counts by view. See [Architecture rules](../rules/architecture/index.md).
 
 ```yaml
 architecture:
@@ -745,7 +745,7 @@ architecture:
   max_expanded_layers: 500                            # cumulative cap on template expansion
 ```
 
-**Capture variables** in layer names and patterns use the syntax `{name}` (single namespace segment) or `{name:**}` (cross-segment). The same variable name within one layer entry binds to one value (co-binding); variables in different entries are independent. See the [layer-templates section](../rules/architecture.md#layer-templates) for the full grammar.
+**Capture variables** in layer names and patterns use the syntax `{name}` (single namespace segment) or `{name:**}` (cross-segment). The same variable name within one layer entry binds to one value (co-binding); variables in different entries are independent. See the [layer-templates section](../rules/architecture/layers.md#layer-templates) for the full grammar.
 
 A layer and its `exclude:` accept six criterion lists: `patterns`, `attributes`,
 `member_attributes`, `implements`, `extends`, and `suffix`. `attributes` observes
@@ -762,7 +762,7 @@ can use one beside a capturing pattern.
 has only `enabled`. Its six configuration-error channels remain live under an
 unrelated `--only-rule`; its four ordinary channels follow channel publication.
 Disabling `architecture.layer-violation` does not disable declaration diagnostics.
-See the [selection table](../rules/architecture.md#layer-declaration).
+See the [selection table](../rules/architecture/coverage.md#layer-declaration).
 
 Enabled `architecture.unassigned-class` in `warn` or `error` mode requires a declared view.
 
@@ -1253,6 +1253,7 @@ Warning: "only_rules" is written empty in configuration file "qmx.yaml" and repl
 
 ### Every key {#every-key}
 
+<!-- llms:skip-begin -->
 The table is generated from the declarations the configuration engine merges
 by. `<name>` stands for a name you choose, and `[]` for any item of a list: an
 item's keys are read from the layer that wrote the list and never merge. The
@@ -1924,6 +1925,15 @@ reports at the namespace level.
 | `suppress_paths[].regex`                                                          | string                                                                                           | Read from the layer that wrote the list; never merged across layers.                                                                                                                                               | Not written: as if the key were absent.                                                  | Refused: a scalar is expected.                                                                  |
 
 <!-- generated:configuration-merge-table:end -->
+<!-- llms:skip-end -->
+
+<!-- llms-only
+The generated table of every key is on the [website](https://qualimetrix.dev/getting-started/configuration/#every-key). It is too long to load into an agent's context. Look a key up instead:
+
+- `bin/qmx rules` lists every rule with its accepted options.
+- `vendor/qualimetrix/qualimetrix/qmx.schema.json` ([source](https://github.com/qualimetrix/qualimetrix/blob/main/qmx.schema.json)) declares every key, its type and allowed values. Search it for one key.
+- An unknown key is refused with exit 3 and a list of the accepted ones.
+-->
 
 ---
 

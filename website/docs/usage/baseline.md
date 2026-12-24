@@ -51,7 +51,7 @@ bin/qmx check src/ --baseline=candidate.json
 
 `architecture.layer-violation`, `architecture.internal-access` and `architecture.group-cycle` have separate ceilings per view, exact source declaration (file and ordinal), logical target and dependency kind. Repeated sites increase the count. Multiple declarations of the target multiply the count only for layer violations and internal access. Group cycles count each recorded site once per view. A changed line alone does not reset acceptance. In comparable runs an excess promotes the whole group to Error. Narrow scope can leave present groups `not-compared` at normal severity and absent groups unjudged. Confirm stale entries on a complete run before cleanup. Inline and configuration suppressions by channel still span views.
 
-For [group cycles](../rules/architecture.md#group-cycle), changing the component, return route or pair totals leaves the key intact. Replacing a class pair in the same direction can leave the total unchanged but produces a stale entry and a new identity on a complete run. An accepted `architecture.internal-access` can therefore stay accepted when only its cycle explanation changes. Before downgrading to a version without group cycles, restore configuration, inline directives and baseline together. A reader that supports the baseline format but lacks `architecture.group-cycle` loads those entries as inert. Enable `baseline.unused-entry` to see them.
+For [group cycles](../rules/architecture/cycles.md#group-cycle), changing the component, return route or pair totals leaves the key intact. Replacing a class pair in the same direction can leave the total unchanged but produces a stale entry and a new identity on a complete run. An accepted `architecture.internal-access` can therefore stay accepted when only its cycle explanation changes. Before downgrading to a version without group cycles, restore configuration, inline directives and baseline together. A reader that supports the baseline format but lacks `architecture.group-cycle` loads those entries as inert. Enable `baseline.unused-entry` to see them.
 
 ### Incomplete group-cycle evidence
 
@@ -59,7 +59,7 @@ When every permission has exact endpoints, preflight proves acyclicity. Uncertai
 
 In a view requiring runtime cycle checks, a missing graph or uncertain endpoint can hide a distant return path even when every file was read. This gap affects the whole `architecture.group-cycle` channel across views. A definitely unassigned endpoint simply contributes no edge. Inspect assignments with `snapshot:views:assignment` and rerun over the full scope.
 
-A [forbidden route](../rules/architecture.md#forbidden-reach) keeps both boundary edges in its identity. A relevant assignment gap can hide a route anywhere in that channel. The unreached channel also loses proof of absence when no root is proven or a possible root reaches additional names. In either case QMX protects existing entries across the affected channel, withholds directive judgements based on absence and refuses `baseline:generate` (exit 4) without replacing the file.
+A [forbidden route](../rules/architecture/reachability.md#forbidden-reach) keeps both boundary edges in its identity. A relevant assignment gap can hide a route anywhere in that channel. The unreached channel also loses proof of absence when no root is proven or a possible root reaches additional names. In either case QMX protects existing entries across the affected channel, withholds directive judgements based on absence and refuses `baseline:generate` (exit 4) without replacing the file.
 
 - Proven sites and breaches still count. Absence cannot prove an entry stale (`not-compared`, `analysis-incomplete`), and lower counts cannot tighten the baseline, even in suppress mode. Cleanup cannot retire these entries on that evidence.
 - An otherwise unused suppression that could reach such a class finding (exact, prefix or blanket) is unmeasured (`scope-unmeasured`). The same baseline safeguards cover `annotation.unused-directive` in affected files.
@@ -107,7 +107,7 @@ The migration fixture has four old layer entries and five current source
 findings: its target annotation no longer hides an incoming violation. Move an
 intended outgoing-edge exception to its source declaration. A target annotation
 is reported unused only when directive coverage can judge it; a baseline with
-exclusions does not guarantee that answer. See [layer suppression](../rules/architecture.md#suppression).
+exclusions does not guarantee that answer. See [layer suppression](../rules/architecture/dependencies.md#suppression).
 
 ## Git events and inline controls { #git-events }
 

@@ -120,8 +120,8 @@ Namespace queries do not read source through file links.
 
 ## Comparing layer membership { #movement }
 
-With declared views, Git reports check [membership changes](../rules/architecture.md#membership-change)
-by default. You can also request [new declarations](../rules/architecture.md#new-declaration).
+With declared views, Git reports check [membership changes](../rules/architecture/git-changes.md#membership-change)
+by default. You can also request [new declarations](../rules/architecture/git-changes.md#new-declaration).
 Both events survive `--report-strict`. Deleting a parent can change a child's
 layer in an untouched file. Only the event bypasses the file filter; other
 findings in that file and namespace gain no visibility.
@@ -208,7 +208,7 @@ of a finding.
 
 ## --report-strict
 
-For [forbidden routes](../rules/architecture.md#forbidden-reach), strict mode selects the file containing the edge entering the target group. Changing only the exit or an intermediate file can leave the report empty. Run a full check to see a new exit even if the entry stayed unchanged.
+For [forbidden routes](../rules/architecture/reachability.md#forbidden-reach), strict mode selects the file containing the edge entering the target group. Changing only the exit or an intermediate file can leave the report empty. Run a full check to see a new exit even if the entry stayed unchanged.
 
 Strict mode limits file-scoped findings to changed files and removes
 namespace/project widening. Declared project-scoped findings, including

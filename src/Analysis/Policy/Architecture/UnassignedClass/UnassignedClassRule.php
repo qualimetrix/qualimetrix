@@ -117,7 +117,7 @@ final class UnassignedClassRule extends AbstractRule
         return $findings;
     }
 
-    public const string DOCS_PAGE = 'rules/architecture.md';
+    public const string DOCS_PAGE = 'rules/architecture/coverage.md';
 
     public const int REMEDIATION_MINUTES = 15;
 }

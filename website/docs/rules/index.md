@@ -102,22 +102,22 @@ These rules measure how tightly your classes depend on each other. Tightly coupl
 
 ### Architecture Rules
 
-| Rule                                                               | ID                                 | What it checks                                                    | Default Warning | Default Error   |
-| ------------------------------------------------------------------ | ---------------------------------- | ----------------------------------------------------------------- | --------------- | --------------- |
-| [Circular Dependencies](architecture.md)                           | `architecture.circular-dependency` | Classes that depend on each other in a loop                       | --              | Error / Warning |
-| [Class-cycle sites](architecture.md#cycle-edge)                    | `architecture.cycle-edge`          | Each internal reference reported by the circular dependency rule  | —               | Error / Warning |
-| [Layer Violations](architecture.md)                                | `architecture.layer-violation`     | Inter-layer dependencies that violate the declared policy         | --              | Warning         |
-| [Internal access](architecture.md#internal-access)                 | `architecture.internal-access`     | Allowed dependencies outside the target public surface            | —               | Warning         |
-| [Group cycles](architecture.md#group-cycle)                        | `architecture.group-cycle`         | Public uses in allowed cycles between groups                      | —               | Warning         |
-| [Forbidden routes](architecture.md#forbidden-reach) | `architecture.forbidden-reach` | Connected exit and entry edges | — | Warning |
-| [Unreached declarations](architecture.md#unreached-declaration) | `architecture.unreached-declaration` | Declarations outside all static entry paths | — | Off (Info) |
-| [Membership change](architecture.md#membership-change)             | `architecture.membership-change`   | Git: layer transitions per declaration and view                   | —               | Warning         |
-| [New declaration](architecture.md#new-declaration)                 | `architecture.new-declaration`     | Git: one addition across all views                                | —               | Off (Info)      |
-| [View refinement](architecture.md#view-refinement)                 | `architecture.view-refinement`     | Containment diagnostic of `architecture.layer-declaration`        | —               | Error           |
-| [Unassigned classes](architecture.md#unassigned-class)             | `architecture.unassigned-class`    | Unassigned classes per view                                       | —               | Off             |
-| [Layer declaration diagnostics](architecture.md#layer-declaration) | `architecture.layer-declaration`   | Layer criteria, coverage and the observed effects of declarations | —               | Per channel     |
+| Rule                                                                         | ID                                   | What it checks                                                    | Default Warning | Default Error   |
+| ---------------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------- | --------------- | --------------- |
+| [Circular Dependencies](architecture/cycles.md)                              | `architecture.circular-dependency`   | Classes that depend on each other in a loop                       | --              | Error / Warning |
+| [Class-cycle sites](architecture/cycles.md#cycle-edge)                       | `architecture.cycle-edge`            | Each internal reference reported by the circular dependency rule  | —               | Error / Warning |
+| [Layer Violations](architecture/dependencies.md)                             | `architecture.layer-violation`       | Inter-layer dependencies that violate the declared policy         | --              | Warning         |
+| [Internal access](architecture/dependencies.md#internal-access)              | `architecture.internal-access`       | Allowed dependencies outside the target public surface            | —               | Warning         |
+| [Group cycles](architecture/cycles.md#group-cycle)                           | `architecture.group-cycle`           | Public uses in allowed cycles between groups                      | —               | Warning         |
+| [Forbidden routes](architecture/reachability.md#forbidden-reach)             | `architecture.forbidden-reach`       | Connected exit and entry edges                                    | —               | Warning         |
+| [Unreached declarations](architecture/reachability.md#unreached-declaration) | `architecture.unreached-declaration` | Declarations outside all static entry paths                       | —               | Off (Info)      |
+| [Membership change](architecture/git-changes.md#membership-change)           | `architecture.membership-change`     | Git: layer transitions per declaration and view                   | —               | Warning         |
+| [New declaration](architecture/git-changes.md#new-declaration)               | `architecture.new-declaration`       | Git: one addition across all views                                | —               | Off (Info)      |
+| [View refinement](architecture/views.md#view-refinement)                     | `architecture.view-refinement`       | Containment diagnostic of `architecture.layer-declaration`        | —               | Error           |
+| [Unassigned classes](architecture/coverage.md#unassigned-class)              | `architecture.unassigned-class`      | Unassigned classes per view                                       | —               | Off             |
+| [Layer declaration diagnostics](architecture/coverage.md#layer-declaration)  | `architecture.layer-declaration`     | Layer criteria, coverage and the observed effects of declarations | —               | Per channel     |
 
-[Read more about Architecture rules --&gt;](architecture.md)
+[Read more about Architecture rules --&gt;](architecture/index.md)
 
 ### Duplication Rules
 
@@ -260,7 +260,16 @@ Compact rule catalog. For warning/error thresholds, see [Default Thresholds Refe
 - **Cohesion:** `cohesion.lcom` (rule); `cohesion.tcc`, `cohesion.lcc` (metrics only, no rule — used as inputs by `design.god-class`)
 - **Coupling:** `coupling.cbo`, `coupling.instability`, `coupling.distance`, `coupling.class-rank`, `coupling.unmatched-framework-namespace`
 - **Maintainability:** `maintainability.mi`
-- **Architecture:** `architecture.circular-dependency`, `architecture.layer-violation`, `architecture.internal-access`, `architecture.group-cycle`, `architecture.forbidden-reach`, `architecture.unreached-declaration`, `architecture.layer-declaration`, `architecture.unassigned-class`, `architecture.membership-change`, `architecture.new-declaration`
+- **Architecture** ([overview](architecture/index.md)):
+    - `architecture.circular-dependency`: class cycles, plus one `cycle-edge` finding per reference inside them
+    - `architecture.layer-violation`: dependency outside `allow`
+    - `architecture.internal-access`: allowed dependency on a class outside the target layer's `exposes`
+    - `architecture.group-cycle`: allowed dependencies that close a cycle between layers
+    - `architecture.forbidden-reach`: indirect route banned by `forbid_reach`
+    - `architecture.unreached-declaration`: outside all paths from `entry_points`; off by default
+    - `architecture.unassigned-class`: analysed classes in no layer; off by default
+    - `architecture.layer-declaration`: mistakes in the layer declaration, including `refines`; its channels are listed on [Coverage and diagnostics](architecture/coverage.md#layer-declaration)
+    - `architecture.membership-change`, `architecture.new-declaration`: moved and new declarations in a Git report
 - **Duplication:** `duplication.clone`
 - **Code Smell:** `code-smell.boolean-argument`, `code-smell.count-in-loop`, `code-smell.debug-code`, `code-smell.empty-catch`, `code-smell.error-suppression`, `code-smell.eval`, `code-smell.exit`, `code-smell.goto`, `code-smell.superglobals`, `code-smell.long-parameter-list`, `code-smell.unreachable-code`, `code-smell.identical-subexpression`, `code-smell.constructor-overinjection`, `code-smell.unused-private`
 - **Security:** `security.hardcoded-credentials`, `security.sql-injection`, `security.xss`, `security.command-injection`, `security.sensitive-parameter`

@@ -14,7 +14,7 @@ use Qualimetrix\Analysis\Policy\Architecture\LayerEdge\AbstractLayerEdgeRule;
 final class LayerViolationRule extends AbstractLayerEdgeRule
 {
     public const string NAME = ArchitectureChannels::PRODUCER_RULE_NAME;
-    public const string DOCS_PAGE = 'rules/architecture.md';
+    public const string DOCS_PAGE = 'rules/architecture/dependencies.md';
     public const int REMEDIATION_MINUTES = 15;
 
     public const string DESCRIPTION = 'Checks dependencies between declared layers against the allow list. For class cycles, see architecture.circular-dependency.';

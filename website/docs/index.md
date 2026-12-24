@@ -11,6 +11,8 @@
 
 - **Fast** — 9x faster than phpmd in sequential mode, up to 39x with parallel workers
 - **Deep OOP metrics** — Cyclomatic & Cognitive Complexity, LCOM4, TCC/LCC, RFC, Halstead, Maintainability Index
+- **[Architecture checks](rules/architecture/index.md)** — layers and who may use whom, public contracts, cycles between modules, indirect routes, several independent policies
+- **[Dependency queries](usage/snapshots.md)** — who uses a class and through what path, what changed between two saved analyses
 - **Modern PHP** — built for PHP 8.4, leveraging php-parser v5
 - **CI/CD ready** — text, JSON, Checkstyle, SARIF, and GitLab Code Quality output formats
 - **Baseline support** — ignore known issues, focus on new code quality
@@ -42,7 +44,7 @@ vendor/bin/qmx check src/ --report=git:main..HEAD
 | **Cohesion**        | TCC/LCC, LCOM4, WMC                                              |
 | **Size**            | LOC, Method Count, Class Count, Property Count                   |
 | **Structure**       | DIT (Depth of Inheritance), NOC (Number of Children)             |
-| **Architecture**    | Circular Dependency Detection                                    |
+| **Architecture**    | Class and module cycles, layer policy, public contracts          |
 | **Code Smells**     | Boolean arguments, eval, goto, debug code, empty catch, and more |
 
 ## Getting Started
@@ -51,4 +53,4 @@ Head to the [Quick Start](getting-started/quick-start.md) guide to integrate Qua
 
 ## For AI Agents
 
-If you are an AI coding agent, see [llms.txt](llms.txt) for a concise machine-readable overview, or [llms-full.txt](https://qualimetrix.dev/llms-full.txt) for the complete reference in a single file.
+If you are an AI coding agent, start with [llms.txt](llms.txt). It summarizes the tool and links to a plain markdown copy of each page, so you load only what you need.

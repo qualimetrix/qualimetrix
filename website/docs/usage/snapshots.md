@@ -105,7 +105,7 @@ groups exist only for the query. These commands produce no rule findings.
 ## Trace consumers and check entry points (C4) { #static-reach }
 
 Add `entry_points: [{suffix: [Controller]}]` under `architecture` or use the
-[Symfony example](../rules/architecture.md#unreached-declaration).
+[Symfony example](../rules/architecture/reachability.md#unreached-declaration).
 Capture the configured scope and use its ID:
 
 ```bash
@@ -178,7 +178,7 @@ across configurations. In `membership`, `contender: null` marks the assignment
 row. A named `contender` identifies a possible owner when the assignment is
 uncertain. Both kinds of rows count toward `--limit`.
 Check scope changes before attributing a difference to
-code. See [assignment details](../rules/architecture.md#snapshot-assignment)
+code. See [assignment details](../rules/architecture/coverage.md#snapshot-assignment)
 for matching, failed criteria and exclusions.
 
 ## Limits and complete exports
