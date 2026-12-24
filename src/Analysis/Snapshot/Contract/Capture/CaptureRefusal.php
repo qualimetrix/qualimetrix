@@ -14,4 +14,19 @@ enum CaptureRefusal
     case Assignments;
     case Graph;
     case Replay;
+
+    /** The case name stays in the text so that a report can be matched to its source. */
+    public function describe(): string
+    {
+        return $this->name . ' (' . match ($this) {
+            self::Configuration => 'the configuration could not be identified',
+            self::Installation => 'the Composer installation could not be recorded consistently',
+            self::InstallationLimit => 'reading the Composer installation exceeded its work limit',
+            self::Observation => 'the run did not leave complete evidence of its inputs',
+            self::Binding => 'the run used a different project or policy than the capture',
+            self::Assignments => 'recomputing the layer assignments exceeded its work limit or disagreed with the run',
+            self::Graph => 'the dependency graph exceeded its work limit',
+            self::Replay => 'the recorded evidence did not reproduce the run',
+        } . ')';
+    }
 }

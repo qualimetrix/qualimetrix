@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer;
 
 use Qualimetrix\Analysis\Configuration\Contract\Document\Provenance;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\CapturePatternCompiler;
 
 /** Counts duplicate predicates and both sides even when evaluation short-circuits. */
 final readonly class MembershipWork
@@ -32,9 +33,22 @@ final readonly class MembershipWork
                 }
             }
             foreach ($side->patterns as $pattern) {
-                $this->compilation(\strlen($pattern), $repetitions);
+                $this->pattern($pattern, $repetitions);
             }
         }
+    }
+
+    private function pattern(string $pattern, int $repetitions): void
+    {
+        $length = \strlen($pattern);
+        if (CapturePatternCompiler::subtreePrefixLength($pattern) === null) {
+            $this->compilation($length, $repetitions);
+
+            return;
+        }
+        // Validation and template splitting compile once; matching only scans the pattern.
+        $this->compilation($length, min(1, $repetitions));
+        $this->work->bytes($length, $repetitions);
     }
 
     private function provenance(Provenance $provenance): void

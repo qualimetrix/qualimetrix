@@ -72,7 +72,7 @@ final readonly class SnapshotSession
                 $observation = $pair instanceof CaptureRefusal ? $pair : $pair[1];
                 unset($pair);
                 if ($observation instanceof CaptureRefusal) {
-                    throw new RuntimeException('Snapshot capture refused: ' . $observation->name . '.');
+                    throw new RuntimeException('Snapshot capture refused: ' . $observation->describe() . '.');
                 }
 
                 return $reason === null ? $recording->publish($observation, $pin, $checkCancellation)

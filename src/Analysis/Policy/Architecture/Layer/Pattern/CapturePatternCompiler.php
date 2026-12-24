@@ -30,6 +30,29 @@ final class CapturePatternCompiler
 
     public function __construct(private readonly string $source) {}
 
+    /**
+     * Prefix length of a bare name, or of that name followed by {@code \**}.
+     * Comparing bytes answers those without a regex: large layer rosters hold
+     * thousands of them, enough to evict each other from any bounded cache.
+     *
+     * Null for another form and for a malformed one, whose errors compilation reports.
+     */
+    public static function subtreePrefixLength(string $source): ?int
+    {
+        $length = \strlen($source);
+        $prefix = strcspn($source, '*?{}[]()|+^$');
+        if ($prefix !== $length) {
+            if ($prefix !== $length - 2 || !str_ends_with($source, '\\**')) {
+                return null;
+            }
+            --$prefix;
+        }
+
+        return $prefix < 1 || $source[0] === '\\' || $source[$prefix - 1] === '\\' || str_contains($source, '\\\\')
+            ? null
+            : $prefix;
+    }
+
     /** @return array{string, list<string>, list<string>, ?string} */
     public function compile(): array
     {

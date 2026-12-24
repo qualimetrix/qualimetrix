@@ -896,7 +896,7 @@ final class AssignmentCaptureTest extends TestCase
         for ($run = 0; $run < 24; ++$run) {
             $patterns = ['**'];
             for ($i = 0; $i < 64; ++$i) {
-                $patterns[] = 'Other\Late' . $run . 'Name' . $i;
+                $patterns[] = 'Other\Late' . $run . 'Name' . $i . '?';
             }
             $policy = self::policy($source, [['name' => 'all', 'patterns' => $patterns]]);
             $result = $policy->captureAssignments($policy->reset(), $graph, $source, $scope, self::DISABLED, 10000, 1000000);
@@ -918,10 +918,37 @@ final class AssignmentCaptureTest extends TestCase
 
             return $bytes <= 4096;
         }));
-        $large = str_repeat('X', 5000);
-        self::assertTrue(CapturePattern::matches($large, $large));
+        self::assertTrue(CapturePattern::matches(str_repeat('X', 400) . '?', str_repeat('X', 401)));
         self::assertTrue(CapturePattern::matches(str_repeat('?', 800), str_repeat('X', 800)));
         self::assertSame($cache, $method->getStaticVariables()['compiled']);
+    }
+
+    #[Test]
+    #[TestWith([''])]
+    #[TestWith(['\**'])]
+    public function itCapturesALargeRosterWithoutChargingACompilationPerName(string $suffix): void
+    {
+        // 100 patterns over 100 classes cost over 14 MB if every comparison pays for a regex.
+        $edges = $layers = [];
+        for ($i = 0; $i < 100; ++$i) {
+            $edges[\sprintf('App\Orders\Module%03d\Service', $i)] = [];
+            $layers[intdiv($i, 10)][] = \sprintf('App\Orders\Module%03d', $i) . $suffix;
+        }
+        $source = self::source();
+        $graph = self::graph($edges);
+        $policy = self::policy($source, array_map(
+            static fn(int $index, array $patterns): array => ['name' => 'layer-' . $index, 'patterns' => $patterns],
+            array_keys($layers),
+            $layers,
+        ));
+        $scope = new ProjectScopeJudgement();
+        $paths = array_map(SymbolPath::fromClassFqn(...), array_keys($edges));
+        [$binding, $schedule] = self::prepared($policy, $graph, $paths, $scope);
+
+        $result = $policy->captureAssignments($binding, $graph, $source, $scope, $schedule, 1_000_000, 6_000_000);
+
+        self::assertNotNull($result);
+        self::assertSame('layer-9', iterator_to_array($result->assignments(), false)[99]['matches'][0]['layerName'] ?? null);
     }
 
     #[Test]
@@ -1116,7 +1143,7 @@ final class AssignmentCaptureTest extends TestCase
     {
         $source = self::source();
         $layer = ['name' => 'all', 'patterns' => ['App']];
-        $patterns = ['App', str_repeat('A', 100000)];
+        $patterns = ['App', str_repeat('A', 100000) . '?'];
         $layer[$key] = $key === 'exclude' ? ['patterns' => $patterns] : $patterns;
         $policy = self::policy($source, [$layer]);
         $graph = self::graph(['App\A' => []]);
