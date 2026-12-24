@@ -1,0 +1,26 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 1718
++visible 1748
+@@ -12,4 +12,4 @@
+-         Recommendation: group-orders → group-billing: 1 class pair. Allowed cycle in view "default": group-billing, group-orders. Remove a direction from "allow", invert the dependency through a consumer-owned port, or write the intended return direction as its own "allow" target that names both layers exactly, with "allow_cycle: true".
+-  2. [WRN] 10.5  src/Edges.php:20  [15min]
+-         architecture.group-cycle: Allowed dependency from layer "group-billing" to layer "group-orders" participates in a group cycle (Corpus\Groups\Billing\Invoice → Corpus\Groups\Orders\Cart, uses as property type)
+-         Recommendation: group-billing → group-orders: 1 class pair. Allowed cycle in view "default": group-billing, group-orders. Remove a direction from "allow", invert the dependency through a consumer-owned port, or write the intended return direction as its own "allow" target that names both layers exactly, with "allow_cycle: true".
++         Recommendation: group-orders → group-billing: 1 class pair. Allowed cycle in view "default": group-billing, group-orders. Forbid a direction in "allow", invert the dependency through a consumer-owned port, or set "acyclic: false" in the named view to accept mutual ports. For shorthand, move the partition under architecture.views.default first.
++  2. [WRN] 10.5  src/Edges.php:20  [15min]
++         architecture.group-cycle: Allowed dependency from layer "group-billing" to layer "group-orders" participates in a group cycle (Corpus\Groups\Billing\Invoice → Corpus\Groups\Orders\Cart, uses as property type)
++         Recommendation: group-billing → group-orders: 1 class pair. Allowed cycle in view "default": group-billing, group-orders. Forbid a direction in "allow", invert the dependency through a consumer-owned port, or set "acyclic: false" in the named view to accept mutual ports. For shorthand, move the partition under architecture.views.default first.
+@@ -21,1 +21,1 @@
+-invocation-format:summary 1718
++invocation-format:summary 1748
+@@ -32,4 +32,4 @@
+-         Recommendation: group-orders → group-billing: 1 class pair. Allowed cycle in view "default": group-billing, group-orders. Remove a direction from "allow", invert the dependency through a consumer-owned port, or write the intended return direction as its own "allow" target that names both layers exactly, with "allow_cycle: true".
+-  2. [WRN] 10.5  src/Edges.php:20  [15min]
+-         architecture.group-cycle: Allowed dependency from layer "group-billing" to layer "group-orders" participates in a group cycle (Corpus\Groups\Billing\Invoice → Corpus\Groups\Orders\Cart, uses as property type)
+-         Recommendation: group-billing → group-orders: 1 class pair. Allowed cycle in view "default": group-billing, group-orders. Remove a direction from "allow", invert the dependency through a consumer-owned port, or write the intended return direction as its own "allow" target that names both layers exactly, with "allow_cycle: true".
++         Recommendation: group-orders → group-billing: 1 class pair. Allowed cycle in view "default": group-billing, group-orders. Forbid a direction in "allow", invert the dependency through a consumer-owned port, or set "acyclic: false" in the named view to accept mutual ports. For shorthand, move the partition under architecture.views.default first.
++  2. [WRN] 10.5  src/Edges.php:20  [15min]
++         architecture.group-cycle: Allowed dependency from layer "group-billing" to layer "group-orders" participates in a group cycle (Corpus\Groups\Billing\Invoice → Corpus\Groups\Orders\Cart, uses as property type)
++         Recommendation: group-billing → group-orders: 1 class pair. Allowed cycle in view "default": group-billing, group-orders. Forbid a direction in "allow", invert the dependency through a consumer-owned port, or set "acyclic: false" in the named view to accept mutual ports. For shorthand, move the partition under architecture.views.default first.

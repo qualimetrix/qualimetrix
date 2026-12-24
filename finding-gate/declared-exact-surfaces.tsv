@@ -1,2 +1,5 @@
 case	surface	file	reason
-layers	format:sarif	declared-exact-surfaces/f6cd94974dd5e73771825505b5bfedd7.diff	The empty-template description covers a named instance the run did not produce.
+group-cycle	check:output:file	declared-exact-surfaces/e3a9e817e37384aa3fe6f19a38743c60.diff	Group cycle advice names the mark for one return direction.
+group-cycle	format:json	declared-exact-surfaces/37324d9366ba63b5da45da3f1b55a976.diff	Group cycle advice names the mark for one return direction.
+group-cycle	format:summary	declared-exact-surfaces/faae8a808692ea2fca2c926823989747.diff	Group cycle advice names the mark for one return direction.
+group-cycle	format:text-detail	declared-exact-surfaces/fcd797825883d77772ef439e38779cdf.diff	Group cycle advice names the mark for one return direction.
