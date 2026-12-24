@@ -1507,13 +1507,13 @@ All formats use the same exit codes:
 | Exit code | Meaning                                                                               |
 | --------- | ------------------------------------------------------------------------------------- |
 | 0         | No violations (or only warnings, under the default `--fail-on=error`)                 |
-| 1         | At least one warning, under `--fail-on=warning`                                       |
-| 2         | At least one error-severity violation                                                 |
+| 1         | At least one warning that `fail_on` fails the run on, and no such error               |
+| 2         | At least one failing error-severity violation, or a configuration error               |
 | 3         | Configuration, input or environment refusal                                           |
 | 4         | Incomplete analysis, incomplete [Git comparison](#movement-status) or coordinator OOM |
 | `5`       | Internal tool error                                                                   |
 
-By default (`--fail-on=error`), warnings no longer cause exit code 1 — only errors trigger a non-zero exit. Use `--fail-on=warning` for the stricter behavior where warnings also fail. Exit 4 takes precedence over warning/error policy codes. Text, summary and health list up to ten unprocessed files, then say “and N more.” Worker stdout/stderr are captured rather than passed through raw; a worker death reason names its file. A bound coordinator OOM uses a JSON error envelope under JSON formats. `snapshot:export` can export a complete empty graph. An incomplete snapshot triggers exit 4 before export.
+By default (`--fail-on=error`), warnings no longer cause exit code 1 — only errors trigger a non-zero exit. Use `--fail-on=warning` for the stricter behavior where warnings also fail, or a [`fail_on` map](../getting-started/configuration.md#fail-on-map) to choose the rules whose warnings do. Exit 4 takes precedence over warning/error policy codes. Text, summary and health list up to ten unprocessed files, then say “and N more.” Worker stdout/stderr are captured rather than passed through raw; a worker death reason names its file. A bound coordinator OOM uses a JSON error envelope under JSON formats. `snapshot:export` can export a complete empty graph. An incomplete snapshot triggers exit 4 before export.
 
 A run is incomplete when it could not read part of the tree it was pointed at: a file it failed to parse, a directory it may not list, a symbolic link to a directory found inside the tree, or a `*.php` entry that is not a regular file. Such an entry used to be dropped silently, so these runs used to answer 0 or 2.
 

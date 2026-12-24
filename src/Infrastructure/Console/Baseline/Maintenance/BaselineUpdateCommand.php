@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\Baseline\Maintenance;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
-use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
+use Qualimetrix\Analysis\Policy\Baseline\Contract\BaselineDocument;
 use Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader;
 use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineLoader;
 
@@ -28,7 +28,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * `baseline:update` tightens acceptance by default (ADR 0017). Its explicit
- * options add new identities or record a changed exclusion population.
+ * options remove stale entries, add new identities or record a changed
+ * exclusion population.
  *
  * The rule is direction-aware and stated over the whole group, not per
  * position: a stored `[40, 100]` whose member at 40 has been repaired is
@@ -70,16 +71,21 @@ final class BaselineUpdateCommand extends BaselineCommand
         BaselineCommandDefinition::addMeasuredRunInput($this);
 
         BaselineCommandDefinition::addScopeOverrideOption($this);
-        $this->addOption('accept-new', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Accept only new identities of an exact channel (repeatable)', []);
-        $this->addOption('record-exclusions', null, InputOption::VALUE_NONE, 'Record current exclusions and recapture only affected groups');
+        $this->addOption(BaselineUpdateInvocation::REMOVE_STALE, null, InputOption::VALUE_NONE, 'Also remove every stale entry: nothing is reported for it any more (review whether code or settings changed first)');
+        $this->addOption(BaselineUpdateInvocation::ACCEPT_NEW, null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Accept only new identities of an exact channel (repeatable)', []);
+        $this->addOption(BaselineUpdateInvocation::RECORD_EXCLUSIONS, null, InputOption::VALUE_NONE, 'Record current exclusions and recapture only affected groups');
 
         $this->setHelp(self::withDocsPointer(
             'Replaces each entry with what its group reports now, but only where that'
             . "\n" . 'is no more permissive than what the entry already accepted. A group'
             . "\n" . 'that worsened is refused and its entry is written back unchanged.' . "\n\n"
-            . 'An identity that no longer reports anything is left alone: a vanished'
-            . "\n" . 'group is `baseline:cleanup`\'s business, and rewriting the entry to'
-            . "\n" . 'nothing would delete an acceptance by inference.',
+            . 'An identity that no longer reports anything is left alone, because a'
+            . "\n" . 'loosened threshold silences a finding just as a fix does. Once you have'
+            . "\n" . 'checked which it was, remove single entries with'
+            . "\n" . '`baseline:cleanup --remove=SELECTOR`, or every stale one in this run with'
+            . "\n" . '--remove-stale. The run then prints how many of its entries each channel'
+            . "\n" . 'lost; a channel that lost nearly all of them usually means looser settings.'
+            . "\n" . 'Entries that were not compared or cannot be applied are never removed here.',
         ));
     }
 
@@ -87,26 +93,21 @@ final class BaselineUpdateCommand extends BaselineCommand
     {
         $baselinePath = CommandLineSpelling::requiredArgument($input, 'baseline');
 
-        [$channels, $recordExclusions] = self::updateOptions($input);
+        $invocation = BaselineUpdateInvocation::requested($input, CommandLineSpelling::options($input, BaselineUpdateInvocation::ACCEPT_NEW));
         $document = $this->documentReader->preflight($baselinePath);
-        $invocation = match (true) {
-            $channels !== [] => BaselineUpdateInvocation::acceptNew($document, $channels),
-            $recordExclusions => BaselineUpdateInvocation::recordExclusions($document),
-            default => BaselineUpdateInvocation::tighten($document),
-        };
 
         return $this->withPreparedTarget(
             $document->target,
             $output,
-            fn(PreparedTarget $prepared, ?StagedSignalGuard $guard): int => $this->updatePrepared($input, $output, $baselinePath, $invocation, $prepared, $guard),
+            fn(PreparedTarget $prepared, ?StagedSignalGuard $guard): int => $this->updatePrepared($input, $output, $baselinePath, $document, $invocation, $prepared, $guard),
         );
     }
 
-    private function updatePrepared(InputInterface $input, OutputInterface $output, string $baselinePath, BaselineUpdateInvocation $invocation, PreparedTarget $prepared, ?StagedSignalGuard $guard): int
+    private function updatePrepared(InputInterface $input, OutputInterface $output, string $baselinePath, BaselineDocument $document, BaselineUpdateInvocation $invocation, PreparedTarget $prepared, ?StagedSignalGuard $guard): int
     {
         $measured = $invocation->recordsExclusions()
-            ? new LoadedBaselineRun($this->baselineRun->measure($input, $output, self::refusingInputFile($invocation->document->target)), $this->loader->load($invocation->document))
-            : $this->measureAgainstBaseline($this->baselineRun, $this->loader, $input, $output, $invocation->document);
+            ? new LoadedBaselineRun($this->baselineRun->measure($input, $output, self::refusingInputFile($document->target)), $this->loader->load($document))
+            : $this->measureAgainstBaseline($this->baselineRun, $this->loader, $input, $output, $document);
 
         $context = $measured->context;
 
@@ -118,29 +119,19 @@ final class BaselineUpdateCommand extends BaselineCommand
 
         self::report($result, $output);
 
+        $invocation->summarize($result, $output);
+
         if (!$result->changed) {
             $output->writeln('<info>No entry moved; the baseline is unchanged.</info>');
 
             return self::SUCCESS;
         }
 
-        $this->writer->write($result->baseline, $invocation->document->target, $context->projectRoot, $prepared, $guard === null ? null : $guard->assertNotInterrupted(...));
+        $this->writer->write($result->baseline, $document->target, $context->projectRoot, $prepared, $guard === null ? null : $guard->assertNotInterrupted(...));
 
         $output->writeln(\sprintf('<info>Baseline updated: %s</info>', $baselinePath));
 
         return self::SUCCESS;
-    }
-
-    /** @return array{list<FindingChannel>, bool} */
-    private static function updateOptions(InputInterface $input): array
-    {
-        $channels = array_map(static fn(string $code): FindingChannel => new FindingChannel($code), CommandLineSpelling::options($input, 'accept-new'));
-        $recordExclusions = $input->getOption('record-exclusions') === true;
-        if ($channels !== [] && $recordExclusions) {
-            throw ConfigurationRefusal::aboutCommandLineInput('--accept-new', '--accept-new and --record-exclusions cannot be combined.');
-        }
-
-        return [$channels, $recordExclusions];
     }
 
     private static function report(BaselineUpdateResult $result, OutputInterface $output): void

@@ -125,7 +125,9 @@ level not reported. Known entries read the shared outcome; a requested
 identity without an entry may use one direct classification path.
 
 Ordinary update preserves recorded scope and exclusions. Equal payload is
-unchanged; only a stricter accepted payload is updated. `--accept-new=channel`
+unchanged; only a stricter accepted payload is updated. With `--remove-stale` it
+also drops the entries this judgement calls stale, and only those
+([ADR 0170](0170-stale-entry-removal.md)). `--accept-new=channel`
 adds comparable measured identities of explicitly named channels, preserving
 existing normalized accepted payloads, modes and inert entries. Exact entry
 bytes are guaranteed only for canonical writer-produced input. Undeclared,

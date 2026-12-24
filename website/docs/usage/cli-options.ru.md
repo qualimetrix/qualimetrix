@@ -377,7 +377,7 @@ bin/qmx check src/ --format-opt=rank-by=density
 bin/qmx check src/ --format=html --format-opt=project-name="My Project" -o report.html
 ```
 
-### `--fail-on`
+### `--fail-on` { #fail-on }
 
 Минимальный уровень нарушения, при котором возвращается ненулевой код выхода. По умолчанию: `error`.
 
@@ -393,6 +393,10 @@ bin/qmx check src/ --fail-on=none
 ```
 
 Предупреждения по-прежнему отображаются в выводе, но по умолчанию не приводят к ненулевому коду завершения. Используйте `--fail-on=warning`, если хотите, чтобы предупреждения также блокировали CI.
+
+Опция принимает одно слово и заменяет политику `fail_on` из конфигурации целиком,
+включая [карту правил и групп](../getting-started/configuration.md#fail-on-map).
+Поэтому `--fail-on=error` в задаче CI отключает такую карту.
 
 Также можно задать в `qmx.yaml`:
 
@@ -612,7 +616,7 @@ Stale требует полного сравнимого отсутствия. S
 
 ```text
 bin/qmx baseline:generate <baseline> [<paths>...] [--mode=MODE] [--force]
-bin/qmx baseline:update   <baseline> [<paths>...] [--force] [--accept-new=CHANNEL]... [--record-exclusions]
+bin/qmx baseline:update   <baseline> [<paths>...] [--force] [--accept-new=CHANNEL]... [--record-exclusions] [--remove-stale]
 bin/qmx baseline:cleanup  <baseline> [<paths>...] [--remove=REMOVE]... [--force]
 bin/qmx baseline:explain  <symbol> [<paths>...] [--baseline=BASELINE] [--channel=CHANNEL]
 bin/qmx baseline:rename-channels <baseline> <map> [--format=FORMAT]
@@ -621,7 +625,7 @@ bin/qmx baseline:rename-channels <baseline> <map> [--format=FORMAT]
 Первые четыре команды принимают `--config=CONFIG`, `--preset=PRESET`, `--disable-rule=DISABLE-RULE`, `--only-rule=ONLY-RULE` и `--rule-opt=RULE-OPT`. Все четыре также принимают `--include-generated`, `--include-autoload-dev`, `--no-cache`, `--workers`/`-w` и `--memory-limit`. Ни одна не принимает опции исключения или suppression. `baseline:rename-channels` не принимает ни одной из них: она не запускает анализ, поэтому измеряемого набора, который они определяли бы, нет.
 
 - `baseline:generate` захватывает текущие измеряемые нарушения. По умолчанию используется `--mode=ratchet`; `--mode=suppress` записывает безусловное принятие захваченных идентичностей. Его `--force` перезаписывает существующий файл.
-- `baseline:update` только ужесточает существующие записи. Его `--force` снимает проверку покрытия записанной области.
+- `baseline:update` только ужесточает существующие записи; с `--remove-stale` в том же прогоне удаляет все stale. Его `--force` снимает проверку покрытия записанной области.
 - `baseline:cleanup` по умолчанию выводит кандидатов и удаляет только повторяемые селекторы `--remove=REMOVE`. Его `--force` также снимает проверку области.
 - `baseline:explain` показывает порог из конфигурации, принятую величину baseline и override из исходника для канонического символа; `--channel=CHANNEL` сужает ответ.
 - `baseline:rename-channels` переписывает поле `channel` записей, названных объявленной табличной картой, и больше ничего, не анализируя код. Ошибки содержимого, грамматики и окружения следуют политике отказов команды (код 3); частичная запись не публикуется. См. [Перенос baseline на переименованные каналы](baseline.ru.md#перенос-baseline-на-переименованные-каналы) — учти, что перенос записи меняет её селектор.
@@ -634,13 +638,15 @@ bin/qmx baseline:rename-channels <baseline> <map> [--format=FORMAT]
 Загружаемые версии baseline и процедура миграции старого файла описаны в
 разделе [Замена старого baseline](baseline.ru.md#замена-старого-baseline).
 
-Удалённые опции `--generate-baseline` и `--baseline-ignore-stale` не имеют алиасов. Используй вместо них `baseline:generate` и явный `baseline:cleanup --remove`.
+Удалённые опции `--generate-baseline` и `--baseline-ignore-stale` не имеют алиасов. Используй вместо них `baseline:generate`, а также `baseline:cleanup --remove` или `baseline:update --remove-stale`.
 
 ---
 
-### `--accept-new=CHANNEL` и `--record-exclusions`
+### `--accept-new=CHANNEL`, `--record-exclusions` и `--remove-stale`
 
-Несовместимые режимы baseline:update. Повторяй --accept-new с точными выбранными
+Несовместимые режимы baseline:update. `--remove-stale` ужесточает как обычно и удаляет
+записи, которые `check` считает stale; см.
+[Проверка и удаление stale-записей](baseline.md#stale-removal). Повторяй --accept-new с точными выбранными
 объявленными каналами: добавляются только новые полные сравнимые измеренные identity,
 старые границы/modes сохраняются. Wildcard, уровни, необъявленные, configuration-error
 и audit каналы отклоняются с 3 до анализа. --record-exclusions требует точно записанные

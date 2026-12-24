@@ -6,10 +6,10 @@ Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument	Analysis.Confi
 Qualimetrix\Analysis\Configuration\Contract\Document\ConfigurationDiagnostic	Analysis.Configuration	1	1
 Qualimetrix\Analysis\Configuration\Contract\Document\ConfiguredValueWriters	Analysis.Configuration	11	4
 Qualimetrix\Analysis\Configuration\Contract\Document\Provenance	Analysis.Configuration	20	6
-Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedBareNameInterface	Analysis.Configuration	2	1
+Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedBareNameInterface	Analysis.Configuration	3	2
 Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument	Analysis.Configuration	7	3
 Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedListInterface	Analysis.Configuration	13	6
-Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedMapInterface	Analysis.Configuration	9	4
+Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedMapInterface	Analysis.Configuration	10	5
 Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedOpaqueInterface	Analysis.Configuration	2	1
 Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface	Analysis.Configuration	28	8
 Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedWriteHistoryInterface	Analysis.Configuration	7	3
@@ -28,7 +28,7 @@ Qualimetrix\Analysis\Configuration\Contract\Pipeline\CommandLinePathWrite	Analys
 Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationPipelineInterface	Analysis.Configuration	2	2
 Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationResolutionRequest	Analysis.Configuration	1	1
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin	Analysis.Configuration	15	6
-Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	61	8
+Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	62	8
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource	Analysis.Configuration	11	5
 Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface	Analysis.Configuration	11	1
 Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition	Analysis.Configuration	16	4
@@ -146,8 +146,9 @@ Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPresentation	Analysis.Findi
 Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPresentationInterface	Analysis.Finding	3	3
 Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPublication	Analysis.Finding	12	4
 Qualimetrix\Analysis\Finding\Contract\Channel\ChannelSelectionRole	Analysis.Finding	3	3
+Qualimetrix\Analysis\Finding\Contract\Channel\ChannelSelector	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape	Analysis.Finding	52	17
-Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface	Analysis.Finding	4	3
+Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface	Analysis.Finding	6	3
 Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel	Analysis.Finding	53	17
 Qualimetrix\Analysis\Finding\Contract\Channel\LevelActivity	Analysis.Finding	6	2
 Qualimetrix\Analysis\Finding\Contract\Channel\ProducerDeclaration	Analysis.Finding	1	1
@@ -166,7 +167,7 @@ Qualimetrix\Analysis\Finding\Contract\Filter\FindingNamespace	Analysis.Finding	1
 Qualimetrix\Analysis\Finding\Contract\Filter\NamespaceExclusionFilter	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Filter\PathExclusionFilter	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Filter\PredicateFilterStage	Analysis.Finding	2	1
-Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	90	18
+Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	93	19
 Qualimetrix\Analysis\Finding\Contract\GlobalValueWriters	Analysis.Finding	2	1
 Qualimetrix\Analysis\Finding\Contract\Location	Analysis.Finding	49	16
 Qualimetrix\Analysis\Finding\Contract\OccurrenceKey	Analysis.Finding	28	9
@@ -305,8 +306,8 @@ Qualimetrix\Analysis\Policy\Baseline\EntryBinding\UnusedEntryAudit	Analysis.Poli
 Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineCleaner	Analysis.Policy.Baseline	2	2
 Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineCleanupCandidate	Analysis.Policy.Baseline	1	1
 Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineCleanupReason	Analysis.Policy.Baseline	1	1
-Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineUpdateDisposition	Analysis.Policy.Baseline	1	1
-Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineUpdateResult	Analysis.Policy.Baseline	2	1
+Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineUpdateDisposition	Analysis.Policy.Baseline	2	1
+Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineUpdateResult	Analysis.Policy.Baseline	3	1
 Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineUpdater	Analysis.Policy.Baseline	3	2
 Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryExplanation	Analysis.Policy.Baseline	1	1
 Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryExplanationService	Analysis.Policy.Baseline	2	2
@@ -459,7 +460,7 @@ Qualimetrix\Core\Symbol\MixedSpelling	Core.Symbol	3	2
 Qualimetrix\Core\Symbol\PhpBuiltinClassHierarchy	Core.Symbol	5	2
 Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry	Core.Symbol	9	3
 Qualimetrix\Core\Symbol\SymbolInfo	Core.Symbol	33	13
-Qualimetrix\Core\Symbol\SymbolLevel	Core.Symbol	174	22
+Qualimetrix\Core\Symbol\SymbolLevel	Core.Symbol	175	22
 Qualimetrix\Core\Symbol\SymbolLevelProjection	Core.Symbol	6	4
 Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	97	20
 Qualimetrix\Core\Symbol\SymbolType	Core.Symbol	44	14

@@ -127,10 +127,14 @@ final class NodeProjection
 
         $entry = $node->entry ?? throw new LogicException('A named map needs an entry schema.');
 
-        return array_replace(
+        $map = array_replace(
             self::object(['object', 'array', ...$null->types()], [], []),
             ['additionalProperties' => $this->node($entry, NullAdmission::Admitted)],
         );
+
+        return $node->map->wholeEntry === null
+            ? $map
+            : ['anyOf' => [$this->node($entry, NullAdmission::Refused), $map]];
     }
 
     /**

@@ -28,13 +28,11 @@ use Qualimetrix\Core\Time\ClockInterface;
  * **`cleanup` never removes on its own.** {@see candidates()} only reports;
  * calling it changes nothing. Only {@see remove()}, given an explicit,
  * non-empty list of selectors, writes anything — and it removes precisely
- * those selectors and nothing else. There is deliberately no "remove
- * everything listed" method. ADR 0017 rejects that withdrawn `--all-listed`
- * shape as the same inference-by-absence the
- * whole command exists to forbid, because the list {@see candidates()}
- * returns is recomputed inside the same invocation that would consume it —
- * `baseline:cleanup file.json src/ --all-listed` run in CI after a threshold
- * loosened would delete the very entries recording the now-invisible debt.
+ * those selectors and nothing else. There is no "remove everything listed"
+ * method, because the list {@see candidates()} returns mixes stale entries
+ * with ones that were not measured or cannot be read, and only the first kind
+ * has been compared with the code. Removing every stale entry at once is
+ * {@see BaselineUpdater::updateRemovingStale()} (ADR 0170).
  *
   * @qmx-threshold coupling.instability 0.88889 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
  */
