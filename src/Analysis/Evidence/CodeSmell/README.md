@@ -124,9 +124,12 @@ the visitor evaluates the chain once, at its head.
 - `Debug/DebugCodeSmells.php` — debug-call recognition
 - `BooleanArgument/BooleanArgumentSmells.php` — boolean-argument and promoted-property policy
 - `UnusedPrivate/UsageTrackingTrait.php` — records private member references while visiting a class or trait
-- `UnusedPrivate/OwnClassReference.php` — reads references to the inspected class and its instances through Core's `OwnClass`, with the variables proven to hold one
-- `UnusedPrivate/LiteralCallableUse.php` — reads literal callables targeting that class through Core's `OwnCallable`; a callable text only as an argument
-- `UnusedPrivate/OwnMemberText.php` — reads an own member named by text (`'self::m'`, `constant('self::C')`)
+- `UnusedPrivate/MemberReference/OwnClassReference.php` — reads the class position and the member name of a reference
+- `UnusedPrivate/UnusedPrivateFacts.php` — the rows one file publishes about a class or a trait
+- `UnusedPrivate/UnusedPrivateCompositionCollector.php` — joins class and trait facts of the whole run and publishes the metrics
+- `UnusedPrivate/ReadTraits.php` — resolves the traits of a class among the read ones and removes the members they use
+- `UnusedPrivate/MemberReference/LiteralCallableUse.php` — reads literal callables targeting that class through Core's `OwnCallable`; a callable text only as an argument
+- `UnusedPrivate/MemberReference/OwnMemberText.php` — reads an own member named by text (`'self::m'`, `constant('self::C')`)
 - `UnusedPrivate/` — declaration facts, collector, visitor, rule, options, trait usage resolver, and usage tracking
 - `UnreachableCode/AlwaysEvaluatedOperands.php` — the operands PHP evaluates every time it evaluates an expression, through which a nested `exit`/`throw` ends the run
 - `UnreachableCode/` — collector, visitor, rule, and options for unreachable statements
@@ -150,8 +153,22 @@ The only internal dogfood control is `CredentialLiterals` `@qmx-ignore health.co
 `UnusedPrivateVisitor` and `UnusedPrivateCollector` retain one exact record per
 named declaration. Conditional declarations sharing a name keep independent
 member definitions and references; nested anonymous classes do not contribute
-to an enclosing class's unused-member evidence. The collector declares
-`code-smell.unused-private.total` with its other class metrics.
+to an enclosing class's unused-member evidence.
+
+The verdict needs the used traits, which other files may declare, so it is run-wide.
+`UnusedPrivateCollector` publishes per declaration the members its own file leaves
+unused (a class) or the members its code uses (a trait), and
+`UnusedPrivateCompositionCollector` joins them and publishes
+`code-smell.unused-private.total` and its entries. A class with a leftover member and
+an unread trait publishes neither, and the rule's `published-value` gate counts it as
+not judged.
+
+A member counts as used when the class names it on any receiver, not only on one proven
+to be its own object: advice to delete a used member is a fatal error, and the forms that
+make a value the own type (`instanceof self`, documented types, results of calls) are open.
+Measured on two applications and three vendor corpora, the name rule removed seven findings,
+all false, and no true one. Cohesion keeps the proven receivers of Core's
+`OwnObjectVariables`: there an extra reference changes a metric.
 
 ## Rule option key declarations
 

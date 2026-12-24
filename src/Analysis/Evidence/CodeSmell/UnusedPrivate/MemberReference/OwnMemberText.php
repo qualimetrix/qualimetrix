@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate;
+namespace Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\MemberReference;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr\BinaryOp\Concat;
@@ -19,10 +19,10 @@ final class OwnMemberText
      *
      * @return ?string The member name as written
      */
-    public static function member(Node $text, UnusedPrivateClassData $data, array $sameClassReceiverVariables = []): ?string
+    public static function member(Node $text, string $ownClass, array $sameClassReceiverVariables = []): ?string
     {
         $member = $text instanceof String_ || $text instanceof Concat
-            ? OwnCallable::method($text, $data->qualifiedName(), $sameClassReceiverVariables)
+            ? OwnCallable::method($text, $ownClass, $sameClassReceiverVariables)
             : null;
 
         return $member === OwnCallable::UNNAMED ? null : $member;
@@ -33,7 +33,7 @@ final class OwnMemberText
      *
      * @param array<string, true> $sameClassReceiverVariables
      */
-    public static function constantNamedByText(Node $call, UnusedPrivateClassData $data, array $sameClassReceiverVariables): ?string
+    public static function constantNamedByText(Node $call, string $ownClass, array $sameClassReceiverVariables): ?string
     {
         if (!$call instanceof FuncCall || CallTargetName::globalFunction($call) !== 'constant') {
             return null;
@@ -42,7 +42,7 @@ final class OwnMemberText
         $arguments = $call->getArgs();
 
         return \count($arguments) === 1 && !$arguments[0]->unpack && ($arguments[0]->name === null || $arguments[0]->name->toLowerString() === 'name')
-            ? self::member($arguments[0]->value, $data, $sameClassReceiverVariables)
+            ? self::member($arguments[0]->value, $ownClass, $sameClassReceiverVariables)
             : null;
     }
 }

@@ -28,8 +28,7 @@ use Qualimetrix\Core\Symbol\SymbolType;
  *
  * Limitations:
  * - Dynamic access ($this->$name) is not detected
- * - Callable syntax [$this, 'method'] is not detected
- * - Traits are not analyzed
+ * - Traits are not analyzed; a class using a trait that was not read is not judged when a member is left over
  * - If __get/__set exist, private properties are not flagged
  * - If __call/__callStatic exist, private methods are not flagged
  */

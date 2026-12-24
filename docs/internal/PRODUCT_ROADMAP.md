@@ -204,7 +204,6 @@ condition. When an issue closes, drop its line here.
 - [#161](https://github.com/qualimetrix/qualimetrix/issues/161) Health coupling reports zero coverage while publishing a score
 - [#164](https://github.com/qualimetrix/qualimetrix/issues/164) hardcoded-credentials misses lowercase dotted secret phrases
 - [#166](https://github.com/qualimetrix/qualimetrix/issues/166) Duplication can report one copy in two overlapping groups
-- [#302](https://github.com/qualimetrix/qualimetrix/issues/302) unused-private reports private methods a trait requires and calls on a value of the own type
 
 ### Product improvements
 

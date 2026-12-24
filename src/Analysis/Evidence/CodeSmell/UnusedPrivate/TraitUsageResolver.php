@@ -20,11 +20,12 @@ use Qualimetrix\Core\Ast\ResolvedName;
  *
  * When a class uses a trait defined in the same file, this resolver scans the trait's
  * method bodies for member references ($this->method(), $this->prop, self::CONST, a literal
- * callable or callable text, a parameter typed `self`, etc.) and records them in the class's usage sets to prevent false positives. A magic method the trait
- * declares (__call, __get, ...) switches the class's magic-access protection on.
+ * callable or callable text, etc.) and records them in the class's usage sets to prevent false positives. A method the trait
+ * declares abstract is used too: the class must implement it. A magic method the trait declares
+ * (__call, __get, ...) switches the class's magic-access protection on.
  *
  * Supports recursive trait resolution (trait using another trait in the same file)
- * with cycle detection. Cross-file trait resolution is not supported.
+ * with cycle detection. A trait of another file is recorded by name for {@see UnusedPrivateCompositionCollector}.
  */
 final readonly class TraitUsageResolver
 {
@@ -47,6 +48,13 @@ final readonly class TraitUsageResolver
         $this->resolveRecursive($classStmts, $data, []);
     }
 
+    /** Record what a trait itself and the traits it uses reference, for the classes of other files. */
+    public function resolveTrait(Trait_ $trait, UnusedPrivateClassData $data): void
+    {
+        $this->scanTraitForUsages($trait, $data);
+        $this->resolveRecursive($trait->stmts, $data, [$this->getTraitFqn($trait)]);
+    }
+
     /**
      * Recursively resolve trait usages, tracking already-resolved traits to prevent cycles.
      *
@@ -63,6 +71,8 @@ final readonly class TraitUsageResolver
             foreach ($stmt->traits as $traitName) {
                 $traitNode = $this->findTraitDefinition($traitName);
                 if ($traitNode === null) {
+                    $data->traitsElsewhere[ResolvedName::className($traitName) ?? $traitName->toString()] = true;
+
                     continue;
                 }
 
@@ -113,8 +123,8 @@ final readonly class TraitUsageResolver
 
             $data->noteMethodDeclaration($stmt->name->toString());
 
-            if ($stmt->stmts === null) {
-                continue;
+            if ($stmt->isAbstract()) {
+                $data->usedMethods[$stmt->name->toLowerString()] = true;
             }
 
             $this->scanScope([$stmt], $data, []);

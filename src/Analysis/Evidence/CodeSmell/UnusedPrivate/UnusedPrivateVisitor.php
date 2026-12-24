@@ -31,9 +31,7 @@ use Qualimetrix\Core\Ast\OwnObjectVariables;
  * - Static methods via self::method() / static::method()
  * - Literal callable arrays [$this, 'method'], [self::class, 'method'], [static::class, 'method'],
  *   [__CLASS__, 'method'] and a proven same-class receiver variable
- * - A parameter typed with this class (`self`, `?self`, the own name) that the body never assigns, a local
- *   assigned `$this` or `new self` once, and such a variable an arrow function or a by-value closure
- *   `use` sees are same-class receivers ({@see OwnObjectVariables})
+ * - A member read by name on any other receiver (`$one->method()`): its type may be this class
  * - Properties via $this->prop / self::$prop / static::$prop
  * - Constants via self::CONST / static::CONST
  * - Constructor promoted properties
@@ -44,17 +42,15 @@ use Qualimetrix\Core\Ast\OwnObjectVariables;
  * - Anonymous class isolation via classStack
  * - Enums are analyzed like classes; interfaces and traits are not
  *
- * Same-file trait resolution:
- * - When a class uses a trait defined in the same file, the trait's method bodies
- *   are scanned for usages of $this->method(), $this->prop, self::CONST, etc.
- * - These usages are added to the class's used sets, preventing false positives.
- * - Recursive trait resolution is supported (trait using another trait in the same file).
- * - Cross-file trait resolution is not supported.
+ * Traits:
+ * - The bodies of the used traits of this file, nested ones included, count as code of the class.
+ * - A trait of another file is recorded by name, and every trait publishes its own uses;
+ *   {@see UnusedPrivateCompositionCollector} joins the two after collection.
  *
  * Limitations:
  * - Variable method/property access ($this->$name) not detected
  * - Callable arrays whose method name is not a string literal are not detected
- * - Traits from other files are not resolved
+ * - A trait of another file that names the class (`Own::method()`) instead of `self` is not a use
  */
 final class UnusedPrivateVisitor extends NodeVisitorAbstract implements ResettableVisitorInterface
 {
@@ -75,7 +71,7 @@ final class UnusedPrivateVisitor extends NodeVisitorAbstract implements Resettab
     private ?string $currentNamespace = null;
 
     /**
-     * Stack of class positions. Null for anonymous classes, interfaces, traits.
+     * Stack of class positions. Null for anonymous classes, interfaces and traits.
      *
      * @var list<int|null>
      */
@@ -233,7 +229,11 @@ final class UnusedPrivateVisitor extends NodeVisitorAbstract implements Resettab
 
     private function enterClassLike(Node $node): null
     {
-        // Skip interfaces and traits
+        if ($node instanceof Trait_ && $node->name !== null) {
+            $facts = $this->register($node, $node->name->toString(), isTrait: true);
+            (new TraitUsageResolver($this->traitDefinitions))->resolveTrait($node, $facts);
+        }
+
         if ($node instanceof Interface_ || $node instanceof Trait_) {
             $this->classStack[] = null;
 
@@ -259,23 +259,24 @@ final class UnusedPrivateVisitor extends NodeVisitorAbstract implements Resettab
             return null;
         }
 
-        $position = $node->getStartFilePos();
-        $this->classStack[] = $position;
-
-        $this->classData[$position] = new UnusedPrivateClassData(
-            namespace: $this->currentNamespace,
-            className: $className,
-            line: $node->getStartLine(),
-            startFilePos: $node->getStartFilePos(),
-        );
-
-        // Resolve same-file trait usages
-        if (($node instanceof Class_ || $node instanceof Enum_) && $this->traitDefinitions !== []) {
-            $resolver = new TraitUsageResolver($this->traitDefinitions);
-            $resolver->resolve($node->stmts, $this->classData[$position]);
+        $this->classStack[] = $node->getStartFilePos();
+        $data = $this->register($node, $className, isTrait: false);
+        if ($node instanceof Class_ || $node instanceof Enum_) {
+            (new TraitUsageResolver($this->traitDefinitions))->resolve($node->stmts, $data);
         }
 
         return null;
+    }
+
+    private function register(Node $node, string $name, bool $isTrait): UnusedPrivateClassData
+    {
+        return $this->classData[$node->getStartFilePos()] = new UnusedPrivateClassData(
+            namespace: $this->currentNamespace,
+            className: $name,
+            line: $node->getStartLine(),
+            startFilePos: $node->getStartFilePos(),
+            isTrait: $isTrait,
+        );
     }
 
     private function trackMethodDeclaration(ClassMethod $node, UnusedPrivateClassData $data): void
