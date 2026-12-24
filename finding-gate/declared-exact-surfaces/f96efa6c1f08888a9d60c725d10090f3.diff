@@ -1,0 +1,20 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 20169
++visible 20155
+@@ -25,1 +25,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/cycles/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -39,1 +39,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/cycles/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -455,1 +455,1 @@
+-invocation-format:sarif 20169
++invocation-format:sarif 20155
+@@ -479,1 +479,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/cycles/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -493,1 +493,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/cycles/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",

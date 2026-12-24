@@ -1,3 +1,1 @@
 document	from	to	shape	reason
-config	architecture.views.domains	architecture.views.domains	forbidden-reach	Keep the direct policy and omit the unsupported indirect ban in the reference.
-config	architecture.entry_points	architecture.entry_points	unreached-declaration	Omit the unsupported entry criteria and their explicit rule enablement in the reference.

@@ -1,3 +1,1 @@
 change	case	report	view	selector	reason
-introduced	forbidden-reach	json	format:json	{"channel":"architecture.forbidden-reach","subject":"declaration:class:Corpus\\Transit\\Relay@src/Relay.php"}	The indirect ban reports the relay entering orders once despite the allowed direct edge.
-introduced	unreached-declaration	json	format:json	{"channel":"architecture.unreached-declaration","subject":"declaration:class:Corpus\\Roots\\Detached@src/Detached.php"}	Only Detached lies outside the controller and its transitive dependencies.

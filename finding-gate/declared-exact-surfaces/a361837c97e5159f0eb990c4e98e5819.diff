@@ -1,0 +1,26 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 16644
++visible 16617
+@@ -25,1 +25,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/cycles/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -39,1 +39,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/cycles/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -53,1 +53,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/dependencies/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -343,1 +343,1 @@
+-invocation-format:sarif 16644
++invocation-format:sarif 16617
+@@ -367,1 +367,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/cycles/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -381,1 +381,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/cycles/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -395,1 +395,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/dependencies/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
