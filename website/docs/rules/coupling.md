@@ -26,6 +26,8 @@ CBO counts the total number of **other classes that this class is connected to**
 
 CBO = |Ca ∪ Ce| (the number of unique classes in the union of both sets).
 
+To limit the outgoing direction alone, use [`coupling.ce`](#ce).
+
 For example, if `UserService` uses `UserRepository`, `Logger`, `Validator`, and `Mailer` (Ce = 4), and is used by `UserController` and `AdminController` (Ca = 2), its CBO = 6 (no overlap).
 A class named by a string literal is a dependency on that class: `new ('Ns\T')()`, `'Ns\T'::make()` and `$x instanceof ('Ns\T')` count like their plain spellings.
 
@@ -228,6 +230,138 @@ rules:
 ```
 
 When no `framework-namespaces` are configured, `coupling.cbo-app` equals `coupling.cbo` (no effect).
+
+---
+
+## Ce -- Outgoing Dependencies { #ce }
+
+**Rule ID:** `coupling.ce`
+
+**Judged metrics:** `coupling.ce`, `coupling.ce-own`
+
+### What it measures
+
+Only the **outgoing** half of CBO: how many other classes this class uses. CBO adds both directions, so a class that is meant to be popular -- an access guard, a money format, a contract DTO -- comes closer to the CBO limit with every new consumer, and the author of that consumer sees a failure they cannot act on. `coupling.ce` does not react to consumers at all. It reports a class that starts to depend on too much.
+
+At namespace level the rule reads `coupling.ce-own`: the number of classes outside the namespace that its own declarations use. Unlike namespace CBO this counts classes, so dividing a neighbouring namespace into parts does not change it. A namespace that declares no type of its own is not judged.
+
+**The rule is off by default.** Ce is never greater than CBO, so with equal limits every `coupling.ce` finding on a class repeats a `coupling.cbo` finding.
+
+<!-- llms:skip-begin -->
+### Thresholds
+
+These limits apply once you switch a level on.
+
+| Level     | Warning | Error |
+| --------- | ------- | ----- |
+| Class     | >= 14   | >= 20 |
+| Namespace | >= 40   | >= 60 |
+
+The namespace numbers come from a distribution, not from a proven boundary of quality: in twelve open-source packages, among namespaces with at least three classes of their own, about 18% have a Ce of 40 or more and about 8% have 60 or more. Start from the values of your own project (`--format=metrics`).
+<!-- llms:skip-end -->
+
+<!-- llms:skip-begin -->
+### Example
+
+```php
+class AccessGuard
+{
+    public function allows(User $user, Permission $permission): bool { /* ... */ }
+}
+// Used by 40 controllers: Ca = 40, Ce = 2, CBO = 42.
+// coupling.cbo reports an error; coupling.ce says nothing.
+```
+<!-- llms:skip-end -->
+
+<!-- llms:skip-begin -->
+### How to fix
+
+- **Split the class by responsibility**, so that each part needs only some of the dependencies. The finding lists the most used ones.
+- **Move a step to a collaborator** that already owns those dependencies.
+- For a namespace, **split it by subject** or move the classes that bring in most of the dependencies closer to what they use.
+<!-- llms:skip-end -->
+
+### Accept popularity, limit outgoing dependencies { #accept-popularity }
+
+**Popularity does not matter in this project.** Switch class CBO off and limit Ce:
+
+```yaml
+rules:
+  coupling.cbo:
+    class:
+      enabled: false
+  coupling.ce:
+    class:
+      warning: 14
+      error: 20
+```
+
+The price is a class that reaches the CBO limit from both sides at once, such as 12 consumers and 12 dependencies: neither half is high enough to report.
+
+**CBO stays, and a few classes are popular on purpose.** Keep both rules and accept CBO on those classes:
+
+```php
+/**
+ * @qmx-ignore coupling.cbo -- every controller asks this guard
+ */
+class AccessGuard { /* ... */ }
+```
+
+A class whose Ce is over the limit gets two findings, one from each rule. If that is a problem, use the first recipe.
+
+**Namespaces.** `coupling.cbo` checks them only on request. To limit only what a namespace depends on, leave that check off and set `coupling.ce.namespace`.
+
+**A stricter cap for one class.** Write the first value you do not accept, as every limit is reached at `>=`:
+
+```php
+/**
+ * @qmx-threshold coupling.ce 6 -- at most five dependencies, so that every controller can use it
+ */
+```
+
+The annotation works only while the class level is on; with the level off `qmx directives` reports it as `unmeasured`. Until the class reaches such a cap, `qmx directives` calls the annotation `inert`: removing it would change nothing **today**. That does not prove the cap is useless, but the command exits with code 2 for it.
+
+If `qmx directives` is a required CI step, such a cap fails the step until the class reaches it. Choose one:
+
+- audit the other rules and skip this one: `bin/qmx directives src/ --disable-rule=coupling.ce`. The step then exits 0, and annotations on `coupling.ce` are reported as `unmeasured`, so raised limits go unaudited too;
+- use the configured `coupling.ce` limits and write no stricter annotation;
+- run `qmx directives` as a report that does not block the merge.
+
+See [the verdicts](../usage/cli-options.md#directives).
+
+### Configuration
+
+```yaml
+rules:
+  coupling.ce:
+    class:
+      warning: 14
+      error: 20
+    namespace:
+      warning: 40
+      error: 60
+```
+
+| Written                                    | Class level | Namespace level |
+| ------------------------------------------ | ----------- | --------------- |
+| nothing                                    | off         | off             |
+| `enabled: true` for the rule               | on          | on              |
+| a limit or `enabled: true` under one level | on there    | on there        |
+| `enabled: false` under one level           | off there   | off there       |
+| `enabled: false` for the rule              | off         | off             |
+
+A limit never switches anything off: with `enabled: true` in a base file, a later file that sets only `class.error` keeps the namespace level on. An edge you do not write takes the default from the table above. `threshold` under a level sets both edges to one value.
+
+Limits belong under `class` or `namespace`. The rule itself takes no `warning`, `error` or `threshold`, because one number cannot suit both levels; writing one there is refused with exit code 3.
+
+```bash
+bin/qmx check src/ --rule-opt="coupling.ce:class.threshold=20"
+bin/qmx check src/ --rule-opt="coupling.ce:enabled=true" --only-rule=coupling.ce
+```
+
+### Implementation notes
+
+The set of dependencies is the one CBO uses: see [its implementation notes](#implementation-notes). PHP built-in classes are not counted; framework classes are, and `coupling.framework-namespaces` does not change this rule.
 
 ---
 

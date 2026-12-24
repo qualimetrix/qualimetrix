@@ -28,13 +28,12 @@ use Qualimetrix\Core\Symbol\SymbolInfo;
  * Validates that the options instance matches the expected class from getOptionsClass().
  */
 /**
- * @qmx-threshold coupling.cbo 61 -- CBO counts concrete rules inheriting this base alongside its dependencies for option validation, channel identity and threshold findings. Review new dependencies here to keep these invariants shared.
+ * @qmx-threshold coupling.cbo 62 -- CBO counts concrete rules inheriting this base alongside its dependencies for option validation, channel identity and threshold findings. Review new dependencies here to keep these invariants shared.
  */
 abstract class AbstractRule implements RuleInterface
 {
     use RulePopulationAdmission;
     use RulePopulationDeclarations;
-    private readonly FindingChannel $populationChannel;
     /**
      * Never the real answer for any concrete rule — every subclass reachable
      * from a container declares its own `SHAPE` (ADR 0031), directly or

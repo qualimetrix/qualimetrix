@@ -153,6 +153,18 @@ final class ObservationTest extends TestCase
     }
 
     #[Test]
+    public function itRefusesAnotherBuildsSnapshotBeforeReadingItsBody(): void
+    {
+        [, $files, $id] = $this->recordSnapshot();
+        [$suffix] = $files->read($id);
+        $copy = self::createStub(ProjectFilesInterface::class);
+        $copy->method('read')->willReturn([$suffix, ["[\"other rules\"]\n"]]);
+        $reader = new ObservationReader(new InstallLimits(100_000, 10_000_000, 1_000_000), hash('sha256', 'later-build'), new AssignmentStream());
+        $this->expectExceptionObject(new UnexpectedValueException('Incompatible snapshot: another QMX build or PHP runtime created it. Create a new snapshot, or read this one with that build.'));
+        $reader->fixed($copy, $id);
+    }
+
+    #[Test]
     #[TestWith(['["schedule",true,false,true]', '["schedule",false,true,true]'])]
     #[TestWith(['["schedule",true,false,true]', '["schedule",true,true,true]'])]
     #[TestWith(['["question","class:B"]', '["question","class:A"]'])]

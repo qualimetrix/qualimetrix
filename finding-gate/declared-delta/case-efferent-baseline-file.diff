@@ -1,0 +1,7 @@
+--- candidate
++++ reference (mapped)
+@@ -6,3 +6,1 @@
+-  "entries": {
+-    
+-  }
++  "entries": {}

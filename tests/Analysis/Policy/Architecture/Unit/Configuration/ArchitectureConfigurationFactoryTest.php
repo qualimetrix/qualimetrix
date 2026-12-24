@@ -6,6 +6,7 @@ namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
@@ -33,6 +34,12 @@ use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 #[CoversClass(ArchitectureConfigurationWarning::class)]
 final class ArchitectureConfigurationFactoryTest extends TestCase
 {
+    private const array TEMPLATES = [
+        ['name' => 'fields', 'patterns' => ['App\Fields\**']],
+        ['name' => '{bc}-admin', 'patterns' => ['App\{bc}\Admin\**']],
+        ['name' => '{bc}-import-admin', 'patterns' => ['App\{bc}\Import\Admin\**']],
+    ];
+
     private ArchitectureConfigurationFactory $factory;
 
     protected function setUp(): void
@@ -328,6 +335,38 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
         self::assertCount(2, $explicit->warnings);
         self::assertStringStartsWith('architecture.views.default.allow: wildcard-self-allow', $explicit->warnings[0]->message);
         self::assertStringStartsWith('architecture.views.roles.allow: wildcard-self-allow', $explicit->warnings[1]->message);
+    }
+
+    /** @param array<string,mixed> $policy */
+    #[Test]
+    #[TestWith([['allow' => ['Billing-admin' => ['fields']]]])]
+    #[TestWith([['allow' => ['fields' => ['Billing-admin', ['target' => 'Sales-admin', 'relations' => ['type_reference']]]]]])]
+    #[TestWith([['allow' => ['Billing-admin' => null]]])]
+    #[TestWith([['forbid_reach' => [['name' => 'ban', 'from' => 'fields', 'to' => 'Billing-admin', 'via' => 'any']]]])]
+    #[TestWith([['forbid_reach' => [['name' => 'ban', 'from' => 'Billing-import-admin', 'to' => 'fields', 'via' => 'any']]]])]
+    public function itAcceptsTheNameOfAPossibleTemplateInstance(array $policy): void
+    {
+        $views = $this->factory->fromResolved(ArchitectureDocument::stacked(['layers' => self::TEMPLATES], $policy))->views;
+
+        self::assertCount(3, $views->get('default')->entries());
+    }
+
+    /** @param array<string,mixed> $policy */
+    #[Test]
+    #[TestWith([['allow' => ['Billing-admn' => ['fields']]], 'Unknown name "Billing-admn" under "architecture.allow"'])]
+    #[TestWith([['allow' => ['Foo-Bar-admin' => ['fields']]], 'Unknown name "Foo-Bar-admin"'])]
+    #[TestWith([['allow' => ['_Billing-admin' => ['fields']]], 'Unknown name "_Billing-admin"'])]
+    #[TestWith([['allow' => ['-admin' => ['fields']]], 'Unknown name "-admin"'])]
+    #[TestWith([['allow' => ['fields' => ['Billing-admn']]], "architecture.allow.fields[0]: unknown layer 'Billing-admn'"])]
+    #[TestWith([['forbid_reach' => [['name' => 'ban', 'from' => 'fields', 'to' => 'Billing-admn', 'via' => 'any']]], 'unknown layer "Billing-admn"'])]
+    #[TestWith([['allow' => ['Billing-admin' => ['{bc}-import-admin']]], 'is an exact layer name and declares no capture variables'])]
+    #[TestWith([['allow' => ['Billing-admin' => ['fields'], 'fields' => ['Billing-admin']]], 'directed cycle detected'])]
+    public function itRefusesANameNoTemplateCouldProduce(array $policy, string $message): void
+    {
+        $this->expectException(ConfigurationRefusal::class);
+        $this->expectExceptionMessage($message);
+
+        $this->factory->fromResolved(ArchitectureDocument::stacked(['layers' => self::TEMPLATES], $policy));
     }
 
     #[Test]

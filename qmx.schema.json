@@ -2395,6 +2395,64 @@
                         }
                     ]
                 },
+                "coupling.ce": {
+                    "description": "Limits outgoing dependencies (Ce) of classes and namespaces on request",
+                    "type": [
+                        "object",
+                        "boolean",
+                        "array",
+                        "null"
+                    ],
+                    "maxItems": 0,
+                    "properties": {
+                        "class": {
+                            "$ref": "#/definitions/66172b12be90"
+                        },
+                        "namespace": {
+                            "$ref": "#/definitions/66172b12be90"
+                        },
+                        "enabled": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "suppress-namespace-channels": {
+                            "$ref": "#/definitions/d363cd54a18a"
+                        },
+                        "suppress-namespaces": {
+                            "$ref": "#/definitions/d78a16cb78ae"
+                        },
+                        "suppress-paths": {
+                            "$ref": "#/definitions/d78a16cb78ae"
+                        }
+                    },
+                    "patternProperties": {
+                        "^(?:suppress_namespace_channels|suppressNamespaceChannels)$": {
+                            "$ref": "#/definitions/d363cd54a18a"
+                        },
+                        "^(?:suppress_namespaces|suppressNamespaces)$": {
+                            "$ref": "#/definitions/d78a16cb78ae"
+                        },
+                        "^(?:suppress_paths|suppressPaths)$": {
+                            "$ref": "#/definitions/d78a16cb78ae"
+                        },
+                        "^(?:exclude_namespace_channels|exclude-namespace-channels|excludeNamespaceChannels)$": {
+                            "description": "The \"exclude-namespace-channels\" option was retired. To suppress findings the analysis already produces, use \"suppress-namespace-channels\". To exclude files from analysis entirely (the finding is never produced), use the \"exclude\" option instead — it is a different mechanism, not a renamed one.",
+                            "not": {}
+                        },
+                        "^(?:exclude_namespaces|exclude-namespaces|excludeNamespaces)$": {
+                            "description": "The \"exclude-namespaces\" option was retired. To suppress findings the analysis already produces, use \"suppress-namespaces\". To exclude files from analysis entirely (the finding is never produced), use the \"exclude\" option instead — it is a different mechanism, not a renamed one.",
+                            "not": {}
+                        },
+                        "^(?:exclude_paths|exclude-paths|excludePaths)$": {
+                            "description": "The \"exclude-paths\" option was retired. To suppress findings the analysis already produces, use \"suppress-paths\". To exclude files from analysis entirely (the finding is never produced), use the \"exclude\" option instead — it is a different mechanism, not a renamed one.",
+                            "not": {}
+                        },
+                        "^<<$": true
+                    },
+                    "additionalProperties": false
+                },
                 "coupling.class-rank": {
                     "description": "Checks ClassRank (PageRank on dependency graph) to identify critical hub classes",
                     "allOf": [
@@ -5129,101 +5187,7 @@
             "maxItems": 0,
             "properties": {
                 "callable": {
-                    "type": [
-                        "object",
-                        "array",
-                        "null"
-                    ],
-                    "maxItems": 0,
-                    "properties": {
-                        "enabled": {
-                            "type": [
-                                "boolean",
-                                "null"
-                            ]
-                        },
-                        "error": {
-                            "type": [
-                                "integer",
-                                "null"
-                            ],
-                            "minimum": 0
-                        },
-                        "warning": {
-                            "type": [
-                                "integer",
-                                "null"
-                            ],
-                            "minimum": 0
-                        },
-                        "threshold": {
-                            "type": [
-                                "integer",
-                                "null"
-                            ],
-                            "minimum": 0
-                        }
-                    },
-                    "patternProperties": {
-                        "^(?:exclude_namespace_channels|exclude-namespace-channels|excludeNamespaceChannels)$": {
-                            "description": "The \"exclude-namespace-channels\" option was retired. To suppress findings the analysis already produces, use \"suppress-namespace-channels\". To exclude files from analysis entirely (the finding is never produced), use the \"exclude\" option instead — it is a different mechanism, not a renamed one.",
-                            "not": {}
-                        },
-                        "^(?:exclude_namespaces|exclude-namespaces|excludeNamespaces)$": {
-                            "description": "The \"exclude-namespaces\" option was retired. To suppress findings the analysis already produces, use \"suppress-namespaces\". To exclude files from analysis entirely (the finding is never produced), use the \"exclude\" option instead — it is a different mechanism, not a renamed one.",
-                            "not": {}
-                        },
-                        "^(?:exclude_paths|exclude-paths|excludePaths)$": {
-                            "description": "The \"exclude-paths\" option was retired. To suppress findings the analysis already produces, use \"suppress-paths\". To exclude files from analysis entirely (the finding is never produced), use the \"exclude\" option instead — it is a different mechanism, not a renamed one.",
-                            "not": {}
-                        },
-                        "^<<$": true
-                    },
-                    "additionalProperties": false,
-                    "allOf": [
-                        {
-                            "if": {
-                                "required": [
-                                    "warning"
-                                ],
-                                "properties": {
-                                    "warning": {
-                                        "not": {
-                                            "type": "null"
-                                        }
-                                    }
-                                }
-                            },
-                            "then": {
-                                "properties": {
-                                    "threshold": {
-                                        "type": "null"
-                                    }
-                                }
-                            }
-                        },
-                        {
-                            "if": {
-                                "required": [
-                                    "error"
-                                ],
-                                "properties": {
-                                    "error": {
-                                        "not": {
-                                            "type": "null"
-                                        }
-                                    }
-                                }
-                            },
-                            "then": {
-                                "properties": {
-                                    "threshold": {
-                                        "type": "null"
-                                    }
-                                }
-                            }
-                        }
-                    ]
+                    "$ref": "#/definitions/66172b12be90"
                 },
                 "class": {
                     "type": [
@@ -5516,6 +5480,103 @@
                                             "type": "null"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "threshold": {
+                                "type": "null"
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        "66172b12be90": {
+            "type": [
+                "object",
+                "array",
+                "null"
+            ],
+            "maxItems": 0,
+            "properties": {
+                "enabled": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "error": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "minimum": 0
+                },
+                "warning": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "minimum": 0
+                },
+                "threshold": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "minimum": 0
+                }
+            },
+            "patternProperties": {
+                "^(?:exclude_namespace_channels|exclude-namespace-channels|excludeNamespaceChannels)$": {
+                    "description": "The \"exclude-namespace-channels\" option was retired. To suppress findings the analysis already produces, use \"suppress-namespace-channels\". To exclude files from analysis entirely (the finding is never produced), use the \"exclude\" option instead — it is a different mechanism, not a renamed one.",
+                    "not": {}
+                },
+                "^(?:exclude_namespaces|exclude-namespaces|excludeNamespaces)$": {
+                    "description": "The \"exclude-namespaces\" option was retired. To suppress findings the analysis already produces, use \"suppress-namespaces\". To exclude files from analysis entirely (the finding is never produced), use the \"exclude\" option instead — it is a different mechanism, not a renamed one.",
+                    "not": {}
+                },
+                "^(?:exclude_paths|exclude-paths|excludePaths)$": {
+                    "description": "The \"exclude-paths\" option was retired. To suppress findings the analysis already produces, use \"suppress-paths\". To exclude files from analysis entirely (the finding is never produced), use the \"exclude\" option instead — it is a different mechanism, not a renamed one.",
+                    "not": {}
+                },
+                "^<<$": true
+            },
+            "additionalProperties": false,
+            "allOf": [
+                {
+                    "if": {
+                        "required": [
+                            "warning"
+                        ],
+                        "properties": {
+                            "warning": {
+                                "not": {
+                                    "type": "null"
+                                }
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "threshold": {
+                                "type": "null"
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "error"
+                        ],
+                        "properties": {
+                            "error": {
+                                "not": {
+                                    "type": "null"
                                 }
                             }
                         }

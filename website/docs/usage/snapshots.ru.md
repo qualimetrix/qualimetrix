@@ -328,7 +328,7 @@ vendor/bin/qmx snapshot:export --path=src --path=lib --format=dot
 - Укажите полный `$id`. Получите `$build` и `$limits` через
   `Infrastructure\Console\Snapshot\SnapshotSession::build()` и
   `SnapshotSession::limits()` из той же установки QMX, которая создала снимок.
-  При несовпадении отпечатка сборки чтение завершится отказом.
+  Снимок другой сборки отклоняется как несовместимый.
 
 В результате `SnapshotSelection` доступны свойство `summary` и метод `graph()`.
 Поля `complete`, `failures` и `coverage` возвращает `export()`. Для повторного

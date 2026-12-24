@@ -1,0 +1,22 @@
+--- candidate
++++ reference (mapped)
+@@ -1,2 +1,2 @@
+-visible 17334
+-63 rules available
++visible 17050
++62 rules available
+@@ -118,4 +118,0 @@
+-  coupling.ce                              Limits outgoing dependencies (Ce) of classes and namespaces on request
+-    coupling.ce judges coupling.ce, coupling.ce-own
+-    options at class: enabled, error, threshold, warning
+-    options at namespace: enabled, error, threshold, warning
+@@ -241,2 +237,2 @@
+-invocation-rules 17334
+-63 rules available
++invocation-rules 17050
++62 rules available
+@@ -358,4 +354,0 @@
+-  coupling.ce                              Limits outgoing dependencies (Ce) of classes and namespaces on request
+-    coupling.ce judges coupling.ce, coupling.ce-own
+-    options at class: enabled, error, threshold, warning
+-    options at namespace: enabled, error, threshold, warning

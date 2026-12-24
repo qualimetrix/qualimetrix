@@ -22,14 +22,12 @@
 #     no-warning-boundary declines the producer options' warning boundary.
 #     follows-addressed-rule publishes the diagnostic with its addressed producer.
 #
-# Twenty-two of the sixty-three channels here carry a judges: token. The
-# forty-one that do not split into thirty-six occurrence channels, five
-# magnitudes that
-# publish a number of their own making (architecture.circular-dependency,
-# architecture.unassigned-class, duplication.clone,
-# design.god-class, cohesion.unmatched-exclude-method), and -- inside the thirty-four -- coupling.class-rank,
-# which does read a catalog metric and stays occurrence anyway by ADR 0017
-# point 5.
+# A channel without a judges: token is either an occurrence channel or a
+# magnitude that publishes a number of its own making
+# (architecture.circular-dependency, architecture.unassigned-class,
+# duplication.clone, design.god-class, cohesion.unmatched-exclude-method).
+# coupling.class-rank does read a catalog metric and stays occurrence anyway
+# by ADR 0017 point 5.
 #
 # `config-error` marks a channel whose findings report a mistake in the
 # *configuration* rather than debt in the code: it can never be accepted by
@@ -124,6 +122,7 @@ complexity.cognitive higher callable,class judges:complexity.cognitive,complexit
 complexity.npath higher callable,class judges:complexity.npath,complexity.npath.max
 complexity.wmc higher class judges:complexity.wmc
 coupling.cbo higher class,namespace judges:coupling.cbo,coupling.cbo-app,coupling.cbo-own
+coupling.ce higher class,namespace judges:coupling.ce,coupling.ce-own
 coupling.class-rank - class
 coupling.distance higher namespace judges:coupling.distance-own
 coupling.instability higher class,namespace judges:coupling.instability,coupling.instability-own

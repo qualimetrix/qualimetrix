@@ -18,6 +18,7 @@ This page lists every rule's base estimate side by side, so a reader can ask whe
 | Rule                          | ID                                       | Minutes |
 | ----------------------------- | ---------------------------------------- | ------- |
 | CBO                           | `coupling.cbo`                           | 45      |
+| Ce                            | `coupling.ce`                            | 45      |
 | ClassRank                     | `coupling.class-rank`                    | 30      |
 | Instability                   | `coupling.instability`                   | 30      |
 | Distance                      | `coupling.distance`                      | 30      |
@@ -92,19 +93,19 @@ This page lists every rule's base estimate side by side, so a reader can ask whe
 
 ## Architecture Rules
 
-| Rule                          | ID                                 | Minutes |
-| ----------------------------- | ---------------------------------- | ------- |
-| Circular Dependencies         | `architecture.circular-dependency` | 120     |
-| Class-cycle sites             | `architecture.cycle-edge`          | 0       |
-| Layer Violations              | `architecture.layer-violation`     | 15      |
-| Internal Access               | `architecture.internal-access`     | 15      |
-| Group cycles                  | `architecture.group-cycle`         | 15      |
-| Forbidden routes | `architecture.forbidden-reach` | 30 |
-| Unreached declarations | `architecture.unreached-declaration` | 5 |
-| Membership change             | `architecture.membership-change`   | 0       |
-| New declaration               | `architecture.new-declaration`     | 0       |
-| Layer Declaration Diagnostics | `architecture.layer-declaration`   | 15      |
-| Unassigned Classes            | `architecture.unassigned-class`    | 15      |
+| Rule                          | ID                                   | Minutes |
+| ----------------------------- | ------------------------------------ | ------- |
+| Circular Dependencies         | `architecture.circular-dependency`   | 120     |
+| Class-cycle sites             | `architecture.cycle-edge`            | 0       |
+| Layer Violations              | `architecture.layer-violation`       | 15      |
+| Internal Access               | `architecture.internal-access`       | 15      |
+| Group cycles                  | `architecture.group-cycle`           | 15      |
+| Forbidden routes              | `architecture.forbidden-reach`       | 30      |
+| Unreached declarations        | `architecture.unreached-declaration` | 5       |
+| Membership change             | `architecture.membership-change`     | 0       |
+| New declaration               | `architecture.new-declaration`       | 0       |
+| Layer Declaration Diagnostics | `architecture.layer-declaration`     | 15      |
+| Unassigned Classes            | `architecture.unassigned-class`      | 15      |
 
 The component estimate covers all internal references. Each `architecture.cycle-edge` counts as a finding and can fail CI, but adds zero minutes and has zero impact score even when the summary is hidden.
 
@@ -147,7 +148,7 @@ user-defined metric shares one, `computed`.
 
 ## Why These Values Differ From Default Thresholds
 
-This page is calibration, not detection. [Default Thresholds](default-thresholds.md) says *when* a rule fires; this page says *how long fixing one instance is expected to take*. `coupling.class-rank` scales its own thresholds by project size and is excluded from the overshoot scaling this page's model applies to every other magnitude channel — see [ClassRank](../rules/coupling.md#classrank) for why.
+This page is calibration, not detection. [Default Thresholds](default-thresholds.md) says *when* a rule fires; this page says *how long fixing one instance is expected to take*. `coupling.class-rank` always costs its base time, without the overshoot scaling. Its limits are fixed at 5 and 10, but the value they judge is a multiple of the uniform rank and depends on the size of the analysed graph. The rule therefore reports an occurrence, not a magnitude to compare: see [ClassRank](../rules/coupling.md#classrank).
 
 ## Baseline Rules
 

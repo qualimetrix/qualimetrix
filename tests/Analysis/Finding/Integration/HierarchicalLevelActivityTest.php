@@ -33,7 +33,7 @@ use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
  */
 final class HierarchicalLevelActivityTest extends TestCase
 {
-    private const int HIERARCHICAL_RULES = 5;
+    private const int HIERARCHICAL_RULES = 6;
 
     /**
      * @param list<string> $levels

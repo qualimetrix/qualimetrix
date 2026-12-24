@@ -95,7 +95,7 @@ final class ComputedMetricDefaults
                 ],
                 applicability: [
                     'class' => ComputedMetricApplicability::always(),
-                    'namespace' => ComputedMetricApplicability::anyPresent([MetricName::COUPLING_DISTANCE, 'coupling.ce-packages.avg', 'coupling.ce.avg', 'coupling.ce.max', 'coupling.ce']),
+                    'namespace' => ComputedMetricApplicability::anyPresent([MetricName::COUPLING_DISTANCE, 'coupling.ce-packages.avg', 'coupling.ce.avg', 'coupling.ce.max', MetricName::COUPLING_CE]),
                     'project' => ComputedMetricApplicability::anyPresent(['coupling.distance-own.avg', 'coupling.ce-packages.avg', 'coupling.ce.avg', 'coupling.ce.max']),
                 ],
                 description: 'Coupling health score (0-100, higher is better)',

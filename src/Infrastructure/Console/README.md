@@ -772,7 +772,8 @@ observed evidence. Unknown names exit 3 with bounded suggestions.
   Repeat `--path` for a live scope without a class.
   `snapshot:views:explain` requires both. The answer preserves the complete
   query object, including `hasViews` and `assignments.items` for assignment,
-  or `assignment`, `emptyTemplates` and `layers` for explanation.
+  or `assignment`, `emptyTemplates`, `absorbedBindings` and `layers` for
+  explanation.
 
 `QueryAnswer` renders text or JSON with stable list order and explicit omissions.
 JSON starts with `meta`, then status fields and completeness, then the query's

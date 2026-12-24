@@ -244,6 +244,21 @@ final class SnapshotDiffTest extends TestCase
         $this->assertBounded($before, $after);
     }
 
+    #[Test]
+    public function itComparesBindingsLeftToEarlierLayers(): void
+    {
+        $architecture = static fn(string $shared): array => ['layers' => [
+            ['name' => 'shared', 'patterns' => [$shared]],
+            ['name' => '{m}-rest', 'patterns' => ['App\{m}\**']],
+        ]];
+        $source = '<?php namespace App\Sales; class Api {}';
+        $before = $this->load($source, $architecture('App\Shared'));
+        $after = $this->load($source, $architecture('App\Sales'));
+        $added = SnapshotDiff::compare($before, $after, 100)['expansion']['added'];
+        self::assertContains(['view' => 'default', 'layer' => null, 'field' => 'absorbedBindings[0].name', 'value' => 'Sales-rest'], $added);
+        self::assertContains(['view' => 'default', 'layer' => null, 'field' => 'absorbedBindings[0].takenBy[0]', 'value' => 'shared'], $added);
+    }
+
     private function assertBounded(LoadedSnapshot $before, LoadedSnapshot $after): void
     {
         $full = SnapshotDiff::compare($before, $after, 100);

@@ -240,7 +240,8 @@ final class LayerExplanationTest extends TestCase
         $configured = (new ArchitectureConfigurationFactory())->fromResolved($document)->views;
         $name = 'App\Order\OrderService';
         $class = SymbolPath::fromClassFqn($name);
-        [, $views] = (new ViewBinding($configured))->bind(AdjacencyGraphBuilder::empty(), [$class], null);
+        // The instance exists for its other class.
+        [, $views] = (new ViewBinding($configured))->bind(AdjacencyGraphBuilder::empty(), [$class, SymbolPath::fromClassFqn('App\Order\Item')], null);
         $registry = $views->get('modules')->registry();
         self::assertSame('winner', $registry->resolveLayer($class));
         $later = LayerExplanation::forLayer($registry, 1, $name);

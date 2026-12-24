@@ -246,15 +246,9 @@ final class ArchitectureConfigurationFactory
     }
 
     /**
-     * Returns the union of static layer names and template name templates.
-     * Phase-2 allow lists can reference either a static layer name or a name
-     * template (the latter resolves to a glob/captured selector once Step E
-     * wires real binding flow). Exact-string allow-list entries
-     * referencing a template name template skip cross-validation since the
-     * template's concrete instances are not known at config-load time —
-     * matching is handled at expansion-time by the policy resolver. Here we
-     * surface the union so existing AllowValidator semantics (which check
-     * exact selectors against known names) continue to recognise both kinds.
+     * Static layer names and the name templates of template layers. An exact
+     * selector may name either a static layer or an instance one of the
+     * templates could produce.
      *
      * @param list<LayerDefinition|TemplateLayerDefinition> $entries
      *
