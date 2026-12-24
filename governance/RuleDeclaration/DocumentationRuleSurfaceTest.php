@@ -181,7 +181,7 @@ final class DocumentationRuleSurfaceTest extends TestCase
 
     /**
      * The compact rule catalog inside the llms-only block of rules/index.md
-     * must list every actual rule NAME. Drift here makes llms-full.txt lie to
+     * must list every actual rule NAME. Drift here makes the agent copy of the page lie to
      * agents about which rules exist.
      */
     #[Test]

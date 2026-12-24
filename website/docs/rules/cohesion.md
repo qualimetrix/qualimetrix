@@ -162,7 +162,6 @@ selections and class overrides; an unread trait is reported, not assumed empty.
 
 **Metric ID:** `cohesion.tcc`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 TCC measures how connected the public methods of a class are through shared property access. If two public methods both read or write the same property (`$this->property`), they are considered **directly connected**.
@@ -190,8 +189,6 @@ Think of it like a dinner party: if every guest knows every other guest, the gro
 | 0.5--1.0  | Good -- methods are well interconnected          |
 | 0.3--0.5  | Moderate cohesion                                |
 | Below 0.3 | Low method interconnection -- consider splitting |
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Thresholds
@@ -251,7 +248,6 @@ class OrderService
 ```
 
 With 5 public methods, NP = 5 x 4 / 2 = 10 possible pairs. Only a few pairs share properties (e.g., `addItem`-`getTotal` share `$total`, `addItem`-`getItems` share `$items`, `setCustomer`-`getCustomerEmail` share `$customerEmail`). The two groups have no overlap, so TCC will be low (around 0.3).
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -262,14 +258,12 @@ With 5 public methods, NP = 5 x 4 / 2 = 10 possible pairs. Only a few pairs shar
 - **Use the TCC value alongside LCOM.** LCOM counts disconnected groups; TCC tells you what fraction of method pairs are connected. Together, they give a complete cohesion picture.
 
 ---
-
 <!-- llms:skip-end -->
 
 ## LCC -- Loose Class Cohesion
 
 **Metric ID:** `cohesion.lcc`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 LCC extends TCC by including **transitive connections**. Two methods are considered loosely connected if they are linked through a chain of directly connected methods, even if they don't share a property themselves.
@@ -288,8 +282,6 @@ LCC is always >= TCC for the same class. If TCC = LCC, there are no transitive-o
 | TCC = LCC    | All connections are direct -- no transitive chains            |
 | LCC >> TCC   | Methods form chains -- consider whether design is intentional |
 
-<!-- llms:skip-end -->
-
 <!-- llms:skip-begin -->
 ### Example
 
@@ -303,7 +295,6 @@ TCC counts 2 direct pairs out of 3 possible: TCC = 2/3 = 0.67.
 LCC counts all 3 pairs (A-C are transitively connected through B): LCC = 3/3 = 1.0.
 
 ---
-
 <!-- llms:skip-end -->
 
 ## Implementation notes
@@ -343,7 +334,6 @@ To use TCC/LCC for quality gates, you can process the metrics JSON output progra
 ## Unmatched configured method names
 
 exclude_methods is a sequence and uses PHP case-insensitive method matching, with the first authored spelling retained. When measured scope permits declaration-absence claims, the LCOM producer also publishes cohesion.unmatched-exclude-method once per unmatched normalized configured name. Functions and property hooks do not witness Method-kind declarations; partial runs do not claim project-wide absence. This secondary warning carries project magnitude 1 and a semantic occurrence for the normalized name, without a configured warning boundary. The primary LCOM 3/5 band and secondary-channel lifecycle are unchanged. CLI: --lcom-exclude-methods='[getName, getDescription]'. The message ends by naming the configuration that wrote the list (`Written by option --lcom-exclude-methods (written as --lcom-exclude-methods=[getName]).` for the CLI); a list from a shared base is judged, because writing `exclude_methods` in your own file replaces it whole.
-
 
 ### Baseline comparison
 

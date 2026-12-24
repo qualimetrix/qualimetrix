@@ -29,7 +29,7 @@ final class UnreachedDeclarationRule extends AbstractRule
 {
     public const string NAME = ArchitectureChannels::UNREACHED_DECLARATION;
     public const ChannelShape SHAPE = ChannelShape::Occurrence;
-    public const string DOCS_PAGE = 'rules/architecture.md';
+    public const string DOCS_PAGE = 'rules/architecture/reachability.md';
     public const int REMEDIATION_MINUTES = 5;
     public const string DESCRIPTION = 'Lists declarations statically unreached from configured entry points in the analysed scope.';
 

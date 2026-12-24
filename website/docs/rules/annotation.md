@@ -8,14 +8,11 @@ Inline `@qmx-ignore` and `@qmx-threshold` annotations used to fail in two silent
 
 **Rule ID:** `annotation.directive`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Every `@qmx-ignore`, `@qmx-ignore-next-line`, `@qmx-ignore-file`, and `@qmx-threshold` annotation written in the analysed code is checked against the run's own configuration: does the name it addresses exist, is it the right *kind* of name for that directive, and did it do anything this run?
 
 Nothing is ever reported under the producer name `annotation.directive` itself — it exists only so the four channels below have one owner to disable and configure as a family. Each channel has its own rule name and its own meaning.
-
-<!-- llms:skip-end -->
 
 ### Why it matters
 
@@ -30,7 +27,7 @@ An annotation is a claim about the code: "this finding is expected and accepted.
 | `annotation.invalid-threshold`     | The `@qmx-threshold` payload itself is malformed — the wrong shape or an unparsable value for that rule's options.                                                                                                                                                                                                                                                                                                                                                                                            | Configuration error | `Error`, not configurable                                          |
 | `annotation.unused-directive`      | The directive is valid and addresses something real, but nothing it addressed fired this run.                                                                                                                                                                                                                                                                                                                                                                                                                 | Ordinary debt       | `Warning` by default, configurable via `unused-directive-severity` |
 
-The first three are **configuration errors**: they report a mistake in what was written, not debt in the analysed code. Like the architecture configuration diagnostics (see [Architecture Rules](architecture.md#coverage-modes)), they fail the run unconditionally whenever they fire — `fail_on` is not consulted, not even `fail_on: none` — and none of them can be accepted into a baseline or silenced with another `@qmx-ignore`. A severity option on any of them would look like a behaviour switch while changing nothing, so none of the three exposes one.
+The first three are **configuration errors**: they report a mistake in what was written, not debt in the analysed code. Like the architecture configuration diagnostics (see [Architecture Rules](architecture/coverage.md#coverage-modes)), they fail the run unconditionally whenever they fire — `fail_on` is not consulted, not even `fail_on: none` — and none of them can be accepted into a baseline or silenced with another `@qmx-ignore`. A severity option on any of them would look like a behaviour switch while changing nothing, so none of the three exposes one.
 
 `annotation.unused-directive` is different: the directive was well-formed and once mattered, it just did not suppress anything this particular run; thresholds are judged separately by the audit. That is ordinary cleanup debt, not a mistake — it has a configurable severity, and it can be accepted into a baseline, dropped by the top-level `suppress_paths`, and narrowed by a git scope like any other finding. Two exclusions other channels answer to do not reach it, and did not before the ban either: the top-level `suppress_namespaces` never matches it, because the finding's subject is the **file** the annotation is written in and carries no namespace to match; and the rule's own `suppress_paths` / `suppress_namespaces` never see it, because a run assembles this channel after rule execution, once the per-rule exclusion ledger has closed. Switching the whole `annotation.directive` rule off does remove it — together with the three configuration-error diagnostics above.
 
@@ -83,7 +80,6 @@ Blanket `*` and bare file controls receive ordinary effective/inert judgement.
 They still cannot silence `annotation.unused-directive` or `duplication.clone`.
 An explicit selector reaching either is refused, after declaration/level reach
 has been checked.
-
 
 <!-- llms:skip-begin -->
 ### Example
@@ -170,7 +166,6 @@ Write `--` before the prose to say "the reason starts here":
 first, so `@qmx-ignore complexity.ccn:callable Legacy state machine`
 is unambiguous without a separator — though writing `--` there too keeps the
 three tags reading the same way.
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -180,7 +175,6 @@ three tags reading the same way.
 - **`annotation.unsupported-threshold`** — remove the `@qmx-threshold`; the targeted rule has no options a threshold can override. Check the rule's `Options` section on its own page for what it does accept.
 - **`annotation.invalid-threshold`** — fix the payload to match the rule's option shape (see that rule's `Configuration` section for the expected keys and value types).
 - **`annotation.unused-directive`** — delete the annotation. It is not doing anything, and leaving it in place misleads the next reader into thinking a finding is still being suppressed. If deleting it is not an option yet, accept the finding into a baseline or exclude the path; another `@qmx-ignore` is not one of the choices, and is refused.
-
 <!-- llms:skip-end -->
 
 ### Accounting scope
@@ -217,7 +211,7 @@ The channels above answer whether a directive is *addressable* — whether it na
 | `enabled`                   | `true`    | Enable or disable directive validation as a whole.                                      |
 | `unused-directive-severity` | `warning` | Severity for `annotation.unused-directive`. Allowed values: `info`, `warning`, `error`. |
 
-The other three channels — `annotation.unresolved-directive`, `annotation.unsupported-threshold`, and `annotation.invalid-threshold` — have no severity option: they gate the run unconditionally, the same way the six architecture configuration diagnostics do (see [Architecture Rules](architecture.md#coverage-modes)).
+The other three channels — `annotation.unresolved-directive`, `annotation.unsupported-threshold`, and `annotation.invalid-threshold` — have no severity option: they gate the run unconditionally, the same way the six architecture configuration diagnostics do (see [Architecture Rules](architecture/coverage.md#coverage-modes)).
 
 ### Configuration
 

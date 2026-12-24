@@ -14,7 +14,6 @@ configuration remain unchanged.
 
 **Judged metric:** `size.method-count`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Counts behavioral methods in a class. A `get`/`is`/`has` method is a getter only when its sole statement returns an instance property without parameters; a `set` method is a setter only when it assigns its sole parameter to an instance property, optionally returning `$this`. A matching name with a computed or forwarding body still counts as a method. `size.method-count.total` counts all declared methods. A class with too many methods is likely doing too much and should be split into smaller, more focused classes.
@@ -27,8 +26,6 @@ Counts behavioral methods in a class. A `get`/`is`/`has` method is a getter only
 | 11--20  | Large class                                 |
 | 21--30  | Very large class -- review responsibilities |
 | 30+     | God Class territory -- split immediately    |
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Thresholds
@@ -98,7 +95,6 @@ class OrderService
     // ...and more -- this class does everything!
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -119,7 +115,6 @@ class OrderService
 3. **Use composition.** If the original class needs to orchestrate these operations, inject the new services as dependencies.
 
 ---
-
 <!-- llms:skip-end -->
 
 ## Class Count
@@ -128,7 +123,6 @@ class OrderService
 
 **Judged metric:** `size.class-count`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Counts classes declared directly in each namespace (package), including parent namespaces. Descendant classes remain in the published `size.class-count.sum` subtree metric but do not contribute to this rule's verdict for the parent. A namespace with too many own classes is hard to navigate and likely has too broad a scope.
@@ -141,8 +135,6 @@ Counts classes declared directly in each namespace (package), including parent n
 | 11--14  | Moderate namespace                          |
 | 15--24  | Large namespace -- consider sub-namespacing |
 | 25+     | Bloated namespace                           |
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Thresholds
@@ -195,7 +187,6 @@ App\Service\                  # 28 classes -- too many!
 ├── ReportService.php
 ├── ... (23 more files)
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -213,7 +204,6 @@ App\Service\                  # 28 classes -- too many!
 2. **Follow the Single Responsibility Principle** at the namespace level -- each namespace should represent one cohesive concept.
 
 ---
-
 <!-- llms:skip-end -->
 
 ## Property Count
@@ -222,7 +212,6 @@ App\Service\                  # 28 classes -- too many!
 
 **Judged metric:** `size.property-count`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Counts the number of properties (fields) in a class. A class with many properties often has too many responsibilities or is storing too much state.
@@ -238,8 +227,6 @@ Counts the number of properties (fields) in a class. A class with many propertie
 
 !!! note
     This rule uses an inclusive comparison (`>=`). A class with exactly 15 properties reaches the default warning boundary.
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Thresholds
@@ -311,7 +298,6 @@ class ReportGenerator
     // 18 properties -- this class knows too much!
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -354,5 +340,4 @@ class ReportGenerator
 
 !!! tip
     Classes with only promoted constructor properties (common in DTOs) are excluded by default via `excludePromotedOnly`. This avoids false positives on classes like `CreateUserRequest(string $name, string $email, ...)`.
-
 <!-- llms:skip-end -->

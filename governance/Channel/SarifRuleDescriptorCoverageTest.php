@@ -26,7 +26,7 @@ use Qualimetrix\Tests\Analysis\Configuration\Support\LayeredDocument;
  * Every real channel must resolve to its producer's own
  * description and to a documentation page carrying *that producer's* `Rule
  * ID:` anchor — not merely a page that exists. "The page exists" is exactly
- * what today's fixed `duplication -> rules/architecture.md` mis-mapping would
+ * what today's fixed `duplication -> architecture rules` mis-mapping would
  * have satisfied, so this test resolves the anchor instead.
  *
  * The swept codes come from {@see ChannelUniverseInterface::channels()}
@@ -193,7 +193,7 @@ final class SarifRuleDescriptorCoverageTest extends TestCase
             $failures[] = \sprintf(
                 '%s: helpUri page "%s" does not carry the producing rule\'s ("%s") Rule ID anchor'
                 . ' — "the page exists" is not enough (this is exactly what the old'
-                . ' duplication -> rules/architecture.md mis-mapping would have passed).',
+                . ' duplication -> architecture rules mis-mapping would have passed).',
                 $code,
                 $presentation->docsPage,
                 $producer,

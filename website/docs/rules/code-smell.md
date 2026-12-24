@@ -30,7 +30,6 @@ another file, and the analysis does not see across files.
 **Rule ID:** `code-smell.boolean-argument`
 **Severity:** Warning
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects methods that accept `bool` parameters. A boolean argument usually means the method does two different things depending on the flag, which violates the Single Responsibility Principle.
@@ -38,8 +37,6 @@ Detects methods that accept `bool` parameters. A boolean argument usually means 
 The evidence is the declared type: `bool`, `?bool`, or a union containing `bool`. An untyped parameter is not flagged, even with a boolean default (`$overwrite = false`) or a `@param bool` PHPDoc.
 
 Promoted constructor properties (`public function __construct(public bool $x)`) are not flagged by default: a promoted parameter declares a field, not a behavior switch, so "split into two methods" doesn't apply to it. Set `flag_promoted_properties: true` to flag them too.
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -57,7 +54,6 @@ public function save(bool $sendNotification): void
     }
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -81,6 +77,7 @@ public function save(bool $sendNotification): void
 
     public function save(SaveMode $mode = SaveMode::Silent): void { /* ... */ }
     ```
+<!-- llms:skip-end -->
 
 ### Configuration
 
@@ -107,19 +104,14 @@ bin/qmx check src/ --rule-opt="code-smell.boolean-argument:flag_promoted_propert
 
 ---
 
-<!-- llms:skip-end -->
-
 ## count() in Loop
 
 **Rule ID:** `code-smell.count-in-loop`
 **Severity:** Warning
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects calls to `count()` (or `sizeof()`) inside loop conditions. When `count()` is in the loop condition, it gets recalculated on every iteration, which is wasteful.
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -130,7 +122,6 @@ for ($i = 0; $i < count($items); $i++) {
     processItem($items[$i]);
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -152,7 +143,6 @@ foreach ($items as $item) {
 ```
 
 ---
-
 <!-- llms:skip-end -->
 
 ## Debug Code
@@ -160,7 +150,6 @@ foreach ($items as $item) {
 **Rule ID:** `code-smell.debug-code`
 **Severity:** Error
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects debugging functions left in production code: `var_dump()`, `print_r()`, `var_export()`, `dd()`, `dump()`, `debug_print_backtrace()`, and `debug_zval_dump()`.
@@ -171,8 +160,6 @@ A truthy literal return flag counts as return mode too (`print_r($x, 1)`).
 `debug_backtrace()` is not flagged: it returns the trace instead of printing it and is a common part of error handling.
 
 A first-class callable (`var_dump(...)`) or a PHP 8.6 partial application (`print_r(?, true)`) kept for later is not flagged: it creates a closure and prints nothing where it is written. One called at once is a call: `$x |> var_dump(?)` and `(var_dump(...))($x)` are flagged, `$x |> print_r(?, true)` is return mode and is not. The same holds for `exit`/`die` (`$code |> exit(...)` is flagged and ends reachability for [Unreachable Code](#unreachable-code)) and for `count()` in a loop condition. A capture in a branch of a conditional the pipe or an immediate call runs is the call of that branch, as in the direct spelling: `$x |> ($c ? var_dump(...) : strlen(...))` is flagged like `$c ? var_dump($x) : strlen($x)`. A capture is a closure, truthy and never null, so after `$x |> (strlen(...) ?: var_dump(...))` or `??` the right side never runs and is not flagged.
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -186,7 +173,6 @@ public function processPayment(Order $order): void
     // actual logic...
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -202,7 +188,6 @@ Remove all debug statements before committing. If you need to inspect data:
     Debug output can leak sensitive information (passwords, tokens, personal data) to end users. This is why it is reported as **Error**, not Warning.
 
 ---
-
 <!-- llms:skip-end -->
 
 ## Empty Catch
@@ -210,7 +195,6 @@ Remove all debug statements before committing. If you need to inspect data:
 **Rule ID:** `code-smell.empty-catch`
 **Severity:** Error
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects `catch` blocks that are completely empty -- they catch an exception and do absolutely nothing with it. This silently swallows errors, making bugs extremely hard to diagnose.
@@ -239,8 +223,6 @@ the successful exit of a genuine chain of attempts. The other rules of the
 exemption still apply, so such a branch with no preparatory work before it is
 judged as usual.
 
-<!-- llms:skip-end -->
-
 <!-- llms:skip-begin -->
 ### Example
 
@@ -252,7 +234,6 @@ try {
     // nothing here -- if sending fails, nobody will know
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -283,7 +264,6 @@ try {
 4. **Suppress it with a reason** if ignoring the exception is intentional: a comment in the `catch` does not clear the finding, `@qmx-ignore code-smell.empty-catch -- <reason>` does.
 
 ---
-
 <!-- llms:skip-end -->
 
 ## Error Suppression
@@ -291,12 +271,9 @@ try {
 **Rule ID:** `code-smell.error-suppression`
 **Severity:** Warning
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects use of the `@` error suppression operator. The `@` operator hides PHP errors and warnings, making it harder to find and fix problems. The suppressed call is judged by its resolved lower-case name, which is what `allowed_functions` is matched against and what the finding message shows: `@Foo\bar()` in namespace `App` reports `app\foo\bar`, and `@($f |> unlink(...))` is judged as `unlink`. An operand whose branches call different functions is judged by all of them: `@($c ? unlink($f) : rmdir($f))` is allowed when both `unlink` and `rmdir` are allowed, and otherwise reported as `on rmdir(), unlink()`. A branch that calls no function, or a callable other than a function, leaves the call unknown, and the finding is always reported.
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -308,7 +285,6 @@ $data = @file_get_contents('/path/to/file');
 // Bad: suppressing warnings from a function
 $result = @json_decode($input);
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -326,7 +302,6 @@ $data = file_get_contents($path);
 // Good: use error handling functions
 $result = json_decode($input, flags: JSON_THROW_ON_ERROR);
 ```
-
 <!-- llms:skip-end -->
 
 ### Configuration
@@ -358,12 +333,9 @@ bin/qmx check src/ --rule-opt="code-smell.error-suppression:allowed_functions=fo
 **Rule ID:** `code-smell.eval`
 **Severity:** Error
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects use of `eval()`, which executes arbitrary PHP code from a string. This is a serious security risk: if user input reaches `eval()`, an attacker can run any code on your server.
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -376,7 +348,6 @@ $result = eval("return $formula;");
 // Bad: even with "safe" input, eval is hard to debug and maintain
 eval('$config = ' . var_export($data, true) . ';');
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -388,7 +359,6 @@ eval('$config = ' . var_export($data, true) . ';');
 - **Use template engines** for generating dynamic output.
 
 ---
-
 <!-- llms:skip-end -->
 
 ## exit() / die()
@@ -396,7 +366,6 @@ eval('$config = ' . var_export($data, true) . ';');
 **Rule ID:** `code-smell.exit`
 **Severity:** Warning
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects use of `exit()` and `die()`, including the fully qualified function-call spelling `\exit()` / `\die()` that PHP 8.4 introduced, and any other spelling PHP resolves to them (see the function-name note above). `echo exit(1);` and `print exit(1);` end the run, so code after them is unreachable. These functions terminate the entire PHP process immediately, which:
@@ -404,8 +373,6 @@ Detects use of `exit()` and `die()`, including the fully qualified function-call
 - Prevents proper error handling
 - Makes the code untestable (PHPUnit cannot catch `exit`)
 - Bypasses shutdown handlers and destructors
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -421,7 +388,6 @@ if ($error) {
     exit(1);
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -440,7 +406,6 @@ if (!$user->isAdmin()) {
     `exit()` is acceptable in CLI entry points (e.g., `bin/console`) where it sets the process exit code. This rule is mainly about using `exit`/`die` inside application logic.
 
 ---
-
 <!-- llms:skip-end -->
 
 ## goto
@@ -448,12 +413,9 @@ if (!$user->isAdmin()) {
 **Rule ID:** `code-smell.goto`
 **Severity:** Error
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects use of `goto` statements. `goto` makes control flow unpredictable -- the reader has to search for the target label, which can be anywhere in the function. This makes the code very hard to follow and debug.
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -473,7 +435,6 @@ function process(array $items): void
     // cleanup code
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -498,7 +459,6 @@ function process(array $items): void
 Use loops, functions, early returns, or exceptions -- they all express intent more clearly than `goto`.
 
 ---
-
 <!-- llms:skip-end -->
 
 ## Superglobals
@@ -506,14 +466,11 @@ Use loops, functions, early returns, or exceptions -- they all express intent mo
 **Rule ID:** `code-smell.superglobals`
 **Severity:** Warning
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects direct access to PHP superglobal variables: `$_GET`, `$_POST`, `$_REQUEST`, `$_SERVER`, `$_SESSION`, `$_COOKIE`, `$_FILES`, `$_ENV`, and `$GLOBALS`. Literal variable-variable names (`${'_GET'}`, `${'_'.'GET'}`) and literal `$GLOBALS['_GET']` reads are detected too. An unknown dynamic name such as `$$name` cannot be identified.
 
 Direct superglobal access creates hidden dependencies on the global state, making code hard to test and unpredictable.
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -531,7 +488,6 @@ class UserController
     }
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -561,7 +517,6 @@ Common request abstractions:
 - **Laravel:** `Illuminate\Http\Request`
 
 ---
-
 <!-- llms:skip-end -->
 
 ## Constructor Over-injection
@@ -570,7 +525,6 @@ Common request abstractions:
 
 **Judged metric:** `code-smell.parameter-count`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects constructors with too many dependencies injected. A long constructor parameter list in DI-heavy codebases is a direct signal of Single Responsibility Principle violation -- the class has too many collaborators.
@@ -578,8 +532,6 @@ Detects constructors with too many dependencies injected. A long constructor par
 Every constructor has exactly one owner. This rule owns each `__construct` of a class, abstract class, interface, trait or anonymous class (the name is matched case-insensitively) that is not a value-object constructor. A [value-object constructor](#value-object-constructor-exemption) carries fields, not dependencies, and is not judged by this rule: `code-smell.long-parameter-list` judges it with its VO thresholds. The JSON report lists such constructors under `abstentions` with the gate `value-object-constructor`.
 
 Disabling this rule, or excluding it with `--only-rule`, leaves the constructors it owns unjudged: `code-smell.long-parameter-list` does not take them over. A global function named `__construct` has no class and stays with `long-parameter-list`.
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Thresholds
@@ -610,7 +562,6 @@ class OrderProcessor
     ) {}
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -619,7 +570,6 @@ class OrderProcessor
 1. **Split the class** into smaller, focused services (e.g., `OrderValidator`, `OrderFulfiller`, `OrderNotifier`).
 2. **Use a Facade or Mediator** to group related dependencies behind a single interface.
 3. **Introduce a Command Bus** -- instead of injecting handlers directly, dispatch commands.
-
 <!-- llms:skip-end -->
 
 ### Configuration
@@ -658,14 +608,11 @@ bin/qmx check src/ --rule-opt="code-smell.constructor-overinjection:threshold=8"
 
 **Judged metric:** `code-smell.parameter-count`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects methods and functions with too many parameters. A long parameter list makes the method hard to call correctly, hard to test, and often indicates the method is doing too many things. Consider using a parameter object or splitting the method.
 
 Of all constructors, this rule judges only [value-object constructors](#value-object-constructor-exemption). Any other constructor belongs to [`code-smell.constructor-overinjection`](#constructor-over-injection), so one constructor is never reported by both rules; the JSON report lists it under `abstentions` with the gate `injection-constructor`. Disabling `constructor-overinjection` therefore leaves those constructors unjudged. A global function named `__construct` is a function, not a constructor, and uses the standard thresholds.
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Thresholds
@@ -684,8 +631,6 @@ Of all constructors, this rule judges only [value-object constructors](#value-ob
 | 8     | Warning  | Consider splitting the value object     |
 | 12+   | Error    | Too many fields, split the value object |
 <!-- llms:skip-end -->
-
-<!-- llms:skip-begin -->
 
 #### Value Object constructor exemption
 
@@ -711,6 +656,7 @@ judged like any other constructor. A getter that returns a derived value (`$this
 function, which is how services hand `fn() => $this->dependency` to lazy factories, nor a getter declared
 in a used trait. A value object whose state is reachable only that way is judged by `code-smell.constructor-overinjection`. A `@qmx-threshold code-smell.long-parameter-list` on a constructor that rule owns has nothing to tune: use `code-smell.constructor-overinjection` there.
 
+<!-- llms:skip-begin -->
 ### Example
 
 ```php
@@ -743,7 +689,6 @@ final readonly class CreateUserRequest
     ) {}
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -766,7 +711,6 @@ final readonly class CreateUserRequest
     ```
 
 2. **Split the method** if parameters belong to different responsibilities.
-
 <!-- llms:skip-end -->
 
 ### Configuration
@@ -809,7 +753,6 @@ bin/qmx check src/ --rule-opt="code-smell.long-parameter-list:vo_threshold=12"
 **Rule ID:** `code-smell.identical-subexpression`
 **Severity:** Warning
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects identical sub-expressions that indicate copy-paste errors or logic bugs. The rule catches five patterns:
@@ -826,9 +769,7 @@ Expressions are compared as PHP reads them, not as they are spelled: `true`/`TRU
 Side effects are treated differently per pattern:
 
 - **Operands and ternary branches** with side effects (function calls, method calls, assignments, increments, etc.) are excluded, since two evaluations may produce different results.
-- **Conditions** (patterns 2, 4 and 5) are compared including calls: a repeated call in a condition chain is almost always a copy-paste error, like the `$order->isPaid()` example below. A chain that deliberately repeats a side-effecting call (`$stack->pop()`) is reported and needs an inline suppression with a reason.
-
-<!-- llms:skip-end -->
+- **Conditions** (patterns 2, 4 and 5) are compared including calls: a repeated call in a condition chain is almost always a copy-paste error, such as a second `elseif ($order->isPaid())`. A chain that deliberately repeats a side-effecting call (`$stack->pop()`) is reported and needs an inline suppression with a reason.
 
 <!-- llms:skip-begin -->
 ### Example
@@ -865,7 +806,6 @@ class OrderService
     }
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -904,7 +844,6 @@ These are almost always bugs -- inspect each occurrence and fix the intended log
 5. **Duplicate switch cases:** Remove the unreachable `case` or fix its value.
 
 ---
-
 <!-- llms:skip-end -->
 
 ## Unused Private Members
@@ -914,7 +853,6 @@ These are almost always bugs -- inspect each occurrence and fix the intended log
 **Judged metric:** `code-smell.unused-private.total`
 **Severity:** Warning
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects private methods, properties, and constants that are declared but never referenced within the class. Unused private members are dead code -- they add noise, increase cognitive load, and may indicate incomplete refactoring.
@@ -929,8 +867,6 @@ The rule is smart about edge cases:
 - **Callables:** a literal callable array counts as a use of the method: `[$this, 'method']`, `[self::class, 'method']`, `[static::class, 'method']`, `[__CLASS__, 'method']`, `[get_class($this), 'method']`, `[0 => $this, 1 => 'method']`, `new ReflectionMethod($this, 'method')` and `constant('self::C')` for a constant, also inside `Closure::fromCallable()` or `array_map()`. Literal callable strings naming the same class, such as `'self::method'` or `'App\Subject::method'`, count too. A method named by a variable (`[$this, $name]`, `$this->$name()`) remains unknown; short callable strings such as `'Subject::method'` are not resolved through the current namespace
 - **Recursion:** a private method that is only called from its own body is reported as unused; a callable array naming the method inside its own body is a self-reference too
 - **Trait resolution:** member uses in the methods of a trait the class uses (in the same file) count for the class, including literal callables and callable texts such as `[$this, 'method']` or `array_map('self::method', ...)`, reducing false positives
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -953,7 +889,6 @@ class OrderService
     }
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -964,7 +899,6 @@ class OrderService
 - If the member is intentionally kept, place `@qmx-ignore code-smell.unused-private` on that member. It reaches findings on the member's lines only; a promoted parameter also reaches its corresponding property finding. See [member reach](../usage/baseline.md#declaration-binding-and-member-reach).
 
 ---
-
 <!-- llms:skip-end -->
 
 ## Unreachable Code
@@ -973,7 +907,6 @@ class OrderService
 
 **Judged metric:** `code-smell.unreachable-code`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects code that can never be executed because it appears after a terminal statement (`return`, `throw`, `exit`/`die`, `continue`, `break`, `goto`). Dead code adds noise, confuses readers, and may indicate a logic error.
@@ -981,8 +914,6 @@ Detects code that can never be executed because it appears after a terminal stat
 Every statement list of a method, function, closure or property hook is checked on its own: the body itself and each block nested in `if`/`elseif`/`else`, loops, `try`/`catch`/`finally`, `switch` cases and plain blocks. A dead statement is counted once, without looking inside it, and a `goto` label makes the statements after it reachable again. A `break` placed after a `return` in a `switch` case is unreachable too and is counted.
 
 Terminality is decided per statement list, without flow analysis across branches: code after an `if`/`else` whose every branch returns is not reported. Within one expression statement, a conditional (`?:`, `??`, `match`), an assignment or a conditional the pipe calls ends the run only when every value it may take does: `$c ? exit(1) : throw $e;`, `$code |> ($c ? exit(...) : die(...));` and `$status = exit(1);`, `echo exit(1);` and `print exit(1);` are terminal, `$c ? exit(1) : log($c);` is not. A `match` whose arms all end the run is terminal with or without `default`, since a value no arm matches throws. An expression also ends the run when an operand PHP always evaluates does, at any depth: call and `new` arguments, both sides of an operator that does not short-circuit, the value and target of an assignment, array items, a ternary condition, the left side of `??`, `&&`, `||`, `and` and `or`, a `match` subject and both sides of the pipe. So `$x = exit(1) ? 1 : 2;`, `f(exit());` and `$a = [1, throw $e];` are terminal. The right side of `&&`, `||`, `and`, `or`, `??` and `??=`, a branch, the rest of a chain after `?->` (`$a?->b->c(exit())`: a null `$a` skips it all), every `isset()` variable after the first and the body of a closure, arrow function or anonymous class are not always evaluated and do not count: `$c && exit(1);` is not terminal. The bound arguments of a partial application are evaluated when it is created, so `f(exit(), ?);` is terminal. Only expression and `echo` statements are read this way; a terminal operand of an `if` or loop condition is not followed.
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -1001,7 +932,6 @@ public function process(Order $order): string
     $this->notify($order);
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -1021,7 +951,6 @@ public function process(Order $order): string
     return 'pending';
 }
 ```
-
 <!-- llms:skip-end -->
 
 ### Configuration

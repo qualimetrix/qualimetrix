@@ -8,7 +8,6 @@ Code duplication is one of the most common sources of technical debt. When the s
 
 **Rule ID:** `duplication.clone`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects duplicated code blocks across files using token-stream hashing. The algorithm works in three steps:
@@ -18,8 +17,6 @@ Detects duplicated code blocks across files using token-stream hashing. The algo
 3. **Detect** -- duplicate sequences are found using a rolling hash (Rabin-Karp algorithm). Blocks shorter than the minimum thresholds are ignored.
 
 Think of it like comparing recipes: if two recipes have the exact same steps in the same order but use different ingredient names, they are duplicates.
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Thresholds
@@ -84,7 +81,6 @@ public function calculateInvoiceAmount(Invoice $invoice): float
 ```
 
 After normalization, both methods produce the same token sequence -- variables are replaced with `$_`, but method/class names like `getPrice`, `getQuantity`, `hasDiscount` are preserved.
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -114,10 +110,8 @@ After normalization, both methods produce the same token sequence -- variables a
 2. **Strategy pattern** -- when duplicated blocks differ in a few steps, extract the varying parts into strategy objects.
 
 3. **Template Method** -- when the overall structure is the same but subclasses differ in specific steps, use an abstract base class with template methods.
-
 <!-- llms:skip-end -->
 
-<!-- llms:skip-begin -->
 ### Implementation notes
 
 Qualimetrix uses the **Rabin-Karp rolling hash** algorithm for efficient detection. The normalization step is key to finding "near-duplicates" that differ only in variable names, string values, or numeric constants. This approach is similar to tools like PMD CPD and Simian.
@@ -186,8 +180,6 @@ The rule declares only the File channel and has no public Duplication contract.
 
 !!! tip "IDE integration"
     When using SARIF output (`--format=sarif`), duplicate copies are linked via `relatedLocations`. This means duplicate copies appear as **clickable cross-references** in VS Code (SARIF Viewer extension) and JetBrains IDEs, making it easy to navigate from each copy to the others it names.
-
-<!-- llms:skip-end -->
 
 ### Content preview hints
 

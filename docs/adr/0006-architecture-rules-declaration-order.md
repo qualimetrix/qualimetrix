@@ -10,7 +10,7 @@
 > `architecture.layer-collision` — stands; only how loudly they speak changed.
 > Current behaviour:
 > [ADR 0024](0024-channel-identity-and-selector-semantics.md) and
-> [Rules > Architecture](../../website/docs/rules/architecture.md#coverage-modes).
+> [Rules > Architecture](../../website/docs/rules/architecture/coverage.md#coverage-modes).
 
 **Date:** 2026-05-13
 **Status:** Accepted

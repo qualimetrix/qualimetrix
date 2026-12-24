@@ -4,7 +4,7 @@
 > Install: `composer require --dev qualimetrix/qualimetrix`
 > Run: `vendor/bin/qmx check src/`
 
-Qualimetrix (Qualimetrix) analyzes PHP code and reports quality violations across complexity, coupling, cohesion, maintainability, size, design, architecture, code smells, and security.
+Qualimetrix analyzes PHP code and reports quality violations across complexity, coupling, cohesion, maintainability, size, design, architecture, code smells, and security.
 
 Commands:
 
@@ -62,52 +62,11 @@ Output formats: `summary` (default), `text`, `json`, `checkstyle`, `sarif`, `git
 
 Presets: `strict` (greenfield, tight thresholds), `legacy` (relaxed thresholds), `ci`. Composable: `--preset=strict,ci`.
 
-Rule groups: `complexity`, `coupling`, `size`, `design`, `maintainability`, `cohesion`, `architecture`, `duplication`, `code-smell`, `security`. Full rule list with IDs, thresholds, and options: `qmx rules`.
-
-Declare `architecture.views` in one config for independent policies and baseline identities. Single-view `architecture.layers` means `default`. Use `coverage`, not the retired `coverage-gap` key.
-
-Set `forbid_reach` per view for `architecture.forbidden-reach`. Project `architecture.entry_points` enables entry queries and is required by the opt-in `architecture.unreached-declaration` rule. Static paths can miss DI, reflection, events, strings and excluded tests. `--max-reach-work` affects only consumers and unreached answers.
-
-With views, Git reports enable `architecture.membership-change` by default, including indirect moves under `--report-strict`. Opt into `architecture.new-declaration` with `report_new: true`. Check JSON `movementComparison.status` even without findings: partial or unavailable exits 4. The [comparison](https://qualimetrix.dev/usage/git-integration/#movement) uses the working context; baseline and inline controls cannot hide these events.
-Architecture checks and graph exports include PHPDoc types as `docblock`. Name it explicitly in relation lists; `type_reference` covers native types only. Coupling metrics, RFC and ClassRank retain native evidence.
-
-In acyclic views (default), exact allow cycles fail at load time. Check actual allowed group cycles with both `architecture.group-cycle` (public targets) and `architecture.internal-access` (private targets). Use `--format=text --detail` for component advice and observed return paths on `architecture.layer-violation`. Class cycles are independent. `architecture.circular-dependency` reports project summaries and, by default, `architecture.cycle-edge` sites. Review these separately on upgrade; see [Baseline](https://qualimetrix.dev/usage/baseline/#class-cycle-sites).
+Rule groups: `complexity`, `coupling`, `size`, `design`, `maintainability`, `cohesion`, `architecture`, `duplication`, `code-smell`, `security`, `annotation`, `discovery`, `suppression`, `baseline`. Full rule list with IDs, thresholds, and options: `qmx rules`.
 
 Configuration: `qmx.yaml` (auto-discovered) or `--config=path`. Root keys: `imports`, `paths`, `exclude`, `format`, `rules`, `disabledRules`, `onlyRules`, `suppressPaths`, `suppressNamespaces`, `failOn`, `cache`, `parallel`, `coupling`, `includeGenerated`, `includeAutoloadDev`, `memoryLimit`, `architecture`, `computed_metrics`, `exclude_health`.
 
-Suppression: Tags start a physical comment line after decoration: `@qmx-ignore` has bounded declaration/member reach, `@qmx-ignore-next-line` targets the line after the comment, and `@qmx-ignore-file` covers the file. `@qmx-threshold` retains whole-declaration binding. See [Inline syntax](https://qualimetrix.dev/usage/baseline/#inline-suppression) and [Annotation rules](https://qualimetrix.dev/rules/annotation/).
-
-## Docs
-
-- [llms-full.txt](https://qualimetrix.dev/llms-full.txt): Complete documentation in a single file — all rules, CLI options, configuration, output formats
-- [Quick Start](https://qualimetrix.dev/getting-started/quick-start/): Installation, first analysis, pre-commit hook, GitHub Action, Docker
-- [Configuration](https://qualimetrix.dev/getting-started/configuration/): YAML config format, rule options, exclude paths
-- [Modular Monolith Boundaries](https://qualimetrix.dev/guides/modular-monolith-boundaries/): Module cycles, public contracts, internal access and baseline drift
-- [Architecture Investigation](https://qualimetrix.dev/guides/architecture-investigation/): Inspect layer assignments, coupling and dependency graphs
-- [CLI Options](https://qualimetrix.dev/usage/cli-options/): All command-line flags and options
-- [Snapshots and queries](https://qualimetrix.dev/usage/snapshots/): Query graph and view evidence, compare IDs and export
-- [Rules Overview](https://qualimetrix.dev/rules/): All rules with IDs, default thresholds, and descriptions
-- [Output Formats](https://qualimetrix.dev/usage/output-formats/): Format details, examples, and formatter-specific options
-- [Git Integration](https://qualimetrix.dev/usage/git-integration/): Staged files, diff analysis, report scoping
-- [Baseline](https://qualimetrix.dev/usage/baseline/): Ignoring known violations, baseline management
-- [Default Thresholds](https://qualimetrix.dev/reference/default-thresholds/): Complete threshold reference table
-- [GitHub Actions](https://qualimetrix.dev/ci-cd/github-actions/): CI/CD integration guide
-
-## Optional
-
-- [Complexity Rules](https://qualimetrix.dev/rules/complexity/): CCN, Cognitive, NPath, WMC — thresholds and configuration
-- [Coupling Rules](https://qualimetrix.dev/rules/coupling/): CBO, Instability, Distance, ClassRank
-- [Size Rules](https://qualimetrix.dev/rules/size/): Method count, class count, property count
-- [Design Rules](https://qualimetrix.dev/rules/design/): DIT, NOC, type coverage
-- [Maintainability Rules](https://qualimetrix.dev/rules/maintainability/): Maintainability Index
-- [Cohesion](https://qualimetrix.dev/rules/cohesion/): LCOM rule, TCC/LCC metrics
-- [Architecture Rules](https://qualimetrix.dev/rules/architecture/): Named architecture views, coverage, exposes, internal access, refinement, group and class cycles
-- [Code Smell Rules](https://qualimetrix.dev/rules/code-smell/): Boolean args, eval, goto, god class, data class, unused private, etc.
-- [Security Rules](https://qualimetrix.dev/rules/security/): SQL injection, XSS, command injection, hardcoded credentials
-- [Duplication Rules](https://qualimetrix.dev/rules/duplication/): Code duplication detection
-- [Remediation Time](https://qualimetrix.dev/reference/remediation-time/): Estimated fix time per rule
-- [Other CI Systems](https://qualimetrix.dev/ci-cd/other-ci/): GitLab CI, Jenkins, Bitbucket Pipelines
-- [Usage Scenarios](https://qualimetrix.dev/usage/usage-scenarios/): Common workflows and use cases
+Suppression: Tags start a physical comment line after decoration: `@qmx-ignore` has bounded declaration/member reach, `@qmx-ignore-next-line` targets the line after the comment, and `@qmx-ignore-file` covers the file. `@qmx-threshold` retains whole-declaration binding. See [Inline syntax](https://qualimetrix.dev/usage/baseline.md#inline-suppression) and [Annotation rules](https://qualimetrix.dev/rules/annotation.md).
 
 Analysis exit codes: 0 clean, 1 warnings under fail-on=warning, 2 errors,
 3 input/environment refusal, 4 incomplete analysis, 5 internal error.
@@ -118,3 +77,100 @@ whole-run and refuse drill-down selectors. Reinstall old generated hooks with
 `qmx hook:install --force` after upgrading the exit-code contract.
 Malformed source bytes display as `%XX`, with a repair count on stderr.
 Canonical subjects preserve exact bytes; display file names are not identities.
+
+## Architecture checks
+
+Class cycles need no configuration, and unreached declarations need only `entry_points`. Everything else starts with layers:
+
+```yaml
+# qmx.yaml
+paths: [src]
+architecture:
+  layers:                                   # ordered: the first match owns the class
+    - {name: orders, patterns: ['App\Orders\**']}
+    - name: billing
+      patterns: ['App\Billing\**']
+      exposes: ['App\Billing\Contract\**']  # public surface; omit to open the whole layer
+  allow:                                    # anything not listed between layers is a violation
+    orders: [billing]
+rules:
+  architecture.unassigned-class: {mode: warn}  # report classes outside all layers
+```
+
+Run `vendor/bin/qmx check src/ --only-rule='architecture.*' --format=text --detail`.
+
+| Need | Configure under `architecture` | Rule or command | Page in rules/architecture/ |
+| --- | --- | --- | --- |
+| Class cycles and the references forming them | nothing | `architecture.circular-dependency`, `architecture.cycle-edge` | cycles.md |
+| Forbid one layer using another | `layers`, `allow` | `architecture.layer-violation` | dependencies.md |
+| Restrict how it may be used (`extends`, `new`, `docblock`, ...) | `relations` on an `allow` target | `architecture.layer-violation` | dependencies.md |
+| Public contract of a module | `exposes` on a layer | `architecture.internal-access` | dependencies.md |
+| Cycles between modules | nothing; `acyclic: false` on a named view opts out | `architecture.group-cycle` | cycles.md |
+| Ban indirect routes | `forbid_reach` | `architecture.forbidden-reach` | reachability.md |
+| Declarations no entry point reaches | `entry_points`; enable the rule | `architecture.unreached-declaration` | reachability.md |
+| One layer per module | layer template `module-{name}` | - | layers.md |
+| Membership by suffix, attribute, interface or parent | `suffix`, `attributes`, `member_attributes`, `implements`, `extends`; `match`, `exclude` | - | layers.md |
+| Several independent policies on the same code | `views` | the same rules, once per view | views.md |
+| Keep fine-grained layers inside one module | `refines` on a view | `architecture.view-refinement` | views.md |
+| Classes in no layer | `coverage`, or `mode` of the rule | `architecture.coverage-gap`, `architecture.unassigned-class` | coverage.md |
+| Mistakes in the layer declaration | nothing | `architecture.layer-declaration` | coverage.md |
+| Moved and new classes in a Git report | `--report=git:...`; new classes also need `report_new: true` on the rule | `architecture.membership-change`, `architecture.new-declaration` | git-changes.md |
+| Why a class is in a layer | - | `snapshot:views:assignment`, `snapshot:views:explain` | coverage.md |
+
+Before drawing conclusions:
+
+- A clean report covers assigned classes only. Check classes outside all layers.
+- Static paths miss DI, reflection, events, string references and excluded tests. An unreached declaration is not proven unused.
+- PHPDoc types count as `docblock` dependencies here; coupling metrics ignore them.
+- With layers or views declared, a Git report compares layer membership. `movementComparison.status` of `partial` or `unavailable` exits 4.
+
+## Docs
+
+Each link is a plain markdown page. Load only the page you need: together they exceed 100,000 tokens. For the page for people, replace `.md` with `/` (and drop a final `index.md`).
+
+### Architecture
+
+- [Overview](https://qualimetrix.dev/rules/architecture/index.md): which check answers which question
+- [Layers](https://qualimetrix.dev/rules/architecture/layers.md): patterns, attributes, ancestry, templates, `exclude`, `pending`
+- [Views](https://qualimetrix.dev/rules/architecture/views.md): independent policies over the same code, `refines`
+- [Allowed dependencies](https://qualimetrix.dev/rules/architecture/dependencies.md): `allow`, `relations`, `exposes`, severity, suppression
+- [Cycles](https://qualimetrix.dev/rules/architecture/cycles.md): class cycles, cycle sites, group cycles
+- [Reachability](https://qualimetrix.dev/rules/architecture/reachability.md): `forbid_reach`, `entry_points`
+- [Coverage and diagnostics](https://qualimetrix.dev/rules/architecture/coverage.md): unassigned classes, uncertain assignments, all declaration diagnostics
+- [Changes in Git](https://qualimetrix.dev/rules/architecture/git-changes.md): layer changes and new declarations
+- [Modular Monolith Boundaries](https://qualimetrix.dev/guides/modular-monolith-boundaries.md): worked examples from a two-module policy to views and baselines
+- [Snapshots and queries](https://qualimetrix.dev/usage/snapshots.md): dependencies, consumers, paths, comparing two analyses, export
+- [Architecture Investigation](https://qualimetrix.dev/guides/architecture-investigation.md): from health scores to a specific class
+
+### Usage
+
+- [Configuration](https://qualimetrix.dev/getting-started/configuration.md): `qmx.yaml` sections, selectors, imports, presets, how files combine. Long; search for the section
+- [CLI Options](https://qualimetrix.dev/usage/cli-options.md): every command and flag. Long; search for the flag
+- [Output Formats](https://qualimetrix.dev/usage/output-formats.md): fields of each format, JSON schema, project scope. Long; search for the format
+- [Baseline](https://qualimetrix.dev/usage/baseline.md): accepting known findings, inline `@qmx-*` syntax
+- [Git Integration](https://qualimetrix.dev/usage/git-integration.md): reports on changed files, comparison status
+- [GitHub Actions](https://qualimetrix.dev/ci-cd/github-actions.md): action inputs and examples
+- [Other CI Systems](https://qualimetrix.dev/ci-cd/other-ci.md): GitLab CI, Jenkins, Bitbucket Pipelines
+- [Installation](https://qualimetrix.dev/getting-started/installation.md): requirements, Composer, PHAR
+- [Quick Start](https://qualimetrix.dev/getting-started/quick-start.md): first analysis, hook, GitHub Action, Docker
+- [Usage Scenarios](https://qualimetrix.dev/usage/usage-scenarios.md): common workflows
+
+### Rules and metrics
+
+- [Rules Overview](https://qualimetrix.dev/rules/index.md): all rule IDs
+- [Default Thresholds](https://qualimetrix.dev/reference/default-thresholds.md): default severity and thresholds of every rule
+- [Health Scores](https://qualimetrix.dev/reference/health-scores.md): formulas, computed metrics
+- [Remediation Time](https://qualimetrix.dev/reference/remediation-time.md): estimated minutes per rule
+- [Complexity](https://qualimetrix.dev/rules/complexity.md): CCN, cognitive, NPath, WMC
+- [Coupling](https://qualimetrix.dev/rules/coupling.md): CBO, instability, distance, ClassRank
+- [Size](https://qualimetrix.dev/rules/size.md): method, class and property count
+- [Maintainability](https://qualimetrix.dev/rules/maintainability.md): Maintainability Index
+- [Cohesion](https://qualimetrix.dev/rules/cohesion.md): LCOM4 rule, TCC and LCC metrics
+- [Design](https://qualimetrix.dev/rules/design.md): DIT, NOC, type coverage, data class, god class
+- [Duplication](https://qualimetrix.dev/rules/duplication.md): clone detection
+- [Code Smells](https://qualimetrix.dev/rules/code-smell.md): boolean arguments, `eval`, empty catch, unused private and others
+- [Security](https://qualimetrix.dev/rules/security.md): injection, XSS, hardcoded credentials
+- [Annotations](https://qualimetrix.dev/rules/annotation.md): findings about inline directives
+- [Discovery](https://qualimetrix.dev/rules/discovery.md): `exclude` entries that match nothing
+- [Suppression](https://qualimetrix.dev/rules/suppression.md): suppression entries that match nothing
+- [Baseline findings](https://qualimetrix.dev/rules/baseline.md): stale baseline entries

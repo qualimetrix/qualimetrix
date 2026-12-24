@@ -17,7 +17,6 @@ Think of coupling like wires connecting boxes. The more wires between two boxes,
 
 **Judged metrics:** `coupling.cbo`, `coupling.cbo-app`, `coupling.cbo-own`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 CBO counts the total number of **other classes that this class is connected to**. A "connection" means either:
@@ -44,8 +43,6 @@ A class named by a string literal is a dependency on that class: `new ('Ns\T')()
 The other side is named by the namespace that declares the class, so the number depends on how finely the code around the namespace is split: dividing a neighbouring directory into sub-namespaces raises this namespace's CBO while its Ca and Ce stay the same. A parent namespace near the root of a project is coupled to many such namespaces and usually has the highest CBO of all. The namespace thresholds below reuse the class-level numbers; they were not calibrated for this quantity separately.
 
 **A namespace is judged on its own classes.** The rule reads `coupling.cbo-own`: the same count taken over the classes declared directly in the namespace, where a sub-namespace is a namespace like any other. A namespace without sub-namespaces has one scope, so the two keys are equal there. On a parent they differ, and the subtree value is not judged: it grows with the subtree, and its region depends on which sub-namespaces the run holds, so a narrowed run and a whole one would disagree about which code is judged. The own scope's boundary does not move with that, so which namespaces are judged does not depend on the run's paths. The value does, as it does for every coupling measure (`coupling.ca`, `coupling.instability`, `coupling.class-rank`): a dependency is read from the class it starts at, so a class the run did not analyse — a sub-namespace's included — is not counted, and a narrowed run (`projectScope.state: narrowed` in the JSON report) can judge a namespace on a lower value than a whole one. The finding's inbound and outbound counts are the own scope's too (`coupling.ca-own`, `coupling.ce-own`). A namespace that declares no type of its own publishes no `coupling.cbo-own` and is not judged; the subtree `coupling.cbo` is published on every namespace (`--format=metrics`).
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Thresholds
@@ -91,7 +88,6 @@ class ReportGenerator
     // Ce = 15, and if nothing depends on this class, CBO = 15 -> WARNING
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -101,10 +97,8 @@ class ReportGenerator
 - **Use interfaces** instead of concrete classes. This does not reduce CBO directly, but makes the coupling looser and more flexible.
 - **Apply dependency injection.** Avoid creating dependencies inside the class with `new`. Inject them through the constructor so they can be replaced.
 - **Consider the Facade pattern.** Wrap groups of related services behind a single interface.
-
 <!-- llms:skip-end -->
 
-<!-- llms:skip-begin -->
 ### Implementation notes
 
 Qualimetrix implements **bidirectional coupling** consistent with Chidamber & Kemerer (1994): CBO = |Ca ∪ Ce|, counting the number of **unique** classes that appear in either incoming or outgoing dependencies. If class A both uses and is used by class B, B is counted once (union semantics), not twice.
@@ -121,8 +115,6 @@ Qualimetrix implements **bidirectional coupling** consistent with Chidamber & Ke
     therefore receive known zero values instead of missing metrics. A logical
     class score is projected to each exact owned declaration so declaration
     controls, baseline identities, and fingerprints remain independent.
-
-<!-- llms:skip-end -->
 
 ### Configuration
 
@@ -424,7 +416,6 @@ responsibilities when one class reaches too many unrelated operations.
 
 **Judged metric:** `coupling.instability` on a class; `coupling.instability-own` on a namespace
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Instability measures the **direction of dependencies** for a class or namespace. It answers the question: "Does this class mostly depend on others, or do others mostly depend on it?"
@@ -457,8 +448,6 @@ The result is a number between 0.0 and 1.0:
 | 0.3--0.7        | Balanced                                                                                                                                  |
 | 0.7--1.0        | Unstable -- easy to change                                                                                                                |
 | 1.0             | Maximally unstable (only depends on others)                                                                                               |
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Thresholds
@@ -497,7 +486,6 @@ class DailyReportJob
     // I = 5 / (0 + 5) = 1.0 -> ERROR
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -513,7 +501,6 @@ class DailyReportJob
     A namespace is not a package in Martin's sense once it has sub-namespaces, so Qualimetrix publishes two values and judges one. The rule judges `coupling.instability-own`, taken over the types declared directly in the namespace (Ca-own and Ce-own), the scope CBO and distance judge too. The subtree value `coupling.instability` folds in every outward dependency of the sub-namespaces while few dependents reach a parent that declares nothing itself, so the root of a bounded context reads close to 1 by construction. It stays published as aggregate evidence and feeds subtree distance, `health.coupling` and the HTML report's Martin diagram, but is not judged.
 
     A namespace declaring no analysed type of its own publishes no `coupling.instability-own` and is never judged. One declaring only bare enums publishes the key but is not judged either: the judged population counts classes, traits, interfaces and implementing enums. A namespace that declares a type but has no own edge (Ca-own = Ce-own = 0) carries 0 by the convention above.
-
 <!-- llms:skip-end -->
 
 ### Configuration
@@ -597,7 +584,6 @@ rules:
 
 **Judged metric:** `coupling.distance-own`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 This rule checks the **balance between abstractness and stability** of a namespace (group of classes). It is based on the idea that:
@@ -650,8 +636,6 @@ There are two bad zones:
     different metric. A namespace whose only declarations are bare enums has an
     empty denominator and publishes no abstractness or distance. An absent
     value is not a measured concrete `A = 0.0`.
-
-<!-- llms:skip-end -->
 
 ### Two scopes on a namespace, and the project number
 
@@ -727,7 +711,6 @@ Consider a namespace `App\Payment` with 10 classes:
 - D = |0.0 + 0.2 - 1| = 0.8 -- far from the main sequence (Error)
 
 This namespace is in the **Zone of Pain**: it is stable (hard to change without breaking others) but has no abstractions (every change requires modifying concrete code).
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -736,7 +719,6 @@ This namespace is in the **Zone of Pain**: it is stable (hard to change without 
 - **For packages in the Zone of Pain:** Add interfaces. Extract contracts that other modules can depend on, while keeping implementations as details.
 - **For packages in the Zone of Uselessness:** Remove unused abstractions or make them concrete. Abstract classes that nobody extends are overhead.
 - **Aim for the main sequence:** Stable packages should be abstract; unstable packages should be concrete.
-
 <!-- llms:skip-end -->
 
 ### Configuration
@@ -850,7 +832,6 @@ class DatabaseConnection
 // DatabaseConnection's ClassRank grows even further.
 // ClassRank share = 12 -> ERROR (12 times the uniform rank)
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -859,7 +840,6 @@ class DatabaseConnection
 - **Extract an interface.** Create `DatabaseConnectionInterface` and depend on that. This applies the Dependency Inversion Principle: high-level modules depend on abstractions, not concrete classes.
 - **Split god-class responsibilities.** If the class does too many things, break it apart. For example, split `DatabaseConnection` into `QueryExecutor`, `TransactionManager`, etc.
 - **Reduce transitive importance.** If the dependents of this class are themselves hubs, refactoring them to depend on abstractions will lower the ClassRank of this class too.
-
 <!-- llms:skip-end -->
 
 ### Implementation notes

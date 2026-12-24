@@ -111,7 +111,7 @@ vendor/bin/qmx snapshot:graph:cycles --level=view:default
 ## Потребители и точки входа (C4) { #static-reach }
 
 Добавьте `entry_points: [{suffix: [Controller]}]` в `architecture` или
-возьмите [пример для Symfony](../rules/architecture.ru.md#unreached-declaration).
+возьмите [пример для Symfony](../rules/architecture/reachability.ru.md#unreached-declaration).
 Создайте снимок с настроенным охватом и подставьте его ID:
 
 ```bash
@@ -189,7 +189,7 @@ vendor/bin/qmx snapshot:diff "$id" "$after" --format=json
 содержит `contender: null`. При неопределённом назначении каждый возможный
 владелец получает отдельную строку с именем слоя в `contender`. Оба вида строк
 учитываются в `--limit`. Прежде чем связывать разницу с кодом,
-проверьте изменения области. См. [подробности назначения](../rules/architecture.ru.md#snapshot-assignment):
+проверьте изменения области. См. [подробности назначения](../rules/architecture/coverage.ru.md#snapshot-assignment):
 совпадения, невыполненные критерии и исключения.
 
 ## Ограничения и полный экспорт
