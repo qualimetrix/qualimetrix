@@ -38,10 +38,10 @@ DependencyModel/
 │   │   └── SpellingBindingInterface.php
 │   ├── ObservedGraphBuilderInterface.php
 │   ├── Reach/
-│   │   ├── ReachIndex.php         # ordered ordinary adjacency and physical site order
+│   │   ├── ReachIndex.php         # ordered adjacency, physical site order, optional implementation steps
 │   │   ├── ReachLimit.php         # exhausted dimension and configured limit
 │   │   ├── ReachOutput.php        # cumulative result, hop and preview allowances
-│   │   ├── ReachTree.php          # distances and forward witnesses
+│   │   ├── ReachTree.php          # distances and forward steps
 │   │   └── ReachWork.php          # one operation's work allowance
 │   └── TypeShape.php
 ├── Extraction/
@@ -75,8 +75,11 @@ DependencyModel/
 │   ├── ShortestPaths.php         # bounded lexical path selection
 │   └── Traversal.php             # minimum distances and tied final occurrences
 ├── Reach/
+│   ├── Adjacency.php             # outgoing and incoming hops per vertex
 │   ├── Allowance.php             # checked reservations before multiplication
 │   ├── BreadthFirst.php          # search queue and reverse successor selection
+│   ├── DemandedTypes.php         # second vertex per demanded type, leading to its subtypes
+│   ├── Hop.php                   # one occurrence between two vertices
 │   └── ShortestPaths.php         # private link tables behind the read-only ReachTree
 ├── CanonicalGraphInput.php       # canonical logical projections plus spelling evidence
 ├── DependencyIdentityCanonicalizer.php # PHP class identity folding for graph inputs
@@ -334,14 +337,36 @@ including documented references. Only declarations can start a forward
 search. An external or unresolved target is terminal; a reverse question
 can start there after resolving its subject against the observed names.
 
-`multiSourceReach()` admits roots and subsequent vertices by name and edges
-by original `Dependency`, in either direction. Supply stable predicates or
-null for unrestricted admission. Pass `depth: 1` for direct consumers.
-For a second pass over possible roots, reject names reached by the proven
-tree in the node predicate, including at seeding. `ReachTree::names()` yields
+`multiSourceReach()` admits roots and subsequent vertices, in either
+direction. Supply a stable predicate or null for unrestricted admission.
+Pass `depth: 1` for direct consumers. For a second pass over possible roots,
+reject vertices the proven tree reaches in the node predicate, including at
+seeding. Treat a vertex as opaque: only `ReachTree::reaches()` accepts it.
+
+`throughImplementations()` returns an index that also descends from a
+*demanded* type to its declared subtypes, transitively. A reference demands
+its target unless it names one exact class (`extends`, `implements`,
+`trait_use`, `new`, an applied attribute) or is PHPDoc naming the source's
+own parent (`@extends Base<Item>`). So inheritance
+alone never leads to siblings; naming the parent in a type hint, a constant or a
+static call does. A subtype's own `@param Base` is given up with it, because
+the graph does not record the tag. Roots name themselves only. A supertype
+outside the project, a trait and an edge describing an anonymous class lead
+nowhere. Policy bans use the plain index ([ADR 0169](../../../../docs/adr/0169-reach-follows-demanded-types.md)).
+
+A demanded type with subtypes has a second vertex whose neighbours include
+them. It replaces the plain vertex among the neighbours of any one source,
+keeping one vertex per class sequence, which the lexical order relies on.
+Its first occurrence is one that demands the target, then a descent, then
+the rest. A path can therefore name a class twice: `Base`, `Helper`, `Base`
+as a demanded type, `Impl`. A reverse tree omits a type that only leads down
+to the target. Steps carry `from` and `to` along the path; an
+`implementation` step keeps the subtype's `extends` or `implements` occurrence.
+
+`ReachTree::names()` yields
 discovery order including roots; `distance()` returns null for absence.
 `shortestPath()` returns null for absence, an empty list for a root and
-otherwise one complete list of original forward occurrences. The existing
+otherwise one complete list of forward steps with their occurrences. The existing
 `neighbors()` preview keeps every tied final site and has separate limits.
 
 FIFO over ordered roots and outgoing sites chooses the bytewise least
@@ -355,6 +380,7 @@ step per hop. No tree retains the adjacency or predicates.
 
 `ReachWork::charge(units, count)` checks the product before multiplication.
 Indexing charges each physical declaration and ordinary occurrence once.
+Adding implementation steps charges every hop of the resulting adjacency.
 `forOperation()` shares sorted adjacency across bans and charges this same
 cost to each independent budget. Previously returned trees keep their budget.
 Search charges each discovered vertex and each inspected adjacency, including
@@ -512,7 +538,7 @@ The module owns these Unit test classes under
 - `DependencyResolverTest`, `DependencyVisitorTest`, and
   `DuplicateDeclarationEdgeSourceTest` in `Extraction/`
 - `TypeDependencyHelperTest` in `Extraction/Handler/`
-- `ReachIndexTest` and `ReachBudgetTest` in `Reach/`
+- `ReachIndexTest`, `ImplementationReachTest` and `ReachBudgetTest` in `Reach/`
 
 Run them with:
 

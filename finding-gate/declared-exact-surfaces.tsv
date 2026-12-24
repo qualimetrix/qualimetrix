@@ -1,13 +1,1 @@
 case	surface	file	reason
-attribute-argument-edges	format:sarif	declared-exact-surfaces/b96294888e49586e1c120d3ac6b9b9aa.diff	The rule help address leads to its own page of the architecture section.
-cycle	format:sarif	declared-exact-surfaces/5d990dda5ae39621214c9c9cba0f6ed4.diff	The rule help address leads to its own page of the architecture section.
-documented-types	format:sarif	declared-exact-surfaces/a361837c97e5159f0eb990c4e98e5819.diff	The rule help address leads to its own page of the architecture section.
-forbidden-reach	format:sarif	declared-exact-surfaces/fc21076b98134b1e5a1554ad9cbd5cfd.diff	The rule help address leads to its own page of the architecture section.
-group-cycle	format:sarif	declared-exact-surfaces/38fdf810d6460fe45642c6c6770f3e38.diff	The rule help address leads to its own page of the architecture section.
-internal-access	format:sarif	declared-exact-surfaces/1e2821df9958cac659ea3ac45f5eaf77.diff	The rule help address leads to its own page of the architecture section.
-layers	format:sarif	declared-exact-surfaces/f6cd94974dd5e73771825505b5bfedd7.diff	The rule help address leads to its own page of the architecture section.
-name-case	format:sarif	declared-exact-surfaces/f96efa6c1f08888a9d60c725d10090f3.diff	The rule help address leads to its own page of the architecture section.
-scoped-layers	format:sarif	declared-exact-surfaces/9dbdc2f41a10a6a616fbc6ca5a9a8a34.diff	The rule help address leads to its own page of the architecture section.
-unreached-declaration	format:sarif	declared-exact-surfaces/fee33ab67ba24979a7dec37c4508c5c0.diff	The rule help address leads to its own page of the architecture section.
-utf8-identifier	format:sarif	declared-exact-surfaces/a3e02057703b8336c9f1aa2a302655ee.diff	The rule help address leads to its own page of the architecture section.
-view-refinement	format:sarif	declared-exact-surfaces/096fdacf3025be30d9d686fab786b281.diff	The rule help address leads to its own page of the architecture section.

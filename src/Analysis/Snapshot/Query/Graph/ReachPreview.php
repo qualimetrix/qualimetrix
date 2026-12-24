@@ -7,12 +7,15 @@ namespace Qualimetrix\Analysis\Snapshot\Query\Graph;
 use Closure;
 use InvalidArgumentException;
 use LogicException;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachLimit;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachOutput;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachTree;
 
-/** Grouping coverage includes omitted names. Witnesses are reconstructed only for displayed rows. */
+/**
+ * Grouping coverage includes omitted names. Witnesses are reconstructed only for displayed rows.
+ *
+ * @phpstan-import-type Step from ReachTree
+ */
 final readonly class ReachPreview
 {
     public function __construct(private int $limit, private ?Grouping $groups) {}
@@ -31,15 +34,21 @@ final readonly class ReachPreview
         });
     }
 
-    /** @return array{from:string,to:string,file:string,line:int,kind:string} */
-    private static function step(Dependency $edge): array
+    /**
+     * @param Step $step
+     *
+     * @return array{from:string,to:string,file:string,line:int,kind:string}
+     */
+    private static function step(array $step): array
     {
+        $edge = $step['edge'];
+
         return [
-            'from' => $edge->sourceLogical()->toString(),
-            'to' => $edge->targetLogical()->toString(),
+            'from' => $step['from'],
+            'to' => $step['to'],
             'file' => $edge->source->file->value(),
             'line' => $edge->location->line() ?? throw new InvalidArgumentException('Missing snapshot dependency line.'),
-            'kind' => $edge->type->value,
+            'kind' => $step['kind'],
         ];
     }
 
@@ -83,7 +92,7 @@ final readonly class ReachPreview
         }
 
         return [
-            'limitations' => 'Static analysis only. DI, reflection, events, string references and out-of-scope tests may hide uses.',
+            'limitations' => 'Static analysis only. Every declared implementation of a referenced type counts as reached, wired or not. DI, reflection, events, string references and out-of-scope tests may hide uses.',
             'items' => $items,
             'omitted' => \count($names) - \count($items),
         ] + ($this->groups?->coverage() ?? []);

@@ -103,8 +103,10 @@ operation consults current project inputs or substitutes a newer publication.
 ## Questions and export
 
 `Graph/ReachQuery` receives collection completeness and declaration lines
-from the selection. Consumers use reverse traversal; unreached delegates
-to Architecture's `EntryReach`. `ReachPreview` bounds rows and path steps,
+from the selection. Consumers use reverse traversal through implementations of demanded types;
+unreached delegates to Architecture's `EntryReach`. Stored facts suffice, so
+a snapshot answers with the current walk. `path` and the neighbour queries
+keep to recorded dependencies. `ReachPreview` bounds rows and path steps,
 while `DeclarationSites` counts omitted physical sites. `Diff/EntryDiff`
 compares clause order and compact outcome strings. Export streams those
 strings by name and includes bans with their view policy.

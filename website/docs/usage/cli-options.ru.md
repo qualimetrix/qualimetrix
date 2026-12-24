@@ -1250,23 +1250,23 @@ JSON по-прежнему публикует `file`, `line`, `form` и `target`
 чтение без исходников, сроки хранения и примеры — в разделе [Снимки и запросы](snapshots.ru.md).
 Среди команд снимков только `snapshot:export` принимает `-f` вместо `--format`.
 
-| Команда                                                   | Результат                                                                                                                     |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `snapshot:create [paths...] [--pin=NAME]`                 | Новый снимок для указанных путей или области из конфигурации.                                                                 |
-| `snapshot:list`                                           | Список снимков от новых к старым.                                                                                             |
-| `snapshot:prune`                                          | Сохраняет закреплённые снимки и пять последних незакреплённых для каждой области.                                             |
-| `snapshot:show [id]`                                      | Область, счётчики, представления и ошибки.                                                                                    |
-| `snapshot:diff <a> <b>`                                   | Сравнение двух снимков по ID от a к b.                                                                                        |
-| `snapshot:export [id]`                                    | Краткий текстовый ответ или полный экспорт JSON либо DOT.                                                                     |
-| `snapshot:graph:deps <class>`                             | Исходящие зависимости.                                                                                                        |
-| `snapshot:graph:dependents <class>`                       | Входящие ссылки.                                                                                                              |
-| `snapshot:graph:path <from> <to>`                         | Кратчайшие направленные пути с местами ссылок; по умолчанию `--max-paths=1`.                                                  |
-| `snapshot:graph:edges [--from=A --to=B]`                  | Связи двух групп или [матрица всех групп](snapshots.ru.md#group-matrix); выберите `--view=NAME` или `--group-by=namespace:N`. |
-| `snapshot:graph:cycles`                                   | Выберите `--level=class`, `--level=view:NAME` или `--level=namespace:N`.                                                      |
-| `snapshot:graph:consumers <class>`                        | Прямые потребители; `--transitive` добавляет косвенных. `--by=entry-point` (по умолчанию), `--by=class` или `--by=view:NAME`. |
-| `snapshot:graph:unreached`                                | Объявления вне статических путей от точек входа. Группировка: `--view=NAME`.                                                  |
-| `snapshot:views:assignment [class] [paths] [--view=NAME]` | Назначения; без фильтров — для всех известных имён и представлений.                                                           |
-| `snapshot:views:explain <class> [paths] --view=NAME`      | Критерии для одного класса в обязательном представлении.                                                                      |
+| Команда                                                   | Результат                                                                                                                                                   |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `snapshot:create [paths...] [--pin=NAME]`                 | Новый снимок для указанных путей или области из конфигурации.                                                                                               |
+| `snapshot:list`                                           | Список снимков от новых к старым.                                                                                                                           |
+| `snapshot:prune`                                          | Сохраняет закреплённые снимки и пять последних незакреплённых для каждой области.                                                                           |
+| `snapshot:show [id]`                                      | Область, счётчики, представления и ошибки.                                                                                                                  |
+| `snapshot:diff <a> <b>`                                   | Сравнение двух снимков по ID от a к b.                                                                                                                      |
+| `snapshot:export [id]`                                    | Краткий текстовый ответ или полный экспорт JSON либо DOT.                                                                                                   |
+| `snapshot:graph:deps <class>`                             | Исходящие зависимости.                                                                                                                                      |
+| `snapshot:graph:dependents <class>`                       | Входящие ссылки.                                                                                                                                            |
+| `snapshot:graph:path <from> <to>`                         | Кратчайшие направленные пути с местами ссылок; по умолчанию `--max-paths=1`.                                                                                |
+| `snapshot:graph:edges [--from=A --to=B]`                  | Связи двух групп или [матрица всех групп](snapshots.ru.md#group-matrix); выберите `--view=NAME` или `--group-by=namespace:N`.                               |
+| `snapshot:graph:cycles`                                   | Выберите `--level=class`, `--level=view:NAME` или `--level=namespace:N`.                                                                                    |
+| `snapshot:graph:consumers <class>`                        | Прямые потребители; `--transitive` добавляет косвенных, в том числе через интерфейсы. `--by=entry-point` (по умолчанию), `--by=class` или `--by=view:NAME`. |
+| `snapshot:graph:unreached`                                | Объявления вне статических путей от точек входа. Пути включают реализации используемых типов. Группировка: `--view=NAME`.                                   |
+| `snapshot:views:assignment [class] [paths] [--view=NAME]` | Назначения; без фильтров — для всех известных имён и представлений.                                                                                         |
+| `snapshot:views:explain <class> [paths] --view=NAME`      | Критерии для одного класса в обязательном представлении.                                                                                                    |
 
 В `consumers` и `unreached` параметр `--max-reach-work=N` (целое положительное число) заменяет сохранённый лимит работы для ответа, в том числе с `--snapshot=ID`. При обновлении снимка действуют лимиты YAML. См. [точки входа и ограничения](snapshots.ru.md#static-reach).
 

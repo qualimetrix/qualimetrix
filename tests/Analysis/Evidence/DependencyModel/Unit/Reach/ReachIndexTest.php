@@ -116,13 +116,13 @@ final class ReachIndexTest extends TestCase
         self::assertSame($expected !== null, $tree->reaches($name));
         self::assertSame($expected === null ? null : \count($expected), $tree->distance($name));
         $path = $tree->shortestPath($name, new ReachOutput());
-        self::assertSame($expected, $path === null ? null : array_map(static fn(Dependency $edge): array => [
-            $edge->sourceLogical()->toString(), $edge->targetLogical()->toString(), $edge->location->line(),
+        self::assertSame($expected, $path === null ? null : array_map(static fn(array $step): array => [
+            $step['from'], $step['to'], $step['edge']->location->line(),
         ], $path));
     }
 
     #[Test]
-    public function itSharesVisitedNamesBetweenPassesAndAdmitsOnlySelectedSites(): void
+    public function itSharesVisitedNamesBetweenPassesAndAdmitsOnlySelectedNames(): void
     {
         $index = self::index(['A', 'B', 'C', 'D', 'Z'], [
             ['A', 'C', 1], ['B', 'C', 2], ['B', 'C', 3], ['C', 'D', 4], ['D', 'B', 5],
@@ -136,10 +136,9 @@ final class ReachIndexTest extends TestCase
         $reverse = $index->multiSourceReach(
             ['D', 'Z'],
             static fn(string $name): bool => $name !== 'A',
-            static fn(Dependency $edge): bool => $edge->location->line() !== 2,
             'reverse',
         );
-        self::assertRoute([['B', 'C', 3], ['C', 'D', 4]], $reverse, 'B');
+        self::assertRoute([['B', 'C', 2], ['C', 'D', 4]], $reverse, 'B');
         self::assertRoute(null, $reverse, 'A');
         self::assertRoute(null, $index->multiSourceReach(['D'], direction: 'reverse', depth: 1), 'B');
         self::assertRoute([], $index->multiSourceReach(['Z']), 'Z');
@@ -169,8 +168,8 @@ final class ReachIndexTest extends TestCase
             $tree = $index->multiSourceReach(['Outside'], direction: 'reverse');
             $path = $tree->shortestPath('A', new ReachOutput());
             self::assertNotNull($path);
-            self::assertSame($first->toCanonical(), $path[0]->source->toCanonical());
-            self::assertSame(DependencyType::Docblock, $path[0]->type);
+            self::assertSame($first->toCanonical(), $path[0]['edge']->source->toCanonical());
+            self::assertSame(DependencyType::Docblock, $path[0]['edge']->type);
             self::assertRoute([['A', 'Outside', 3]], $index->multiSourceReach(['A']), 'Outside');
         }
         $this->expectException(InvalidArgumentException::class);
@@ -199,7 +198,7 @@ final class ReachIndexTest extends TestCase
         self::assertRoute([['A', 'B', 1], ['B', 'C', 2]], $tree, 'C');
         $path = $tree->shortestPath('C', new ReachOutput());
         self::assertNotNull($path);
-        self::assertSame('b', $path[1]->source->logical->toString());
+        self::assertSame('b', $path[1]['edge']->source->logical->toString());
     }
 
     #[Test]

@@ -92,6 +92,20 @@ final class ReachAnalysisTest extends TestCase
     }
 
     #[Test]
+    public function itReportsASiblingButNotTheImplementationOfADemandedPort(): void
+    {
+        file_put_contents('src/Controller.php', '<?php namespace App; class Controller extends Page { public Port $port; }');
+        file_put_contents('src/Page.php', '<?php namespace App; abstract class Page {}');
+        file_put_contents('src/Port.php', '<?php namespace App; interface Port {}');
+        file_put_contents('src/Dto.php', '<?php namespace App; class Dto implements Port {}');
+        file_put_contents('src/Unrouted.php', '<?php namespace App; class Unrouted extends Page {}');
+        self::assertSame(
+            ['declaration:class:App\Unrouted@src/Unrouted.php'],
+            array_column($this->json(0, 'check', '--no-snapshot')['violations'], 'subject'),
+        );
+    }
+
+    #[Test]
     public function itProtectsTheBaselineUntilTheProvenRootReachesThePossibleChain(): void
     {
         $baseline = $this->capture();

@@ -233,6 +233,20 @@ final class ForbiddenRoutesTest extends TestCase
     }
 
     #[Test]
+    public function itDoesNotTreatAPortAsARouteToItsAdapters(): void
+    {
+        $graph = self::graph([
+            ['S', 'Port', 1, 0, DependencyType::TypeHint],
+            ['T', 'Port', 2, 0, DependencyType::Implements],
+            ['Adapter', 'Port', 3, 0, DependencyType::Implements],
+            ['Adapter', 'T', 4],
+        ]);
+        $bans = [self::ban(), self::ban('bare', via: 'unassigned')];
+        $result = ForbiddenRoutes::evaluate($graph, new ViewSet([self::view($bans)]), new ReachOutput());
+        self::assertSame(['routes' => [], 'gaps' => []], $result);
+    }
+
+    #[Test]
     public function itAllowsOnlyTerminalRolesForExternalTargets(): void
     {
         $graph = self::graph([['S', 'Outside', 1], ['S', 'M', 2], ['M', 'Outside', 3]]);

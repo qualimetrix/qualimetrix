@@ -185,6 +185,38 @@ list. Even with complete collection, possible roots and their dependencies
 stay off that list. `--view=NAME` only groups the result. `--limit` applies
 separately to logical names and total displayed declaration sites.
 
+### Implementations { #implementations }
+
+`unreached` and `--transitive` continue from an interface or parent class to
+its implementations. Suppose `PayController` takes a `PaymentPort` and
+`CardPayment` implements it:
+
+```bash
+vendor/bin/qmx snapshot:graph:consumers 'App\Orders\CardPayment' --transitive --snapshot="$id"
+```
+
+The path runs from `PayController` to `PaymentPort` by `type_hint` and on to
+`CardPayment` by `implementation`. The second step shows the line where
+`CardPayment` names the interface.
+
+- The step starts only where a class asks for the type: a type declaration,
+  `instanceof`, `::class`, a constant or static member, PHPDoc and similar. `extends`, `implements`, `new` and
+  an applied attribute name one exact class. A controller therefore does not
+  lead through its abstract parent to other controllers. PHPDoc naming the
+  class's own parent (`@extends Base<Item>`) does not count either.
+- It continues through interfaces and abstract classes down to every declared
+  subtype, including enums. A path can name a class twice, first exactly
+  and then as a requested type.
+- Interfaces outside the analyzed scope, such as a framework's, lead nowhere.
+  Name those roles in `entry_points` with `implements` or `extends`.
+- An entry point names only itself. To start from the implementations of an
+  interface, use `implements` rather than matching the interface.
+- The interface itself is not listed as a consumer of its implementation.
+
+`deps`, `dependents`, `path` and `edges` show recorded dependencies only.
+When `path` finds nothing between a class and an implementation, use
+`consumers` with `--transitive --by=class`.
+
 ### Work and preview limits
 
 Reading a fixed snapshot verifies the stored entry answers against the
