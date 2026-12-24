@@ -433,7 +433,7 @@ PHP;
     }
 
     #[Test]
-    public function itSkipsAbstractMethodsInTrait(): void
+    public function itCountsAnAbstractTraitMethodAsUsed(): void
     {
         $code = <<<'PHP'
 <?php
@@ -461,8 +461,7 @@ PHP;
         $this->resolveClassStatements($classStmts, $data->namespace);
         $resolver->resolve($classStmts, $data);
 
-        // Abstract method has no body (stmts === null), should be skipped gracefully
-        // But concrete method's usages should still be recorded
+        self::assertArrayHasKey('mustimplement', $data->usedMethods);
         self::assertArrayHasKey('helper', $data->usedMethods);
     }
 

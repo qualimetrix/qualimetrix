@@ -38,7 +38,7 @@ final class UnusedPrivateRuleTest extends TestCase
         }
         $repository = self::createStub(\Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface::class);
         $repository->method('allClassDeclarations')->willReturn($infos);
-        $repository->method('getSubject')->willReturnCallback(static fn(\Qualimetrix\Core\Symbol\MetricSubject $subject): \Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag => $subject->toSymbolPath()->type === 'Healthy' ? (new \Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag())->with(\Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName::CODE_SMELL_UNUSED_PRIVATE_TOTAL, 0) : new \Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag());
+        $repository->method('getSubject')->willReturnCallback(static fn(\Qualimetrix\Core\Symbol\MetricSubject $subject): \Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag => $subject->toSymbolPath()->type === 'Healthy' ? (new \Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag())->with(\Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName::CODE_SMELL_UNUSED_PRIVATE_TOTAL, 0) : (new \Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag())->with(\Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName::DESIGN_IS_ENUM, 1));
         $decisions = [];
         foreach (UnusedPrivateRule::channelDeclarations() as $channel => $declaration) {
             foreach ($declaration->levels as $level) {
@@ -52,6 +52,7 @@ final class UnusedPrivateRuleTest extends TestCase
         self::assertSame(1, $session->freeze()->unjudgedCount());
         self::assertSame('declaration', $session->freeze()->abstentions()[0]->unit);
         self::assertStringContainsString('Missing', $session->freeze()->abstentions()[0]->examples[0]);
+        self::assertTrue($session->freeze()->abstentions()[0]->dataGap, 'an enum is judged like a class');
     }
 
     #[Test]

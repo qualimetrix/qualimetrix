@@ -28,8 +28,7 @@ use Qualimetrix\Core\Symbol\SymbolType;
  *
  * Limitations:
  * - Dynamic access ($this->$name) is not detected
- * - Callable syntax [$this, 'method'] is not detected
- * - Traits are not analyzed
+ * - Traits are not analyzed; a class using a trait that was not read is not judged when a member is left over
  * - If __get/__set exist, private properties are not flagged
  * - If __call/__callStatic exist, private methods are not flagged
  */
@@ -146,7 +145,7 @@ final class UnusedPrivateRule extends AbstractRule
                 SymbolLevel::Class_,
             )->withGates(
                 self::populationGate('class-coordinate', self::NAME, SymbolLevel::Class_, 'declaration', self::kindIn('class-coordinate', [SymbolType::Class_]), 'The subject is outside the declared symbol coordinate.'),
-                self::populationGate('published-value', self::NAME, SymbolLevel::Class_, 'declaration', self::keyPresent('published-value', [MetricName::CODE_SMELL_UNUSED_PRIVATE_TOTAL], absenceBoundaries: [MetricName::DESIGN_IS_INTERFACE => 1, MetricName::DESIGN_IS_TRAIT => 1, MetricName::DESIGN_IS_ENUM => 1]), 'The rule metric was not published.'),
+                self::populationGate('published-value', self::NAME, SymbolLevel::Class_, 'declaration', self::keyPresent('published-value', [MetricName::CODE_SMELL_UNUSED_PRIVATE_TOTAL], absenceBoundaries: [MetricName::DESIGN_IS_INTERFACE => 1, MetricName::DESIGN_IS_TRAIT => 1]), 'The rule metric was not published.'),
             ),
         ];
     }

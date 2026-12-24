@@ -181,12 +181,15 @@ architecture:
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeOptions'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeRule'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisitor'
-        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\LiteralCallableUse'
-        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\OwnClassReference'
-        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\OwnMemberText'
+        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\MemberReference\LiteralCallableUse'
+        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\MemberReference\OwnClassReference'
+        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\MemberReference\OwnMemberText'
+        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\ReadTraits'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\TraitUsageResolver'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateClassData'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateCollector'
+        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateCompositionCollector'
+        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateFacts'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateOptions'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateRule'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateVisitor'
@@ -2071,6 +2074,7 @@ architecture:
       - core-symbol
       - external
     analysis-evidence-codesmell:
+      - analysis-evidence-dependencymodel
       - analysis-evidence-measurement
       - analysis-finding
       - core-neutral
