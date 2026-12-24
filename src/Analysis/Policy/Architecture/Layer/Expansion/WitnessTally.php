@@ -17,9 +17,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
  * layer, so it witnesses no binding. An earlier layer the run could not answer
  * about takes nothing: its doubt is published, and the binding stays.
  *
- * @phpstan-import-type AbsorbedTuple from TemplateEvidence
- *
- * @phpstan-type Observation array{tuples: list<array<string, string>>, hasProvisionalTuples: bool, provisional: array<int,true>, exclude: CriterionOutcome, absorbed: list<AbsorbedTuple>}
+ * @phpstan-type AbsorbedTuple array{bindings: array<string, string>, takenBy: array<string, non-empty-list<string>>}
+ * @phpstan-type Observation array{tuples: list<array<string, string>>, hasProvisionalTuples: bool, provisional: array<int,true>, exclude: CriterionOutcome, excluded: list<array<string, string>>, absorbed: list<AbsorbedTuple>}
  */
 final class WitnessTally
 {
@@ -35,19 +34,31 @@ final class WitnessTally
     /** @var array<string, array<string, non-empty-list<string>>> Tuple key => earlier layer => FQNs. */
     private array $takers = [];
 
+    /** @var array<string, array<string, string>> */
+    private array $excluded = [];
+
     private CriterionOutcome $exclude = CriterionOutcome::DoesNotMatch;
 
     /** @param list<LayerDefinition> $earlier Concrete layers of the declarations before the template. */
     public function __construct(private readonly array $earlier) {}
 
-    /** Whether the template's `exclude:` removed the class. One removal outweighs any unanswered class. */
-    public function excludes(CriterionOutcome $outcome): bool
+    /**
+     * Whether the template's `exclude:` removed the class. One removal outweighs any unanswered class.
+     *
+     * @param array<string, string> $tuple
+     */
+    public function excludes(array $tuple, CriterionOutcome $outcome): bool
     {
         if ($outcome === CriterionOutcome::Matches || $this->exclude === CriterionOutcome::DoesNotMatch) {
             $this->exclude = $outcome;
         }
 
-        return $outcome === CriterionOutcome::Matches;
+        if ($outcome !== CriterionOutcome::Matches) {
+            return false;
+        }
+        $this->excluded[self::tupleKey($tuple)] = $tuple;
+
+        return true;
     }
 
     /** @param array<string, string> $tuple */
@@ -105,6 +116,7 @@ final class WitnessTally
             'hasProvisionalTuples' => $provisional !== [],
             'provisional' => $provisional,
             'exclude' => $this->exclude,
+            'excluded' => array_values(self::sortTuplesLexicographically($this->excluded, $variables)),
             'absorbed' => $absorbed,
         ];
     }

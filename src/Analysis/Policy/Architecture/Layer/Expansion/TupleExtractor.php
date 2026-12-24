@@ -119,10 +119,10 @@ final class TupleExtractor
         };
         $work?->template($template, $count);
         foreach (self::witnesses($template, $contexts, $work) as $context => [$tuple, $positive, $removed]) {
-            if ($tally->excludes($removed)) {
+            $work?->tuple($template, $tuple);
+            if ($tally->excludes($tuple, $removed)) {
                 continue;
             }
-            $work?->tuple($template, $tuple);
             $work?->precedence($earlier);
             if (!$tally->absorbs($tuple, $context)) {
                 $tally->witness($tuple, $removed === CriterionOutcome::DoesNotMatch ? $positive : $removed, $reserve);

@@ -719,7 +719,7 @@ final class UndecidableMembershipTest extends TestCase
         ));
 
         $extractor = new TupleExtractor();
-        self::assertSame(['tuples' => [], 'hasProvisionalTuples' => false, 'provisional' => [], 'exclude' => CriterionOutcome::Matches, 'absorbed' => []], $extractor->collect($template, $classes));
+        self::assertSame(['tuples' => [], 'hasProvisionalTuples' => false, 'provisional' => [], 'exclude' => CriterionOutcome::Matches, 'excluded' => [['module' => 'Web']], 'absorbed' => []], $extractor->collect($template, $classes));
     }
 
     /** An earlier layer takes a class only by an established match; see ADR 0168. */

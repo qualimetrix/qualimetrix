@@ -19,6 +19,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\ExpansionWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionResult;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerInstantiator;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\TemplateEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\TupleExtractor;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerLifecycle;
@@ -799,6 +800,22 @@ final class LayerExpansionStageTest extends TestCase
 
         $this->expectException(ConfigurationRefusal::class);
         $this->expandDefault([$template, $taken], $classes, 10);
+    }
+
+    /**
+     * The shared suffix must not make unlike contexts look close.
+     *
+     * @param list<string> $layers
+     */
+    #[Test]
+    #[TestWith(['{bc}-admin', 'Order-admin', ['User-admin', 'Bank-admin'], null])]
+    #[TestWith(['{bc}-infrastructure', 'Geo-infrastructure', ['Tax-infrastructure'], null])]
+    #[TestWith(['{bc}-admin', 'Odrer-admin', ['User-admin', 'Order-admin', 'Order-api'], 'Order-admin'])]
+    #[TestWith(['{bc}-admin', 'billing-admin', ['Billings-admin', 'Billing-admin'], 'Billing-admin'])]
+    #[TestWith(['{a}-{b}', 'Billing-Admin', ['Billing-Orders', 'Billing-Admins'], 'Billing-Admins'])]
+    public function itSuggestsAnInstanceByItsCapturedParts(string $template, string $name, array $layers, ?string $expected): void
+    {
+        self::assertSame($expected, (new TemplateEvidence())->closest($template, $name, $layers));
     }
 
     /** @return list<string> */
