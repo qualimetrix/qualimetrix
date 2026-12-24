@@ -800,7 +800,8 @@ provisional flag must agree with the union of its uncertain tuples. Exact
 allow sources must name declarations; glob and captured sources need no
 current instance. Static declarations
 serve directly as concrete layers. `DetachedAssignments::validate()` compares
-each computed row with the stream and exhausts every explanation. Invalid
+each computed row with the stream. It exhausts every explanation of a layer
+whose patterns need a regex, since only those can fail after the row. Invalid
 records, trailing data and exhausted allowances raise `UnexpectedValueException`
 without exposing input strings. `AssignmentPatterns` confines PCRE warnings
 to the private evaluation on both capture and read.
@@ -836,8 +837,9 @@ the independent side outcome and every individual alternative. Duplicate
 values count separately. Stringable checks, shadow comparisons, exposure
 tests and projection walks have their own charges within the same counters.
 A bare name or `Name\**` compares bytes without a regex
-(`CapturePatternCompiler::subtreePrefixLength()`): budget one compilation for validation
-and the pattern's length for each comparison. Every potential compilation of
+(`CapturePattern::needsRegex()` is false): budget one compilation for validation
+and the pattern's length for each comparison. The entry count bounds the
+repeated passes over the pattern and the name. Every potential compilation of
 any other pattern is budgeted as a miss, including the substituted patterns
 of templates. Capture extraction reserves the full PCRE
 match and the non-overlapping captured values before evaluation. Patterns

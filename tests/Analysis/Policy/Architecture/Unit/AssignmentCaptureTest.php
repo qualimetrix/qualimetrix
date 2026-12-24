@@ -926,7 +926,7 @@ final class AssignmentCaptureTest extends TestCase
     #[Test]
     #[TestWith([''])]
     #[TestWith(['\**'])]
-    public function itCapturesALargeRosterWithoutChargingACompilationPerName(string $suffix): void
+    public function itChargesALargeRosterForComparisonsRatherThanCompilations(string $suffix): void
     {
         // 100 patterns over 100 classes cost over 14 MB if every comparison pays for a regex.
         $edges = $layers = [];
@@ -947,6 +947,7 @@ final class AssignmentCaptureTest extends TestCase
 
         $result = $policy->captureAssignments($binding, $graph, $source, $scope, $schedule, 1_000_000, 6_000_000);
 
+        self::assertNull($policy->captureAssignments($binding, $graph, $source, $scope, $schedule, 1_000_000, 1_200_000));
         self::assertNotNull($result);
         self::assertSame('layer-9', iterator_to_array($result->assignments(), false)[99]['matches'][0]['layerName'] ?? null);
     }

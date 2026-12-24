@@ -22,10 +22,10 @@ enum CaptureRefusal
             self::Configuration => 'the configuration could not be identified',
             self::Installation => 'the Composer installation could not be recorded consistently',
             self::InstallationLimit => 'reading the Composer installation exceeded its work limit',
-            self::Observation => 'the run did not leave complete evidence of its inputs',
+            self::Observation => 'the evidence of the run or its configuration is incomplete, changed or exceeded its work limit',
             self::Binding => 'the run used a different project or policy than the capture',
-            self::Assignments => 'recomputing the layer assignments exceeded its work limit or disagreed with the run',
-            self::Graph => 'the dependency graph exceeded its work limit',
+            self::Assignments => 'recomputing the layer assignments exceeded its work limit, failed on a pattern or disagreed with the run',
+            self::Graph => 'recording the dependency graph exceeded its work limit or disagreed with the run',
             self::Replay => 'the recorded evidence did not reproduce the run',
         } . ')';
     }

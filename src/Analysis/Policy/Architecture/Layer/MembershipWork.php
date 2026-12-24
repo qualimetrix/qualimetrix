@@ -6,7 +6,6 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer;
 
 use Qualimetrix\Analysis\Configuration\Contract\Document\Provenance;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\CapturePatternCompiler;
 
 /** Counts duplicate predicates and both sides even when evaluation short-circuits. */
 final readonly class MembershipWork
@@ -41,12 +40,13 @@ final readonly class MembershipWork
     private function pattern(string $pattern, int $repetitions): void
     {
         $length = \strlen($pattern);
-        if (CapturePatternCompiler::subtreePrefixLength($pattern) === null) {
+        if (CapturePattern::needsRegex($pattern)) {
             $this->compilation($length, $repetitions);
 
             return;
         }
-        // Validation and template splitting compile once; matching only scans the pattern.
+        // Validation and template splitting compile once. Each comparison charges the pattern's
+        // length; the entry reserved above bounds its few passes over the pattern and the name.
         $this->compilation($length, min(1, $repetitions));
         $this->work->bytes($length, $repetitions);
     }

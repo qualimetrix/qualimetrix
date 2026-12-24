@@ -118,6 +118,12 @@ final readonly class AssignmentView
         return $allow;
     }
 
+    /** @return list<int> Layers whose explanation can fail after their row succeeded. */
+    public function fallibleLayers(): array
+    {
+        return array_keys(array_filter($this->layers, static fn(LayerDefinition $layer): bool => $layer->evaluatesRegex()));
+    }
+
     /** @return list<array<string,mixed>> */
     public function definitions(): array
     {

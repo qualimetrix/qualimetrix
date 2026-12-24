@@ -78,7 +78,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- `snapshot:create` and automatic `check` snapshots now accept layer lists with thousands of class names or `Name\**` patterns. Assigning classes to such layers is also faster in every architecture check. A refused capture explains its reason.
+- `snapshot:create` and automatic `check` snapshots now accept layer lists with thousands of class names or `Name\**` patterns. Assigning classes to such layers is also faster in every architecture check. Queries read snapshots of such layers faster too. A refused capture explains its reason.
 
 - Architecture criteria now combine direct `__toString()` declarations and trait aliases across repeated declarations. Conflicting declaration kinds leave implicit `Stringable` uncertain even when neither body declares the method.
 

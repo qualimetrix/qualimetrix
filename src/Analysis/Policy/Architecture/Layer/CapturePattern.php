@@ -151,6 +151,12 @@ final readonly class CapturePattern
         return self::extractVariables($rawPattern) !== [];
     }
 
+    /** Whether {@see matches()} runs PCRE, which can fail, rather than comparing bytes. */
+    public static function needsRegex(string $rawPattern): bool
+    {
+        return CapturePatternCompiler::subtreePrefixLength($rawPattern) === null;
+    }
+
     public static function matches(string $rawPattern, string $fqn): bool
     {
         $prefix = CapturePatternCompiler::subtreePrefixLength($rawPattern);

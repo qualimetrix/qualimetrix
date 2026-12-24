@@ -199,15 +199,17 @@ final readonly class DetachedAssignments extends AssignmentEvidence
     }
 
     /**
-     * Exhaust every row and every alternative before the first read can escape.
+     * Exhaust every row, and every alternative whose regex can still fail,
+     * before the first read can escape.
      *
      * @param (Closure(array<string,mixed>):void)|null $checkRow
      */
     public function validate(?Closure $checkRow = null): void
     {
+        $fallible = array_map(static fn(AssignmentView $view): array => $view->fallibleLayers(), $this->views);
         foreach ($this->assignments() as $row) {
             $checkRow?->__invoke($row);
-            foreach ($this->views[$row['viewName']]->layers as $index => $layer) {
+            foreach ($fallible[$row['viewName']] as $index) {
                 $this->explain($row['observedName'], $row['viewName'], $index);
             }
         }

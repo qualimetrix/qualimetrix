@@ -9494,8 +9494,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itBoundsLateCompiledAlternativesAcrossReleasedCaptures
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itBoundsRepeatedInheritedSeedsAndInterfaceQueuesBeforeAnyRow#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itBoundsRepeatedInheritedSeedsAndInterfaceQueuesBeforeAnyRow#1
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itCapturesALargeRosterWithoutChargingACompilationPerName#0
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itCapturesALargeRosterWithoutChargingACompilationPerName#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesALargeRosterForComparisonsRatherThanCompilations#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesALargeRosterForComparisonsRatherThanCompilations#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesBothEndpointsOnEveryPendingQueryInBothStreams#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesBothEndpointsOnEveryPendingQueryInBothStreams#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesCachedBuildsEvenWhenTheTemplateProducesNoTuple#0
@@ -10186,6 +10186,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRejectsAnObjectPatternEntry
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRejectsMalformedPatternsBeforeTheyCanProduceAReportedCriterion
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itReportsAnExcludedResultAsANonMatchThatKnowsItsCause
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itReportsWhichLayersCanFailDuringPatternEvaluation
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRequiresEveryDeclaredExclusionCriterionToFireInAllMode
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRespectsTheNamespaceBoundaryOfAPureLiteralPattern
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itReturnsNoMatchForAnEmptyFqn
