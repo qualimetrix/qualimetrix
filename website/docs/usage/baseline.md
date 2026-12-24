@@ -287,7 +287,7 @@ It records the complete current exclusion definition and recaptures only groups
 whose sole comparison obstacle is the exclusion change, preserving modes.
 Other entries follow ordinary tightening. Unknown delta, changed generated
 policy without sufficient proof, incomplete analysis or unavailable required
-groups refuses the whole write. The options cannot combine.
+groups refuses the whole write. These options and `--remove-stale` cannot combine.
 
 An absent `file:` or exact `declaration:` entry is removable as
 `exclusions-removed-population` only
@@ -307,11 +307,12 @@ Normalized accepted payload is preserved for arbitrary human JSON input.
 Exact unchanged entry bytes are guaranteed only for canonical writer-produced
 entries; arbitrary field order and numeric spelling may be normalized.
 
-### Inspect and explicitly remove stale entries
+### Inspect and remove stale entries { #stale-removal }
 
 ```bash
 bin/qmx baseline:cleanup baseline.json src/
 bin/qmx baseline:cleanup baseline.json src/ --remove=<selector>
+bin/qmx baseline:update baseline.json src/ --remove-stale
 ```
 
 Default cleanup lists candidates without writing. Remove only reviewed selectors;
@@ -320,6 +321,16 @@ stale. Unmeasured/outside entries do not prove repair. Old undeclared subject
 levels remain inert rather than becoming zero-count groups. If a selector names
 only inert duplicate-identity contenders for the same identity, removing it
 removes every contender. Other selector collisions still refuse as ambiguous.
+
+A stale entry means nothing is reported for it, not that the code was fixed: a
+loosened threshold silences a finding too. Check which it was first. Then remove
+single entries by selector, or all stale entries with `baseline:update --remove-stale`,
+which also tightens the rest. It prints each removed entry and, per channel,
+`complexity.wmc: removed 40 of 41`; a channel that lost nearly everything usually
+means looser settings. Entries that were not compared or cannot be applied stay.
+
+Removing an entry too early loses the record of what was accepted, not the
+finding: if it returns, it is reported as new. Restore the entry from Git.
 
 ### Carry a baseline onto renamed channels
 

@@ -28,7 +28,7 @@ Qualimetrix\Analysis\Configuration\Contract\Pipeline\CommandLinePathWrite	Analys
 Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationPipelineInterface	Analysis.Configuration	2	2
 Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationResolutionRequest	Analysis.Configuration	1	1
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin	Analysis.Configuration	15	6
-Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	61	8
+Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	62	8
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource	Analysis.Configuration	11	5
 Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface	Analysis.Configuration	11	1
 Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition	Analysis.Configuration	16	4
@@ -305,8 +305,8 @@ Qualimetrix\Analysis\Policy\Baseline\EntryBinding\UnusedEntryAudit	Analysis.Poli
 Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineCleaner	Analysis.Policy.Baseline	2	2
 Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineCleanupCandidate	Analysis.Policy.Baseline	1	1
 Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineCleanupReason	Analysis.Policy.Baseline	1	1
-Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineUpdateDisposition	Analysis.Policy.Baseline	1	1
-Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineUpdateResult	Analysis.Policy.Baseline	2	1
+Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineUpdateDisposition	Analysis.Policy.Baseline	2	1
+Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineUpdateResult	Analysis.Policy.Baseline	3	1
 Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineUpdater	Analysis.Policy.Baseline	3	2
 Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryExplanation	Analysis.Policy.Baseline	1	1
 Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryExplanationService	Analysis.Policy.Baseline	2	2

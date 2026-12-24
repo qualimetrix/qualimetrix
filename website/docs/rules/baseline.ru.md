@@ -20,8 +20,9 @@ Unknown, outside и unmeasured не доказывают исправление.
 <!-- llms:skip-begin -->
 ### Как исправить
 
-Проверь запись и охват через baseline:explain или baseline:cleanup. Удаляй только
-проверенные selectors через --remove; исправляй malformed и намеренно мигрируй
+Проверь запись и охват через baseline:explain или baseline:cleanup: исправлен код или
+ослаблена настройка. Затем удали проверенный selector через `baseline:cleanup --remove`
+либо все stale через [`baseline:update --remove-stale`](../usage/baseline.md#stale-removal). Исправляй malformed и намеренно мигрируй
 устаревшие каналы. Не перегенерируй файл только ради исчезновения предупреждения.
 <!-- llms:skip-end -->
 

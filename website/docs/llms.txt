@@ -27,7 +27,7 @@ vendor/bin/qmx snapshot:graph:unreached [paths] [--view=NAME]
 vendor/bin/qmx snapshot:views:assignment [class] [--view=NAME] [--path=src] # repeat --path for live paths without a class
 vendor/bin/qmx snapshot:views:explain <class> --view=NAME [paths] # matches, failures and exclusions
 vendor/bin/qmx baseline:generate <file> [paths]         # capture current findings as a new baseline
-vendor/bin/qmx baseline:update <file> [paths]           # tighten an existing baseline against current findings
+vendor/bin/qmx baseline:update <file> [paths]           # tighten an existing baseline against current findings; --remove-stale also removes entries nothing reports
 vendor/bin/qmx baseline:cleanup <file> [paths]          # list/remove baseline entries nothing reports any more
 vendor/bin/qmx baseline:explain <file> <subject>        # show a metric subject's effective boundary and its source
 vendor/bin/qmx baseline:rename-channels <file> <map>    # rewrite baseline channel names along a declared rename map

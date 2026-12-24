@@ -53,7 +53,8 @@ Console/
 │   ├── Maintenance/
 │   │   ├── BaselineCleanupCommand.php
 │   │   ├── BaselineUpdateCommand.php
-│   │   └── BaselineUpdateInvocation.php
+│   │   ├── BaselineUpdateInvocation.php
+│   │   └── StaleRemovalSummary.php # what each channel lost to --remove-stale
 │   ├── Measurement/
 │   │   └── BaselineRun.php
 │   ├── BaselineCommand.php
@@ -712,6 +713,12 @@ has completed; count pluralization is separate from selection and publication.
 
 **Arguments:**
 - `baseline-file` (required) — path to baseline file
+
+### BaselineUpdateCommand
+
+Tightens accepted groups in place. `--accept-new`, `--record-exclusions` and
+`--remove-stale` are mutually exclusive modes; the last also drops stale entries
+and ends with `StaleRemovalSummary`, the count each channel lost out of what it had.
 
 ### Snapshot commands
 

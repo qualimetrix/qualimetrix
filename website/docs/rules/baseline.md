@@ -21,7 +21,9 @@ is not a judged metric and has no warning/error threshold.
 ### How to fix
 
 Inspect the entry and current coverage with baseline:explain or baseline:cleanup.
-Remove only reviewed selectors with --remove; repair malformed entries or migrate
+Check whether the code was fixed or a setting was loosened. Then remove the reviewed
+selector with `baseline:cleanup --remove`, or every stale entry with
+[`baseline:update --remove-stale`](../usage/baseline.md#stale-removal). Repair malformed entries or migrate
 retired channels deliberately. Do not regenerate merely to silence the warning.
 <!-- llms:skip-end -->
 

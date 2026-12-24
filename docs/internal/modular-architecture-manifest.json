@@ -1413,6 +1413,10 @@
         },
         {
           "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateInvocation"
+        },
+        {
+          "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Invocation\\RuleOptions\\CliOptionsParser"
         },
         {
@@ -9012,6 +9016,10 @@
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Explanation\\BaselineExplainCommand"
         },
         {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateInvocation"
+        },
+        {
           "owner": "Infrastructure.DependencyInjection",
           "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\ChannelCatalog\\ChannelDeclarationCompilerPass"
         },
@@ -9034,10 +9042,6 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineRun"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateCommand"
         },
         {
           "owner": "Analysis.Policy.Baseline",
@@ -16633,16 +16637,16 @@
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\BaselineCommand"
         },
         {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateCommand"
+        },
+        {
           "owner": "Reporting",
           "source_fqcn": "Qualimetrix\\Reporting\\FindingProjection\\Contract\\FindingProjectionOptions"
         },
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineCleanupCommand"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateInvocation"
         }
       ]
     },
@@ -17159,6 +17163,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateCommand"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\StaleRemovalSummary"
         }
       ]
     },
@@ -17182,6 +17190,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateInvocation"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\StaleRemovalSummary"
         }
       ]
     },
@@ -26399,6 +26411,13 @@
     },
     "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateInvocation": {
       "path": "src/Infrastructure/Console/Baseline/Maintenance/BaselineUpdateInvocation.php",
+      "kind": "class",
+      "owner": "Infrastructure.Console",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\StaleRemovalSummary": {
+      "path": "src/Infrastructure/Console/Baseline/Maintenance/StaleRemovalSummary.php",
       "kind": "class",
       "owner": "Infrastructure.Console",
       "visibility": "internal",

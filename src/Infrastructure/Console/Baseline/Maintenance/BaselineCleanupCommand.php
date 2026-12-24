@@ -37,10 +37,10 @@ use Symfony\Component\Console\Output\OutputInterface;
  * finding without any code improving, and nothing cheap distinguishes them
  * from a repair. So removal is a user's assertion and never an inference:
  * with no `--remove` this command reports and writes nothing at all — not the
- * file, not its timestamp. There is deliberately no bulk form; a flag that
- * removed everything it had just listed would be the same inference wearing a
- * flag, and in a CI step it would delete the entries recording debt a
- * threshold edit had merely hidden.
+ * file, not its timestamp. This command has no bulk form: its list mixes stale
+ * entries with ones the run did not measure or could not read. Stale entries
+ * alone can be removed together, by `baseline:update --remove-stale`
+ * (ADR 0170).
  *
  * Each candidate is printed with its **selector** — a digest of the complete
  * identity, edge included — because two forbidden edges out of one class on
@@ -102,7 +102,8 @@ final class BaselineCleanupCommand extends BaselineCommand
             . "\n" . 'or when the entry could not be read at all. None of those proves the'
             . "\n" . 'debt is gone — a loosened threshold silences a finding just as'
             . "\n" . 'effectively as a fix — so removal is always yours to assert, one'
-            . "\n" . 'selector at a time.',
+            . "\n" . 'selector at a time. To remove every stale entry after such a review,'
+            . "\n" . 'use `baseline:update --remove-stale`.',
         ));
     }
 

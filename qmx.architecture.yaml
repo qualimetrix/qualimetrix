@@ -1638,6 +1638,7 @@ architecture:
         - 'Qualimetrix\Infrastructure\Console\Baseline\Maintenance\BaselineCleanupCommand'
         - 'Qualimetrix\Infrastructure\Console\Baseline\Maintenance\BaselineUpdateCommand'
         - 'Qualimetrix\Infrastructure\Console\Baseline\Maintenance\BaselineUpdateInvocation'
+        - 'Qualimetrix\Infrastructure\Console\Baseline\Maintenance\StaleRemovalSummary'
         - 'Qualimetrix\Infrastructure\Console\Baseline\Measurement\BaselineRun'
         - 'Qualimetrix\Infrastructure\Console\CacheLifecycle\CacheRunLifecycle'
         - 'Qualimetrix\Infrastructure\Console\CheckReport\Assembly\ReportAssembler'

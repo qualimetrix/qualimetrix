@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The architecture rules have their own documentation section with [an overview by question](https://qualimetrix.dev/rules/architecture/) and separate pages for layers, views, dependencies, cycles, reachability, coverage and Git changes. SARIF `helpUri` of architecture rules now leads to the page of the rule.
+- `baseline:update --remove-stale` tightens the baseline and removes every stale entry in one run, printing how many entries each channel lost.
 
 ### Fixed
 
@@ -21,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `architecture.unmatched-exclude` no longer advises dropping a template's `exclude:` that kept a whole binding from becoming a layer. Dropping it made the run fail with `architecture.unreachable-layer`.
 - The JSON refusal of a retired configuration key lists the current keys in `position.accepted` instead of the retired one.
 - The refusal of a bare string in `coupling.framework_namespaces` shows how to write a selector.
+- `baseline.unused-entry` no longer advises `baseline:update` for a stale entry, which left the entry in place. It asks whether code or settings changed and names the commands that remove it.
 
 ## [0.34.0] - 2026-12-24
 
