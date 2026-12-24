@@ -9,7 +9,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Contract;
  *
  * Implementations parse source files as data and never load them.
  *
- * @qmx-threshold coupling.cbo 21 -- Live and offline assignment verification must ask the same external ancestry questions.
+ * @qmx-threshold coupling.cbo 23 -- Live and offline assignment verification and hypothetical projects must ask the same external ancestry questions.
  */
 interface ExternalSupertypeSourceInterface
 {

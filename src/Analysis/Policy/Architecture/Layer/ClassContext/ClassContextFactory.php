@@ -48,11 +48,11 @@ final class ClassContextFactory
     private ?ExternalSupertypeSourceInterface $externalSupertypes = null;
 
     /**
-     * @param (Closure(string): bool)|null $headerUnknown tells the classes whose header nobody may answer for.
-     *                                                    Being declared or analysed does not make their facts
-     *                                                    known, and no source is asked about them.
+     * @param array<string, true>|null $stated the declared classes whose headers are whole in the graph, when that
+     *                                         is not every analysed one. The header of any other declared class is
+     *                                         unknown, and no source is asked about it.
      */
-    public function __construct(public readonly ?AssignmentWork $work = null, private readonly ?Closure $headerUnknown = null)
+    public function __construct(public readonly ?AssignmentWork $work = null, private readonly ?array $stated = null)
     {
         $this->analysed = AnalysedDeclarations::unknown();
     }
@@ -234,8 +234,8 @@ final class ClassContextFactory
 
         $source = $this->externalSupertypes;
         $lookup = static fn(string $name) => $source?->isConfigured() === true ? $source->supertypesOf($name) : null;
-        $relations = new DeclarationRelations($graph, $spellings, $lookup, $this->work, $this->headerUnknown);
-        $ancestry = new Ancestry($relations, $this->analysed->except($this->headerUnknown), $this->work);
+        $relations = new DeclarationRelations($graph, $spellings, $lookup, $this->work, $this->stated);
+        $ancestry = new Ancestry($relations, $this->analysed->orStated($this->stated), $this->work);
         $stringability = new ImplicitStringability($relations, $ancestry, $this->work);
         $stringability->applyToDeclarations();
         $this->relations = $relations;

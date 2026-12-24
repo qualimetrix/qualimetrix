@@ -20,34 +20,37 @@ final class DeclarationRelations
     /** @var array<string, ClassLikeDeclaration|null> Strongest Stringable evidence, null for conflicting declaration kinds. */
     private array $declarations = [];
 
+    /** @var array<string, true> */
+    private array $unstated = [];
+
     private readonly DeclarationRelationIndex $relations;
     public readonly InstalledFacts $installed;
 
     /**
      * @param Closure(string): ?ExternalSupertypes $lookup
-     * @param (Closure(string): bool)|null $headerUnknown
+     * @param array<string, true>|null $stated see {@see ClassContextFactory}
      */
     public function __construct(
         DependencyFactsInterface $graph,
         private readonly NameSpellingIndex $spellings,
         Closure $lookup,
         private readonly ?AssignmentWork $work = null,
-        private readonly ?Closure $headerUnknown = null,
+        private readonly ?array $stated = null,
     ) {
         $this->relations = new DeclarationRelationIndex($graph, $this->nameOf(...), $work);
-        $this->installed = new InstalledFacts($this->relations, $headerUnknown === null ? $lookup : static fn(string $fqn): ?ExternalSupertypes => $headerUnknown($fqn) ? null : $lookup($fqn), $work);
+        $this->installed = new InstalledFacts($this->relations, $stated === null ? $lookup : fn(string $fqn): ?ExternalSupertypes => isset($this->unstated[$fqn]) ? null : $lookup($fqn), $work);
         $this->collectDeclarations($graph);
     }
 
     /**
-     * The classes nobody can answer for. The graph may still name some of what
-     * they extend or implement; the rest is unknown.
+     * Declared classes whose header nobody stated. The graph may still name some
+     * of what they extend or implement; the rest is unknown.
      *
      * @return array<string, true>
      */
     public function unknownHeaders(string ...$classes): array
     {
-        return $this->headerUnknown === null ? [] : array_fill_keys(array_filter($classes, $this->headerUnknown), true);
+        return $this->unstated === [] ? [] : array_intersect_key($this->unstated, array_flip($classes));
     }
 
     public function spellingOf(string $fqn): string
@@ -142,7 +145,11 @@ final class DeclarationRelations
     {
         foreach ($graph->getClassLikeDeclarations() as $declaration) {
             $fqn = $this->nameOf($declaration->logical->symbolPath);
-            if ($fqn === null || $this->unknownHeaders($fqn) !== []) {
+            if ($fqn === null) {
+                continue;
+            }
+            if ($this->stated !== null && !isset($this->stated[$fqn])) {
+                $this->unstated[$fqn] = true;
                 continue;
             }
             $this->recordBody($fqn, $declaration);

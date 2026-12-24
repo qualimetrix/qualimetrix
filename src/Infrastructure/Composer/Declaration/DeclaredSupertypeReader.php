@@ -24,6 +24,10 @@ use WeakReference;
  *
  * During movement, both readers share exact placement and declaration answers.
  * Ordinary lookups use the current map directly.
+ *
+ * `packagesOnly` leaves out every file that does not lie in an installed package.
+ * The name cannot tell: PSR-4 looks for a class its package lacks under the
+ * shorter prefix of the project.
  */
 final class DeclaredSupertypeReader implements ObservedDeclarationReaderInterface
 {
@@ -38,6 +42,7 @@ final class DeclaredSupertypeReader implements ObservedDeclarationReaderInterfac
         ?Parser $parser = null,
         private readonly ?ComparedInstall $comparison = null,
         private readonly ?Closure $additionalParserFactory = null,
+        private readonly bool $packagesOnly = false,
     ) {
         $this->parser = new DeclaredSupertypeParser($parser);
         $this->observation = new DeclarationObservation(new DeclarationOrigin($this, $map, $comparison));
@@ -79,7 +84,7 @@ final class DeclaredSupertypeReader implements ObservedDeclarationReaderInterfac
                 return $this->comparison->lookup($this, $fqcn, $this->read(...));
             }
 
-            return $this->read($this->map->fileFor($fqcn), $fqcn, $isGraph);
+            return $this->read($this->packagesOnly ? $this->map->packageFileFor($fqcn) : $this->map->fileFor($fqcn), $fqcn, $isGraph);
         } catch (Throwable $failure) {
             $this->observation->invalidate();
 

@@ -48,6 +48,15 @@ final class InstalledDeclarationsConfigurator
         $container->setAlias(ExternalSupertypeSourceInterface::class, DeclaredSupertypeReader::class)
             ->setPublic(true);
         $container->register(ClassOriginInterface::class, PackageClassNames::class)->setAutowired(true);
+        $container->register('policy_test.package_declarations', DeclaredSupertypeReader::class)
+            ->setAutowired(true)
+            ->setArgument('$packagesOnly', true);
+        $container->register('policy_test.package_spelling', InstalledExternalClassSpelling::class)
+            ->setArgument('$declarations', new Reference('policy_test.package_declarations'));
+        $container->register(
+            'policy_test.graph_builder',
+            'Qualimetrix\\Analysis\\Evidence\\DependencyModel\\DependencyGraphBuilder',
+        )->setArgument('$externalClassSpelling', new Reference('policy_test.package_spelling'));
     }
 
     private function registerPreviousReader(ContainerBuilder $container): void

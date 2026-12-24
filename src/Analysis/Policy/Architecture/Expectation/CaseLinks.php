@@ -17,7 +17,7 @@ final class CaseLinks
     private function __construct() {}
 
     /**
-     * @param non-empty-list<string> $classes
+     * @param list<string> $classes
      * @param list<DependencyType> $kinds
      * @param array<string, array<string, list<string>>> $facts
      *
@@ -65,7 +65,7 @@ final class CaseLinks
     }
 
     /**
-     * @param non-empty-list<string> $classes
+     * @param list<string> $classes
      *
      * @return list<Link>
      */

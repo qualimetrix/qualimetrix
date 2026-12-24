@@ -56,7 +56,11 @@ final readonly class PolicyTestPresenter
                 'actual' => $failure['mismatch']->actual,
                 'layers' => (object) $failure['mismatch']->layers,
                 'note' => $failure['mismatch']->note,
-                'objections' => $failure['mismatch']->objections,
+                'objections' => array_map(
+                    static fn(string $message, array $kinds): array => ['kinds' => $kinds, 'message' => $message],
+                    array_keys($failure['objections']),
+                    $failure['objections'],
+                ),
             ], $this->report->failures()),
             'exit_code' => $exitCode,
         ], \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES) . "\n";
@@ -98,7 +102,11 @@ final readonly class PolicyTestPresenter
             '  ' . implode(' -> ', $failure['classes']),
             '  ' . ($where === [] ? '' : implode(', ', $where) . ': ') . \sprintf('expected %s, got %s', $mismatch->expected, $mismatch->actual),
             $layers === [] ? null : '  layers: ' . implode('; ', $layers),
-            ...array_map(static fn(string $objection): string => '  ' . $objection, $mismatch->objections),
+            ...array_map(
+                static fn(string $message, array $kinds): string => '  ' . ($kinds === $failure['kinds'] ? '' : implode(', ', $kinds) . ': ') . $message,
+                array_keys($failure['objections']),
+                $failure['objections'],
+            ),
             $mismatch->note === null ? null : '  ' . $mismatch->note,
         ], static fn(?string $line): bool => $line !== null));
     }

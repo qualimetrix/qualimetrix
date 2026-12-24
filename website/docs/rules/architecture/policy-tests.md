@@ -81,15 +81,23 @@ policy-tests.yaml [1] with from=Domain, to=Domain
 
 ## Hypothetical classes
 
-Every entry, row and kind is judged as a project of its own. Classes of your project are known by name alone, even when a file with that name exists. A layer chosen by `patterns` or `suffix` needs nothing else. When a layer depends on attributes, interfaces or parents, the answer is `undecided` until `given` states them:
+Every entry, row and kind is judged as a project of its own. Classes of your project are known by name alone, even when a file with that name exists. A layer chosen by `patterns` or `suffix` needs nothing else. When a layer depends on attributes, interfaces or parents, the answer is `undecided` until `given` states them. That holds for the types a stated fact names too, because the link to them is judged like any other:
 
 ```yaml
 - class: 'App\Orders\Order'
-  given: {'App\Orders\Order': {attributes: 'Doctrine\ORM\Mapping\Entity'}}
+  given:
+    'App\Orders\Order': {attributes: 'Doctrine\ORM\Mapping\Entity'}
+    'Doctrine\ORM\Mapping\Entity': {}
   expect: entity
 ```
 
-Types of installed packages are read from the project's Composer install, so `extends: 'Symfony\Component\Console\Command\Command'` brings the interfaces of that class along. When such a type leads back into your project, state facts for that class too. The longest matching PSR-4 prefix decides whether a name belongs to the project or to a package; without a prefix, the place of the autoloaded file does. As in `check`, a class of a package can only end an edge, and its attributes stay unknown.
+Types of installed packages are read from the project's Composer install, so `extends: 'Symfony\Component\Console\Command\Command'` brings the interfaces of that class along. Only files that really lie in a package below `vendor` are read. When a package type leads back into your project, state facts for that class too.
+
+The attributes of a package class are not read. If a layer chosen by `attributes` stands above the one you expect, close the question in `given`: `{'Doctrine\ORM\EntityManager': {}}`. Stated facts replace everything the package declares, so repeat the parents and interfaces that matter.
+
+A parent class and an interface are both reached by `extends`. A name counts as an interface when PHP or a package declares it so, when another stated class implements it, or when it extends an interface; otherwise it is a class. If the declaration of a parent is not found, the file is refused until you state that parent as well.
+
+The longest matching PSR-4 prefix decides whether a name belongs to the project or to a package; without a prefix, the place of the autoloaded file does. As in `check`, a class of a package can only end an edge.
 
 ## Many cases
 

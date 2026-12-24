@@ -56,6 +56,12 @@ declared PSR-4 prefix, project first on a tie. It reads `composer.json` and
 classes nobody wrote yet. A name without a prefix belongs to the package or the
 project its autoloaded file lies in; the file is placed, never opened.
 
+For `architecture:test` a second `DeclaredSupertypeReader` runs with `packagesOnly`
+and reads the declarations of installed packages and of nobody else. The real path of the file decides: it has to
+lie in the install directory of a package below `vendor`. A name does not suffice,
+because PSR-4 looks for a class its package lacks under a shorter prefix of the
+project. A package linked from outside `vendor` counts as code that is edited.
+
 ## Verification
 
 Run `vendor/bin/phpunit tests/Infrastructure/Composer`. Keep both capture

@@ -29,7 +29,7 @@ final readonly class CaseBuilder
     /** No class of a case has a file, and nothing reads this name. */
     private const string FILE = 'hypothetical.php';
 
-    public function __construct(private CaseNames $names, private ExpectedAnswers $answers) {}
+    public function __construct(private CaseNames $names, private ExpectedAnswers $answers, private ClassKinds $kinds) {}
 
     /**
      * Judges the names and answers of every row at once, so that nothing is refused halfway through a run.
@@ -42,7 +42,8 @@ final readonly class CaseBuilder
         foreach ($entry->rows as $row) {
             $facts = $this->names->facts($entry, $row);
             $classes = $this->names->classes($entry, $row, $facts);
-            $named[] = [$row, $classes, $facts, $this->answers->resolve($entry->expected, $row, AnswerVocabulary::forClasses(\count($classes)), $entry->spot)];
+            $this->kinds->judge($facts, $entry->spot);
+            $named[] = [$row, $classes, $facts, $this->answers->resolve($entry->expected, $row, \count($classes), $entry->spot)];
         }
 
         return $this->build($entry, $named);
@@ -77,10 +78,15 @@ final readonly class CaseBuilder
     private function project(array $classes, array $facts, array $kinds): HypotheticalProject
     {
         $links = CaseLinks::of($classes, $kinds, $facts);
-        $declarations = [];
+        $interfaces = $this->kinds->interfaces($links);
+        $sources = \count($classes) === 1 ? $classes : \array_slice($classes, 0, -1);
+        $declarations = $external = [];
         foreach (array_unique([...$classes, ...array_keys($facts), ...array_column($links, 2)]) as $name) {
             if (isset($facts[$name]) || $this->names->areAnalysed($name)) {
-                $declarations[$name] = self::declaration($name);
+                $declarations[$name] = self::declaration($name, isset($interfaces[$name]) ? ClassType::Interface_ : ClassType::Class_);
+                if ($this->names->isExternal($name, \in_array($name, $sources, true))) {
+                    $external[] = $name;
+                }
             }
         }
         $dependencies = [];
@@ -93,16 +99,17 @@ final readonly class CaseBuilder
             array_values($declarations),
             $classes,
             array_keys($facts),
+            $external,
             array_map(CaseLinks::describe(...), $links),
             \count($kinds) * (\count($classes) - 1),
         );
     }
 
-    private static function declaration(string $class): ClassLikeDeclaration
+    private static function declaration(string $class, ClassType $type): ClassLikeDeclaration
     {
         return ClassLikeDeclaration::of(
             DeclarationPath::of(SymbolPath::fromClassFqn($class), RelativePath::fromString(self::FILE), DeclarationOrdinal::fromWire(0)),
-            ClassType::Class_,
+            $type,
             false,
             false,
         );

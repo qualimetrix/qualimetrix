@@ -11,14 +11,9 @@ use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
  * Splits class names between the project and its packages: by declared PSR-4
  * prefix, and past the prefixes by where the autoloaded file lies.
  */
-final class PackageClassNames implements ClassOriginInterface
+final readonly class PackageClassNames implements ClassOriginInterface
 {
-    private ?object $anchor = null;
-
-    /** @var array{project: list<string>, packages: list<string>, vendors: list<string>} */
-    private array $claims = ['project' => [], 'packages' => [], 'vendors' => []];
-
-    public function __construct(private readonly ComposerAutoloadMap $map) {}
+    public function __construct(private ComposerAutoloadMap $map) {}
 
     public function belongsToProject(string $fqcn): bool
     {
@@ -27,40 +22,29 @@ final class PackageClassNames implements ClassOriginInterface
 
     public function belongsToPackage(string $fqcn): bool
     {
-        return $this->owner($fqcn) === 'packages';
+        return $this->owner($fqcn) === 'package';
     }
 
     public function knowsPackages(): bool
     {
-        return $this->claims()['packages'] !== [];
+        return $this->map->declaredClaims()['packages'] !== [];
     }
 
-    /** @return 'project'|'packages'|null */
+    /** @return 'project'|'package'|null */
     private function owner(string $fqcn): ?string
     {
-        $claims = $this->claims();
+        $claims = $this->map->declaredClaims();
         $project = self::longest($fqcn, $claims['project']);
         $package = self::longest($fqcn, $claims['packages']);
         if ($project !== null || $package !== null) {
-            return $project !== null && $project >= $package ? 'project' : 'packages';
-        }
-        $file = $this->map->fileFor($fqcn);
-        if ($file !== null) {
-            return array_any($claims['vendors'], static fn(string $vendor): bool => str_starts_with($file, $vendor . '/')) ? 'packages' : 'project';
+            return $project !== null && $project >= $package ? 'project' : 'package';
         }
 
-        return $claims['project'] === [] ? 'project' : null;
-    }
-
-    /** @return array{project: list<string>, packages: list<string>, vendors: list<string>} */
-    private function claims(): array
-    {
-        if ($this->anchor !== $this->map->anchor) {
-            $this->anchor = $this->map->anchor;
-            $this->claims = $this->map->declaredClaims();
-        }
-
-        return $this->claims;
+        return match (true) {
+            $this->map->packageFileFor($fqcn) !== null => 'package',
+            $claims['project'] === [] || $this->map->fileFor($fqcn) !== null => 'project',
+            default => null,
+        };
     }
 
     /** @param list<string> $prefixes */

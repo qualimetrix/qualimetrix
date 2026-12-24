@@ -123,9 +123,9 @@ final class ComposerAutoloadMap implements AnalysedInstallAnchorInterface
 
     /**
      * The PSR-4 prefixes the project and its packages declare, whether or not a directory answers to them,
-     * and the directories packages are installed in.
+     * and the real directories below `vendor` that packages are installed in.
      *
-     * @return array{project: list<string>, packages: list<string>, vendors: list<string>}
+     * @return array{project: list<string>, packages: list<string>, directories: list<string>}
      */
     public function declaredClaims(): array
     {
@@ -146,5 +146,16 @@ final class ComposerAutoloadMap implements AnalysedInstallAnchorInterface
         $inputs?->record('placements', [$fqcn, $file]);
 
         return $file;
+    }
+
+    /** The file that declares the class, when its real path lies in the install directory of a package. */
+    public function packageFileFor(string $fqcn): ?string
+    {
+        $file = $this->fileFor($fqcn);
+        $real = $file === null ? false : realpath($file);
+
+        return $real !== false && array_any($this->declaredClaims()['directories'], static fn(string $directory): bool => str_starts_with($real, $directory))
+            ? $file
+            : null;
     }
 }

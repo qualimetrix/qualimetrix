@@ -1907,7 +1907,6 @@ Qualimetrix\Analysis\Policy\Architecture\EntryPoint\UnreachedDeclarationRule	Ana
 Qualimetrix\Analysis\Policy\Architecture\EntryPoint\UnreachedDeclarationRule	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Severity	Analysis.Finding	contract
 Qualimetrix\Analysis\Policy\Architecture\EntryPoint\UnreachedDeclarationRule	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Rule\AbstractRule	Analysis.Finding	contract
 Qualimetrix\Analysis\Policy\Architecture\EntryPoint\UnreachedDeclarationRule	Analysis.Policy.Architecture	Qualimetrix\Core\Symbol\MetricSubject	Core.Symbol	contract
-Qualimetrix\Analysis\Policy\Architecture\Expectation\AskedKinds	Analysis.Policy.Architecture	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyRelationTokens	Analysis.Evidence.DependencyModel	contract
 Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseBuilder	Analysis.Policy.Architecture	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\AttributeSite	Analysis.Evidence.DependencyModel	contract
 Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseBuilder	Analysis.Policy.Architecture	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration	Analysis.Evidence.DependencyModel	contract
 Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseBuilder	Analysis.Policy.Architecture	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency	Analysis.Evidence.DependencyModel	contract
@@ -1922,8 +1921,12 @@ Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseLinks	Analysis.Policy.A
 Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseLinks	Analysis.Policy.Architecture	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType	Analysis.Evidence.DependencyModel	contract
 Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseNames	Analysis.Policy.Architecture	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	contract
 Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseNames	Analysis.Policy.Architecture	Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry	Core.Symbol	contract
+Qualimetrix\Analysis\Policy\Architecture\Expectation\ClassKinds	Analysis.Policy.Architecture	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType	Analysis.Evidence.DependencyModel	contract
+Qualimetrix\Analysis\Policy\Architecture\Expectation\ClassKinds	Analysis.Policy.Architecture	Qualimetrix\Core\Symbol\PhpBuiltinClassHierarchy	Core.Symbol	contract
+Qualimetrix\Analysis\Policy\Architecture\Expectation\EntryReader	Analysis.Policy.Architecture	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyRelationTokens	Analysis.Evidence.DependencyModel	contract
 Qualimetrix\Analysis\Policy\Architecture\Expectation\EntryReader	Analysis.Policy.Architecture	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType	Analysis.Evidence.DependencyModel	contract
 Qualimetrix\Analysis\Policy\Architecture\Expectation\EntrySpot	Analysis.Policy.Architecture	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	contract
+Qualimetrix\Analysis\Policy\Architecture\Expectation\HypotheticalPolicy	Analysis.Policy.Architecture	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	contract
 Qualimetrix\Analysis\Policy\Architecture\Expectation\HypotheticalPolicy	Analysis.Policy.Architecture	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface	Analysis.Evidence.DependencyModel	contract
 Qualimetrix\Analysis\Policy\Architecture\Expectation\HypotheticalPolicy	Analysis.Policy.Architecture	Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	contract
 Qualimetrix\Analysis\Policy\Architecture\Expectation\LinkSite	Analysis.Policy.Architecture	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyLocationInterface	Analysis.Evidence.DependencyModel	contract

@@ -461,6 +461,14 @@ final class PhpBuiltinClassHierarchy
         'stdClass' => ['AllowDynamicProperties'],
     ];
 
+    /** Whether PHP declares the name as an interface. Null when PHP does not declare the name. */
+    public static function isInterface(string $fqn): ?bool
+    {
+        $name = PhpBuiltinClassRegistry::canonicalName($fqn);
+
+        return $name !== null ? isset(self::INTERFACE_NAMES[$name]) : null;
+    }
+
     /**
      * One step up the chain `extends` follows: the parent class of a class or
      * enum, or every interface an interface extends. Null when PHP does not

@@ -56,7 +56,7 @@ final class CaseComparisonTest extends TestCase
             $links[] = $classes[$i - 1] . ' -new-> ' . $classes[$i];
         }
         $steps = \count($classes) - 1;
-        $case = new ExpectationCase(0, [], $classes, $kind, $expected, $steps === 0 ? [] : range(1, $steps), new HypotheticalProject([], [], $classes, [], [...$links, 'A -implements-> Fact'], $steps));
+        $case = new ExpectationCase(0, [], $classes, $kind, $expected, $steps === 0 ? [] : range(1, $steps), new HypotheticalProject([], [], $classes, [], links: [...$links, 'A -implements-> Fact'], asked: $steps));
 
         self::assertSame($mismatches, array_map(
             static fn(Mismatch $mismatch): array => [$mismatch->view, $mismatch->actual],
@@ -70,8 +70,9 @@ final class CaseComparisonTest extends TestCase
         $pair = ['A', 'B'];
         $route = ['A', 'B', 'C'];
         $both = ['v' => ['a', 'b'], 'w' => ['x', 'y']];
-        $open = new LayerAnswer('b', ['ent', 'b'], ['B']);
-        $package = new LayerAnswer('b', ['ent', 'b']);
+        $open = new LayerAnswer('b', ['ent', 'b'], ['ent'], ['B']);
+        $provisional = new LayerAnswer('b', ['b', null]);
+        $silenced = new LayerAnswer('b', ['b'], ['ent']);
         $green = 'as warning, which "fail_on" lets pass';
 
         yield 'allowed everywhere' => [$pair, [], [], $both, []];
@@ -91,7 +92,8 @@ final class CaseComparisonTest extends TestCase
         yield 'an objection to a stated fact does not answer the question' => [$pair, ['v' => self::VIOLATION], [['v', self::VIOLATION, [2]]], $both, [['v', 'allowed'], ['v', self::VIOLATION]]];
         yield 'an open layer is no permission' => [$pair, [], [], ['v' => ['a', $open]], [['v', 'undecided']]];
         yield 'an open layer is no refusal' => [$pair, ['v' => self::VIOLATION], [['v', self::VIOLATION, [1]]], ['v' => ['a', $open]], [['v', 'undecided']]];
-        yield 'unknown attributes of a package decide nothing' => [$pair, [], [], ['v' => ['a', $package]], []];
+        yield 'an owner that may vanish is open' => [$pair, [], [], ['v' => ['a', $provisional]], [['v', 'undecided']]];
+        yield 'a layer without an answer is open though it cannot own the class' => [$pair, [], [], ['v' => ['a', $silenced]], [['v', 'undecided']]];
 
         yield 'route allowed over a class without a layer' => [$route, [], [], ['v' => ['a', null, 'c']], []];
         yield 'forbidden route' => [$route, ['v' => self::REACH], [['v', self::REACH, [1, 2]]], ['v' => ['a', null, 'c']], []];

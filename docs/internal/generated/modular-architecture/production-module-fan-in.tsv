@@ -28,7 +28,7 @@ Qualimetrix\Analysis\Configuration\Contract\Pipeline\CommandLinePathWrite	Analys
 Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationPipelineInterface	Analysis.Configuration	2	2
 Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationResolutionRequest	Analysis.Configuration	1	1
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin	Analysis.Configuration	15	6
-Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	67	8
+Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	68	8
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource	Analysis.Configuration	11	5
 Qualimetrix\Analysis\Configuration\Contract\Refusal\IndependentRefusals	Analysis.Configuration	6	5
 Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface	Analysis.Configuration	12	1
@@ -79,7 +79,7 @@ Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface	
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyLocationInterface	Analysis.Evidence.DependencyModel	2	2
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyRelationTokens	Analysis.Evidence.DependencyModel	5	4
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyTraversalParticipantInterface	Analysis.Evidence.DependencyModel	6	4
-Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType	Analysis.Evidence.DependencyModel	13	6
+Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType	Analysis.Evidence.DependencyModel	14	6
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DocumentedTypeSyntaxInterface	Analysis.Evidence.DependencyModel	3	2
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface	Analysis.Evidence.DependencyModel	10	5
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\GraphInputEvidence	Analysis.Evidence.DependencyModel	4	1
@@ -468,7 +468,7 @@ Qualimetrix\Core\Symbol\LogicalClassPath	Core.Symbol	14	7
 Qualimetrix\Core\Symbol\MetricSubject	Core.Symbol	92	20
 Qualimetrix\Core\Symbol\MetricSubjectCodec	Core.Symbol	8	3
 Qualimetrix\Core\Symbol\MixedSpelling	Core.Symbol	3	2
-Qualimetrix\Core\Symbol\PhpBuiltinClassHierarchy	Core.Symbol	5	2
+Qualimetrix\Core\Symbol\PhpBuiltinClassHierarchy	Core.Symbol	6	2
 Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry	Core.Symbol	10	3
 Qualimetrix\Core\Symbol\SymbolInfo	Core.Symbol	34	13
 Qualimetrix\Core\Symbol\SymbolLevel	Core.Symbol	177	22

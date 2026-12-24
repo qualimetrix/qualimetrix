@@ -13,4 +13,9 @@ enum ClassType: string
     case Interface_ = 'interface';
     case Trait_ = 'trait';
     case Enum_ = 'enum';
+
+    public function isInterface(): bool
+    {
+        return $this === self::Interface_;
+    }
 }

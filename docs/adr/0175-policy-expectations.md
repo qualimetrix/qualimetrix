@@ -41,16 +41,28 @@ the text of a report. Severity has no word of its own, because
 **Classes of the project are hypothetical.** Only their names and the facts in
 `given` are known; their files are never read. Reading them would let an edit
 of the code change what the policy test says. Where a layer depends on a fact
-nobody stated, the answer is `undecided`, not "no such fact". Unknown is a
-property of the class, not of the place it is met in: a package type can extend a
-class of the project, and a class can be declared in the case while its facts are
-not. Every step of the ancestry therefore asks whether the header is known, and
-no source of declarations is asked about a class of the project.
+nobody stated, the answer is `undecided`, not "no such fact".
+
+**Declarations are read from installed packages only, by the place of the file.**
+A name does not tell where its declaration lies: Composer looks for a class its
+package lacks under a shorter prefix of the project. The file has to lie, by its
+real path, in the install directory of a package below `vendor`; the search for
+spellings while the graph is built obeys the same rule. A package linked from the
+project tree is unknown, because its code changes with the project. Any other
+place, or none, means "unknown".
+
+**An answer is closed only when it is proved.** One layer can own the class, and
+no layer in front of it is left without an answer. This holds for both ends of
+every judged link, the links stated in `given` included. An exception for the
+attributes of package classes, which no run reads, was tried and removed: it had to
+guess why an answer was open and let an unread trait through. `given` accepts
+package classes instead. Their facts choose layers, and their links are judged by
+nobody, as in a real run. The price is that an expectation behind a layer chosen by
+`attributes` has to state the types it names, often as `{}`.
 
 **A name belongs to the owner of its longest PSR-4 prefix.** Packages may share
-a company prefix with the project. A package class is not declared in the case:
-declared, it would create template instances and carry routes that a real run
-does not have.
+a company prefix with the project. The rules never see a package class as declared: it would create template
+instances and carry routes that a real run does not have.
 
 **Expectations live in their own file.** Under a configuration key they would
 enter the configuration fingerprint, and editing a test would make every

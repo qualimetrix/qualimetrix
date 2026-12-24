@@ -9,32 +9,27 @@ final readonly class LayerAnswer
 {
     /**
      * @param non-empty-list<string|null> $possible the layers that could own the class; null is "no layer"
-     * @param list<string> $unstated classes whose unstated facts keep the answer open
-     * @param list<string> $unread types whose declaration could not be read
+     * @param list<string> $undecided the layers in front of the owner that could not be answered
+     * @param list<string> $unknown the classes the search for ancestors stopped at
      */
     public function __construct(
         public ?string $layer,
         public array $possible,
-        public array $unstated = [],
-        public array $unread = [],
+        public array $undecided = [],
+        public array $unknown = [],
     ) {}
 
-    /** Attributes of a package class stay unknown to every run, so they alone do not open an answer. */
+    /** Closed only when proved: one possible owner, and no layer in front of it left without an answer. */
     public function isOpen(): bool
     {
-        return \count($this->possible) > 1 && ($this->unstated !== [] || $this->unread !== []);
-    }
-
-    public function ignoresUnknownAttributes(): bool
-    {
-        return \count($this->possible) > 1 && !$this->isOpen();
+        return \count($this->possible) > 1 || $this->undecided !== [];
     }
 
     public function describe(): string
     {
         return implode(' or ', array_map(
             static fn(?string $layer): string => $layer ?? 'no layer',
-            $this->isOpen() ? $this->possible : [$this->layer],
+            array_values(array_unique([...$this->undecided, ...$this->possible], \SORT_REGULAR)),
         ));
     }
 }

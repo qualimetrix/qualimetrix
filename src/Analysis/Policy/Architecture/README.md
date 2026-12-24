@@ -334,15 +334,17 @@ the ordinary rules, Console weighs the findings, and `CaseComparison` compares
 them. The number of a link stands in the line of its location, so an objection
 belongs to an exact link and never to a rule name alone.
 
-`HypotheticalPolicy` prepares the policy with a predicate naming the classes whose
-header is unknown: every class of the project that `given` does not state.
-Being declared or analysed does not make a header known. `Ancestry` records each
-such class as a cut wherever it meets it, for any order of the walk, and
-`ClassContextFactory` asks no source about it, so a package type that extends a
-class of the project does not lead to its file. The ordinary matcher then reports
-which layers hang on the missing facts. `ClassOriginInterface` decides whose a
-name is by PSR-4 prefix and, without one, by the place of the autoloaded file;
-a package class is not declared, as in a real run.
+`HypotheticalPolicy` prepares the policy with the list of classes whose facts are
+stated. The header of any other declared class is unknown: `Ancestry` records it as
+a cut wherever it meets it, for any order of the walk. Other names are looked up in
+a source that answers for installed packages alone, by the place of the file.
+`LayerAnswer` is closed only when one layer can own the class and `undecidedLayers()`
+is empty, for both ends of every judged link; anything else is `undecided`.
+`ClassKinds` tells interfaces from classes by the links between them.
+
+A package class with stated facts takes part in layer resolution and in nothing
+else: `HypotheticalProject::asAnalysed()` drops it and its links before the rules
+run, because a real run judges no code of packages.
 
 ## Configuration and lifecycle
 

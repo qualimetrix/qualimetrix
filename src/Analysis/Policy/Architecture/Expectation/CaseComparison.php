@@ -49,12 +49,9 @@ final readonly class CaseComparison
     private function answerIn(string $view, array $layers): ?Mismatch
     {
         $expected = $this->case->expected[$view] ?? null;
-        $open = array_filter(
-            array_intersect_key($layers, array_flip($this->case->classes)),
-            static fn(LayerAnswer $answer): bool => $answer->isOpen(),
-        );
+        $open = array_filter($layers, static fn(LayerAnswer $answer): bool => $answer->isOpen());
         if ($open !== []) {
-            return $this->mismatch($view, $expected, self::UNDECIDED, $layers, self::openNote(array_key_first($open), $open[array_key_first($open)]));
+            return $this->mismatch($view, $expected, self::UNDECIDED, $layers, $this->openNote($open), about: array_keys($open));
         }
         $answering = $this->answering($view, $layers);
         $holds = $answering === [] ? $this->holdsInSilence($expected, $layers) : $this->isMetBy($expected, $answering);
@@ -182,27 +179,31 @@ final readonly class CaseComparison
         return $mismatches;
     }
 
-    private static function openNote(string $class, LayerAnswer $answer): string
+    /** @param non-empty-array<string, LayerAnswer> $open */
+    private function openNote(array $open): string
     {
-        if ($answer->unstated === []) {
-            return \sprintf('The layer of %s depends on %s, whose declaration could not be read. Install the packages, or state the fact itself.', $class, implode(', ', $answer->unread));
+        $unknown = array_diff(array_keys($open), $this->case->project->stated);
+        foreach ($open as $answer) {
+            array_push($unknown, ...$answer->unknown);
         }
-        $name = $answer->unstated[0];
 
-        return \sprintf("The layer of %s depends on facts the file does not state. Add given: {'%s': {...}}, or {} for a class without such facts.", $class, $name);
+        return \sprintf('The layer of %s depends on facts the file does not state. ', implode(', ', array_keys($open))) . ($unknown === []
+            ? 'State its ancestors and their traits in "given"; {} stands for a class without facts.'
+            : \sprintf('Add given: {%s}, or {} for a class without such facts.', implode(', ', array_map(static fn(string $class): string => "'{$class}': {...}", array_unique($unknown)))));
     }
 
     /**
      * @param array<string, LayerAnswer> $layers
      * @param list<Objection> $objections
+     * @param list<string> $about classes to show beside the asked ones
      */
-    private function mismatch(string $view, ?string $expected, string $actual, array $layers, ?string $note = null, array $objections = []): Mismatch
+    private function mismatch(string $view, ?string $expected, string $actual, array $layers, ?string $note = null, array $objections = [], array $about = []): Mismatch
     {
         return new Mismatch(
             $view,
             $expected ?? self::NO_OBJECTION,
             $actual,
-            array_map(static fn(LayerAnswer $answer): string => $answer->describe(), array_intersect_key($layers, array_flip($this->case->classes))),
+            array_map(static fn(LayerAnswer $answer): string => $answer->describe(), array_intersect_key($layers, array_flip([...$this->case->classes, ...$about]))),
             $note,
             array_values(array_unique(array_map(static fn(Objection $objection): string => $objection->message, $objections))),
         );

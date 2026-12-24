@@ -42,7 +42,7 @@ final class ArchitectureJudgementTest extends TestCase
             return new RuleExecutionResult($findings, $findings, new RuleExclusionStats(), LevelActivity::empty());
         });
 
-        $judged = $this->judgement($rules, self::createStub(HypotheticalPolicyInterface::class))->judge(new HypotheticalProject([], [], [], []));
+        $judged = $this->judgement($rules, self::createStub(HypotheticalPolicyInterface::class))->judge(new HypotheticalProject([], [], ['App\\A'], []));
 
         self::assertSame([
             'architecture.layer-violation', 'architecture.internal-access', 'architecture.group-cycle',
@@ -60,7 +60,7 @@ final class ArchitectureJudgementTest extends TestCase
         $policy->expects(self::once())->method('reset');
 
         $this->expectExceptionMessage('exhausted');
-        $this->judgement($rules, $policy)->judge(new HypotheticalProject([], [], [], []));
+        $this->judgement($rules, $policy)->judge(new HypotheticalProject([], [], ['App\\A'], []));
     }
 
     private function judgement(RuleExecutionInterface $rules, HypotheticalPolicyInterface $policy): ArchitectureJudgement

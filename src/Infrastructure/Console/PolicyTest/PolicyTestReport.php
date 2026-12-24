@@ -10,7 +10,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\Mismatch;
 /**
  * Failures of one test run, with the kinds that gave one answer in one record.
  *
- * @phpstan-type Failure array{file: string, entry: int, with: array<string, string>, classes: non-empty-list<string>, kinds: list<string>, mismatch: Mismatch}
+ * @phpstan-type Failure array{file: string, entry: int, with: array<string, string>, classes: non-empty-list<string>, kinds: list<string>, mismatch: Mismatch, objections: array<string, list<string>>}
  */
 final class PolicyTestReport
 {
@@ -55,9 +55,12 @@ final class PolicyTestReport
                 'classes' => $case->classes,
                 'kinds' => [],
                 'mismatch' => $mismatch,
+                'objections' => [],
             ];
-            if ($case->kind !== null) {
-                $this->failures[$key]['kinds'][] = $case->kind;
+            $kinds = $case->kind === null ? [] : [$case->kind];
+            array_push($this->failures[$key]['kinds'], ...$kinds);
+            foreach ($mismatch->objections as $message) {
+                $this->failures[$key]['objections'][$message] = [...$this->failures[$key]['objections'][$message] ?? [], ...$kinds];
             }
         }
     }

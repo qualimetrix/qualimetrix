@@ -21,6 +21,12 @@ final readonly class CaseNames
         return !PhpBuiltinClassRegistry::isBuiltin($class) && $this->origin->belongsToProject($class);
     }
 
+    /** A package class with stated facts is still nobody's to analyse, unless the case has something leave it. */
+    public function isExternal(string $class, bool $isSource): bool
+    {
+        return !$isSource && $this->origin->belongsToPackage($class);
+    }
+
     /**
      * @param array<string, string> $row
      * @param array<string, array<string, list<string>>> $facts

@@ -38,8 +38,9 @@ final readonly class ExpectedAnswers
      *
      * @return array<string, string> view => answer; empty when no view may object
      */
-    public function resolve(string|array $texts, array $row, AnswerVocabulary $vocabulary, EntrySpot $spot): array
+    public function resolve(string|array $texts, array $row, int $classes, EntrySpot $spot): array
     {
+        $vocabulary = AnswerVocabulary::forClasses($classes);
         if (\is_string($texts)) {
             return $this->everywhere(self::judged($texts, $row, 'expect', $vocabulary, $spot), $spot);
         }

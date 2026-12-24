@@ -32,7 +32,7 @@ final class ArchitectureInternalTopologyTest extends TestCase
         'Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\Objection',
         'Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\PolicyExpectationsInterface',
         'Qualimetrix\Analysis\Policy\Architecture\Expectation\AnswerVocabulary',
-        'Qualimetrix\Analysis\Policy\Architecture\Expectation\AskedKinds',
+        'Qualimetrix\Analysis\Policy\Architecture\Expectation\ClassKinds',
         'Qualimetrix\Analysis\Policy\Architecture\Expectation\AuthoredExpectation',
         'Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseBuilder',
         'Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseComparison',

@@ -10,6 +10,7 @@ use Qualimetrix\Infrastructure\Console\PolicyTest\PolicyTestCommand;
 use Qualimetrix\Infrastructure\Console\PolicyTest\PolicyTestRun;
 use Qualimetrix\Infrastructure\DependencyInjection\Configurator\ContainerConfiguratorInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Reference;
 
 final class PolicyTestConfigurator implements ContainerConfiguratorInterface
 {
@@ -17,7 +18,8 @@ final class PolicyTestConfigurator implements ContainerConfiguratorInterface
 
     public function configure(ContainerBuilder $container): void
     {
-        $container->register(ArchitectureJudgementInterface::class, self::JUDGEMENT)->setAutowired(true);
+        $container->register(ArchitectureJudgementInterface::class, self::JUDGEMENT)->setAutowired(true)
+            ->setArgument('$graphBuilder', new Reference('policy_test.graph_builder'));
         $container->register(PolicyNotices::class)->setAutowired(true);
         $container->register(PolicyTestRun::class)->setAutowired(true);
         $container->register(PolicyTestCommand::class)->setAutowired(true)->setPublic(true);

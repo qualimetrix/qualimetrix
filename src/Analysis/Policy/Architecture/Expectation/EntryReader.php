@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Expectation;
 
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyRelationTokens;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 
 /** Reads the written form of one entry; what the names mean is judged after substitution. */
@@ -17,7 +18,7 @@ final readonly class EntryReader
     {
         $entry = self::map($written, $spot);
         $classes = isset($entry['edge']) ? self::route($entry['edge'], $spot) : [$spot->text($entry['class'], 'class')];
-        $kinds = \array_key_exists('kind', $entry) ? AskedKinds::read($entry['kind'], $spot) : DependencyType::cases();
+        $kinds = \array_key_exists('kind', $entry) ? self::kinds($entry['kind'], $spot) : DependencyType::cases();
         if (isset($entry['class'])) {
             $kinds = !\array_key_exists('kind', $entry) ? [] : throw $spot->refusal('kind', 'only an "edge" has a kind.');
         }
@@ -55,5 +56,34 @@ final readonly class EntryReader
         }
 
         return $classes;
+    }
+
+    /**
+     * Reads `kind` in the vocabulary of `relations`.
+     *
+     * @return non-empty-list<DependencyType>
+     */
+    private static function kinds(mixed $written, EntrySpot $spot): array
+    {
+        $kinds = [];
+        foreach ((array) $written as $token) {
+            foreach (self::expand($token, $spot) as $kind) {
+                $kinds[$kind->value] = $kind;
+            }
+        }
+
+        return $kinds === []
+            ? throw $spot->refusal('kind', 'the list is empty. Leave "kind" out to judge every kind.')
+            : array_values($kinds);
+    }
+
+    /** @return non-empty-list<DependencyType> */
+    private static function expand(mixed $token, EntrySpot $spot): array
+    {
+        return (\is_string($token) ? DependencyRelationTokens::expand($token) : null) ?? throw $spot->refusal('kind', \sprintf(
+            'unknown dependency kind %s. Accepted: %s.',
+            \is_string($token) ? '"' . $token . '"' : get_debug_type($token),
+            implode(', ', DependencyRelationTokens::acceptedTokens()),
+        ));
     }
 }

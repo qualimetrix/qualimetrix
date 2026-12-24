@@ -12,9 +12,11 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\ClassOriginInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\ExpectationCase;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Expectation\AnswerVocabulary;
 use Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseBuilder;
 use Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseNames;
+use Qualimetrix\Analysis\Policy\Architecture\Expectation\ClassKinds;
 use Qualimetrix\Analysis\Policy\Architecture\Expectation\EntryReader;
 use Qualimetrix\Analysis\Policy\Architecture\Expectation\EntrySpot;
 use Qualimetrix\Analysis\Policy\Architecture\Expectation\ExpectedAnswers;
@@ -139,6 +141,6 @@ final class EntryReaderTest extends TestCase
         $origin->method('belongsToProject')->willReturn(true);
         $answers = new ExpectedAnswers($views);
 
-        return iterator_to_array((new CaseBuilder(new CaseNames($origin), $answers))->cases((new EntryReader($answers))->read($entry, $spot)), false);
+        return iterator_to_array((new CaseBuilder(new CaseNames($origin), $answers, new ClassKinds(self::createStub(ExternalSupertypeSourceInterface::class), $origin)))->cases((new EntryReader($answers))->read($entry, $spot)), false);
     }
 }

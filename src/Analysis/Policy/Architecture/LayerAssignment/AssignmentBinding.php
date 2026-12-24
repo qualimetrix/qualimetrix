@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 
-use Closure;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
@@ -33,12 +32,12 @@ final readonly class AssignmentBinding
 
     /**
      * @param iterable<SymbolPath> $classUniverse
-     * @param (Closure(string): bool)|null $headerUnknown see {@see ClassContextFactory}
+     * @param array<string, true>|null $stated see {@see ClassContextFactory}
      */
-    public static function prepare(ViewSet $configured, DependencyGraphInterface $graph, iterable $classUniverse, ?ExternalSupertypeSourceInterface $source, ?Closure $headerUnknown = null): self
+    public static function prepare(ViewSet $configured, DependencyGraphInterface $graph, iterable $classUniverse, ?ExternalSupertypeSourceInterface $source, ?array $stated = null): self
     {
         $binding = new ViewBinding($configured);
-        [, $views, $provisional] = $binding->bind($graph, $classUniverse, $source, new ClassContextFactory(headerUnknown: $headerUnknown));
+        [, $views, $provisional] = $binding->bind($graph, $classUniverse, $source, new ClassContextFactory(stated: $stated));
 
         return new self($binding, $views, $provisional);
     }

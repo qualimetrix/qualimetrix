@@ -4,41 +4,39 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Expectation;
 
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\ClassOriginInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\HypotheticalPolicyInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\HypotheticalProject;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\LayerAnswer;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 final readonly class HypotheticalPolicy implements HypotheticalPolicyInterface
 {
-    private CaseNames $names;
-
-    public function __construct(private ArchitecturePolicy $policy, ClassOriginInterface $origin)
-    {
-        $this->names = new CaseNames($origin);
-    }
+    public function __construct(private ArchitecturePolicy $policy, private ExternalSupertypeSourceInterface $packages) {}
 
     public function prepare(HypotheticalProject $project, DependencyGraphInterface $graph): array
     {
         $stated = array_fill_keys($project->stated, true);
-        $unknown = fn(string $class): bool => !isset($stated[$class]) && $this->names->areAnalysed($class);
         $answers = [];
-        foreach ($this->policy->prepareHypothetical($graph, $project->universe(), $unknown)->all() as $view) {
-            foreach ($project->classes as $class) {
+        foreach ($this->policy->prepareHypothetical($graph, $project->universe(), $stated, $this->packages)->all() as $view) {
+            $registry = $view->registry();
+            if (\in_array(AnswerVocabulary::UNASSIGNED, $registry->layerNames(), true)) {
+                throw ConfigurationRefusal::aboutResolvedInput(
+                    'Expectations use the word "unassigned" for "no layer", so a policy with a layer named "unassigned" cannot be tested. Rename the layer.',
+                    'architecture',
+                );
+            }
+            foreach ($project->ends() as $class) {
                 $path = SymbolPath::fromClassFqn($class);
-                $registry = $view->registry();
-                $possible = $registry->possibleOwners($path);
-                $stops = $registry->chainStopsAt($path);
-                $unstated = array_values(array_filter($stops, $unknown));
-                $unread = array_values(array_diff($stops, $unstated));
-                // Only a package class may stay open for its attributes alone; a trait or a template instance names no cause.
-                if (\count($possible) > 1 && $stops === [] && (isset($stated[$class]) || $unknown($class))) {
-                    [$unstated, $unread] = $unknown($class) ? [[$class], []] : [[], ['an ancestor of ' . $class]];
-                }
-                $answers[$view->name()][$class] = new LayerAnswer($registry->resolveLayer($path), $possible, $unstated, $unread);
+                $answers[$view->name()][$class] = new LayerAnswer(
+                    $registry->resolveLayer($path),
+                    $registry->possibleOwners($path),
+                    $registry->undecidedLayers($path),
+                    $registry->chainStopsAt($path),
+                );
             }
         }
 

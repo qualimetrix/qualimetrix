@@ -9,12 +9,11 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\IndependentRefusals;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\ClassOriginInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\ExpectationCase;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\LayerAnswer;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\PolicyExpectationsInterface;
 
 final readonly class PolicyExpectations implements PolicyExpectationsInterface
 {
-    public function __construct(private ArchitecturePolicy $policy, private ClassOriginInterface $origin) {}
+    public function __construct(private ArchitecturePolicy $policy, private ClassOriginInterface $origin, private ClassKinds $kinds) {}
 
     public function read(mixed $document, string $file): array
     {
@@ -23,19 +22,14 @@ final readonly class PolicyExpectations implements PolicyExpectationsInterface
         }
         $views = [];
         foreach ($this->policy->configuredViews()->all() as $view) {
-            $views[$view->name()] = $view->registry()->layerNames();
+            $views[] = $view->name();
         }
         if ($views === []) {
             throw ConfigurationRefusal::aboutResolvedInput('The configuration declares no architecture layers, so there is no policy to test.', 'architecture');
         }
-        foreach ($views as $layers) {
-            if (\in_array(AnswerVocabulary::UNASSIGNED, $layers, true)) {
-                throw self::reservedLayer($file);
-            }
-        }
-        $answers = new ExpectedAnswers(array_keys($views));
+        $answers = new ExpectedAnswers($views);
         $reader = new EntryReader($answers);
-        $builder = new CaseBuilder(new CaseNames($this->origin), $answers);
+        $builder = new CaseBuilder(new CaseNames($this->origin), $answers, $this->kinds);
 
         $cases = IndependentRefusals::each($document, static fn(mixed $entry, int $index): iterable => $builder->cases($reader->read($entry, new EntrySpot($file, $index))));
         \assert($cases !== []);
@@ -45,20 +39,6 @@ final readonly class PolicyExpectations implements PolicyExpectationsInterface
 
     public function compare(ExpectationCase $case, array $objections, array $layers): array
     {
-        foreach ($layers as $answers) {
-            if (array_any($answers, static fn(LayerAnswer $answer): bool => $answer->layer === AnswerVocabulary::UNASSIGNED)) {
-                throw self::reservedLayer('The expectation file');
-            }
-        }
-
         return (new CaseComparison($case, $objections, $layers))->mismatches();
-    }
-
-    private static function reservedLayer(string $file): ConfigurationRefusal
-    {
-        return ConfigurationRefusal::aboutResolvedInput(
-            \sprintf('%s cannot be judged against a layer named "unassigned": expectations use that word for "no layer". Rename the layer.', $file),
-            'architecture',
-        );
     }
 }

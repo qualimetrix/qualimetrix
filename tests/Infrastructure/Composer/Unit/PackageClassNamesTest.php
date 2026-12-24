@@ -76,7 +76,7 @@ final class PackageClassNamesTest extends TestCase
 
     /** Autoloading by classmap or `files` leaves no prefix behind, only a place. */
     #[Test]
-    #[TestWith(['/vendor/acme/tool/Tool.php', false, true])]
+    #[TestWith(['/vendor/files/Tool.php', false, true])]
     #[TestWith(['/legacy/Tool.php', true, false])]
     public function itAsksWhereAClassWithoutAPrefixLies(string $file, bool $project, bool $package): void
     {
