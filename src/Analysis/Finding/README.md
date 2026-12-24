@@ -429,9 +429,12 @@ and the effective only filter against the invocation's immutable channel univers
 It also refuses a non-empty per-rule `suppress_namespaces` / `suppress_paths` on a
 producer whose every channel is project-scoped by `ChannelFileScope` (injected with
 `ChannelPresentationInterface`, which supplies the docs link in the refusal).
+Every unknown selector, unknown namespace channel and such suppression of the
+document is named in one refusal.
 `RuleOptionsBuild::build()` constructs every producer's options through
 `fromResolved(ResolvedRuleOptionValues)`, including inactive producers, and
-projects typed suppression values. `conclude()` adds each cell's option activity,
+projects typed suppression values; it names every rule whose options are
+refused, one refusal per rule. `conclude()` adds each cell's option activity,
 refuses contradictory, empty, dead, outside-filter or explicitly muted enables,
 and returns the single final `RuleEnablement`. Configuration publishers commit
 that completed carrier atomically; lazy rule execution never parses raw arrays.

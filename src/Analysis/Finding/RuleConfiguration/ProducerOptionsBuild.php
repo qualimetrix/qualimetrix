@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ConfiguredValueWriters;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\IndependentRefusals;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\FrameworkOptionKeys;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
@@ -27,8 +28,27 @@ final readonly class ProducerOptionsBuild
         $this->suppressionSelectors = new RuleSuppressionSelectorDecoder();
     }
 
+    /**
+     * The options of one rule do not depend on another's, so every rule whose
+     * options are refused is named, not only the first.
+     *
+     * @param iterable<RuleMetadata> $producers
+     *
+     * @return array{array<string, RuleOptionsInterface>, array<string, RuleSuppression>} each by producer name
+     */
+    public function buildEach(FindingConfiguration $configuration, StatedEnablement $stated, iterable $producers): array
+    {
+        $options = [];
+        $suppressions = [];
+        IndependentRefusals::each($producers, function (RuleMetadata $producer) use ($configuration, $stated, &$options, &$suppressions): void {
+            [$options[$producer->name], $suppressions[$producer->name]] = $this->build($configuration, $stated, $producer);
+        });
+
+        return [$options, $suppressions];
+    }
+
     /** @return array{RuleOptionsInterface, RuleSuppression} */
-    public function build(FindingConfiguration $configuration, StatedEnablement $stated, RuleMetadata $producer): array
+    private function build(FindingConfiguration $configuration, StatedEnablement $stated, RuleMetadata $producer): array
     {
         $ruleName = $producer->name;
         $optionsClass = self::optionsClass($producer);

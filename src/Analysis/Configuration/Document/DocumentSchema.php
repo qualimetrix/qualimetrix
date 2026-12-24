@@ -7,9 +7,11 @@ namespace Qualimetrix\Analysis\Configuration\Document;
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\DocumentSectionSchemaInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeSchema;
+use Qualimetrix\Analysis\Configuration\RetiredSuppressionOptions;
 
 /**
- * The whole document's schema: every declared section under one root map.
+ * The whole document's schema: every declared section under one root map, and
+ * the root keys that were retired.
  */
 final readonly class DocumentSchema
 {
@@ -28,7 +30,7 @@ final readonly class DocumentSchema
             $fields[$declaration->key] = $declaration->schema;
         }
 
-        $this->root = NodeSchema::map($fields);
+        $this->root = NodeSchema::map($fields)->retiring(RetiredSuppressionOptions::rootKeys());
     }
 
     public function root(): NodeSchema

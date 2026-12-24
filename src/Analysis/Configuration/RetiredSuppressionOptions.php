@@ -13,8 +13,8 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition;
  * The retired `exclude*` suppression spellings, and the one refusal that names
  * what replaced them.
  *
- * Four doors accept a configuration key — the YAML root, a `rules:` block, the
- * `--rule-opt` flag and the rule-option factory behind it — and each of them
+ * Four doors accept a configuration key — the document root, a `rules:` block,
+ * the `--rule-opt` flag and the rule-option factory behind it — and each of them
  * used to carry its own copy of this family and of the sentence refusing it.
  * The copies had already drifted apart in wording. One text, named once, is
  * what keeps a rename taught to one door from staying unknown to the others;
@@ -44,53 +44,43 @@ final class RetiredSuppressionOptions
     /** @return array<string, string> Canonical retired document keys and their replacement wording. */
     public static function documentKeys(): array
     {
-        $retired = [];
-        foreach (self::REPLACEMENTS as $old => $replacement) {
-            $canonical = ConfigKeySpelling::rewriteLike($old, 'a-b');
-            $new = ConfigKeySpelling::rewriteLike($replacement, 'a-b');
-            $retired[$canonical] = self::refusalText($canonical, $new);
-        }
-        return $retired;
+        return self::sentences(self::REPLACEMENTS, 'a-b');
     }
 
     /**
-     * Refuses a retired root-level spelling instead of letting it fall through
-     * as a generic "unknown configuration key".
+     * The retired keys of the document root, with the same wording.
      *
-     * The generic message suggests only a *similarly spelled* allowed key
-     * (Levenshtein distance), and `exclude_paths` is not close enough to
-     * `suppress_paths` for that heuristic to find the rename on its own — a
-     * silently-refused root key would stop suppressing findings without saying
-     * why.
+     * Only a family whose replacement is itself a root key is retired here: a
+     * per-rule-only option written at the root is not a rename anyone can act
+     * on, and answering it with a root key that does not exist would trade one
+     * wrong message for another. It stays an unknown key.
      *
-     * Only families whose replacement is itself a live root key are refused
-     * here: a per-rule-only option written at the root is not a rename anyone
-     * can act on, and answering it with a root spelling that does not exist
-     * would trade one wrong message for another.
-     *
-     * @param array<int, string> $unknownKeys normalized (camelCase) key names
-     * @param array<string, string> $keyMap normalized key => the spelling the author wrote
-     * @param ConfigurationOrigin $origin the document the keys were written in
+     * @return array<string, string>
      */
-    public static function refuseRootKey(array $unknownKeys, ConfigurationOrigin $origin, array $keyMap): void
+    public static function rootKeys(): array
     {
         $liveRootKeys = ConfigSchema::allowedRootKeys();
 
-        foreach ($unknownKeys as $key) {
-            $replacement = self::REPLACEMENTS[$key] ?? null;
+        return self::sentences(
+            array_filter(self::REPLACEMENTS, static fn(string $replacement): bool => \in_array($replacement, $liveRootKeys, true)),
+            'a_b',
+        );
+    }
 
-            if ($replacement === null || !\in_array($replacement, $liveRootKeys, true)) {
-                continue;
-            }
-
-            $authored = $keyMap[$key] ?? $key;
-
-            throw ConfigurationRefusal::at(
-                $origin,
-                RefusedPosition::open([$authored], $authored),
-                self::refusalText($authored, ConfigKeySpelling::rewriteLike($replacement, $authored)),
-            );
+    /**
+     * @param array<string, string> $replacements
+     *
+     * @return array<string, string>
+     */
+    private static function sentences(array $replacements, string $style): array
+    {
+        $sentences = [];
+        foreach ($replacements as $old => $replacement) {
+            $canonical = ConfigKeySpelling::rewriteLike($old, $style);
+            $sentences[$canonical] = self::refusalText($canonical, ConfigKeySpelling::rewriteLike($replacement, $style));
         }
+
+        return $sentences;
     }
 
     /**

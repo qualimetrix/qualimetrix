@@ -11,6 +11,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\Provenance;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\MergePolicy;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeSchema;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\IndependentRefusals;
 use Qualimetrix\Analysis\Configuration\Document\Resolved\ResolvedMap;
 
 /** Spreads one layer's shorthand values into declared canonical leaf paths. */
@@ -27,7 +28,8 @@ final readonly class ShorthandExpansion
      */
     public function spread(NodeSchema $schema, ReadingContext $at, array $entries, array $shorthandNodes): array
     {
-        foreach ($shorthandNodes as $key => [$written, $child]) {
+        IndependentRefusals::each($shorthandNodes, function (array $authored, string $key) use ($schema, $at, &$entries): void {
+            [$written, $child] = $authored;
             $writtenAt = $at->child($written, $key, $child);
             $shorthand = $schema->map->keys->shorthand($key)
                 ?? throw new LogicException(\sprintf('No shorthand is declared for "%s".', $key));
@@ -35,7 +37,8 @@ final readonly class ShorthandExpansion
             foreach ($this->expand($schema, $key, $child, $writtenAt, $at->canonicalPath) as $target) {
                 $entries = $this->place($entries, $target->path, $target->value, $at, $target->writtenAt, $description);
             }
-        }
+        });
+
         return $entries;
     }
 

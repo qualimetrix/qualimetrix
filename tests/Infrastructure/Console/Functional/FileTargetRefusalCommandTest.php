@@ -62,6 +62,7 @@ final class FileTargetRefusalCommandTest extends TestCase
             'exit_code' => 3,
             'position' => null,
             'source' => null,
+            'further_errors' => [],
         ], json_decode($json->standardOutputContent(), true, flags: \JSON_THROW_ON_ERROR));
 
         $text = new SplitStreamConsoleOutput(stderrDecorated: false);
@@ -108,6 +109,7 @@ final class FileTargetRefusalCommandTest extends TestCase
                 'exit_code' => 3,
                 'position' => null,
                 'source' => null,
+                'further_errors' => [],
             ], json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR));
         } finally {
             chdir($originalCwd);

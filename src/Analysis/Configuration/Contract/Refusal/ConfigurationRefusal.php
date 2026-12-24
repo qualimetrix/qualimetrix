@@ -16,6 +16,10 @@ use Throwable;
  * `at()`, `aboutDocument()`, `aboutInput()` and `acrossLayers()` — each built
  * through a named factory rather than a shared one with a boolean flag.
  *
+ * One refusal may stand for several: {@see self::followedBy()} attaches the
+ * independent ones found beside it, so a caller catching one exception holds
+ * them all while every accessor keeps answering for the first.
+ *
  * The per-source factories that follow the forms are shorthands, not a
  * further form: each delegates to `at()`, `aboutDocument()` or `aboutInput()`
  * with the origin built here. A throw site that names its source literally
@@ -29,18 +33,20 @@ use Throwable;
  * bad input instead of accepting it. CLI doors use this carrier instead of
  * folding empty values into defaults. Splitting the kind to lower the rank would
  * buy a number and a second way to spell a configuration refusal.
- *
- * @qmx-threshold health.cohesion 30.0 -- Independent immutable observations or stateless declaration operations intentionally have no shared instance-field graph; this finite class boundary keeps a further cohesion loss visible.
  */
 final class ConfigurationRefusal extends RuntimeException implements RefusalInterface
 {
-    /** @param list<ConfigurationOrigin> $contributors */
+    /**
+     * @param list<ConfigurationOrigin> $contributors
+     * @param list<self> $further
+     */
     private function __construct(
         private readonly ConfigurationOrigin $origin,
         private readonly ?RefusedPosition $position,
         private readonly string $summary,
         ?Throwable $previous = null,
         private readonly array $contributors = [],
+        private readonly array $further = [],
     ) {
         parent::__construct($summary, 0, $previous);
     }
@@ -101,20 +107,6 @@ final class ConfigurationRefusal extends RuntimeException implements RefusalInte
         ?Throwable $previous = null,
     ): self {
         return self::at(ConfigurationOrigin::of(ConfigurationSource::ConfigFile, $path), $position, $summary, $previous);
-    }
-
-    /**
-     * A key position inside a preset.
-     *
-     * @param string $preset the preset the key was written in
-     */
-    public static function atPresetKey(
-        string $preset,
-        RefusedPosition $position,
-        string $summary,
-        ?Throwable $previous = null,
-    ): self {
-        return self::at(ConfigurationOrigin::of(ConfigurationSource::Preset, $preset), $position, $summary, $previous);
     }
 
     /** A key position of a built-in value no layer wrote. */
@@ -187,23 +179,8 @@ final class ConfigurationRefusal extends RuntimeException implements RefusalInte
     }
 
     /**
-     * A document a command-line argument pointed at, refused as a whole — the
-     * argument names it, so the argument is the locator.
-     */
-    public static function aboutCommandLineDocument(
-        string $option,
-        string $summary,
-        ?Throwable $previous = null,
-    ): self {
-        return self::aboutDocument(
-            ConfigurationOrigin::of(ConfigurationSource::CommandLine, $option),
-            $summary,
-            $previous,
-        );
-    }
-
-    /**
-     * A command-line value with no position in any document.
+     * A command-line value with no position in any document, or a document an
+     * argument named that is refused as a whole.
      *
      * @param string $option the option or argument that carried it
      */
@@ -227,6 +204,28 @@ final class ConfigurationRefusal extends RuntimeException implements RefusalInte
         ?Throwable $previous = null,
     ): self {
         return self::aboutInput(ConfigurationOrigin::of(ConfigurationSource::Resolved, $key), $summary, $previous);
+    }
+
+    /**
+     * This refusal, carrying others that were found beside it and do not
+     * depend on it. What the others already carried is laid out flat after them.
+     *
+     * @param list<self> $others
+     */
+    public function followedBy(array $others): self
+    {
+        $further = $this->further;
+        foreach ($others as $other) {
+            array_push($further, $other, ...$other->further);
+        }
+
+        return new self($this->origin, $this->position, $this->summary, $this->getPrevious(), $this->contributors, $further);
+    }
+
+    /** @return list<self> */
+    public function further(): array
+    {
+        return $this->further;
     }
 
     /**

@@ -505,6 +505,21 @@ final class RuleOptionsBuildTest extends TestCase
     }
 
     #[Test]
+    public function itNamesEveryRuleWhoseOptionsAreRefused(): void
+    {
+        $inverted = ['callable' => ['warning' => 10000, 'error' => 1]];
+        try {
+            self::buildLayers([self::file(['complexity.npath' => $inverted, 'complexity.cognitive' => ['callable' => ['warning' => 1, 'error' => 2]], 'complexity.ccn' => $inverted])]);
+            self::fail('Two inverted bands were accepted.');
+        } catch (ConfigurationRefusal $refusal) {
+            self::assertSame(
+                [['rules', 'complexity.ccn', 'callable', 'error'], ['rules', 'complexity.npath', 'callable', 'error']],
+                array_map(static fn(ConfigurationRefusal $one): ?array => $one->position()?->segments, [$refusal, ...$refusal->further()]),
+            );
+        }
+    }
+
+    #[Test]
     public function itPublishesCurrentClassActivityFromTheBuiltMutedLevelOptions(): void
     {
         $prepared = self::prepareLayers([self::file(['complexity.npath' => ['class' => ['threshold' => 22]]])]);

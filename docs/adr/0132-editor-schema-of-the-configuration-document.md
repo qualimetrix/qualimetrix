@@ -44,11 +44,10 @@ what is malformed whatever the other layers say. It is narrowed explicitly:
   type differently. The product reads Symfony YAML; editors use their own
   parser, YAML 1.2 for the Red Hat extension. `1_000`, `0755` and dates can
   be accepted by one and flagged by the other.
-- Retired root keys such as `exclude_paths` are refused by the loader with a
-  sentence naming their replacement. The schema refuses them as unknown keys
-  of a closed root, without that sentence. Retired keys inside a section are
-  declared, and the schema carries their sentence as the description of a key
-  it refuses.
+- Retired keys are declared, at the document root (since
+  [ADR 0174](0174-one-refusal-names-every-independent-mistake.md)) as inside a
+  section, and the schema carries their sentence as the description of a key it
+  refuses.
 - Wider than the engine on purpose: a list also admits a map whose keys are
   all integers. The loader reads only a map keyed 0..n as a list; JSON Schema
   cannot check the sequence, and refusing it would refuse a form the engine

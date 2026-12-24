@@ -154,6 +154,7 @@ final class ChannelExclusionKeySpellingTest extends TestCase
                 'closed' => false,
             ],
             'source' => [['kind' => 'file', 'name' => $this->tempDir . '/qmx.yaml', 'imported_by' => null]],
+            'further_errors' => [],
         ], json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR));
     }
 

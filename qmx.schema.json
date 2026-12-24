@@ -4834,6 +4834,14 @@
         "^(?:suppress-paths|suppressPaths)$": {
             "$ref": "#/definitions/d4de69a0b1a0"
         },
+        "^(?:exclude_namespaces|exclude-namespaces|excludeNamespaces)$": {
+            "description": "The \"exclude_namespaces\" option was retired. To suppress findings the analysis already produces, use \"suppress_namespaces\". To exclude files from analysis entirely (the finding is never produced), use the \"exclude\" option instead — it is a different mechanism, not a renamed one.",
+            "not": {}
+        },
+        "^(?:exclude_paths|exclude-paths|excludePaths)$": {
+            "description": "The \"exclude_paths\" option was retired. To suppress findings the analysis already produces, use \"suppress_paths\". To exclude files from analysis entirely (the finding is never produced), use the \"exclude\" option instead — it is a different mechanism, not a renamed one.",
+            "not": {}
+        },
         "^<<$": true
     },
     "additionalProperties": false,

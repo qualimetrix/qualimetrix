@@ -224,7 +224,6 @@ Architecture views shipped in v0.34.0. Follow-up ideas without a plan are listed
 - [#307](https://github.com/qualimetrix/qualimetrix/issues/307) Views: named return directions under the group cycle check
 - [#310](https://github.com/qualimetrix/qualimetrix/issues/310) Group cycles and edges: evidence and the whole matrix
 - [#311](https://github.com/qualimetrix/qualimetrix/issues/311) Query output: a compact text form
-- [#312](https://github.com/qualimetrix/qualimetrix/issues/312) Configuration refusals: report every independent problem at once
 
 ### Internal debt
 

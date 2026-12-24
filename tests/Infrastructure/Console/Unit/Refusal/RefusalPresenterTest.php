@@ -30,7 +30,7 @@ use Symfony\Component\Console\Output\StreamOutput;
  *
  * A {@see ConfigurationRefusal} and a bare `InvalidArgumentException`-shaped
  * fallback both answer exit code 3, an internal error answers 1; a JSON
- * format gets the `{error, exit_code, position, source}` envelope on stdout, anything else gets
+ * format gets the `{error, exit_code, position, source, further_errors}` envelope on stdout, anything else gets
  * one framed sentence on stderr; every write survives `-q`; a trace is added
  * only for an internal error and only from `VERBOSITY_VERBOSE` up.
  */
@@ -133,7 +133,7 @@ final class RefusalPresenterTest extends TestCase
         self::assertSame(3, $exit);
         self::assertSame('', $output->errorOutputContent());
         self::assertSame(
-            ['error' => 'Configuration error: unknown group "bogus"', 'exit_code' => 3, 'position' => null, 'source' => [['kind' => 'cli', 'name' => '--group', 'imported_by' => null]]],
+            ['error' => 'Configuration error: unknown group "bogus"', 'exit_code' => 3, 'position' => null, 'source' => [['kind' => 'cli', 'name' => '--group', 'imported_by' => null]], 'further_errors' => []],
             json_decode($output->standardOutputContent(), true, flags: \JSON_THROW_ON_ERROR),
         );
     }
@@ -229,6 +229,73 @@ final class RefusalPresenterTest extends TestCase
     }
 
     #[Test]
+    public function itPrintsEveryIndependentRefusalWithItsSourceAndTheirNumber(): void
+    {
+        $output = self::terminalOutput(OutputInterface::VERBOSITY_QUIET);
+        $refusal = ConfigurationRefusal::aboutCommandLineInput('--x', 'first <fg=bogus>tag</>')->followedBy([
+            ConfigurationRefusal::aboutConfigFileDocument('qmx.yaml', 'second <fg=bogus>tag</>'),
+            ConfigurationRefusal::aboutConfigFileDocument('qmx.yaml', 'third of configuration file "qmx.yaml"'),
+        ]);
+
+        self::assertSame(3, $this->presenter()->refusal($output, null, $refusal));
+
+        self::assertSame(
+            [
+                'Configuration error: first <fg=bogus>tag</>',
+                'Source: option --x.',
+                'Configuration error: second <fg=bogus>tag</>',
+                'Source: configuration file "qmx.yaml".',
+                'Configuration error: third of configuration file "qmx.yaml"',
+                '3 configuration errors. Later checks did not run, so more may follow once these are fixed.',
+                ProductIdentity::pointerText(),
+            ],
+            explode("\n", rtrim($output->errorOutputContent())),
+        );
+    }
+
+    #[Test]
+    public function itAddsNoNumberToASingleRefusal(): void
+    {
+        $output = self::terminalOutput();
+
+        $this->presenter()->refusal($output, null, ConfigurationRefusal::aboutCommandLineInput('--x', 'only'));
+
+        self::assertSame(
+            ['Configuration error: only', 'Source: option --x.', ProductIdentity::pointerText()],
+            explode("\n", rtrim($output->errorOutputContent())),
+        );
+    }
+
+    #[Test]
+    public function itListsTheOtherRefusalsInTheEnvelopeEachWithItsPositionAndSource(): void
+    {
+        $output = self::terminalOutput();
+        $imported = ConfigurationOrigin::of(ConfigurationSource::ConfigFile, 'base.yaml')
+            ->importedThrough(ConfigurationOrigin::of(ConfigurationSource::ConfigFile, 'qmx.yaml'));
+        $refusal = ConfigurationRefusal::aboutCommandLineInput('--x', 'first')->followedBy([
+            ConfigurationRefusal::at($imported, RefusedPosition::closed(['format'], 'nope', ['json']), 'second'),
+        ]);
+
+        $this->presenter()->refusal($output, 'json', $refusal);
+
+        $root = ['kind' => 'file', 'name' => 'qmx.yaml', 'imported_by' => null];
+        self::assertSame(
+            [
+                'error' => 'Configuration error: first',
+                'exit_code' => 3,
+                'position' => null,
+                'source' => [['kind' => 'cli', 'name' => '--x', 'imported_by' => null]],
+                'further_errors' => [[
+                    'error' => 'Configuration error: second',
+                    'position' => ['path' => ['format'], 'written' => 'nope', 'accepted' => ['json'], 'closed' => true],
+                    'source' => [['kind' => 'file', 'name' => 'base.yaml', 'imported_by' => $root]],
+                ]],
+            ],
+            json_decode($output->standardOutputContent(), true, flags: \JSON_THROW_ON_ERROR),
+        );
+    }
+
+    #[Test]
     public function itAnswersAnInternalErrorWithTheInternalHeaderAndCodeFive(): void
     {
         $output = self::terminalOutput();
@@ -248,7 +315,7 @@ final class RefusalPresenterTest extends TestCase
 
         self::assertSame(5, $exit);
         self::assertSame(
-            ['error' => 'Internal error: boom', 'exit_code' => 5, 'position' => null, 'source' => null],
+            ['error' => 'Internal error: boom', 'exit_code' => 5, 'position' => null, 'source' => null, 'further_errors' => []],
             json_decode($output->standardOutputContent(), true, flags: \JSON_THROW_ON_ERROR),
         );
     }
@@ -316,7 +383,7 @@ final class RefusalPresenterTest extends TestCase
 
         self::assertSame(3, $exit);
         self::assertSame(
-            ['error' => 'Configuration error: unknown group "bogus"', 'exit_code' => 3, 'position' => null, 'source' => [['kind' => 'cli', 'name' => '--group', 'imported_by' => null]]],
+            ['error' => 'Configuration error: unknown group "bogus"', 'exit_code' => 3, 'position' => null, 'source' => [['kind' => 'cli', 'name' => '--group', 'imported_by' => null]], 'further_errors' => []],
             json_decode($output->standardOutputContent(), true, flags: \JSON_THROW_ON_ERROR),
         );
     }
@@ -484,7 +551,7 @@ final class RefusalPresenterTest extends TestCase
 
         foreach ($outputs as $output) {
             $envelope = json_decode($output->standardOutputContent(), true, flags: \JSON_THROW_ON_ERROR);
-            self::assertSame(['error', 'exit_code', 'position', 'source'], array_keys($envelope));
+            self::assertSame(['error', 'exit_code', 'position', 'source', 'further_errors'], array_keys($envelope));
             self::assertNull($envelope['position']);
         }
     }
@@ -558,7 +625,7 @@ final class RefusalPresenterTest extends TestCase
         $this->presenter()->refusal($output, 'json', $refusal);
 
         self::assertSame(
-            ['error', 'exit_code', 'position', 'source'],
+            ['error', 'exit_code', 'position', 'source', 'further_errors'],
             array_keys(json_decode($output->standardOutputContent(), true, flags: \JSON_THROW_ON_ERROR)),
         );
         self::assertStringNotContainsString('qualimetrix.dev', $output->standardOutputContent());
