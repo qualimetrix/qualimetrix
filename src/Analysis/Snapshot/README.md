@@ -55,7 +55,7 @@ cold vendor check charges the names listed in each ancestor directory.
 original graph inputs, detached assignments and private replay evidence.
 `hasReuseProof()` reports availability of evidence, without checking the
 current filesystem. Do not expose paths from installation or selection
-evidence in reports. `CaptureRefusal` leaves an already completed analysis
+evidence in reports. `CaptureRefusal` (printed through `describe()`) leaves an already completed analysis
 available to its caller. See [ADR 0165](../../../docs/adr/0165-detached-observation.md).
 
 ## File format

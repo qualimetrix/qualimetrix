@@ -32,9 +32,23 @@ final readonly class MembershipWork
                 }
             }
             foreach ($side->patterns as $pattern) {
-                $this->compilation(\strlen($pattern), $repetitions);
+                $this->pattern($pattern, $repetitions);
             }
         }
+    }
+
+    private function pattern(string $pattern, int $repetitions): void
+    {
+        $length = \strlen($pattern);
+        if (CapturePattern::needsRegex($pattern)) {
+            $this->compilation($length, $repetitions);
+
+            return;
+        }
+        // Validation and template splitting compile once. Each comparison charges the pattern's
+        // length; the entry reserved above bounds its few passes over the pattern and the name.
+        $this->compilation($length, min(1, $repetitions));
+        $this->work->bytes($length, $repetitions);
     }
 
     private function provenance(Provenance $provenance): void

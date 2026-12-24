@@ -10,17 +10,64 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\CapturePatternCompiler;
 
 #[CoversClass(CapturePattern::class)]
+#[CoversClass(CapturePatternCompiler::class)]
 final class CapturePatternTest extends TestCase
 {
     #[Test]
     public function itChecksTheFullPatternOnACacheSlotCollision(): void
     {
-        // Both keys map to slot 322 in the 1024-slot cache.
-        self::assertTrue(CapturePattern::matches('App\Type98', 'App\Type98'));
-        self::assertFalse(CapturePattern::matches('App\Type226', 'App\Type98'));
-        self::assertTrue(CapturePattern::matches('App\Type98', 'App\Type98'));
+        // Both keys map to slot 854 in the 1024-slot cache.
+        self::assertSame(crc32('App\Type258?') & 1023, crc32('App\Type306?') & 1023);
+        self::assertTrue(CapturePattern::matches('App\Type258?', 'App\Type258s'));
+        self::assertFalse(CapturePattern::matches('App\Type306?', 'App\Type258s'));
+        self::assertTrue(CapturePattern::matches('App\Type258?', 'App\Type258s'));
+    }
+
+    #[Test]
+    public function itAnswersSubtreePatternsExactlyAsTheirCompiledRegex(): void
+    {
+        $patterns = ['App', 'App\Order', 'App\**', 'App\Order\**', 'app\order', '~App', 'App\Orders.v1'];
+        $names = [
+            '', 'App', 'App\\', 'App\Order', 'App\Order\\', 'App\Order\Line', 'App\Order\Line\Item', 'App\Orders',
+            'App\Orders\Line', 'app\order', 'Lib\App\Order', "App\\\n", "App\nOrder", "App\Order\\\nLine", "App\Order\\Line\n",
+            "App\Order\n", '~App', '~App\Order', 'App\Orders.v1\Line', 'App\OrdersXv1\Line',
+        ];
+        $hits = 0;
+        foreach ($patterns as $pattern) {
+            self::assertNotNull(CapturePatternCompiler::subtreePrefixLength($pattern), $pattern);
+            $compiled = CapturePattern::compile($pattern);
+            foreach ($names as $name) {
+                $expected = $compiled->match($name) !== null;
+                $hits += (int) $expected;
+                self::assertSame($expected, CapturePattern::matches($pattern, $name), $pattern . ' / ' . json_encode($name));
+            }
+        }
+        self::assertGreaterThan(20, $hits);
+    }
+
+    #[Test]
+    #[DataProvider('provideNonSubtreePatterns')]
+    public function itLeavesOtherPatternsToTheCompiler(string $pattern): void
+    {
+        self::assertNull(CapturePatternCompiler::subtreePrefixLength($pattern));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function provideNonSubtreePatterns(): iterable
+    {
+        foreach (['', '**', '\**', 'App**', 'App\*', 'App\?*', 'App\{m}', 'App\*\**', 'App\**\Order', '\App', 'App\\', 'App\\\\Order', 'App\\\\**', 'App[a]', 'App$'] as $pattern) {
+            yield json_encode($pattern, \JSON_THROW_ON_ERROR) => [$pattern];
+        }
+    }
+
+    #[Test]
+    public function itStillRejectsAMalformedNameOnMatch(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        CapturePattern::matches('App\\\\Order', 'App\Order');
     }
 
     // -------------------------------------------------------------------------

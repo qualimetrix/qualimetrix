@@ -53,7 +53,12 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\PatternEvaluationFail
 final readonly class CapturePattern
 {
     private const int CACHE_SLOTS = 1024;
-    private const int SLOT_BYTES = 4096;
+
+    /**
+     * A regex takes at most six bytes per source byte; with the source, the
+     * literal prefix and both name lists a slot stays below 4,096 string bytes.
+     */
+    private const int CACHED_SOURCE_BYTES = 400;
 
     /**
      * Regex defining a capture-variable identifier — same shape as
@@ -146,15 +151,26 @@ final readonly class CapturePattern
         return self::extractVariables($rawPattern) !== [];
     }
 
+    /** Whether {@see matches()} runs PCRE, which can fail, rather than comparing bytes. */
+    public static function needsRegex(string $rawPattern): bool
+    {
+        return CapturePatternCompiler::subtreePrefixLength($rawPattern) === null;
+    }
+
     public static function matches(string $rawPattern, string $fqn): bool
     {
+        $prefix = CapturePatternCompiler::subtreePrefixLength($rawPattern);
+        if ($prefix !== null) {
+            return self::matchesSubtree($rawPattern, $prefix, $fqn);
+        }
+
         /** @var array<int, self> $compiled */
         static $compiled = [];
         $slot = crc32($rawPattern) & (self::CACHE_SLOTS - 1);
         $pattern = $compiled[$slot] ?? null;
         if ($pattern === null || $pattern->rawPattern !== $rawPattern) {
             $pattern = self::compile($rawPattern);
-            if (self::fitsSlot($pattern)) {
+            if (\strlen($rawPattern) <= self::CACHED_SOURCE_BYTES) {
                 $compiled[$slot] = $pattern;
             }
         }
@@ -162,25 +178,19 @@ final readonly class CapturePattern
         return $pattern->match($fqn) !== null;
     }
 
-    private static function fitsSlot(self $pattern): bool
+    /** Agrees with the compiled regex, whose {@code .} does not match a line feed. */
+    private static function matchesSubtree(string $rawPattern, int $prefix, string $fqn): bool
     {
-        $remaining = self::SLOT_BYTES;
-        foreach ([$pattern->rawPattern, $pattern->regex, $pattern->literalSubtreePrefix ?? ''] as $value) {
-            $remaining -= \strlen($value);
-            if ($remaining < 0) {
-                return false;
-            }
+        if (strncmp($rawPattern, $fqn, $prefix) !== 0) {
+            return false;
         }
-        foreach ([$pattern->variableNames, $pattern->multiSegmentVariableNames] as $names) {
-            foreach ($names as $name) {
-                $remaining -= \strlen($name);
-                if ($remaining < 0) {
-                    return false;
-                }
-            }
+        if (\strlen($fqn) === $prefix) {
+            return \strlen($rawPattern) === $prefix;
         }
 
-        return true;
+        return \strlen($fqn) > $prefix + 1
+            && $fqn[$prefix] === '\\'
+            && strpos($fqn, "\n", $prefix) === false;
     }
 
     /**

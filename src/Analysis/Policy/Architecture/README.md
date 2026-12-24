@@ -387,7 +387,7 @@ of `website/docs/getting-started/configuration.md`; the decision is
 | `views`                                                      | merged by name; the following layer and allow rules apply per view    |
 | `layers`                                                     | the last layer that writes it replaces the whole list                 |
 | `forbid_reach`, project `entry_points`                       | replace the whole list; an empty list clears inherited entries        |
-| root `max_reach_work`, `max_reach_output_bytes`               | the last layer that writes it wins                                    |
+| root `max_reach_work`, `max_reach_output_bytes`              | the last layer that writes it wins                                    |
 | `allow`                                                      | merged by source layer name; one name's target list is replaced whole |
 | `coverage`, `acyclic`, `refines`, root `max_expanded_layers` | the last layer that writes it wins                                    |
 
@@ -800,7 +800,9 @@ provisional flag must agree with the union of its uncertain tuples. Exact
 allow sources must name declarations; glob and captured sources need no
 current instance. Static declarations
 serve directly as concrete layers. `DetachedAssignments::validate()` compares
-each computed row with the stream and exhausts every explanation. Invalid
+each computed row with the stream. It exhausts every explanation of a layer
+whose patterns need a regex or that declares `exposes` patterns, since only
+those can fail after the row. Invalid
 records, trailing data and exhausted allowances raise `UnexpectedValueException`
 without exposing input strings. `AssignmentPatterns` confines PCRE warnings
 to the private evaluation on both capture and read.
@@ -835,8 +837,12 @@ complete scans per side: the row, the explanation's membership decision,
 the independent side outcome and every individual alternative. Duplicate
 values count separately. Stringable checks, shadow comparisons, exposure
 tests and projection walks have their own charges within the same counters.
-Every potential pattern compilation is budgeted as a miss, including the
-substituted patterns of templates. Capture extraction reserves the full PCRE
+A bare name or `Name\**` compares bytes without a regex
+(`CapturePattern::needsRegex()` is false): budget one compilation for validation
+and the pattern's length for each comparison. The entry count bounds the
+repeated passes over the pattern and the name. Every potential compilation of
+any other pattern is budgeted as a miss, including the substituted patterns
+of templates. Capture extraction reserves the full PCRE
 match and the non-overlapping captured values before evaluation. Patterns
 without variables request only the match status. Each replay uses fresh counters.
 Class keys account for intermediate escaped components even on cache hits.
@@ -916,10 +922,11 @@ and does not imply ownership. Neither iterator runs during ordinary checks.
 
 Callers must bound the work and buffer results until both requested streams finish.
 A late pattern failure invalidates the whole explanation. `CapturePattern::matches()`
-uses a process cache of 1,024 slots with at most 4,096 string bytes per slot
+compares subtree patterns directly and gives the others
+a process cache of 1,024 slots with at most 4,096 string bytes per slot
 (4 MiB total, separate from the per-binding limits). The source, regex,
-literal prefix and both variable lists count. Oversized values bypass the
-cache. A slot hit requires the exact source string; a collision replaces only
+literal prefix and both variable lists count, so sources over 400 bytes
+bypass the cache. A slot hit requires the exact source string; a collision replaces only
 that slot. No policy reset clears a live match registry of another binding.
 A future query adapter must contain native warnings
 and keep raw exception text out of diagnostics.

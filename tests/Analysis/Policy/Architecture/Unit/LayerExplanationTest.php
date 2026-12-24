@@ -256,7 +256,7 @@ final class LayerExplanationTest extends TestCase
     #[Test]
     public function itPropagatesAnEvaluationFailureAfterTheFirstHit(): void
     {
-        $why = self::explain(new LayerDefinition('app', new MembershipSpec(['App', str_repeat('A', 100000)])));
+        $why = self::explain(new LayerDefinition('app', new MembershipSpec(['App', str_repeat('A', 100000) . '?'])));
         $stream = $why->alternatives();
         self::assertSame(CriterionOutcome::Matches, $stream->current()['outcome']);
         set_error_handler(static fn(int $level, string $message): bool => str_contains($message, 'preg_match()'), \E_WARNING);

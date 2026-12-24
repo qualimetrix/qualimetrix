@@ -153,6 +153,15 @@ final readonly class LayerDefinition
         return $this->exposedPatterns;
     }
 
+    /** Byte comparisons cannot fail; a regex can, even past the first matching criterion. */
+    public function evaluatesRegex(): bool
+    {
+        return ($this->exposedPatterns ?? []) !== [] || array_any(
+            [...$this->membership->patterns, ...$this->membership->exclude->patterns ?? []],
+            CapturePattern::needsRegex(...),
+        );
+    }
+
     /** Call after assignment, with the same FQN spelling used for membership. */
     public function exposesClass(string $fqn): bool
     {

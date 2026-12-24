@@ -50,6 +50,18 @@ final class LayerDefinitionTest extends TestCase
     }
 
     #[Test]
+    public function itReportsWhichLayersCanFailDuringPatternEvaluation(): void
+    {
+        $plain = new MembershipSpec(['App', 'Lib\\**'], exclude: new ExcludeSpec(['App\\Internal']));
+
+        self::assertFalse((new LayerDefinition('app', $plain, exposedPatterns: []))->evaluatesRegex());
+        self::assertFalse((new LayerDefinition('app', new MembershipSpec(suffix: ['Service'])))->evaluatesRegex());
+        self::assertTrue((new LayerDefinition('app', new MembershipSpec(['App', 'Lib\\*'])))->evaluatesRegex());
+        self::assertTrue((new LayerDefinition('app', new MembershipSpec(['App'], exclude: new ExcludeSpec(['App\\?']))))->evaluatesRegex());
+        self::assertTrue((new LayerDefinition('app', $plain, exposedPatterns: ['App\\Api']))->evaluatesRegex());
+    }
+
+    #[Test]
     public function itMatchesAnyCompiledExposurePatternIndependentlyOfAssignment(): void
     {
         $layer = new LayerDefinition(

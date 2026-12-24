@@ -124,7 +124,7 @@ final class AutomaticCheck
         }
         [$result, $observation] = $pair;
         if ($observation instanceof CaptureRefusal) {
-            $this->warning = 'capture refused: ' . $observation->name;
+            $this->warning = 'capture refused: ' . $observation->describe();
 
             return $result;
         }

@@ -9494,6 +9494,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itBoundsLateCompiledAlternativesAcrossReleasedCaptures
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itBoundsRepeatedInheritedSeedsAndInterfaceQueuesBeforeAnyRow#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itBoundsRepeatedInheritedSeedsAndInterfaceQueuesBeforeAnyRow#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesALargeRosterForComparisonsRatherThanCompilations#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesALargeRosterForComparisonsRatherThanCompilations#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesBothEndpointsOnEveryPendingQueryInBothStreams#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesBothEndpointsOnEveryPendingQueryInBothStreams#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesCachedBuildsEvenWhenTheTemplateProducesNoTuple#0
@@ -10184,6 +10186,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRejectsAnObjectPatternEntry
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRejectsMalformedPatternsBeforeTheyCanProduceAReportedCriterion
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itReportsAnExcludedResultAsANonMatchThatKnowsItsCause
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itReportsWhichLayersCanFailDuringPatternEvaluation
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRequiresEveryDeclaredExclusionCriterionToFireInAllMode
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRespectsTheNamespaceBoundaryOfAPureLiteralPattern
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itReturnsNoMatchForAnEmptyFqn
@@ -10374,6 +10377,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itTruncatesTheShadowSampleListAtFiveAndAppendsARemainderHint
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itUsesTheExactSourceSubjectWhenTheLogicalTargetIsNotOwned
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itAcceptsTheExplicitSingleSegmentCaptureSpelling
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itAnswersSubtreePatternsExactlyAsTheirCompiledRegex
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itAppliesASubstitutionToAMultiSegmentCapture
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itAppliesASubstitutionWhilePreservingGlobs
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itChecksTheFullPatternOnACacheSlotCollision
@@ -10383,6 +10387,21 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itExtractsNoVariablesFromAPatternWithoutCaptures
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itExtractsTheVariableNameOfAMultiSegmentCapture
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itLeavesAnUnknownVariablePlaceholderUnsubstituted
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itLeavesOtherPatternsToTheCompiler""""
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itLeavesOtherPatternsToTheCompiler""**""
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itLeavesOtherPatternsToTheCompiler""App$""
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itLeavesOtherPatternsToTheCompiler""App**""
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itLeavesOtherPatternsToTheCompiler""App[a]""
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itLeavesOtherPatternsToTheCompiler""App\\""
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itLeavesOtherPatternsToTheCompiler""App\\*""
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itLeavesOtherPatternsToTheCompiler""App\\**\\Order""
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itLeavesOtherPatternsToTheCompiler""App\\*\\**""
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itLeavesOtherPatternsToTheCompiler""App\\?*""
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itLeavesOtherPatternsToTheCompiler""App\\\\**""
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itLeavesOtherPatternsToTheCompiler""App\\\\Order""
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itLeavesOtherPatternsToTheCompiler""App\\{m}""
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itLeavesOtherPatternsToTheCompiler""\\**""
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itLeavesOtherPatternsToTheCompiler""\\App""
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itLetsAMiddleDoubleStarSpanZeroOrMoreNamespaceSegments
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itMatchesADoubleStarGlobAcrossSeparators
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itMatchesAMultiSegmentCaptureAcrossSeparators
@@ -10402,6 +10421,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itRejectsPatternsWithInvalidCaptureGrammar"unbalanced close"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itRejectsPatternsWithInvalidCaptureGrammar"unbalanced open"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itRejectsPatternsWithInvalidCaptureGrammar"unknown quantifier"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itStillRejectsAMalformedNameOnMatch
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itSubstitutesVariablesWhilePreservingGlobs
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itTreatsABareFqnAsAnInclusiveBoundaryAwareSubtree
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itTreatsEveryBackslashAsALiteralSeparator
