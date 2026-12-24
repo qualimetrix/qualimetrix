@@ -42,7 +42,11 @@ final class SnapshotInputs
                 : SnapshotLocation::open($directory, $protect);
             $channels->protectedFiles->finishInspection();
         } catch (RuntimeException|InvalidArgumentException) {
-            $channels->protectedFiles->markIncomplete();
+            if (SnapshotLocation::isDefined($directory)) {
+                $channels->protectedFiles->markIncomplete();
+            } else {
+                $channels->protectedFiles->finishInspection();
+            }
             $this->files = null;
         }
         $this->storageDirectory = $storage;

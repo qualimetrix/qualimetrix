@@ -548,6 +548,9 @@ to provide a writable, searchable directory is then refused with exit 3. A path
 through a symbolic link works if no other user can replace that link. The cache
 root is judged; this does not establish trust for every ancestor.
 An unusable implicit default disables caching and produces one warning.
+If snapshot storage cannot be inspected, qmx does not append to a nonempty
+redirected file that only its owner can access: it may be a snapshot. Only the
+exit code then reports the refusal; use a new file or a pipe to read the reason.
 An eligible directory is created only after the remaining input checks succeed.
 
 ### `--clear-cache`

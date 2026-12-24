@@ -115,6 +115,11 @@ final class SnapshotOutputTest extends TestCase
         self::assertSame(3, $exit);
         self::assertSame('', $stdout);
         self::assertStringContainsString($reason, $stderr);
+        // A private file stays writable for the whole message if it was empty at the start.
+        [$exit, , $stderr] = $this->redirected($arguments, mode: 0o600);
+        self::assertSame(3, $exit);
+        self::assertStringContainsString($reason, $stderr);
+        self::assertStringContainsString('llms.txt', $stderr);
         // An earlier line in a shared log leaves the stream usable.
         [$exit, , $stderr] = $this->redirected($arguments, "earlier\n");
         self::assertSame(3, $exit);
@@ -126,12 +131,33 @@ final class SnapshotOutputTest extends TestCase
     }
 
     #[Test]
-    public function itWritesTheReportToARegularFileWhenNoDefaultCacheExists(): void
+    public function itLeavesEveryFileAvailableWhenNoDefaultCacheExists(): void
     {
-        [$exit, $stdout, $stderr] = $this->redirected(['check', '--workers=0'], '', ['XDG_CACHE_HOME' => '', 'HOME' => '']);
+        $none = ['XDG_CACHE_HOME' => '', 'HOME' => ''];
+        [$exit, $stdout, $stderr] = $this->redirected(['check', '--workers=0'], "earlier\n", $none, 0o600);
         self::assertSame(0, $exit, $stderr);
         self::assertNotSame('', $stdout);
         self::assertStringContainsString('AST caching is off', $stderr);
+        foreach ([1, 2] as $_) {
+            [$exit, , $stderr] = $this->redirected(['check', '--workers=0', '--output=../report'], '', $none);
+            self::assertSame(0, $exit, $stderr);
+        }
+        foreach ([['snapshot:list'], ['check', '--unknown']] as $arguments) {
+            [$exit, , $stderr] = $this->redirected($arguments, "earlier\n", $none, 0o600);
+            self::assertSame(3, $exit);
+            self::assertStringContainsString('error:', $stderr);
+        }
+    }
+
+    #[Test]
+    public function itClearsALinkedCacheWithoutRemovingItsPinsOrTheLink(): void
+    {
+        symlink($this->root . '/xdg-cache', $this->root . '/link');
+        $this->invoke('one', 0, 'snapshot:create', '--pin=keep', '--workers=0', '--cache-dir=../link');
+        [$exit, , $stderr] = $this->redirected(['check', '--clear-cache', '--no-snapshot', '--workers=0', '--cache-dir=../link']);
+        self::assertSame(0, $exit, $stderr);
+        self::assertTrue(is_link($this->root . '/link'));
+        self::assertCount(1, (array) glob($this->root . '/xdg-cache/snapshots/*/*-Pin-*.qmx'));
     }
 
     /**
@@ -140,11 +166,12 @@ final class SnapshotOutputTest extends TestCase
      *
      * @return array{int, string, string}
      */
-    private function redirected(array $arguments, string $log = '', array $environment = []): array
+    private function redirected(array $arguments, string $log = '', array $environment = [], int $mode = 0o644): array
     {
         file_put_contents($this->root . '/out', '');
         file_put_contents($this->root . '/err', $log);
-        chmod($this->root . '/err', 0o644);
+        chmod($this->root . '/out', $mode);
+        chmod($this->root . '/err', $mode);
         $result = ChildProcess::run(
             ['/bin/sh', '-c', 'exec "$@" > ../out 2>> ../err', 'sh', \PHP_BINARY, __DIR__ . '/../../../../bin/qmx', ...$arguments],
             $this->root . '/one',

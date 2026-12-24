@@ -105,9 +105,11 @@ of whether a rule would publish a finding.
 Only explicit shared cache clearing inspects other project histories for
 output aliases. When the working directory is unresolved or inspection
 is incomplete, a regular process stream carries an answer or diagnostic only
-if its facts at the start of the invocation exclude history. History files
-are created with mode 0600 or stricter, so a file that group or others may
-access is not one. An empty file has no bytes to protect. A blanket ban hid
+if its facts at the start of the invocation exclude history. Snapshots and
+their temporary siblings are created with mode 0600 or stricter, so a file
+that group or others may access is not one. An empty file, such as the
+project lock, has no bytes to protect. Without an override or a user cache
+directory there is no history, and nothing is closed. A blanket ban hid
 the reason of ordinary refusals from every shell redirection. A nonempty
 private file stays closed, so appending to one can still leave only the exit
 status; the mode evidence also misses a history file whose mode the user

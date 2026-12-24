@@ -119,14 +119,19 @@ abstract class SnapshotCommand extends Command
     private function history(InputInterface $input): ProjectFilesInterface
     {
         $channels = $this->refusals->channels();
+        $directory = CommandLineSpelling::option($input, 'cache-dir');
         try {
-            $channels->protectedFiles->beginInspection();
-            $files = SnapshotLocation::open(CommandLineSpelling::option($input, 'cache-dir'), $channels->protectFile(...));
+            if (SnapshotLocation::isDefined($directory)) {
+                $channels->protectedFiles->beginInspection();
+            }
+            $files = SnapshotLocation::open($directory, $channels->protectFile(...));
             $channels->protectedFiles->finishInspection();
 
             return $files;
         } catch (Throwable $failure) {
-            $channels->protectedFiles->markIncomplete();
+            if (SnapshotLocation::isDefined($directory)) {
+                $channels->protectedFiles->markIncomplete();
+            }
             throw $failure;
         }
     }

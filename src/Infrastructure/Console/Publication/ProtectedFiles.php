@@ -19,9 +19,10 @@ final class ProtectedFiles
     private array $unrelated = [];
 
     /**
-     * History files are private from creation, so a stream file that others may
-     * access is not one. An empty file has no bytes to protect. Both facts must
-     * be taken before this process writes to its streams.
+     * Snapshots and their temporary siblings are created private, so a stream
+     * file that others may access is not one unless its user widened the mode.
+     * An empty file, such as the project lock, has no bytes to protect. Both
+     * facts must be taken before this process writes to its streams.
      */
     public function __construct()
     {
