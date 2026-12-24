@@ -1189,7 +1189,10 @@ There are five verdicts:
 
 `inert` describes this run, not the author's intent. A `@qmx-threshold` stricter than
 the configured limit changes nothing until the code reaches it, so a cap that guards
-a class today reads as `inert` too. The verdict does not prove such a cap unnecessary.
+a class today reads as `inert` too, and the command exits 2. The verdict does not prove
+such a cap unnecessary. To keep a required CI step green, leave that rule out of the
+audit with `--disable-rule=NAME`: its directives become `unmeasured`, raised limits
+included. See [an example](../rules/coupling.md#accept-popularity).
 
 Every read tag has one site, independent of its declaration bindings.
 An otherwise inert suppression stays unmeasured when the run cannot judge its

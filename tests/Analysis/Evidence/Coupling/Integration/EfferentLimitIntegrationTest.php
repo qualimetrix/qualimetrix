@@ -11,6 +11,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\Coupling\Efferent\EfferentRule;
 use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
+use Qualimetrix\Infrastructure\Console\Directives\DirectivesCommand;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Tests\Analysis\Policy\Baseline\Support\TempDirectory;
 use Symfony\Component\Console\Command\Command;
@@ -122,6 +123,67 @@ final class EfferentLimitIntegrationTest extends TestCase
         self::assertSame(['coupling.ce App\Access'], array_keys($this->findings(Command::SUCCESS)));
     }
 
+    /**
+     * @param array<string, mixed> $options
+     * @param list<string> $expected
+     */
+    #[Test]
+    #[TestWith(['disabled_rules: [coupling.ce]', [], []])]
+    #[TestWith(['', ['--disable-rule' => ['coupling.ce']], []])]
+    #[TestWith(['', ['--disable-rule' => ['coupling.ce:namespace']], ['coupling.ce App\\Access\\Guard']])]
+    #[TestWith(['', ['--rule-opt' => ['coupling.ce:enabled=false']], []])]
+    #[TestWith(['', [], ['coupling.ce App\\Access\\Guard', 'coupling.ce App\\Access']])]
+    public function itLetsAnUpperLayerSwitchOffWhatALowerOneSwitchedOn(string $upper, array $options, array $expected): void
+    {
+        $this->write('base.yaml', "rules:\n  coupling.ce: { enabled: true, class: { threshold: 3 }, namespace: { threshold: 3 } }\n");
+        $this->write('qmx.yaml', "imports: [base.yaml]\n{$upper}\n");
+        $this->guard(3);
+
+        self::assertSame($expected, self::efferent($this->findings(null, $options)));
+    }
+
+    /**
+     * @param list<string> $ruleOptions
+     * @param list<string> $expected
+     */
+    #[Test]
+    #[TestWith([['coupling.ce:enabled=true'], 'coupling.ce', ['coupling.ce App\\Access\\Guard', 'coupling.ce App\\Access']])]
+    #[TestWith([['coupling.ce:enabled=true'], 'coupling.ce:namespace', ['coupling.ce App\\Access']])]
+    #[TestWith([['coupling.ce:namespace.threshold=40'], 'coupling.ce:namespace', ['coupling.ce App\\Access']])]
+    #[TestWith([['coupling.ce:class.warning=15'], 'coupling.ce', ['coupling.ce App\\Access\\Guard']])]
+    public function itIsSwitchedOnAndSelectedByLevelFromTheCommandLine(array $ruleOptions, string $only, array $expected): void
+    {
+        $parameters = implode(', ', array_map(static fn(int $i): string => "\\Vendor\\V{$i} \$v{$i}", range(1, 40)));
+        $this->write('src/Access/Guard.php', "<?php\n\nnamespace App\\Access;\n\nclass Guard { public function f({$parameters}): void {} }\n");
+
+        self::assertSame($expected, array_keys($this->findings(null, ['--rule-opt' => $ruleOptions, '--only-rule' => [$only]])));
+    }
+
+    #[Test]
+    public function itRefusesToSelectALevelNothingSwitchedOn(): void
+    {
+        $input = ['paths' => ['src'], '--format' => 'json', '--only-rule' => ['coupling.ce:namespace'], '--rule-opt' => ['coupling.ce:class.threshold=3']];
+        $error = $this->qmx(CheckCommand::class, $input, 3)['error'];
+
+        self::assertIsString($error);
+        self::assertStringContainsString('level namespace of "coupling.ce" is inactive by default', $error);
+    }
+
+    /** A cap below the configured limit guards the class, and the audit cannot see that until it is reached. */
+    #[Test]
+    public function itLeavesAnUnreachedInlineCapToTheAuditUnlessTheRuleIsLeftOut(): void
+    {
+        $this->write('qmx.yaml', "rules:\n  coupling.ce: { class: { threshold: 20 } }\n");
+        $this->guard(5, "/**\n * @qmx-threshold coupling.ce 6 -- it must stay a leaf\n */\n");
+        $audit = fn(array $options, int $exit): array => array_column(
+            (array) $this->qmx(DirectivesCommand::class, $options + ['paths' => ['src'], '--format' => 'json'], $exit)['directives'],
+            'effect',
+        );
+
+        self::assertSame(['inert'], $audit([], 2));
+        self::assertSame(['unmeasured'], $audit(['--disable-rule' => ['coupling.ce']], 0));
+    }
+
     #[Test]
     #[TestWith(['warning'])]
     #[TestWith(['error'])]
@@ -146,7 +208,17 @@ final class EfferentLimitIntegrationTest extends TestCase
         $this->guard(8);
         $this->write('qmx.yaml', "disabled_rules: [coupling.instability]\n");
 
-        self::assertSame([], array_filter(array_keys($this->findings(null)), static fn(string $key): bool => str_starts_with($key, 'coupling.ce ')));
+        self::assertSame([], self::efferent($this->findings(null)));
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $findings
+     *
+     * @return list<string>
+     */
+    private static function efferent(array $findings): array
+    {
+        return array_values(array_filter(array_keys($findings), static fn(string $key): bool => str_starts_with($key, 'coupling.ce ')));
     }
 
     private function guard(int $dependencies, string $docblock = ''): void

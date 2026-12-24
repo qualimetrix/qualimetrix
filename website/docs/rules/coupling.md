@@ -319,7 +319,15 @@ A class whose Ce is over the limit gets two findings, one from each rule. If tha
  */
 ```
 
-The annotation works only while the class level is on; with the level off `qmx directives` reports it as `unmeasured`. Until the class reaches such a cap, `qmx directives` calls the annotation `inert`: removing it would change nothing **today**. That does not prove the cap is useless. See [the verdicts](../usage/cli-options.md#directives).
+The annotation works only while the class level is on; with the level off `qmx directives` reports it as `unmeasured`. Until the class reaches such a cap, `qmx directives` calls the annotation `inert`: removing it would change nothing **today**. That does not prove the cap is useless, but the command exits with code 2 for it.
+
+If `qmx directives` is a required CI step, such a cap fails the step until the class reaches it. Choose one:
+
+- audit the other rules and skip this one: `bin/qmx directives src/ --disable-rule=coupling.ce`. The step then exits 0, and annotations on `coupling.ce` are reported as `unmeasured`, so raised limits go unaudited too;
+- use the configured `coupling.ce` limits and write no stricter annotation;
+- run `qmx directives` as a report that does not block the merge.
+
+See [the verdicts](../usage/cli-options.md#directives).
 
 ### Configuration
 
