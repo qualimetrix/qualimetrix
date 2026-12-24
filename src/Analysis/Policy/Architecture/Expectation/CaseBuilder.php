@@ -56,14 +56,14 @@ final readonly class CaseBuilder
     {
         foreach ($named as [$row, $classes, $facts]) {
             $expected = array_map(static fn(string $answer): string => Placeholders::fill($answer, $row), $entry->expected);
+            if ($entry->kinds === []) {
+                yield new ExpectationCase($entry->spot->entry, $row, $classes, null, $expected, [], $this->project($classes, $facts, []));
+            }
             $steps = \count($classes) - 1;
-            foreach ($entry->kinds === [] ? [[]] : CaseLinks::together(\count($classes), $entry->kinds, $facts) as $kinds) {
-                $links = CaseLinks::of($classes, $kinds, $facts);
-                $words = array_map(CaseLinks::describe(...), $links);
-                $project = $this->project($classes, $facts, $links);
-                foreach ($kinds === [] ? [null] : $kinds as $index => $kind) {
-                    $asked = $kind === null ? [] : range($index * $steps + 1, ($index + 1) * $steps);
-                    yield new ExpectationCase($entry->spot->entry, $row, $classes, $kind?->value, $expected, $asked, \count($kinds) * $steps, $words, $project);
+            foreach (CaseLinks::together(\count($classes), $entry->kinds, $facts) as $kinds) {
+                $project = $this->project($classes, $facts, $kinds);
+                foreach ($kinds as $index => $kind) {
+                    yield new ExpectationCase($entry->spot->entry, $row, $classes, $kind->value, $expected, range($index * $steps + 1, ($index + 1) * $steps), $project);
                 }
             }
         }
@@ -72,10 +72,11 @@ final readonly class CaseBuilder
     /**
      * @param non-empty-list<string> $classes
      * @param array<string, array<string, list<string>>> $facts
-     * @param list<Link> $links
+     * @param list<DependencyType> $kinds
      */
-    private function project(array $classes, array $facts, array $links): HypotheticalProject
+    private function project(array $classes, array $facts, array $kinds): HypotheticalProject
     {
+        $links = CaseLinks::of($classes, $kinds, $facts);
         $declarations = $unstated = [];
         foreach (array_unique([...$classes, ...array_keys($facts), ...array_column($links, 2)]) as $name) {
             if (isset($facts[$name]) || $this->names->areAnalysed($name)) {
@@ -90,7 +91,14 @@ final readonly class CaseBuilder
             $dependencies[] = self::dependency($declarations[$link[0]]->declaration, $link, $index + 1);
         }
 
-        return new HypotheticalProject($dependencies, array_values($declarations), $classes, $unstated);
+        return new HypotheticalProject(
+            $dependencies,
+            array_values($declarations),
+            $classes,
+            $unstated,
+            array_map(CaseLinks::describe(...), $links),
+            \count($kinds) * (\count($classes) - 1),
+        );
     }
 
     private static function declaration(string $class): ClassLikeDeclaration

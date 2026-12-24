@@ -16,12 +16,16 @@ final readonly class HypotheticalProject
      * @param list<ClassLikeDeclaration> $declarations every class of the project; packages are not among them
      * @param list<string> $classes the classes whose layers are asked for
      * @param list<string> $unstated declared classes whose parents, interfaces and attributes nobody stated
+     * @param list<string> $links the dependencies in words, the asked ones first
+     * @param int $asked how many of the links are asked about, by one case or by several that share the project
      */
     public function __construct(
         public array $dependencies,
         public array $declarations,
         public array $classes,
         public array $unstated,
+        public array $links = [],
+        public int $asked = 0,
     ) {}
 
     /** @return list<SymbolPath> */

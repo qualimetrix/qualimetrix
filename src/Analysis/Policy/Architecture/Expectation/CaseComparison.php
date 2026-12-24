@@ -117,7 +117,7 @@ final readonly class CaseComparison
     private function isAskedElsewhere(Objection $objection): bool
     {
         return !$this->isAsked($objection)
-            && array_all($objection->links, fn(int $link): bool => $link <= $this->case->askedTogether);
+            && array_all($objection->links, fn(int $link): bool => $link <= $this->case->project->asked);
     }
 
     /**
@@ -137,7 +137,7 @@ final readonly class CaseComparison
             if ($this->isAsked($objection) && \in_array($objection->rule, $this->vocabulary->rules(), true)) {
                 continue;
             }
-            $links = array_map(fn(int $link): string => $this->case->links[$link - 1], $objection->links);
+            $links = array_map(fn(int $link): string => $this->case->project->links[$link - 1], $objection->links);
             $mismatches[] = $this->mismatch(
                 $view,
                 self::NO_OBJECTION . ' to ' . implode(', ', $links),
