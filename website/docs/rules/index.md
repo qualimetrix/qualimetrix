@@ -89,7 +89,7 @@ These rules measure how tightly your classes depend on each other. Tightly coupl
 | [CBO](coupling.md)         | `coupling.cbo`         | Total number of dependencies                              | 14              | 20            |
 | [Instability](coupling.md) | `coupling.instability` | How much a class depends on others vs others depend on it | 0.8             | 0.95          |
 | [Distance](coupling.md)    | `coupling.distance`    | Balance between abstractness and stability                | 0.3             | 0.5           |
-| [ClassRank](coupling.md)   | `coupling.class-rank`  | Critical hub classes via PageRank algorithm               | 0.02            | 0.05          |
+| [ClassRank](coupling.md)   | `coupling.class-rank`  | Critical hub classes, in multiples of the uniform rank    | 5               | 10            |
 
 [Read more about Coupling rules --&gt;](coupling.md)
 

@@ -89,7 +89,7 @@ Qualimetrix содержит набор встроенных правил для
 | [CBO](coupling.ru.md)            | `coupling.cbo`         | Общее количество зависимостей                                                 | 14      | 20    |
 | [Нестабильность](coupling.ru.md) | `coupling.instability` | Насколько класс зависит от других по сравнению с тем, сколько зависят от него | 0.8     | 0.95  |
 | [Расстояние](coupling.ru.md)     | `coupling.distance`    | Баланс между абстрактностью и стабильностью                                   | 0.3     | 0.5   |
-| [ClassRank](coupling.ru.md)      | `coupling.class-rank`  | Критичные узловые классы через алгоритм PageRank                              | 0.02    | 0.05  |
+| [ClassRank](coupling.ru.md)      | `coupling.class-rank`  | Критичные узловые классы: во сколько раз ранг выше равномерного               | 5       | 10    |
 
 [Подробнее о правилах связанности --&gt;](coupling.ru.md)
 
