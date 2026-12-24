@@ -7,95 +7,81 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-24
+
 ### Breaking
 
-- Fixed snapshot reads now require v2 to verify entry-point evidence. Recreate v1 snapshots with `snapshot:create` from the original sources and configuration, or read existing pins with a compatible v1 build. Live queries refresh automatically unless `--no-refresh` is set.
-
-- Configuration refusals now protect identified inputs even when parsing fails. Keep redirected diagnostics and `check` or live `snapshot:export` output separate from all configuration inputs, including a skipped dist file read for diagnostics.
-
-- Move `check` and `snapshot:export` output paths outside snapshot storage. Live capture also refuses writes to identified Composer inputs. Use independent report, profile and log files.
-- PHP integrations: snapshot capture replaces `DependencyGraphAnalyzerInterface::analyze()` and `DependencyGraphAnalysisResult` so graph and coverage come from one observation. For live analysis use `snapshot:export --path=src --format=json`. For saved IDs see [PHP snapshot access](https://qualimetrix.dev/usage/snapshots/#php-snapshot-access) for `CurrentSnapshot::fixed()` and its required arguments.
-- Replace `LayerAssignmentInspectorInterface::inspect()` and its result DTOs with `snapshot:views:assignment --format=json`. `hasDeclaredLayers()` remains. The public `Policy\Architecture\Contract\ShadowExemption` enum is gone. Read `assignments.items[].shadowed.items[].exemption`: `narrower-declared-first`, `receives-what-it-leaves`, `non-pattern-precedence` or `null` for no exemption.
-- Implementations of `InstallObservationInterface::open()` and `matches()` now accept a final optional input-identity callback; `LoggerFactoryInterface::attachFileTarget()` accepts an optional predicate to check before each append.
+**Commands and configuration**
 
 - Replace `graph:export src/` with `snapshot:export --path=src --format=dot` or `--format=json`. Live export now validates the full analysis configuration, including computed expressions and rule selectors. For offline use, run `snapshot:create src/` first and replace `--path=src` with its ID. Text is the default preview. To preserve repeated references, JSON now carries `scope`, `complete`, `failures`, `nodes[]` with status and `edges[]` with `shape` and `sites[]` instead of aggregated adjacency.
 - Move `graph:export` options `--exclude`, `--include-generated`, `--include-autoload-dev` and `--memory-limit` to `snapshot:create`, then export its ID. The creation memory limit applies only to the capture process.
 - Replace `debug:layer-assignment CLASS` with `snapshot:views:assignment CLASS`. Select by `fqn` and `view` in `assignments.items` and check `omitted`; use `snapshot:views:explain CLASS --view=NAME` for criteria. Both replacements use project history: provide a private writable cache supporting hard links outside the checkout (`--cache-dir`), even with `--no-cache`.
-
-- `FileProcessorInterface::process()` now resolves relative filenames against the configured project root in all execution modes. If you relied on the working directory in sequential processing, pass absolute paths.
-- Collection adapters now pass Git expectations and optional source observations per invocation. Remove the version map from `StrategySelectorInterface::select()` and calls to `AmphpParallelStrategy::setSourceVersions()`. Add `?callable $resolve = null` to `ExecutionStrategyInterface::execute()` and resolve each worker request from its original pathname and published `RelativePath`. Replace the version argument to `FileProcessorInterface::process()`, `FileProcessingResult::fromMeasurement()`, `FileProcessingTaskFactory::create()` and `FileProcessingTask` with a nullable `SourceRequest` (`new SourceRequest($version)`). Add `bool $shouldObserveSources = false` to `CollectionOrchestratorInterface::collect()` implementations.
-
+- Replace `architecture.coverage-gap` with `architecture.coverage` in YAML, including imports. Keep the `architecture.coverage-gap` finding code. Omit empty layer lists.
+- `coupling.cbo` now checks only classes by default. Full runs retain namespace metrics. To restore namespace checks, set `rules.coupling.cbo.namespace.enabled: true` (14/20) before using `--only-rule=coupling.cbo:namespace`. Namespace limits, `min_class_count` and rule-level limits also opt in unless explicitly disabled. To retain `strict` or `legacy` limits, set both namespace `warning` and `error` (10/16 or 20/30 respectively). A single override can change severity or fail validation even when disabled.
 - Update production dependencies with the executable: documented types require `phpstan/phpdoc-parser` `^2.6`.
 
-- `check` now uses the last bound `--format` and then the resolved format (including YAML) for subsequent refusals and memory exhaustion. Consumers expecting text errors with a JSON configuration should read the JSON error envelope on stdout.
+**Findings, baselines and CI reports**
 
+- All layer-policy occurrence keys now include the view, even `default`. Review a full run and re-adopt accepted findings beside the old baseline. Keep separate policies in one `architecture.views` map; two shorthand configurations still share `default`. Class-cycle entries are unchanged.
+- `architecture.circular-dependency` now also reports `architecture.cycle-edge` at each internal dependency site by default. Existing v15 component entries still apply, but every unaccepted site can affect CI. On the verified pre-upgrade revision, review a full run with the new binary, run `bin/qmx baseline:update baseline.json src/ --accept-new=architecture.cycle-edge` with your full inputs and inspect the diff. For summaries alone, set `rules.architecture.circular-dependency.report-edges: false`.
+- Architecture checks and graph exports include PHPDoc type references as `docblock`. Review new sites before updating your baseline. Add `docblock` explicitly to allowed relations where appropriate; `type_reference` stays native-only.
+- GitLab fingerprints and SARIF `primaryLocationLineHash` values change for layer findings, including `default`. Your CI may show previously tracked findings as new.
+- Native finding records add nullable `view`; SARIF uses result properties, and GitHub, GitLab and Checkstyle prefix layer messages with the view.
+- `check --report=git:…` with declared architecture views now compares membership by default. A move can fail `--fail-on=warning` even in an unchanged file under `--report-strict`. Partial or unavailable comparisons exit 4 even with `--fail-on=none`. Run against a clean right endpoint with its dependencies or pass `--disable-rule=architecture.membership-change` to retain the previous scope (leave new declarations off).
+- `--report=git:HEAD` now exits with code 3 if it cannot prepare a private index copy. Set PHP's `sys_temp_dir` to a writable directory outside both the checkout and the directory containing the Git index. If you use `GIT_INDEX_FILE`, keep it in a separate subdirectory.
+- Architecture-only JSON can omit measurements. Check `metricsNotCollectedReason` before using empty ranking and outcome lists, or pass `--top=10` for the previous full report.
+- When several files have invalid trait adaptations, RFC now checks consumers in declaration order before resolving calls. This can change which files survive a retry. Fix the reported adaptations and rerun before comparing findings.
+- When rolling back the CLI, also remove both new Git rule selectors and their configuration. Earlier versions reject unknown rule names.
+
+**Output and refusals**
+
+- Configuration refusals now protect identified inputs even when parsing fails. Keep redirected diagnostics and `check` or live `snapshot:export` output separate from all configuration inputs, including a skipped dist file read for diagnostics.
+- Move `check` and `snapshot:export` output paths outside snapshot storage. Live capture also refuses writes to identified Composer inputs. Use independent report, profile and log files.
+- `check` now uses the last bound `--format` and then the resolved format (including YAML) for subsequent refusals and memory exhaustion. Consumers expecting text errors with a JSON configuration should read the JSON error envelope on stdout.
 - When `2>&1` combines a report and diagnostics in a pipe or file, `check` and `snapshot:export` can suppress warnings for structured documents and errors after publication. Keep stderr separate to retain them.
 - With a named report and `2>&1`, a refusal after diagnostics now stays textual. Keep stderr separate to receive the JSON error envelope on stdout.
 
-- Architecture checks and graph exports include PHPDoc type references as `docblock`. Review new sites before updating your baseline. Add `docblock` explicitly to allowed relations where appropriate; `type_reference` stays native-only.
+**PHP integrations**
+
+- Snapshot capture replaces `DependencyGraphAnalyzerInterface::analyze()` and `DependencyGraphAnalysisResult` so graph and coverage come from one observation. For live analysis use `snapshot:export --path=src --format=json`. For saved IDs see [PHP snapshot access](https://qualimetrix.dev/usage/snapshots/#php-snapshot-access) for `CurrentSnapshot::fixed()` and its required arguments.
+- Replace `LayerAssignmentInspectorInterface::inspect()` and its result DTOs with `snapshot:views:assignment --format=json`. The public `Policy\Architecture\Contract\ShadowExemption` enum is gone. Read `assignments.items[].shadowed.items[].exemption`: `narrower-declared-first`, `receives-what-it-leaves`, `non-pattern-precedence` or `null` for no exemption.
+- `FileProcessorInterface::process()` now resolves relative filenames against the configured project root in all execution modes. If you relied on the working directory in sequential processing, pass absolute paths.
+- Collection adapters now pass Git expectations and optional source observations per invocation. Add `?callable $resolve = null` to `ExecutionStrategyInterface::execute()` and resolve each worker request from its original pathname and published `RelativePath`. Accept the nullable `SourceRequest` argument in `FileProcessorInterface::process()`, `FileProcessingTaskFactory::create()` and `FileProcessingTask`. Add `bool $shouldObserveSources = false` to `CollectionOrchestratorInterface::collect()` implementations and `CollectionMode $mode = CollectionMode::Full` to `StrategySelectorInterface::select()` implementations.
 - Implement `getOrdinaryClasses()`, `getOrdinaryNamespaces()` and `getCycleDependencies()` on `DependencyGraphInterface`. Use these for export and cycles; keep `getAllClasses()`, `getAllNamespaces()` and coupling queries native.
 - Read child schemas from `NodeSchema::$fields`, `$element` and `$entry` or `entryForName()` instead of the key dictionary, collection and map facts. Pass ordered slot names to `withLevelSlots()` instead of a class map.
 - Pass a throwing `(level, summary): never` closure to `HealthFormulaExclusionInterface::applyExcludeHealth()` and update implementations to invoke it on refusal. See ADR 0156 for migration and rollback.
 - Pass a fresh `DocumentedTypeSyntaxInterface` as the first constructor argument to every `DependencyTraversalParticipantInterface` implementation, including `DependencyVisitor`. Use `DocumentedTypeSyntaxFactory::create()` in custom worker and container wiring.
-- `--report=git:HEAD` now exits with code 3 if it cannot prepare a private index copy. Set PHP's `sys_temp_dir` to a writable directory outside both the checkout and the directory containing the Git index. If you use `GIT_INDEX_FILE`, keep it in a separate subdirectory.
-- `check --report=git:…` with declared architecture views now compares membership by default. A move can fail `--fail-on=warning` even in an unchanged file under `--report-strict`. Partial or unavailable comparisons exit 4 even with `--fail-on=none`. Run against a clean right endpoint with its dependencies or pass `--disable-rule=architecture.membership-change` to retain the previous scope (leave new declarations off).
 - Pipeline implementations must accept and forward the optional third `?MovementRequest $movement = null` argument to `AnalysisPipelineInterface::analyze()`. Project a comparison result only with the original request; results carrying comparison evidence cannot be merged.
-- In `DiscoveredProjectFiles`, replace `int $discoveredCount` with `CandidateSelection $candidates` and read `$candidates->count`. Use `CandidateSelection::unavailable($count)` when discovery cannot prove selection for a previous revision. Replace `MeasuredRunResult::withMatchedVersions($versions)` with `withSourceEvidence($versions, $movement)`; omit the second argument outside comparisons.
-- When rolling back the CLI, also remove both new Git rule selectors and their configuration. Earlier versions reject unknown rule names.
-
-- `architecture.circular-dependency` now also reports `architecture.cycle-edge` at each internal dependency site by default. Existing v15 component entries still apply, but every unaccepted site can affect CI. On the verified pre-upgrade revision, review a full run with the new binary, run `bin/qmx baseline:update baseline.json src/ --accept-new=architecture.cycle-edge` with your full inputs and inspect the diff. For summaries alone, set `rules.architecture.circular-dependency.report-edges: false`.
-- `coupling.cbo` now checks only classes by default. Full runs retain namespace metrics. To restore namespace checks, set `rules.coupling.cbo.namespace.enabled: true` (14/20) before using `--only-rule=coupling.cbo:namespace`. Namespace limits, `min_class_count` and rule-level limits also opt in unless explicitly disabled. To retain `strict` or `legacy` limits, set both namespace `warning` and `error` (10/16 or 20/30 respectively). A single override can change severity or fail validation even when disabled.
-- Replace `architecture.coverage-gap` with `architecture.coverage` in YAML, including imports. Keep the `architecture.coverage-gap` finding code. Omit empty layer lists. The proposed `allow_same_layer` option was dropped; use a finer view to restrict dependencies inside a layer.
-- All layer-policy occurrence keys now include the view, even `default`. Review a full run and re-adopt accepted findings beside the old baseline. Keep separate policies in one `architecture.views` map; two shorthand configurations still share `default`. Class-cycle entries are unchanged.
-- GitLab fingerprints and SARIF `primaryLocationLineHash` values change for layer findings, including `default`. Your CI may show previously tracked findings as new.
-- Native finding records add nullable `view`; SARIF uses result properties, and GitHub, GitLab and Checkstyle prefix layer messages with the view.
-
-- Architecture-only JSON can omit measurements. Check `metricsNotCollectedReason` before using empty ranking and outcome lists, or pass `--top=10` for the previous full report.
+- In `DiscoveredProjectFiles`, replace `int $discoveredCount` with `CandidateSelection $candidates` and read `$candidates->count`. Use `CandidateSelection::unavailable($count)` when discovery cannot prove selection for a previous revision.
 - Formatter implementations must declare `needsMetrics()`. Pipeline wrappers must forward the optional `MetricRequirement` argument. Pass a `HealthSummary` to `ReportHealth` in place of separate score and offender arrays.
-
-- When several files have invalid trait adaptations, RFC now checks consumers in declaration order before resolving calls. This can change which files survive a retry. Fix the reported adaptations and rerun before comparing findings.
 
 ### Changed
 
+- Check multiple architecture views in one run. Declare `exposes` to report `architecture.internal-access`, `refines` to enforce containment with `architecture.view-refinement`, and `acyclic: false` to permit mutual exact allows. Inspect one assignment with `snapshot:views:assignment CLASS --view=NAME`.
+- `architecture.group-cycle` warns by default in acyclic views. One new return reference can flag every existing allowed public reference in the component. Keep `architecture.internal-access` enabled for private targets. `architecture.layer-violation` recommendations now show observed return paths. Review the full tree with `--format=text --detail=all` before accepting new findings.
 - Check indirect dependencies with `architecture.forbidden-reach`, trace consumers with `snapshot:graph:consumers` and investigate declarations outside static entry-point paths with `snapshot:graph:unreached` or the optional `architecture.unreached-declaration` rule.
-
-- Query dependencies, dependents, paths, edges, cycles and membership on current or fixed snapshots. Compare two IDs with `snapshot:diff` to review changes in dependencies, policy and exposed APIs.
-
 - Save an analysis with `snapshot:create [paths]`, inspect current or fixed results with `snapshot:show [id]`, and manage project history with `snapshot:list` and `snapshot:prune`.
 - Full configured `check` runs save snapshots automatically. Use `--no-snapshot` to opt out. `--clear-cache` preserves pinned snapshots.
-
+- Query dependencies, dependents, paths, edges, cycles and membership on current or fixed snapshots. Compare two IDs with `snapshot:diff` to review changes in dependencies, policy and exposed APIs.
+- Architecture-only checks can skip numeric metric collection in summary, text and JSON. These checks use one process by default to save memory and respect explicit worker counts. Reports explain the omission and retain findings, coverage and debt minutes.
+- Assigning classes to layers that list many exact names or `Name\**` patterns no longer compiles a regex per comparison. On a configuration with 2,000 such names, `check` takes about half the time.
 - Git reports mark verified changed lines with `[new]` in text and summary and `changed: true` in JSON.
 - Git reports add a status on stderr and `movementComparison` in JSON when comparing layer assignments. Set `rules.architecture.new-declaration.report_new: true` for one informational finding per new declaration across all views. Neither Git event accepts a baseline or inline suppression.
-
-
-- `architecture.group-cycle` warns by default in acyclic views. One new return reference can flag every existing allowed public reference in the component. Keep `architecture.internal-access` enabled for private targets. `architecture.layer-violation` recommendations now show observed return paths. Review the full tree with `--format=text --detail=all` before accepting new findings.
-- Filtered baseline maintenance preserves unused-directive ceilings when a disabled rule leaves a file's count incomplete.
-- Check multiple architecture views in one run. Declare `exposes` to report `architecture.internal-access`, `refines` to enforce containment with `architecture.view-refinement`, and `acyclic: false` to permit mutual exact allows. Inspect one assignment with `snapshot:views:assignment CLASS --view=NAME`.
-
-- Architecture-only checks can skip numeric metric collection in summary, text and JSON. These checks use one process by default to save memory and respect explicit worker counts. Reports explain the omission and retain findings, coverage and debt minutes.
-
 - Text reports show the recorded dependency line for `architecture.layer-violation`. Layer and class-cycle recommendations explain who should own a dependency or interface, and summary hints point to the module boundary guide or `snapshot:views:assignment`.
+- Filtered baseline maintenance preserves unused-directive ceilings when a disabled rule leaves a file's count incomplete.
 
 ### Fixed
 
-- `snapshot:create` and automatic `check` snapshots now accept layer lists with thousands of class names or `Name\**` patterns. Assigning classes to such layers is also faster in every architecture check. Queries read snapshots of such layers faster too. A refused capture explains its reason.
-
 - Architecture criteria now combine direct `__toString()` declarations and trait aliases across repeated declarations. Conflicting declaration kinds leave implicit `Stringable` uncertain even when neither body declares the method.
-
 - Template expansion now stops at the first layer over `architecture.max_expanded_layers`, avoiding unnecessary memory use. The error reports counts up to that point.
-
 - Large JSON reports use less memory by expanding violations one at a time during encoding.
-
 - `check` and `snapshot:export` protect known inputs from redirected diagnostics, including when memory runs out during source discovery.
 - `directives`, live `snapshot:views:assignment` and `baseline:rename-channels` refuse JSON output redirected to a known input. Snapshot reads by ID, `snapshot:diff`, `snapshot:list` and `snapshot:prune` skip project discovery; redirect stdout away from project files. Option errors also protect reports addressed by descriptor.
 - CLI delivery and cleanup failures no longer append a second JSON response. A failed cleanup diagnostic preserves the exit status of an interrupted run.
 - Lower peak memory use during parallel analysis and when retrying after an invalid trait adaptation.
-
 - Duplication now reports incomplete analysis (exit 4) if source bytes change between passes, preventing invalid clone locations and baseline writes.
-
 - Limited JSON and detailed reports retain the individual rank of repeated dependency sites.
 - Rule selection errors identify the command-line option that disabled the selected level.
-
 - `--format=suppressed` now reports `filtered` in `notRun` when `--only-rule` or `only_rules` excludes an otherwise active rule with some levels disabled.
 - `baseline:update` keeps accepted dependency counts when a narrower scan omits target declarations. Run it over the recorded scope to tighten those limits.
 - If a parallel worker cannot restart, sequential retries preserve the original file order, including when later files have already succeeded.
@@ -1981,7 +1967,8 @@ Initial release.
 [0.9.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/qualimetrix/qualimetrix/compare/v0.7.0...v0.7.1
-[Unreleased]: https://github.com/qualimetrix/qualimetrix/compare/v0.33.0...HEAD
+[Unreleased]: https://github.com/qualimetrix/qualimetrix/compare/v0.34.0...HEAD
+[0.34.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.32.1...v0.33.0
 [0.32.1]: https://github.com/qualimetrix/qualimetrix/compare/v0.32.0...v0.32.1
 [0.32.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.31.0...v0.32.0
