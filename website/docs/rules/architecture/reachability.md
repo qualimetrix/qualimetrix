@@ -72,12 +72,19 @@ from either. A class reached only from possible roots represents a gap.
 Incomplete collection or no proven roots withholds all findings. Missing
 criteria with the rule enabled exits 3.
 
+This rule continues from a referenced interface or parent class to its
+[implementations](../../usage/snapshots.md#implementations). It counts every
+declared implementation as reached, so an adapter no container wires stays
+off the list. Framework interfaces lead nowhere: add validators, voters,
+normalizers and similar roles to `entry_points`, for example
+`- implements: ['Symfony\Component\Serializer\Normalizer\NormalizerInterface']`.
+
 Both rules follow static class dependencies, including PHPDoc. Check DI
 registrations, reflection, events, string references and excluded tests
 before acting. Add missing roots or widen the scope and rerun; a finding
 alone cannot establish that deletion is safe.
 
-With the Symfony criteria above, we manually checked a random sample of 20
+Before the rule followed implementations, with the Symfony criteria above, we manually checked a random sample of 20
 findings from each of four applications. Of 80 declarations, 35 had code
 references outside the paths reached from those roots, 24 showed framework
 or configuration evidence (including migrations), and 6 had only test
