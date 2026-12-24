@@ -18,6 +18,11 @@ final readonly class QuestionNames
         return $this->resolve($name, $this->graph->input->canonicalByFold);
     }
 
+    public function isDeclared(string $class): bool
+    {
+        return ($this->graph->statusByFold[ClassNameSpelling::fold($class)] ?? null) === 'declared';
+    }
+
     public function observed(AssignmentEvidence $facts, string $name): string
     {
         $nodes = [];
@@ -54,8 +59,8 @@ final readonly class QuestionNames
      */
     private function declared(array $nodes): iterable
     {
-        foreach ($nodes as $key => $canonical) {
-            if (($this->graph->statusByFold[$key] ?? null) === 'declared') {
+        foreach ($nodes as $canonical) {
+            if ($this->isDeclared($canonical)) {
                 yield $canonical;
             }
         }

@@ -69,8 +69,8 @@ vendor/bin/qmx snapshot:export [id] --format=json  # full evidence; dot for Grap
 vendor/bin/qmx snapshot:graph:deps <class> [paths]  # outgoing dependencies, --depth=1
 vendor/bin/qmx snapshot:graph:dependents <class> [paths] # incoming references with sites
 vendor/bin/qmx snapshot:graph:path <from> <to> [paths] # shortest directed paths, --max-paths=1
-vendor/bin/qmx snapshot:graph:edges --from=A --to=B --view=NAME [paths]
-vendor/bin/qmx snapshot:graph:cycles --level=class [paths]
+vendor/bin/qmx snapshot:graph:edges --view=NAME [paths]  # matrix of all groups; add --from=A --to=B for every link of one pair
+vendor/bin/qmx snapshot:graph:cycles --level=class [paths]  # --level=view:NAME also lists the links, rarest direction first
 vendor/bin/qmx snapshot:graph:consumers <class> [paths] [--by=entry-point|class|view:NAME] [--transitive]
 vendor/bin/qmx snapshot:graph:unreached [paths] [--view=NAME]
 vendor/bin/qmx snapshot:views:assignment [class] [paths] [--view=NAME] [--path=src] # repeat --path for live paths without a class
@@ -149,7 +149,7 @@ Run `vendor/bin/qmx check src/ --only-rule='architecture.*' --format=text --deta
 | Forbid one layer using another | `layers`, `allow` | `architecture.layer-violation` | dependencies.md |
 | Restrict how it may be used (inheritance only, no instantiation, no PHPDoc, ...) | `relations` on an allow target | `architecture.layer-violation` | dependencies.md |
 | Public contract of a module | `exposes` on a layer | `architecture.internal-access` | dependencies.md |
-| Cycles between modules | Layers; on by default, `acyclic` set to `false` on a named view opts out | `architecture.group-cycle` | cycles.md |
+| Cycles between modules | Layers; on by default. `allow_cycle: true` on an exact target exempts one direction, `acyclic` set to `false` on a named view exempts the view | `architecture.group-cycle` | cycles.md |
 | Ban indirect routes | `forbid_reach` | `architecture.forbidden-reach` | reachability.md |
 | Declarations no entry point reaches | `entry_points` (layers not needed); enable the rule | `architecture.unreached-declaration` | reachability.md |
 | Group classes by namespace | `name` and `patterns` of a layer | - | layers.md |

@@ -117,9 +117,11 @@ final readonly class Questions
      */
     private function edges(array $arguments): array
     {
-        $from = $arguments['from'];
-        $to = $arguments['to'];
         $selector = isset($arguments['view']) ? 'view:' . $arguments['view'] : ($arguments['groupBy'] ?? null);
+        if (!isset($arguments['from'], $arguments['to'])) {
+            return $this->matrix($selector ?? throw new InvalidArgumentException('A group matrix requires a view or a namespace depth.'));
+        }
+        ['from' => $from, 'to' => $to] = $arguments;
         if ($selector === null) {
             return $this->queries->edges($this->names->subject($from), $this->names->subject($to), $this->limit);
         }
@@ -135,6 +137,14 @@ final readonly class Questions
     }
 
     /** @return array<string,mixed> */
+    private function matrix(string $selector): array
+    {
+        $groups = Grouping::resolve($this->facts, $this->names, $selector);
+
+        return $this->queries->matrix($this->limit, $groups->projectMembership(...)) + ['unassignedClasses' => $groups->unassigned()];
+    }
+
+    /** @return array<string,mixed> */
     private function cycles(string $level): array
     {
         if ($level === 'class') {
@@ -142,7 +152,7 @@ final readonly class Questions
         }
         $groups = Grouping::resolve($this->facts, $this->names, $level);
 
-        return $this->queries->cycles($this->limit, $groups->membership(...));
+        return $this->queries->cycles($this->limit, $groups->projectMembership(...));
     }
 
     /**

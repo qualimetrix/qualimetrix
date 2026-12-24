@@ -88,6 +88,7 @@ Use `snapshot:show "$id"` to read the saved result.
 vendor/bin/qmx snapshot:graph:dependents 'App\Orders\FilterToken' --depth=2 --group-by=namespace:2
 vendor/bin/qmx snapshot:graph:deps 'App\Orders\FilterExpressionReader' --kind=type_reference
 vendor/bin/qmx snapshot:graph:path 'App\Orders\ListProductsController' 'App\Orders\FilterToken' --max-paths=3
+vendor/bin/qmx snapshot:graph:edges --view=default
 vendor/bin/qmx snapshot:graph:edges --view=default --from=orders --to=billing
 vendor/bin/qmx snapshot:graph:cycles --level=view:default
 ```
@@ -98,9 +99,61 @@ native types; use `docblock` for PHPDoc. Look at the final sites to see why
 a class appeared. Equal shortest paths are ordered lexically and show a
 site per step. Repeated links between groups count separately.
 
+Text answers put one fact on a line. Several sites of one link share a line:
+
+```text
+App\Orders\Export -> App\Orders\Refund  src/Orders/Export.php:21 type_hint, 30 new
+Truncated: classes omitted 4; use --limit=5.
+```
+
+Class, group and file names are printed as they are. Paste them into the next
+command inside **single** quotes: `'App\Orders\Refund'`. In double quotes or
+without quotes the shell can drop a backslash. A name with whitespace, a comma,
+a double quote, an invisible or control character appears as a JSON string
+in double quotes; take the exact value from JSON.
+
+Empty lists and `false` flags stay out of the text. Gaps, undecided layers and
+truncation always have a line, and a truncated list names the `--limit` that
+shows all of it. JSON keeps every field: use `--format=json` in scripts.
+`snapshot:diff` still prints its text as a nested tree of fields.
+
 Class cycles use eligible class dependencies. Group cycles consider crossings
 between groups, skip internal links and flag uncertain assignments. Namespace
-groups exist only for the query. These commands produce no rule findings.
+groups exist only for the query. These commands produce no rule findings and
+do not read `allow`: a direction marked
+[`allow_cycle`](../rules/architecture/dependencies.md#allow-cycle) still appears
+in its cycle. Export and diff show the mark as `allowCycle` on the target;
+`provenAcyclic` speaks of the unmarked permissions.
+
+### Find the exceptional direction { #group-matrix }
+
+`edges` without `--from` and `--to` prints every direction between different
+groups, sorted by source. Read it as a draft of `allow`: one line per permission
+the code needs today.
+
+```text
+billing -> orders  pairs 1, references 1  App\Billing\Invoice -> App\Orders\Refund  src/Billing/Invoice.php:9 property_type
+orders -> billing  pairs 3, references 5  App\Orders\Export -> App\Billing\Invoice  src/Orders/Export.php:21 type_hint
+```
+
+`pairs` counts distinct pairs of classes, `references` counts all recorded
+sites. The rest of the line is one example. In a group cycle (`cycles` with
+`--level=view:NAME` or `namespace:N`) the same lines appear under each
+component, rarest direction first: `billing -> orders` above is the likely
+exception. Pass a pair to `--from` and `--to` to see all its links. In JSON the
+lines are in `crossings`: per component in `cycles`, at the top level in `edges`.
+
+The counts leave out:
+
+- links inside a group;
+- links of a class with an undecided layer. `uncertain: true` then warns that
+  counts may be low. `edges --from --to` does list such links under every
+  possible layer and marks them, so it can show more than the matrix counted;
+- links to a class that is neither declared in the analyzed scope nor covered by
+  a layer. In the matrix `externalReferences` gives their number. With `namespace:N` every
+  undeclared class is external, even in a namespace the project also uses;
+- links of declared classes without a layer. `unassignedClasses` gives the
+  number of classes.
 
 ## Trace consumers and check entry points (C4) { #static-reach }
 
@@ -227,7 +280,8 @@ exit 3 with a short list of nearby names. A parse failure can leave a valid
 snapshot with `complete: false` and `failures`. Queries warn; a missing link
 in that result proves little. Export refuses incomplete evidence with exit 4.
 
-View groups with `name: null` contain reached classes without a layer.
+View groups with `name: null` contain reached classes without a layer; text
+shows `(no layer)`.
 When grouped by view, `deps`, `dependents` and `edges` can include alternative
 layers for an uncertain assignment. One reference can appear under several
 groups, so adding group counts can overcount distinct references.

@@ -122,6 +122,11 @@ bindings, installation answers and discovery proofs stay inside Snapshot.
   checks view subjects against observed names. `NameHints` bounds suggestions.
   `Graph/Grouping` supplies view memberships or namespace prefixes to
   [DependencyModel's graph queries](../Evidence/DependencyModel/README.md#observation-queries).
+  Without endpoints `edges` asks for the group matrix. There and in group
+  cycles a namespace group accepts declared classes only, as judged by the
+  graph, so the answers agree and work without views; a layer over external
+  classes stays. `unassignedClasses` counts declared classes without an
+  established layer.
   Namespace groups exist only for a query. Preserve uncertainty and provisional
   expansion independently of preview limits. No query executes rules.
 - `Query/Views/ViewQuery` selects observed names and views before applying

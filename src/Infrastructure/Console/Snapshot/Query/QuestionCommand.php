@@ -32,6 +32,13 @@ abstract class QuestionCommand extends SnapshotCommand
 
     abstract protected function question(): void;
 
+    /**
+     * @param array<string,mixed> $answer
+     *
+     * @return iterable<string>
+     */
+    abstract protected function lines(array $answer): iterable;
+
     final protected function summary(InputInterface $input, OutputInterface $output, Closure $protectInputs, ProjectFilesInterface $files): QueryAnswer
     {
         $id = CommandLineSpelling::option($input, 'snapshot');
@@ -39,6 +46,8 @@ abstract class QuestionCommand extends SnapshotCommand
         $arguments = QueryArguments::read($input, $this->getDefinition(), $operation, $id);
         $selection = $this->session->resolve($files, $input, $output, $protectInputs, $id);
 
-        return QueryAnswer::ask($selection, $operation, $arguments, (int) $input->getOption('limit'));
+        $question = static fn(): array => $selection->ask($operation, $arguments, (int) $input->getOption('limit'));
+
+        return QueryAnswer::to($question, $selection->summary, $this->lines(...));
     }
 }

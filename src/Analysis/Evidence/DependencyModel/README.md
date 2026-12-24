@@ -306,14 +306,20 @@ appears once, even with repeated labels. Equal sites retain their multiplicity.
 components with separate omitted counts for components and members. With no
 callback, labels are class names and cycles apply the same `cycleEdges()`
 filter as `getCycleDependencies()` directly to ordinary facts, without building
-coupling indexes. Group cycles use ordinary crossings between established
-owners. Alternative owners cannot jointly establish a crossing; skipped
-uncertain endpoints set the uncertainty flag. For Core SCC,
-each group can reach a source role, then a target role, then a group.
-Separate roles keep unassigned classes from connecting unrelated edges.
-This represents overlapping memberships in space proportional to memberships
-and distinct class pairs. Within-group returns cannot form a reported component
-by themselves. No query produces findings.
+coupling indexes.
+
+`Crossings` counts ordinary links between different established groups: distinct
+class pairs, references and the first site in site order. An established class
+has one group; two are refused. A class without a group or with contenders
+contributes to no direction, so it cannot bridge unrelated edges, and alternative
+owners cannot jointly establish a crossing. Skipped uncertain endpoints set the
+uncertainty flag. Group cycles are the components of these directions; each
+carries its own `crossings` from the fewest pairs, then references, then names.
+`matrix(limit, groups)` returns every direction by source and target name, plus
+`externalReferences`: references to an undeclared class without a group.
+Both make one pass over the facts and keep one entry per direction and class
+pair. For uncertain owners `edges()` lists links these counts leave out.
+No query produces findings.
 
 For both methods the callback returns `groups`, `uncertain` and `provisional`
 once per distinct class encountered. Top-level flags cover all ordinary

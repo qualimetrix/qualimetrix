@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit;
 
 use InvalidArgumentException;
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -15,6 +16,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObse
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphQueries;
 use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyLocation;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Query\Crossings;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Query\CycleComponents;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Query\EdgeSelection;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Query\Membership;
@@ -31,6 +33,7 @@ use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 #[CoversClass(GraphQueries::class)]
+#[CoversClass(Crossings::class)]
 #[CoversClass(CycleComponents::class)]
 #[CoversClass(EdgeSelection::class)]
 #[CoversClass(Membership::class)]
@@ -189,6 +192,7 @@ final class GraphQueriesTest extends TestCase
             'groups' => [$name], 'uncertain' => false, 'provisional' => false,
         ]);
         self::assertSame([['A', 'B', 'C'], ['RuntimeException', 'X'], ['Y', 'Z']], array_column($groups['items'], 'members'));
+        self::assertSame([3, 2, 2], array_map(static fn(array $cycle): int => \count($cycle['crossings']['items'] ?? []), $groups['items']));
     }
 
     #[Test]
@@ -197,7 +201,7 @@ final class GraphQueriesTest extends TestCase
         $rows = [['A', 'B', 1], ['C', 'D', 2], ['B', 'C', 3], ['B', 'U', 4], ['U', 'A', 5]];
         $groups = static fn(string $name): array => [
             'groups' => match ($name) {
-                'A' => ['10', 'S'],
+                'A' => ['10'],
                 'B', 'C' => ['2'],
                 'D' => ['10'],
                 default => [],
@@ -209,7 +213,10 @@ final class GraphQueriesTest extends TestCase
         $result = $query->cycles(10, $groups);
         self::assertSame($result, self::query(array_reverse($rows))->cycles(10, $groups));
         self::assertSame([
-            'items' => [['members' => ['10', '2'], 'omitted' => 0]],
+            'items' => [['members' => ['10', '2'], 'omitted' => 0, 'crossings' => ['items' => [
+                self::crossing('10', '2', 1, 1, 'A', 'B', 1),
+                self::crossing('2', '10', 1, 1, 'C', 'D', 2),
+            ], 'omitted' => 0]]],
             'omitted' => 0, 'uncertain' => true, 'provisional' => true,
         ], $result);
         self::assertCount(1, $query->edges('2', '2', 10, $groups)['items']);
@@ -232,18 +239,99 @@ final class GraphQueriesTest extends TestCase
     }
 
     #[Test]
-    public function itHandlesOverlappingMembershipsWithoutExpandingTheirCartesianProduct(): void
+    public function itRefusesTwoEstablishedGroupsForOneClass(): void
     {
-        $labels = array_map(strval(...), range(1, 5000));
-        $calls = [];
-        $result = self::query([['A', 'B', 1], ['A', 'B', 2]])->cycles(2, static function (string $name) use (&$calls, $labels): array {
-            $calls[] = $name;
+        $this->expectException(LogicException::class);
+        self::query([['A', 'B', 1]])->cycles(2, static fn(string $name): array => [
+            'groups' => ['left', 'right'], 'uncertain' => false, 'provisional' => false,
+        ]);
+    }
 
-            return ['groups' => $labels, 'uncertain' => false, 'provisional' => true];
-        });
-        self::assertSame(['A', 'B'], $calls);
-        self::assertSame([['members' => ['1', '10'], 'omitted' => 4998]], $result['items']);
-        self::assertTrue($result['provisional']);
+    #[Test]
+    public function itOrdersTheLinksOfACycleFromTheRarestAndCountsPairsApartFromReferences(): void
+    {
+        $rows = [
+            // Three references of one pair stay rarer than two pairs with one reference each.
+            ['a1', 'b1', 9], ['a1', 'b1', 3], ['a1', 'b1', 5],
+            ['b1', 'c1', 1], ['b2', 'c1', 1],
+            ['c1', 'a1', 7], ['c2', 'b1', 7],
+            ['a1', 'a2', 1], ['a2', 'z1', 1],
+        ];
+        $groups = self::byLetter(...);
+        $result = self::query($rows)->cycles(10, $groups);
+        self::assertSame($result, self::query(array_reverse($rows))->cycles(10, $groups));
+        self::assertSame([
+            self::crossing('c', 'a', 1, 1, 'c1', 'a1', 7),
+            self::crossing('c', 'b', 1, 1, 'c2', 'b1', 7),
+            self::crossing('a', 'b', 1, 3, 'a1', 'b1', 3),
+            self::crossing('b', 'c', 2, 2, 'b1', 'c1', 1),
+        ], $result['items'][0]['crossings']['items'] ?? null);
+        $limited = self::query($rows)->cycles(1, $groups)['items'][0];
+        self::assertSame(['a'], $limited['members']);
+        self::assertSame(2, $limited['omitted']);
+        self::assertSame(['items' => [self::crossing('c', 'a', 1, 1, 'c1', 'a1', 7)], 'omitted' => 3], $limited['crossings'] ?? null);
+    }
+
+    #[Test]
+    public function itCountsOnlyUndeclaredClassesWithoutAGroupAsExternal(): void
+    {
+        $query = self::query([['a1', 'b1', 1], ['a1', 'Vendor', 2], ['b1', 'Vendor', 3], ['a1', 'Lib', 4], ['a1', 'u1', 5], ['u1', 'a1', 6]]);
+        $groups = static fn(string $name): array => [
+            'groups' => $name === 'Vendor' || $name === 'u1' ? [] : [$name[0]], 'uncertain' => false, 'provisional' => false,
+        ];
+        self::assertSame([
+            'crossings' => ['items' => [
+                self::crossing('a', 'L', 1, 1, 'a1', 'Lib', 4),
+                self::crossing('a', 'b', 1, 1, 'a1', 'b1', 1),
+            ], 'omitted' => 0],
+            'externalReferences' => 2, 'uncertain' => false, 'provisional' => false,
+        ], $query->matrix(10, $groups));
+        self::assertSame(['items' => [self::crossing('a', 'L', 1, 1, 'a1', 'Lib', 4)], 'omitted' => 1], $query->matrix(1, $groups)['crossings']);
+    }
+
+    #[Test]
+    public function itAgreesWithTheListedLinksOfEveryPairOfDifferentGroups(): void
+    {
+        $names = ['a1', 'a2', 'b1', 'b2', 'c1', 'u1'];
+        for ($seed = 0; $seed < 60; ++$seed) {
+            $rows = [];
+            for ($i = 0; $i < 12; ++$i) {
+                $draw = crc32("$seed:$i");
+                $from = $names[$draw % 6];
+                $to = $names[intdiv($draw, 6) % 6];
+                $rows[] = [$from, $to, 1 + intdiv($draw, 36) % 3];
+            }
+            $query = self::query($rows);
+            $matrix = $query->matrix(100, self::byLetter(...));
+            $expected = [];
+            foreach (['a', 'b', 'c'] as $from) {
+                foreach (['a', 'b', 'c'] as $to) {
+                    $links = $query->edges($from, $to, 100, self::byLetter(...))['items'];
+                    // The list also shows links whose owner is undecided; counts leave them out.
+                    $links = array_values(array_filter($links, static fn(array $link): bool => !$link['uncertain']));
+                    if ($from !== $to && $links !== []) {
+                        $pairs = array_unique(array_map(static fn(array $link): string => $link['from'] . ' ' . $link['to'], $links));
+                        $first = $links[0];
+                        $expected[] = self::crossing($from, $to, \count($pairs), \count($links), $first['from'], $first['to'], $first['line']);
+                    }
+                }
+            }
+            self::assertSame($expected, $matrix['crossings']['items'], "seed $seed");
+        }
+    }
+
+    /** @return array{groups:list<string>,uncertain:bool,provisional:bool} */
+    private static function byLetter(string $name): array
+    {
+        return ['groups' => $name === 'u1' ? ['a', 'c'] : [$name[0]], 'uncertain' => $name === 'u1', 'provisional' => false];
+    }
+
+    /** @return array<string,mixed> */
+    private static function crossing(string $from, string $to, int $pairs, int $references, string $source, string $target, int $line): array
+    {
+        return ['from' => $from, 'to' => $to, 'classPairs' => $pairs, 'references' => $references, 'example' => [
+            'from' => $source, 'to' => $target, 'file' => $source . '.php', 'line' => $line, 'kind' => 'new',
+        ]];
     }
 
     /** @param list<array{0: string, 1: string, 2: int, 3?: DependencyType}> $rows */

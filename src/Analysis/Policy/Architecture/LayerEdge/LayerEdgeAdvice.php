@@ -42,8 +42,8 @@ final class LayerEdgeAdvice
         $from = $edge->fromMatch->layerName;
         $to = $edge->toMatch->layerName;
         [$text, $digest] = $this->sourceAdvice($from);
-        if (!$edge->certain || $this->evidence->cycles === null) {
-            return $text ?? throw new LogicException('A group cycle finding requires certain assignments and cycle evidence.');
+        if (!$edge->joinsCycles || $this->evidence->cycles === null) {
+            return $text ?? throw new LogicException('A group cycle finding requires an edge that joins cycles, and cycle evidence.');
         }
 
         return $this->directions[$from][$to] ??= ($this->observed

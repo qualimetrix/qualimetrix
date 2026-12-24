@@ -403,7 +403,7 @@ Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingFileInterface	Analysis.Sna
 Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface	Analysis.Snapshot	11	2
 Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording	Analysis.Snapshot	3	1
 Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotHistory	Analysis.Snapshot	3	2
-Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection	Analysis.Snapshot	5	1
+Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection	Analysis.Snapshot	4	1
 Qualimetrix\Core\Ast\CallTargetName	Core.Neutral	12	6
 Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	11	6
 Qualimetrix\Core\Ast\CaptureMarking	Core.Neutral	4	3
@@ -432,7 +432,7 @@ Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget	Core.FileTarget	12	3
 Qualimetrix\Core\FileTarget\Resolution\TargetPath	Core.FileTarget	10	3
 Qualimetrix\Core\FileTarget\TargetKind	Core.FileTarget	8	3
 Qualimetrix\Core\FileTarget\TemporarySibling	Core.FileTarget	3	1
-Qualimetrix\Core\Graph\ShortestCycle	Core.Neutral	1	1
+Qualimetrix\Core\Graph\ShortestCycle	Core.Neutral	2	2
 Qualimetrix\Core\Graph\StronglyConnectedComponents	Core.Neutral	3	3
 Qualimetrix\Core\Observation\WorseDirection	Core.Neutral	10	8
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	128	14

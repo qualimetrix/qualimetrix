@@ -186,7 +186,28 @@ Exact self-references were previously stripped silently, and mutual exact
 permissions produced only a warning. Remove redundant self-edges. For a cycle,
 remove or reorient at least one allow edge so the module dependency direction
 is acyclic. Different `relations:` filters do not make opposing permissions
-acyclic.
+acyclic. The refusal names one cycle; another can appear once it is resolved.
+
+### Intended return direction (`allow_cycle`) { #allow-cycle }
+
+To keep the check while one module deliberately calls back, mark that direction:
+
+```yaml
+allow:
+  billing: [catalog]
+  catalog:
+    - target: billing
+      relations: [type_reference]   # optional: only these uses are covered by the mark
+      allow_cycle: true
+```
+
+The marked direction no longer counts as part of a cycle, neither at load time nor during analysis. The mark changes nothing else: `relations`, `exposes`, `forbid_reach` and class cycles apply as before.
+
+- **The unmarked directions still form no cycle.** A new permission against that order is refused. A longer cycle that passes through a marked direction is accepted, so mark the direction you regard as the exception.
+- **A mark covers what its own entry permits**, even if a wildcard permits the same use. With `relations: [type_reference]` above, a `new Invoice()` in `catalog` that only a wildcard allows still counts towards a [group cycle](cycles.md#group-cycle).
+- **Both layers must be named exactly.** A wildcard or capture on either side is refused. In a view with templates, write the [name of the instance](#one-instance), and add the marked entry beside the wildcard that already permits the direction.
+- **Contradictions are refused:** the same target with and without the mark, and a mark in a view with `acyclic: false`.
+- **A mark that closes no cycle is refused** in a view without templates: remove it when the opposite permission goes. A view with templates is not checked for such marks, because its layers are unknown at load time. Review them there by hand.
 
 Glob and captured selectors are not projected into this static graph. Their
 concrete layer matches can be produced only after observation-driven template

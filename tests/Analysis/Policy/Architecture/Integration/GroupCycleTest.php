@@ -125,6 +125,64 @@ final class GroupCycleTest extends TestCase
         }
     }
 
+    #[Test]
+    public function itTakesOnlyTheSitesAMarkedPermissionAdmitsOutOfTheCycle(): void
+    {
+        $case = \constant('QMX_TEST_PROCESS_ROOT') . '/marked-return-' . bin2hex(random_bytes(12));
+        mkdir($case . '/src', 0o700, true);
+        file_put_contents($case . '/src/Example.php', <<<'PHP'
+            <?php
+            namespace App\Catalog;
+            use App\Billing\Invoice;
+            final class Item {
+                public Invoice $before;
+                public function issue(): void { new Invoice(); }
+                public Invoice $after;
+            }
+            namespace App\Billing;
+            final class Invoice { public \App\Catalog\Item $item; }
+            PHP);
+        $layers = "      layers:\n        - {name: catalog, patterns: ['App\\Catalog']}\n        - {name: billing, patterns: ['App\\Billing']%s}\n      allow:\n";
+        $narrow = "        catalog: [{target: billing, relations: [type_reference], allow_cycle: true}]\n        'cat*': ['bil*']\n";
+        file_put_contents($case . '/qmx.yaml', "paths: [src]\narchitecture:\n  views:\n"
+            . "    whole:\n" . \sprintf($layers, '') . "        catalog: [{target: billing, allow_cycle: true}]\n        'cat*': ['bil*']\n        billing: [catalog]\n"
+            . "    narrow:\n" . \sprintf($layers, '') . $narrow . "        billing: ['cat*']\n"
+            . "    private:\n" . \sprintf($layers, ', exposes: []') . $narrow . "        billing: ['cat*']\n"
+            . "    denied:\n" . \sprintf($layers, '') . $narrow . "        billing: [{target: 'cat*', relations: [extends]}]\n"
+            . "    settled:\n" . \sprintf($layers, '') . "        catalog: [{target: billing, allow_cycle: true}]\n        billing: [{target: catalog, relations: [extends]}]\n");
+
+        $result = (new ControlCaseRun(rules: [self::INTERNAL, self::CYCLE, self::DENIED]))->run($case, 'qmx.yaml');
+
+        $out = ['App\Catalog\Item', 'class:App\Billing\Invoice'];
+        $back = ['App\Billing\Invoice', 'class:App\Catalog\Item', 'property_type', 10];
+        self::assertEqualsCanonicalizing([
+            [self::CYCLE, 'narrow', ...$out, 'new', 6],
+            [self::CYCLE, 'narrow', ...$back],
+            [self::INTERNAL, 'private', ...$out, 'property_type', 5],
+            [self::INTERNAL, 'private', ...$out, 'new', 6],
+            [self::INTERNAL, 'private', ...$out, 'property_type', 7],
+            [self::CYCLE, 'private', ...$back],
+            [self::DENIED, 'denied', ...$back],
+            [self::DENIED, 'settled', ...$back],
+        ], $result->findings, $result->stderr);
+        foreach ($result->diagnostics as $row) {
+            if ($row['view'] === 'denied') {
+                self::assertStringContainsString('(new, src/Example.php:6)', $row['recommendation']);
+            }
+            $cycle = match ($row['view']) {
+                'narrow' => 'Allowed cycle',
+                'private' => $row['edge']['type'] === 'new' || $row['line'] === 10 ? 'Allowed cycle' : null,
+                'denied' => 'Observed cycle',
+                default => null,
+            };
+            if ($cycle === null) {
+                self::assertStringNotContainsString('cycle', $row['recommendation']);
+            } else {
+                self::assertStringContainsString($cycle, $row['recommendation']);
+            }
+        }
+    }
+
     /** @return iterable<string, array{string, list<array{string, string, int}>, list<string>}> */
     public static function components(): iterable
     {
@@ -165,7 +223,7 @@ final class GroupCycleTest extends TestCase
         self::assertEqualsCanonicalizing($expected, $result->findings);
         foreach ($result->diagnostics as $row) {
             self::assertSame('warning', $row['severity']);
-            foreach (['Allowed cycle', '1 class pair', 'acyclic: false', ...$members] as $part) {
+            foreach (['Allowed cycle', '1 class pair', 'allow_cycle: true', ...$members] as $part) {
                 self::assertStringContainsString($part, $row['recommendation']);
             }
         }
@@ -247,7 +305,7 @@ final class GroupCycleTest extends TestCase
         self::assertSame(0, $result->exitCode, $result->stderr);
         self::assertEqualsCanonicalizing([...$closed, ...$public], $result->findings);
         foreach ($result->diagnostics as $row) {
-            foreach (['Allowed cycle', '1 class pair', 'acyclic: false'] as $part) {
+            foreach (['Allowed cycle', '1 class pair', 'allow_cycle: true'] as $part) {
                 self::assertStringContainsString($part, $row['recommendation']);
             }
         }

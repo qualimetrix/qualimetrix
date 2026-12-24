@@ -414,8 +414,10 @@
 # layer is not permitted to reach its target layer.
 # By default exact allow cycles fail at load time. During analysis, actual
 # allowed dependencies also count when permissions use globs or captures.
-# For intentional mutual ports, set acyclic: false in a named view under
-# architecture.views. Class cycles are checked independently.
+# Mark one intended return direction with allow_cycle: true on its exact target,
+# e.g. catalog: [{target: billing, allow_cycle: true}]. To skip the check for a
+# whole view, set acyclic: false in a named view under architecture.views.
+# Class cycles are checked independently.
 #
 # Layers are an ordered list — first match wins. Vendor namespaces are
 # first-class layers (declare them and they participate in policy like any

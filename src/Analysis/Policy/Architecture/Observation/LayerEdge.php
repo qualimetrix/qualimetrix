@@ -17,6 +17,7 @@ final readonly class LayerEdge
         public Dependency $dependency,
         public LayerMatch $fromMatch,
         public LayerMatch $toMatch,
-        public bool $certain = true,
+        /** Both assignments are certain and no marked permission admits the dependency. */
+        public bool $joinsCycles = true,
     ) {}
 }

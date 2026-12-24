@@ -17,8 +17,8 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\Console\Application\CommandLoading\ProductCommandLoader;
 use Qualimetrix\Infrastructure\Console\Refusal\ConsoleExitCode;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\QueryAnswer;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotAssignmentCommand;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotExplainCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\Views\SnapshotAssignmentCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\Views\SnapshotExplainCommand;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -110,8 +110,7 @@ final class SnapshotAssignmentCommandTest extends TestCase
         $selected = $this->json($args + ['--view' => 'contexts']);
         self::assertSame(['items' => [$rows[1]], 'omitted' => 0], $selected['assignments']);
         $text = $this->execute($args)->getDisplay();
-        self::assertStringContainsString('view: "roles"', $text);
-        self::assertStringContainsString('view: "contexts"', $text);
+        self::assertStringContainsString("\n" . self::FOO . "\n  roles  service  pattern App\Service\**\n  contexts  (no layer)\n", $text);
         $error = $this->refusal($args + ['--view' => 'rols']);
         self::assertStringContainsString('Unknown view', $error);
         self::assertStringContainsString('roles', $error);
@@ -155,9 +154,7 @@ final class SnapshotAssignmentCommandTest extends TestCase
         self::assertSame(self::EMPTY_LIST, $row['shadowed']);
         self::assertNull($row['shadowedBy']);
         $text = $this->execute(['class' => $input])->getDisplay();
-        self::assertStringContainsString('fqn: ' . json_encode($declared, \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR), $text);
-        self::assertStringContainsString('layer: "service"', $text);
-        self::assertStringContainsString('value: "App\\\\Service\\\\**"', $text);
+        self::assertStringContainsString("\n" . $declared . "\n  default  service  pattern App\Service\**\n", $text);
         self::assertStringNotContainsString('Diagnostic hint:', $text);
     }
 
@@ -194,11 +191,7 @@ final class SnapshotAssignmentCommandTest extends TestCase
             'unansweredExcludes' => self::EMPTY_LIST, 'excluded' => self::EMPTY_LIST,
         ], $row);
         $text = $this->execute(['class' => self::FOO])->getDisplay();
-        self::assertStringContainsString('layer: "any-foo"', $text);
-        self::assertStringContainsString('value: "App\\\\**\\\\Foo"', $text);
-        self::assertStringContainsString('layer: "service"', $text);
-        self::assertStringContainsString('value: "App\\\\Service\\\\**"', $text);
-        self::assertStringContainsString('shadowedBy: "any-foo"', $text);
+        self::assertStringContainsString("  default  any-foo  pattern App\**\Foo\n    also matches service  pattern App\Service\**  shadowed by any-foo\n", $text);
     }
 
     #[Test]
@@ -217,7 +210,7 @@ final class SnapshotAssignmentCommandTest extends TestCase
             'unansweredExcludes' => self::EMPTY_LIST, 'excluded' => self::EMPTY_LIST,
         ], $answer['assignment']);
         self::assertSame('DoesNotMatch', $answer['layers']['items'][0]['positive']);
-        self::assertStringContainsString('assigned: null', $this->execute(['class' => $class])->getDisplay());
+        self::assertStringContainsString("\n" . $class . "\n  default  (no layer)\n", $this->execute(['class' => $class])->getDisplay());
         $error = $this->refusal(['class' => 'Zzz\Nope\Missing']);
         self::assertStringContainsString('Unknown class', $error);
         self::assertStringContainsString($class, $error);
@@ -251,8 +244,7 @@ final class SnapshotAssignmentCommandTest extends TestCase
         self::assertSame('vendor', $row['assigned']['layer']);
         self::assertSame('specific', $row['shadowed']['items'][0]['layer']);
         $text = $this->execute(['class' => $class])->getDisplay();
-        self::assertStringContainsString('edgeEndOnly: true', $text);
-        self::assertStringContainsString('layer: "specific"', $text);
+        self::assertStringContainsString("  default  vendor  pattern Vendor\Lib\**  edge end only\n    also matches specific  ", $text);
         self::assertStringNotContainsString('architecture.potential-shadow', $text);
         $this->declare($class);
         $after = $this->inspect($class);
@@ -276,7 +268,7 @@ final class SnapshotAssignmentCommandTest extends TestCase
         $none = $this->json($args);
         self::assertFalse($none['hasViews']);
         self::assertSame(self::EMPTY_LIST, $none['assignments']);
-        self::assertStringContainsString('hasViews: false', $this->execute($args)->getDisplay());
+        self::assertStringContainsString('No views declared.', $this->execute($args)->getDisplay());
         foreach (['default', 'other'] as $view) {
             self::assertStringContainsString('Unknown view', $this->refusal($args + ['--view' => $view]));
         }
@@ -318,8 +310,53 @@ final class SnapshotAssignmentCommandTest extends TestCase
         self::assertSame(1, $limited['layers']['items'][0]['exposures']['omitted']);
         $text = $this->execute($input + ['--limit' => '1'], self::EXPLAIN)->getDisplay();
         self::assertStringContainsString('fixed snapshot', $text);
-        self::assertStringContainsString('Truncated: omitted 4', $text);
-        self::assertStringContainsString('outcome: "DoesNotMatch"', $text);
+        self::assertStringContainsString(<<<'TEXT'
+            service  excluded
+              membership (any) matches: does not match pattern Other; also matches pattern App\Service
+              exclude (any, applied) matches: also matches suffix Foo
+              Truncated: criteria omitted 4; use --limit=5.
+              exposes this class: does not match Other
+              Truncated: exposure patterns omitted 1; use --limit=2.
+            Truncated: layers omitted 1; use --limit=2.
+            TEXT, $text);
+    }
+
+    #[Test]
+    public function itShowsTheTemplateInstanceAnEarlierLayerAbsorbed(): void
+    {
+        $this->declare('App\Shared\Domain\Money');
+        $this->declare('App\Sales\Domain\Order');
+        $this->layers([
+            ['name' => 'shared', 'patterns' => ['App\Shared\**']],
+            ['name' => '{bc}-domain', 'patterns' => ['App\{bc}\Domain\**']],
+        ]);
+        $text = $this->execute(['class' => 'App\Shared\Domain\Money', '--view' => 'default'], self::EXPLAIN)->getDisplay();
+        self::assertStringContainsString(<<<'TEXT'
+            App\Shared\Domain\Money
+              default  shared  pattern App\Shared\**
+            Layer not created: Shared-domain  from {bc}-domain  classes taken by shared
+            shared  matches  pattern App\Shared\**
+            Sales-domain  from {bc}-domain  does not match  pattern App\Sales\Domain\**
+            TEXT, $text);
+    }
+
+    #[Test]
+    public function itStatesDeclaredExposureEvenWhenTheListIsEmptyOrTheClassStaysPrivate(): void
+    {
+        $this->declare(self::FOO);
+        $this->layers([
+            self::SERVICE + ['exposes' => []],
+            ['name' => 'rest', 'patterns' => ['**'], 'exposes' => ['App\Api', 'App\Port']],
+            ['name' => 'plain', 'patterns' => ['Other']],
+        ]);
+        $text = $this->execute(['class' => self::FOO, '--view' => 'default'], self::EXPLAIN)->getDisplay();
+        self::assertStringContainsString(<<<'TEXT'
+            service  matches  pattern App\Service\**
+              exposes nothing: closed to every other layer
+            rest  matches  pattern **
+              does not expose this class: does not match App\Api, App\Port
+            plain  does not match  pattern Other
+            TEXT, $text);
     }
 
     #[Test]
@@ -334,9 +371,7 @@ final class SnapshotAssignmentCommandTest extends TestCase
         self::assertSame([self::MIDDLE], $unknown['assignment']['chainStopsAt']['items']);
         self::assertSame('Undecidable', $unknown['layers']['items'][0]['positive']);
         $text = $this->execute(['class' => self::ORDER])->getDisplay();
-        self::assertStringContainsString('assigned: null', $text);
-        self::assertStringContainsString('- "web"', $text);
-        self::assertStringContainsString('- "Vendor\\\\Lib\\\\Middle"', $text);
+        self::assertStringContainsString("  default  (no layer)\n    undecided layers: web\n    possible owners: web\n    chain stops at: Vendor\Lib\Middle\n", $text);
         self::assertStringNotContainsString('catch-all', $text);
         $plain = $this->inspect('App\Web\Plain');
         self::assertNull($plain['assignment']['assigned']);
@@ -378,6 +413,10 @@ final class SnapshotAssignmentCommandTest extends TestCase
         self::assertSame([self::MIDDLE], $row['chainStopsAt']['items']);
         self::assertTrue($answer['layers']['items'][0]['matched']);
         self::assertSame('Undecidable', $answer['layers']['items'][0]['exclusion']);
+        self::assertStringContainsString(
+            '    no layer is established: every match has an unanswered exclude',
+            $this->execute(['class' => self::ORDER])->getDisplay(),
+        );
     }
 
     #[Test]
@@ -403,7 +442,10 @@ final class SnapshotAssignmentCommandTest extends TestCase
         self::assertSame($withLegacy ? 'repos' : null, $row['shadowedBy']);
         self::assertSame($withLegacy ? [self::match('legacy', self::ORDER, 2) + ['exemption' => null]] : [], $row['shadowed']['items']);
         $text = $this->execute(['class' => self::ORDER])->getDisplay();
-        self::assertStringContainsString($withLegacy ? 'shadowedBy: "repos"' : 'shadowedBy: null', $text);
+        self::assertStringContainsString('    first established layer: repos', $text);
+        self::assertStringContainsString('    unanswered excludes: app', $text);
+        self::assertSame($withLegacy ? 1 : 0, substr_count($text, 'shadowed by repos'));
+        self::assertSame($withLegacy, str_contains($text, 'position 2  shadowed by repos'));
     }
 
     #[Test]
@@ -419,7 +461,7 @@ final class SnapshotAssignmentCommandTest extends TestCase
         self::assertSame([self::match('app', 'App\**', 1)], $row['contendingMatches']['items']);
         self::assertSame(['app'], $row['unansweredExcludes']['items']);
         $text = $this->execute(['class' => self::ORDER])->getDisplay();
-        self::assertStringContainsString('layer: "app"', $text);
+        self::assertStringContainsString('    also matches app  pattern App\**', $text);
         self::assertStringNotContainsString('architecture.potential-shadow', $text);
     }
 
@@ -441,8 +483,7 @@ final class SnapshotAssignmentCommandTest extends TestCase
         self::assertSame('repos', $row['shadowedBy']);
         self::assertSame([self::match('legacy', 'App\Web\Order*', 3) + ['exemption' => null]], $row['shadowed']['items']);
         $text = $this->execute(['class' => self::ORDER])->getDisplay();
-        self::assertStringContainsString('layer: "repo2"', $text);
-        self::assertStringContainsString('value: "App\\\\Web\\\\OrderController"', $text);
+        self::assertStringContainsString('    also matches repo2  pattern App\Web\OrderController', $text);
     }
 
     #[Test]
@@ -484,8 +525,8 @@ final class SnapshotAssignmentCommandTest extends TestCase
             self::match('all', '**', 2) + ['exemption' => 'narrower-declared-first'],
         ], $row['shadowed']['items']);
         $text = $this->execute(['class' => self::FOO])->getDisplay();
-        self::assertStringContainsString('layer: "specific"', $text);
-        self::assertStringContainsString('narrower-declared-first', $text);
+        self::assertStringContainsString('    also matches specific  ', $text);
+        self::assertStringContainsString('  exempt: narrower-declared-first', $text);
         self::assertStringNotContainsString('architecture.potential-shadow', $text);
         self::assertStringContainsString('Unknown class', $this->refusal(['class' => 'Missing']));
     }

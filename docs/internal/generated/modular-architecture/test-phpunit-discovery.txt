@@ -941,6 +941,7 @@ Available tests:
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itPreservesSnakeCaseInTheArchitectureAllowSubtree"capture-variable source layer template preserved as map key"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itPreservesSnakeCaseInTheArchitectureAllowSubtree"kebab-case source layer name preserved as map key"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itPreservesSnakeCaseInTheArchitectureAllowSubtree"long-form allow_cross_instance preserved (snake_case scalar)"
+ - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itPreservesSnakeCaseInTheArchitectureAllowSubtree"long-form allow_cycle preserved (snake_case scalar)"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itPreservesSnakeCaseInTheArchitectureAllowSubtree"long-form relations key preserved (list of tokens)"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itPreservesSnakeCaseInTheArchitectureAllowSubtree"long-form target key preserved"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itPreservesSnakeCaseInTheArchitectureAllowSubtree"snake_case source layer name preserved as map key"
@@ -6117,13 +6118,16 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphObservationTest::itReplaysEveryProjectionAfterDroppingTheGraphAndBothReaders
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphObservationTest::itReservesBothInventoriesAndRepeatedParentScopesBeforeLookup
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphObservationTest::itReservesEscapedDeclarationKeysAndTheOtherEndOfEveryCrossing
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itAgreesWithTheListedLinksOfEveryPairOfDifferentGroups
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itBoundsExponentialTiesWithoutEnumeratingTheHiddenSuffixes
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itCountsOnlyUndeclaredClassesWithoutAGroupAsExternal
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itDoesNotTurnAlternativeOwnersOfOneEdgeIntoACycle
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itFiltersDirectedOccurrencesWithoutMultiplyingRepeatedLabels
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itGroupsAfterTraversalBeforeLimitingEveryListIndependently
- - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itHandlesOverlappingMembershipsWithoutExpandingTheirCartesianProduct
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itKeepsTiedFinalOccurrencesAndFiltersEachHopBeforeMeasuringDistance
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itOrdersTheLinksOfACycleFromTheRarestAndCountsPairsApartFromReferences
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itProjectsCrossingsWithoutInventingPathsThroughUnassignedClasses
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itRefusesTwoEstablishedGroupsForOneClass
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itReturnsOnlyDirectCallersWithTheirOwnSitesAtDepthOne
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itSelectsLogicalSequencesAndSitesIndependentlyOfEncounterOrder
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itUsesEligibleClassEdgesAndOrdinaryGroupCrossings
@@ -9460,6 +9464,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GroupCycleTest::itReportsEverySiteAndOneComponentInText"C1c triangle"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GroupCycleTest::itReportsEverySiteAndOneComponentInText"C1d two cycles sharing orders"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GroupCycleTest::itReportsEverySiteAndOneComponentInText"C1f cross-instance glob"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GroupCycleTest::itTakesOnlyTheSitesAMarkedPermissionAdmitsOutOfTheCycle
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GroupCycleTest::itUsesCapturedBindingsAndRelationsAndCountsDuplicateTargetsOnlyForLegacyViolations
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\InstalledVendorTypeIntegrationTest::itFollowsNestedInstalledTraitsToImplicitStringable
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\InstalledVendorTypeIntegrationTest::itFollowsTheInstalledVendorChainToTheTypeTheLayerNames
@@ -9699,6 +9704,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itReplaysAnExpansionThatLeftABindingToAnEarlierLayer
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itReservesFourFullMissScansBeforeReadingAnyRow#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itReservesFourFullMissScansBeforeReadingAnyRow#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresAMarkedReturnAndRefusesAMarkThatCannotStand
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresAllAnswersWithoutTheBindingOrReader#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresAllAnswersWithoutTheBindingOrReader#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#0
@@ -9892,6 +9898,13 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\AllowValidatorTest::itSkipsRegistryCrossValidationForAGlobSource
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\AllowValidatorTest::itSkipsRegistryCrossValidationForAGlobTargetSelector
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsAGlobAllowSelectorThatMatchesNoCurrentRegistryLayer
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsAMarkedReturnDirection"a pair"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsAMarkedReturnDirection"a return path through a pattern"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsAMarkedReturnDirection"camel case"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsAMarkedReturnDirection"disjoint relations"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsAMarkedReturnDirection"kebab case"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsAMarkedReturnDirection"one edge of a triangle"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsAMarkedReturnDirection"two marked relations of one target"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsAnExactDirectedAcyclicGraph
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsTheNameOfAPossibleTemplateInstance#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsTheNameOfAPossibleTemplateInstance#1
@@ -9900,6 +9913,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsTheNameOfAPossibleTemplateInstance#4
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAssemblesLayersAllowAndCoverageIntoOneConfiguration
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itCarriesTheFileThatWroteTheLayersAsTheirWriters
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itDoesNotJudgeWhetherAMarkIsNeededInAViewWithTemplates
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itJudgesAMarkInTheFileThatWroteItEvenWhenAnotherReplacesTheList
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itKeepsPresetLayersWhileMergingAllowAndCoverageAcrossContributions
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itKeepsTheLayersListWhenAnOverlayOmitsIt
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itMatchesACapturedSelectorOnlyWhenTheSubstitutionBindingAgrees
@@ -9908,6 +9923,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itMergesAllowMapsFromMultipleContributionsBySource
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itNamesNoWriterWhenNoLayerIsDeclared
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itNamesOnlyTheLayerThatReplacedTheListAsItsWriter
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itNamesTheFileThatTookTheWayBackFromAMark
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itNamesTheLayerThatWroteTheListNotTheOneThatWroteOnlyAnotherKey
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itNamesTheUnknownKeyWhenATopLevelKeyIsMisspelled
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itNamesTheWritingFileWhenTheAllowValidatorThrows
@@ -9915,6 +9931,19 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itNamesTheWritingFileWhenTheLayersValidatorThrows
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itOverridesTheCoverageScalarWithTheLastContribution
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itProducesAnEmptyConfigurationForEmptyInput
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"a layer and itself"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"a pattern source"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"a pattern target"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"a pattern that leads elsewhere"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"a second cycle"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"a view without the check"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"an unknown name beside marks"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"an unmarked entry after"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"an unmarked entry before"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"both sides of a pair"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"no way back"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"not a boolean"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"two marks in one cycle"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMisspeltTopLevelKeyWrittenAsTilde
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesANameNoTemplateCouldProduce#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesANameNoTemplateCouldProduce#1
@@ -13124,6 +13153,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itRanksQualifiedClassHintsWithoutTheLeadingSeparator#3
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itResolvesCanonicalAndUniqueShortNamesForDirectedQueries
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itReturnsTheViewAnswersDirectlyIncludingEmptyViewsAndEdgeEnds
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itStatesWhatTheMatrixLeavesOutOfItsCounts
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itUsesTheSelectedCycleLevel
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\ReachQueryTest::itChargesOnlySelectedWitnessesAndNeverReturnsPartialSteps
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\ReachQueryTest::itPreservesAssignmentDoubtBeyondThePreview
@@ -15445,6 +15475,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itSeparatesAnUnassignedDeclarationFromAnUnknownName#0
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itSeparatesAnUnassignedDeclarationFromAnUnknownName#1
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itSeparatesUndecidedMembershipFromAnAnsweredNonMatch
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itShowsTheTemplateInstanceAnEarlierLayerAbsorbed
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itStatesDeclaredExposureEvenWhenTheListIsEmptyOrTheClassStaysPrivate
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itUsesTheObservedSpellingAndTheUniqueMatch#0
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itUsesTheObservedSpellingAndTheUniqueMatch#1
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itUsesTheObservedSpellingAndTheUniqueMatch#2
@@ -15775,8 +15807,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itReservesTheSharedHistoryForBothCacheSpellings#2
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itReservesTheSharedHistoryForBothCacheSpellings#3
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itAcceptsAnExplicitAssignmentScopeWithoutAClass
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itBuildsTheNamespaceMatrixWithoutViewsFromDeclaredClassesOnly
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itComparesBothHeldOperandsAndRefusesAnInvalidOne
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itKeepsRedirectedLiveAnswersOutOfDependencyInputs
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itPrintsTheGroupMatrixAndTheLinksOfAGroupCycle
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itRefusesNullRequiredQuestionArgumentsBeforeResolvingLiveInputs
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itRejectsInvalidQuestionsBeforeAnyRefresh
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itTraversesTheSameObservationOfflineAndBoundsEveryPreview
@@ -16324,6 +16358,40 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ScopeWarningCheckerTest::itReturnsWarningForPartialCoverage
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ScopeWarningCheckerTest::itSkipsNonexistentAutoloadPaths
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ScopeWarningCheckerTest::itTreatsDotPathAsFullCoverage
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itAdvisesALimitThatKeepsEveryStepOfALongPath
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itClaimsAnEmptyUnreachedListOnlyWithoutAGap
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itCountsHiddenCycleMembersAndWarnsAboutUncountedLinks
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itDescribesGroupLinksAndEverythingTheirCountsLeaveOut
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itJoinsSitesOfOneLinkWithoutDroppingRepeatsOrMixingNotes
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itKeepsEveryDoubtTruncationAndTheOrderOfCompetingMatches
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesEveryLayerATemplateDidNotCreate
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesTheCauseOfEveryConsumerGap"grouped rows"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesTheCauseOfEveryConsumerGap"incomplete collection"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesTheCauseOfEveryConsumerGap"no roots"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesTheCauseOfEveryConsumerGap"possible consumers"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesTheCauseOfEveryConsumerGap"proven absence"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"C1 control"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"Cyrillic"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"bidirectional override"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"class"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"comma"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"delete"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"empty"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"escape"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"global namespace"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"invalid UTF-8"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"line feed"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"line separator"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"literal percent"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"missing-layer note"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"no-break space"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"quote"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"space"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"zero width space"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itReportsMissingNamesViewsAndLayersSeparately
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itSeparatesAMissingPathFromAnEmptyOneAndNamesTheLimitsForMore
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itStatesGroupsDepthAndEveryTruncatedNeighborList
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itStatesUndecidedCriteriaHiddenByTheLimitAndDeclarationNotes
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Terminal\Glyphs\OutputEncodingTest::itDistinguishesFalseValuesFromAnEnabledMode
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Terminal\Glyphs\OutputEncodingTest::itKeepsDirectWritersAndTheProgressSectionOnTheSameMode
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Terminal\Glyphs\OutputEncodingTest::itNamesTheEnvironmentSourceOfAnInvalidMode

@@ -9,8 +9,8 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotAssignmentCommand;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotExplainCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\Views\SnapshotAssignmentCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\Views\SnapshotExplainCommand;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ControlCaseRun;
 
 #[CoversClass(ArchitecturePolicy::class)]

@@ -19,4 +19,9 @@ final class SnapshotConsumersCommand extends QuestionCommand
         $this->addOption('transitive', null, InputOption::VALUE_NONE, 'Include indirect consumers, also through interfaces the class implements');
         $this->addOption('max-reach-work', null, InputOption::VALUE_REQUIRED, 'Override the stored work limit for this question only');
     }
+
+    protected function lines(array $answer): iterable
+    {
+        return ReachText::consumers($answer);
+    }
 }

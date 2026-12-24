@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Analysis\Evidence\DependencyModel\Query;
+
+use Closure;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
+
+/**
+ * Directed links between established groups. A class without one owner contributes to no direction.
+ *
+ * @phpstan-import-type Site from OccurrenceSite
+ *
+ * @phpstan-type Crossing array{from: string, to: string, classPairs: int, references: int, example: Site}
+ * @phpstan-type Preview array{items: list<Crossing>, omitted: int}
+ * @phpstan-type Row array{from: string, to: string, pairs: array<string, true>, references: int, first: Dependency}
+ */
+final class Crossings
+{
+    /** @var array<string, Row> */
+    private array $rows = [];
+
+    /** @param array<Dependency> $ordinary */
+    public function __construct(Membership $membership, array $ordinary)
+    {
+        foreach ($ordinary as $edge) {
+            $source = $edge->sourceLogical()->toString();
+            $target = $edge->targetLogical()->toString();
+            $from = $membership->owner($source);
+            $to = $membership->owner($target);
+            if ($from === null || $to === null || $from === $to) {
+                continue;
+            }
+            $key = $from . "\0" . $to;
+            $this->rows[$key] ??= ['from' => $from, 'to' => $to, 'pairs' => [], 'references' => 0, 'first' => $edge];
+            $this->rows[$key]['pairs'][$source . "\0" . $target] = true;
+            ++$this->rows[$key]['references'];
+            if (OccurrenceSite::compare($edge, $this->rows[$key]['first']) < 0) {
+                $this->rows[$key]['first'] = $edge;
+            }
+        }
+    }
+
+    /** @return iterable<array{string, string}> */
+    public function directions(): iterable
+    {
+        foreach ($this->rows as $row) {
+            yield [$row['from'], $row['to']];
+        }
+    }
+
+    /** @return Preview */
+    public function byEndpoints(int $limit): array
+    {
+        return self::preview($this->rows, $limit, self::compareEndpoints(...));
+    }
+
+    /**
+     * The rarest direction comes first: in a cycle it is the likely exception.
+     *
+     * @param list<string> $members
+     *
+     * @return Preview
+     */
+    public function rarestWithin(array $members, int $limit): array
+    {
+        $inside = array_fill_keys($members, true);
+
+        return self::preview(
+            array_filter($this->rows, static fn(array $row): bool => isset($inside[$row['from']], $inside[$row['to']])),
+            $limit,
+            self::compareRarity(...),
+        );
+    }
+
+    /**
+     * @param Row $a
+     * @param Row $b
+     */
+    private static function compareRarity(array $a, array $b): int
+    {
+        $order = [\count($a['pairs']), $a['references']] <=> [\count($b['pairs']), $b['references']];
+
+        return $order !== 0 ? $order : self::compareEndpoints($a, $b);
+    }
+
+    /**
+     * @param Row $a
+     * @param Row $b
+     */
+    private static function compareEndpoints(array $a, array $b): int
+    {
+        $order = strcmp($a['from'], $b['from']);
+
+        return $order !== 0 ? $order : strcmp($a['to'], $b['to']);
+    }
+
+    /**
+     * @param array<string, Row> $rows
+     * @param Closure(Row, Row): int $order
+     *
+     * @return Preview
+     */
+    private static function preview(array $rows, int $limit, Closure $order): array
+    {
+        usort($rows, $order);
+        $items = array_map(static fn(array $row): array => [
+            'from' => $row['from'],
+            'to' => $row['to'],
+            'classPairs' => \count($row['pairs']),
+            'references' => $row['references'],
+            'example' => OccurrenceSite::project($row['first']),
+        ], \array_slice($rows, 0, $limit));
+
+        return ['items' => $items, 'omitted' => \count($rows) - \count($items)];
+    }
+}

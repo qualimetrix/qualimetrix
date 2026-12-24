@@ -10,7 +10,7 @@ use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\Topology\Direction;
 
 final readonly class CycleExplanation implements CycleExplanationInterface
 {
-    private const string REMEDY = 'Forbid a direction in "allow", invert the dependency through a consumer-owned port, or set "acyclic: false" in the named view to accept mutual ports. For shorthand, move the partition under architecture.views.default first.';
+    private const string REMEDY = 'Remove a direction from "allow", invert the dependency through a consumer-owned port, or write the intended return direction as its own "allow" target that names both layers exactly, with "allow_cycle: true".';
 
     public function __construct(
         private string $view,
