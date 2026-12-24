@@ -228,7 +228,7 @@ It is a configuration diagnostic (see the note under [Coverage modes](#coverage-
 2. **Pattern matches no class in the analysed codebase and is never seen as a dependency-edge end either.** The layer is declared for a namespace that doesn't exist yet — or the namespace was renamed.
 3. **DTO-only layer with no outgoing dependencies that happens not to have any classes registered yet.** Hit counting covers both classes in the analysed set and dependency-graph edge ends (the source and target layer of every recorded dependency), so a layer that matches no analysed class but is still observed as one end of a dependency edge — e.g. a vendor namespace outside `paths:` such as `ClickHouseDB\**`, which is only ever seen as a dependency *target* — counts as reached and does not fire this diagnostic. This case only arises when the layer truly matches neither a class nor an edge end.
 
-For template-expanded layers, the per-instance variant means a specific binding tuple was created but every candidate class for that instance is shadowed by an earlier layer or removed by an `exclude:` block.
+A template creates no instance whose classes all belong to [earlier layers](layers.md#layer-templates), so an instance is reported here in two cases: another instance of the same template takes its classes, or a criterion under `match: all`, such as `implements`, went unanswered for every class of the instance because it names a type the run never met.
 
 Run [`qmx snapshot:views:assignment <class>`](#snapshot-assignment) to inspect specific classes when triaging.
 
@@ -244,11 +244,11 @@ It exists because `pending: true` switches a safety net off, and a switched-off 
 
 ### Empty-template diagnostic
 
-`architecture.empty-template` fires once per template layer that expanded to **zero** concrete instances when measured scope permits declaration absence. Typical causes are a typo in the pattern or a single-segment `{var}` where the binding spans multiple namespace segments (use `{var:**}`).
+`architecture.empty-template` fires once per template layer that expanded to **zero** concrete instances when measured scope permits declaration absence. It also fires once per instance that `allow` or `forbid_reach` [names exactly](dependencies.md#one-instance) and the run did not produce. Typical causes are a typo in the pattern or a single-segment `{var}` where the binding spans multiple namespace segments (use `{var:**}`).
 
 Like `architecture.unreachable-layer`, the diagnostic requires complete measured declaration evidence; missing PHP, authored/generated removal and uncertain universe withhold it.
 
-A template with no instances leaves its policy inactive. The diagnostic fails the run regardless of `fail_on`; see [Coverage modes](#coverage-modes). Three common causes:
+A template with no instances leaves its policy inactive. The diagnostic fails the run regardless of `fail_on`; see [Coverage modes](#coverage-modes). When earlier layers own every class the template matches, or its own `exclude` removes them, the message says so and names the layers with example classes. Otherwise there are three common causes:
 
 1. **Typo in the template pattern.** `App\Modul\{module}\Domain\**` instead of `App\Module\{module}\Domain\**` — no class matches and no instance is created.
 2. **No candidate binding tuple exists in the measured universe.** Authored/generated PHP removal or incomplete paths withhold this diagnostic rather than proving the module absent. `suppress_paths` limits publication, not class analysis.
@@ -382,6 +382,8 @@ unanswered exclusion can make `assigned` differ from `firstEstablished`.
 when applicable; `shadowedBy` identifies the earlier layer. Other matches
 appear in `contendingMatches`. Use `check` to see actual findings.
 
-`explain` returns `assignment`, `emptyTemplates` and `layers`. Look at each
+`explain` returns `assignment`, `emptyTemplates`, `absorbedBindings` and `layers`.
+`absorbedBindings` lists template instances that were not created because the
+layers in `takenBy` own all their classes. Look at each
 layer's `alternatives` for matched, failed or undecidable criteria, then
 `exclusionApplied` and `exposures` to check exclusions and public API matches.

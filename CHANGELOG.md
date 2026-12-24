@@ -14,18 +14,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `coupling.ce` limits outgoing dependencies alone, for classes and namespaces. A project can now accept popular classes and still refuse one that starts to depend on everything: switch class `coupling.cbo` off and set `coupling.ce`. The rule is off until you write a limit or `enabled: true`. See [the recipes](https://qualimetrix.dev/rules/coupling/#accept-popularity).
 - `snapshot:graph:unreached`, `architecture.unreached-declaration` and `snapshot:graph:consumers --transitive` continue from a referenced interface or parent class to its implementations, so code behind ports is no longer listed as unreached. Such a path step has the new `kind` value `implementation`; add it if you match kinds against a fixed list. `forbid_reach` and `snapshot:graph:path` are unchanged.
 - The architecture rules have their own documentation section with [an overview by question](https://qualimetrix.dev/rules/architecture/) and separate pages for layers, views, dependencies, cycles, reachability, coverage and Git changes. SARIF `helpUri` of architecture rules now leads to the page of the rule.
 - `snapshot:graph:edges` without `--from` and `--to` prints the matrix of all groups, and `snapshot:graph:cycles` lists the links of every group cycle from the rarest direction, both with distinct class pairs, references and an example site. In JSON see `crossings`. One call now shows which direction of a cycle is the exception; see [the guide](https://qualimetrix.dev/usage/snapshots/#group-matrix).
+- A template no longer creates an instance whose every class belongs to a layer declared earlier. After `shared` over `App\Shared\**`, the template `{bc}-domain` over `App\{bc}\Domain\**` needs no `exclude:`. `snapshot:views:explain` lists such bindings under `absorbedBindings`; `architecture.empty-template` names the owners when no instance is left.
+- `allow` and `forbid_reach` accept the exact name of a template instance: beside `{bc}-admin`, `Billing-admin: [fields]` gives one context an extra permission. When a complete run does not produce the instance, `architecture.empty-template` reports it with the closest name.
+- `fail_on` also accepts a map of rule, channel and group selectors, so one run can fail on new warnings of chosen rules and on stale baseline entries: `fail_on: {default: error, 'complexity.*': warning, baseline.unused-entry: warning}`. The most exact selector decides, a word in a later layer or `--fail-on` replaces the whole map, and stderr lists the findings that fail the run. See [One-run ratchet](https://qualimetrix.dev/usage/baseline/#ratchet).
+- `baseline:update --remove-stale` tightens the baseline and removes every stale entry in one run, printing how many entries each channel lost.
 
 ### Fixed
 
+- A snapshot created by another QMX build is refused as incompatible instead of corrupt.
 - `code-smell.unused-private` no longer reports a private method that a trait from another file requires or calls, nor one called on a value of the own type (`$r instanceof self && $r->fits()`, items of a `list<self>`). Following that advice was a fatal error. A class with a leftover member and a trait outside the analysed files is not judged. In exchange, an unused private `log()` is not reported while the class calls `log()` on any object. The verdict now needs the whole project, so a run over selected paths no longer compares accepted findings of this rule with a full baseline and shows them as not compared.
 - A layer whose pattern has a wildcard inside (`App\Billing\Api\*Tariff*\**`) may be declared before the wider subtree it narrows (`App\Billing\**`). It was refused as `architecture.potential-shadow`, which left only listing every namespace by name.
 - `architecture.unmatched-exclude` no longer advises dropping a template's `exclude:` that kept a whole binding from becoming a layer. Dropping it made the run fail with `architecture.unreachable-layer`.
 - The JSON refusal of a retired configuration key lists the current keys in `position.accepted` instead of the retired one.
 - The refusal of a bare string in `coupling.framework_namespaces` shows how to write a selector.
 - `snapshot:graph:cycles --level=namespace:N` no longer places external classes in namespace groups. A project class extending `\RuntimeException` linked its namespace to `(global)` and could close a cycle that does not exist.
+- `baseline.unused-entry` no longer advises `baseline:update` for a stale entry, which left the entry in place. It asks whether code or settings changed and names the commands that remove it.
+- `check` and the `snapshot:*` commands accept a `--cache-dir` that passes through a trusted symbolic link, such as `/tmp` or `/var` on macOS. With stdout and stderr redirected to files they exited with code 3 and printed nothing, while the same call through a pipe succeeded.
+- A refusal is written to redirected files when the snapshot storage cannot be inspected: an untrusted cache directory, an invalid `--working-dir` or no user cache directory. Only the exit code was left before. `check` also writes its report to a redirected file instead of exiting with code 3 when the user cache directory is missing or untrusted. If storage exists but cannot be inspected, a nonempty redirected file that only its owner can access is still left untouched.
 
 ## [0.34.0] - 2026-12-24
 

@@ -113,7 +113,7 @@ final class PresetStageTest extends TestCase
         self::assertSame(['strict', 'ci'], [$warning->contributors()[0]->origin->locator(), $error->contributors()[0]->origin->locator()]);
         self::assertSame([0, 1], [$warning->contributors()[0]->layerIndex, $error->contributors()[0]->layerIndex]);
         self::assertSame('text', $document->get('format')?->plain());
-        self::assertSame('error', $document->get('fail_on')?->plain());
+        self::assertSame('error', $document->get('fail_on', 'default')?->plain());
 
     }
 

@@ -59,7 +59,14 @@ final readonly class CheckReportRenderer
             $context = $this->formatter->context($input, $output, $configuration->projectRoot, $format, $scope->scope->request !== null, $namespace);
             $report = $this->assembler->assemble($result, $projection, $context->context, $projectScope, $configurationDiagnostics, $suppressionOptions);
             $formatted = $this->formatter->format($report, $context, $output);
-            return new RenderedCheckReport($formatted, $format->value, $this->exitCodeResolver->resolve($projection->findings, $report->coverage, $exitPolicy), $removedCodeWarning === null ? [] : [$removedCodeWarning]);
+            $verdict = $this->exitCodeResolver->resolve($projection->findings, $report->coverage, $exitPolicy);
+            return new RenderedCheckReport(
+                $formatted,
+                $format->value,
+                $verdict->exitCode,
+                $removedCodeWarning === null ? [] : [$removedCodeWarning],
+                $verdict->explanation,
+            );
         } finally {
             $this->profiler->stop('reporting');
         }

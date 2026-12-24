@@ -41,6 +41,12 @@ Coupling/
 │   ├── DistanceCollector.php
 │   ├── DistanceOptions.php
 │   └── DistanceRule.php
+├── Efferent/
+│   ├── ClassEfferentOptions.php
+│   ├── EfferentLimit.php
+│   ├── EfferentOptions.php
+│   ├── EfferentRule.php
+│   └── NamespaceEfferentOptions.php
 ├── Instability/
 │   ├── ClassInstabilityOptions.php
 │   ├── InstabilityOptions.php
@@ -69,7 +75,8 @@ Coupling/
 ├── CoupledNamespaces.php
 ├── CouplingAnalysis.php
 ├── CouplingCollector.php
-└── FrameworkClassificationSites.php
+├── FrameworkClassificationSites.php
+└── TopDependencies.php
 ```
 
 `CouplingCollector` remains the shared producer of Ca, Ce, CBO and instability;
@@ -646,6 +653,14 @@ The namespace fallback is 14/20 with at least three own classes. `strict`
 and `legacy` set only class CBO bands. Both boundaries are validated even
 when disabled. Selection and inline overrides cannot activate an inactive
 level. See [ADR 0149](../../../../docs/adr/0149-namespace-cbo-opt-in.md).
+
+`EfferentRule` (`coupling.ce`) limits outgoing dependencies alone and is off
+until a level gets a limit or a switch. Rule-level `enabled: true` reaches both
+levels, a level's own `enabled: false` wins, and a limit never switches
+anything off. The rule takes no rule-level band: a class and a whole namespace
+share no sensible number. The defaults are 14/20 and 40/60; the namespace level
+has no class-count floor, because Ce is a count and not a ratio. See
+[ADR 0171](../../../../docs/adr/0171-outgoing-dependency-limits.md).
 
 CBO and instability declare their class/namespace forms and bands. A top-level
 band shorthand spreads to both levels in its own layer before winners are chosen;

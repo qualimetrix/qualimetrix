@@ -64,16 +64,17 @@ final class DeclaredStructuralMapsTest extends TestCase
             ['config', 'architecture', 'architecture.views', 'view-refinement', 'Lift the witnessed parent.'],
             ['config', 'architecture.views.domains', 'architecture.views.domains', 'forbidden-reach', 'Drop the witnessed ban.'],
             ['config', 'architecture.entry_points', 'architecture.entry_points', 'unreached-declaration', 'Drop the witnessed roots and rule.'],
+            ['config', 'rules', 'rules', 'efferent', 'Drop the witnessed limits.'],
         ]);
         $maps = DeclaredStructuralMaps::load($this->root);
-        $cases = ['internal-access', 'view-refinement', 'forbidden-reach', 'unreached-declaration'];
+        $cases = ['internal-access', 'view-refinement', 'forbidden-reach', 'unreached-declaration', 'efferent'];
         foreach ($cases as $index => $case) {
             $input = Fs::read(\dirname(__DIR__, 3) . '/finding-gate/cases/' . $case . '/qmx.yaml');
             self::assertSame($input, $maps->reverseDocument('config', $input, 'other', 'qmx.yaml'));
             self::assertSame($input, $maps->reverseDocument('config', $input, $case, 'other.yaml'));
             $changed = str_replace(
-                ['exposes: []', 'refines: contexts', 'via: unassigned', 'suffix: Controller'],
-                ['exposes: [Other]', 'refines: other', 'via: any', 'suffix: Command'],
+                ['exposes: []', 'refines: contexts', 'via: unassigned', 'suffix: Controller', 'class: { warning: 5'],
+                ['exposes: [Other]', 'refines: other', 'via: any', 'suffix: Command', 'class: { warning: 6'],
                 $input,
             );
             $unmapped = $input . "  max_expanded_layers: 5\n";
@@ -91,6 +92,8 @@ final class DeclaredStructuralMapsTest extends TestCase
                 unset($expected['architecture']['layers'][1]['exposes']);
             } elseif ($case === 'view-refinement') {
                 $expected['architecture'] = $expected['architecture']['views']['contexts'];
+            } elseif ($case === 'efferent') {
+                unset($expected['rules']['coupling.ce']);
             } elseif ($case === 'forbidden-reach') {
                 unset($expected['architecture']['views']['domains']['forbid_reach']);
             } else {

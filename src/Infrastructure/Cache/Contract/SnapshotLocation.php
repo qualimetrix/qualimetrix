@@ -24,6 +24,12 @@ final readonly class SnapshotLocation
     /** @param list<string> $keys */
     private function __construct(private AbsolutePath $project, public AbsolutePath $cache, private array $keys) {}
 
+    /** Without an override or a user default this run has no history to inspect or protect. */
+    public static function isDefined(?string $directory): bool
+    {
+        return $directory !== null || DefaultCacheDirectory::for(getenv(), \PHP_OS_FAMILY) !== null;
+    }
+
     /** Resolve the reserved subtree without opening or enumerating any history. */
     public static function storageDirectory(?string $directory): AbsolutePath
     {

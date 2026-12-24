@@ -30,7 +30,7 @@ final class ExitCodeResolverReportOnlyTest extends TestCase
         $findings = [self::finding(Severity::Info)];
 
         foreach ([null, new ExitPolicy(), new ExitPolicy(Severity::Warning), new ExitPolicy(Severity::Error), new ExitPolicy(false)] as $policy) {
-            self::assertSame(0, $resolver->resolve($findings, null, $policy));
+            self::assertSame(0, $resolver->resolve($findings, null, $policy)->exitCode);
         }
     }
 
@@ -43,7 +43,7 @@ final class ExitCodeResolverReportOnlyTest extends TestCase
     {
         self::assertSame(
             1,
-            self::resolver()->resolve([self::finding(Severity::Warning)], null, new ExitPolicy(Severity::Warning)),
+            self::resolver()->resolve([self::finding(Severity::Warning)], null, new ExitPolicy(Severity::Warning))->exitCode,
         );
     }
 
@@ -56,7 +56,7 @@ final class ExitCodeResolverReportOnlyTest extends TestCase
     {
         $findings = [self::finding(Severity::Info), self::finding(Severity::Error)];
 
-        self::assertSame(2, self::resolver()->resolve($findings, null, new ExitPolicy(Severity::Warning)));
+        self::assertSame(2, self::resolver()->resolve($findings, null, new ExitPolicy(Severity::Warning))->exitCode);
     }
 
     private static function resolver(): ExitCodeResolver

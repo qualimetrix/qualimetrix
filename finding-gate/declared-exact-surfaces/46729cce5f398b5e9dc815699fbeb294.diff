@@ -1,0 +1,41 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 1168
++visible 415
+@@ -8,14 +8,6 @@
+-
+-Top issues by impact
+-  1. [WRN] 24.6  Corpus\Efferent\Dispatch  [45min]
+-         coupling.ce: Namespace depends on 5 classes outside it (Ce: 5, threshold: 5) (namespace: Corpus\Efferent\Dispatch)
+-         Recommendation: Split the namespace by subject, or move the classes that bring in most of these dependencies closer to what they use
+-  2. [WRN] 24.6  src/Dispatch/Dispatcher.php  [45min]
+-         coupling.ce: Class depends on 5 classes (Ce: 5, threshold: 5)
+-         Recommendation: Top dependencies: Alpha, Beta, Gamma, Delta, Epsilon. Split the class by responsibility, or let a collaborator own part of these dependencies
+-2 violations (2 warnings) | Tech debt: 1h 30min (1200.0 min/kLOC to fix)
+-
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
+-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+-
+-invocation-format:summary 1168
++No violations found.
++
++Hints: declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:summary 415
+@@ -28,11 +20,3 @@
+-
+-Top issues by impact
+-  1. [WRN] 24.6  Corpus\Efferent\Dispatch  [45min]
+-         coupling.ce: Namespace depends on 5 classes outside it (Ce: 5, threshold: 5) (namespace: Corpus\Efferent\Dispatch)
+-         Recommendation: Split the namespace by subject, or move the classes that bring in most of these dependencies closer to what they use
+-  2. [WRN] 24.6  src/Dispatch/Dispatcher.php  [45min]
+-         coupling.ce: Class depends on 5 classes (Ce: 5, threshold: 5)
+-         Recommendation: Top dependencies: Alpha, Beta, Gamma, Delta, Epsilon. Split the class by responsibility, or let a collaborator own part of these dependencies
+-2 violations (2 warnings) | Tech debt: 1h 30min (1200.0 min/kLOC to fix)
+-
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
++No violations found.
++
++Hints: declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report

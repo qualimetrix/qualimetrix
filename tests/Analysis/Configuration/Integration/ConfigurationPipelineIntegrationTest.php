@@ -126,7 +126,7 @@ final class ConfigurationPipelineIntegrationTest extends TestCase
 
         self::assertSame(['defaults', 'composer.json', 'qmx.yaml', 'cli'], $document->appliedSources());
         self::assertSame(['app'], $document->resolved()->get('paths')?->plain());
-        self::assertSame('error', $document->resolved()->get('fail_on')?->plain());
+        self::assertSame('error', $document->resolved()->get('fail_on', 'default')?->plain());
         self::assertSame([['subtree' => 'build']], $document->resolved()->get('exclude')?->plain());
         self::assertSame(['src'], $document->discoveredProductionAutoloadTargets());
         $this->expectException(LogicException::class);
@@ -165,7 +165,7 @@ final class ConfigurationPipelineIntegrationTest extends TestCase
         $document = $this->pipeline()->resolve(new ConfigurationResolutionRequest(AbsolutePath::fromString($this->directory)));
 
         self::assertSame(['defaults', 'qmx.dist.yaml'], $document->appliedSources());
-        self::assertSame('warning', $document->resolved()->get('fail_on')?->plain());
+        self::assertSame('warning', $document->resolved()->get('fail_on', 'default')?->plain());
         self::assertSame([], $document->diagnostics());
     }
 

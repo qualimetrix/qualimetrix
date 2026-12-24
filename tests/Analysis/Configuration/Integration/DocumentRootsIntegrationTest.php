@@ -213,8 +213,7 @@ fail_on: error
         yield 'zero' => ["fail_on: 0\n"];
         yield 'float' => ["fail_on: 2.5\n"];
         yield 'true' => ["fail_on: true\n"];
-        yield 'empty collection' => ["fail_on: []\n"];
-        yield 'map' => ["fail_on: {threshold: error}\n"];
+        yield 'list' => ["fail_on: [error]\n"];
     }
 
     /**

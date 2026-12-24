@@ -146,6 +146,25 @@ allow:
       allow_cross_instance: true   # acknowledge — any domain-* may depend on any domain-*
 ```
 
+## A permission for one instance { #one-instance }
+
+Name the instance when one context needs something the others do not:
+
+```yaml
+layers:
+  - name: fields
+    patterns: ['App\Fields\**']
+  - name: '{bc}-admin'
+    patterns: ['App\{bc}\Admin\**']
+allow:
+  '{bc}-admin': []
+  Billing-admin: [fields]   # added to what '{bc}-admin' permits
+```
+
+An exact name is accepted as a source or target, and in [`forbid_reach`](reachability.md#forbidden-reach), if a template of the view could produce it. A captured value is one part of a namespace segment, so it contains no hyphen. Names are case-sensitive. An exact source declares no captures, so its targets cannot use `{bc}`: write `Billing-domain`.
+
+Loading the configuration cannot tell whether the instance exists. If a complete run does not produce it, [`architecture.empty-template`](coverage.md#empty-template-diagnostic) fails the run and suggests the closest name. In a base configuration shared by projects that may lack the context, use a glob or a capture: a selector that matches no layer is not an error.
+
 ## Exact allow cycles (default policy)
 
 The load-time check covers exact permissions only. During analysis [group cycles](cycles.md#group-cycle) also cover dependencies allowed by wildcard and captured selectors.

@@ -9,26 +9,21 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 /**
  * Output of {@see LayerExpansionStage::expand()}.
  *
- * Carries four observations per view:
+ * Carries three observations per view:
  *
  * 1. {@see expandedLayers} — the fully resolved declaration-order list of
  *    {@see LayerDefinition} instances that {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry}
  *    should use. Static (non-template) entries pass through verbatim;
  *    each {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition}
- *    is replaced by one concrete {@see LayerDefinition} per observed binding
- *    tuple, inserted at the template's position in lexicographic order of
- *    captured values.
+ *    is replaced by one concrete {@see LayerDefinition} per binding tuple
+ *    that owns a class, inserted at the template's position in lexicographic
+ *    order of captured values.
  *
- * 2. {@see emptyTemplateNames} — name templates that matched zero classes
- *    during expansion. {@see \Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule}
- *    drains this list into one {@code architecture.empty-template} warning
- *    diagnostic per template name at the end of the run.
+ * 2. {@see templates} — what the templates observed that no concrete layer
+ *    carries.
  *
  * 3. {@see hasProvisionalTuples} — at least one instance lacks a certain
  *    witness, so movement comparison cannot rely on this view's precedence.
- *
- * 4. {@see appliedExcludes} — templates whose `exclude:` removed a class before
- *    its binding could produce a layer. No concrete layer remains to count it.
  *
  * Consumed by
  * {@see \Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy::prepare()}
@@ -44,15 +39,12 @@ final readonly class LayerExpansionResult
 
     /**
      * @param list<LayerDefinition> $expandedLayers
-     * @param list<string> $emptyTemplateNames
      * @param array<string,true> $provisionalLayers Concrete names lacking a certain witness.
-     * @param array<string,true> $appliedExcludes Name templates whose `exclude:` removed a class during observation.
      */
     public function __construct(
         public array $expandedLayers,
-        public array $emptyTemplateNames,
+        public TemplateEvidence $templates = new TemplateEvidence(),
         public array $provisionalLayers = [],
-        public array $appliedExcludes = [],
     ) {
         $this->hasProvisionalTuples = $provisionalLayers !== [];
     }
@@ -63,7 +55,7 @@ final readonly class LayerExpansionResult
      */
     public static function empty(): self
     {
-        return new self([], []);
+        return new self([]);
     }
 
     /**
@@ -79,6 +71,6 @@ final readonly class LayerExpansionResult
      */
     public function emptyTemplateNames(): array
     {
-        return $this->emptyTemplateNames;
+        return $this->templates->emptyTemplates;
     }
 }

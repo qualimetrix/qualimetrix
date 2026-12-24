@@ -47,6 +47,14 @@ final class CacheLocationJudgement
         return \sprintf('Cache directory "%s" is untrusted: owner %s (effective uid %d), mode %s. Use --cache-dir / cache.dir pointing to a directory owned by this user without group or other write permission.', $path, $owner === false ? 'unknown' : (string) $owner, $euid, $mode === false ? 'unknown' : \sprintf('%04o', $mode & 0777));
     }
 
+    /** The location behind any links, for a root that may not exist yet. It carries no trust verdict. */
+    public static function physical(AbsolutePath $directory): AbsolutePath
+    {
+        $path = self::canonical($directory->value());
+
+        return str_starts_with($path, '/') ? AbsolutePath::fromString($path) : $directory;
+    }
+
     private static function canonical(string $path): string
     {
         $tail = [];

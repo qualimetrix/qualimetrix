@@ -153,10 +153,16 @@ final class YamlNormalizationCharacterizationTest extends TestCase
             ['format' => 'json'],
         ];
 
-        yield 'fail_on → failOn (scalar)' => [
+        yield 'fail_on → failOn (a word stands for the default entry)' => [
             'Canonical document value; original refused forms retain a separate literal oracle',
             "fail_on: error\n",
-            ['fail_on' => 'error'],
+            ['fail_on' => ['default' => 'error']],
+        ];
+
+        yield 'fail_on → failOn (map keeps its selectors as written)' => [
+            'Canonical document value; original refused forms retain a separate literal oracle',
+            "fail_on: {default: error, 'code-smell.*': warning}\n",
+            ['fail_on' => ['default' => 'error', 'code-smell.*' => 'warning']],
         ];
 
         yield 'include_generated → includeGenerated (scalar bool)' => [

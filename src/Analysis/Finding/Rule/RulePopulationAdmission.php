@@ -8,6 +8,7 @@ use Closure;
 use LogicException;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
+use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Population\GateInput;
 use Qualimetrix\Analysis\Finding\Contract\Population\PopulationIdentity;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
@@ -18,6 +19,8 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
 /** Submits lazy population inputs under the rule's channel. */
 trait RulePopulationAdmission
 {
+    private readonly FindingChannel $populationChannel;
+
     /**
      * @param Closure(MetricBag): iterable<GateInput> $inputs
      * @param iterable<GateInput> $before

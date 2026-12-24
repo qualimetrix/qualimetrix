@@ -111,7 +111,7 @@ abstract readonly class AssignmentEvidence
 
     abstract public function maxReachWork(): int;
 
-    /** @return array{hasDeclaredEntries:bool,emptyTemplates:list<string>,layers:list<string>,provisional:bool} */
+    /** @return array{hasDeclaredEntries:bool,emptyTemplates:list<string>,absorbedBindings:list<array{name:string,template:string,takenBy:list<string>}>,layers:list<string>,provisional:bool} */
     abstract public function metadata(string $viewName): array;
 
     /** @return array<string, mixed>|null Null unless required by a view or an entry criterion. */

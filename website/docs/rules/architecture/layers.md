@@ -201,7 +201,11 @@ architecture:
       - shared-kernel
 ```
 
-Concrete layers from a template appear at the template's position in the declared list, in lexicographic order of the captured values. Allow-list selectors against expanded layers use the existing glob form (`'domain-*': [...]`).
+Concrete layers from a template appear at the template's position in the declared list, in lexicographic order of the captured values. Allow-list selectors against expanded layers use the glob form (`'domain-*': [...]`), a capture (`'domain-{module}': [...]`) or the [exact name of one instance](dependencies.md#one-instance).
+
+**Declaration order applies to instances too.** A set of values becomes a layer only if at least one of its classes is not already owned by a layer declared earlier. With `shared` over `App\Shared\**` first, the template `{bc}-domain` over `App\{bc}\Domain\**` creates no `Shared-domain`, so it needs no `exclude` for `App\Shared`. An earlier layer that could not answer about a class does not take it.
+
+Nothing is reported while the template keeps at least one instance, even if a broad layer in front took all the others. Check `absorbedBindings` in [`snapshot:views:explain`](coverage.md#snapshot-assignment) to see which instances were not created and which layers own their classes. A template left without instances is an [`architecture.empty-template`](coverage.md#empty-template-diagnostic) error.
 
 ### Capture-variable grammar
 
@@ -323,7 +327,8 @@ What the channel deliberately does not do:
   per-module finding would advise, would break the module where it works. So
   the counts are summed: the clause is reported only when it removed nothing
   anywhere while the template matched something somewhere. A clause that keeps
-  a whole binding from becoming a layer counts as working.
+  a whole binding from becoming a layer counts as working, although it is no
+  longer needed where an earlier layer already owns those classes.
 - **It does not judge a clause the run could not answer.** An `extends`,
   `implements` or `attributes` exclusion cannot be answered about a class whose
   inheritance chain leaves `paths`. Such a clause has not been shown to remove

@@ -358,7 +358,7 @@ Call `CurrentSnapshot::fixed($files, $id, $build, $limits)` on that instance:
 - Use the full `$id`. For `$build` and `$limits`, use
   `Infrastructure\Console\Snapshot\SnapshotSession::build()` and
   `SnapshotSession::limits()` from the same QMX installation that created the
-  snapshot. A different build fingerprint prevents reading.
+  snapshot. A snapshot of another build is refused as incompatible.
 
 The returned `SnapshotSelection` exposes `summary` and `graph()`. Read
 `complete`, `failures` and `coverage` from `export()`. For live reuse,

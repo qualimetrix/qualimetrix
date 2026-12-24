@@ -93,6 +93,7 @@ final class AssignmentReferenceTest extends TestCase
         self::assertSame([
             'hasDeclaredEntries' => true,
             'emptyTemplates' => ['missing-{module}'],
+            'absorbedBindings' => [],
             'layers' => ['module-Sales'],
             'provisional' => true,
         ], $reference->metadata('modules'));
@@ -188,6 +189,7 @@ final class AssignmentReferenceTest extends TestCase
         self::assertSame([
             'hasDeclaredEntries' => true,
             'emptyTemplates' => ['module-{m}'],
+            'absorbedBindings' => [],
             'layers' => [],
             'provisional' => false,
         ], $reference->metadata('default'));

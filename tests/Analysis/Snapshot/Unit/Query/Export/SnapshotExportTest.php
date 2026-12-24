@@ -81,7 +81,7 @@ final class SnapshotExportTest extends TestCase
         $summary['views'] = ['design'];
         $views = self::createStub(AssignmentEvidence::class);
         $views->method('viewNames')->willReturn(['design']);
-        $metadata = ['hasDeclaredEntries' => true, 'emptyTemplates' => [], 'layers' => ['Api'], 'provisional' => true];
+        $metadata = ['hasDeclaredEntries' => true, 'emptyTemplates' => [], 'absorbedBindings' => [], 'layers' => ['Api'], 'provisional' => true];
         $policy = ['coverage' => 'error'];
         $definitions = [['name' => 'Api', 'exposes' => []]];
         $row = ['viewName' => 'design', 'observedName' => 'Missing', 'edgeEndOnly' => true, 'matches' => []];

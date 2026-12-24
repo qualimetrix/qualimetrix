@@ -221,11 +221,7 @@ Architecture views shipped in v0.34.0. Follow-up ideas without a plan are listed
 ### Adoption feedback on architecture control (v0.34)
 
 - [#304](https://github.com/qualimetrix/qualimetrix/issues/304) Policy tests for an architecture configuration
-- [#305](https://github.com/qualimetrix/qualimetrix/issues/305) Ratchet mode: new findings of selected rules and stale entries in one run
-- [#306](https://github.com/qualimetrix/qualimetrix/issues/306) `coupling.cbo`: separate limits for incoming and outgoing dependencies
 - [#307](https://github.com/qualimetrix/qualimetrix/issues/307) Views: named return directions under the group cycle check
-- [#308](https://github.com/qualimetrix/qualimetrix/issues/308) `allow`: accept the name of a template instance
-- [#309](https://github.com/qualimetrix/qualimetrix/issues/309) Templates: no instance for classes an earlier layer owns
 - [#312](https://github.com/qualimetrix/qualimetrix/issues/312) Configuration refusals: report every independent problem at once
 
 ### Internal debt

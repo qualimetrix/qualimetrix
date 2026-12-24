@@ -109,8 +109,8 @@ final class ConfigSchema
      *
      * Root key type:
      * - 'list'    — must be a sequential array (paths, disabled_rules, etc.)
-     * - 'scalar'  — string, int, bool (format, fail_on, etc.)
-     * - 'mixed'   — array with special structure (rules, computed_metrics)
+     * - 'scalar'  — string, int, bool (format, memory_limit, etc.)
+     * - 'mixed'   — array with special structure (rules, computed_metrics), or a word standing for one (fail_on)
      * - null      — sub-key of a section (root is auto-typed as section)
      *
      * Scalar type: no longer read. The form of a root's value is declared by
@@ -129,7 +129,7 @@ final class ConfigSchema
         ['onlyRules', self::ONLY_RULES, self::LIST, null],
         ['suppressPaths', self::SUPPRESS_PATHS, self::LIST, null],
         ['suppressNamespaces', self::SUPPRESS_NAMESPACES, self::LIST, null],
-        ['failOn', self::FAIL_ON, self::SCALAR, null],
+        ['failOn', self::FAIL_ON, self::MIXED, null],
 
         // Section sub-keys (root type derived as 'section')
         ['cache.dir', self::CACHE_DIR, null, null],
@@ -241,7 +241,6 @@ final class ConfigSchema
             'onlyRules' => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
             'suppressPaths' => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
             'suppressNamespaces' => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
-            'failOn' => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
             self::EXCLUDE_HEALTH => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
             'includeGenerated' => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
             'includeAutoloadDev' => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
@@ -254,7 +253,8 @@ final class ConfigSchema
             self::COUPLING => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
 
             // Identifier sections — level-1 keys are user-defined identifiers
-            // (rule slugs / metric names); level-2+ are typed option keys.
+            // (rule slugs / channel selectors / metric names); level-2+ are typed option keys.
+            'failOn' => SectionNormalizationPolicy::PRESERVE_IMMEDIATE_CHILDREN,
             self::RULES => SectionNormalizationPolicy::PRESERVE_IMMEDIATE_CHILDREN,
             self::COMPUTED_METRICS => SectionNormalizationPolicy::PRESERVE_IMMEDIATE_CHILDREN,
 

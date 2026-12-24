@@ -287,7 +287,10 @@ function valueCell(array $row, string $language): string
         MergePolicy::LastWriterWins => scalar($node, $language),
         MergePolicy::DeepMerge => $ru ? 'карта' : 'map',
         MergePolicy::Replace, MergePolicy::Accumulate => \sprintf($ru ? 'список (элемент: %s)' : 'list (item: %s)', item($node->element ?? throw new LogicException('A list needs an element schema.'), $language)),
-        MergePolicy::ByName => \sprintf($ru ? 'карта по имени: %s' : 'map by name: %s', vocabulary($node->map->names, dotParent($row['path']), $language)),
+        MergePolicy::ByName => \sprintf($ru ? 'карта по имени: %s' : 'map by name: %s', vocabulary($node->map->names, dotParent($row['path']), $language))
+            . ($node->map->wholeEntry === null
+                ? ''
+                : \sprintf($ru ? '; или значение для `%s`' : '; or a value for `%s`', $node->map->wholeEntry)),
         MergePolicy::PerLayer => $ru ? 'читает владелец' : 'read by its owner',
     };
 }
@@ -345,7 +348,9 @@ function acrossCell(array $row, string $language): string
     }
 
     if ($shorthand === null) {
-        return policy($row['node']->policy, $language);
+        return policy($row['node']->policy, $language) . ($row['node']->map->wholeEntry === null
+            ? ''
+            : ($language === 'ru' ? ' Значение вместо карты заменяет карту нижних слоёв целиком.' : ' A value in place of the map replaces the whole map below.'));
     }
 
     $targets = implode($language === 'ru' ? ' и ' : ' and ', array_map(static fn(string $target): string => '`' . $target . '`', $shorthand->targets));

@@ -487,6 +487,8 @@ lifts the complete `contexts` policy, discarding the `subjects` refinement.
 `forbidden-reach` removes only `forbid_reach` from the `domains` view,
 retaining the direct allow policy. `unreached-declaration` removes the entry
 criteria and the explicit enablement of `architecture.unreached-declaration`.
+`efferent` addresses the whole `rules` map, because a rule name contains dots,
+and removes its `coupling.ce` key.
 All retained values come from the case. Product tests judge the new clauses;
 the reference cannot evaluate them. Retire these rows when the reference
 supports the new grammar.

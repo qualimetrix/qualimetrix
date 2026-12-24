@@ -328,4 +328,15 @@ final class CapturePatternTest extends TestCase
             CapturePattern::applySubstitution('App\\Module\\{m}\\Sub\\**', ['m' => 'Foo']),
         );
     }
+
+    #[Test]
+    public function itNamesEveryTemplateThatCouldProduceALayerName(): void
+    {
+        $declared = ['fields', '{bc}-admin', '{bc}-import-admin', '{a}-{b}'];
+
+        self::assertSame(['{bc}-admin', '{a}-{b}'], CapturePattern::templatesFor('Billing-admin', $declared));
+        self::assertSame(['{bc}-import-admin'], CapturePattern::templatesFor('Billing-import-admin', $declared));
+        self::assertSame([], CapturePattern::templatesFor('fields', $declared));
+        self::assertSame([], CapturePattern::templatesFor('_Billing-admin', $declared));
+    }
 }

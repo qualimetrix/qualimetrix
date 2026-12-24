@@ -50,7 +50,7 @@ final readonly class AssignmentReference
         return array_map(static fn($view): string => $view->name(), $this->views->all());
     }
 
-    /** @return array{hasDeclaredEntries: bool, emptyTemplates: list<string>, layers: list<string>, provisional: bool} */
+    /** @return array{hasDeclaredEntries: bool, emptyTemplates: list<string>, absorbedBindings: list<array{name:string,template:string,takenBy:list<string>}>, layers: list<string>, provisional: bool} */
     public function metadata(string $viewName): array
     {
         $view = $this->views->get($viewName);
@@ -58,6 +58,7 @@ final readonly class AssignmentReference
         return [
             'hasDeclaredEntries' => !$view->isEmpty(),
             'emptyTemplates' => $view->emptyTemplateNames(),
+            'absorbedBindings' => $view->templates->absorbedBindings(),
             'layers' => $view->registry()->layerNames(),
             'provisional' => isset($this->provisional[$viewName]),
         ];
