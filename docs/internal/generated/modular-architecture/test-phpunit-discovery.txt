@@ -977,6 +977,7 @@ Available tests:
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itNormalizesEachRootKeyExactlyAsTheCurrentSnapshot"rules: nested option subtree normalizes recursively"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itNormalizesEachRootKeyExactlyAsTheCurrentSnapshot"suppress_namespaces → suppressNamespaces"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itNormalizesEachRootKeyExactlyAsTheCurrentSnapshot"suppress_paths → suppressPaths"
+ - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"architecture:test"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"baseline:cleanup"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"baseline:explain"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"baseline:generate"
@@ -1010,6 +1011,7 @@ Available tests:
  - Qualimetrix\Governance\ConsoleComposition\ErrorStreamContainerIdentityTest::itSharesProductApplicationDiagnosticsWithItsContainer
  - Qualimetrix\Governance\ConsoleComposition\ErrorStreamSoleOwnerTest::itFindsNoSecondWriterIntoTheErrorStream
  - Qualimetrix\Governance\ConsoleComposition\ErrorStreamSoleOwnerTest::itKeepsEveryAllowedExceptionReal
+ - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"architecture:test"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"baseline:cleanup"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"baseline:explain"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"baseline:generate"
@@ -10261,6 +10263,66 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itThrowsOnAnEmptyStringEntry"patterns"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itThrowsOnAnEmptyStringEntry"suffix"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itThrowsWhenEveryCriterionListIsEmpty
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"a class no view knows"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"allowed everywhere"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"an objection to a stated fact does not answer the question"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"an open layer is no permission"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"an open layer is no refusal"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"another rule refuses"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"another view refuses too"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"class in another layer"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"class in its layer"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"direct refusal of a step"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"expected lack of a layer"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"expected refusal is gone"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"forbidden route through a stated fact"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"forbidden route"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"harmless objection in an unnamed view"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"harmless objection is no permission"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"harmless objection is no refusal"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"named permission needs both layers"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"nobody minds the missing layer"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"one view without a layer is silent"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"only a witness lacks a layer"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"open middle of a route"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"refused as expected"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"refused for want of a layer"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"refused in an unnamed view"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"refused where nothing was expected"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"route allowed over a class without a layer"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"unassigned whatever the rule says"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"unknown attributes of a package decide nothing"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itAcceptsARuleWithoutAViewWhenThereIsOnlyOne
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itJudgesEveryKindUnlessTheEntryNamesSome
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itMultipliesListsAndAddsUpMaps
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"allowed class"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"both questions"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"dangling arrow"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"direct refusal of a route"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"edge rule for a class"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"empty value list"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"empty with"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"given as a list"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"given without facts"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"kind of a class"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"missing value in one row"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"missing value"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"neither question"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"no expectation"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"no kinds"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"not a map"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"one class in an edge"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"placeholder without with"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"refused class"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"refused in a map"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"refused"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"route rule for a pair"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"rule without a view"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"unknown fact"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"unknown key"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"unknown kind"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"unknown view"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"unused value"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\GroupGraphTest::itBuildsOneLongReturnPathWithoutRecursiveTraversal
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\GroupGraphTest::itCountsPairsOnceAndSelectsANumericLineRegardlessOfInsertionOrder
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\GroupGraphTest::itReturnsSimplePathsMadeOfActualTransitionsInEveryFourNodeGraph
@@ -14553,6 +14615,14 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ManifestAdmissionTest::itStopsBeforeTheFirstUnadmittedClassmapInsertion#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ManifestAdmissionTest::itStopsBeforeTheFirstUnadmittedClassmapInsertion#2
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ManifestAdmissionTest::itWritesOnlyNewDirectoryListingsInTheIsolatedLookup
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksTheLongestPrefix#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksTheLongestPrefix#1
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksTheLongestPrefix#2
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksTheLongestPrefix#3
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksTheLongestPrefix#4
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksTheLongestPrefix#5
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itSaysWhenNoPackageCouldBeConsulted
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itTakesEveryNameNoPackageOwnsWhenTheProjectDeclaresNoPrefix
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itCannotIssueANewSourceWhileTheParserIsReading
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itCannotIssueAReferenceWithoutAnInterval
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itCannotReuseAnAnswerWithNoBudgetLeft#0
@@ -15606,6 +15676,45 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConsumerGraphTest::itPreservesTheThreeC4bRoutesAndBothDtosAtControllerLevel
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyIdentityTest::itRefusesASecondResolutionBetweenConfigurationAndPreparation#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyIdentityTest::itRefusesASecondResolutionBetweenConfigurationAndPreparation#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAnswersAsCheckDoes
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAppliesNamespaceSuppressionsAndNoPathOnes"everything"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAppliesNamespaceSuppressionsAndNoPathOnes"nothing suppressed"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAppliesNamespaceSuppressionsAndNoPathOnes"root namespace"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAppliesNamespaceSuppressionsAndNoPathOnes"root path"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAppliesNamespaceSuppressionsAndNoPathOnes"rule namespace"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAppliesNamespaceSuppressionsAndNoPathOnes"rule path"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#2
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#3
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#4
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#5
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#6
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKeepsEntriesApart
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itLeavesALayerOpenWhileTheFactsAreUnstated
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itLetsAWitnessChangeTheOwner
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itNamesWhatThePolicyAnswersInstead"misspelled class"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itNamesWhatThePolicyAnswersInstead"permission of one kind"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itNamesWhatThePolicyAnswersInstead"refusal of a stated fact"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itNamesWhatThePolicyAnswersInstead"refused step of a route"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itPrintsKindsWithOneAnswerTogether
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itPutsAnExhaustedLimitAboveUnmetExpectations#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itPutsAnExhaustedLimitAboveUnmetExpectations#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesALayerNamedLikeAnAnswer
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itReportsEveryUnreadableEntryAtOnce
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itSaysThatARuleIsOffEvenWhenEverythingHolds
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"ancestor two links away"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"attribute"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"interface of a package"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"member attribute"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"no facts"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"project ancestor with none"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"project ancestor without facts"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"unreadable ancestor"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTellsAMissingLayerFromARefusalOfIt#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTellsAMissingLayerFromARefusalOfIt#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTellsAMissingLayerFromARefusalOfIt#2
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTreatsAPackageClassAsCheckDoes
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itChargesAnInvocationGapEvenWhenNoDeclarationCanBeReported
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itDoesNotChargeRuleWorkForSnapshotOnlyEntryCriteria
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itKeepsRuleDemandIndependentOfUnavailableSnapshotStorage#0

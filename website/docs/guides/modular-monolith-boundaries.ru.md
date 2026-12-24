@@ -284,5 +284,6 @@ bin/qmx check src/ --report=git:staged --rule-opt=architecture.new-declaration:r
 [статус сравнения](../usage/git-integration.ru.md#movement). Оба события оставляют
 решение о владельце бизнес-логики команде.
 
+От ослабления самой границы защищают [тесты политики](../rules/architecture/policy-tests.ru.md).
 См. [правила архитектуры](../rules/architecture/index.ru.md) о синтаксисе слоёв и
 [исследование архитектуры](architecture-investigation.ru.md) о командах для графа и метрик.

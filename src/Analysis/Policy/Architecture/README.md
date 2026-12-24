@@ -122,6 +122,7 @@ Architecture/
 │   ├── LongFormAllowEntryNormalizer.php
 │   ├── ReachValidator.php
 │   └── SectionSpot.php
+├── Expectation/            # policy tests: entry reading, substitution, case building, layer answers, comparison
 ├── Contract/
 │   ├── ArchitectureChannels.php
 │   ├── ArchitectureConfigurationWarning.php
@@ -133,6 +134,7 @@ Architecture/
 │   ├── LayerAssignmentInspectorInterface.php
 │   ├── LayerPolicyPreparationInterface.php
 │   ├── ResolvedArchitecturePolicyInterface.php
+│   ├── Expectation/            # HypotheticalProject, ExpectationCase, LayerAnswer, Objection, Mismatch and their three ports
 │   ├── Movement/               # MovementPreparationInterface, MovementSelection, MovementStatus
 │   ├── Observation/            # AssignmentCaptureInterface, AssignmentEvidence, AssignmentRecordsInterface, EntryReach, ExternalAnswerUnavailable
 │   └── UnassignedClassLayerRequirementInterface.php
@@ -320,6 +322,23 @@ selected assertions contribute assignment gaps. A missing winner differs
 from an uncertain one: the former can establish a move into or out of a
 layer, while the latter leaves the comparison partial. A proven new
 declaration can still be published with unknown membership.
+
+## Policy expectations
+
+`Expectation/` owns the language of `architecture:test`
+([ADR 0175](../../../../docs/adr/0175-policy-expectations.md)). `PolicyExpectations::read()`
+judges every entry, then yields one `ExpectationCase` per row of `with` and per
+dependency kind. A case carries a whole `HypotheticalProject`; Run judges it with
+the ordinary rules, Console weighs the findings, and `CaseComparison` compares
+them. The number of a link stands in the line of its location, so an objection
+belongs to an exact link and never to a rule name alone.
+
+`LayerAnswers` asks the prepared policy, then binds the same views again with
+`ClassContextFactory(unstated: ...)`. `DeclarationRelations` hides the header of
+those classes and gives them an ancestor nobody can place, so the ordinary
+matcher reports which layers hang on facts the file does not state. No file of a
+project class is read. `ClassOriginInterface` decides by PSR-4 prefix alone which
+names are the project's; a package class is not declared, as in a real run.
 
 ## Configuration and lifecycle
 

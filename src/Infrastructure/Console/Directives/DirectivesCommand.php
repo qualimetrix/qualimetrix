@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Directives;
 
-use Exception;
-use InvalidArgumentException;
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Finding\Contract\RuleEnablement;
@@ -15,11 +13,9 @@ use Qualimetrix\Analysis\Run\Contract\DirectiveAudit\DirectiveAuditInterface;
 use Qualimetrix\Analysis\Run\Contract\DirectiveAudit\DirectiveAuditReport;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Core\Symbol\SymbolLevel;
+use Qualimetrix\Infrastructure\Console\Answer\AnswerDelivery;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandDefinition\AnalysisReportCommandDefinition;
-use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
-use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
-use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -57,8 +53,6 @@ use Symfony\Component\Console\Output\OutputInterface;
 /** @qmx-threshold coupling.instability 0.913045 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies. */
 final class DirectivesCommand extends Command
 {
-    private const array SUPPORTED_FORMATS = ['text', 'json'];
-
     /** A run that failed to parse part of the tree is not entitled to call anything dead. */
     private const int EXIT_INCOMPLETE_RUN = 4;
 
@@ -68,7 +62,7 @@ final class DirectivesCommand extends Command
     public function __construct(
         private readonly DirectiveAuditInterface $directiveAudit,
         private readonly AnalysisPreflight $preflight,
-        private readonly RefusalPresenter $refusalPresenter,
+        private readonly AnswerDelivery $delivery,
     ) {
         parent::__construct();
     }
@@ -135,69 +129,12 @@ final class DirectivesCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        // The envelope's format is the one written, read before anything can
-        // refuse; a value of another type is refused inside the ladder below.
-        $rawFormat = $input->getOption('format');
-        $format = \is_string($rawFormat) ? $rawFormat : null;
-
-        $this->refusalPresenter->beginInvocation()->format = $format;
-        try {
-            OutputHelper::observeInputs($input, $this->refusalPresenter->channels());
-            $format = CommandLineSpelling::option($input, 'format') ?? '';
-            if (!\in_array($format, self::SUPPORTED_FORMATS, true)) {
-                // A refusal like any other in this command's `--sweep`,
-                // `paths` and empty-scope checks below: the carrier lets one
-                // `catch` clause own presentation instead of every check
-                // duplicating the JSON/text branch inline.
-                throw ConfigurationRefusal::aboutCommandLineInput(
-                    '--format',
-                    \sprintf(
-                        'Unknown format "%s". Supported formats: %s.',
-                        $format,
-                        implode(', ', self::SUPPORTED_FORMATS),
-                    ),
-                );
-            }
-
-            return $this->audit($input, $output, $format);
-        } catch (ConfigurationRefusal $refusal) {
-            // First clause: the carrier is a RuntimeException, and the
-            // `catch (Exception)` clause below would otherwise catch it and
-            // answer with the wrong text and, on a product defect, the wrong
-            // code. `$format` here is always one of `self::SUPPORTED_FORMATS`
-            // or the raw (possibly invalid) value read above — the presenter
-            // decides the stream from {@see MachineReadableFormats}, not from
-            // whether this command itself supports the value, so an unknown
-            // `--format` still lands on stdout as a JSON envelope when it
-            // names one of the five JSON-document formats (e.g.
-            // `--format=sarif`, which this command does not support) and
-            // falls through to stderr for the other seven.
-            return $this->refusalPresenter->refusal($output, $format, $refusal);
-        } catch (InvalidArgumentException $failure) {
-            // Named secondary signal for code 3: an
-            // `InvalidArgumentException` that never became a
-            // carrier. Read as the caller's mistake, exactly as `check` reads
-            // it — the path and symbol value objects throw the same class on
-            // a violated invariant, and one of those is a bug in the tool
-            // wearing a configuration error's clothes. Diverging from `check`
-            // here would be worse — one malformed option, two exit codes,
-            // depending on which command saw it — so the coarseness is
-            // inherited deliberately.
-            return $this->refusalPresenter->fallbackRefusal($output, $format, $failure);
-        } catch (Exception $failure) {
-            // `Exception` and not `Throwable`: an `Error` is a bug in the tool.
-            // The shared classifier distinguishes environment failures from
-            // unexpected exceptions while preserving the command's envelope.
-            return $this->refusalPresenter->unhandled($output, $format, $failure);
-        } finally {
-            $this->refusalPresenter->channels()->freeze();
-            $this->refusalPresenter->endInvocation();
-        }
+        return $this->delivery->deliver($input, $output, fn(string $format): int => $this->answer($input, $output, $format));
     }
 
-    private function audit(InputInterface $input, OutputInterface $output, string $format): int
+    private function answer(InputInterface $input, OutputInterface $output, string $format): int
     {
-        $requestedSweep = CommandLineSpelling::option($input, 'sweep') ?? '';
+        $requestedSweep = AnswerDelivery::option($input, 'sweep') ?? '';
         $sweep = DirectiveSweepScope::tryFrom($requestedSweep);
 
         if ($sweep === null) {
@@ -218,8 +155,7 @@ final class DirectivesCommand extends Command
             );
         }
 
-        $protect = OutputHelper::inputProtection($output, $this->refusalPresenter->channels(), $format);
-        $prepared = $this->preflight->resolve($input, $output, protectInputs: $protect);
+        $prepared = $this->preflight->resolve($input, $output, protectInputs: $this->delivery->inputProtection($output, $format));
 
         $report = $this->directiveAudit->auditDirectives(
             $prepared->runConfiguration,
@@ -241,12 +177,12 @@ final class DirectivesCommand extends Command
         $presenter = new DirectiveAuditPresenter($report, $selection);
 
         if ($format === 'json') {
-            OutputHelper::writeJson($output, $presenter->json($exitCode), $this->refusalPresenter->channels());
+            $this->delivery->publish($output, $format, $presenter->json($exitCode));
         } else {
             $buffer = new BufferedOutput(OutputInterface::VERBOSITY_NORMAL, $output->isDecorated(), $output->getFormatter());
             $buffer->write($presenter->text(), false, OutputInterface::OUTPUT_RAW);
             $buffer->writeln(\sprintf('<comment>%s</comment>', ProductIdentity::pointerText()));
-            OutputHelper::write($output, $buffer->fetch());
+            $this->delivery->publish($output, $format, $buffer->fetch());
         }
 
         return $exitCode;

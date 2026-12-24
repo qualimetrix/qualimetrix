@@ -23,6 +23,30 @@ final class ArchitectureInternalTopologyTest extends TestCase
 {
     /** @var list<string> */
     private const array ARCHITECTURE_DECLARATIONS = [
+        'Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\ClassOriginInterface',
+        'Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\ExpectationCase',
+        'Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\HypotheticalProject',
+        'Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\LayerAnswer',
+        'Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\LayerAnswersInterface',
+        'Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\Mismatch',
+        'Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\Objection',
+        'Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\PolicyExpectationsInterface',
+        'Qualimetrix\Analysis\Policy\Architecture\Expectation\AnswerVocabulary',
+        'Qualimetrix\Analysis\Policy\Architecture\Expectation\AskedKinds',
+        'Qualimetrix\Analysis\Policy\Architecture\Expectation\AuthoredExpectation',
+        'Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseBuilder',
+        'Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseComparison',
+        'Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseLinks',
+        'Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseNames',
+        'Qualimetrix\Analysis\Policy\Architecture\Expectation\EntryReader',
+        'Qualimetrix\Analysis\Policy\Architecture\Expectation\EntrySpot',
+        'Qualimetrix\Analysis\Policy\Architecture\Expectation\ExpectedAnswers',
+        'Qualimetrix\Analysis\Policy\Architecture\Expectation\LayerAnswers',
+        'Qualimetrix\Analysis\Policy\Architecture\Expectation\LinkSite',
+        'Qualimetrix\Analysis\Policy\Architecture\Expectation\Placeholders',
+        'Qualimetrix\Analysis\Policy\Architecture\Expectation\PolicyExpectations',
+        'Qualimetrix\Analysis\Policy\Architecture\Expectation\StatedFacts',
+
         'Qualimetrix\Analysis\Policy\Architecture\Contract\EntryPointRequirement',
         'Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName',
         'Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\EntryReach',
@@ -237,6 +261,7 @@ final class ArchitectureInternalTopologyTest extends TestCase
         'View' => ['Contract', 'Allow', 'Layer', 'Layer/Expansion'],
         'Configuration' => ['Contract', 'Allow', 'Layer', 'View'],
         'LayerAssignment' => ['Contract', 'View', 'Layer'],
+        'Expectation' => ['Contract', 'ArchitecturePolicy', 'View', 'Layer'],
         'EntryPoint' => ['Contract', 'Layer', 'View', 'Observation'],
         'Reach' => ['Contract', 'Allow', 'Layer', 'View', 'Observation'],
         'LayerAssignment/Records' => ['Contract', 'View', 'Layer', 'LayerAssignment', 'Allow', 'Layer/Expansion'],
@@ -371,6 +396,7 @@ final class ArchitectureInternalTopologyTest extends TestCase
     {
         return match (true) {
             str_contains($path, '/Contract/') => 'Contract',
+            str_contains($path, '/Expectation/') => 'Expectation',
             str_contains($path, '/EntryPoint/') => 'EntryPoint',
             str_contains($path, '/Reach/') => 'Reach',
             str_contains($path, '/View/') => 'View',

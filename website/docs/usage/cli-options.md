@@ -1134,6 +1134,17 @@ Many rules have dedicated CLI flags for quick rule-option configuration:
 
 ## Other commands
 
+### architecture:test
+
+Check what the `architecture` configuration allows and refuses, on classes that need not exist. The arguments are YAML files with expectations; see [Policy tests](../rules/architecture/policy-tests.md) for their format:
+
+```bash
+bin/qmx architecture:test policy-tests.yaml
+bin/qmx architecture:test policy-tests.yaml --fail-on=warning --format=json
+```
+
+`--config`, `--preset`, `--fail-on`, `--format=text|json` and `--no-progress` are accepted. Exit codes: 0 when every expectation is met, 2 when some are not, 3 for input or configuration refusals, 4 when a reach limit was exhausted.
+
 ### baseline:cleanup
 
 Inspect stale candidates in a baseline. Without `--remove`, it only lists them and never writes the file; remove an explicitly reviewed selector as described in [Baseline](baseline.md):

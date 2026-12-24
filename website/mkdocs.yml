@@ -75,6 +75,7 @@ plugins:
             Reachability: Достижимость
             Coverage and diagnostics: Покрытие и диагностики
             Changes in Git: Изменения в Git
+            Policy tests: Тесты политики
             Duplication: Дублирование
             Code Smells: Запахи кода
             Security: Безопасность
@@ -136,6 +137,7 @@ nav:
           - Reachability: rules/architecture/reachability.md
           - Coverage and diagnostics: rules/architecture/coverage.md
           - Changes in Git: rules/architecture/git-changes.md
+          - Policy tests: rules/architecture/policy-tests.md
       - Duplication: rules/duplication.md
       - Code Smells: rules/code-smell.md
       - Security: rules/security.md

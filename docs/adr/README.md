@@ -222,6 +222,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0169 — Reach follows demanded types](0169-reach-follows-demanded-types.md) — continue from a requested type to its implementations, outside route bans.
 - [0170 — Stale entry removal](0170-stale-entry-removal.md) — `baseline:update --remove-stale` removes compared absences on explicit request; amends ADR 0017.
 - [0174 — One refusal names every independent mistake](0174-one-refusal-names-every-independent-mistake.md) — collect refusals around the judgements, never judge what a refused value left behind.
+- [0175 — Policy expectations are judged by the real rules](0175-policy-expectations.md) — `architecture:test` runs the layer policy over hypothetical classes; an expected refusal names its rule and counts only when it would fail `check`.
 
 ## Superseded history
 

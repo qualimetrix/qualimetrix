@@ -16,7 +16,7 @@ use Qualimetrix\Core\SourceText\SourceBytes;
  * leaves its identity alone. There is no default: dropping the argument during
  * a migration must not silently mean "the first one".
  *
- * @qmx-threshold coupling.cbo 25 -- Restoring occurrence sites requires the exact declaration identity used by the measured graph.
+ * @qmx-threshold coupling.cbo 26 -- Restoring occurrence sites requires the exact declaration identity used by the measured graph.
  */
 final readonly class DeclarationPath
 {

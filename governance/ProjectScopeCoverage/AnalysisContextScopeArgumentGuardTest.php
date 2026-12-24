@@ -24,6 +24,10 @@ use SplFileInfo;
  * not omit the fifth argument or pass a literal empty ProjectScopeJudgement,
  * because both claim complete answers without transporting the measurement.
  *
+ * One construction has no scope to measure: a hypothetical project is given
+ * whole, with no paths and no file set a selection could narrow. It is named in
+ * {@see self::WHOLE_BY_CONSTRUCTION} and has to go on building its context there.
+ *
  * The existing scan reads direct AnalysisContext constructions and named or
  * positional arguments. It does not establish the provenance of a variable,
  * property or call, nor resolve aliases or indirect construction forms.
@@ -31,6 +35,9 @@ use SplFileInfo;
 final class AnalysisContextScopeArgumentGuardTest extends TestCase
 {
     private const string ARGUMENT = 'projectScope';
+
+    /** @var list<string> */
+    private const array WHOLE_BY_CONSTRUCTION = ['/src/Analysis/Run/ArchitectureJudgement/ArchitectureJudgement.php'];
 
     /** The fifth constructor parameter, when a site passes them positionally. */
     private const int POSITION = 5;
@@ -41,6 +48,7 @@ final class AnalysisContextScopeArgumentGuardTest extends TestCase
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $finder = new NodeFinder();
         $offenders = [];
+        $whole = [];
         $sites = 0;
 
         foreach (self::productionFiles() as $file) {
@@ -68,6 +76,13 @@ final class AnalysisContextScopeArgumentGuardTest extends TestCase
 
                 $site = $file . ':' . $construction->getStartLine();
 
+                $exempt = array_find(self::WHOLE_BY_CONSTRUCTION, static fn(string $path): bool => str_ends_with($file, $path));
+                if ($exempt !== null) {
+                    $whole[] = $exempt;
+
+                    continue;
+                }
+
                 if ($answer === null) {
                     $offenders[] = $site . ' (the argument is absent, so the default answers for it)';
 
@@ -84,6 +99,7 @@ final class AnalysisContextScopeArgumentGuardTest extends TestCase
         }
 
         self::assertGreaterThan(0, $sites, 'The scan found no construction site at all, so it proves nothing.');
+        self::assertSame(self::WHOLE_BY_CONSTRUCTION, $whole, 'An exempt file no longer builds exactly one context; remove or review its exemption.');
         self::assertSame([], $offenders, implode("\n", [
             'Every production AnalysisContext must carry a measured answer for ' . self::ARGUMENT . ':',
             ...$offenders,

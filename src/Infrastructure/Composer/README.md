@@ -48,6 +48,13 @@ cannot prove complete discovery and always requires refresh. Inspection
 uses the existing per-pass budgets and filesystem race limitations in the
 [observation lifecycle](../README.md#composer-declaration-observations).
 
+## Who owns a class name
+
+`Origin\PackageClassNames` tells project names from package names by the longest
+declared PSR-4 prefix, project first on a tie. It reads `composer.json` and
+`installed.json` through `AutoloadMappings::declaredPrefixes()` and never looks
+for a class file, so the answer covers classes nobody wrote yet.
+
 ## Verification
 
 Run `vendor/bin/phpunit tests/Infrastructure/Composer`. Keep both capture

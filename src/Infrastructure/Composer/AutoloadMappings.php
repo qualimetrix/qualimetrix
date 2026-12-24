@@ -51,6 +51,30 @@ final class AutoloadMappings
         return $this->psr4->place($normalized, $lookup, $inputs);
     }
 
+    /**
+     * What the manifests claim, whether or not a directory answers to it.
+     *
+     * @param list<string> $roots
+     *
+     * @return array{project: list<string>, packages: list<string>}
+     */
+    public function declaredPrefixes(ComposerManifestReaderInterface $reader, array $roots): array
+    {
+        $project = $packages = [];
+        // Loading the map reads the same files and reports what is wrong with them.
+        $installed = new InstalledPackages(new NullLogger());
+        foreach ($roots as $root) {
+            $manifest = $reader->read(AbsolutePath::fromString($root));
+            $project += $manifest->psr4Roots();
+            $vendor = $manifest->vendorDirectory;
+            foreach ($installed->mappings(str_starts_with($vendor, '/') ? $vendor : $root . '/' . $vendor, null) as [$prefixes]) {
+                $packages += \is_array($prefixes) ? $prefixes : [];
+            }
+        }
+
+        return ['project' => array_map(strval(...), array_keys($project)), 'packages' => array_map(strval(...), array_keys($packages))];
+    }
+
     public function load(ComposerManifestReaderInterface $reader, ComposerClassPathLookup $lookup, ?InstallInputs $inputs): void
     {
         if ($this->loaded) {

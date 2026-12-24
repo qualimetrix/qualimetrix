@@ -47,7 +47,8 @@ final class ClassContextFactory
 
     private ?ExternalSupertypeSourceInterface $externalSupertypes = null;
 
-    public function __construct(public readonly ?AssignmentWork $work = null)
+    /** @param list<string> $unstated analysed classes whose parents, interfaces and attributes nobody stated */
+    public function __construct(public readonly ?AssignmentWork $work = null, private readonly array $unstated = [])
     {
         $this->analysed = AnalysedDeclarations::unknown();
     }
@@ -229,7 +230,7 @@ final class ClassContextFactory
 
         $source = $this->externalSupertypes;
         $lookup = static fn(string $name) => $source?->isConfigured() === true ? $source->supertypesOf($name) : null;
-        $relations = new DeclarationRelations($graph, $spellings, $lookup, $this->work);
+        $relations = new DeclarationRelations($graph, $spellings, $lookup, $this->work, $this->unstated);
         $ancestry = new Ancestry($relations, $this->analysed, $this->work);
         $stringability = new ImplicitStringability($relations, $ancestry, $this->work);
         $stringability->applyToDeclarations();

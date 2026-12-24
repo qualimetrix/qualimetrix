@@ -104,7 +104,7 @@ final class ExplicitFiles
                 self::option($name, $input->getOption($name), $protect);
             }
         }
-        foreach (['baseline', 'map', 'paths'] as $name) {
+        foreach (['baseline', 'map', 'paths', 'files'] as $name) {
             if (!$input->hasArgument($name)) {
                 continue;
             }

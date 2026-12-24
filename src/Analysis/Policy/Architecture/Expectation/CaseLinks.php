@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Analysis\Policy\Architecture\Expectation;
+
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\AttributeSite;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
+
+/**
+ * The links of one case: the asked ones first, then the stated facts nobody asked about.
+ *
+ * @phpstan-type Link array{string, DependencyType, string, ?AttributeSite}
+ */
+final class CaseLinks
+{
+    private function __construct() {}
+
+    /**
+     * @param non-empty-list<string> $classes
+     * @param array<string, array<string, list<string>>> $facts
+     *
+     * @return list<Link>
+     */
+    public static function of(array $classes, ?DependencyType $kind, array $facts): array
+    {
+        $links = $kind === null ? [] : self::steps($classes, $kind);
+        foreach ($facts as $class => $stated) {
+            foreach ($stated as $fact => $types) {
+                foreach ($types as $type) {
+                    $link = [$class, self::kindOf($fact), $type, self::siteOf($fact)];
+                    $links = \in_array($link, $links, true) ? $links : [...$links, $link];
+                }
+            }
+        }
+
+        return $links;
+    }
+
+    /**
+     * @param non-empty-list<string> $classes
+     *
+     * @return list<Link>
+     */
+    private static function steps(array $classes, DependencyType $kind): array
+    {
+        $site = $kind === DependencyType::Attribute ? AttributeSite::ClassHeader : null;
+
+        return array_map(
+            static fn(string $source, string $target): array => [$source, $kind, $target, $site],
+            \array_slice($classes, 0, -1),
+            \array_slice($classes, 1),
+        );
+    }
+
+    private static function kindOf(string $fact): DependencyType
+    {
+        return match ($fact) {
+            'implements' => DependencyType::Implements,
+            'extends' => DependencyType::Extends,
+            default => DependencyType::Attribute,
+        };
+    }
+
+    private static function siteOf(string $fact): ?AttributeSite
+    {
+        return match ($fact) {
+            'attributes' => AttributeSite::ClassHeader,
+            'member_attributes' => AttributeSite::Method,
+            default => null,
+        };
+    }
+
+    /** @param Link $link */
+    public static function describe(array $link): string
+    {
+        [$source, $kind, $target, $site] = $link;
+
+        return \sprintf('%s -%s-> %s', $source, $site === AttributeSite::Method ? 'member_attribute' : $kind->value, $target);
+    }
+}

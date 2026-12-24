@@ -121,6 +121,16 @@ final class ComposerAutoloadMap implements AnalysedInstallAnchorInterface
         $extra->sentinels();
     }
 
+    /**
+     * The PSR-4 prefixes the project and its packages declare, whether or not a directory answers to them.
+     *
+     * @return array{project: list<string>, packages: list<string>}
+     */
+    public function declaredPrefixes(): array
+    {
+        return $this->mappings->declaredPrefixes($this->manifestReader, $this->classPathLookup->roots());
+    }
+
     public function isConfigured(): bool
     {
         return $this->classPathLookup->isConfigured();

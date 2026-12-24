@@ -1152,6 +1152,17 @@ bin/qmx check src/ --rule-opt=complexity.ccn:callable.error=30
 
 ## Другие команды
 
+### architecture:test
+
+Проверяет, что конфигурация `architecture` разрешает и запрещает, на классах, которых может и не быть. Аргументы — YAML-файлы с ожиданиями, их формат описан в разделе [Тесты политики](../rules/architecture/policy-tests.ru.md):
+
+```bash
+bin/qmx architecture:test policy-tests.yaml
+bin/qmx architecture:test policy-tests.yaml --fail-on=warning --format=json
+```
+
+Принимаются `--config`, `--preset`, `--fail-on`, `--format=text|json` и `--no-progress`. Коды выхода: 0, если все ожидания выполнены; 2, если нет; 3 при отказе ввода или конфигурации; 4, если исчерпан лимит достижимости.
+
 ### baseline:cleanup
 
 Проверить stale-кандидатов в baseline. Без `--remove` команда только выводит их и никогда не меняет файл; удалить явно проверенный selector можно так, как описано в [Baseline](baseline.ru.md):

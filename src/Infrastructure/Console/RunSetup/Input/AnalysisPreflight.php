@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\RunSetup\Input;
 
 use Closure;
+use LogicException;
+use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\ConfigurationInputAdapter;
 use Qualimetrix\Infrastructure\Console\RunSetup\Execution\RunConfigurationPreparation;
 
@@ -78,7 +80,20 @@ final readonly class AnalysisPreflight
         return new PreparedAnalysisInput(
             $runConfiguration,
             $findingConfiguration,
+            $document,
         );
     }
 
+    /**
+     * What `fail_on` of the resolved document makes of findings: those that would fail `check`.
+     *
+     * @return Closure(list<Finding>): list<Finding>
+     */
+    public function failing(PreparedAnalysisInput $prepared): Closure
+    {
+        return $this->configurationInputAdapter->exitPolicy(
+            $prepared->document,
+            $prepared->findingConfiguration->channels ?? throw new LogicException('A resolved finding configuration carries its channels.'),
+        )->failing(...);
+    }
 }

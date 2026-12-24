@@ -65,6 +65,17 @@ final readonly class AssignmentBinding
         return new AssignmentReference($classes->contextFactory, $views, $provisional);
     }
 
+    /**
+     * The same views while the facts of some analysed classes are unknown.
+     *
+     * @param list<SymbolPath> $classUniverse
+     * @param list<string> $unstated
+     */
+    public function withUnstatedFacts(DependencyGraphInterface $graph, array $classUniverse, ?ExternalSupertypeSourceInterface $source, array $unstated): ViewSet
+    {
+        return $this->binding->bind($graph, $classUniverse, $source, new ClassContextFactory(unstated: $unstated))[1];
+    }
+
     /** @param array{prepared:bool,queried:bool,paths:list<SymbolPath>|null} $schedule */
     public function capture(
         DependencyGraphInterface $graph,

@@ -17,6 +17,7 @@ use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use Qualimetrix\Core\FileTarget\FileTargetFailure;
 use Qualimetrix\Core\FileTarget\FileTargetFailureKind;
+use Qualimetrix\Infrastructure\Console\Answer\AnswerDelivery;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\Console\Directives\DirectivesCommand;
 use Qualimetrix\Infrastructure\Console\Profile\ProfilePresenter;
@@ -597,7 +598,7 @@ final class FileTargetExitRoutingTest extends TestCase
         self::assertInstanceOf(AnalysisPreflight::class, $preflight);
         $errorStream = new ErrorStream();
 
-        $this->assertRefusalRoutes(new DirectivesCommand($audit, $preflight, new RefusalPresenter($errorStream)));
+        $this->assertRefusalRoutes(new DirectivesCommand($audit, $preflight, new AnswerDelivery(new RefusalPresenter($errorStream))));
     }
 
     /** @param array<string, mixed> $options */

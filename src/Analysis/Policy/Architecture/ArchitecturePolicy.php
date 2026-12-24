@@ -25,7 +25,11 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 use stdClass;
 use WeakReference;
 
-/** Instance-owned declared-layer policy configuration and prepared state. */
+/**
+ * Instance-owned declared-layer policy configuration and prepared state.
+ *
+ * @qmx-threshold coupling.instability 0.85 -- External readers use the contracts this service implements, so only the owning capability counts as incoming.
+ */
 final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterface, LayerPolicyPreparationInterface, LayerAssignmentInspectorInterface, AssignmentCaptureInterface
 {
     private ?ViewSet $configured = null;
@@ -51,6 +55,22 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
     public function hasDeclaredLayers(): bool
     {
         return $this->configured !== null && $this->configured->all() !== [];
+    }
+
+    public function configuredViews(): ViewSet
+    {
+        return $this->configured ?? throw new LogicException('ArchitecturePolicy::configuredViews() requires replace() to have been called.');
+    }
+
+    /**
+     * Leaves the prepared policy alone.
+     *
+     * @param list<SymbolPath> $classUniverse
+     * @param list<string> $unstated
+     */
+    public function viewsWithUnstatedFacts(DependencyGraphInterface $graph, array $classUniverse, array $unstated): ViewSet
+    {
+        return AssignmentBinding::forReference($this->configuredViews())->withUnstatedFacts($graph, $classUniverse, $this->install, $unstated);
     }
 
     public function resolve(ConfigurationDocument $document): ResolvedArchitecturePolicyInterface
