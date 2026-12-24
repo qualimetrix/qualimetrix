@@ -719,7 +719,6 @@ Qualimetrix\Analysis\Evidence\Coupling\AbstractnessCollector	Analysis.Evidence.C
 Qualimetrix\Analysis\Evidence\Coupling\AbstractnessCollector	Analysis.Evidence.Coupling	Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	contract
 Qualimetrix\Analysis\Evidence\Coupling\Cbo\CboFindingText	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext	Analysis.Finding	contract
 Qualimetrix\Analysis\Evidence\Coupling\Cbo\CboFindingText	Analysis.Evidence.Coupling	Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	contract
-Qualimetrix\Analysis\Evidence\Coupling\Cbo\CboFindingText	Analysis.Evidence.Coupling	Qualimetrix\Core\Symbol\SymbolType	Core.Symbol	contract
 Qualimetrix\Analysis\Evidence\Coupling\Cbo\CboOptions	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Finding\Contract\Rule\HierarchicalOptionsQueries	Analysis.Finding	contract
 Qualimetrix\Analysis\Evidence\Coupling\Cbo\CboOptions	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Finding\Contract\Rule\HierarchicalRuleOptionsInterface	Analysis.Finding	contract
 Qualimetrix\Analysis\Evidence\Coupling\Cbo\CboOptions	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues	Analysis.Finding	contract
@@ -971,6 +970,9 @@ Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcReceiverTypes	Analysis.Evidence.Co
 Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcResponseResolver	Analysis.Evidence.Coupling	Qualimetrix\Core\Symbol\ClassNameSpelling	Core.Symbol	contract
 Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcTraitUseRows	Analysis.Evidence.Coupling	Qualimetrix\Core\Ast\ResolvedName	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcVisitor	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface	Analysis.Evidence.Measurement	contract
+Qualimetrix\Analysis\Evidence\Coupling\TopDependencies	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext	Analysis.Finding	contract
+Qualimetrix\Analysis\Evidence\Coupling\TopDependencies	Analysis.Evidence.Coupling	Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	contract
+Qualimetrix\Analysis\Evidence\Coupling\TopDependencies	Analysis.Evidence.Coupling	Qualimetrix\Core\Symbol\SymbolType	Core.Symbol	contract
 Qualimetrix\Analysis\Evidence\Coupling\UnmatchedFramework\UnmatchedFrameworkFinding	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	contract
 Qualimetrix\Analysis\Evidence\Coupling\UnmatchedFramework\UnmatchedFrameworkFinding	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Finding\Contract\Location	Analysis.Finding	contract
 Qualimetrix\Analysis\Evidence\Coupling\UnmatchedFramework\UnmatchedFrameworkFinding	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Finding\Contract\OccurrenceKey	Analysis.Finding	contract

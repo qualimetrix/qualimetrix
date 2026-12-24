@@ -4102,6 +4102,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Analysis\\Evidence\\Coupling\\TopDependencies": {
+      "path": "src/Analysis/Evidence/Coupling/TopDependencies.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.Coupling",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Evidence\\Coupling\\Instability\\ClassInstabilityOptions": {
       "path": "src/Analysis/Evidence/Coupling/Instability/ClassInstabilityOptions.php",
       "kind": "class",
@@ -11551,6 +11558,10 @@
         {
           "owner": "Analysis.Evidence.Coupling",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Instability\\InstabilityRule"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\TopDependencies"
         },
         {
           "owner": "Analysis.Evidence.Coupling",
@@ -24884,6 +24895,10 @@
         },
         {
           "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\TopDependencies"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\UnmatchedFramework\\UnmatchedFrameworkNamespaceRule"
         },
         {
@@ -25260,10 +25275,6 @@
         },
         {
           "owner": "Analysis.Evidence.Coupling",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Cbo\\CboFindingText"
-        },
-        {
-          "owner": "Analysis.Evidence.Coupling",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Cbo\\CboRule"
         },
         {
@@ -25273,6 +25284,10 @@
         {
           "owner": "Analysis.Evidence.Coupling",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Instability\\InstabilityRule"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\TopDependencies"
         },
         {
           "owner": "Analysis.Evidence.Design",

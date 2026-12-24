@@ -359,6 +359,7 @@ architecture:
         - 'Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcResponseResolver'
         - 'Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcTraitUseRows'
         - 'Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcVisitor'
+        - 'Qualimetrix\Analysis\Evidence\Coupling\TopDependencies'
         - 'Qualimetrix\Analysis\Evidence\Coupling\UnmatchedFramework\UnmatchedFrameworkFinding'
         - 'Qualimetrix\Analysis\Evidence\Coupling\UnmatchedFramework\UnmatchedFrameworkNamespaceOptions'
         - 'Qualimetrix\Analysis\Evidence\Coupling\UnmatchedFramework\UnmatchedFrameworkNamespaceRule'

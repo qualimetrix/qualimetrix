@@ -197,7 +197,7 @@ Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult	Analysis.Finding	6	3
 Qualimetrix\Analysis\Finding\Contract\RuleMetadata	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\RuleOptionForms	Analysis.Finding	3	1
 Qualimetrix\Analysis\Finding\Contract\RulePublicationInterface	Analysis.Finding	8	4
-Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext	Analysis.Finding	59	15
+Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext	Analysis.Finding	60	15
 Qualimetrix\Analysis\Finding\Contract\Rule\Attribute\CliAlias	Analysis.Finding	26	9
 Qualimetrix\Analysis\Finding\Contract\Rule\ChannelDeclarationReader	Analysis.Finding	2	2
 Qualimetrix\Analysis\Finding\Contract\Rule\ChannelLevel\ChannelLevelAddressing	Analysis.Finding	1	1
@@ -461,7 +461,7 @@ Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry	Core.Symbol	9	3
 Qualimetrix\Core\Symbol\SymbolInfo	Core.Symbol	33	13
 Qualimetrix\Core\Symbol\SymbolLevel	Core.Symbol	174	22
 Qualimetrix\Core\Symbol\SymbolLevelProjection	Core.Symbol	6	4
-Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	97	20
+Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	98	20
 Qualimetrix\Core\Symbol\SymbolType	Core.Symbol	44	14
 Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitCompositionFailure	Core.Symbol	3	3
 Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitCompositionResult	Core.Symbol	2	2

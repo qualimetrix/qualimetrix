@@ -69,7 +69,8 @@ Coupling/
 ├── CoupledNamespaces.php
 ├── CouplingAnalysis.php
 ├── CouplingCollector.php
-└── FrameworkClassificationSites.php
+├── FrameworkClassificationSites.php
+└── TopDependencies.php
 ```
 
 `CouplingCollector` remains the shared producer of Ca, Ce, CBO and instability;
