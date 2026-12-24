@@ -88,6 +88,99 @@ final class SnapshotOutputTest extends TestCase
         self::assertFileExists($sibling);
     }
 
+    #[Test]
+    #[TestWith(['check', '--workers=0'])]
+    #[TestWith(['snapshot:create', '--workers=0'])]
+    #[TestWith(['snapshot:list', '--limit=1'])]
+    public function itAcceptsALinkedCacheWithRegularFileStreams(string $command, string $option): void
+    {
+        symlink($this->root . '/xdg-cache', $this->root . '/link');
+        [$exit, $stdout, $stderr] = $this->redirected([$command, $option, '--cache-dir=../link/new']);
+        self::assertSame(0, $exit, $stderr);
+        self::assertNotSame('', $stdout);
+    }
+
+    /** @param list<string> $arguments */
+    #[Test]
+    #[TestWith([['check', '--cache-dir=../open'], 'is untrusted'])]
+    #[TestWith([['snapshot:create', '--cache-dir=../open'], 'is untrusted'])]
+    #[TestWith([['snapshot:list', '--cache-dir=../open', '--unknown'], '"--unknown" option does not exist'])]
+    #[TestWith([['check', '--cache-dir='], 'cannot be empty'])]
+    #[TestWith([['check', '--working-dir=../missing'], 'Invalid working directory'])]
+    public function itExplainsARefusalOnRegularFileStreamsWithoutReadableHistory(array $arguments, string $reason): void
+    {
+        mkdir($this->root . '/open');
+        chmod($this->root . '/open', 0o775);
+        [$exit, $stdout, $stderr] = $this->redirected($arguments);
+        self::assertSame(3, $exit);
+        self::assertSame('', $stdout);
+        self::assertStringContainsString($reason, $stderr);
+        // A private file stays writable for the whole message if it was empty at the start.
+        [$exit, , $stderr] = $this->redirected($arguments, mode: 0o600);
+        self::assertSame(3, $exit);
+        self::assertStringContainsString($reason, $stderr);
+        self::assertStringContainsString('llms.txt', $stderr);
+        // An earlier line in a shared log leaves the stream usable.
+        [$exit, , $stderr] = $this->redirected($arguments, "earlier\n");
+        self::assertSame(3, $exit);
+        self::assertStringStartsWith("earlier\n", $stderr);
+        self::assertStringContainsString($reason, $stderr);
+        [$exit, $stdout] = $this->redirected([...$arguments, '--format=json']);
+        self::assertSame(3, $exit);
+        self::assertStringContainsString($reason, json_decode($stdout, true, flags: \JSON_THROW_ON_ERROR)['error']);
+    }
+
+    #[Test]
+    public function itLeavesEveryFileAvailableWhenNoDefaultCacheExists(): void
+    {
+        $none = ['XDG_CACHE_HOME' => '', 'HOME' => ''];
+        [$exit, $stdout, $stderr] = $this->redirected(['check', '--workers=0'], "earlier\n", $none, 0o600);
+        self::assertSame(0, $exit, $stderr);
+        self::assertNotSame('', $stdout);
+        self::assertStringContainsString('AST caching is off', $stderr);
+        foreach ([1, 2] as $_) {
+            [$exit, , $stderr] = $this->redirected(['check', '--workers=0', '--output=../report'], '', $none);
+            self::assertSame(0, $exit, $stderr);
+        }
+        foreach ([['snapshot:list'], ['check', '--unknown']] as $arguments) {
+            [$exit, , $stderr] = $this->redirected($arguments, "earlier\n", $none, 0o600);
+            self::assertSame(3, $exit);
+            self::assertStringContainsString('error:', $stderr);
+        }
+    }
+
+    #[Test]
+    public function itClearsALinkedCacheWithoutRemovingItsPinsOrTheLink(): void
+    {
+        symlink($this->root . '/xdg-cache', $this->root . '/link');
+        $this->invoke('one', 0, 'snapshot:create', '--pin=keep', '--workers=0', '--cache-dir=../link');
+        [$exit, , $stderr] = $this->redirected(['check', '--clear-cache', '--no-snapshot', '--workers=0', '--cache-dir=../link']);
+        self::assertSame(0, $exit, $stderr);
+        self::assertTrue(is_link($this->root . '/link'));
+        self::assertCount(1, (array) glob($this->root . '/xdg-cache/snapshots/*/*-Pin-*.qmx'));
+    }
+
+    /**
+     * @param list<string> $arguments
+     * @param array<string,string> $environment
+     *
+     * @return array{int, string, string}
+     */
+    private function redirected(array $arguments, string $log = '', array $environment = [], int $mode = 0o644): array
+    {
+        file_put_contents($this->root . '/out', '');
+        file_put_contents($this->root . '/err', $log);
+        chmod($this->root . '/out', $mode);
+        chmod($this->root . '/err', $mode);
+        $result = ChildProcess::run(
+            ['/bin/sh', '-c', 'exec "$@" > ../out 2>> ../err', 'sh', \PHP_BINARY, __DIR__ . '/../../../../bin/qmx', ...$arguments],
+            $this->root . '/one',
+            environment: $environment + ['XDG_CACHE_HOME' => $this->root . '/xdg-cache'] + getenv(),
+        );
+
+        return [$result['exitCode'], (string) file_get_contents($this->root . '/out'), (string) file_get_contents($this->root . '/err')];
+    }
+
     /** @return array<string,mixed> */
     private function invoke(string $project, int $exit, string ...$arguments): array
     {

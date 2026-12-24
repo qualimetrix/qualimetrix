@@ -11,6 +11,14 @@ final class ProcessStreams
 {
     public static function identity(int $fd): ?FileIdentity
     {
+        $stat = self::stat($fd);
+
+        return $stat === null ? null : FileIdentity::fromStat($stat);
+    }
+
+    /** @return array<string|int, int>|null */
+    public static function stat(int $fd): ?array
+    {
         $handle = self::duplicate($fd);
         if ($handle === null) {
             return null;
@@ -19,7 +27,7 @@ final class ProcessStreams
         try {
             $stat = fstat($handle);
 
-            return $stat === false ? null : FileIdentity::fromStat($stat);
+            return $stat === false ? null : $stat;
         } finally {
             fclose($handle);
         }
