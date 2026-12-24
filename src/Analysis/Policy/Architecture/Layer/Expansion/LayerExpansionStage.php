@@ -157,6 +157,7 @@ final class LayerExpansionStage
         $expandedLayers = [];
         $emptyTemplates = [];
         $provisionalLayers = [];
+        $appliedExcludes = [];
         /** @var array<string, LayerDefinition|TemplateLayerDefinition> */
         $seenNames = [];
 
@@ -174,7 +175,8 @@ final class LayerExpansionStage
                 continue;
             }
 
-            ['tuples' => $tuples, 'provisional' => $provisional] = $this->tupleExtractor->collect($entry, $classes, $reserveOne);
+            ['tuples' => $tuples, 'provisional' => $provisional, 'excludeApplied' => $excludeApplied] = $this->tupleExtractor->collect($entry, $classes, $reserveOne);
+            $appliedExcludes[$entry->nameTemplate()] = $excludeApplied;
 
             if ($tuples === []) {
                 $emptyTemplates[] = $entry->nameTemplate();
@@ -192,7 +194,7 @@ final class LayerExpansionStage
             }
         }
 
-        return new LayerExpansionResult($expandedLayers, $emptyTemplates, $provisionalLayers);
+        return new LayerExpansionResult($expandedLayers, $emptyTemplates, $provisionalLayers, array_filter($appliedExcludes));
     }
 
     /**

@@ -28,7 +28,7 @@ final class KeyRecognition
     {
         foreach ($retired as $key => $sentence) {
             if (\in_array($written, ConfigKeySpelling::acceptedSpellings($key), true)) {
-                throw $at->refusal(\sprintf('Key %s is retired. %s', $at->where(), $sentence), $written, array_keys($retired));
+                throw $at->refusal(\sprintf('Key %s is retired. %s', $at->where(), $sentence), $written, $dictionary);
             }
         }
 

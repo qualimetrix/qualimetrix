@@ -22580,6 +22580,10 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Configuration\\ConfigurationRoot"
         },
         {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Configuration\\CouplingSection"
+        },
+        {
           "owner": "Analysis.Finding",
           "source_fqcn": "Qualimetrix\\Analysis\\Finding\\SuppressionBinding\\ValueScopeJudgement"
         },

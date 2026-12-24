@@ -88,6 +88,43 @@ final class RepeatedPatternShadowIntegrationTest extends TestCase
         self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
     }
 
+    /** Without the exemption the only ways out were naming every subtree or excluding the wildcard twice. */
+    #[Test]
+    public function itAcceptsAWildcardLayerDeclaredBeforeTheSubtreeItNarrows(): void
+    {
+        $this->writeRepositories(withDoctrineSubclass: true);
+
+        $tester = $this->check(<<<'YAML'
+            architecture:
+              layers:
+                - name: plain
+                  patterns: ['App\Repository\Plain*']
+                - name: app
+                  patterns: ['App\**']
+            YAML);
+
+        self::assertSame([], $this->findingsOn($tester, LayerDeclarationValidator::POTENTIAL_SHADOW_DIAGNOSTIC_NAME));
+        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
+    }
+
+    /** The same pair in the other order still loses every class of the wildcard layer. */
+    #[Test]
+    public function itStillReportsAWildcardLayerBehindTheSubtreeThatTakesItsClasses(): void
+    {
+        $this->writeRepositories(withDoctrineSubclass: true);
+
+        $tester = $this->check(<<<'YAML'
+            architecture:
+              layers:
+                - name: app
+                  patterns: ['App\**']
+                - name: plain
+                  patterns: ['App\Repository\Plain*']
+            YAML);
+
+        self::assertCount(1, $this->findingsOn($tester, LayerDeclarationValidator::POTENTIAL_SHADOW_DIAGNOSTIC_NAME));
+    }
+
     /**
      * The trace a carve-out that removes nothing still leaves: its recipient
      * owns no class, and that is reported, not hidden with the shadow.

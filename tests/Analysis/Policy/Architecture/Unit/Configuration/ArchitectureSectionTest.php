@@ -158,6 +158,15 @@ final class ArchitectureSectionTest extends TestCase
         self::assertStringContainsString($reason, $error->getMessage());
     }
 
+    #[Test]
+    public function itOffersTheReplacementOfARetiredKeyAmongTheAcceptedOnes(): void
+    {
+        $position = self::refusal(static fn() => self::configure(ArchitectureDocument::file(['coverage-gap' => 'warn'])))->position();
+        self::assertNotNull($position);
+        self::assertContains('coverage', $position->accepted);
+        self::assertNotContains('coverage-gap', $position->accepted);
+    }
+
     /**
      * Each was accepted before whenever its value was `~`: the null-valued key
      * was erased before the owner compared the keys against its vocabulary.

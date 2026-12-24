@@ -264,11 +264,11 @@ pair with a deterministic sample of up to five classes.
 
 Three first-match exemptions have explicit names:
 
-| Exemption                 | Meaning                                                                                                                      |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `narrower-declared-first` | A narrower plain subtree (`App\Orders\**`, no wildcard before the tail) precedes a broader one, including a final catch-all. |
-| `receives-what-it-leaves` | An equal pattern receives the classes an earlier `exclude:` or `match: all` layer leaves.                                    |
-| `non-pattern-precedence`  | Suffix, attribute, ancestry or otherwise incomparable criteria resolve by declared order.                                    |
+| Exemption                 | Meaning                                                                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `narrower-declared-first` | A narrower namespace subtree, or a wildcard pattern below it (`App\Api\*Tariff*\**`), precedes a broader one, including a final catch-all. |
+| `receives-what-it-leaves` | An equal pattern receives the classes an earlier `exclude:` or `match: all` layer leaves.                                                  |
+| `non-pattern-precedence`  | Suffix, attribute, ancestry or otherwise incomparable criteria resolve by declared order.                                                  |
 
 The third is ordinary precedence, not a configuration error. When a reachable
 non-pattern layer loses some classes to an earlier layer,

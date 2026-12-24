@@ -119,7 +119,8 @@ final class UnmatchedExcludeDiagnostic
         $findings = [];
 
         foreach (self::clauses($evidence, $context, $populationDeclaration) as $declaration => $clause) {
-            if (!self::isInert($clause)) {
+            // An excluded binding leaves no concrete layer to carry the count.
+            if (!self::isInert($clause) || isset($evidence->architecture->registry()->appliedExcludes[$declaration])) {
                 continue;
             }
 

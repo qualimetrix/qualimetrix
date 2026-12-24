@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\DocumentSectionS
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeSchema;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\ScalarForm;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\SectionDeclaration;
+use Qualimetrix\Core\Pattern\SelectorKind;
 
 /** The `coupling:` section: framework selectors replace as one ordered list. */
 final readonly class CouplingSection implements DocumentSectionSchemaInterface
@@ -22,7 +23,7 @@ final readonly class CouplingSection implements DocumentSectionSchemaInterface
                 'exact' => NodeSchema::scalar(ScalarForm::String),
                 'subtree' => NodeSchema::scalar(ScalarForm::String),
                 'regex' => NodeSchema::scalar(ScalarForm::String),
-            ]))->judgedInEachLayer(static function (ResolvedValueInterface $selectors): void {
+            ])->withWording(hint: SelectorKind::writtenForms()))->judgedInEachLayer(static function (ResolvedValueInterface $selectors): void {
                 FrameworkNamespaceSelectorParser::parseList($selectors);
             }),
         ]));

@@ -475,7 +475,7 @@ YAML);
         self::assertSame(['Symfony'], $config['coupling']['framework_namespaces']);
         self::assertSame(['src'], $config['paths']);
         self::assertSame(['complexity'], $config['exclude_health']);
-        $this->assertDocumentRefusal($path, \sprintf('"coupling.framework_namespaces[0]" in configuration file "%s" must be a map, got string.', $path), ['coupling', 'framework_namespaces', '0'], '0');
+        $this->assertDocumentRefusal($path, \sprintf('"coupling.framework_namespaces[0]" in configuration file "%s" must be a map, got string. A selector names its kind: {exact: value}, {subtree: value}, or {regex: value}.', $path), ['coupling', 'framework_namespaces', '0'], '0');
         $lawful = $this->lawfulDocument('cache: {dir: /tmp/x, enabled: false}
 parallel: {workers: 2}
 coupling: {framework_namespaces: [{subtree: Symfony}]}
@@ -903,7 +903,7 @@ YAML);
         $config = $this->authoredValues($path);
 
         self::assertSame(['Symfony', 'Doctrine'], $config['coupling']['framework_namespaces']);
-        $this->assertDocumentRefusal($path, \sprintf('"coupling.framework_namespaces[0]" in configuration file "%s" must be a map, got string.', $path), ['coupling', 'framework_namespaces', '0'], '0');
+        $this->assertDocumentRefusal($path, \sprintf('"coupling.framework_namespaces[0]" in configuration file "%s" must be a map, got string. A selector names its kind: {exact: value}, {subtree: value}, or {regex: value}.', $path), ['coupling', 'framework_namespaces', '0'], '0');
         $lawful = $this->lawfulDocument('coupling:
   framework_namespaces: [{subtree: Symfony}, {subtree: Doctrine}]
 ');
