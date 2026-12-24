@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The architecture rules have their own documentation section with [an overview by question](https://qualimetrix.dev/rules/architecture/) and separate pages for layers, views, dependencies, cycles, reachability, coverage and Git changes. SARIF `helpUri` of architecture rules now leads to the page of the rule.
 
+### Fixed
+
+- A layer whose pattern has a wildcard inside (`App\Billing\Api\*Tariff*\**`) may be declared before the wider subtree it narrows (`App\Billing\**`). It was refused as `architecture.potential-shadow`, which left only listing every namespace by name.
+- `architecture.unmatched-exclude` no longer advises dropping a template's `exclude:` that kept a whole binding from becoming a layer. Dropping it made the run fail with `architecture.unreachable-layer`.
+- The JSON refusal of a retired configuration key lists the current keys in `position.accepted` instead of the retired one.
+- The refusal of a bare string in `coupling.framework_namespaces` shows how to write a selector.
+
 ## [0.34.0] - 2026-12-24
 
 ### Breaking

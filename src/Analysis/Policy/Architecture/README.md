@@ -633,7 +633,8 @@ another criterion) is the recipient of what that layer leaves over and is not
 shadowed by it; `DuplicatePatternRejector` accepts a repeated pattern by the
 same predicate, so a configuration that loads is never failed for it.
 `LayerShadowing::verdicts()` judges each established late match against the
-first established match. A narrower pattern first and a repeating pattern that
+first established match. A narrower pattern first (a wildcard pattern counts by
+its literal leading segments) and a repeating pattern that
 receives the earlier layer's residue are exempt before the universal `**` case.
 A universal `**` that owns its patterns reports every later match; other
 pattern/pattern pairs retain the existing comparison. A non-pattern side is

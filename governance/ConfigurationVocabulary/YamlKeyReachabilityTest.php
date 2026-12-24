@@ -264,7 +264,7 @@ final class YamlKeyReachabilityTest extends TestCase
             "coupling:\n  framework_namespaces:\n    - Symfony\\\n",
             ['coupling', 'framework_namespaces'],
             [['subtree' => 'Symfony']],
-            ['"coupling.framework_namespaces[0]" in configuration file "{actual_config_path}" must be a map, got string.', ['coupling', 'framework_namespaces', '0'], '0'],
+            ['"coupling.framework_namespaces[0]" in configuration file "{actual_config_path}" must be a map, got string. A selector names its kind: {exact: value}, {subtree: value}, or {regex: value}.', ['coupling', 'framework_namespaces', '0'], '0'],
             "coupling:\n  framework_namespaces:\n    - subtree: Symfony\n",
         ];
     }

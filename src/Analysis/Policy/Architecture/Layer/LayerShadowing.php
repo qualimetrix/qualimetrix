@@ -70,11 +70,6 @@ final class LayerShadowing
 
     private static function isStrictlyMoreSpecific(MatchedCriterion $assigned, MatchedCriterion $shadowed): bool
     {
-        $assignedScope = PatternScope::fromCriterion($assigned);
-        $shadowedScope = PatternScope::fromCriterion($shadowed);
-
-        return $assignedScope !== null
-            && $shadowedScope !== null
-            && $shadowedScope->strictlyContains($assignedScope);
+        return PatternScope::fromCriterion($shadowed)?->strictlyContainsPattern($assigned) === true;
     }
 }

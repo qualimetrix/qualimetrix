@@ -60,16 +60,12 @@ enum ConfigurationRoot: string implements DocumentSectionSchemaInterface
     private static function selectorSet(): NodeSchema
     {
         $kinds = [];
-        $forms = [];
         foreach (SelectorKind::cases() as $kind) {
             $kinds[$kind->value] = NodeSchema::scalar(ScalarForm::String);
-            $forms[] = \sprintf('{%s: value}', $kind->value);
         }
 
-        $last = array_pop($forms);
-
         return NodeSchema::set(NodeSchema::map($kinds)->withWording(
-            hint: \sprintf('A selector names its kind: %s, or %s.', implode(', ', $forms), $last),
+            hint: SelectorKind::writtenForms(),
         ));
     }
 }

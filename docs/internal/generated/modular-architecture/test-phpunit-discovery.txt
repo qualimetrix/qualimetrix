@@ -1913,6 +1913,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DocumentRootsIntegrationTest::itRefusesAnUnacceptedSpellingAtEveryDepthInTheAuthorsWords"upper-case key of a section"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DocumentRootsIntegrationTest::itRefusesAnUnacceptedSpellingAtEveryDepthInTheAuthorsWords"upper-case root"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DocumentRootsIntegrationTest::itTellsTheLikelyIntentBehindAMalformedRootValue"exclude, a bare string"
+ - Qualimetrix\Tests\Analysis\Configuration\Integration\DocumentRootsIntegrationTest::itTellsTheLikelyIntentBehindAMalformedRootValue"framework_namespaces, a bare string"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DocumentRootsIntegrationTest::itTellsTheLikelyIntentBehindAMalformedRootValue"paths, an unquoted keyword"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DocumentRootsIntegrationTest::itTellsTheLikelyIntentBehindAMalformedRootValue"paths, an unquoted year"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DocumentRootsIntegrationTest::itTellsTheLikelyIntentBehindAMalformedRootValue"suppress_namespaces, a list"
@@ -9378,10 +9379,12 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\RelationsFilterIntegrationTest::itPermitsOnlyTheListedDependencyKindsForAMixOfDirectValues
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\RelationsFilterIntegrationTest::itPreservesTheRelationsKeyAndItsAliasThroughYamlConfigLoader
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\RelationsFilterIntegrationTest::itTreatsAReferenceInsideAnAttributeArgumentAsItsOwnRelationKind
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\RepeatedPatternShadowIntegrationTest::itAcceptsAWildcardLayerDeclaredBeforeTheSubtreeItNarrows
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\RepeatedPatternShadowIntegrationTest::itDoesNotReportTheLayerReceivingTheResidueOfAMatchAllLayer
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\RepeatedPatternShadowIntegrationTest::itDoesNotReportTheRecipientOfACarveOutAsShadowed
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\RepeatedPatternShadowIntegrationTest::itStillReportsANarrowerLayerBehindABroadLayerWithAnExclude
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\RepeatedPatternShadowIntegrationTest::itStillReportsARecipientTheCarveOutGivesNothing
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\RepeatedPatternShadowIntegrationTest::itStillReportsAWildcardLayerBehindTheSubtreeThatTakesItsClasses
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\TemplateCriteriaExpansionIntegrationTest::itAppliesAGraphBackedExcludeDuringObservation"attributes"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\TemplateCriteriaExpansionIntegrationTest::itAppliesAGraphBackedExcludeDuringObservation"extends"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\TemplateCriteriaExpansionIntegrationTest::itAppliesAGraphBackedExcludeDuringObservation"implements"
@@ -9402,6 +9405,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\UnmatchedLayerExcludeIntegrationTest::itSkipsALayerDeclaredPending
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\UnmatchedLayerExcludeIntegrationTest::itStaysSilentOnARunNarrowedBelowTheAutoloadRoots
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\UnmatchedLayerExcludeIntegrationTest::itStaysSilentWhenTheExcludeClauseRemovedAClass
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\UnmatchedLayerExcludeIntegrationTest::itStaysSilentWhenTheTemplateClauseRemovedAWholeBinding
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\UnmatchedLayerExcludeIntegrationTest::itSuggestsTheObservedSpellingForAnUnmatchedExcludePattern
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\UnmatchedLayerExcludeIntegrationTest::itSuggestsTheObservedSpellingForAnUnmatchedExcludeType
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\UnmatchedTypeIntegrationTest::itPublishesSeparatePositiveAndExcludePositionsFromTheConfiguration
@@ -9774,6 +9778,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itNamesBothWritersOfACoverageModeLeftWithNoLayers
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itNamesOnlyTheEffectiveWritersOfTheRefinementCycleAfterAnAcyclicPrefix
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itNamesThePresetWhenTheLayerListThatWonIsThePresets
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itOffersTheReplacementOfARetiredKeyAmongTheAcceptedOnes
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itPublishesTheRefusedValueAsWritten"capture in a static layer"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itPublishesTheRefusedValueAsWritten"pattern syntax"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itPublishesTheRefusedValueAsWritten"pattern written as one string"
@@ -10425,6 +10430,18 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itSubstitutesVariablesWhilePreservingGlobs
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itTreatsABareFqnAsAnInclusiveBoundaryAwareSubtree
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itTreatsEveryBackslashAsALiteralSeparator
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"any non-empty segment at any depth covers the same subtree"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"any segment at any depth equals the catch-all"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"any-depth glob over any segment covers the same subtree"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"glob above the subtree"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"glob beside the subtree"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"glob right under the subtree prefix"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"leading glob under the catch-all"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"one fixed level is narrower than the subtree"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"plain subtrees keep their comparison"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"repeated any-depth glob leaves nothing out"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"segment glob below the subtree"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"single-character glob"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itDecidesStrictContainmentOfNamespaceSubtrees"catch-all contains a subtree"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itDecidesStrictContainmentOfNamespaceSubtrees"catch-all does not contain itself"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itDecidesStrictContainmentOfNamespaceSubtrees"child subtree does not contain its parent"
@@ -10435,6 +10452,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itDecidesStrictContainmentOfNamespaceSubtrees"siblings are unrelated"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itDecidesStrictContainmentOfNamespaceSubtrees"strict subtree does not contain its inclusive prefix"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itDecidesStrictContainmentOfNamespaceSubtrees"subtree does not contain the catch-all"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itNeverContainsANonPatternCriterion
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itRefusesToScopeCriteriaThatAreNotNamespaceSubtrees"attribute criterion"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itRefusesToScopeCriteriaThatAreNotNamespaceSubtrees"backslash-only pattern"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itRefusesToScopeCriteriaThatAreNotNamespaceSubtrees"character class"

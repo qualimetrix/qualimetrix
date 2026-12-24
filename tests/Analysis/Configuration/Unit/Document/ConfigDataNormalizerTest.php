@@ -116,9 +116,9 @@ final class ConfigDataNormalizerTest extends TestCase
     #[Test]
     public function itRefusesScalarNamespaceSelectorsAndReadsTheDeclaredList(): void
     {
-        $this->assertRefusal(['coupling' => ['frameworkNamespaces' => ['Symfony', 'PhpParser', 'Psr']]], '"coupling.frameworkNamespaces[0]" in configuration file "/project/qmx.yaml" must be a map, got string.', ['coupling', 'frameworkNamespaces', '0']);
-        $this->assertRefusal(['coupling' => ['frameworkNamespaces' => [['subtree' => 'Symfony'], 'PhpParser', 'Psr']]], '"coupling.frameworkNamespaces[1]" in configuration file "/project/qmx.yaml" must be a map, got string.', ['coupling', 'frameworkNamespaces', '1']);
-        $this->assertRefusal(['coupling' => ['frameworkNamespaces' => [['subtree' => 'Symfony'], ['subtree' => 'PhpParser'], 'Psr']]], '"coupling.frameworkNamespaces[2]" in configuration file "/project/qmx.yaml" must be a map, got string.', ['coupling', 'frameworkNamespaces', '2']);
+        $this->assertRefusal(['coupling' => ['frameworkNamespaces' => ['Symfony', 'PhpParser', 'Psr']]], '"coupling.frameworkNamespaces[0]" in configuration file "/project/qmx.yaml" must be a map, got string. A selector names its kind: {exact: value}, {subtree: value}, or {regex: value}.', ['coupling', 'frameworkNamespaces', '0']);
+        $this->assertRefusal(['coupling' => ['frameworkNamespaces' => [['subtree' => 'Symfony'], 'PhpParser', 'Psr']]], '"coupling.frameworkNamespaces[1]" in configuration file "/project/qmx.yaml" must be a map, got string. A selector names its kind: {exact: value}, {subtree: value}, or {regex: value}.', ['coupling', 'frameworkNamespaces', '1']);
+        $this->assertRefusal(['coupling' => ['frameworkNamespaces' => [['subtree' => 'Symfony'], ['subtree' => 'PhpParser'], 'Psr']]], '"coupling.frameworkNamespaces[2]" in configuration file "/project/qmx.yaml" must be a map, got string. A selector names its kind: {exact: value}, {subtree: value}, or {regex: value}.', ['coupling', 'frameworkNamespaces', '2']);
         $result = self::document(['coupling' => ['frameworkNamespaces' => [['subtree' => 'Symfony'], ['subtree' => 'PhpParser'], ['subtree' => 'Psr']]]]);
         self::assertSame(['framework_namespaces' => [['subtree' => 'Symfony'], ['subtree' => 'PhpParser'], ['subtree' => 'Psr']]], $result['coupling']);
         self::assertArrayNotHasKey('coupling.framework_namespaces', $result);

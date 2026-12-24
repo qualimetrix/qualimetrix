@@ -3365,6 +3365,7 @@ Qualimetrix\Core\Pattern\SelectorDefinition	Core.Neutral	Qualimetrix\Reporting\G
 Qualimetrix\Core\Pattern\SelectorKind	Core.Neutral	Qualimetrix\Analysis\Configuration\ConfigurationRoot	Analysis.Configuration	src/Analysis/Configuration/ConfigurationRoot.php	ast-name
 Qualimetrix\Core\Pattern\SelectorKind	Core.Neutral	Qualimetrix\Analysis\Configuration\Loader\ImportListSchema	Analysis.Configuration	src/Analysis/Configuration/Loader/ImportListSchema.php	ast-name
 Qualimetrix\Core\Pattern\SelectorKind	Core.Neutral	Qualimetrix\Analysis\Configuration\Loader\ImportSelection	Analysis.Configuration	src/Analysis/Configuration/Loader/ImportSelection.php	ast-name
+Qualimetrix\Core\Pattern\SelectorKind	Core.Neutral	Qualimetrix\Analysis\Evidence\Coupling\Configuration\CouplingSection	Analysis.Evidence.Coupling	src/Analysis/Evidence/Coupling/Configuration/CouplingSection.php	ast-name
 Qualimetrix\Core\Pattern\SelectorKind	Core.Neutral	Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorVerdict	Analysis.Finding	src/Analysis/Finding/Contract/ProjectScope/ExcludeSelectorVerdict.php	ast-name
 Qualimetrix\Core\Pattern\SelectorKind	Core.Neutral	Qualimetrix\Analysis\Finding\SuppressionBinding\PathBinding	Analysis.Finding	src/Analysis/Finding/SuppressionBinding/PathBinding.php	ast-name
 Qualimetrix\Core\Pattern\SelectorKind	Core.Neutral	Qualimetrix\Analysis\Finding\SuppressionBinding\ValueScopeJudgement	Analysis.Finding	src/Analysis/Finding/SuppressionBinding/ValueScopeJudgement.php	ast-name

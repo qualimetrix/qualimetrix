@@ -9,7 +9,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 /**
  * Output of {@see LayerExpansionStage::expand()}.
  *
- * Carries three observations per view:
+ * Carries four observations per view:
  *
  * 1. {@see expandedLayers} — the fully resolved declaration-order list of
  *    {@see LayerDefinition} instances that {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry}
@@ -27,6 +27,9 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
  * 3. {@see hasProvisionalTuples} — at least one instance lacks a certain
  *    witness, so movement comparison cannot rely on this view's precedence.
  *
+ * 4. {@see appliedExcludes} — templates whose `exclude:` removed a class before
+ *    its binding could produce a layer. No concrete layer remains to count it.
+ *
  * Consumed by
  * {@see \Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy::prepare()}
  * which folds the result into the prepared configuration; the rule layer
@@ -43,11 +46,13 @@ final readonly class LayerExpansionResult
      * @param list<LayerDefinition> $expandedLayers
      * @param list<string> $emptyTemplateNames
      * @param array<string,true> $provisionalLayers Concrete names lacking a certain witness.
+     * @param array<string,true> $appliedExcludes Name templates whose `exclude:` removed a class during observation.
      */
     public function __construct(
         public array $expandedLayers,
         public array $emptyTemplateNames,
         public array $provisionalLayers = [],
+        public array $appliedExcludes = [],
     ) {
         $this->hasProvisionalTuples = $provisionalLayers !== [];
     }

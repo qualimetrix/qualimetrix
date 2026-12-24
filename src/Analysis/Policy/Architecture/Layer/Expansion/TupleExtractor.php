@@ -66,7 +66,7 @@ final class TupleExtractor
      *
      * @param (Closure(string, int): void)|null $reserveOne Template name and one-based position within this template.
      *
-     * @return array{tuples: list<array<string, string>>, hasProvisionalTuples: bool, provisional: array<int,true>}
+     * @return array{tuples: list<array<string, string>>, hasProvisionalTuples: bool, provisional: array<int,true>, excludeApplied: bool}
      */
     public function collect(TemplateLayerDefinition $template, ClassSet $classes, ?Closure $reserveOne = null): array
     {
@@ -93,7 +93,7 @@ final class TupleExtractor
      * @param iterable<ClassContext> $contexts Declaration contexts only, resolved lazily or already detached.
      * @param (Closure(string, int): void)|null $reserveOne
      *
-     * @return array{tuples: list<array<string, string>>, hasProvisionalTuples: bool, provisional: array<int,true>}
+     * @return array{tuples: list<array<string, string>>, hasProvisionalTuples: bool, provisional: array<int,true>, excludeApplied: bool}
      */
     public function collectContexts(
         TemplateLayerDefinition $template,
@@ -104,8 +104,14 @@ final class TupleExtractor
     ): array {
         $observed = [];
         $certain = [];
+        $excludeApplied = false;
         $work?->template($template, $count);
         foreach (self::witnesses($template, $contexts, $work) as $outcome => $tuple) {
+            if ($outcome === CriterionOutcome::DoesNotMatch) {
+                $excludeApplied = true;
+
+                continue;
+            }
             $work?->tuple($template, $tuple);
             $key = self::tupleKey($tuple);
             if (!isset($observed[$key])) {
@@ -119,18 +125,17 @@ final class TupleExtractor
         }
 
         $tuples = self::sortTuplesLexicographically($observed, $template->variables());
-        $provisional = [];
-        foreach (array_keys($tuples) as $index => $key) {
-            if (!isset($certain[$key])) {
-                $provisional[$index] = true;
-            }
-        }
+        $provisional = array_map(static fn(): true => true, array_filter(
+            array_keys($tuples),
+            static fn(string|int $key): bool => !isset($certain[$key]),
+        ));
 
-        return ['tuples' => array_values($tuples), 'hasProvisionalTuples' => $provisional !== [], 'provisional' => $provisional];
+        return ['tuples' => array_values($tuples), 'hasProvisionalTuples' => $provisional !== [], 'provisional' => $provisional, 'excludeApplied' => $excludeApplied];
     }
 
     /**
      * Yield before deduplication: the first witness need not be certain.
+     * `DoesNotMatch` marks a class the `exclude:` clause removed.
      *
      * @param iterable<ClassContext> $contexts
      *
@@ -165,7 +170,7 @@ final class TupleExtractor
             }
 
             $outcome = self::boundTupleOutcome($membership, $context, $tuple);
-            if ($outcome !== CriterionOutcome::DoesNotMatch) {
+            if ($outcome !== null) {
                 yield $outcome => $tuple;
             }
         }
@@ -183,13 +188,18 @@ final class TupleExtractor
      * layer itself would be empty under runtime classification).
      *
      * @param array<string, string> $tuple
+     *
+     * @return ?CriterionOutcome `DoesNotMatch` only when the exclusion removed the class; null when the positive criteria did not admit it
      */
-    private static function boundTupleOutcome(MembershipSpec $membership, ClassContext $context, array $tuple): CriterionOutcome
+    private static function boundTupleOutcome(MembershipSpec $membership, ClassContext $context, array $tuple): ?CriterionOutcome
     {
         $positive = $membership->mode === MatchMode::All
             ? self::nonPatternOutcome($membership, $context)
             : CriterionOutcome::Matches;
-        if ($positive === CriterionOutcome::DoesNotMatch || $membership->exclude === null) {
+        if ($positive === CriterionOutcome::DoesNotMatch) {
+            return null;
+        }
+        if ($membership->exclude === null) {
             return $positive;
         }
 

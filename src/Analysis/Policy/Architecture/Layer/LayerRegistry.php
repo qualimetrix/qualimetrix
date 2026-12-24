@@ -111,6 +111,7 @@ final class LayerRegistry
      *                                                 for tests / DI; defaults
      *                                                 to a fresh no-graph instance.
      * @param array<string,true> $provisionalLayers Concrete names whose existence is uncertain.
+     * @param array<string,true> $appliedExcludes Name templates whose `exclude:` removed a class before a binding became a layer.
      *
      * @throws InvalidArgumentException If two layers share the same name.
      */
@@ -118,6 +119,7 @@ final class LayerRegistry
         array $layers,
         ?ClassContextFactory $contextFactory = null,
         public readonly array $provisionalLayers = [],
+        public readonly array $appliedExcludes = [],
     ) {
         $seenNames = [];
         foreach ($layers as $layer) {

@@ -334,7 +334,8 @@ What the channel deliberately does not do:
   job even where another module has nothing to carve. Dropping it, as a
   per-module finding would advise, would break the module where it works. So
   the counts are summed: the clause is reported only when it removed nothing
-  anywhere while the template matched something somewhere.
+  anywhere while the template matched something somewhere. A clause that keeps
+  a whole binding from becoming a layer counts as working.
 - **It does not judge a clause the run could not answer.** An `extends`,
   `implements` or `attributes` exclusion cannot be answered about a class whose
   inheritance chain leaves `paths`. Such a clause has not been shown to remove

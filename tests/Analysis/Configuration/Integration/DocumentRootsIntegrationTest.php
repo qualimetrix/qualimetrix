@@ -176,6 +176,7 @@ fail_on: error
         yield 'paths, an unquoted keyword' => ["paths: [true]\n", 'got bool. Quote a name that reads as a number or a keyword'];
         yield 'exclude, a bare string' => ["exclude: [src]\n", 'got string. A selector names its kind: {exact: value}, {subtree: value}, or {regex: value}.'];
         yield 'suppress_paths, a bare string' => ["suppress_paths: [src]\n", 'got string. A selector names its kind'];
+        yield 'framework_namespaces, a bare string' => ["coupling:\n  framework_namespaces: [Symfony]\n", 'got string. A selector names its kind'];
         yield 'suppress_namespaces, a list' => ["suppress_namespaces: [[App]]\n", 'got a list. A selector names its kind'];
     }
 
