@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+
+- The site no longer publishes `llms-full.txt`: at about 990 KB it filled an agent's context. Point agents at [llms.txt](https://qualimetrix.dev/llms.txt), which summarizes the tool and links to a plain markdown copy of each page, for example `https://qualimetrix.dev/rules/architecture/cycles.md`.
+
+### Changed
+
+- The architecture rules have their own documentation section with [an overview by question](https://qualimetrix.dev/rules/architecture/) and separate pages for layers, views, dependencies, cycles, reachability, coverage and Git changes. SARIF `helpUri` of architecture rules now leads to the page of the rule.
+
 ### Fixed
 
 - A layer whose pattern has a wildcard inside (`App\Billing\Api\*Tariff*\**`) may be declared before the wider subtree it narrows (`App\Billing\**`). It was refused as `architecture.potential-shadow`, which left only listing every namespace by name.

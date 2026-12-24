@@ -27,7 +27,7 @@ final class ForbiddenReachRule extends AbstractRule
 {
     public const string NAME = ArchitectureChannels::FORBIDDEN_REACH;
     public const ChannelShape SHAPE = ChannelShape::Occurrence;
-    public const string DOCS_PAGE = 'rules/architecture.md';
+    public const string DOCS_PAGE = 'rules/architecture/reachability.md';
     public const int REMEDIATION_MINUTES = 30;
     public const string DESCRIPTION = 'Reports indirect static dependencies forbidden by a named reach policy.';
     private const string OCCURRENCE_KIND = 'architecture.forbidden-reach';

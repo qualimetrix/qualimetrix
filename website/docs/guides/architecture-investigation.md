@@ -134,7 +134,7 @@ the full option reference.
 For a single class rather than the whole graph, `snapshot:views:assignment`
 answers a narrower question -- which layer won in each view (or just `--view=NAME`),
 and which other declared layers could also have matched it. See
-[Inspecting layer assignment for a single class](../rules/architecture.md#snapshot-assignment).
+[Inspecting layer assignment for a single class](../rules/architecture/coverage.md#snapshot-assignment).
 
 ```bash
 bin/qmx snapshot:graph:deps 'App\Domain\Order\OrderService' src/ --depth=2

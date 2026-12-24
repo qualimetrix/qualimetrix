@@ -58,7 +58,6 @@ For the most common defaults (W=50, E=25):
 
 ---
 
-<!-- llms:skip-begin -->
 ## How Scores Work
 
 Built-in dimensions use level-specific measured inputs, and overall health is their weighted mean. Missing or inapplicable inputs do not become invented penalty values. Namespace and project formulas use aggregated statistics (`.avg`, `.p95`, `.max`, `.min`, `.p5`); class formulas use class values.
@@ -131,7 +130,6 @@ Applicability requires at least one finite measured input among
 distance remains absent in metrics and coverage; the expression's missing-term
 fallback does not publish a measured zero.
 
-
 Class coupling remains applicable at measured 0. Namespace coupling requires at least one finite measured input among `coupling.distance`, `coupling.ce-packages.avg`, `coupling.ce.avg`, `coupling.ce.max` and `coupling.ce`. A function-only namespace with all five absent has no built-in coupling score. When no applicable distance is published, the formula uses only its remaining measured inputs; an edge-free namespace is not assigned distance 1.
 
 ### Typing
@@ -149,8 +147,6 @@ Weighted average of the other five dimensions. At class level, maintainability i
 - **Class:** complexity 35%, cohesion 25%, coupling 25%, typing 15%
 - **Namespace / Project:** complexity 30%, cohesion 20%, coupling 20%, typing 10%, maintainability 20%
 Overall averages only available dimensions, preserving the listed order and original weights and dividing by their participating weight sum. Missing dimensions receive no neutral 75-point value; measured 0 participates. With no participating dimension, overall has no value.
-
-<!-- llms:skip-end -->
 
 ---
 
@@ -223,7 +219,6 @@ because it declares a type. The denominator is deliberately *not* narrowed to th
 namespaces the aggregate reached: a denominator that is the aggregate's own walk
 prints 100% by construction and cannot show what the walk did not reach, which is
 the whole point of the line.
-
 
 ---
 

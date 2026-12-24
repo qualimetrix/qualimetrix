@@ -1,114 +1,14 @@
 --- candidate
 +++ reference (mapped)
 @@ -1,1 +1,1 @@
--visible 3171
-+visible 931
-@@ -15,48 +15,4 @@
--                    "rules": [
--                        {
--                            "id": "architecture.unreached-declaration",
--                            "name": "Architecture Unreached Declaration",
--                            "shortDescription": {
--                                "text": "Lists declarations statically unreached from configured entry points in the analysed scope."
--                            },
--                            "fullDescription": {
--                                "text": "Lists declarations statically unreached from configured entry points in the analysed scope."
--                            },
--                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
--                            "defaultConfiguration": {
--                                "level": "note"
--                            }
--                        }
--                    ]
--                }
--            },
--            "results": [
--                {
--                    "ruleId": "architecture.unreached-declaration",
--                    "ruleIndex": 0,
--                    "level": "note",
--                    "message": {
--                        "text": "Corpus\\Roots\\Detached is statically unreached from configured entry points in this scope. Static dependencies only; DI, reflection, events, string references and out-of-scope tests may be missed."
--                    },
--                    "properties": {
--                        "view": null
--                    },
--                    "partialFingerprints": {
--                        "primaryLocationLineHash": "architecture.unreached-declaration:declaration:class:Corpus\\Roots\\Detached@src/Detached.php"
--                    },
--                    "locations": [
--                        {
--                            "physicalLocation": {
--                                "artifactLocation": {
--                                    "uri": "src/Detached.php",
--                                    "uriBaseId": "%SRCROOT%"
--                                },
--                                "region": {
--                                    "startLine": 7,
--                                    "startColumn": 1
--                                }
--                            }
--                        }
--                    ]
--                }
--            ],
-+                    "rules": []
-+                }
-+            },
-+            "results": [],
-@@ -77,1 +33,1 @@
--invocation-format:sarif 3171
-+invocation-format:sarif 931
-@@ -91,48 +47,4 @@
--                    "rules": [
--                        {
--                            "id": "architecture.unreached-declaration",
--                            "name": "Architecture Unreached Declaration",
--                            "shortDescription": {
--                                "text": "Lists declarations statically unreached from configured entry points in the analysed scope."
--                            },
--                            "fullDescription": {
--                                "text": "Lists declarations statically unreached from configured entry points in the analysed scope."
--                            },
--                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
--                            "defaultConfiguration": {
--                                "level": "note"
--                            }
--                        }
--                    ]
--                }
--            },
--            "results": [
--                {
--                    "ruleId": "architecture.unreached-declaration",
--                    "ruleIndex": 0,
--                    "level": "note",
--                    "message": {
--                        "text": "Corpus\\Roots\\Detached is statically unreached from configured entry points in this scope. Static dependencies only; DI, reflection, events, string references and out-of-scope tests may be missed."
--                    },
--                    "properties": {
--                        "view": null
--                    },
--                    "partialFingerprints": {
--                        "primaryLocationLineHash": "architecture.unreached-declaration:declaration:class:Corpus\\Roots\\Detached@src/Detached.php"
--                    },
--                    "locations": [
--                        {
--                            "physicalLocation": {
--                                "artifactLocation": {
--                                    "uri": "src/Detached.php",
--                                    "uriBaseId": "%SRCROOT%"
--                                },
--                                "region": {
--                                    "startLine": 7,
--                                    "startColumn": 1
--                                }
--                            }
--                        }
--                    ]
--                }
--            ],
-+                    "rules": []
-+                }
-+            },
-+            "results": [],
+-visible 3184
++visible 3171
+@@ -25,1 +25,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/reachability/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -77,1 +77,1 @@
+-invocation-format:sarif 3184
++invocation-format:sarif 3171
+@@ -101,1 +101,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/reachability/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",

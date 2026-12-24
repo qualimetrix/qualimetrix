@@ -93,7 +93,7 @@ forbid_reach:
 Запустите `bin/qmx check src/ --only-rule=architecture.forbidden-reach`.
 Предупреждение укажет на ссылку в `Bridge`. Новый выход в отдельном файле Billing
 добавит находку, которую может скрыть строгий фильтр Git, если файл `Bridge`
-не менялся. См. [граничные пары](../rules/architecture.ru.md#forbidden-reach).
+не менялся. См. [граничные пары](../rules/architecture/reachability.ru.md#forbidden-reach).
 
 ## C2. Как проверить одновременно предметные области и технические роли?
 
@@ -199,7 +199,7 @@ architecture:
 bin/qmx check src/ --only-rule='architecture.*' --format=text
 ```
 
-`Orders\Checkout` может использовать `Billing\Contract\AmountQuery`. Ссылка на тип `Billing\Internal\Calculator` даёт `architecture.internal-access`. Каждый модуль открывает только собственный контракт. Маска разрешает все пары модулей; `allow_cross_instance` подтверждает этот широкий доступ. Для взаимных портов двух статических слоёв задайте `allow: {orders: [billing], billing: [orders]}` и `acyclic: false` в этом представлении. С маской из примера обратная зависимость может образовать [цикл групп](../rules/architecture.ru.md#group-cycle). Для закрытой цели сохраняется находка о внутреннем доступе с пояснением о цикле. Циклы классов проверяются отдельно.
+`Orders\Checkout` может использовать `Billing\Contract\AmountQuery`. Ссылка на тип `Billing\Internal\Calculator` даёт `architecture.internal-access`. Каждый модуль открывает только собственный контракт. Маска разрешает все пары модулей; `allow_cross_instance` подтверждает этот широкий доступ. Для взаимных портов двух статических слоёв задайте `allow: {orders: [billing], billing: [orders]}` и `acyclic: false` в этом представлении. С маской из примера обратная зависимость может образовать [цикл групп](../rules/architecture/cycles.ru.md#group-cycle). Для закрытой цели сохраняется находка о внутреннем доступе с пояснением о цикле. Циклы классов проверяются отдельно.
 
 ## C6. Скроет ли baseline новую зависимость?
 
@@ -233,7 +233,7 @@ bin/qmx check src/ --baseline=boundaries.json --report=git:staged --only-rule='a
 
 ### Что произойдёт при слиянии двух принятых циклов классов?
 
-Пусть baseline принимает обе сводки и все четыре ссылки в `A ↔ B` и `C ↔ D`. Добавьте `B → C` и `D → A`. Полный прогон покажет новую сводку для четырёх классов и две новые [ссылки внутри цикла](../rules/architecture.ru.md#cycle-edge). Четыре исходные ссылки останутся принятыми. Обе прежние сводки устареют. В показанной петле может не оказаться ни одной из двух соединяющих ссылок.
+Пусть baseline принимает обе сводки и все четыре ссылки в `A ↔ B` и `C ↔ D`. Добавьте `B → C` и `D → A`. Полный прогон покажет новую сводку для четырёх классов и две новые [ссылки внутри цикла](../rules/architecture/cycles.ru.md#cycle-edge). Четыре исходные ссылки останутся принятыми. Обе прежние сводки устареют. В показанной петле может не оказаться ни одной из двух соединяющих ссылок.
 
 ## C7. Что делать, если после переноса класса проверка проходит?
 
@@ -284,5 +284,5 @@ bin/qmx check src/ --report=git:staged --rule-opt=architecture.new-declaration:r
 [статус сравнения](../usage/git-integration.ru.md#movement). Оба события оставляют
 решение о владельце бизнес-логики команде.
 
-См. [правила архитектуры](../rules/architecture.ru.md) о синтаксисе слоёв и
+См. [правила архитектуры](../rules/architecture/index.ru.md) о синтаксисе слоёв и
 [исследование архитектуры](architecture-investigation.ru.md) о командах для графа и метрик.

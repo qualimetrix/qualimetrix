@@ -134,7 +134,7 @@ bin/qmx snapshot:export --path=src --format=dot --namespace='subtree:App\Domain'
 Для одного класса вместо всего графа есть более узкий вопрос --
 `snapshot:views:assignment` отвечает, какой слой победил в каждом представлении или в выбранном через `--view=NAME`
 и какие ещё объявленные слои тоже могли бы его затронуть. См.
-[Инспекция назначения слоя для одного класса](../rules/architecture.ru.md#snapshot-assignment).
+[Инспекция назначения слоя для одного класса](../rules/architecture/coverage.ru.md#snapshot-assignment).
 
 ```bash
 bin/qmx snapshot:graph:deps 'App\Domain\Order\OrderService' src/ --depth=2

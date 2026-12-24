@@ -1,0 +1,74 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 21949
++visible 21846
+@@ -25,1 +25,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/coverage/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -39,1 +39,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/coverage/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -53,1 +53,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/coverage/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -67,1 +67,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/coverage/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -81,1 +81,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/dependencies/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -95,1 +95,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/coverage/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -109,1 +109,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/coverage/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -123,1 +123,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/coverage/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -137,1 +137,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/coverage/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -151,1 +151,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/coverage/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -165,1 +165,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/coverage/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -385,1 +385,1 @@
+-invocation-format:sarif 21949
++invocation-format:sarif 21846
+@@ -409,1 +409,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/coverage/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -423,1 +423,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/coverage/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -437,1 +437,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/coverage/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -451,1 +451,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/coverage/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -465,1 +465,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/dependencies/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -479,1 +479,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/coverage/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -493,1 +493,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/coverage/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -507,1 +507,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/coverage/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -521,1 +521,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/coverage/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -535,1 +535,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/coverage/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+@@ -549,1 +549,1 @@
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/coverage/",
++                            "helpUri": "https://qualimetrix.dev/rules/architecture/",

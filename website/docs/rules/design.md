@@ -10,7 +10,6 @@ Design rules analyze the internal structure of your classes -- how focused they 
 
 **Judged metric:** `design.noc`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 NOC counts how many classes **directly extend** (inherit from) a given class.
@@ -25,8 +24,6 @@ For example, if 12 classes all write `extends BaseRepository`, then `BaseReposit
 | 1--5  | Normal inheritance                          |
 | 6--10 | Many subclasses -- review base class design |
 | 10+   | Heavy base class -- consider composition    |
-
-<!-- llms:skip-end -->
 
 ### Why it matters
 
@@ -67,7 +64,6 @@ class ListUsersHandler extends BaseHandler { /* ... */ }
 class CreateOrderHandler extends BaseHandler { /* ... */ }
 // ... 10 more handlers
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -76,10 +72,8 @@ class CreateOrderHandler extends BaseHandler { /* ... */ }
 - **Use an interface instead of a base class.** Each class implements the interface independently, so changing one does not affect the others.
 - **Use the Strategy pattern.** Instead of many subclasses, parameterize behavior through constructor dependencies.
 - **Move shared logic to a trait** if you still need common functionality without the tight coupling of inheritance.
-
 <!-- llms:skip-end -->
 
-<!-- llms:skip-begin -->
 ### Implementation notes
 
 NOC counts distinct logical child names from the analysed dependency graph,
@@ -100,8 +94,6 @@ publish the same logical child count on each declaration.
     repeating the logical child count for each declaration of a name. Their
     sums, counts and averages are declaration-weighted, rather than counts of
     logical graph nodes or inheritance edges.
-
-<!-- llms:skip-end -->
 
 ### Configuration
 
@@ -140,7 +132,6 @@ bin/qmx check src/ --rule-opt="design.noc:threshold=12"
 
 **Judged metric:** `design.dit`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 This rule counts how many levels of parent classes a class has. This metric is called the Depth of Inheritance Tree (DIT).
@@ -158,8 +149,6 @@ This rule counts how many levels of parent classes a class has. This metric is c
 | 1--3 | Normal depth                             |
 | 4--6 | Deep hierarchy -- may be fragile         |
 | 6+   | Very deep -- fragile, hard to understand |
-
-<!-- llms:skip-end -->
 
 ### Why it matters
 
@@ -191,7 +180,6 @@ class UserEntity extends TenantEntity {}                  // DIT = 6  -> Error!
 ```
 
 To understand `UserEntity`, you need to read all 7 classes in the chain.
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -224,10 +212,7 @@ To understand `UserEntity`, you need to read all 7 classes in the chain.
 
 !!! note
     Framework base classes (like Doctrine entities or Symfony controllers) count toward DIT. If your framework forces 2--3 levels of inheritance, adjust the thresholds accordingly.
-
 <!-- llms:skip-end -->
-
-<!-- llms:skip-begin -->
 
 ### Implementation notes
 
@@ -283,8 +268,6 @@ existing installation. Disabling the rule silences the warning while metrics
 remain collected. Warnings go to the error stream; `-q` and
 `--log-level=error` silence them, and machine-format payloads remain parseable.
 
-<!-- llms:skip-end -->
-
 ### Configuration
 
 ```yaml
@@ -322,7 +305,6 @@ bin/qmx check src/ --rule-opt="design.dit:threshold=5"
 
 **Judged metric:** `design.type-coverage.param`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 The percentage of method and function parameters in a class that carry a type declaration.
@@ -344,8 +326,6 @@ Like the two rules below, this one uses **inverted thresholds**: lower values ar
 
 !!! info "Three rules, not one"
     Parameters, return types and properties used to be three channels of a single `design.type-coverage` rule, tuned by one set of options. They are now three rules with a threshold, a suppression and a baseline entry each, because a codebase usually types them at different speeds — see the [migration note](../changelog.md).
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Thresholds
@@ -374,7 +354,6 @@ class LegacyService
 }
 // Parameter coverage: 50% (1 of 2 typed) -> Warning
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -391,7 +370,6 @@ public function process(array $data)
 
 !!! tip
     Start by typing new code and add types to existing code during refactoring. PHP 8.0+ supports union types (`string|int`) and PHP 8.1+ intersection types (`Countable&Iterator`) for the awkward cases.
-
 <!-- llms:skip-end -->
 
 ### Configuration
@@ -431,12 +409,9 @@ bin/qmx check src/ --rule-opt="design.type-coverage.param:threshold=80"
 
 **Judged metric:** `design.type-coverage.return`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 The percentage of methods and functions in a class that declare a return type. Inverted thresholds, exactly as for [parameter type coverage](#parameter-type-coverage): lower is worse.
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Thresholds
@@ -465,14 +440,12 @@ class LegacyService
 }
 // Return coverage: 50% (1 of 2 typed) -> Warning
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### How to fix
 
 Declare what the method returns; use `void` when it returns nothing and `never` when it always throws or exits.
-
 <!-- llms:skip-end -->
 
 ### Configuration
@@ -512,12 +485,9 @@ bin/qmx check src/ --rule-opt="design.type-coverage.return:threshold=80"
 
 **Judged metric:** `design.type-coverage.property`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 The percentage of declared properties in a class that carry a type. Inverted thresholds, exactly as for [parameter type coverage](#parameter-type-coverage): lower is worse.
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Thresholds
@@ -538,7 +508,6 @@ class LegacyService
 }
 // Property coverage: 50% (1 of 2 typed) -> Warning
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -549,7 +518,6 @@ Type the properties, and prefer constructor promotion for the ones a constructor
 ```php
 public function __construct(private readonly CacheInterface $cache) {}
 ```
-
 <!-- llms:skip-end -->
 
 ### Configuration
@@ -590,7 +558,6 @@ bin/qmx check src/ --rule-opt="design.type-coverage.property:threshold=80"
 **Judged metric:** `design.woc`
 **Severity:** Warning
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects classes whose public interface is mostly data access rather than behavior. WOC (Weight of Class, Lanza & Marinescu) is the share of the public interface that carries behavior: functional public methods divided by all public members -- public methods, accessors included, plus public properties. A Data Class combines a **low** WOC with a low WMC (Weighted Methods per Class): it exposes state and does little with it.
@@ -599,8 +566,6 @@ Intentional DTOs are excluded: readonly classes and promoted-properties-only cla
 
 !!! info "How a method is classified"
     Accessor classification requires both a `get*`/`is*`/`has*`/`set*` name (including the bare prefix) and a simple property-read or property-write body. A forwarding or computed `get*` method is behavior; a prefix alone does not remove it from WOC's functional numerator. WOC describes the shape of the public interface, not the weight of the work behind it. The constructor counts on neither side, whatever the letter case of its name (`__CONSTRUCT`), and a getter reading `$this?->p` is still an accessor: Lanza & Marinescu define a functional method as neither accessor nor constructor. A class with no public members at all scores 100 and is never flagged. Only members declared by the class itself are counted — inherited and trait-imported ones are invisible.
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Thresholds
@@ -644,7 +609,6 @@ readonly class UserDTO
     ) {}
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -653,7 +617,6 @@ readonly class UserDTO
 1. **Encapsulate behavior** -- move operations that use this data into the class itself. Replacing a getter/setter pair with a method that expresses the operation raises WOC directly.
 2. **Convert to a DTO** -- if the class is intentionally just data, make it `readonly` to signal intent.
 3. **Merge with its consumer** -- if a class only holds data for another class, consider inlining it.
-
 <!-- llms:skip-end -->
 
 Exception exclusion follows resolved ancestry to PHP's `Throwable`, including
@@ -692,7 +655,6 @@ bin/qmx check src/ --rule-opt="design.data-class:exclude_exceptions=false"
 **Rule ID:** `design.god-class`
 **Severity:** Warning (3+ criteria) / Error (all evaluable criteria)
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects God Classes -- overly complex, large classes with low cohesion. Uses Lanza & Marinescu's multi-criteria approach: a class is flagged when it matches at least `minCriteria` out of up to 4 evaluable criteria.
@@ -707,8 +669,6 @@ Criteria (4 total):
 | Class LOC | ≥ threshold | 300     | Physical lines of code          |
 
 Missing metrics reduce the evaluable count (e.g., if TCC is unavailable, 3 criteria are evaluated). If fewer criteria are evaluable than `minCriteria`, no violation is raised.
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -727,7 +687,6 @@ class ApplicationManager
     // - caching
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -736,7 +695,6 @@ class ApplicationManager
 1. **Extract classes by responsibility** -- identify method clusters that work on the same data and extract them into separate classes.
 2. **Apply Single Responsibility Principle** -- each class should have one reason to change.
 3. **Use composition** -- replace inheritance hierarchies with composed objects.
-
 <!-- llms:skip-end -->
 
 ### Configuration
