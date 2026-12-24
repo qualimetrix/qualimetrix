@@ -151,10 +151,9 @@ final class EntryReaderTest extends TestCase
     private static function cases(array $views, mixed $entry, EntrySpot $spot = new EntrySpot('policy.yaml', 0)): array
     {
         $origin = self::createStub(ClassOriginInterface::class);
-        $origin->method('belongsToProject')->willReturn(true);
         $answers = new ExpectedAnswers($views);
-        $packages = new PackageTypes(self::createStub(ExternalSupertypeSourceInterface::class));
+        $packages = new PackageTypes(self::createStub(ExternalSupertypeSourceInterface::class), $origin);
 
-        return iterator_to_array((new CaseBuilder(new CaseNames($origin, $packages), $answers))->cases((new EntryReader($answers))->read($entry, $spot)), false);
+        return iterator_to_array((new CaseBuilder(new CaseNames($packages), $answers))->cases((new EntryReader($answers))->read($entry, $spot)), false);
     }
 }

@@ -57,7 +57,7 @@ final readonly class PolicyNotices
         $last = $case->classes[\count($case->classes) - 1];
         $notices = [];
         if (!$this->isOwned($last) && !\in_array($last, $case->project->stated, true)) {
-            $notices[] = \sprintf('Neither the project nor an installed package claims %s; it was judged as a class nobody analyses. If it is yours, name it in "given".', $last);
+            $notices[] = \sprintf('Neither the project nor an installed package claims %s; it was judged as a class of the project. Check the spelling, or install its package.', $last);
         }
         if ($mismatches === [] && $first !== $last && !\in_array('unassigned', $case->expected, true)
             && !array_any(array_map(null, array_column($layers, $first), array_column($layers, $last)), static fn(array $ends): bool => array_all($ends, static fn(?LayerAnswer $answer): bool => $answer?->layer !== null))) {

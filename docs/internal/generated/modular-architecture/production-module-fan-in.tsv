@@ -469,7 +469,7 @@ Qualimetrix\Core\Symbol\MetricSubject	Core.Symbol	92	20
 Qualimetrix\Core\Symbol\MetricSubjectCodec	Core.Symbol	8	3
 Qualimetrix\Core\Symbol\MixedSpelling	Core.Symbol	3	2
 Qualimetrix\Core\Symbol\PhpBuiltinClassHierarchy	Core.Symbol	6	2
-Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry	Core.Symbol	11	3
+Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry	Core.Symbol	10	3
 Qualimetrix\Core\Symbol\SymbolInfo	Core.Symbol	34	13
 Qualimetrix\Core\Symbol\SymbolLevel	Core.Symbol	177	22
 Qualimetrix\Core\Symbol\SymbolLevelProjection	Core.Symbol	6	4

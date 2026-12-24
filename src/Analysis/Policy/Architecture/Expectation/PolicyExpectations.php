@@ -7,13 +7,12 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Expectation;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\IndependentRefusals;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\ClassOriginInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\ExpectationCase;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\PolicyExpectationsInterface;
 
 final readonly class PolicyExpectations implements PolicyExpectationsInterface
 {
-    public function __construct(private ArchitecturePolicy $policy, private ClassOriginInterface $origin, private PackageTypes $packages) {}
+    public function __construct(private ArchitecturePolicy $policy, private PackageTypes $packages) {}
 
     public function read(mixed $document, string $file): array
     {
@@ -29,7 +28,7 @@ final readonly class PolicyExpectations implements PolicyExpectationsInterface
         }
         $answers = new ExpectedAnswers($views);
         $reader = new EntryReader($answers);
-        $builder = new CaseBuilder(new CaseNames($this->origin, $this->packages), $answers);
+        $builder = new CaseBuilder(new CaseNames($this->packages), $answers);
 
         $cases = IndependentRefusals::each($document, static fn(mixed $entry, int $index): iterable => $builder->cases($reader->read($entry, new EntrySpot($file, $index))));
         \assert($cases !== []);

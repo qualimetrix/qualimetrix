@@ -8,9 +8,10 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation;
 interface ClassOriginInterface
 {
     /**
-     * The longest matching PSR-4 prefix decides, and the project wins a tie. A
-     * name no prefix covers belongs to whoever its autoloaded file lies with.
-     * No file is opened, and a class nobody wrote yet still has an owner.
+     * A real file inside the analysed paths makes the class one of the project.
+     * Any other class of an installed package belongs to the package, linked or
+     * unreadable ones included; without a file the longest PSR-4 prefix decides,
+     * and the project wins a tie. No file is opened.
      */
     public function belongsToProject(string $fqcn): bool;
 

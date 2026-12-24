@@ -42,6 +42,40 @@ final class PackageClassNamesTest extends TestCase
         self::assertTrue($names->knowsPackages());
     }
 
+    /**
+     * The place of a real file goes before every prefix.
+     *
+     * @param list<string> $paths
+     */
+    #[Test]
+    #[TestWith(['Acme\Billing\Invoice', '/src/Billing/Invoice.php', ['/src'], true], 'fallback into the project')]
+    #[TestWith(['Same\Thing', '/vendor/acme/billing/src/Thing.php', ['/src'], false], 'a tie, and only the package has it')]
+    #[TestWith(['Acme\Billing\Invoice', '/vendor/acme/billing/src/Invoice.php', ['/'], false], 'an analysed path that holds vendor')]
+    #[TestWith(['Acme\Billing\Invoice', '/vendor/acme/billing/src/Invoice.php', ['/vendor/acme/billing'], true], 'an analysed package')]
+    public function itAsksWhereTheFileLies(string $class, string $file, array $paths, bool $project): void
+    {
+        mkdir(\dirname($this->root . $file), 0o700, true);
+        is_dir($this->root . '/src') || mkdir($this->root . '/src');
+        file_put_contents($this->root . $file, '<?php');
+        $names = $this->names(self::PROJECT, self::INSTALLED, $paths);
+
+        self::assertSame([$project, !$project], [$names->belongsToProject($class), $names->belongsToPackage($class)]);
+    }
+
+    /** Linked from beside the project it is a package, and once analysed it is the project. */
+    #[Test]
+    public function itTellsALinkedPackageFromAnAnalysedOne(): void
+    {
+        mkdir($this->root . '/packages/billing/src', 0o700, true);
+        mkdir($this->root . '/src');
+        mkdir($this->root . '/vendor/acme');
+        file_put_contents($this->root . '/packages/billing/src/Invoice.php', '<?php');
+        self::assertTrue(symlink($this->root . '/packages/billing', $this->root . '/vendor/acme/billing'));
+
+        self::assertTrue($this->names(self::PROJECT, self::INSTALLED, ['/src'])->belongsToPackage('Acme\Billing\Invoice'));
+        self::assertTrue($this->names(self::PROJECT, self::INSTALLED, ['/src', '/packages'])->belongsToProject('Acme\Billing\Invoice'));
+    }
+
     #[Test]
     public function itTakesEveryNameNoPackageOwnsWhenTheProjectDeclaresNoPrefix(): void
     {
@@ -61,7 +95,8 @@ final class PackageClassNamesTest extends TestCase
         self::assertFalse($names->belongsToProject('Psr\Log\LoggerInterface'));
     }
 
-    private function names(string $project, ?string $installed): PackageClassNames
+    /** @param list<string> $paths */
+    private function names(string $project, ?string $installed, array $paths = ['']): PackageClassNames
     {
         file_put_contents($this->root . '/composer.json', $project);
         if ($installed !== null) {
@@ -69,7 +104,7 @@ final class PackageClassNamesTest extends TestCase
         }
         $reader = new ComposerManifestReader();
         $map = new ComposerAutoloadMap($reader);
-        $map->pointAt($this->root, [$this->root]);
+        $map->pointAt($this->root, array_map(fn(string $path): string => $this->root . $path, $paths));
 
         return new PackageClassNames($map);
     }

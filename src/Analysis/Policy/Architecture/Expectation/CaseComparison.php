@@ -182,18 +182,18 @@ final readonly class CaseComparison
     /** @param non-empty-array<string, LayerAnswer> $open */
     private static function openNote(array $open): string
     {
-        $missing = [];
-        foreach ($open as $class => $answer) {
-            $missing += array_fill_keys($answer->unknown, '{...}');
-            if ($answer->hasUnknownAttributes) {
-                $missing[$class] = '{attributes: ...}';
-            }
+        $unstated = $unread = [];
+        foreach ($open as $answer) {
+            $unstated += array_flip($answer->unstated);
+            $unread += array_flip($answer->unread);
         }
-        $given = array_map(static fn(string $class, string $facts): string => "'{$class}': {$facts}", array_keys($missing), $missing);
 
-        return \sprintf('The layer of %s depends on facts nobody states. ', implode(', ', array_keys($open))) . ($given === []
-            ? 'No class lacks them by name: a template instance or an ambiguous declaration leaves the layer open.'
-            : \sprintf('Add given: {%s}, or {} for a class without such facts.', implode(', ', $given)));
+        return implode(' ', array_filter([
+            \sprintf('The layer of %s depends on facts nobody states.', implode(', ', array_keys($open))),
+            $unstated === [] ? '' : \sprintf("Add given: {'%s': {...}}, or {} for a class without such facts.", implode("': {...}, '", array_keys($unstated))),
+            $unread === [] ? '' : \sprintf('Install the package of %s below "vendor": its declaration was not found there.', implode(', ', array_keys($unread))),
+            $unstated === [] && $unread === [] ? 'No class lacks them by name: a template instance or an ambiguous declaration leaves the layer open.' : '',
+        ]));
     }
 
     /**

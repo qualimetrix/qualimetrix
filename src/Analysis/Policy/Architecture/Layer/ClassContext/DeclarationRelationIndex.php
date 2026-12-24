@@ -113,18 +113,6 @@ final class DeclarationRelationIndex
         }
     }
 
-    /**
-     * A package is read for ancestry alone, so its attributes are known only when somebody states them.
-     *
-     * @param list<string> $attributes
-     * @param list<string> $memberAttributes
-     */
-    public function stateAttributes(string $fqn, array $attributes, array $memberAttributes): void
-    {
-        $this->attributes[$fqn] = $attributes;
-        $this->memberAttributes[$fqn] = $memberAttributes;
-    }
-
     public function addImplicitStringable(string $fqn, ClassType $type): void
     {
         if ($type === ClassType::Interface_) {

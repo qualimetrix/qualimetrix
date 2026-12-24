@@ -90,13 +90,14 @@ final class Ancestry
 
     public function hasOwnDeclarationFacts(string $fqn): bool
     {
-        if (isset($this->relations->knownHeaders[$fqn])) {
+        if ($this->relations->hasDeclaration($fqn)) {
             return true;
         }
         $this->work?->bytes(\strlen($fqn));
 
         return PhpBuiltinClassRegistry::canonicalName($fqn) !== null
-            || (!$this->relations->installed->known($fqn) && $this->analysed->contains($fqn));
+            // `check` finds no attribute on a package class and assigns the next layer; a stated project does the same.
+            || ($this->relations->installed->known($fqn) ? $this->relations->stated !== null : $this->analysed->contains($fqn));
     }
 
     /**

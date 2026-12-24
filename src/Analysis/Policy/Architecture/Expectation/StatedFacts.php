@@ -63,13 +63,6 @@ final readonly class StatedFacts
         };
     }
 
-    public function problemInPackage(): ?string
-    {
-        return $this->isInterface || $this->above() !== []
-            ? 'an installed package declares its kind, parents and interfaces, and they are read there. Only "attributes" and "member_attributes" can be stated, or {} for none.'
-            : null;
-    }
-
     private static function ofClass(mixed $written, string $key, EntrySpot $spot): self
     {
         if (!\is_array($written) || $written !== [] && array_is_list($written)) {

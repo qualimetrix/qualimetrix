@@ -10,7 +10,6 @@ use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\HypotheticalPolicyInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\HypotheticalProject;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\LayerAnswer;
-use Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 final readonly class HypotheticalPolicy implements HypotheticalPolicyInterface
@@ -22,7 +21,7 @@ final readonly class HypotheticalPolicy implements HypotheticalPolicyInterface
         $stated = array_fill_keys($project->stated, true);
         $supertypes = $project->supertypes();
         $answers = [];
-        foreach ($this->policy->prepareHypothetical($graph, $project->universe(), $stated, $project->attributes, $this->packages->source)->all() as $view) {
+        foreach ($this->policy->prepareHypothetical($graph, $project->universe(), $stated, $this->packages->source)->all() as $view) {
             $registry = $view->registry();
             if (\in_array(AnswerVocabulary::UNASSIGNED, $registry->layerNames(), true)) {
                 throw ConfigurationRefusal::aboutResolvedInput(
@@ -32,8 +31,15 @@ final readonly class HypotheticalPolicy implements HypotheticalPolicyInterface
             }
             foreach ($project->ends() as $class) {
                 $path = SymbolPath::fromClassFqn($class);
-                $answer = new LayerAnswer($registry->resolveLayer($path), $registry->possibleOwners($path), $registry->undecidedLayers($path));
-                $answers[$view->name()][$class] = $answer->isOpen() ? $answer->lacking($this->unknownFrom($class, $supertypes), $this->hasUnknownAttributes($class, $project)) : $answer;
+                $answers[$view->name()][$class] = new LayerAnswer($registry->resolveLayer($path), $registry->possibleOwners($path), $registry->undecidedLayers($path));
+            }
+        }
+
+        foreach ($answers as $view => $classes) {
+            foreach (array_filter($classes, static fn(LayerAnswer $answer): bool => $answer->isOpen()) as $class => $open) {
+                $unknown = $this->unknownFrom($class, $supertypes);
+                $unread = array_filter($unknown, $this->packages->own(...));
+                $answers[$view][$class] = new LayerAnswer($open->layer, $open->possible, $open->undecided, array_values(array_diff($unknown, $unread)), array_values($unread));
             }
         }
 
@@ -41,7 +47,7 @@ final readonly class HypotheticalPolicy implements HypotheticalPolicyInterface
     }
 
     /**
-     * Names what the author has to state before the ancestry of a class is known.
+     * Names what has to be stated or installed before the ancestry of a class is known.
      *
      * @param array<string, list<string>> $stated
      *
@@ -54,7 +60,7 @@ final readonly class HypotheticalPolicy implements HypotheticalPolicyInterface
         // The list grows while it is walked, and a name already on it is not added again.
         for ($index = 0; isset($names[$index]); ++$index) {
             $name = $names[$index];
-            $above = $stated[$name] ?? $this->packages->above($name) ?? (PhpBuiltinClassRegistry::isBuiltin($name) ? [] : null);
+            $above = $stated[$name] ?? $this->packages->above($name);
             if ($above === null) {
                 $unknown[] = $name;
             }
@@ -62,14 +68,6 @@ final readonly class HypotheticalPolicy implements HypotheticalPolicyInterface
         }
 
         return array_values(array_unique($unknown));
-    }
-
-    /** Packages are read for ancestry alone. */
-    private function hasUnknownAttributes(string $class, HypotheticalProject $project): bool
-    {
-        $declared = $this->packages->nameOf($class);
-
-        return $declared !== null && !isset($project->attributes[$declared]);
     }
 
     public function reset(): void

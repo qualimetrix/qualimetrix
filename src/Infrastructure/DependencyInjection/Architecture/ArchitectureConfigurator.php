@@ -77,7 +77,8 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
             ->setPublic(true);
 
         $container->register('Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\PackageTypes')
-            ->setArgument('$source', new Reference('policy_test.package_declarations'));
+            ->setArgument('$source', new Reference('policy_test.package_declarations'))
+            ->setAutowired(true);
         $container->register(PolicyExpectationsInterface::class, 'Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\PolicyExpectations')
             ->setAutowired(true);
 

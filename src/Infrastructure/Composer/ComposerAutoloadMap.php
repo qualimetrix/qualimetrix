@@ -30,6 +30,9 @@ final class ComposerAutoloadMap implements AnalysedInstallAnchorInterface
 
     private AutoloadMappings $mappings;
 
+    /** @var list<string> */
+    private array $analysedPaths = [];
+
     /** @var list<ComposerRootOmission> */
     private array $omissions = [];
 
@@ -70,6 +73,7 @@ final class ComposerAutoloadMap implements AnalysedInstallAnchorInterface
             $inputs?->proof->bind($this->anchor, $key, $projectRoot, $analysedPaths, $located);
         }
         $this->omissions = $located->omissions;
+        $this->analysedPaths = array_values(array_filter(array_map(realpath(...), $analysedPaths), is_string(...)));
         $this->mappings = new AutoloadMappings($this->generatedClassmap, $this->logger);
         $this->classPathLookup->pointAt($located->roots);
     }
@@ -123,9 +127,9 @@ final class ComposerAutoloadMap implements AnalysedInstallAnchorInterface
 
     /**
      * The PSR-4 prefixes the project and its packages declare, whether or not a directory answers to them,
-     * and the real directories below `vendor` that packages are installed in.
+     * and the real directories packages are installed in, with whether they lie below `vendor`.
      *
-     * @return array{project: list<string>, packages: list<string>, directories: list<string>}
+     * @return array{project: list<string>, packages: list<string>, directories: array<string, bool>}
      */
     public function declaredClaims(): array
     {
@@ -148,14 +152,32 @@ final class ComposerAutoloadMap implements AnalysedInstallAnchorInterface
         return $file;
     }
 
-    /** The file that declares the class, when its real path lies in the install directory of a package. */
+    /** The file that declares the class, when it lies in a package below `vendor`: a linked one is edited like the project. */
     public function packageFileFor(string $fqcn): ?string
     {
-        $file = $this->fileFor($fqcn);
-        $real = $file === null ? false : realpath($file);
+        return $this->placeOf($fqcn) === 'vendor' ? $this->fileFor($fqcn) : null;
+    }
 
-        return $real !== false && array_any($this->declaredClaims()['directories'], static fn(string $directory): bool => str_starts_with($real, $directory))
-            ? $file
-            : null;
+    /**
+     * Where the file of the class really lies, or null without a file.
+     *
+     * @return 'analysed'|'vendor'|'linked'|'elsewhere'|null
+     */
+    public function placeOf(string $fqcn): ?string
+    {
+        $file = $this->fileFor($fqcn);
+        if ($file === null) {
+            return null;
+        }
+        // An analysed path can hold `vendor`, and `vendor` can hold the analysed library: the nearer one decides.
+        $holds = static fn(string $directory): bool => str_starts_with($file . '/', rtrim($directory, '/') . '/');
+        $analysed = max([0, ...array_map(strlen(...), array_filter($this->analysedPaths, $holds))]);
+        $package = array_find_key($this->declaredClaims()['directories'], static fn(bool $isBelowVendor, string $directory): bool => $holds($directory));
+        if ($package === null) {
+            return $analysed > 0 ? 'analysed' : 'elsewhere';
+        }
+        $isBelowVendor = $this->declaredClaims()['directories'][$package];
+
+        return $analysed > 0 && (!$isBelowVendor || $analysed >= \strlen($package) - 1) ? 'analysed' : ($isBelowVendor ? 'vendor' : 'linked');
     }
 }

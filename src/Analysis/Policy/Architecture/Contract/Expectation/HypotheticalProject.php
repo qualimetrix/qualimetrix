@@ -16,7 +16,6 @@ final readonly class HypotheticalProject
      * @param list<ClassLikeDeclaration> $declarations every class of the project; packages are not among them
      * @param non-empty-list<string> $classes the classes whose layers are asked for
      * @param list<string> $stated the classes whose parents, interfaces and attributes are all in the dependencies
-     * @param array<string, array{list<string>, list<string>}> $attributes class of a package => its stated attributes and those of its members
      * @param list<string> $links the dependencies in words, the asked ones first
      * @param int $asked how many of the links are asked about, by one case or by several that share the project
      */
@@ -25,7 +24,6 @@ final readonly class HypotheticalProject
         public array $declarations,
         public array $classes,
         public array $stated,
-        public array $attributes = [],
         public array $links = [],
         public int $asked = 0,
     ) {}
@@ -72,7 +70,6 @@ final readonly class HypotheticalProject
             $this->declarations,
             $this->classes,
             $this->stated,
-            $this->attributes,
             $this->links,
             $this->asked,
         );

@@ -76,12 +76,11 @@ final readonly class CaseBuilder
      */
     private function project(array $classes, array $facts, array $kinds): HypotheticalProject
     {
-        $declared = array_filter($facts, fn(string $name): bool => !$this->names->isRead($name), \ARRAY_FILTER_USE_KEY);
-        $links = CaseLinks::of($classes, $kinds, $declared);
+        $links = CaseLinks::of($classes, $kinds, $facts);
         $declarations = [];
-        foreach (array_unique([...$classes, ...array_keys($declared), ...array_column($links, 2)]) as $name) {
-            if (isset($declared[$name]) || $this->names->areAnalysed($name)) {
-                $declarations[$name] = self::declaration($name, ($declared[$name] ?? null)?->isInterface === true ? ClassType::Interface_ : ClassType::Class_);
+        foreach (array_unique([...$classes, ...array_keys($facts), ...array_column($links, 2)]) as $name) {
+            if ($this->names->areAnalysed($name)) {
+                $declarations[$name] = self::declaration($name, ($facts[$name] ?? null)?->isInterface === true ? ClassType::Interface_ : ClassType::Class_);
             }
         }
         $dependencies = [];
@@ -93,8 +92,7 @@ final readonly class CaseBuilder
             $dependencies,
             array_values($declarations),
             $classes,
-            array_keys($declared),
-            array_map(static fn(StatedFacts $stated): array => [$stated->of('attributes'), $stated->of('member_attributes')], array_diff_key($facts, $declared)),
+            array_keys($facts),
             array_map(CaseLinks::describe(...), $links),
             \count($kinds) * (\count($classes) - 1),
         );

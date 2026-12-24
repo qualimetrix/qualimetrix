@@ -1925,7 +1925,6 @@ Qualimetrix\Analysis\Policy\Architecture\Expectation\EntryReader	Analysis.Policy
 Qualimetrix\Analysis\Policy\Architecture\Expectation\EntrySpot	Analysis.Policy.Architecture	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	contract
 Qualimetrix\Analysis\Policy\Architecture\Expectation\HypotheticalPolicy	Analysis.Policy.Architecture	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	contract
 Qualimetrix\Analysis\Policy\Architecture\Expectation\HypotheticalPolicy	Analysis.Policy.Architecture	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface	Analysis.Evidence.DependencyModel	contract
-Qualimetrix\Analysis\Policy\Architecture\Expectation\HypotheticalPolicy	Analysis.Policy.Architecture	Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry	Core.Symbol	contract
 Qualimetrix\Analysis\Policy\Architecture\Expectation\HypotheticalPolicy	Analysis.Policy.Architecture	Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	contract
 Qualimetrix\Analysis\Policy\Architecture\Expectation\LinkSite	Analysis.Policy.Architecture	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyLocationInterface	Analysis.Evidence.DependencyModel	contract
 Qualimetrix\Analysis\Policy\Architecture\Expectation\LinkSite	Analysis.Policy.Architecture	Qualimetrix\Core\Path\RelativePath	Core.Path	contract

@@ -8,8 +8,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\ClassOriginInt
 use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
 
 /**
- * Splits class names between the project and its packages: by declared PSR-4
- * prefix, and past the prefixes by where the autoloaded file lies.
+ * Splits class names between the project and its packages: by where the file
+ * really lies, and without a file by declared PSR-4 prefix.
  */
 final readonly class PackageClassNames implements ClassOriginInterface
 {
@@ -35,16 +35,17 @@ final readonly class PackageClassNames implements ClassOriginInterface
     /** @return 'project'|'package'|null */
     private function owner(string $fqcn): ?string
     {
+        $place = $this->map->placeOf($fqcn);
+        if ($place !== null && $place !== 'elsewhere') {
+            return $place === 'analysed' ? 'project' : 'package';
+        }
         $claims = $this->map->declaredClaims();
         $project = self::longest($fqcn, $claims['project']);
         $package = self::longest($fqcn, $claims['packages']);
-        if ($project !== null || $package !== null) {
-            return $project !== null && $project >= $package ? 'project' : 'package';
-        }
 
         return match (true) {
-            $this->map->packageFileFor($fqcn) !== null => 'package',
-            $claims['project'] === [] || $this->map->fileFor($fqcn) !== null => 'project',
+            $package !== null && $package > $project => 'package',
+            $project !== null, $claims['project'] === [], $place !== null => 'project',
             default => null,
         };
     }

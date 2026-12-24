@@ -14666,8 +14666,13 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksTheLongestPrefix#5
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksWhereAClassWithoutAPrefixLies#0
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksWhereAClassWithoutAPrefixLies#1
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksWhereTheFileLies"a tie, and only the package has it"
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksWhereTheFileLies"an analysed package"
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksWhereTheFileLies"an analysed path that holds vendor"
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksWhereTheFileLies"fallback into the project"
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itSaysWhenNoPackageCouldBeConsulted
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itTakesEveryNameNoPackageOwnsWhenTheProjectDeclaresNoPrefix
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itTellsALinkedPackageFromAnAnalysedOne
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itCannotIssueANewSourceWhileTheParserIsReading
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itCannotIssueAReferenceWithoutAnInterval
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itCannotReuseAnAnswerWithNoBudgetLeft#0
@@ -15724,6 +15729,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyIdentityTest::itRefusesASecondResolutionBetweenConfigurationAndPreparation#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyIdentityTest::itRefusesASecondResolutionBetweenConfigurationAndPreparation#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAcceptsAFileNamedByANumber
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAcceptsOneSpellingOfAClass#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAcceptsOneSpellingOfAClass#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAcceptsOneSpellingOfAClass#2
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAcceptsOneSpellingOfAClass#3
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAnswersAsCheckDoes
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAnswersForAKindTheSameInCompanyAndAlone"objections that fail nothing"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAnswersForAKindTheSameInCompanyAndAlone"refusals"
@@ -15743,12 +15752,17 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#4
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#5
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#6
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCreatesNoTemplateInstanceForALinkedPackage
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itDoesNotChargeOneCaseForAnother
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itDoubtsAPackageClassBuiltOnAProjectTrait
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itDoubtsEveryClassALayerCannotAnswerFor
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itDoubtsTheEndsOfStatedLinks
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itFindsPackagesWithoutPrefixes
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itFollowsAMarkedReturnDirection
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itIgnoresAttributesOfAPackageAsCheckDoes#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itIgnoresAttributesOfAPackageAsCheckDoes#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itIgnoresAttributesOfAPackageAsCheckDoes#2
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itIgnoresAttributesOfAPackageAsCheckDoes#3
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKeepsEntriesApart
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKeepsThePackageInterfaceThatExtendsOneOfTheProject
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKeepsWhatTheRuleSaidAboutEachKind
@@ -15795,6 +15809,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#10
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#11
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#12
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#13
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#2
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#3
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#4
@@ -15818,7 +15833,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"attribute"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"interface of a package"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"member attribute"
- - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"missing ancestor with none"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"missing ancestor"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"missing interface"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"no facts"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"project ancestor with none"

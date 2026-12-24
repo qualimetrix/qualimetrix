@@ -341,10 +341,9 @@ a source that answers for installed packages alone, by the place of the file.
 `LayerAnswer` is closed only when one layer can own the class and `undecidedLayers()`
 is empty, for both ends of every judged link; anything else is `undecided`.
 
-A class read from a package keeps its kind and ancestry, and `given` can state its
-attributes alone: they enter the class contexts, not the graph, so the rules see no
-link of a package. Every other stated class is declared as one of the project, an
-interface when `given` says so. `PackageTypes` answers what packages declare.
+A package class has what `check` knows: kind and ancestry from the package, and no
+attributes. `given` cannot name one. Every other class is one of the project, an
+interface when `given` says so. `PackageTypes` answers for PHP and packages.
 
 ## Configuration and lifecycle
 

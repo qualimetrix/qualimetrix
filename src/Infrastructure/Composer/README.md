@@ -50,11 +50,11 @@ uses the existing per-pass budgets and filesystem race limitations in the
 
 ## Who owns a class name
 
-`Origin\PackageClassNames` tells project names from package names by the longest
-declared PSR-4 prefix, project first on a tie. It reads `composer.json` and
-`installed.json` through `AutoloadMappings::declaredClaims()`, so the answer covers
-classes nobody wrote yet. A name without a prefix belongs to the package or the
-project its autoloaded file lies in; the file is placed, never opened.
+`Origin\PackageClassNames` tells project classes from package classes by where the
+file really lies (`ComposerAutoloadMap::placeOf()`): the analysed paths make it one of
+the project, the install directory of a package one of the package, and the nearer of
+the two decides. Without a file the longest declared PSR-4 prefix does, project first
+on a tie, so the answer covers classes nobody wrote yet. No file is opened.
 
 For `architecture:test` a second `DeclaredSupertypeReader` runs with `packagesOnly`
 and reads the declarations of installed packages and of nobody else. The real path of the file decides: it has to

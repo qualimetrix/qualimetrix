@@ -23,32 +23,23 @@ final class DeclarationRelations
     /** @var array<string, true> */
     private array $unstated = [];
 
-    /** @var array<string, true> classes whose own attributes are known */
-    public private(set) array $knownHeaders = [];
-
     private readonly DeclarationRelationIndex $relations;
     public readonly InstalledFacts $installed;
 
     /**
      * @param Closure(string): ?ExternalSupertypes $lookup
      * @param array<string, true>|null $stated see {@see ClassContextFactory}
-     * @param array<string, array{list<string>, list<string>}> $attributes
      */
     public function __construct(
         DependencyFactsInterface $graph,
         private readonly NameSpellingIndex $spellings,
         Closure $lookup,
         private readonly ?AssignmentWork $work = null,
-        private readonly ?array $stated = null,
-        array $attributes = [],
+        public readonly ?array $stated = null,
     ) {
         $this->relations = new DeclarationRelationIndex($graph, $this->nameOf(...), $work);
         $this->installed = new InstalledFacts($this->relations, $stated === null ? $lookup : fn(string $fqn): ?ExternalSupertypes => isset($this->unstated[$fqn]) ? null : $lookup($fqn), $work);
         $this->collectDeclarations($graph);
-        foreach ($attributes as $fqn => [$own, $ofMembers]) {
-            $this->relations->stateAttributes($fqn, $own, $ofMembers);
-            $this->knownHeaders[$fqn] = true;
-        }
     }
 
     /**
@@ -161,7 +152,6 @@ final class DeclarationRelations
                 $this->unstated[$fqn] = true;
                 continue;
             }
-            $this->knownHeaders[$fqn] = true;
             $this->recordBody($fqn, $declaration);
             $this->relations->recordDeclarationKind($fqn, $declaration->type);
         }

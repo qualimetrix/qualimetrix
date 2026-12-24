@@ -81,23 +81,19 @@ policy-tests.yaml [1] with from=Domain, to=Domain
 
 ## Hypothetical classes
 
-Every entry, row and kind is judged as a project of its own. Classes of your project are known by name alone, even when a file with that name exists. A layer chosen by `patterns` or `suffix` needs nothing else. When a layer depends on attributes, interfaces or parents, the answer is `undecided` until `given` states them. That holds for the types a stated fact names too, because the link to them is judged like any other:
+Every entry, row and kind is judged as a project of its own. Classes of your project are known by name alone, even when a file with that name exists. A layer chosen by `patterns` or `suffix` needs nothing else. When a layer depends on attributes, interfaces or parents, the answer is `undecided` until `given` states them. That holds for the project classes a stated fact names too, because the link to them is judged like any other:
 
 ```yaml
 - class: 'App\Orders\Order'
-  given:
-    'App\Orders\Order': {attributes: 'Doctrine\ORM\Mapping\Entity'}
-    'Doctrine\ORM\Mapping\Entity': {attributes: Attribute}
+  given: {'App\Orders\Order': {attributes: 'Doctrine\ORM\Mapping\Entity'}}
   expect: entity
 ```
 
-Types of installed packages are read from the project's Composer install, so `extends: 'Symfony\Component\Console\Command\Command'` brings the interfaces of that class along. Only files that really lie in a package below `vendor` are read. When a package type leads back into your project, state facts for that class too.
-
-A package keeps declaring the kind, parents and interfaces of its classes, whatever the file says. Only their attributes are not read. If a layer chosen by `attributes` stands above the one you expect, state them: `{'Symfony\Component\HttpFoundation\Request': {}}` says that the class has none. Look into the package before you write it: nobody checks this statement.
+A package class is known exactly as `check` knows it: its kind, parents, interfaces and traits come from the installed package, its attributes are not read, and it can only end an edge. `given` speaks of project classes alone, so install a missing package instead of describing it.
 
 A stated class is a class unless you write `interface: true`: `{'App\Port': {interface: true, extends: 'Psr\Log\LoggerInterface'}}`. Stated parents and interfaces have to fit what PHP, a package or `given` says about them. The links you ask about are not checked that way, since the question is whether the policy would allow them.
 
-The longest matching PSR-4 prefix decides whether a name belongs to the project or to a package; without a prefix, the place of the autoloaded file does. As in `check`, a class of a package can only end an edge.
+A class belongs to the project when its file lies in the configured `paths`, and to a package when it lies in one. Without a file the longest matching PSR-4 prefix decides, and a name nobody claims is judged as a class of the project. Packages are read below `vendor` only: a linked one counts as not installed.
 
 ## Many cases
 

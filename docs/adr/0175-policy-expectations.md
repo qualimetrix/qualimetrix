@@ -53,24 +53,28 @@ place, or none, means "unknown".
 
 **An answer is closed only when it is proved.** One layer can own the class, and
 no layer in front of it is left without an answer. This holds for both ends of
-every judged link, the links stated in `given` included. An exception for the
-attributes of package classes, which no run reads, was tried and removed: it had to
-guess why an answer was open and let an unread trait through. The price is that an
-expectation behind a layer chosen by `attributes` has to state the attributes
-of the types it names.
+every judged link, the links stated in `given` included.
 
-**Nothing about a class is guessed or overridden.** The kind, parents, interfaces and
-traits of a class read from a package come from the package; `given` can state its
-attributes, the one thing no run reads there. Letting `given` replace the whole header
-turned a package interface into a class and hid a violation. The kind of any other
-class is written, `interface: true`, and is a class by default. Inferring it from the
-links around it was tried and removed: the answer changed with facts about other
+**`given` speaks of project classes alone.** `check` reads the kind, parents,
+interfaces and traits of a package class and no attribute of it, and assigns the
+class to the next layer. A test that believes a stated attribute proves a permission
+`check` does not give, even when the attribute is really there. So a package class
+has exactly what `check` knows, no attributes included, and a key of `given` that
+names one is refused. An unread package class leaves the answer open, and the cure
+is to install the package. Letting `given` replace the header of a package class, and
+later only its attributes, was tried; each let a violation pass.
+
+**The kind of a class is written, not inferred.** `interface: true`, and a class by
+default. Inferred from the links around it, the answer changed with facts about other
 classes. Stated facts are compared with the kinds that are known; asked links are not,
 because the question is what the policy says about them.
 
-**A name belongs to the owner of its longest PSR-4 prefix.** Packages may share
-a company prefix with the project. The rules never see a package class as declared: it would create template
-instances and carry routes that a real run does not have.
+**A class belongs to whoever holds its file.** A file in the configured paths makes it
+one of the project, a file in an installed package one of the package. Without a file
+the longest PSR-4 prefix decides, because packages may share a company prefix with the
+project. A name nobody claims is judged as one of the project, with a note. The rules
+never see a package class as declared: it would create template instances and carry
+routes that a real run does not have.
 
 **Expectations live in their own file.** Under a configuration key they would
 enter the configuration fingerprint, and editing a test would make every

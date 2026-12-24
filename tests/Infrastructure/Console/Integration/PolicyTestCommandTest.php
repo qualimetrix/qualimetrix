@@ -255,9 +255,9 @@ final class PolicyTestCommandTest extends TestCase
     #[TestWith([['App\Billing\Thing' => []], 'billing', []], 'no facts')]
     #[TestWith([['App\Billing\Thing' => ['attributes' => 'Orm\Entity'], 'Orm\Entity' => []], 'entities', []], 'attribute')]
     #[TestWith([['App\Billing\Thing' => ['member_attributes' => 'Orm\Column'], 'Orm\Column' => []], 'mapped', []], 'member attribute')]
-    #[TestWith([['App\Billing\Thing' => ['implements' => 'Acme\Log\Logger'], 'Acme\Log\Logger' => []], 'loggers', []], 'interface of a package')]
-    #[TestWith([['App\Billing\Thing' => ['extends' => 'Acme\Log\FileLogger'], 'Acme\Log\FileLogger' => []], 'loggers', []], 'ancestor two links away')]
-    #[TestWith([['App\Billing\Thing' => ['extends' => 'Acme\Log\Missing'], 'Acme\Log\Missing' => []], 'billing', []], 'missing ancestor with none')]
+    #[TestWith([['App\Billing\Thing' => ['implements' => 'Acme\Log\Logger']], 'loggers', []], 'interface of a package')]
+    #[TestWith([['App\Billing\Thing' => ['extends' => 'Acme\Log\FileLogger']], 'loggers', []], 'ancestor two links away')]
+    #[TestWith([['App\Billing\Thing' => ['extends' => 'Acme\Log\Missing']], 'billing', ['undecided']], 'missing ancestor')]
     #[TestWith([['App\Billing\Thing' => ['implements' => 'Acme\Log\Missing']], 'billing', ['undecided']], 'missing interface')]
     #[TestWith([['App\Billing\Thing' => ['extends' => 'App\Billing\Base']], 'billing', ['undecided']], 'project ancestor without facts')]
     #[TestWith([['App\Billing\Thing' => ['extends' => 'App\Billing\Base'], 'App\Billing\Base' => []], 'billing', []], 'project ancestor with none')]
@@ -295,7 +295,7 @@ final class PolicyTestCommandTest extends TestCase
     #[Test]
     #[TestWith(['class Back extends \App\Billing\Behind {}', 'Acme\Log\Logger', "'App\\Billing\\Behind': {...}"], 'parent')]
     #[TestWith(['class Back implements \App\Billing\Behind {}', 'Acme\Log\Logger', "'App\\Billing\\Behind': {...}"], 'interface')]
-    #[TestWith(['class Back { use \App\Billing\Behind; }', '\Stringable', "'Acme\\Log\\Back': {attributes: ...}"], 'trait')]
+    #[TestWith(['class Back { use \App\Billing\Behind; }', '\Stringable', "'App\\Billing\\Behind': {...}"], 'trait')]
     public function itReadsNoClassOfTheProjectBehindAPackage(string $package, string $contract, string $missing): void
     {
         $this->configureFacts($contract);
@@ -314,7 +314,7 @@ final class PolicyTestCommandTest extends TestCase
             self::assertSame(['undecided'], array_column($failures, 'actual'), $source);
             self::assertStringContainsString($missing, $failures[0]['note']);
         }
-        $entry['given'] += ['App\Billing\Behind' => [], 'Acme\Log\Back' => []];
+        $entry['given'] += ['App\Billing\Behind' => []];
         $this->test([['expect' => 'billing'] + $entry], 0);
     }
 
@@ -338,25 +338,23 @@ final class PolicyTestCommandTest extends TestCase
 
         $entry['given']['App\Contract\Failure'] = ['interface' => true];
         $this->test([$entry], 0);
-        $entry['given'] = ['App\Contract\Failure' => ['interface' => true, 'extends' => 'Acme\Log\Logger'], 'Acme\Log\Logger' => []] + $entry['given'];
+        $entry['given'] = ['App\Contract\Failure' => ['interface' => true, 'extends' => 'Acme\Log\Logger']] + $entry['given'];
         $this->test([['expect' => 'loggers'] + $entry], 0);
     }
 
     /**
      * Every declaration on disk carries the fact, so that whoever reads one can be told by the answer.
      *
-     * @param 'facts'|'undecided' $unstated what the policy answers without `given`
+     * @param 'facts'|'plain'|'undecided' $unstated what the policy answers without `given`
      */
     #[Test]
     #[DataProvider('sourcesOfClasses')]
     public function itKnowsOnlyWhatPackagesDeclareAndTheFileStates(string $class, string $fact, string $unstated): void
     {
         $stated = $this->declareEverywhere($fact);
-        // A package goes on declaring its kind and ancestry; only its attributes are left to say.
-        $isDeclared = $class === 'Acme\Log\Subject' && $fact !== 'attribute';
 
         self::assertSame(
-            [$unstated, $isDeclared ? 'facts' : 'plain', $isDeclared ? 'refused' : 'facts'],
+            $class === 'Acme\Log\Subject' ? [$unstated, 'refused', 'refused'] : [$unstated, 'plain', 'facts'],
             array_map(fn(?array $facts): string => $this->layerOf($class, $facts), [null, [], $stated]),
         );
     }
@@ -366,7 +364,7 @@ final class PolicyTestCommandTest extends TestCase
     {
         foreach (['implements', 'extends', 'attribute', 'trait'] as $fact) {
             yield "project, {$fact}" => ['App\Subject', $fact, 'undecided'];
-            yield "package, {$fact}" => ['Acme\Log\Subject', $fact, $fact === 'attribute' ? 'undecided' : 'facts'];
+            yield "package, {$fact}" => ['Acme\Log\Subject', $fact, $fact === 'attribute' ? 'plain' : 'facts'];
             yield "package prefix falling back into the project, {$fact}" => ['Acme\Log\Fallback', $fact, 'undecided'];
             yield "nobody, {$fact}" => ['Nobody\Subject', $fact, 'undecided'];
         }
@@ -418,7 +416,7 @@ final class PolicyTestCommandTest extends TestCase
         $this->configureFacts();
         $file = $this->write([[
             'class' => 'App\Billing\{name}', 'with' => ['name' => ['A', 'B', 'C']], 'expect' => 'loggers',
-            'given' => ['App\Billing\{name}' => ['extends' => 'Acme\Log\BaseLogger'], 'Acme\Log\BaseLogger' => []],
+            'given' => ['App\Billing\{name}' => ['extends' => 'Acme\Log\BaseLogger']],
         ]]);
         $code = null;
         $opened = OpenedFiles::during(function () use ($file, &$code): void {
@@ -437,7 +435,52 @@ final class PolicyTestCommandTest extends TestCase
         rename('vendor/acme/log', 'log');
         self::assertTrue(symlink(getcwd() . '/log', 'vendor/acme/log'));
 
-        self::assertSame('undecided', $this->layerOf('Acme\Log\Subject', null));
+        self::assertSame(['undecided', 'refused'], [$this->layerOf('Acme\Log\Subject', null), $this->layerOf('Acme\Log\Subject', [])]);
+
+        // An analysed copy of a package is code of the project.
+        file_put_contents('qmx.yaml', str_replace('- src', "- src\n    - log", (string) file_get_contents('qmx.yaml')));
+        self::assertSame(['undecided', 'plain'], [$this->layerOf('Acme\Log\Subject', null), $this->layerOf('Acme\Log\Subject', [])]);
+    }
+
+    /** A package nobody could read calls no layer into being, exactly as in `check`. */
+    #[Test]
+    public function itCreatesNoTemplateInstanceForALinkedPackage(): void
+    {
+        rename('vendor/acme/log', 'log');
+        self::assertTrue(symlink(getcwd() . '/log', 'vendor/acme/log'));
+        file_put_contents('src/Asker.php', '<?php namespace App; class Asker { public function f(\Acme\Log\Logger $logger) {} }');
+        file_put_contents('qmx.yaml', Yaml::dump(['paths' => ['src'], 'fail_on' => 'warning', 'architecture' => ['layers' => [
+            ['name' => 'app', 'patterns' => ['App\**']],
+            ['name' => '{package}-package', 'patterns' => ['Acme\{package}\**']],
+        ], 'allow' => ['app' => []]]], 8));
+
+        self::assertSame(['architecture.empty-template'], array_column($this->json(2, 'check', '--no-snapshot', '--all', '--only-rule=' . self::VIOLATION)['violations'], 'channel'));
+        $this->test([['edge' => 'App\Asker -> Acme\Log\Logger', 'kind' => 'type_hint', 'expect' => 'unassigned']], 0);
+    }
+
+    /** `check` reads no attribute of a package, true or not, and gives the class to the next layer. */
+    #[Test]
+    #[TestWith(['attributes', 'facts', 'architecture.layer-violation'])]
+    #[TestWith(['attributes', 'plain', 'allowed'])]
+    #[TestWith(['member_attributes', 'facts', 'architecture.layer-violation'])]
+    #[TestWith(['member_attributes', 'plain', 'allowed'])]
+    public function itIgnoresAttributesOfAPackageAsCheckDoes(string $criterion, string $permitted, string $answer): void
+    {
+        $mark = '#[\Acme\Log\Mark]';
+        $body = static fn(string $name): string => $criterion === 'attributes' ? "{$mark} interface {$name} {}" : "interface {$name} { {$mark} public function f(): void; }";
+        file_put_contents('vendor/acme/log/Mark.php', '<?php namespace Acme\Log; #[\Attribute] class Mark {}');
+        file_put_contents('vendor/acme/log/Port.php', '<?php namespace Acme\Log; ' . $body('Port'));
+        file_put_contents('src/Marked.php', '<?php namespace App; ' . $body('Marked'));
+        file_put_contents('src/Asker.php', '<?php namespace App; class Asker { public function f(\Acme\Log\Port $port) {} }');
+        file_put_contents('qmx.yaml', Yaml::dump(['paths' => ['src'], 'fail_on' => 'warning', 'architecture' => ['layers' => [
+            ['name' => 'asker', 'patterns' => ['App\Asker']],
+            ['name' => 'facts', $criterion => ['Acme\Log\Mark']],
+            ['name' => 'plain', 'patterns' => ['**']],
+        ], 'allow' => ['asker' => [$permitted], 'facts' => ['plain']]]], 8));
+
+        $violations = $this->json($answer === 'allowed' ? 0 : 1, 'check', '--no-snapshot', '--all', '--only-rule=' . self::VIOLATION)['violations'];
+        self::assertCount($answer === 'allowed' ? 0 : 1, $violations);
+        $this->test([['edge' => 'App\Asker -> Acme\Log\Port', 'kind' => 'type_hint', 'expect' => $answer]], 0);
     }
 
     /** A class of a package uses a trait of the project, and the trait alone can make it Stringable. */
@@ -448,11 +491,10 @@ final class PolicyTestCommandTest extends TestCase
         file_put_contents('vendor/acme/log/Back.php', '<?php namespace Acme\Log; class Back { use \App\Text; }');
         $answer = fn(array $given): string => $this->answerFor('Acme\Log\Back', $given);
 
-        self::assertSame(['undecided', 'undecided', 'plain', 'facts'], [
+        self::assertSame(['undecided', 'plain', 'facts'], [
             $answer([]),
-            $answer(['Acme\Log\Back' => []]),
-            $answer(['App\Text' => [], 'Acme\Log\Back' => []]),
-            $answer(['App\Text' => ['implements' => 'Stringable'], 'Acme\Log\Back' => []]),
+            $answer(['App\Text' => []]),
+            $answer(['App\Text' => ['implements' => 'Stringable']]),
         ]);
     }
 
@@ -482,7 +524,7 @@ final class PolicyTestCommandTest extends TestCase
         self::assertSame(['undecided'], array_column($open, 'actual'));
         self::assertStringContainsString("{'App\Billing\Base': {...}}", $open[0]['note']);
         $this->test([$entry(['App\Billing\Base' => []]), $entry(['App\Billing\Base' => [], 'App\Lost\Witness' => []])], 0);
-        self::assertSame([self::VIOLATION . ' as warning, which "fail_on" lets pass'], array_column($this->test([$entry(['App\Billing\Base' => ['implements' => 'Acme\Log\Logger'], 'Acme\Log\Logger' => []])], 2)['failures'], 'actual'));
+        self::assertSame([self::VIOLATION . ' as warning, which "fail_on" lets pass'], array_column($this->test([$entry(['App\Billing\Base' => ['implements' => 'Acme\Log\Logger']])], 2)['failures'], 'actual'));
     }
 
     /**
@@ -491,7 +533,7 @@ final class PolicyTestCommandTest extends TestCase
      * @param array<string, array<string, bool|string>> $given
      */
     #[Test]
-    #[TestWith([['Acme\Log\Logger' => []], 'Acme\Log\Logger'], 'interface of a package')]
+    #[TestWith([[], 'Acme\Log\Logger'], 'interface of a package')]
     #[TestWith([[], '\Countable'], 'interface of PHP')]
     #[TestWith([['App\Contract' => ['interface' => true]], 'App\Contract'], 'interface of the project')]
     #[TestWith([['App\Contract' => ['interface' => true, 'extends' => 'Countable']], 'App\Contract'], 'interface with a parent')]
@@ -518,11 +560,11 @@ final class PolicyTestCommandTest extends TestCase
         file_put_contents('src/Asker.php', '<?php namespace App; class Asker { public function f(\Acme\Log\Port $port) {} }');
         $this->assertCheckRefuses('App\Asker');
 
-        foreach ([[], ['Acme\Log\Port' => []], ['App\Contract' => ['interface' => true]], ['App\Contract' => ['interface' => true], 'Acme\Log\Port' => ['attributes' => 'Acme\Log\Mark']]] as $given) {
-            self::assertSame('facts', $this->answerFor('Acme\Log\Port', $given));
-        }
-        self::assertSame('refused', $this->answerFor('Acme\Log\Port', ['Acme\Log\Port' => ['extends' => 'App\Contract']]));
-        self::assertSame('refused', $this->answerFor('Acme\Log\Port', ['Acme\Log\Port' => ['interface' => true]]));
+        self::assertSame(['facts', 'facts', 'refused'], [
+            $this->answerFor('Acme\Log\Port', []),
+            $this->answerFor('Acme\Log\Port', ['App\Contract' => ['interface' => true]]),
+            $this->answerFor('Acme\Log\Port', ['Acme\Log\Port' => ['interface' => true]]),
+        ]);
     }
 
     private function assertCheckRefuses(string $source): void
@@ -543,7 +585,8 @@ final class PolicyTestCommandTest extends TestCase
     #[TestWith([['App\A' => ['extends' => ['App\B', 'App\C']]], 'App\A: a class has one parent'])]
     #[TestWith([['App\A' => ['interface' => false]], 'App\A.interface: write true'])]
     #[TestWith([['App\A' => ['interface' => null]], 'App\A.interface: write true'])]
-    #[TestWith([['Acme\Log\BaseLogger' => ['implements' => 'Acme\Log\Logger']], 'Acme\Log\BaseLogger: an installed package declares its kind'])]
+    #[TestWith([['Acme\Log\BaseLogger' => []], 'Acme\Log\BaseLogger: the facts of this class come from its package'])]
+    #[TestWith([['Acme\Log\Missing' => []], 'Acme\Log\Missing: the facts of this class come from its package'])]
     #[TestWith([['App\a' => []], '"App\A" and "App\a" are one class'])]
     #[TestWith([['123' => [], 'App\A' => []], '"123" is not a class name'])]
     public function itRefusesFactsThatFitNoDeclaration(array $given, string $problem): void
@@ -565,6 +608,26 @@ final class PolicyTestCommandTest extends TestCase
             $answer = $this->invoke('architecture:test', $this->write([['edge' => $edge, 'kind' => ['extends', 'implements'], 'given' => $given, 'expect' => 'allowed']]));
             self::assertContains($answer[0], [0, 2], $answer[2]);
         }
+    }
+
+    /** What counts is what the author wrote, in every position alike. */
+    #[Test]
+    #[TestWith(['Acme\Log\Logger', 'Acme\Log\logger', 3])]
+    #[TestWith(['Acme\Log\logger', 'Acme\Log\Logger', 3])]
+    #[TestWith(['Acme\Log\logger', 'Acme\Log\logger', 0])]
+    #[TestWith(['Acme\Log\Logger', 'Acme\Log\Logger', 0])]
+    public function itAcceptsOneSpellingOfAClass(string $target, string $interface, int $exit): void
+    {
+        file_put_contents('vendor/composer/autoload_classmap.php', "<?php\n\$vendorDir = dirname(__DIR__);\nreturn array(\n    'Acme\\\\Log\\\\Logger' => \$vendorDir . '/acme/log/Logger.php',\n    'Acme\\\\Log\\\\logger' => \$vendorDir . '/acme/log/Logger.php',\n);\n");
+        $this->configureFact('implements', 'Acme\Log\Logger');
+
+        [$code, , $error] = $this->invoke('architecture:test', $this->write([[
+            'edge' => 'Asker -> Acme\Log\{name}', 'kind' => 'new', 'with' => ['name' => basename(str_replace('\\', '/', $target))],
+            'given' => ['Asker' => ['implements' => $interface]], 'expect' => 'allowed',
+        ]]));
+
+        self::assertSame($exit, $code, $error);
+        self::assertSame($exit === 3, str_contains($error, 'are one class. Write it one way.'));
     }
 
     #[Test]
@@ -593,14 +656,10 @@ final class PolicyTestCommandTest extends TestCase
 
         $report = $this->test([
             // No declaration of a package is analysed, so it cannot call a template layer into being.
-            ['edge' => 'App\A -> Acme\Log\FileLogger', 'kind' => 'new', 'given' => [...$given, 'Acme\Log\FileLogger' => []], 'expect' => 'unassigned'],
-            ['class' => 'App\A', 'given' => [...$given, 'Acme\Log\FileLogger' => ['attributes' => 'App\Mark']], 'expect' => 'app'],
+            ['edge' => 'App\A -> Acme\Log\FileLogger', 'kind' => 'new', 'given' => $given, 'expect' => 'unassigned'],
         ], 0);
-        $open = $this->test([['edge' => 'App\A -> Acme\Log\FileLogger', 'kind' => 'new', 'given' => $given, 'expect' => 'unassigned']], 2);
 
         self::assertStringNotContainsString('unknown here', implode($report['notices']));
-        self::assertSame(['undecided'], array_column($open['failures'], 'actual'));
-        self::assertStringContainsString("{'Acme\\Log\\FileLogger': {attributes: ...}}", $open['failures'][0]['note']);
         [$exit, , $error] = $this->invoke('architecture:test', $this->write([['edge' => 'Acme\Log\FileLogger -> App\A', 'expect' => 'allowed']]));
         self::assertSame(3, $exit);
         self::assertStringContainsString('"Acme\Log\FileLogger" belongs to a package', $error);
@@ -783,7 +842,7 @@ final class PolicyTestCommandTest extends TestCase
 
         self::assertContains('No single view has a layer for both App\Left\A and App\Right\B, so no view judged the two together.', $notices);
         self::assertNotContains('No single view has a layer for both App\Right\A and Nobody\Owns\B, so no view judged the two together.', $notices);
-        self::assertContains('Neither the project nor an installed package claims Nobody\Owns\B; it was judged as a class nobody analyses. If it is yours, name it in "given".', $notices);
+        self::assertContains('Neither the project nor an installed package claims Nobody\Owns\B; it was judged as a class of the project. Check the spelling, or install its package.', $notices);
     }
 
     #[Test]
@@ -904,6 +963,7 @@ final class PolicyTestCommandTest extends TestCase
             default => "class %s {$fact} \\{$type} {}",
         };
         file_put_contents('composer.json', '{"autoload":{"psr-4":{"App\\\\":"src/","Acme\\\\":"src/"}}}');
+        file_put_contents('vendor/acme/log/Mark.php', '<?php namespace Acme\Log; #[\Attribute] class Mark {}');
         file_put_contents('vendor/acme/log/Text.php', '<?php namespace Acme\Log; trait Text { public function __toString(): string { return ""; } }');
         if (!is_dir('src/Log')) {
             mkdir('src/Log');
@@ -929,12 +989,12 @@ final class PolicyTestCommandTest extends TestCase
      */
     private function answerFor(string $class, array $given): string
     {
-        $given = ['Asker' => [], ...array_fill_keys(['Acme\Log\Mark', 'Acme\Log\Logger', 'Acme\Log\BaseLogger', 'App\Contract'], []), ...$given];
+        $given = ['Asker' => [], 'App\Contract' => [], ...$given];
         [, $output, $error] = $this->invoke('architecture:test', $this->write([['edge' => 'Asker -> ' . $class, 'kind' => 'new', 'given' => $given, 'expect' => 'architecture.internal-access']]), '--format=json');
         self::assertSame('', $error);
         $report = json_decode($output, true, flags: \JSON_THROW_ON_ERROR);
         if (isset($report['error'])) {
-            self::assertStringContainsString('an installed package declares its kind', $report['error']);
+            self::assertStringContainsString('the facts of this class come from its package', $report['error']);
 
             return 'refused';
         }
