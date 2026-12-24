@@ -12,9 +12,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\LiteralCallableUse;
-use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\OwnClassReference;
-use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\OwnMemberText;
+use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\MemberReference\LiteralCallableUse;
+use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\MemberReference\OwnClassReference;
+use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\MemberReference\OwnMemberText;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\TraitUsageResolver;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateClassData;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateVisitor;
@@ -125,11 +125,11 @@ final class UnusedPrivateStaticallyDecidableFormsTest extends TestCase
     /** @return Generator<string, array{string, string}> */
     public static function provideForms(): Generator
     {
-        yield 'parameter typed with another class' => ['p', 'return $z->p;'];
-        yield 'self-typed parameter rebound through a by-reference closure use' => ['p', '$cb = function () use (&$o) { $o = null; }; return $o->p;'];
-        yield 'reassigned self-typed parameter' => ['p', '$o = $this->other(); return $o->p;'];
-        yield 'self-typed parameter assigned by foreach' => ['p', 'foreach ($list as $o) {} return $o->p;'];
-        yield 'self-typed parameter destructured' => ['p', '[$o] = $list; return $o->p;'];
+        yield 'parameter typed with another class' => ['h', 'return [$z, "h"];'];
+        yield 'self-typed parameter rebound through a by-reference closure use' => ['h', '$cb = function () use (&$o) { $o = null; }; return [$o, "h"];'];
+        yield 'reassigned self-typed parameter' => ['h', '$o = $this->other(); return [$o, "h"];'];
+        yield 'self-typed parameter assigned by foreach' => ['h', 'foreach ($list as $o) {} return [$o, "h"];'];
+        yield 'self-typed parameter destructured' => ['h', '[$o] = $list; return [$o, "h"];'];
         yield 'callable array with a foreign class' => ['h', 'return [\Other::class, "h"];'];
         yield 'callable array with three integer keys' => ['h', 'return [0 => $this, 1 => "h", 2 => 1];'];
         yield 'callable array with a duplicated key' => ['h', 'return [0 => $this, 0 => "h"];'];
@@ -145,12 +145,11 @@ final class UnusedPrivateStaticallyDecidableFormsTest extends TestCase
         yield 'numeric string keys beyond a pair' => ['h', 'return ["0" => $this, "2" => "h"];'];
         yield 'conditional between foreign owners' => ['h', 'return [$name ? $z : \Other::class, "h"];'];
         yield 'untyped variable' => ['h', 'return [$q, "h"];'];
-        yield 'nullsafe call on a foreign receiver' => ['h', 'return $z?->h();'];
         yield 'dynamic non-literal name' => ['p', 'return $this->{$name};'];
-        yield 'local reassigned after $this' => ['p', '$self = $this; $self = $z; return $self->p;'];
-        yield 'local a closure rebinds' => ['p', '$self = $this; return function () use ($self) { $self = new \stdClass(); return $self->p; };'];
-        yield 'local a closure does not import' => ['p', '$self = $this; return function () { return $self->p; };'];
-        yield 'closure parameter shadowing a self-typed parameter' => ['p', 'return function ($o) { return $o->p; };'];
+        yield 'local reassigned after $this' => ['h', '$self = $this; $self = $z; return [$self, "h"];'];
+        yield 'local a closure rebinds' => ['h', '$self = $this; return function () use ($self) { $self = new \stdClass(); return [$self, "h"]; };'];
+        yield 'local a closure does not import' => ['h', '$self = $this; return function () { return [$self, "h"]; };'];
+        yield 'closure parameter shadowing a self-typed parameter' => ['h', 'return function ($o) { return [$o, "h"]; };'];
     }
 
     #[Test]
@@ -210,7 +209,7 @@ PHP;
         $visitor = new UnusedPrivateVisitor();
         (new NodeTraverser($visitor))->traverse($ast);
 
-        self::assertSame([], array_values($visitor->getClassData())[0]->getUnusedConstants());
+        self::assertSame([], self::classesOf($visitor)[0]->getUnusedConstants());
     }
 
     #[Test]
@@ -225,6 +224,12 @@ PHP;
     public function itCountsAUseInASameFileTraitBody(string $body): void
     {
         self::assertSame([], $this->analyseTrait($body)->getUnusedMethods());
+    }
+
+    /** @return list<UnusedPrivateClassData> */
+    private static function classesOf(UnusedPrivateVisitor $visitor): array
+    {
+        return array_values(array_filter($visitor->getClassData(), static fn(UnusedPrivateClassData $data): bool => !$data->isTrait));
     }
 
     private function analyseTrait(string $body): UnusedPrivateClassData
@@ -245,7 +250,7 @@ PHP;
         CaptureMarking::mark($ast);
         $visitor = new UnusedPrivateVisitor();
         (new NodeTraverser($visitor))->traverse($ast);
-        $classes = array_values($visitor->getClassData());
+        $classes = self::classesOf($visitor);
         self::assertCount(1, $classes);
 
         return $classes[0];
@@ -273,7 +278,7 @@ PHP;
         CaptureMarking::mark($ast);
         $visitor = new UnusedPrivateVisitor();
         (new NodeTraverser($visitor))->traverse($ast);
-        $classes = array_values($visitor->getClassData());
+        $classes = self::classesOf($visitor);
         self::assertCount(1, $classes);
 
         return $classes[0];

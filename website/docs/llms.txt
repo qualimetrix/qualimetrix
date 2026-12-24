@@ -1,43 +1,97 @@
 # Qualimetrix
 
-> Fast PHP static analysis tool for code quality metrics. Requires PHP 8.4+.
-> Install: `composer require --dev qualimetrix/qualimetrix`
+> Static analyzer for PHP: code metrics, quality rules, architecture checks and dependency queries. Runs from the command line.
+> Install: `composer require --dev qualimetrix/qualimetrix`, or use the PHAR; a Dockerfile is included. Runs on PHP 8.4+; analyzes syntax up to PHP 8.6.
 > Run: `vendor/bin/qmx check src/`
 
-Qualimetrix analyzes PHP code and reports quality violations across complexity, coupling, cohesion, maintainability, size, design, architecture, code smells, and security.
+This page names everything the tool can do. Find the task here, then open the one page that covers it.
+
+It reads source code and never runs or edits it. It does not check types, track tainted data through variables or fix code.
+
+## What you can do
+
+| Task | How | Details |
+| --- | --- | --- |
+| Get an overview of a codebase | `check src/`: health scores, worst namespaces and classes, top issues by impact, technical debt in minutes | [Investigation guide](https://qualimetrix.dev/guides/architecture-investigation.md) |
+| Inspect one class or namespace | `check --class=...` or `--namespace=subtree:...`, with `--detail` | [CLI options](https://qualimetrix.dev/usage/cli-options.md) |
+| Get raw metric values | `check --format=metrics` (JSON) | [Output formats](https://qualimetrix.dev/usage/output-formats.md) |
+| Change thresholds, options or enabled rules | `qmx.yaml`, `--rule-opt`, `--only-rule`, `--disable-rule`, presets | [Configuration](https://qualimetrix.dev/getting-started/configuration.md) |
+| Choose what is analyzed | `paths`, `exclude`; by default the Composer `autoload` paths without `@generated` files | [Configuration](https://qualimetrix.dev/getting-started/configuration.md#paths) |
+| Hide findings by path or namespace but keep the metrics | `suppress_paths`, `suppress_namespaces`, for the project or one rule; see what is hidden with `--show-suppressed` or `--format=suppressed` | [Configuration](https://qualimetrix.dev/getting-started/configuration.md#suppress-paths) |
+| Leave framework classes out of coupling | `coupling.framework_namespaces` and `scope: application` on `coupling.cbo` | [Coupling](https://qualimetrix.dev/rules/coupling.md) |
+| Define your own metric and thresholds | `computed_metrics` in `qmx.yaml` | [Health scores](https://qualimetrix.dev/reference/health-scores.md) |
+| Adopt the tool in a project with old problems | baseline: accept current findings, report new and worsened ones | [Baseline](https://qualimetrix.dev/usage/baseline.md) |
+| Allow one finding or raise one limit in code | `@qmx-ignore`, `@qmx-threshold` | [Baseline](https://qualimetrix.dev/usage/baseline.md#inline-suppression) |
+| Find suppressions that no longer do anything | `directives`, `annotation.*`, `suppression.*` and `baseline.*` findings | [Annotations](https://qualimetrix.dev/rules/annotation.md) |
+| Report only what a branch or commit touches | `check --report=git:main..HEAD` or `git:staged`. The analysis still covers all paths, so it is not faster. `hook:install` checks staged files before a commit | [Git integration](https://qualimetrix.dev/usage/git-integration.md) |
+| Fail a build and annotate a pull request | GitHub Action; `--fail-on`; SARIF, GitHub, GitLab and Checkstyle formats | [GitHub Actions](https://qualimetrix.dev/ci-cd/github-actions.md), [other CI](https://qualimetrix.dev/ci-cd/other-ci.md) |
+| Share a visual report | `check --format=html -o report.html`: interactive treemap in one file | [Output formats](https://qualimetrix.dev/usage/output-formats.md) |
+| Enforce module and layer boundaries | `architecture` in `qmx.yaml` | [Architecture checks](#architecture-checks) |
+| Ask who uses a class, what it depends on, by what path | `snapshot:graph:*` | [Snapshots](https://qualimetrix.dev/usage/snapshots.md) |
+| Compare dependencies before and after a refactoring | `snapshot:create` on each version, then `snapshot:diff` | [Snapshots](https://qualimetrix.dev/usage/snapshots.md) |
+| Export the dependency graph | `snapshot:export --format=json` or `dot` | [Snapshots](https://qualimetrix.dev/usage/snapshots.md) |
+| Share configuration between projects | `imports` in `qmx.yaml`, `qmx.dist.yaml` | [Configuration](https://qualimetrix.dev/getting-started/configuration.md#splitting-a-configuration) |
+| Get configuration completion in an editor | `qmx.schema.json` | [Configuration](https://qualimetrix.dev/getting-started/configuration.md#editor-support) |
+| Speed up or profile a run | parallel workers and an AST cache by default; `--workers`, `--profile` | [CLI options](https://qualimetrix.dev/usage/cli-options.md) |
+
+## Rules
+
+Rules run by default unless marked *off*. Your own rules are limited to computed metrics; there is no plugin API for them. Thresholds are in [Default Thresholds](https://qualimetrix.dev/reference/default-thresholds.md). `qmx rules` prints the options of each rule.
+
+- **Complexity** ([page](https://qualimetrix.dev/rules/complexity.md)): `complexity.ccn` cyclomatic, `complexity.cognitive` nesting-aware, `complexity.npath` execution paths (class level *off*), `complexity.wmc` sum of a class's method complexities.
+- **Size** ([page](https://qualimetrix.dev/rules/size.md)): `size.method-count` and `size.property-count` per class, `size.class-count` per namespace.
+- **Coupling** ([page](https://qualimetrix.dev/rules/coupling.md)): `coupling.cbo` coupled classes (namespace level *off*), `coupling.instability` share of outgoing dependencies, `coupling.distance` balance of abstractness and instability, `coupling.class-rank` most central classes, `coupling.unmatched-framework-namespace` an entry of `framework_namespaces` that matches nothing.
+- **Cohesion** ([page](https://qualimetrix.dev/rules/cohesion.md)): `cohesion.lcom` unrelated groups of methods in a class.
+- **Maintainability** ([page](https://qualimetrix.dev/rules/maintainability.md)): `maintainability.mi` index from volume, complexity and length.
+- **Design** ([page](https://qualimetrix.dev/rules/design.md)): `design.dit` inheritance depth, `design.noc` direct subclasses, `design.god-class`, `design.data-class`, and declared types: `design.type-coverage.param`, `design.type-coverage.return`, `design.type-coverage.property`.
+- **Code smells** ([page](https://qualimetrix.dev/rules/code-smell.md)): `code-smell.boolean-argument`, `code-smell.count-in-loop`, `code-smell.debug-code`, `code-smell.empty-catch`, `code-smell.error-suppression` the `@` operator, `code-smell.eval`, `code-smell.exit`, `code-smell.goto`, `code-smell.superglobals`, `code-smell.long-parameter-list`, `code-smell.constructor-overinjection`, `code-smell.identical-subexpression` including duplicate conditions, `code-smell.unreachable-code`, `code-smell.unused-private` members. Unused public methods are not detected.
+- **Security** ([page](https://qualimetrix.dev/rules/security.md)): `security.sql-injection`, `security.xss` and `security.command-injection`, all three only for direct use of `$_GET`, `$_POST` and other superglobals, `security.hardcoded-credentials`, `security.sensitive-parameter` missing `#[\SensitiveParameter]`.
+- **Duplication** ([page](https://qualimetrix.dev/rules/duplication.md)): `duplication.clone` repeated blocks, ignoring variable names and literals.
+- **Architecture** ([overview](https://qualimetrix.dev/rules/architecture/index.md)): `architecture.circular-dependency`, `architecture.layer-violation`, `architecture.internal-access`, `architecture.group-cycle`, `architecture.forbidden-reach`, `architecture.layer-declaration`, `architecture.membership-change`; *off*: `architecture.unassigned-class`, `architecture.unreached-declaration`, `architecture.new-declaration`. Findings also carry the codes `architecture.cycle-edge`, `architecture.coverage-gap`, `architecture.view-refinement` and others. Explained [below](#architecture-checks).
+- **Health** ([page](https://qualimetrix.dev/reference/health-scores.md)): scores from 0 to 100, higher is better: `health.complexity`, `health.cohesion`, `health.coupling`, `health.typing`, `health.maintainability`, `health.overall`. Your own metrics report through `computed`.
+- **Checks of your configuration**: `annotation.directive` inline tags ([page](https://qualimetrix.dev/rules/annotation.md)), `suppression.configuration` suppression entries ([page](https://qualimetrix.dev/rules/suppression.md)), `discovery.unmatched-exclude` excluded paths ([page](https://qualimetrix.dev/rules/discovery.md)), `baseline.unused-entry` accepted findings ([page](https://qualimetrix.dev/rules/baseline.md)).
+
+Metrics without a rule of their own, available in `--format=metrics` and computed formulas: TCC and LCC cohesion, WOC, RFC, afferent and efferent coupling, abstractness, Halstead volume, difficulty, effort, time and bugs, lines of code (LOC, LLOC, CLOC), counts of classes, interfaces, traits, enums and functions.
+
+## Commands
 
 Commands:
 
 ```
-vendor/bin/qmx check <paths>                            # analyze code, report violations
-vendor/bin/qmx rules                                    # list all rules with options
-vendor/bin/qmx snapshot:create [paths] [--pin=name]     # save an immutable analysis and print its ID
-vendor/bin/qmx snapshot:show [id] [--format=json]       # current by default; exact ID reads offline
-vendor/bin/qmx snapshot:list [--limit=50]               # newest publications in this project
-vendor/bin/qmx snapshot:prune                           # retain pins and five unpinned snapshots per scope
-vendor/bin/qmx snapshot:diff <a> <b>                   # compare fixed IDs, including policy and membership
-vendor/bin/qmx snapshot:export [id] --format=json      # full evidence; dot for Graphviz, text for preview
-vendor/bin/qmx snapshot:graph:deps <class> [paths]     # outgoing dependencies, --depth=1
+vendor/bin/qmx check [paths]  # analyze code, report violations
+vendor/bin/qmx rules  # list all rules with options
+vendor/bin/qmx snapshot:create [paths] [--pin=name]  # save an immutable analysis and print its ID
+vendor/bin/qmx snapshot:show [id] [--format=json]  # current by default; exact ID reads offline
+vendor/bin/qmx snapshot:list [--limit=50]  # newest publications in this project
+vendor/bin/qmx snapshot:prune  # retain pins and five unpinned snapshots per scope
+vendor/bin/qmx snapshot:diff <before> <after>  # compare fixed IDs, including policy and membership
+vendor/bin/qmx snapshot:export [id] --format=json  # full evidence; dot for Graphviz, text for preview
+vendor/bin/qmx snapshot:graph:deps <class> [paths]  # outgoing dependencies, --depth=1
 vendor/bin/qmx snapshot:graph:dependents <class> [paths] # incoming references with sites
 vendor/bin/qmx snapshot:graph:path <from> <to> [paths] # shortest directed paths, --max-paths=1
 vendor/bin/qmx snapshot:graph:edges --from=A --to=B --view=NAME [paths]
 vendor/bin/qmx snapshot:graph:cycles --level=class [paths]
 vendor/bin/qmx snapshot:graph:consumers <class> [paths] [--by=entry-point|class|view:NAME] [--transitive]
 vendor/bin/qmx snapshot:graph:unreached [paths] [--view=NAME]
-vendor/bin/qmx snapshot:views:assignment [class] [--view=NAME] [--path=src] # repeat --path for live paths without a class
+vendor/bin/qmx snapshot:views:assignment [class] [paths] [--view=NAME] [--path=src] # repeat --path for live paths without a class
 vendor/bin/qmx snapshot:views:explain <class> --view=NAME [paths] # matches, failures and exclusions
-vendor/bin/qmx baseline:generate <file> [paths]         # capture current findings as a new baseline
-vendor/bin/qmx baseline:update <file> [paths]           # tighten an existing baseline against current findings; --remove-stale also removes entries nothing reports
-vendor/bin/qmx baseline:cleanup <file> [paths]          # list/remove baseline entries nothing reports any more
-vendor/bin/qmx baseline:explain <file> <subject>        # show a metric subject's effective boundary and its source
-vendor/bin/qmx baseline:rename-channels <file> <map>    # rewrite baseline channel names along a declared rename map
-vendor/bin/qmx directives [paths]                       # audit inline @qmx-* directives for stale/inert ones
-vendor/bin/qmx hook:install                             # install git pre-commit hook
-vendor/bin/qmx hook:uninstall                           # uninstall git pre-commit hook
-vendor/bin/qmx hook:status                              # show git pre-commit hook status
+vendor/bin/qmx baseline:generate <baseline> [paths]  # capture current findings as a new baseline
+vendor/bin/qmx baseline:update <baseline> [paths]  # tighten an existing baseline against current findings; --remove-stale also removes entries nothing reports
+vendor/bin/qmx baseline:cleanup <baseline> [paths]  # list/remove baseline entries nothing reports any more
+vendor/bin/qmx baseline:explain <subject> [paths] [--baseline=FILE]  # show a metric subject's effective boundary and its source
+vendor/bin/qmx baseline:rename-channels <baseline> <map>  # rewrite baseline channel names along a declared rename map
+vendor/bin/qmx directives [paths]  # audit inline @qmx-* directives for stale/inert ones
+vendor/bin/qmx hook:install  # install git pre-commit hook
+vendor/bin/qmx hook:uninstall  # uninstall git pre-commit hook
+vendor/bin/qmx hook:status  # show git pre-commit hook status
 ```
 
-Full configured check without paths, Git report or baseline saves a snapshot unless --no-snapshot. Use the same project root and --cache-dir (private, outside checkout). Live queries refresh by scope; --verify hashes all files, --no-refresh refuses stale or missing results (3). Graph/views accept --snapshot=ID instead of live paths/options. Read status after meta; check completeness and truncation (--limit=50 per list). Incomplete results warn; export refuses (4). JSON and DOT exports are never truncated.
+Snapshots:
+
+- A snapshot is a saved dependency analysis. `check` saves one when run without paths (as `vendor/bin/qmx check`), `--report` and `--baseline`; `--no-snapshot` opts out.
+- A query without an ID analyzes again when files changed. `--verify` hashes every file, `--no-refresh` refuses instead (exit 3). `--snapshot=ID` reads a saved result as is.
+- Every list is cut to `--limit=50`. Check completeness and omitted counts before concluding that something is absent. JSON and DOT exports are never cut; they refuse incomplete evidence (exit 4).
+- History belongs to the project root and `--cache-dir`: use the same ones each time.
 
 Full option list per command: `qmx <command> --help`. Common `check` options:
 
@@ -48,11 +102,11 @@ vendor/bin/qmx check src/ --format=metrics             # raw metric values for a
 vendor/bin/qmx check src/ --format=json                # structured JSON output
 vendor/bin/qmx check src/ --format=html -o report.html   # interactive HTML report
 vendor/bin/qmx check src/ --format=health               # text health scores table
-vendor/bin/qmx check src/ --report=git:main..HEAD      # changed files, retained diagnostics and selected Git events
+vendor/bin/qmx check src/ --report=git:main..HEAD      # findings of a branch
 vendor/bin/qmx check src/ --namespace='subtree:App\Service'    # drill down into namespace
-vendor/bin/qmx check src/ --disable-rule=complexity.*   # disable a rule group (star required)
+vendor/bin/qmx check src/ --disable-rule='complexity.*'   # disable a rule group (star required)
 vendor/bin/qmx check src/ --only-rule=coupling.cbo     # run specific rule
-vendor/bin/qmx check src/ --only-rule='architecture.*' --format=json  # check metricsNotCollectedReason before interpreting rankings; add --top=10 for full metrics
+vendor/bin/qmx check src/ --only-rule='architecture.*' --format=json  # architecture alone skips metrics and rankings; add --top=10 to keep them
 vendor/bin/qmx check src/ --baseline=baseline.json     # ignore known violations
 vendor/bin/qmx check src/ --preset=strict              # built-in preset (also: legacy, ci; composable: --preset=strict,ci)
 vendor/bin/qmx check src/ --fail-on=warning            # exit code threshold for CI (none|warning|error, default: error); replaces the whole fail_on policy
@@ -62,25 +116,15 @@ Output formats: `summary` (default), `text`, `json`, `checkstyle`, `sarif`, `git
 
 Presets: `strict` (greenfield, tight thresholds), `legacy` (relaxed thresholds), `ci`. Composable: `--preset=strict,ci`.
 
-Rule groups: `complexity`, `coupling`, `size`, `design`, `maintainability`, `cohesion`, `architecture`, `duplication`, `code-smell`, `security`, `annotation`, `discovery`, `suppression`, `baseline`. Full rule list with IDs, thresholds, and options: `qmx rules`.
+Exit codes: 0 clean, 1 warnings under `--fail-on=warning`, 2 errors, 3 input, configuration or environment refusal, 4 incomplete analysis, 5 internal error. Mistakes in the `architecture` section and in inline tags exit 2 even with `--fail-on=none`.
 
-Configuration: `qmx.yaml` (auto-discovered) or `--config=path`. Root keys: `imports`, `paths`, `exclude`, `format`, `rules`, `disabledRules`, `onlyRules`, `suppressPaths`, `suppressNamespaces`, `failOn`, `cache`, `parallel`, `coupling`, `includeGenerated`, `includeAutoloadDev`, `memoryLimit`, `architecture`, `computed_metrics`, `exclude_health`. `failOn` is a word or a map of rule/channel selectors, e.g. `{default: error, 'complexity.*': warning, baseline.unused-entry: warning}`.
+Configuration: `qmx.yaml` (auto-discovered) or `--config=path`. Root keys: `imports`, `paths`, `exclude`, `format`, `rules`, `disabledRules`, `onlyRules`, `suppressPaths`, `suppressNamespaces`, `failOn`, `cache`, `parallel`, `coupling`, `includeGenerated`, `includeAutoloadDev`, `memoryLimit`, `architecture`, `computed_metrics`, `exclude_health`. Keys are accepted in snake_case too. `includeGenerated` analyzes `@generated` files, `includeAutoloadDev` adds `autoload-dev` code, `exclude_health` drops a dimension from the score. `failOn` is a word or a map of rule and channel selectors, e.g. `{default: error, 'complexity.*': warning, baseline.unused-entry: warning}`.
 
-Suppression: Tags start a physical comment line after decoration: `@qmx-ignore` has bounded declaration/member reach, `@qmx-ignore-next-line` targets the line after the comment, and `@qmx-ignore-file` covers the file. `@qmx-threshold` retains whole-declaration binding. See [Inline syntax](https://qualimetrix.dev/usage/baseline.md#inline-suppression) and [Annotation rules](https://qualimetrix.dev/rules/annotation.md).
-
-Analysis exit codes: 0 clean, 1 warnings under fail-on=warning, 2 errors,
-3 input/environment refusal, 4 incomplete analysis, 5 internal error.
-Text details: use `--format=text --detail=all`; text-verbose is removed.
-Namespace drill-down selects physical-file findings if any declared namespace
-matches; class selection excludes file aggregates. Suppression documents stay
-whole-run and refuse drill-down selectors. Reinstall old generated hooks with
-`qmx hook:install --force` after upgrading the exit-code contract.
-Malformed source bytes display as `%XX`, with a repair count on stderr.
-Canonical subjects preserve exact bytes; display file names are not identities.
+Suppression: write a tag at the start of a comment line. `@qmx-ignore` covers the declaration below it, `@qmx-ignore-next-line` the next line, `@qmx-ignore-file` the file, and `@qmx-threshold` sets other limits for one declaration, for example `@qmx-threshold complexity.ccn 15 -- reason`. See [Inline syntax](https://qualimetrix.dev/usage/baseline.md#inline-suppression) and [Annotation rules](https://qualimetrix.dev/rules/annotation.md).
 
 ## Architecture checks
 
-Class cycles need no configuration, and unreached declarations need only `entry_points`. Everything else starts with layers:
+Class cycles need no configuration. Everything about modules starts with layers: name each module as a layer and say who may use whom.
 
 ```yaml
 # qmx.yaml
@@ -103,18 +147,21 @@ Run `vendor/bin/qmx check src/ --only-rule='architecture.*' --format=text --deta
 | --- | --- | --- | --- |
 | Class cycles and the references forming them | nothing | `architecture.circular-dependency`, `architecture.cycle-edge` | cycles.md |
 | Forbid one layer using another | `layers`, `allow` | `architecture.layer-violation` | dependencies.md |
-| Restrict how it may be used (`extends`, `new`, `docblock`, ...) | `relations` on an `allow` target | `architecture.layer-violation` | dependencies.md |
+| Restrict how it may be used (inheritance only, no instantiation, no PHPDoc, ...) | `relations` on an allow target | `architecture.layer-violation` | dependencies.md |
 | Public contract of a module | `exposes` on a layer | `architecture.internal-access` | dependencies.md |
-| Cycles between modules | nothing; `acyclic: false` on a named view opts out | `architecture.group-cycle` | cycles.md |
+| Cycles between modules | Layers; on by default, `acyclic` set to `false` on a named view opts out | `architecture.group-cycle` | cycles.md |
 | Ban indirect routes | `forbid_reach` | `architecture.forbidden-reach` | reachability.md |
-| Declarations no entry point reaches | `entry_points`; enable the rule | `architecture.unreached-declaration` | reachability.md |
-| One layer per module | layer template `module-{name}` | - | layers.md |
+| Declarations no entry point reaches | `entry_points` (layers not needed); enable the rule | `architecture.unreached-declaration` | reachability.md |
+| Group classes by namespace | `name` and `patterns` of a layer | - | layers.md |
+| One layer per module | the same with a capture, such as `module-{ctx}` | - | layers.md |
 | Membership by suffix, attribute, interface or parent | `suffix`, `attributes`, `member_attributes`, `implements`, `extends`; `match`, `exclude` | - | layers.md |
 | Several independent policies on the same code | `views` | the same rules, once per view | views.md |
 | Keep fine-grained layers inside one module | `refines` on a view | `architecture.view-refinement` | views.md |
-| Classes in no layer | `coverage`, or `mode` of the rule | `architecture.coverage-gap`, `architecture.unassigned-class` | coverage.md |
+| Layer declared before its code exists | `pending` on a layer | `architecture.pending-layer-matched` | layers.md |
+| Classes in no layer | `coverage` set to `warn` (always fails the run), or the rule with `mode: warn` (follows `--fail-on`) | `architecture.coverage-gap`, `architecture.unassigned-class` | coverage.md |
 | Mistakes in the layer declaration | nothing | `architecture.layer-declaration` | coverage.md |
 | Moved and new classes in a Git report | `--report=git:...`; new classes also need `report_new: true` on the rule | `architecture.membership-change`, `architecture.new-declaration` | git-changes.md |
+| Raise a limit the run reported | `max_expanded_layers`, `max_reach_work`, `max_reach_output_bytes` | - | layers.md, [configuration](https://qualimetrix.dev/getting-started/configuration.md#architecture) |
 | Why a class is in a layer | - | `snapshot:views:assignment`, `snapshot:views:explain` | coverage.md |
 
 Before drawing conclusions:

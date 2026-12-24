@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `code-smell.unused-private` no longer reports a private method that a trait from another file requires or calls, nor one called on a value of the own type (`$r instanceof self && $r->fits()`, items of a `list<self>`). Following that advice was a fatal error. A class with a leftover member and a trait outside the analysed files is not judged. In exchange, an unused private `log()` is not reported while the class calls `log()` on any object. The verdict now needs the whole project, so a run over selected paths no longer compares accepted findings of this rule with a full baseline and shows them as not compared.
 - A layer whose pattern has a wildcard inside (`App\Billing\Api\*Tariff*\**`) may be declared before the wider subtree it narrows (`App\Billing\**`). It was refused as `architecture.potential-shadow`, which left only listing every namespace by name.
 - `architecture.unmatched-exclude` no longer advises dropping a template's `exclude:` that kept a whole binding from becoming a layer. Dropping it made the run fail with `architecture.unreachable-layer`.
 - The JSON refusal of a retired configuration key lists the current keys in `position.accepted` instead of the retired one.
