@@ -191,7 +191,7 @@ final class TupleExtractorTest extends TestCase
 
         $classes = self::classSet(['App\\Module\\Order\\Domain\\A']);
 
-        self::assertSame(['tuples' => [], 'hasProvisionalTuples' => false, 'provisional' => []], $this->extractor->collect($template, $classes));
+        self::assertSame(['tuples' => [], 'hasProvisionalTuples' => false, 'provisional' => [], 'excludeApplied' => false], $this->extractor->collect($template, $classes));
     }
 
     #[Test]

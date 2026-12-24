@@ -44,6 +44,32 @@ final class PatternScopeTest extends TestCase
         self::assertSame($expected, $outerScope->strictlyContains($innerScope));
     }
 
+    /** @return iterable<string, array{string, string, bool}> */
+    public static function provideWildcardContainment(): iterable
+    {
+        yield 'segment glob below the subtree' => ['App\\Billing\\**', 'App\\Billing\\Api\\*Tariff*\\**', true];
+        yield 'glob right under the subtree prefix' => ['App\\Billing\\**', 'App\\Billing\\*\\Door', true];
+        yield 'single-character glob' => ['App\\**', 'App\\Ser?ice\\**', true];
+        yield 'leading glob under the catch-all' => ['**', '**\\*Service', true];
+        yield 'glob above the subtree' => ['App\\Billing\\**', 'App\\*\\Api\\**', false];
+        yield 'glob beside the subtree' => ['App\\Billing\\**', 'App\\BillingLegacy\\*\\Door', false];
+        yield 'repeated any-depth glob leaves nothing out' => ['App\\**', 'App\\**\\**', false];
+        yield 'plain subtrees keep their comparison' => ['App\\**', 'App\\Http\\**', true];
+    }
+
+    #[Test]
+    #[DataProvider('provideWildcardContainment')]
+    public function itComparesAWildcardPatternWithAWiderSubtree(string $outer, string $inner, bool $expected): void
+    {
+        self::assertSame($expected, PatternScope::fromCriterion(self::pattern($outer))?->strictlyContainsPattern(self::pattern($inner)));
+    }
+
+    #[Test]
+    public function itNeverContainsANonPatternCriterion(): void
+    {
+        self::assertFalse(PatternScope::fromCriterion(self::pattern('App\\**'))?->strictlyContainsPattern(new MatchedCriterion(MatchedCriterionKind::Suffix, 'Repository')));
+    }
+
     /**
      * @return iterable<string, array{0: MatchedCriterion}>
      */

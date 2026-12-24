@@ -18,8 +18,9 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer;
  * {@see fromCriterion()} returns `null` for every pattern whose covered set is
  * not a plain subtree ({@code App\**\Foo}, {@code **\*Service}, capture
  * templates) and for every non-pattern criterion kind
- * (suffix / attribute / implements / extends). `null` means "not comparable",
- * and leaves the verdict to the firing criterion kinds and layer precedence.
+ * (suffix / attribute / implements / extends). Such a pattern can still be the
+ * narrower side: {@see strictlyContainsPattern()} compares its literal leading
+ * segments with a subtree. It is never the wider side.
  *
  * Comparison mirrors {@see CapturePattern}: a wildcard-free pattern matches
  * the prefix itself and everything under it, while a pattern ending in
@@ -94,6 +95,37 @@ final readonly class PatternScope
         }
 
         return str_starts_with($other->prefix, $this->prefix . '\\');
+    }
+
+    /**
+     * True when this subtree contains every name the pattern can cover and more.
+     * A pattern that is not itself a subtree ({@code App\Api\*Settings*\**}) covers
+     * only names below its literal leading segments, so those decide containment.
+     */
+    public function strictlyContainsPattern(MatchedCriterion $criterion): bool
+    {
+        $scope = self::fromCriterion($criterion);
+        if ($scope !== null) {
+            return $this->strictlyContains($scope);
+        }
+
+        $glob = $criterion->kind === MatchedCriterionKind::Pattern ? self::splitGlob($criterion->value) : null;
+        if ($glob === null) {
+            return false;
+        }
+
+        // Of an equal prefix, only a constrained segment proves that some name is left out.
+        return $this->universal || $glob['prefix'] === $this->prefix
+            ? preg_match('/^\*\*(\\\\\*\*)*$/', $glob['rest']) !== 1
+            : str_starts_with($glob['prefix'], $this->prefix . '\\');
+    }
+
+    /** @return array{prefix: string, rest: string}|null null when the pattern has no `*` or `?`, or carries other metacharacters */
+    private static function splitGlob(string $pattern): ?array
+    {
+        return preg_match('/^(?<prefix>(?:[^*?\[\]{}\\\\]+\\\\)*)(?<rest>[^\[\]{}]*[*?][^\[\]{}]*)$/', $pattern, $parts) === 1
+            ? ['prefix' => rtrim($parts['prefix'], '\\'), 'rest' => $parts['rest']]
+            : null;
     }
 
     public function isUniversal(): bool

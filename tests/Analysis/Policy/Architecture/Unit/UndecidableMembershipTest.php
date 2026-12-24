@@ -717,7 +717,7 @@ final class UndecidableMembershipTest extends TestCase
         ));
 
         $extractor = new TupleExtractor();
-        self::assertSame(['tuples' => [], 'hasProvisionalTuples' => false, 'provisional' => []], $extractor->collect($template, $classes));
+        self::assertSame(['tuples' => [], 'hasProvisionalTuples' => false, 'provisional' => [], 'excludeApplied' => true], $extractor->collect($template, $classes));
     }
 
     #[Test]

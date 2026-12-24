@@ -273,6 +273,41 @@ final class UnmatchedLayerExcludeIntegrationTest extends TestCase
     }
 
     /**
+     * The clause keeps a whole binding from becoming a layer, so no instance is
+     * left to count the removal. Dropping it, as the finding advised, turned the
+     * run red with an unreachable `Shared` instance.
+     */
+    #[Test]
+    public function itStaysSilentWhenTheTemplateClauseRemovedAWholeBinding(): void
+    {
+        $shared = $this->fixture . '/src/Shared/Domain';
+        $billing = $this->fixture . '/src/Billing/Domain';
+        mkdir($shared, 0o755, true);
+        mkdir($billing, 0o755, true);
+        $this->writeClass('Shared/Domain/Money.php', 'Sample\\Shared\\Domain', 'Money');
+        $this->writeClass('Billing/Domain/Tariff.php', 'Sample\\Billing\\Domain', 'Tariff');
+        $yaml = static fn(string $exclude): string => <<<YAML
+            architecture:
+              layers:
+                - {name: shared, patterns: ['Sample\Shared\**']}
+                - {name: '{module}-domain', patterns: ['Sample\{module}\Domain\**']{$exclude}}
+            YAML;
+
+        try {
+            $guarded = $this->check($yaml(", exclude: {patterns: ['Sample\\Shared\\**']}"));
+            $unguarded = $this->check($yaml(''));
+        } finally {
+            unlink($shared . '/Money.php');
+            unlink($billing . '/Tariff.php');
+            array_map(rmdir(...), [$shared, \dirname($shared), $billing, \dirname($billing)]);
+        }
+
+        self::assertSame([], $this->findingsOn($guarded, ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME));
+        self::assertSame(0, $guarded->getStatusCode(), $guarded->getDisplay());
+        self::assertCount(1, $this->findingsOn($unguarded, LayerDeclarationValidator::UNREACHABLE_LAYER_DIAGNOSTIC_NAME));
+    }
+
+    /**
      * The precondition ADR 0061 states for every channel of this row, which
      * this one shipped without: on a run narrowed below the project's
      * production autoload roots the layer's positive criteria can match inside
