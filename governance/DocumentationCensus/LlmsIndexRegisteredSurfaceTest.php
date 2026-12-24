@@ -51,7 +51,8 @@ use Symfony\Component\Console\Command\Command;
  * command name is matched only right after `qmx ` and before whitespace, so
  * one command name cannot match as a substring of another shell token. Each
  * set is also compared only against the specific line (or fenced block) of
- * `llms.txt` that enumerates it, not the whole file, so a generic word —
+ * `llms.txt` that enumerates it (rules and architecture keys: against their
+ * section), not the whole file, so a generic word —
  * `coupling` and `architecture` are both a root key and a rule-group name —
  * cannot hide a real removal behind an unrelated mention elsewhere in the
  * document.
@@ -212,7 +213,9 @@ final class LlmsIndexRegisteredSurfaceTest extends TestCase
 
     /**
      * The keys of `architecture`, of a view and of a layer. The keys of a ban
-     * and of a long-form `allow` target are left to their page.
+     * and of a long-form `allow` target are left to their page. The whole
+     * section is searched, so a key named in two rows can lose one of them
+     * unnoticed.
      */
     #[Test]
     public function itNamesEveryArchitectureKey(): void

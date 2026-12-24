@@ -147,9 +147,9 @@ Run `vendor/bin/qmx check src/ --only-rule='architecture.*' --format=text --deta
 | --- | --- | --- | --- |
 | Class cycles and the references forming them | nothing | `architecture.circular-dependency`, `architecture.cycle-edge` | cycles.md |
 | Forbid one layer using another | `layers`, `allow` | `architecture.layer-violation` | dependencies.md |
-| Restrict how it may be used (only `extends` and `implements`, no `new`, no PHPDoc, ...) | `relations` on an `allow` target | `architecture.layer-violation` | dependencies.md |
+| Restrict how it may be used (inheritance only, no instantiation, no PHPDoc, ...) | `relations` on an allow target | `architecture.layer-violation` | dependencies.md |
 | Public contract of a module | `exposes` on a layer | `architecture.internal-access` | dependencies.md |
-| Cycles between modules | `layers`; on by default, `acyclic` set to `false` on a named view opts out | `architecture.group-cycle` | cycles.md |
+| Cycles between modules | Layers; on by default, `acyclic` set to `false` on a named view opts out | `architecture.group-cycle` | cycles.md |
 | Ban indirect routes | `forbid_reach` | `architecture.forbidden-reach` | reachability.md |
 | Declarations no entry point reaches | `entry_points` (layers not needed); enable the rule | `architecture.unreached-declaration` | reachability.md |
 | Group classes by namespace | `name` and `patterns` of a layer | - | layers.md |
