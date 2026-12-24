@@ -33,11 +33,12 @@ final class UnusedEntryFinding
                     implode(' --remove=', $removedTogether),
                 )
                 : \sprintf(
-                    'Remove baseline entry [%s] with qmx baseline:cleanup %s --remove=%s.%s',
+                    $cause === 'stale'
+                        ? 'Check whether the code was fixed or a setting was loosened. If the entry is obsolete, remove baseline entry [%s] with qmx baseline:cleanup %s --remove=%s; after reviewing every stale entry, baseline:update --remove-stale removes them together.'
+                        : 'Remove baseline entry [%s] with qmx baseline:cleanup %s --remove=%s.',
                     $selector,
                     escapeshellarg($baselinePath),
                     $selector,
-                    $cause === 'stale' ? ' Or run baseline:update after an intentional change to accepted debt.' : '',
                 ),
             occurrenceKey: OccurrenceKey::semantic('baseline-unused-entry', ['cause' => $cause, 'selector' => $selector]),
         );

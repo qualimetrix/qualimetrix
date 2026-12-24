@@ -80,7 +80,7 @@ final class ConfigDataNormalizerTest extends TestCase
         $result = self::document(['failOn' => 'warning']);
 
         self::assertArrayNotHasKey('failOn', $result);
-        self::assertSame('warning', $result['fail_on']);
+        self::assertSame(['default' => 'warning'], $result['fail_on']);
     }
 
     #[Test]

@@ -914,7 +914,7 @@ Available tests:
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itLetsATopLevelKeySurviveNormalization"disabled_rules → disabledRules (list)"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itLetsATopLevelKeySurviveNormalization"exclude (list)"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itLetsATopLevelKeySurviveNormalization"exclude_health → exclude_health (list)"
- - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itLetsATopLevelKeySurviveNormalization"fail_on → failOn (scalar)"
+ - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itLetsATopLevelKeySurviveNormalization"fail_on → failOn (a word stands for the default entry)"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itLetsATopLevelKeySurviveNormalization"format (scalar)"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itLetsATopLevelKeySurviveNormalization"include_autoload_dev → includeAutoloadDev (scalar bool)"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itLetsATopLevelKeySurviveNormalization"include_generated → includeGenerated (scalar bool)"
@@ -965,7 +965,8 @@ Available tests:
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itNormalizesEachRootKeyExactlyAsTheCurrentSnapshot"disabled_rules → disabledRules"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itNormalizesEachRootKeyExactlyAsTheCurrentSnapshot"exclude (list)"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itNormalizesEachRootKeyExactlyAsTheCurrentSnapshot"exclude_health → exclude_health"
- - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itNormalizesEachRootKeyExactlyAsTheCurrentSnapshot"fail_on → failOn (scalar)"
+ - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itNormalizesEachRootKeyExactlyAsTheCurrentSnapshot"fail_on → failOn (a word stands for the default entry)"
+ - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itNormalizesEachRootKeyExactlyAsTheCurrentSnapshot"fail_on → failOn (map keeps its selectors as written)"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itNormalizesEachRootKeyExactlyAsTheCurrentSnapshot"format (scalar)"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itNormalizesEachRootKeyExactlyAsTheCurrentSnapshot"include_autoload_dev → includeAutoloadDev (scalar bool)"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itNormalizesEachRootKeyExactlyAsTheCurrentSnapshot"include_generated → includeGenerated (scalar bool)"
@@ -1890,10 +1891,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DistConfigurationDiscoveryTest::itWarnsAboutADistFileTheLocalFileDoesNotImport
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DocumentRootsIntegrationTest::itAcceptsAnIntegerMemoryLimit
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DocumentRootsIntegrationTest::itJudgesRegisteredSectionsInAuthoredOrder
- - Qualimetrix\Tests\Analysis\Configuration\Integration\DocumentRootsIntegrationTest::itKeepsTheFalseMigrationHintToTheRetiredValue"empty collection"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DocumentRootsIntegrationTest::itKeepsTheFalseMigrationHintToTheRetiredValue"float"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DocumentRootsIntegrationTest::itKeepsTheFalseMigrationHintToTheRetiredValue"integer"
- - Qualimetrix\Tests\Analysis\Configuration\Integration\DocumentRootsIntegrationTest::itKeepsTheFalseMigrationHintToTheRetiredValue"map"
+ - Qualimetrix\Tests\Analysis\Configuration\Integration\DocumentRootsIntegrationTest::itKeepsTheFalseMigrationHintToTheRetiredValue"list"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DocumentRootsIntegrationTest::itKeepsTheFalseMigrationHintToTheRetiredValue"true"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DocumentRootsIntegrationTest::itKeepsTheFalseMigrationHintToTheRetiredValue"zero"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DocumentRootsIntegrationTest::itKeepsTheIntentHintToTheFormItExplains
@@ -1935,6 +1935,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"a closed root refuses an unknown key"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"a coverage mode in another case"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"a coverage mode outside the vocabulary"
+ - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"a fail_on list"
+ - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"a fail_on map with a report-only severity"
+ - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"a fail_on map"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"a fail_on threshold"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"a form feed is not blank"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"a fraction where integers are allowed"
@@ -1974,6 +1977,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"a ~ shorthand beside a dotted target"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"a ~ shorthand beside its target"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"an alternative root spelling"
+ - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"an empty fail_on map"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"an empty file"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"an empty import"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"an empty list for the whole document"
@@ -2329,6 +2333,12 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\ShorthandPathTest::itRefusesLeafOverlapAcrossTwoDictionariesInOneLayer
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\ShorthandPathTest::itRefusesMalformedShortcutInTheLayerThatWroteIt
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\ShorthandPathTest::itRejectsACycleAtDeclaration
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\StatedWholeMapTest::itDropsEveryLowerEntryUnderABareScalar
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\StatedWholeMapTest::itKeepsEveryLowerEntryUnderAMapThatWritesTheDeclaredEntry
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\StatedWholeMapTest::itMergesAMapOverABareScalarEntryByEntry
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\StatedWholeMapTest::itMergesAMapOverABareScalarThatDroppedALowerMap
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\StatedWholeMapTest::itReadsABareScalarAsTheDeclaredEntryAtTheAuthoredPath
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\StatedWholeMapTest::itRefusesTheDeclarationOnAnythingButAMapOfScalars
  - Qualimetrix\Tests\Analysis\Configuration\Unit\EditorSchema\CollectionNodeTest::itAcceptsEveryFormTheLoaderReadsAsAList"empty list"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\EditorSchema\CollectionNodeTest::itAcceptsEveryFormTheLoaderReadsAsAList"empty map"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\EditorSchema\CollectionNodeTest::itAcceptsEveryFormTheLoaderReadsAsAList"list"
@@ -10952,6 +10962,13 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineRecordExclusionsTest::itRemovesARecordedGroupThatTheNewExclusionProvesGone
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineRecordExclusionsTest::itRemovesAnExcludedArchitectureSourceWithExactDeclarationProvenance
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineRecordExclusionsTest::itReportsNamedEntryOutcomesBeforeRefusingAnUnavailableRecapture
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineRemoveStaleTest::itAdvisesAReviewAndTheCommandsThatRemoveAStaleEntry
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineRemoveStaleTest::itKeepsEntriesThatCannotBeAppliedAndNamesTheirCommand
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineRemoveStaleTest::itRefusesToCombineStaleRemovalWithAnotherUpdateMode
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineRemoveStaleTest::itRemovesAStaleEntryOnlyWhenAsked
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineRemoveStaleTest::itTightensAndRemovesInTheSameRunAndKeepsWhatWasNotMeasured
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineRemoveStaleTest::itWritesNothingAfterAnIncompleteAnalysis
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineRemoveStaleTest::itWritesNothingWhileARetiredClosureEntryRemains
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineRenameChannelsCommandTest::itAnswersAContentRefusalWithThree
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineRenameChannelsCommandTest::itAnswersAMalformedMapWithThree
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineRenameChannelsCommandTest::itAnswersARefusalInTheChosenFormat
@@ -14177,13 +14194,13 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itDoesNotCreateStorageOnRead#1
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itHoldsTheSelectedInodeWithoutHoldingTheLockDuringConsumption
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itOrdersAtPublicationAndRejectsDuplicateIdsAcrossCategories
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesALinkThatAnotherUserCanPlaceBeforeCreatingTheCacheRoot
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesAmbiguousOrIndirectSelection#0
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesAmbiguousOrIndirectSelection#1
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesAmbiguousOrIndirectSelection#2
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesAmbiguousOrIndirectSelection#3
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesAmbiguousOrIndirectSelection#4
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesAmbiguousOrIndirectSelection#5
- - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesAnIndirectAncestorBeforeCreatingTheCacheRoot
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesAnInventoryOverTheAggregateTerminalBudget
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesProtectionWhenExistingNamesCannotBeInspected#0
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesProtectionWhenExistingNamesCannotBeInspected#1
@@ -14201,6 +14218,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRejectsUnsafeDirectories#2
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRejectsUnsafeDirectories#3
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRequiresPositiveEvidenceBeforeIgnoringARacingRemovalDuringProtection
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itSharesOneHistoryBetweenALinkedRootAndItsPhysicalSpelling#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itSharesOneHistoryBetweenALinkedRootAndItsPhysicalSpelling#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itSharesOneHistoryBetweenALinkedRootAndItsPhysicalSpelling#2
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\SnapshotLocationTest::itAgesOnlyTheActiveProjectAndLeavesOtherProjectsForExplicitClear
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\SnapshotLocationTest::itCannotStartAWriterBySupplyingAnEnumeratedKey
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\SnapshotLocationTest::itClearsEachManagedHistoryWithoutTheOriginalCheckoutAndKeepsPinsAndLocks
@@ -14619,6 +14639,17 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandProjectionOptionsBeforeAnalysisTest::itRefusesAMissingBaselineFileBeforeAnalysis
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandProjectionOptionsBeforeAnalysisTest::itStillSuppressesByAWellFormedSelector
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandProjectionOptionsBeforeAnalysisTest::itSuppressesAFilelessNamespaceByNamespaceRatherThanByPath
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itDoesNotCallEntriesOutsideANarrowRunStale
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itExitsFourWithoutAListWhenTheAnalysisIsIncomplete
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itFailsOnANewWarningOfANamedChannelOnly
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itFailsOnAStaleEntryAndSettlesItInOneUpdate
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itFailsOnAStaleEntryOutsideTheGitScope
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itLetsTheCommandLineReplaceTheWholePolicy"error"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itLetsTheCommandLineReplaceTheWholePolicy"none"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itLetsTheCommandLineReplaceTheWholePolicy"warning"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itListsAtMostTwentyFindings
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itMarksAnAcceptedFindingANarrowRunCouldNotCompare
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itNamesAConfigurationErrorThatFailsTheRunBesideAStaleEntry
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itAdvertisesTheDocsAddressInItsHelp
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itAnalyzesSimplePhpFile
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itAppliesSymbolHealthSuppressionWithoutHidingSiblingDimensions
@@ -15647,7 +15678,17 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotHistoryCommandsTest::itRefusesAnAliasedOutputBeforePruning
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotHistoryCommandsTest::itReportsEmptyHistoryAndCapsTheDefaultListing
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotHistoryCommandsTest::itValidatesOptionsBeforeRemoval
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itAcceptsALinkedCacheWithRegularFileStreams#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itAcceptsALinkedCacheWithRegularFileStreams#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itAcceptsALinkedCacheWithRegularFileStreams#2
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itChecksPhysicalParentsForNewTargetsAndAllowsASibling
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itClearsALinkedCacheWithoutRemovingItsPinsOrTheLink
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itExplainsARefusalOnRegularFileStreamsWithoutReadableHistory#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itExplainsARefusalOnRegularFileStreamsWithoutReadableHistory#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itExplainsARefusalOnRegularFileStreamsWithoutReadableHistory#2
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itExplainsARefusalOnRegularFileStreamsWithoutReadableHistory#3
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itExplainsARefusalOnRegularFileStreamsWithoutReadableHistory#4
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itLeavesEveryFileAvailableWhenNoDefaultCacheExists
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itReservesTheSharedHistoryForBothCacheSpellings#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itReservesTheSharedHistoryForBothCacheSpellings#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itReservesTheSharedHistoryForBothCacheSpellings#2
@@ -15848,9 +15889,13 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\EmptyCliValueReachesItsOwnerTest::itStillWritesNothingWhenTheOptionIsAbsent"--fail-on"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\EmptyCliValueReachesItsOwnerTest::itStillWritesNothingWhenTheOptionIsAbsent"--format"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\EmptyCliValueReachesItsOwnerTest::itStillWritesNothingWhenTheOptionIsAbsent"--memory-limit"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitCodeResolverConfigurationErrorTest::itExplainsNothingAboutAnIncompleteRun
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitCodeResolverConfigurationErrorTest::itFailsOnAConfigurationErrorASelectorSwitchesOff
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitCodeResolverConfigurationErrorTest::itFailsTheRunOnAConfigurationErrorWhateverFailOnSays
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitCodeResolverConfigurationErrorTest::itNamesAConfigurationErrorApartFromTheFindingsFailOnDecides
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitCodeResolverConfigurationErrorTest::itRefusesAConfigurationErrorReportedBelowWarning
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitCodeResolverConfigurationErrorTest::itStillHonoursFailOnForAnOrdinaryDebtFinding
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitCodeResolverConfigurationErrorTest::itTakesTheHighestSeverityAmongTheFailingFindings
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitCodeResolverReportOnlyTest::itExitsCleanOnAnInfoOnlyRunUnderEveryFailOnSetting
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitCodeResolverReportOnlyTest::itIgnoresInfoWhenAGatingFindingIsPresent
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitCodeResolverReportOnlyTest::itStillFailsOnAWarningUnderTheWarningThreshold
@@ -15858,11 +15903,39 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itAcceptsTheRemainingThresholds"none"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itAcceptsTheRemainingThresholds"unset"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itAcceptsTheRemainingThresholds"warning"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itComposesThePolicyFromItsLayers"a word above replaces a map that switched channels off"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itComposesThePolicyFromItsLayers"a word above replaces a map"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itComposesThePolicyFromItsLayers"a word below stays the default of a map"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itComposesThePolicyFromItsLayers"an exact entry below beats a group above"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itComposesThePolicyFromItsLayers"an exact entry below survives a default above"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itComposesThePolicyFromItsLayers"the same entry above wins"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itExplainsUnknownThresholdsWithoutInfoAdvice#0
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itExplainsUnknownThresholdsWithoutInfoAdvice#1
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itExplainsUnknownThresholdsWithoutInfoAdvice#2
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itKeepsTheProgrammaticNeverFailValue
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itLetsTheMostExactSelectorDecide"a channel at one level beats the channel"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itLetsTheMostExactSelectorDecide"a channel beats its producer"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itLetsTheMostExactSelectorDecide"a group at another level does not address"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itLetsTheMostExactSelectorDecide"a group at one level beats the group"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itLetsTheMostExactSelectorDecide"a group switched off, error included"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itLetsTheMostExactSelectorDecide"a group"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itLetsTheMostExactSelectorDecide"a longer group beats a shorter one"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itLetsTheMostExactSelectorDecide"a longer group beats a shorter one, whatever the order"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itLetsTheMostExactSelectorDecide"a producer beats its groups"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itLetsTheMostExactSelectorDecide"an unnamed error keeps the built-in default"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itLetsTheMostExactSelectorDecide"an unnamed warning keeps the built-in default"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itLetsTheMostExactSelectorDecide"an unused baseline entry"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itLetsTheMostExactSelectorDecide"default answers for the rest"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itLetsTheMostExactSelectorDecide"info never fails"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itNamesTheAllowedValuesAtAClosedPosition
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itRefusesASelectorThatCannotDecideAnything#0
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itRefusesASelectorThatCannotDecideAnything#1
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itRefusesASelectorThatCannotDecideAnything#2
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itRefusesASelectorThatCannotDecideAnything#3
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itRefusesASelectorThatCannotDecideAnything#4
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itRefusesAnEntryValueAsItRefusesTheWord#0
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itRefusesAnEntryValueAsItRefusesTheWord#1
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itRefusesAnEntryValueAsItRefusesTheWord#2
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itRefusesAnInvalidThresholdEvenWhenTheCommandLineOverridesIt#0
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itRefusesAnInvalidThresholdEvenWhenTheCommandLineOverridesIt#1
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itRefusesAuthoredFalseAndNamesItsFile
@@ -15873,6 +15946,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itTrustsTheEngineToHaveRefusedEveryOtherValue"false"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itTrustsTheEngineToHaveRefusedEveryOtherValue"info"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itUsesTheWinningThreshold
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\FailingFindingListTest::itEscapesTheSymbolOfAFindingWithoutAFile
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\FailingFindingListTest::itKeepsALineThatIsNotUtf8PrintableAndSingle
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\FailingFindingListTest::itKeepsControlCharactersOfAnalysedNamesInsideOneLine
  - Qualimetrix\Tests\Infrastructure\Console\Unit\FilteredInputDefinitionTest::itExcludesHiddenOptionsFromGetOptions
  - Qualimetrix\Tests\Infrastructure\Console\Unit\FilteredInputDefinitionTest::itExcludesHiddenOptionsFromTheSynopsis
  - Qualimetrix\Tests\Infrastructure\Console\Unit\FilteredInputDefinitionTest::itIncludesHiddenOptionsInGetOptionDefaults

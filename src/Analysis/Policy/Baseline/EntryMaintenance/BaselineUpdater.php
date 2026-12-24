@@ -30,7 +30,9 @@ use Qualimetrix\Core\Time\ClockInterface;
  * `acceptNew` preserves existing acceptance and captures only unoccupied,
  * comparable identities of the named channels. `recordExclusions` recaptures
  * an entry only when exclusions alone prevented comparison; its mode stays
- * with the entry. The rules below govern ordinary `update`.
+ * with the entry. `updateRemovingStale` tightens like `update` and drops the
+ * entries the same judgement calls stale. The rules below govern ordinary
+ * `update`.
  *
  * Three rules, applied per entry, none of them a comparison this class
  * re-derives — {@see GroupAcceptance} already states the acceptance test for
@@ -38,8 +40,8 @@ use Qualimetrix\Core\Time\ClockInterface;
  * rather than write a second definition of "not more permissive":
  *
  * - **An identity absent from the measured set is left untouched.** A
- *   vanished group is `baseline:cleanup`'s business, not a reason to rewrite
- *   an entry to nothing.
+ *   vanished group is removed only where the user asks for it, here through
+ *   `updateRemovingStale` or by selector through `baseline:cleanup`.
  * - **`update` never adds an identity.** Only entries the loaded baseline
  *   already held are considered; a measured finding with no entry is
  *   ignored.
@@ -88,18 +90,50 @@ final readonly class BaselineUpdater
      */
     public function update(Baseline $baseline, array $measured, RunCoverage $coverage, array $ruleGaps): BaselineUpdateResult
     {
+        [$entries, $outcomes] = $this->tightenAll($baseline, $measured, $coverage, $ruleGaps);
+
+        return $this->result($baseline, $entries, $outcomes, $baseline->exclusions);
+    }
+
+    /**
+     * Ordinary tightening, minus the entries `check` reports as stale. Absence
+     * does not prove a repair, so this runs only on the user's explicit word
+     * (ADR 0170); entries that were not compared or cannot be applied stay.
+     *
+     * @param list<Finding> $measured
+     * @param array<string, RunCoverageGap> $ruleGaps
+     */
+    public function updateRemovingStale(Baseline $baseline, array $measured, RunCoverage $coverage, array $ruleGaps): BaselineUpdateResult
+    {
+        [$entries, $outcomes, $judgement] = $this->tightenAll($baseline, $measured, $coverage, $ruleGaps);
+        foreach ($baseline->entries as $index => $entry) {
+            if ($judgement->statusFor($entry->identity) === 'stale') {
+                unset($entries[$index]);
+                $outcomes[$index] = BaselineEntryUpdateOutcome::removedAsStale($entry);
+            }
+        }
+
+        return $this->result($baseline, array_values($entries), array_values($outcomes), $baseline->exclusions);
+    }
+
+    /**
+     * @param list<Finding> $measured
+     * @param array<string, RunCoverageGap> $ruleGaps
+     *
+     * @return array{list<BaselineEntry>, list<BaselineEntryUpdateOutcome>, CeilingOutcome} one entry and one outcome per recorded entry
+     */
+    private function tightenAll(Baseline $baseline, array $measured, RunCoverage $coverage, array $ruleGaps): array
+    {
         $groups = self::groupByIdentity($measured);
         $ceiling = new BaselineCeilingStage($baseline, $this->declarations, $coverage, $ruleGaps);
         $judgement = $ceiling->judgeAll($measured);
         $entries = $outcomes = [];
         $tightening = new BaselineEntryTightening($this->declarations, $ceiling, $coverage->subjectCoverage);
         foreach ($baseline->entries as $entry) {
-            [$written, $outcome] = $tightening->tighten($entry, $groups[$entry->identity->key()] ?? null, $judgement);
-            $entries[] = $written;
-            $outcomes[] = $outcome;
+            [$entries[], $outcomes[]] = $tightening->tighten($entry, $groups[$entry->identity->key()] ?? null, $judgement);
         }
 
-        return $this->result($baseline, $entries, $outcomes, $baseline->exclusions);
+        return [$entries, $outcomes, $judgement];
     }
 
     /**
@@ -188,7 +222,7 @@ final readonly class BaselineUpdater
     private static function missingGroup(BaselineEntry $entry, Baseline $baseline, RunCoverage $coverage): array
     {
         if (ExclusionRemovedPopulation::proves($entry, $baseline, $coverage)) {
-            return [null, BaselineEntryUpdateOutcome::removed($entry), null];
+            return [null, BaselineEntryUpdateOutcome::removedWithItsPopulation($entry), null];
         }
         $refusal = BaselineUpdateRefusalReason::RequiredGroupUnavailable;
 

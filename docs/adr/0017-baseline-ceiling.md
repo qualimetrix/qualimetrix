@@ -1,7 +1,7 @@
 # 0017. Baseline Reported-Magnitude Ceiling
 
 **Date:** 2026-08-07
-**Status:** Accepted; file identity and the live format version were updated by [ADR 0026](0026-assigned-declaration-ordinal.md)
+**Status:** Accepted; file identity and the live format version were updated by [ADR 0026](0026-assigned-declaration-ordinal.md); explicit bulk removal of stale entries was added by [ADR 0170](0170-stale-entry-removal.md)
 
 The ceiling semantics below remain current. The `v10` envelope described by
 this historical decision has since been replaced by version 13; only version 13
@@ -59,9 +59,10 @@ default `fail-on=error` fails the run. An entry that cannot be applied
 (malformed data, unknown channel, shape mismatch, absent/non-finite magnitude,
 unknown mode, or renamed identity) is fail-safe: it suppresses nothing and the
 finding keeps its configured severity. Stale entries are reported but never
-fail a run, disable other entries, or delete themselves. `cleanup` removes only
-selectors explicitly supplied by the user; `update` leaves absent identities
-unchanged.
+fail a run by default, disable other entries, or delete themselves. `cleanup`
+removes only selectors explicitly supplied by the user; `update` leaves absent
+identities unchanged unless the user passes `--remove-stale`
+([ADR 0170](0170-stale-entry-removal.md)).
 
 v10 files contain `version: 10`, normalized scope, deterministic entries, and
 an optional `mode`. Version 5 is accepted only by `baseline:migrate`, which
@@ -104,7 +105,8 @@ rejected boundary.
   configured threshold but exceeds an accepted level; only measured breaches
   are promoted.
 - Improvement never automatically removes debt acceptance. Users inspect and
-  select entries with `baseline:cleanup`.
+  select entries with `baseline:cleanup`, or remove every stale one with
+  `baseline:update --remove-stale` (ADR 0170).
 - The mechanism is deliberately conservative and retains these residual
   limitations; the numbered list is the canonical, machine-checked source.
 

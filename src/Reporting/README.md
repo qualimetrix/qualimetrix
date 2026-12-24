@@ -1094,7 +1094,7 @@ Eight finding formats publish the audit: Text, JSON, SARIF, GitHub, HTML,
 Summary, Checkstyle and GitLab; Metrics, Health and Suppressed retain
 their own subjects. All eleven preserve the ordinary failure policy: an isolated
 audit warning exits 0 by default, with `--fail-on=error` or `none`, and 1 with
-`--fail-on=warning`. Incomplete analysis has priority and exits 4.
+`--fail-on=warning` or a `fail_on` map naming the channel. Incomplete analysis has priority and exits 4.
 
 ## Formatter Comparison
 

@@ -76,7 +76,7 @@ vendor/bin/qmx snapshot:graph:unreached [paths] [--view=NAME]
 vendor/bin/qmx snapshot:views:assignment [class] [paths] [--view=NAME] [--path=src] # repeat --path for live paths without a class
 vendor/bin/qmx snapshot:views:explain <class> --view=NAME [paths] # matches, failures and exclusions
 vendor/bin/qmx baseline:generate <baseline> [paths]  # capture current findings as a new baseline
-vendor/bin/qmx baseline:update <baseline> [paths]  # tighten an existing baseline against current findings
+vendor/bin/qmx baseline:update <baseline> [paths]  # tighten an existing baseline against current findings; --remove-stale also removes entries nothing reports
 vendor/bin/qmx baseline:cleanup <baseline> [paths]  # list/remove baseline entries nothing reports any more
 vendor/bin/qmx baseline:explain <subject> [paths] [--baseline=FILE]  # show a metric subject's effective boundary and its source
 vendor/bin/qmx baseline:rename-channels <baseline> <map>  # rewrite baseline channel names along a declared rename map
@@ -109,16 +109,16 @@ vendor/bin/qmx check src/ --only-rule=coupling.cbo     # run specific rule
 vendor/bin/qmx check src/ --only-rule='architecture.*' --format=json  # architecture alone skips metrics and rankings; add --top=10 to keep them
 vendor/bin/qmx check src/ --baseline=baseline.json     # ignore known violations
 vendor/bin/qmx check src/ --preset=strict              # built-in preset (also: legacy, ci; composable: --preset=strict,ci)
-vendor/bin/qmx check src/ --fail-on=warning            # exit code threshold for CI (none|warning|error, default: error)
+vendor/bin/qmx check src/ --fail-on=warning            # exit code threshold for CI (none|warning|error, default: error); replaces the whole fail_on policy
 ```
 
 Output formats: `summary` (default), `text`, `json`, `checkstyle`, `sarif`, `gitlab`, `github`, `metrics`, `health` (text table), `html` (interactive treemap), `suppressed` (machine-readable composition of what was suppressed and why).
 
 Presets: `strict` (greenfield, tight thresholds), `legacy` (relaxed thresholds), `ci`. Composable: `--preset=strict,ci`.
 
-Exit codes: 0 clean, 1 warnings under `--fail-on=warning`, 2 errors, 3 input, configuration or environment refusal, 4 incomplete analysis, 5 internal error. Mistakes in the `architecture` section and in inline tags exit 2 even with `--fail-on=none`.
+Exit codes: 0 clean, 1 warnings under `--fail-on=warning` or a `fail_on` map that names them, 2 errors, 3 input, configuration or environment refusal, 4 incomplete analysis, 5 internal error. Mistakes in the `architecture` section and in inline tags exit 2 even with `--fail-on=none`.
 
-Configuration: `qmx.yaml` (auto-discovered) or `--config=path`. Root keys: `imports`, `paths`, `exclude`, `format`, `rules`, `disabledRules`, `onlyRules`, `suppressPaths`, `suppressNamespaces`, `failOn`, `cache`, `parallel`, `coupling`, `includeGenerated`, `includeAutoloadDev`, `memoryLimit`, `architecture`, `computed_metrics`, `exclude_health`. Keys are accepted in snake_case too. `includeGenerated` analyzes `@generated` files, `includeAutoloadDev` adds `autoload-dev` code, `exclude_health` drops a dimension from the score.
+Configuration: `qmx.yaml` (auto-discovered) or `--config=path`. Root keys: `imports`, `paths`, `exclude`, `format`, `rules`, `disabledRules`, `onlyRules`, `suppressPaths`, `suppressNamespaces`, `failOn`, `cache`, `parallel`, `coupling`, `includeGenerated`, `includeAutoloadDev`, `memoryLimit`, `architecture`, `computed_metrics`, `exclude_health`. Keys are accepted in snake_case too. `includeGenerated` analyzes `@generated` files, `includeAutoloadDev` adds `autoload-dev` code, `exclude_health` drops a dimension from the score. `failOn` is a word or a map of rule and channel selectors, e.g. `{default: error, 'complexity.*': warning, baseline.unused-entry: warning}`.
 
 Suppression: write a tag at the start of a comment line. `@qmx-ignore` covers the declaration below it, `@qmx-ignore-next-line` the next line, `@qmx-ignore-file` the file, and `@qmx-threshold` sets other limits for one declaration, for example `@qmx-threshold complexity.ccn 15 -- reason`. See [Inline syntax](https://qualimetrix.dev/usage/baseline.md#inline-suppression) and [Annotation rules](https://qualimetrix.dev/rules/annotation.md).
 
