@@ -14174,13 +14174,13 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itDoesNotCreateStorageOnRead#1
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itHoldsTheSelectedInodeWithoutHoldingTheLockDuringConsumption
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itOrdersAtPublicationAndRejectsDuplicateIdsAcrossCategories
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesALinkThatAnotherUserCanPlaceBeforeCreatingTheCacheRoot
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesAmbiguousOrIndirectSelection#0
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesAmbiguousOrIndirectSelection#1
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesAmbiguousOrIndirectSelection#2
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesAmbiguousOrIndirectSelection#3
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesAmbiguousOrIndirectSelection#4
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesAmbiguousOrIndirectSelection#5
- - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesAnIndirectAncestorBeforeCreatingTheCacheRoot
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesAnInventoryOverTheAggregateTerminalBudget
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesProtectionWhenExistingNamesCannotBeInspected#0
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesProtectionWhenExistingNamesCannotBeInspected#1
@@ -14198,6 +14198,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRejectsUnsafeDirectories#2
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRejectsUnsafeDirectories#3
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRequiresPositiveEvidenceBeforeIgnoringARacingRemovalDuringProtection
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itSharesOneHistoryBetweenALinkedRootAndItsPhysicalSpelling#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itSharesOneHistoryBetweenALinkedRootAndItsPhysicalSpelling#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itSharesOneHistoryBetweenALinkedRootAndItsPhysicalSpelling#2
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\SnapshotLocationTest::itAgesOnlyTheActiveProjectAndLeavesOtherProjectsForExplicitClear
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\SnapshotLocationTest::itCannotStartAWriterBySupplyingAnEnumeratedKey
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\SnapshotLocationTest::itClearsEachManagedHistoryWithoutTheOriginalCheckoutAndKeepsPinsAndLocks
@@ -15644,7 +15647,17 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotHistoryCommandsTest::itRefusesAnAliasedOutputBeforePruning
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotHistoryCommandsTest::itReportsEmptyHistoryAndCapsTheDefaultListing
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotHistoryCommandsTest::itValidatesOptionsBeforeRemoval
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itAcceptsALinkedCacheWithRegularFileStreams#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itAcceptsALinkedCacheWithRegularFileStreams#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itAcceptsALinkedCacheWithRegularFileStreams#2
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itChecksPhysicalParentsForNewTargetsAndAllowsASibling
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itClearsALinkedCacheWithoutRemovingItsPinsOrTheLink
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itExplainsARefusalOnRegularFileStreamsWithoutReadableHistory#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itExplainsARefusalOnRegularFileStreamsWithoutReadableHistory#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itExplainsARefusalOnRegularFileStreamsWithoutReadableHistory#2
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itExplainsARefusalOnRegularFileStreamsWithoutReadableHistory#3
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itExplainsARefusalOnRegularFileStreamsWithoutReadableHistory#4
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itLeavesEveryFileAvailableWhenNoDefaultCacheExists
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itReservesTheSharedHistoryForBothCacheSpellings#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itReservesTheSharedHistoryForBothCacheSpellings#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itReservesTheSharedHistoryForBothCacheSpellings#2

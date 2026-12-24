@@ -56,8 +56,13 @@ even when the body later becomes unreadable. Check terminal metadata and
 the selected inode before removal. Automatic trim and project age cleanup
 run after publication; explicit clearing visits managed projects one at a
 time. Unverifiable metadata cannot authorize removal. When storage cannot
-be inspected, both regular output files may be unsafe; preserve the exit
-status and deliver diagnostics only through available non-file channels.
+be inspected, a regular output file may be a history file unless its own
+facts exclude that; see [below](#query-and-export-cutover).
+
+Accept a cache root behind a symbolic link that [ADR 0096](0096-file-target-claims.md)
+trusts, and address storage by its physical path. Refusing the link made the
+answer depend on the directory's spelling, while the AST cache accepted it.
+Links inside the reserved subtree still refuse.
 
 Fixed reads require the original root, matching cache and compatible tool.
 Validate the file as data before answering. A digest detects corruption
@@ -99,8 +104,16 @@ of whether a rule would publish a finding.
 
 Only explicit shared cache clearing inspects other project histories for
 output aliases. When the working directory is unresolved or inspection
-is incomplete, no unverified regular file is safe for a diagnostic. Pipes
-and terminals remain available. A list or maintenance pass limits retained
+is incomplete, a regular process stream carries an answer or diagnostic only
+if its facts at the start of the invocation exclude history. Snapshots and
+their temporary siblings are created with mode 0600 or stricter, so a file
+that group or others may access is not one. An empty file, such as the
+project lock, has no bytes to protect. Without an override or a user cache
+directory the run has no history to inspect, and nothing is closed. A blanket ban hid
+the reason of ordinary refusals from every shell redirection. A nonempty
+private file stays closed, so appending to one can still leave only the exit
+status; the mode evidence also misses a history file whose mode the user
+widened. Pipes and terminals remain available. A list or maintenance pass limits retained
 terminal bytes to 16 MiB and checks for 8 MiB of memory headroom. The
 directory listing itself still scales with the number of names. A failed
 maintenance pass preserves the published file and the analysis verdict.
