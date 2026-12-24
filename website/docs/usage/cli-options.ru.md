@@ -1261,7 +1261,7 @@ JSON по-прежнему публикует `file`, `line`, `form` и `target`
 | `snapshot:graph:deps <class>`                             | Исходящие зависимости.                                                                                                        |
 | `snapshot:graph:dependents <class>`                       | Входящие ссылки.                                                                                                              |
 | `snapshot:graph:path <from> <to>`                         | Кратчайшие направленные пути с местами ссылок; по умолчанию `--max-paths=1`.                                                  |
-| `snapshot:graph:edges --from=A --to=B`                    | Связи между группами; выберите `--view=NAME` или `--group-by=namespace:N`.                                                    |
+| `snapshot:graph:edges [--from=A --to=B]`                  | Связи двух групп или [матрица всех групп](snapshots.ru.md#group-matrix); выберите `--view=NAME` или `--group-by=namespace:N`. |
 | `snapshot:graph:cycles`                                   | Выберите `--level=class`, `--level=view:NAME` или `--level=namespace:N`.                                                      |
 | `snapshot:graph:consumers <class>`                        | Прямые потребители; `--transitive` добавляет косвенных. `--by=entry-point` (по умолчанию), `--by=class` или `--by=view:NAME`. |
 | `snapshot:graph:unreached`                                | Объявления вне статических путей от точек входа. Группировка: `--view=NAME`.                                                  |

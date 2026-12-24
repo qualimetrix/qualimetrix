@@ -98,8 +98,43 @@ final class GraphText
             $shown = \count($cycle['members']);
             yield \sprintf('Cycle of %d: %s', $shown + $cycle['omitted'], PlainText::layers($cycle['members']));
             yield from PlainText::truncated('members', $shown, $cycle['omitted'], '  ');
+            yield from self::directions($cycle['crossings'] ?? ['items' => [], 'omitted' => 0], '  ');
         }
         yield from PlainText::truncated('cycles', \count($answer['items']), $answer['omitted']);
         yield from PlainText::countingDoubts($answer);
+    }
+
+    /**
+     * @param array<string,mixed> $answer
+     *
+     * @return iterable<string>
+     */
+    public static function matrix(array $answer): iterable
+    {
+        if ($answer['crossings']['items'] === []) {
+            yield 'No links between groups.';
+        }
+        yield from self::directions($answer['crossings'], '');
+        if ($answer['externalReferences'] > 0) {
+            yield "References to external classes, not counted: {$answer['externalReferences']}.";
+        }
+        if ($answer['unassignedClasses'] > 0) {
+            yield "Classes without an established layer, links not counted: {$answer['unassignedClasses']}.";
+        }
+        yield from PlainText::countingDoubts($answer);
+    }
+
+    /**
+     * @param array<string,mixed> $crossings
+     *
+     * @return iterable<string>
+     */
+    private static function directions(array $crossings, string $indent): iterable
+    {
+        foreach ($crossings['items'] as $crossing) {
+            $title = $indent . LinkText::endpoints($crossing) . "  pairs {$crossing['classPairs']}, references {$crossing['references']}";
+            yield from LinkText::lines([$crossing['example']], $title . '  ');
+        }
+        yield from PlainText::truncated('directions', \count($crossings['items']), $crossings['omitted'], $indent);
     }
 }

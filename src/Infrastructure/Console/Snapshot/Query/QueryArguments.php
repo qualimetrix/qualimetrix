@@ -94,8 +94,8 @@ final class QueryArguments
     /** @param array<string,string> $arguments */
     private static function edges(array $arguments, ?string $view, ?string $group): void
     {
-        if (!isset($arguments['from'], $arguments['to'])) {
-            throw new InvalidArgumentException('Both --from and --to are required.');
+        if (isset($arguments['from']) !== isset($arguments['to'])) {
+            throw new InvalidArgumentException('Name both --from and --to, or neither for the group matrix.');
         }
         if (($view === null) === ($group === null) || ($group !== null && !str_starts_with($group, 'namespace:'))) {
             throw new InvalidArgumentException('Choose --view or --group-by=namespace:<depth>.');

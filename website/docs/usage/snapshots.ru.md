@@ -93,6 +93,7 @@ vendor/bin/qmx snapshot:show --no-refresh
 vendor/bin/qmx snapshot:graph:dependents 'App\Orders\FilterToken' --depth=2 --group-by=namespace:2
 vendor/bin/qmx snapshot:graph:deps 'App\Orders\FilterExpressionReader' --kind=type_reference
 vendor/bin/qmx snapshot:graph:path 'App\Orders\ListProductsController' 'App\Orders\FilterToken' --max-paths=3
+vendor/bin/qmx snapshot:graph:edges --view=default
 vendor/bin/qmx snapshot:graph:edges --view=default --from=orders --to=billing
 vendor/bin/qmx snapshot:graph:cycles --level=view:default
 ```
@@ -126,6 +127,37 @@ Truncated: classes omitted 4; use --limit=5.
 Циклы групп учитывают только связи между группами и отмечают неопределённые
 назначения. Группы по пространствам имён действуют только в запросе.
 Команды не создают нарушений правил.
+
+### Найти направление-исключение { #group-matrix }
+
+`edges` без `--from` и `--to` печатает все направления между разными группами,
+упорядоченные по источнику. Это черновик для `allow`: по строке на каждое
+разрешение, которое нужно коду сегодня.
+
+```text
+billing -> orders  pairs 1, references 1  App\Billing\Invoice -> App\Orders\Refund  src/Billing/Invoice.php:9 property_type
+orders -> billing  pairs 3, references 5  App\Orders\Export -> App\Billing\Invoice  src/Orders/Export.php:21 type_hint
+```
+
+`pairs` — число различных пар классов, `references` — число всех
+зафиксированных мест. В конце строки один пример. В цикле групп (`cycles`
+с `--level=view:NAME` или `namespace:N`) такие же строки идут под каждой
+компонентой, начиная с самого редкого направления: `billing -> orders` в примере —
+вероятное исключение. Чтобы увидеть все связи пары, передайте её в `--from`
+и `--to`. В JSON эти строки лежат в `crossings`: в `cycles` — у каждой
+компоненты, в `edges` — на верхнем уровне.
+
+В счётчики не входят:
+
+- связи внутри группы;
+- связи класса с неопределённым слоем. Тогда `uncertain: true` предупреждает,
+  что счётчики могут быть занижены. `edges --from --to` такие связи
+  показывает под каждым возможным слоем и помечает, поэтому там связей
+  может быть больше, чем в матрице;
+- ссылки на класс, который не объявлен в области анализа и не попал ни в один
+  слой. Их число — в `externalReferences`. Для `namespace:N` внешним считается любой
+  необъявленный класс, даже если проект использует то же пространство имён;
+- связи объявленных классов без слоя. Число таких классов — в `unassignedClasses`.
 
 ## Потребители и точки входа (C4) { #static-reach }
 

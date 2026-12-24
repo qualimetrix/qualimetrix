@@ -228,7 +228,6 @@ Architecture views shipped in v0.34.0. Follow-up ideas without a plan are listed
 - [#307](https://github.com/qualimetrix/qualimetrix/issues/307) Views: named return directions under the group cycle check
 - [#308](https://github.com/qualimetrix/qualimetrix/issues/308) `allow`: accept the name of a template instance
 - [#309](https://github.com/qualimetrix/qualimetrix/issues/309) Templates: no instance for classes an earlier layer owns
-- [#310](https://github.com/qualimetrix/qualimetrix/issues/310) Group cycles and edges: evidence and the whole matrix
 - [#312](https://github.com/qualimetrix/qualimetrix/issues/312) Configuration refusals: report every independent problem at once
 
 ### Internal debt

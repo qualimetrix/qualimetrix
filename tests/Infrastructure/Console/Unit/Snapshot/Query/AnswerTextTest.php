@@ -143,6 +143,30 @@ final class AnswerTextTest extends TestCase
         ])));
     }
 
+    #[Test]
+    public function itDescribesGroupLinksAndEverythingTheirCountsLeaveOut(): void
+    {
+        $crossing = ['from' => 'a', 'to' => 'b', 'classPairs' => 2, 'references' => 3, 'example' => self::link('A', 'B', 1)];
+        $directions = ['items' => [$crossing], 'omitted' => 4];
+        self::assertSame([
+            'Cycle of 2: a, b',
+            '  a -> b  pairs 2, references 3  A -> B  a.php:1 new',
+            '  Truncated: directions omitted 4; use --limit=5.',
+        ], self::lines(GraphText::cycles(['items' => [['members' => ['a', 'b'], 'omitted' => 0, 'crossings' => $directions]], 'omitted' => 0] + self::CERTAIN)));
+        self::assertSame([
+            'a -> b  pairs 2, references 3  A -> B  a.php:1 new',
+            'Truncated: directions omitted 4; use --limit=5.',
+            'References to external classes, not counted: 7.',
+            'Classes without an established layer, links not counted: 1.',
+            self::UNCOUNTED,
+        ], self::lines(GraphText::matrix([
+            'crossings' => $directions, 'externalReferences' => 7, 'unassignedClasses' => 1, 'uncertain' => true, 'provisional' => false,
+        ])));
+        self::assertSame(['No links between groups.'], self::lines(GraphText::matrix([
+            'crossings' => self::NONE, 'externalReferences' => 0, 'unassignedClasses' => 0,
+        ] + self::CERTAIN)));
+    }
+
     /**
      * @param array<string,mixed> $answer
      * @param list<string> $expected

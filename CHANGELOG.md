@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The architecture rules have their own documentation section with [an overview by question](https://qualimetrix.dev/rules/architecture/) and separate pages for layers, views, dependencies, cycles, reachability, coverage and Git changes. SARIF `helpUri` of architecture rules now leads to the page of the rule.
+- `snapshot:graph:edges` without `--from` and `--to` prints the matrix of all groups, and `snapshot:graph:cycles` lists the links of every group cycle from the rarest direction, both with distinct class pairs, references and an example site. In JSON see `crossings`. One call now shows which direction of a cycle is the exception; see [the guide](https://qualimetrix.dev/usage/snapshots/#group-matrix).
 
 ### Fixed
 

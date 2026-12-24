@@ -88,6 +88,7 @@ Use `snapshot:show "$id"` to read the saved result.
 vendor/bin/qmx snapshot:graph:dependents 'App\Orders\FilterToken' --depth=2 --group-by=namespace:2
 vendor/bin/qmx snapshot:graph:deps 'App\Orders\FilterExpressionReader' --kind=type_reference
 vendor/bin/qmx snapshot:graph:path 'App\Orders\ListProductsController' 'App\Orders\FilterToken' --max-paths=3
+vendor/bin/qmx snapshot:graph:edges --view=default
 vendor/bin/qmx snapshot:graph:edges --view=default --from=orders --to=billing
 vendor/bin/qmx snapshot:graph:cycles --level=view:default
 ```
@@ -119,6 +120,36 @@ shows all of it. JSON keeps every field: use `--format=json` in scripts.
 Class cycles use eligible class dependencies. Group cycles consider crossings
 between groups, skip internal links and flag uncertain assignments. Namespace
 groups exist only for the query. These commands produce no rule findings.
+
+### Find the exceptional direction { #group-matrix }
+
+`edges` without `--from` and `--to` prints every direction between different
+groups, sorted by source. Read it as a draft of `allow`: one line per permission
+the code needs today.
+
+```text
+billing -> orders  pairs 1, references 1  App\Billing\Invoice -> App\Orders\Refund  src/Billing/Invoice.php:9 property_type
+orders -> billing  pairs 3, references 5  App\Orders\Export -> App\Billing\Invoice  src/Orders/Export.php:21 type_hint
+```
+
+`pairs` counts distinct pairs of classes, `references` counts all recorded
+sites. The rest of the line is one example. In a group cycle (`cycles` with
+`--level=view:NAME` or `namespace:N`) the same lines appear under each
+component, rarest direction first: `billing -> orders` above is the likely
+exception. Pass a pair to `--from` and `--to` to see all its links. In JSON the
+lines are in `crossings`: per component in `cycles`, at the top level in `edges`.
+
+The counts leave out:
+
+- links inside a group;
+- links of a class with an undecided layer. `uncertain: true` then warns that
+  counts may be low. `edges --from --to` does list such links under every
+  possible layer and marks them, so it can show more than the matrix counted;
+- links to a class that is neither declared in the analyzed scope nor covered by
+  a layer. `externalReferences` gives their number. With `namespace:N` every
+  undeclared class is external, even in a namespace the project also uses;
+- links of declared classes without a layer. `unassignedClasses` gives the
+  number of classes.
 
 ## Trace consumers and check entry points (C4) { #static-reach }
 

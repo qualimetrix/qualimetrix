@@ -6004,13 +6004,16 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphObservationTest::itReplaysEveryProjectionAfterDroppingTheGraphAndBothReaders
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphObservationTest::itReservesBothInventoriesAndRepeatedParentScopesBeforeLookup
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphObservationTest::itReservesEscapedDeclarationKeysAndTheOtherEndOfEveryCrossing
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itAgreesWithTheListedLinksOfEveryPairOfDifferentGroups
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itBoundsExponentialTiesWithoutEnumeratingTheHiddenSuffixes
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itCountsOnlyUndeclaredClassesWithoutAGroupAsExternal
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itDoesNotTurnAlternativeOwnersOfOneEdgeIntoACycle
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itFiltersDirectedOccurrencesWithoutMultiplyingRepeatedLabels
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itGroupsAfterTraversalBeforeLimitingEveryListIndependently
- - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itHandlesOverlappingMembershipsWithoutExpandingTheirCartesianProduct
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itKeepsTiedFinalOccurrencesAndFiltersEachHopBeforeMeasuringDistance
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itOrdersTheLinksOfACycleFromTheRarestAndCountsPairsApartFromReferences
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itProjectsCrossingsWithoutInventingPathsThroughUnassignedClasses
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itRefusesTwoEstablishedGroupsForOneClass
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itReturnsOnlyDirectCallersWithTheirOwnSitesAtDepthOne
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itSelectsLogicalSequencesAndSitesIndependentlyOfEncounterOrder
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itUsesEligibleClassEdgesAndOrdinaryGroupCrossings
@@ -12935,6 +12938,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itRanksQualifiedClassHintsWithoutTheLeadingSeparator#3
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itResolvesCanonicalAndUniqueShortNamesForDirectedQueries
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itReturnsTheViewAnswersDirectlyIncludingEmptyViewsAndEdgeEnds
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itStatesWhatTheMatrixLeavesOutOfItsCounts
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itUsesTheSelectedCycleLevel
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\ReachQueryTest::itChargesOnlySelectedWitnessesAndNeverReturnsPartialSteps
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\ReachQueryTest::itPreservesAssignmentDoubtBeyondThePreview
@@ -15548,8 +15552,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itReservesTheSharedHistoryForBothCacheSpellings#2
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itReservesTheSharedHistoryForBothCacheSpellings#3
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itAcceptsAnExplicitAssignmentScopeWithoutAClass
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itBuildsTheNamespaceMatrixWithoutViewsFromDeclaredClassesOnly
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itComparesBothHeldOperandsAndRefusesAnInvalidOne
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itKeepsRedirectedLiveAnswersOutOfDependencyInputs
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itPrintsTheGroupMatrixAndTheLinksOfAGroupCycle
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itRefusesNullRequiredQuestionArgumentsBeforeResolvingLiveInputs
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itRejectsInvalidQuestionsBeforeAnyRefresh
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itTraversesTheSameObservationOfflineAndBoundsEveryPreview
@@ -16060,6 +16066,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ScopeWarningCheckerTest::itTreatsDotPathAsFullCoverage
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itClaimsAnEmptyUnreachedListOnlyWithoutAGap
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itCountsHiddenCycleMembersAndWarnsAboutUncountedLinks
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itDescribesGroupLinksAndEverythingTheirCountsLeaveOut
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itJoinsSitesOfOneLinkWithoutDroppingRepeatsOrMixingNotes
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itKeepsEveryDoubtTruncationAndTheOrderOfCompetingMatches
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesTheCauseOfEveryConsumerGap"grouped rows"

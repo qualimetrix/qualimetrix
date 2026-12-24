@@ -9,7 +9,7 @@ use Qualimetrix\Infrastructure\Console\Snapshot\Query\QuestionCommand;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputOption;
 
-#[AsCommand(name: 'snapshot:graph:cycles', description: 'Show cyclic class or group components')]
+#[AsCommand(name: 'snapshot:graph:cycles', description: 'Show cyclic components of classes, or of groups with the links between them')]
 final class SnapshotCyclesCommand extends QuestionCommand
 {
     protected function question(): void

@@ -255,7 +255,7 @@ The directional count describes distinct source and target class pairs. Several 
 
 ### How to fix
 
-Choose the intended direction, remove the reverse permission and update callers. Alternatively, define a port in the consuming module and implement it in the provider. For intentional mutual ports set `acyclic: false` in that named view. This skips the exact permission cycle check and all group cycle explanations and findings there. Access, routing and class-cycle rules still apply.
+Compare the directions first: `bin/qmx snapshot:graph:cycles --level=view:NAME` lists them [from the rarest](../../usage/snapshots.md#group-matrix) with class pairs and an example. Choose the intended direction, remove the reverse permission and update callers. Alternatively, define a port in the consuming module and implement it in the provider. For intentional mutual ports set `acyclic: false` in that named view. This skips the exact permission cycle check and all group cycle explanations and findings there. Access, routing and class-cycle rules still apply.
 
 ### Configuration
 

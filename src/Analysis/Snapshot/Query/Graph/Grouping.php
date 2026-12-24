@@ -18,6 +18,7 @@ final class Grouping
 
     private function __construct(
         private readonly AssignmentEvidence $facts,
+        private readonly QuestionNames $questions,
         private readonly ?string $view,
         private readonly int $depth,
     ) {}
@@ -25,10 +26,10 @@ final class Grouping
     public static function resolve(AssignmentEvidence $facts, QuestionNames $names, string $selector): self
     {
         if (str_starts_with($selector, 'view:')) {
-            return new self($facts, $names->view($facts, substr($selector, 5)), 0);
+            return new self($facts, $names, $names->view($facts, substr($selector, 5)), 0);
         }
         if (preg_match('/\Anamespace:([1-9][0-9]*)\z/', $selector, $parts) === 1) {
-            return new self($facts, null, (int) $parts[1]);
+            return new self($facts, $names, null, (int) $parts[1]);
         }
 
         throw new InvalidArgumentException('Expected view:<name> or namespace:<depth>.');
@@ -56,9 +57,40 @@ final class Grouping
         if ($this->view === null) {
             return ['groups' => [$this->prefix($class)], 'uncertain' => false, 'provisional' => false];
         }
-        $this->memberships ??= iterator_to_array((new ViewQuery())->groupings($this->facts, $this->view));
 
-        return $this->memberships[$class] ?? throw new InvalidArgumentException('Missing endpoint assignment.');
+        return $this->viewMemberships($this->view)[$class] ?? throw new InvalidArgumentException('Missing endpoint assignment.');
+    }
+
+    /** @return array<string,Membership> */
+    private function viewMemberships(string $view): array
+    {
+        return $this->memberships ??= iterator_to_array((new ViewQuery())->groupings($this->facts, $view));
+    }
+
+    /**
+     * The namespace of an external class is no part of the project. A layer over external classes is
+     * a decision of the view and stays.
+     *
+     * @return Membership
+     */
+    public function projectMembership(string $class): array
+    {
+        return $this->view === null && !$this->questions->isDeclared($class)
+            ? ['groups' => [], 'uncertain' => false, 'provisional' => false]
+            : $this->membership($class);
+    }
+
+    /** Declared classes whose links the matrix cannot place. Every declared class has a namespace group. */
+    public function unassigned(): int
+    {
+        $count = 0;
+        foreach ($this->view === null ? [] : $this->viewMemberships($this->view) as $class => $membership) {
+            if (($membership['uncertain'] || $membership['groups'] === []) && $this->questions->isDeclared($class)) {
+                ++$count;
+            }
+        }
+
+        return $count;
     }
 
     /** @return list<string> */

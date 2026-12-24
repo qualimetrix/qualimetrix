@@ -742,9 +742,11 @@ observed evidence. Unknown names exit 3 with bounded suggestions.
   Both accept a positive `--max-reach-work` for the question alone.
   Exhaustion during a question or refresh exits 3. Mandatory analysis work
   or output exhaustion exits 4, including explicit `snapshot:create`.
-- `snapshot:graph:edges` requires `--from`, `--to` and exactly one of `--view`
-  or `--group-by=namespace:N`. `snapshot:graph:cycles` takes `--level` with
-  `class` (default), `view:NAME` or `namespace:N`.
+- `snapshot:graph:edges` requires exactly one of `--view` or
+  `--group-by=namespace:N`. With `--from` and `--to` it lists the links of one
+  pair, without both it prints the group matrix; one of the two is refused.
+- `snapshot:graph:cycles` takes `--level` with `class` (default), `view:NAME`
+  or `namespace:N`. Group levels also print the links of each cycle.
 - `snapshot:views:assignment` optionally filters by class and `--view`.
   Repeat `--path` for a live scope without a class.
   `snapshot:views:explain` requires both. The answer preserves the complete

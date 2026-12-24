@@ -33405,6 +33405,13 @@
         }
       ]
     },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Query\\Crossings": {
+      "path": "src/Analysis/Evidence/DependencyModel/Query/Crossings.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.DependencyModel",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Query\\CycleComponents": {
       "path": "src/Analysis/Evidence/DependencyModel/Query/CycleComponents.php",
       "owner": "Analysis.Evidence.DependencyModel",

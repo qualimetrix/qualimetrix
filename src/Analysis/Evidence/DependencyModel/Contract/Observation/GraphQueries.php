@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Query\Crossings;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Query\CycleComponents;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Query\EdgeSelection;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Query\Membership;
@@ -19,7 +20,9 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Query\Traversal;
  * @phpstan-import-type Path from ShortestPaths
  * @phpstan-import-type Assignment from Membership
  * @phpstan-import-type Edge from EdgeSelection
- * @phpstan-import-type Component from CycleComponents
+ * @phpstan-import-type Preview from Crossings as Directions
+ *
+ * @phpstan-type Component array{members: list<string>, omitted: int, crossings?: Directions}
  */
 final readonly class GraphQueries
 {
@@ -65,20 +68,57 @@ final readonly class GraphQueries
     }
 
     /**
+     * Class cycles use eligible class edges. Group cycles also describe the links that hold them together.
+     *
      * @param (callable(string): Assignment)|null $groups
      *
      * @return array{items: list<Component>, omitted: int, uncertain: bool, provisional: bool}
      */
     public function cycles(int $limit, ?callable $groups = null): array
     {
-        $cycles = new CycleComponents(new Membership($groups));
+        $membership = new Membership($groups);
         $ordinary = $this->observation->facts()->getAllDependencies();
-        if ($groups === null) {
-            $cycles->classes(DependencyGraphBuilder::cycleEdges($ordinary));
-        } else {
-            $cycles->crossings($ordinary);
+        // Without groups every class is its own.
+        $crossings = new Crossings($membership, $groups === null ? DependencyGraphBuilder::cycleEdges($ordinary) : $ordinary);
+        $items = [];
+        $total = 0;
+        foreach ((new CycleComponents($crossings->directions()))->components() as $members) {
+            if (++$total <= $limit) {
+                $shown = \array_slice($members, 0, $limit);
+                $items[] = ['members' => $shown, 'omitted' => \count($members) - \count($shown)]
+                    + ($groups === null ? [] : ['crossings' => $crossings->rarestWithin($members, $limit)]);
+            }
         }
 
-        return $cycles->preview($limit);
+        return ['items' => $items, 'omitted' => $total - \count($items)] + $membership->coverage();
+    }
+
+    /**
+     * Every direction between two established groups. An external reference points at a class that is
+     * neither declared nor in a group; an undeclared class with a group takes part as usual.
+     *
+     * @param callable(string): Assignment $groups
+     *
+     * @return array{crossings: Directions, externalReferences: int, uncertain: bool, provisional: bool}
+     */
+    public function matrix(int $limit, callable $groups): array
+    {
+        $membership = new Membership($groups);
+        $facts = $this->observation->facts();
+        $ordinary = $facts->getAllDependencies();
+        $crossings = new Crossings($membership, $ordinary);
+        $declared = [];
+        foreach ($facts->getClassLikeDeclarations() as $class) {
+            $declared[$class->logical->symbolPath->toString()] = true;
+        }
+        $external = 0;
+        foreach ($ordinary as $edge) {
+            $target = $edge->targetLogical()->toString();
+            if ($membership->forClass($target)['groups'] === [] && !isset($declared[$target])) {
+                ++$external;
+            }
+        }
+
+        return ['crossings' => $crossings->byEndpoints($limit), 'externalReferences' => $external] + $membership->coverage();
     }
 }

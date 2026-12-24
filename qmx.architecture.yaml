@@ -427,6 +427,7 @@ architecture:
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Projection\DependencyFacts'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Projection\NativeGraph'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Projection\OrdinaryGraph'
+        - 'Qualimetrix\Analysis\Evidence\DependencyModel\Query\Crossings'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Query\CycleComponents'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Query\EdgeSelection'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Query\Membership'
