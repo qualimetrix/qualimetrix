@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Infrastructure\Console\Snapshot\Query;
+namespace Qualimetrix\Infrastructure\Console\Snapshot\Query\Views;
+
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\QuestionCommand;
 
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
@@ -15,5 +17,10 @@ final class SnapshotExplainCommand extends QuestionCommand
     {
         $this->addArgument('class', InputArgument::REQUIRED, 'Fully qualified class name');
         $this->addOption('view', null, InputOption::VALUE_REQUIRED, 'Named architecture view');
+    }
+
+    protected function lines(array $answer): iterable
+    {
+        return ExplanationText::answer($answer);
     }
 }

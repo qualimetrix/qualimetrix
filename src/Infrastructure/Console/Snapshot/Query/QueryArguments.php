@@ -6,8 +6,8 @@ namespace Qualimetrix\Infrastructure\Console\Snapshot\Query;
 
 use InvalidArgumentException;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyRelationTokens;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\Reach\ReachQuestion;
 use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputInterface;
 
@@ -25,14 +25,19 @@ final class QueryArguments
         $kind = CommandLineSpelling::option($input, 'kind');
         $level = CommandLineSpelling::option($input, 'level') ?? 'class';
         self::validate($operation, $arguments, $view, $group, $kind, $level);
-        if ($operation === 'consumers' || $operation === 'unreached') {
-            $arguments += self::reach($input);
-        }
 
-        return $arguments + [
+        $arguments += [
             'class' => null, 'view' => $view, 'groupBy' => $group, 'kind' => $kind, 'level' => $level,
             'depth' => self::positive($input, 'depth'), 'maxPaths' => self::positive($input, 'max-paths'),
+            'by' => CommandLineSpelling::option($input, 'by') ?? 'entry-point',
+            'transitive' => $input->hasOption('transitive') && $input->getOption('transitive') === true,
+            'maxReachWork' => CommandLineSpelling::option($input, 'max-reach-work') === null ? null : self::positive($input, 'max-reach-work'),
         ];
+        if ($operation === 'consumers' || $operation === 'unreached') {
+            ReachQuestion::validate($arguments);
+        }
+
+        return $arguments;
     }
 
     /** @return array<string,string> */
@@ -49,25 +54,6 @@ final class QueryArguments
         }
 
         return $arguments;
-    }
-
-    /** @return array<string,mixed> */
-    private static function reach(InputInterface $input): array
-    {
-        $by = CommandLineSpelling::option($input, 'by') ?? 'entry-point';
-        $grouped = str_starts_with($by, 'view:') && ViewName::valid(substr($by, 5));
-        if (!$grouped && !\in_array($by, ['entry-point', 'class'], true)) {
-            throw new InvalidArgumentException('Expected --by=entry-point, class or view:<name>.');
-        }
-        if (!ViewName::valid(CommandLineSpelling::option($input, 'view') ?? 'default')) {
-            throw new InvalidArgumentException('Expected a valid --view name.');
-        }
-
-        return [
-            'by' => $by,
-            'transitive' => $input->hasOption('transitive') && $input->getOption('transitive') === true,
-            'maxReachWork' => CommandLineSpelling::option($input, 'max-reach-work') === null ? null : self::positive($input, 'max-reach-work'),
-        ];
     }
 
     private static function fixed(InputInterface $input, InputDefinition $definition): void
@@ -108,8 +94,8 @@ final class QueryArguments
     /** @param array<string,string> $arguments */
     private static function edges(array $arguments, ?string $view, ?string $group): void
     {
-        if (!isset($arguments['from'], $arguments['to'])) {
-            throw new InvalidArgumentException('Both --from and --to are required.');
+        if (isset($arguments['from']) !== isset($arguments['to'])) {
+            throw new InvalidArgumentException('Name both --from and --to, or neither for the group matrix.');
         }
         if (($view === null) === ($group === null) || ($group !== null && !str_starts_with($group, 'namespace:'))) {
             throw new InvalidArgumentException('Choose --view or --group-by=namespace:<depth>.');

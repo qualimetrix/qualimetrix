@@ -1271,7 +1271,7 @@ only `snapshot:export` accepts `-f` for `--format`.
 | `snapshot:graph:deps <class>`                             | Outgoing dependencies.                                                                                                                                |
 | `snapshot:graph:dependents <class>`                       | Incoming references.                                                                                                                                  |
 | `snapshot:graph:path <from> <to>`                         | Shortest directed paths with sites; `--max-paths=1` by default.                                                                                       |
-| `snapshot:graph:edges --from=A --to=B`                    | Occurrences between groups; select `--view=NAME` or `--group-by=namespace:N`.                                                                         |
+| `snapshot:graph:edges [--from=A --to=B]`                  | Links between two groups, or the [matrix of all groups](snapshots.md#group-matrix); select `--view=NAME` or `--group-by=namespace:N`.                 |
 | `snapshot:graph:cycles`                                   | Choose `--level=class`, `--level=view:NAME` or `--level=namespace:N`.                                                                                 |
 | `snapshot:graph:consumers <class>`                        | Direct consumers; add `--transitive` for indirect ones, including through interfaces. `--by=entry-point` (default), `--by=class` or `--by=view:NAME`. |
 | `snapshot:graph:unreached`                                | Declarations outside static entry paths, which include implementations of referenced types. Group with `--view=NAME`.                                 |

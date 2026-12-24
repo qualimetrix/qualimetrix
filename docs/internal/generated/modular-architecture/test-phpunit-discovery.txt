@@ -198,6 +198,7 @@ Available tests:
  - QmxFindingGate\Tests\CaseOutcomeCheckTest::itRequiresACoherentRefusalEnvelope"malformed JSON"
  - QmxFindingGate\Tests\CaseOutcomeCheckTest::itRequiresACoherentRefusalEnvelope"no exact error keys"
  - QmxFindingGate\Tests\CaseOutcomeCheckTest::itRequiresACoherentRefusalEnvelope"the coherent envelope"
+ - QmxFindingGate\Tests\CaseOutcomeCheckTest::itRequiresACoherentRefusalEnvelope"the envelope before further errors"
  - QmxFindingGate\Tests\CaseOutcomeCheckTest::itRequiresACoherentRefusalEnvelope"the envelope before source publication"
  - QmxFindingGate\Tests\CaseOutcomeCheckTest::itRequiresEachSidesOwnDeclaredRefusalExitEvenWhenBothSidesAgree
  - QmxFindingGate\Tests\CaseOutcomeCheckTest::itRequiresTheCompleteIncompleteEnding"baseline exists"
@@ -6119,13 +6120,16 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphObservationTest::itReplaysEveryProjectionAfterDroppingTheGraphAndBothReaders
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphObservationTest::itReservesBothInventoriesAndRepeatedParentScopesBeforeLookup
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphObservationTest::itReservesEscapedDeclarationKeysAndTheOtherEndOfEveryCrossing
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itAgreesWithTheListedLinksOfEveryPairOfDifferentGroups
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itBoundsExponentialTiesWithoutEnumeratingTheHiddenSuffixes
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itCountsOnlyUndeclaredClassesWithoutAGroupAsExternal
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itDoesNotTurnAlternativeOwnersOfOneEdgeIntoACycle
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itFiltersDirectedOccurrencesWithoutMultiplyingRepeatedLabels
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itGroupsAfterTraversalBeforeLimitingEveryListIndependently
- - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itHandlesOverlappingMembershipsWithoutExpandingTheirCartesianProduct
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itKeepsTiedFinalOccurrencesAndFiltersEachHopBeforeMeasuringDistance
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itOrdersTheLinksOfACycleFromTheRarestAndCountsPairsApartFromReferences
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itProjectsCrossingsWithoutInventingPathsThroughUnassignedClasses
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itRefusesTwoEstablishedGroupsForOneClass
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itReturnsOnlyDirectCallersWithTheirOwnSitesAtDepthOne
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itSelectsLogicalSequencesAndSitesIndependentlyOfEncounterOrder
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itUsesEligibleClassEdgesAndOrdinaryGroupCrossings
@@ -13213,6 +13217,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itRanksQualifiedClassHintsWithoutTheLeadingSeparator#3
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itResolvesCanonicalAndUniqueShortNamesForDirectedQueries
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itReturnsTheViewAnswersDirectlyIncludingEmptyViewsAndEdgeEnds
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itStatesWhatTheMatrixLeavesOutOfItsCounts
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itUsesTheSelectedCycleLevel
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\ReachQueryTest::itChargesOnlySelectedWitnessesAndNeverReturnsPartialSteps
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\ReachQueryTest::itPreservesAssignmentDoubtBeyondThePreview
@@ -15542,6 +15547,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itSeparatesAnUnassignedDeclarationFromAnUnknownName#0
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itSeparatesAnUnassignedDeclarationFromAnUnknownName#1
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itSeparatesUndecidedMembershipFromAnAnsweredNonMatch
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itShowsTheTemplateInstanceAnEarlierLayerAbsorbed
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itStatesDeclaredExposureEvenWhenTheListIsEmptyOrTheClassStaysPrivate
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itUsesTheObservedSpellingAndTheUniqueMatch#0
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itUsesTheObservedSpellingAndTheUniqueMatch#1
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itUsesTheObservedSpellingAndTheUniqueMatch#2
@@ -15916,8 +15923,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itReservesTheSharedHistoryForBothCacheSpellings#2
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itReservesTheSharedHistoryForBothCacheSpellings#3
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itAcceptsAnExplicitAssignmentScopeWithoutAClass
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itBuildsTheNamespaceMatrixWithoutViewsFromDeclaredClassesOnly
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itComparesBothHeldOperandsAndRefusesAnInvalidOne
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itKeepsRedirectedLiveAnswersOutOfDependencyInputs
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itPrintsTheGroupMatrixAndTheLinksOfAGroupCycle
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itRefusesNullRequiredQuestionArgumentsBeforeResolvingLiveInputs
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itRejectsInvalidQuestionsBeforeAnyRefresh
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itTraversesTheSameObservationOfflineAndBoundsEveryPreview
@@ -16465,6 +16474,40 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ScopeWarningCheckerTest::itReturnsWarningForPartialCoverage
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ScopeWarningCheckerTest::itSkipsNonexistentAutoloadPaths
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ScopeWarningCheckerTest::itTreatsDotPathAsFullCoverage
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itAdvisesALimitThatKeepsEveryStepOfALongPath
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itClaimsAnEmptyUnreachedListOnlyWithoutAGap
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itCountsHiddenCycleMembersAndWarnsAboutUncountedLinks
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itDescribesGroupLinksAndEverythingTheirCountsLeaveOut
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itJoinsSitesOfOneLinkWithoutDroppingRepeatsOrMixingNotes
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itKeepsEveryDoubtTruncationAndTheOrderOfCompetingMatches
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesEveryLayerATemplateDidNotCreate
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesTheCauseOfEveryConsumerGap"grouped rows"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesTheCauseOfEveryConsumerGap"incomplete collection"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesTheCauseOfEveryConsumerGap"no roots"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesTheCauseOfEveryConsumerGap"possible consumers"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesTheCauseOfEveryConsumerGap"proven absence"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"C1 control"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"Cyrillic"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"bidirectional override"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"class"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"comma"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"delete"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"empty"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"escape"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"global namespace"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"invalid UTF-8"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"line feed"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"line separator"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"literal percent"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"missing-layer note"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"no-break space"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"quote"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"space"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"zero width space"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itReportsMissingNamesViewsAndLayersSeparately
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itSeparatesAMissingPathFromAnEmptyOneAndNamesTheLimitsForMore
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itStatesGroupsDepthAndEveryTruncatedNeighborList
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itStatesUndecidedCriteriaHiddenByTheLimitAndDeclarationNotes
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Terminal\Glyphs\OutputEncodingTest::itDistinguishesFalseValuesFromAnEnabledMode
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Terminal\Glyphs\OutputEncodingTest::itKeepsDirectWritersAndTheProgressSectionOnTheSameMode
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Terminal\Glyphs\OutputEncodingTest::itNamesTheEnvironmentSourceOfAnInvalidMode

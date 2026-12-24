@@ -110,7 +110,10 @@ final class SnapshotQueriesTest extends TestCase
         $text = $this->runCli('graph:dependents', 'App\Reader', '--limit=1', $fixed);
         self::assertSame(0, $text['exitCode'], $text['stderr']);
         self::assertStringContainsString('fixed snapshot', $text['stdout']);
-        self::assertStringContainsString('Truncated:', $text['stdout']);
+        self::assertStringContainsString("\nApp\Handler -> App\Reader  src/A.php:4 new\n  Truncated: sites omitted 1; use --limit=2.\nTruncated: classes omitted 1; use --limit=2.\n", $text['stdout']);
+        // A printed name works as the next argument without editing.
+        $printed = explode(' -> ', explode("\n", $text['stdout'])[1])[0];
+        self::assertSame(0, $this->json(0, 'graph:deps', $printed, $fixed)['omitted']);
     }
 
     #[Test]
@@ -172,9 +175,78 @@ final class SnapshotQueriesTest extends TestCase
         $this->json(3, 'graph:cycles', '--level=namespace:0');
         $this->json(3, 'graph:path', 'App\Reader', 'App\Token', '--max-paths=-1');
         $this->json(3, 'graph:edges', '--from=requests', '--to=readers');
+        $this->json(3, 'graph:edges');
+        $this->json(3, 'graph:edges', '--view=modules', '--from=requests');
         $this->json(3, 'views:explain', 'App\Reader');
         $this->json(3, 'views:assignment', '--snapshot=missing', '--verify');
         self::assertDirectoryDoesNotExist($this->root . '/cache/snapshots');
+    }
+
+    #[Test]
+    public function itPrintsTheGroupMatrixAndTheLinksOfAGroupCycle(): void
+    {
+        $matrix = $this->json(0, 'graph:edges', '--view=modules', '--workers=0');
+        $fixed = '--snapshot=' . $matrix['id'];
+        self::assertSame([
+            ['other', 'readers', 1, 2], ['other', 'requests', 1, 1], ['readers', 'other', 1, 1], ['requests', 'readers', 1, 2],
+        ], self::directions($matrix['crossings']));
+        self::assertSame([0, 0, false], [$matrix['externalReferences'], $matrix['unassignedClasses'], $matrix['uncertain']]);
+        $cycle = $this->json(0, 'graph:cycles', '--level=view:modules', $fixed)['items'][0];
+        self::assertSame([
+            ['other', 'requests', 1, 1], ['readers', 'other', 1, 1], ['other', 'readers', 1, 2], ['requests', 'readers', 1, 2],
+        ], self::directions($cycle['crossings']));
+        self::assertArrayNotHasKey('crossings', $this->json(0, 'graph:cycles', $fixed)['items'][0]);
+        $text = $this->runCli('graph:cycles', '--level=view:modules', '--limit=1', $fixed)['stdout'];
+        self::assertStringContainsString(<<<'TEXT'
+
+            Cycle of 3: other
+              Truncated: members omitted 2; use --limit=3.
+              other -> requests  pairs 1, references 1  App\Token -> App\Request  src/A.php:6 new
+              Truncated: directions omitted 3; use --limit=4.
+
+            TEXT, $text);
+        foreach (['--from=requests', '--to=readers'] as $half) {
+            self::assertStringContainsString('or neither for the group matrix', $this->json(3, 'graph:edges', '--view=modules', $half, $fixed)['error']);
+        }
+    }
+
+    #[Test]
+    public function itBuildsTheNamespaceMatrixWithoutViewsFromDeclaredClassesOnly(): void
+    {
+        file_put_contents($this->project . '/qmx.yaml', "paths: [src]\n");
+        file_put_contents($this->project . '/src/Global.php', <<<'PHP'
+            <?php
+            class Bridge { function run(App\Reader $reader) {} }
+            interface Gate { function open(Bridge $bridge, Vendor\Tool $tool); }
+            PHP);
+        file_put_contents($this->project . '/src/B.php', '<?php namespace App; class User { function run(\Bridge $b) {} } class Broken extends \RuntimeException {}');
+        $matrix = $this->json(0, 'graph:edges', '--group-by=namespace:1', '--workers=0');
+        self::assertSame([['(global)', 'App', 1, 1], ['App', '(global)', 1, 1]], self::directions($matrix['crossings']));
+        // Vendor\Tool, and RuntimeException despite sharing (global) with the declared Bridge.
+        self::assertSame(2, $matrix['externalReferences']);
+        self::assertSame(0, $matrix['unassignedClasses']);
+        $fixed = '--snapshot=' . $matrix['id'];
+        $links = $this->json(0, 'graph:edges', '--group-by=namespace:1', '--from=App', '--to=(global)', $fixed);
+        self::assertContains('Bridge', array_column($links['items'], 'to'));
+        // One cycle joins both groups, so it holds the same directions as the matrix.
+        $cycles = $this->json(0, 'graph:cycles', '--level=namespace:1', $fixed);
+        self::assertSame([['(global)', 'App']], array_column($cycles['items'], 'members'));
+        self::assertSame($matrix['crossings'], $cycles['items'][0]['crossings']);
+        // Without the link to Bridge only an external class shares (global): it cannot close the cycle.
+        file_put_contents($this->project . '/src/B.php', '<?php namespace App; class Broken extends \RuntimeException {}');
+        $open = $this->json(0, 'graph:edges', '--group-by=namespace:1', '--workers=0');
+        self::assertSame([['(global)', 'App', 1, 1]], self::directions($open['crossings']));
+        self::assertSame([], $this->json(0, 'graph:cycles', '--level=namespace:1', '--snapshot=' . $open['id'])['items']);
+    }
+
+    /**
+     * @param array{items:list<array<string,mixed>>,omitted:int} $crossings
+     *
+     * @return list<array{string,string,int,int}>
+     */
+    private static function directions(array $crossings): array
+    {
+        return array_map(static fn(array $row): array => [$row['from'], $row['to'], $row['classPairs'], $row['references']], $crossings['items']);
     }
 
     /** @return array<string,mixed> */

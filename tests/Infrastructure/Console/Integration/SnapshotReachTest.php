@@ -100,6 +100,7 @@ final class SnapshotReachTest extends TestCase
         $text = $this->cli('consumers', 'Token', $fixed, '--quiet');
         self::assertSame(0, $text['exitCode']);
         self::assertStringContainsString('out-of-scope tests', $text['stdout']);
+        self::assertStringContainsString('Uncertain declarations: 0. View: roles.', $this->cli('unreached', '--view=roles', $fixed)['stdout']);
     }
 
     #[Test]
@@ -138,7 +139,15 @@ final class SnapshotReachTest extends TestCase
         self::assertSame(['App\PayController'], array_column($classes['items'], 'name'));
         self::assertSame([], $this->json(0, 'consumers', 'Adapter', '--by=class', $fixed)['items']);
         self::assertSame([], $this->json(0, 'path', 'PayController', 'Adapter', $fixed)['items']);
-        self::assertStringContainsString('kind: "implementation"', $this->cli('consumers', 'Client', '--transitive', $fixed)['stdout']);
+        self::assertStringContainsString(<<<'TEXT'
+
+            App\PayController  4 steps
+              App\PayController -> App\Port  src/Port.php:10 type_hint
+              App\Port -> App\Base  src/Port.php:4 implementation
+              App\Base -> App\Adapter  src/Port.php:6 implementation
+              App\Adapter -> App\Client  src/Port.php:7 new
+
+            TEXT, $this->cli('consumers', 'Client', '--transitive', $fixed)['stdout']);
     }
 
     #[Test]

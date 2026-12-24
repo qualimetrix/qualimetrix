@@ -70,8 +70,8 @@ vendor/bin/qmx snapshot:export [id] --format=json  # full evidence; dot for Grap
 vendor/bin/qmx snapshot:graph:deps <class> [paths]  # outgoing dependencies, --depth=1
 vendor/bin/qmx snapshot:graph:dependents <class> [paths] # incoming references with sites
 vendor/bin/qmx snapshot:graph:path <from> <to> [paths] # shortest directed paths, --max-paths=1
-vendor/bin/qmx snapshot:graph:edges --from=A --to=B --view=NAME [paths]
-vendor/bin/qmx snapshot:graph:cycles --level=class [paths]
+vendor/bin/qmx snapshot:graph:edges --view=NAME [paths]  # matrix of all groups; add --from=A --to=B for every link of one pair
+vendor/bin/qmx snapshot:graph:cycles --level=class [paths]  # --level=view:NAME also lists the links, rarest direction first
 vendor/bin/qmx snapshot:graph:consumers <class> [paths] [--by=entry-point|class|view:NAME] [--transitive]
 vendor/bin/qmx snapshot:graph:unreached [paths] [--view=NAME]
 vendor/bin/qmx snapshot:views:assignment [class] [paths] [--view=NAME] [--path=src] # repeat --path for live paths without a class

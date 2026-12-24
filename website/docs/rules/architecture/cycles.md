@@ -257,7 +257,7 @@ The directional count describes distinct source and target class pairs. Several 
 
 ### How to fix
 
-Choose the intended direction, remove the reverse permission and update callers. Alternatively, define a port in the consuming module and implement it in the provider. If the return direction is intended, mark it with [`allow_cycle: true`](dependencies.md#allow-cycle): every other direction stays checked. If the layers of a view have no intended order at all, set `acyclic: false` in that named view. This skips the exact permission cycle check and all group cycle explanations and findings there. Access, routing and class-cycle rules still apply.
+Compare the directions first: `bin/qmx snapshot:graph:cycles --level=view:NAME` lists them [from the rarest](../../usage/snapshots.md#group-matrix) with class pairs and an example. Choose the intended direction, remove the reverse permission and update callers. Alternatively, define a port in the consuming module and implement it in the provider. If the return direction is intended, mark it with [`allow_cycle: true`](dependencies.md#allow-cycle): every other direction stays checked. If the layers of a view have no intended order at all, set `acyclic: false` in that named view. This skips the exact permission cycle check and all group cycle explanations and findings there. Access, routing and class-cycle rules still apply.
 
 ### Configuration
 

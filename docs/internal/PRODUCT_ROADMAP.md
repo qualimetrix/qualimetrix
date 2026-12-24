@@ -220,8 +220,6 @@ Architecture views shipped in v0.34.0. Follow-up ideas without a plan are listed
 
 ### Adoption feedback on architecture control (v0.34)
 
-- [#310](https://github.com/qualimetrix/qualimetrix/issues/310) Group cycles and edges: evidence and the whole matrix
-- [#311](https://github.com/qualimetrix/qualimetrix/issues/311) Query output: a compact text form
 
 ### Internal debt
 

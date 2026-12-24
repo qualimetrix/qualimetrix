@@ -113,6 +113,21 @@ final class QuestionsTest extends TestCase
     }
 
     #[Test]
+    public function itStatesWhatTheMatrixLeavesOutOfItsCounts(): void
+    {
+        $matrix = $this->ask('edges', ['view' => 'design']);
+        self::assertSame([], $matrix['crossings']['items']);
+        self::assertTrue($matrix['uncertain']);
+        // Six declared classes match no layer; the reader's owner is undecided.
+        self::assertSame(7, $matrix['unassignedClasses']);
+        self::assertSame(1, $matrix['externalReferences']);
+        $namespaces = $this->ask('edges', ['groupBy' => 'namespace:1']);
+        self::assertSame([['Core', '(global)'], ['Core', 'Web'], ['Web', 'Core']], array_map(static fn(array $row): array => [$row['from'], $row['to']], $namespaces['crossings']['items']));
+        self::assertSame(0, $namespaces['unassignedClasses']);
+        self::assertSame(1, $namespaces['externalReferences']);
+    }
+
+    #[Test]
     public function itUsesTheSelectedCycleLevel(): void
     {
         $classes = $this->ask('cycles', ['level' => 'class']);
