@@ -55,7 +55,7 @@ For [group cycles](../rules/architecture/cycles.md#group-cycle), changing the co
 
 ### Incomplete group-cycle evidence
 
-When every permission has exact endpoints, preflight proves acyclicity. Uncertain assignments in that view alone do not block baseline generation, cleanup or directive checks. Previously accepted cycles can become stale when permissions change.
+When every permission has exact endpoints, preflight proves that the ones without [`allow_cycle`](../rules/architecture/dependencies.md#allow-cycle) form no cycle, and marked ones never count. Uncertain assignments in that view alone do not block baseline generation, cleanup or directive checks. Previously accepted cycles can become stale when permissions change.
 
 In a view requiring runtime cycle checks, a missing graph or uncertain endpoint can hide a distant return path even when every file was read. This gap affects the whole `architecture.group-cycle` channel across views. A definitely unassigned endpoint simply contributes no edge. Inspect assignments with `snapshot:views:assignment` and rerun over the full scope.
 

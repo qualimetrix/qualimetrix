@@ -10,7 +10,6 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 
-use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowListEntry;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureConfigurationWarning;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
@@ -198,14 +197,7 @@ final class ArchitectureConfigurationFactory
             $warnings[] = new ArchitectureConfigurationWarning($warning->message, ['view' => $name, ...$warning->context]);
         }
         $acyclic = $section->child('acyclic')->value() !== false;
-        if (!$acyclic) {
-            self::refuseIdleMarks($allowEntries, $allow, $section->child('acyclic'));
-        }
         $provenAcyclic = $acyclic && $this->exactAllowCycleValidator->validate($allowEntries, $allow);
-        $policy = new LayerPolicy($allowEntries, $provenAcyclic, ReachValidator::bans($section->child('forbid_reach'), $names));
-        if (!array_any($entries, static fn(LayerDefinition|TemplateLayerDefinition $entry): bool => $entry instanceof TemplateLayerDefinition)) {
-            self::refuseUnneededMark($policy, $allow, $names);
-        }
 
         $coverageSpot = $section->child('coverage');
         $coverage = $this->coverageValidator->validate($coverageSpot);
@@ -214,9 +206,9 @@ final class ArchitectureConfigurationFactory
             throw $layers->refusal($layers->display() . ' requires at least one layer.');
         }
 
-        return new ViewDefinition(
+        $view = new ViewDefinition(
             registry: $initialRegistry,
-            policy: $policy,
+            policy: new LayerPolicy($allowEntries, $provenAcyclic, ReachValidator::bans($section->child('forbid_reach'), $names)),
             coverage: $coverage,
             entries: $entries,
             layerWriters: $layers->isWritten() ? $layers->writers() : null,
@@ -226,50 +218,9 @@ final class ArchitectureConfigurationFactory
                 $section->child('refines')->value(),
             ),
         );
-    }
+        $this->exactAllowCycleValidator->refuseIdleMark($view->policy(), $view->hasTemplates() ? null : $names, $allow, $section->child('acyclic'));
 
-    /** @param list<AllowListEntry> $entries */
-    private static function refuseIdleMarks(array $entries, SectionSpot $allow, SectionSpot $acyclic): void
-    {
-        foreach ($entries as $entry) {
-            foreach ($entry->targets as $target) {
-                if ($target->allowCycle) {
-                    throw SectionSpot::refusalAcross([$acyclic, $allow->child($entry->source->originalString())], \sprintf(
-                        '%s: "allow_cycle" on "%s -> %s" has no effect while "%s" is false. Remove "acyclic: false" to check every other direction. '
-                        . 'To pause the reports for a while, set "rules.architecture.group-cycle.enabled: false" instead.',
-                        $allow->display(),
-                        $entry->source->originalString(),
-                        $target->target->originalString(),
-                        $acyclic->display(),
-                    ));
-                }
-            }
-        }
-    }
-
-    /**
-     * A mark that closes no cycle would hide the one a later permission
-     * closes. A template's layers are not known yet, so its view is not judged.
-     *
-     * @param list<string> $layers
-     */
-    private static function refuseUnneededMark(LayerPolicy $policy, SectionSpot $allow, array $layers): void
-    {
-        $direction = $policy->unneededReturn($layers);
-        if ($direction === null) {
-            return;
-        }
-        [$from, $to] = $direction;
-
-        throw $allow->child($from)->refusal(\sprintf(
-            '%s: "%s -> %s" is marked "allow_cycle: true", but no unmarked permission leads back from "%s" to "%s". '
-            . 'Remove the mark; the permission itself can stay.',
-            $allow->display(),
-            $from,
-            $to,
-            $to,
-            $from,
-        ));
+        return $view;
     }
 
     /**

@@ -2535,6 +2535,7 @@ function documentationDisposition(string $path): array
         'docs/adr/0167-static-reachability.md' => 'Analysis.Policy.Architecture',
         'docs/adr/0168-template-instances-own-a-class.md' => 'Analysis.Policy.Architecture',
         'docs/adr/0169-reach-follows-demanded-types.md' => 'Analysis.Evidence.DependencyModel',
+        'docs/adr/0172-marked-return-directions.md' => 'Analysis.Policy.Architecture',
         'src/Analysis/README.md' => 'Analysis.Run',
         'src/Analysis/Configuration/README.md' => 'Analysis.Configuration',
         'src/Analysis/ProjectManifest/README.md' => 'Analysis.ProjectManifest',

@@ -6,7 +6,8 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Configuration;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowListEntry;
-use Qualimetrix\Analysis\Policy\Architecture\Allow\ExactDirections;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
+use Qualimetrix\Core\Graph\ShortestCycle;
 
 /**
  * Rejects directed cycles in the exact-selector projection of architecture.allow.
@@ -37,10 +38,10 @@ final class ExactAllowCycleValidator
      */
     public function validate(array $entries, SectionSpot $allow): bool
     {
-        $directions = ExactDirections::of($entries);
-        $cycle = self::findCycle($directions->graph);
+        [$graph, $complete] = self::projectExactGraph($entries);
+        $cycle = self::findCycle($graph);
         if ($cycle === null) {
-            return $directions->complete;
+            return $complete;
         }
 
         throw SectionSpot::refusalAcross(
@@ -54,6 +55,102 @@ final class ExactAllowCycleValidator
                 \count($cycle) === 2 ? '' : ', or mark an intended return direction with "allow_cycle: true" on its target',
             ),
         );
+    }
+
+    /**
+     * A mark that changes nothing would hide the cycle a later permission
+     * closes. Whether a mark is needed is not asked of a view with templates:
+     * its layers are not known yet.
+     *
+     * @param list<string>|null $layers Every layer of the view, or null when templates make them unknown.
+     */
+    public function refuseIdleMark(LayerPolicy $policy, ?array $layers, SectionSpot $allow, SectionSpot $acyclic): void
+    {
+        if ($acyclic->value() === false && $policy->returnMarks !== []) {
+            [$from, $to] = $policy->returnMarks[0];
+
+            throw SectionSpot::refusalAcross([$acyclic, $allow->child($from)], \sprintf(
+                '%s: "allow_cycle" on "%s -> %s" has no effect while "%s" is false. Remove "acyclic: false" to check every other direction. '
+                . 'To pause the reports for a while, set "rules.architecture.group-cycle.enabled: false" instead.',
+                $allow->display(),
+                $from,
+                $to,
+                $acyclic->display(),
+            ));
+        }
+
+        $unneeded = $layers === null ? null : self::unneededMark($policy, $layers);
+        if ($unneeded !== null) {
+            [$from, $to] = $unneeded;
+
+            throw $allow->child($from)->refusal(\sprintf(
+                '%1$s: "%2$s -> %3$s" is marked "allow_cycle: true", but no unmarked permission leads back from "%3$s" to "%2$s". '
+                . 'Remove the mark; the permission itself can stay.',
+                $allow->display(),
+                $from,
+                $to,
+            ));
+        }
+    }
+
+    /**
+     * The first marked direction with no way back: relations do not count, as
+     * in the exact graph.
+     *
+     * @param list<string> $layers
+     *
+     * @return array{string, string}|null
+     */
+    private static function unneededMark(LayerPolicy $policy, array $layers): ?array
+    {
+        return array_find($policy->returnMarks, static fn(array $mark): bool => ShortestCycle::through(
+            $mark[0],
+            static fn(string $layer): array => $layer === $mark[0]
+                ? [$mark[1]]
+                : array_filter($layers, static fn(string $target): bool => $policy->allowsUnmarked($layer, $target)),
+        ) === []);
+    }
+
+    /**
+     * A self-reference stays in whatever its mark: access inside a layer needs
+     * no permission, so there is nothing to mark.
+     *
+     * @param list<AllowListEntry> $entries
+     *
+     * @return array{array<string, list<string>>, bool}
+     */
+    private static function projectExactGraph(array $entries): array
+    {
+        /** @var array<string, array<string, true>> $targetSets */
+        $targetSets = [];
+        $complete = true;
+
+        foreach ($entries as $entry) {
+            $source = $entry->source->originalString();
+            foreach ($entry->targets as $target) {
+                if (!$entry->source->isExact() || !$target->target->isExact()) {
+                    $complete = false;
+                    continue;
+                }
+
+                $targetName = $target->target->originalString();
+                if ($target->allowCycle && $targetName !== $source) {
+                    continue;
+                }
+                $targetSets[$source][$targetName] = true;
+                $targetSets[$targetName] ??= [];
+            }
+        }
+
+        ksort($targetSets);
+        $graph = [];
+        foreach ($targetSets as $source => $targets) {
+            $targetNames = array_keys($targets);
+            sort($targetNames);
+            $graph[$source] = $targetNames;
+        }
+
+        return [$graph, $complete];
     }
 
     /**

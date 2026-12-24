@@ -1,7 +1,7 @@
 # 0150. Group cycles judged on declared views
 
 **Date:** 2026-12-19
-**Status:** Accepted
+**Status:** Accepted (named return directions added by [0172](0172-marked-return-directions.md))
 
 ## Context
 

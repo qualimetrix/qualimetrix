@@ -430,7 +430,7 @@ Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget	Core.FileTarget	12	3
 Qualimetrix\Core\FileTarget\Resolution\TargetPath	Core.FileTarget	10	3
 Qualimetrix\Core\FileTarget\TargetKind	Core.FileTarget	8	3
 Qualimetrix\Core\FileTarget\TemporarySibling	Core.FileTarget	3	1
-Qualimetrix\Core\Graph\ShortestCycle	Core.Neutral	1	1
+Qualimetrix\Core\Graph\ShortestCycle	Core.Neutral	2	2
 Qualimetrix\Core\Graph\StronglyConnectedComponents	Core.Neutral	3	3
 Qualimetrix\Core\Observation\WorseDirection	Core.Neutral	10	8
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	128	14

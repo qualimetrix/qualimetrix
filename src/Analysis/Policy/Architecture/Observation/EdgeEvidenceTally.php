@@ -119,11 +119,6 @@ final class EdgeEvidenceTally
         return ($sourceKnown && $targetKnown) || ($from === null && $sourceKnown) || ($to === null && $targetKnown);
     }
 
-    public function isMarkedReturn(Dependency $dependency, LayerMatch $from, LayerMatch $to): bool
-    {
-        return $this->view->policy()->allowsReturn($from->layerName, $to->layerName, $dependency->type);
-    }
-
     /** @param array<string, bool> $admitted */
     public function judge(LayerEdge $edge, array $admitted): void
     {

@@ -687,6 +687,10 @@ final class AssignmentCaptureTest extends TestCase
         self::refused(self::replaced($rows, ['target', 'billing', false, true, null], ['target', 'bil*', false, true, null]));
         self::refused(self::replaced($rows, ['target', 'billing', false, false, null], ['target', 'billing', false, true, null]));
         self::refused(self::replaced($rows, ['target', 'billing', false, true, null], ['target', 'billing', false, null]));
+        $open = array_find_key($rows, static fn(array $row): bool => $row[0] === 'view' && $row[1] === 'open');
+        self::assertIsInt($open);
+        $closed = \array_slice($rows, $open);
+        self::refused([...\array_slice($rows, 0, $open), ...self::replaced($closed, ['target', 'billing', false, false, null], ['target', 'billing', false, true, null])]);
     }
 
     /**
