@@ -148,6 +148,22 @@ final readonly class ClassContext
         $this->parentClassSet = $parentClasses === [] ? [] : array_fill_keys($parentClasses, true);
     }
 
+    /** The same class for a reader who takes the attributes nobody read for none. */
+    public function withHeaderRead(): self
+    {
+        return $this->declarationAnalysed ? $this : new self(
+            $this->fqn,
+            $this->shortName,
+            $this->attributeFqns,
+            $this->interfaces,
+            $this->parentClasses,
+            $this->graphBacked,
+            $this->ancestryCuts,
+            $this->memberAttributeFqns,
+            $this->implicitStringableKnown,
+        );
+    }
+
     /**
      * Whether a parent class missing from {@see $parentClasses} proves the
      * class does not extend it.

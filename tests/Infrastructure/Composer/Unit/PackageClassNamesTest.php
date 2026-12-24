@@ -62,6 +62,26 @@ final class PackageClassNamesTest extends TestCase
         self::assertSame([$project, !$project], [$names->belongsToProject($class), $names->belongsToPackage($class)]);
     }
 
+    /**
+     * One package installed inside another, in either order of `installed.json`.
+     *
+     * @param list<string> $packages
+     */
+    #[Test]
+    #[TestWith([['x/lib', 'x/lib/vendor/y/n']])]
+    #[TestWith([['x/lib/vendor/y/n', 'x/lib']])]
+    public function itAsksTheNearestPackage(array $packages): void
+    {
+        mkdir($this->root . '/vendor/x/lib/vendor/y/n', 0o700, true);
+        file_put_contents($this->root . '/vendor/x/lib/vendor/y/n/Foo.php', '<?php');
+        $installed = json_encode(['packages' => array_map(static fn(string $package): array => [
+            'install-path' => '../' . $package,
+            'autoload' => ['psr-4' => [$package === 'x/lib' ? 'Lib\\' : 'Nest\\' => '']],
+        ], $packages)], \JSON_THROW_ON_ERROR);
+
+        self::assertTrue($this->names(self::PROJECT, $installed, ['/vendor/x/lib'])->belongsToPackage('Nest\Foo'));
+    }
+
     /** Linked from beside the project it is a package, and once analysed it is the project. */
     #[Test]
     public function itTellsALinkedPackageFromAnAnalysedOne(): void

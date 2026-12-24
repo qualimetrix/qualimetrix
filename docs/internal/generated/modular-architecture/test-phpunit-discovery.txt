@@ -10294,12 +10294,11 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itThrowsOnAnEmptyStringEntry"suffix"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itThrowsWhenEveryCriterionListIsEmpty
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"a class no view knows"
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"a layer without an answer is open though it cannot own the class"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"a package nobody read"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"allowed everywhere"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"an objection to a stated fact does not answer the question"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"an open layer is no permission"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"an open layer is no refusal"
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"an owner that may vanish is open"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"another rule refuses"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"another view refuses too"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"class in another layer"
@@ -14664,6 +14663,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksTheLongestPrefix#3
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksTheLongestPrefix#4
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksTheLongestPrefix#5
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksTheNearestPackage#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksTheNearestPackage#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksWhereAClassWithoutAPrefixLies#0
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksWhereAClassWithoutAPrefixLies#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksWhereTheFileLies"a tie, and only the package has it"
@@ -15728,6 +15729,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConsumerGraphTest::itPreservesTheThreeC4bRoutesAndBothDtosAtControllerLevel
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyIdentityTest::itRefusesASecondResolutionBetweenConfigurationAndPreparation#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyIdentityTest::itRefusesASecondResolutionBetweenConfigurationAndPreparation#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestAgainstCheckTest::itJudgesARandomProjectAsCheckDoes
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAcceptsAFileNamedByANumber
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAcceptsOneSpellingOfAClass#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAcceptsOneSpellingOfAClass#1

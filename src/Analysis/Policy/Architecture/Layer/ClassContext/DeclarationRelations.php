@@ -35,7 +35,7 @@ final class DeclarationRelations
         private readonly NameSpellingIndex $spellings,
         Closure $lookup,
         private readonly ?AssignmentWork $work = null,
-        public readonly ?array $stated = null,
+        private readonly ?array $stated = null,
     ) {
         $this->relations = new DeclarationRelationIndex($graph, $this->nameOf(...), $work);
         $this->installed = new InstalledFacts($this->relations, $stated === null ? $lookup : fn(string $fqn): ?ExternalSupertypes => isset($this->unstated[$fqn]) ? null : $lookup($fqn), $work);

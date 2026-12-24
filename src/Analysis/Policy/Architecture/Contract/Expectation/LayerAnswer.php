@@ -8,30 +8,28 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation;
 final readonly class LayerAnswer
 {
     /**
-     * @param non-empty-list<string|null> $possible the layers that could own the class; null is "no layer"
-     * @param list<string> $undecided the layers in front of the owner that could not be answered
-     * @param list<string> $unstated classes of the project above it, itself included, whose facts nobody states
+     * @param string|null $layer the layer `check` assigns; null is "no layer"
+     * @param list<string|null> $possible the layers that could own the class once the facts below are known
+     * @param list<string> $unstated classes of the project whose missing facts the answer hangs on
      * @param list<string> $unread the same for classes of packages whose declaration was not read
      */
     public function __construct(
         public ?string $layer,
-        public array $possible,
-        public array $undecided = [],
+        public array $possible = [],
         public array $unstated = [],
         public array $unread = [],
     ) {}
 
-    /** Closed only when proved: one possible owner, and no layer in front of it left without an answer. */
     public function isOpen(): bool
     {
-        return \count($this->possible) > 1 || $this->undecided !== [];
+        return $this->unstated !== [] || $this->unread !== [];
     }
 
     public function describe(): string
     {
         return implode(' or ', array_map(
             static fn(?string $layer): string => $layer ?? 'no layer',
-            array_values(array_unique([...$this->undecided, ...$this->possible], \SORT_REGULAR)),
+            array_values(array_unique($this->isOpen() ? $this->possible : [$this->layer], \SORT_REGULAR)),
         ));
     }
 }

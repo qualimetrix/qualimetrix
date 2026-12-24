@@ -51,18 +51,21 @@ spellings while the graph is built obeys the same rule. A package linked from th
 project tree is unknown, because its code changes with the project. Any other
 place, or none, means "unknown".
 
-**An answer is closed only when it is proved.** One layer can own the class, and
-no layer in front of it is left without an answer. This holds for both ends of
-every judged link, the links stated in `given` included.
+**What the rules say and whether the test may believe it are two questions.** The
+policy is prepared by the code of `check`, in the state `check` has: the kind, parents,
+interfaces and traits of a package class are read, its attributes stay unknown. A
+route rule keeps silent about a class whose layer it cannot tell, and so does the test.
+An answer is `undecided` only when `check` would know more over real code: a class of
+the project whose facts nobody stated, or a package nobody could read. Attributes of a
+read package class are unknown to both, so they never open an answer. This holds for
+both ends of every judged link, the links stated in `given` included.
 
-**`given` speaks of project classes alone.** `check` reads the kind, parents,
-interfaces and traits of a package class and no attribute of it, and assigns the
-class to the next layer. A test that believes a stated attribute proves a permission
-`check` does not give, even when the attribute is really there. So a package class
-has exactly what `check` knows, no attributes included, and a key of `given` that
-names one is refused. An unread package class leaves the answer open, and the cure
-is to install the package. Letting `given` replace the header of a package class, and
-later only its attributes, was tried; each let a violation pass.
+Every earlier form drifted from `check`: a stated header turned a package interface
+into a class, stated attributes proved a permission `check` does not give, and
+attributes taken for absent made a route rule object where `check` is silent. So
+`given` speaks of project classes alone, and a differential test compares the two
+commands over random projects with every class stated: `PolicyTestAgainstCheckTest`
+keeps a few dozen seeds, and `QMX_POLICY_SEEDS=from:count` draws more.
 
 **The kind of a class is written, not inferred.** `interface: true`, and a class by
 default. Inferred from the links around it, the answer changed with facts about other

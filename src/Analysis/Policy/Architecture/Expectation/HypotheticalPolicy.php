@@ -20,6 +20,11 @@ final readonly class HypotheticalPolicy implements HypotheticalPolicyInterface
     {
         $stated = array_fill_keys($project->stated, true);
         $supertypes = $project->supertypes();
+        $unknown = [];
+        foreach ($project->ends() as $class) {
+            $unknown[$class] = $this->unknownFrom($class, $supertypes);
+        }
+        $anywhere = array_values(array_unique(array_merge(...array_values($unknown))));
         $answers = [];
         foreach ($this->policy->prepareHypothetical($graph, $project->universe(), $stated, $this->packages->source)->all() as $view) {
             $registry = $view->registry();
@@ -29,21 +34,41 @@ final readonly class HypotheticalPolicy implements HypotheticalPolicyInterface
                     'architecture',
                 );
             }
-            foreach ($project->ends() as $class) {
+            foreach ($unknown as $class => $itsOwn) {
                 $path = SymbolPath::fromClassFqn($class);
-                $answers[$view->name()][$class] = new LayerAnswer($registry->resolveLayer($path), $registry->possibleOwners($path), $registry->undecidedLayers($path));
-            }
-        }
-
-        foreach ($answers as $view => $classes) {
-            foreach (array_filter($classes, static fn(LayerAnswer $answer): bool => $answer->isOpen()) as $class => $open) {
-                $unknown = $this->unknownFrom($class, $supertypes);
-                $unread = array_filter($unknown, $this->packages->own(...));
-                $answers[$view][$class] = new LayerAnswer($open->layer, $open->possible, $open->undecided, array_values(array_diff($unknown, $unread)), array_values($unread));
+                $possible = $registry->possibleOwners($path);
+                $undecided = match (true) {
+                    $itsOwn === [] => [],
+                    \in_array($class, $itsOwn, true) => $registry->undecidedLayers($path),
+                    // Attributes no run reads are a doubt `check` shares; what stays hangs on the ancestry.
+                    default => $registry::evaluate($registry->layers, $registry->contextFactory()->build($path)->withHeaderRead())['undecided'],
+                };
+                // The existence of a template instance can hang on another class of the case.
+                $hangsOnOthers = array_any($possible, static fn(?string $layer): bool => isset($registry->provisionalLayers[$layer ?? '']));
+                $answers[$view->name()][$class] = $this->answer($registry->resolveLayer($path), [...$undecided, ...$possible], match (true) {
+                    $undecided !== [] => $itsOwn,
+                    $hangsOnOthers => $anywhere,
+                    default => [],
+                });
             }
         }
 
         return $answers;
+    }
+
+    /**
+     * The layer is what `check` would assign. The answer is open only when `check`
+     * would know more: over the code itself it reads every class of the project and
+     * every package, and what it cannot answer even then is no doubt of the test.
+     *
+     * @param list<string|null> $possible
+     * @param list<string> $missing the classes the answer hangs on
+     */
+    private function answer(?string $layer, array $possible, array $missing): LayerAnswer
+    {
+        $unread = array_filter($missing, $this->packages->own(...));
+
+        return new LayerAnswer($layer, $possible, array_values(array_diff($missing, $unread)), array_values($unread));
     }
 
     /**

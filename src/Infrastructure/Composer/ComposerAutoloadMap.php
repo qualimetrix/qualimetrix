@@ -169,15 +169,17 @@ final class ComposerAutoloadMap implements AnalysedInstallAnchorInterface
         if ($file === null) {
             return null;
         }
-        // An analysed path can hold `vendor`, and `vendor` can hold the analysed library: the nearer one decides.
+        // Analysed paths and packages can hold one another: the nearest one decides, and a linked package never outweighs a path.
+        $directories = $this->declaredClaims()['directories'];
         $holds = static fn(string $directory): bool => str_starts_with($file . '/', rtrim($directory, '/') . '/');
         $analysed = max([0, ...array_map(strlen(...), array_filter($this->analysedPaths, $holds))]);
-        $package = array_find_key($this->declaredClaims()['directories'], static fn(bool $isBelowVendor, string $directory): bool => $holds($directory));
+        $packages = array_filter(array_keys($directories), $holds);
+        usort($packages, static fn(string $left, string $right): int => \strlen($right) <=> \strlen($left));
+        $package = $packages[0] ?? null;
         if ($package === null) {
             return $analysed > 0 ? 'analysed' : 'elsewhere';
         }
-        $isBelowVendor = $this->declaredClaims()['directories'][$package];
 
-        return $analysed > 0 && (!$isBelowVendor || $analysed >= \strlen($package) - 1) ? 'analysed' : ($isBelowVendor ? 'vendor' : 'linked');
+        return $analysed > 0 && (!$directories[$package] || $analysed >= \strlen($package) - 1) ? 'analysed' : ($directories[$package] ? 'vendor' : 'linked');
     }
 }

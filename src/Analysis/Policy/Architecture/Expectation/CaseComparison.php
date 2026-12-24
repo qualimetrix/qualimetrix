@@ -192,7 +192,6 @@ final readonly class CaseComparison
             \sprintf('The layer of %s depends on facts nobody states.', implode(', ', array_keys($open))),
             $unstated === [] ? '' : \sprintf("Add given: {'%s': {...}}, or {} for a class without such facts.", implode("': {...}, '", array_keys($unstated))),
             $unread === [] ? '' : \sprintf('Install the package of %s below "vendor": its declaration was not found there.', implode(', ', array_keys($unread))),
-            $unstated === [] && $unread === [] ? 'No class lacks them by name: a template instance or an ambiguous declaration leaves the layer open.' : '',
         ]));
     }
 

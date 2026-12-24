@@ -338,12 +338,12 @@ belongs to an exact link and never to a rule name alone.
 stated. The header of any other declared class is unknown: `Ancestry` records it as
 a cut wherever it meets it, for any order of the walk. Other names are looked up in
 a source that answers for installed packages alone, by the place of the file.
-`LayerAnswer` is closed only when one layer can own the class and `undecidedLayers()`
-is empty, for both ends of every judged link; anything else is `undecided`.
 
-A package class has what `check` knows: kind and ancestry from the package, and no
-attributes. `given` cannot name one. Every other class is one of the project, an
-interface when `given` says so. `PackageTypes` answers for PHP and packages.
+The rules read that policy as `check` would. `LayerAnswer` is open only for doubts
+`check` does not share: a project class without stated facts or an unread package class
+on the way up, with a layer that still hangs on it once the attributes no run reads are
+set aside. `given` cannot name a package class; every other class is one of the
+project, an interface when `given` says so. `PackageTypes` answers for PHP and packages.
 
 ## Configuration and lifecycle
 

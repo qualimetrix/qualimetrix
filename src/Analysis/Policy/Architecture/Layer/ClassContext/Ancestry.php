@@ -96,8 +96,7 @@ final class Ancestry
         $this->work?->bytes(\strlen($fqn));
 
         return PhpBuiltinClassRegistry::canonicalName($fqn) !== null
-            // `check` finds no attribute on a package class and assigns the next layer; a stated project does the same.
-            || ($this->relations->installed->known($fqn) ? $this->relations->stated !== null : $this->analysed->contains($fqn));
+            || (!$this->relations->installed->known($fqn) && $this->analysed->contains($fqn));
     }
 
     /**

@@ -838,11 +838,14 @@ final class PolicyTestCommandTest extends TestCase
         $notices = $this->test([
             ['edge' => 'App\Left\A -> App\Right\B', 'kind' => 'new', 'expect' => 'allowed'],
             ['edge' => 'App\Right\A -> Nobody\Owns\B', 'kind' => 'new', 'expect' => 'allowed'],
+            ['edge' => 'Nobody\Starts\A -> Nobody\Passes\B -> App\Right\C', 'kind' => 'new', 'expect' => 'allowed'],
         ], 0)['notices'];
 
         self::assertContains('No single view has a layer for both App\Left\A and App\Right\B, so no view judged the two together.', $notices);
         self::assertNotContains('No single view has a layer for both App\Right\A and Nobody\Owns\B, so no view judged the two together.', $notices);
-        self::assertContains('Neither the project nor an installed package claims Nobody\Owns\B; it was judged as a class of the project. Check the spelling, or install its package.', $notices);
+        foreach (['Nobody\Owns\B', 'Nobody\Starts\A', 'Nobody\Passes\B'] as $class) {
+            self::assertContains("Neither the project nor an installed package claims {$class}; it was judged as a class of the project. Check the spelling, or install its package.", $notices);
+        }
     }
 
     #[Test]

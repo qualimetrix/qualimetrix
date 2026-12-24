@@ -89,7 +89,7 @@ Every entry, row and kind is judged as a project of its own. Classes of your pro
   expect: entity
 ```
 
-A package class is known exactly as `check` knows it: its kind, parents, interfaces and traits come from the installed package, its attributes are not read, and it can only end an edge. `given` speaks of project classes alone, so install a missing package instead of describing it.
+A package class is known exactly as `check` knows it: its kind, parents, interfaces and traits come from the installed package, its attributes stay unknown, and it can only end an edge. Where `check` cannot tell the layer of such a class, as on a route, the test keeps silent with it. `given` speaks of project classes alone, so install a missing package instead of describing it.
 
 A stated class is a class unless you write `interface: true`: `{'App\Port': {interface: true, extends: 'Psr\Log\LoggerInterface'}}`. Stated parents and interfaces have to fit what PHP, a package or `given` says about them. The links you ask about are not checked that way, since the question is whether the policy would allow them.
 

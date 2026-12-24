@@ -47,7 +47,7 @@ final class CaseComparisonTest extends TestCase
         $answers = [];
         foreach ($layers as $view => $written) {
             foreach ($written as $index => $layer) {
-                $answers[$view][$classes[$index]] = $layer instanceof LayerAnswer ? $layer : new LayerAnswer($layer, [$layer]);
+                $answers[$view][$classes[$index]] = $layer instanceof LayerAnswer ? $layer : new LayerAnswer($layer);
             }
         }
         $kind = \count($classes) > 1 ? 'new' : null;
@@ -70,9 +70,8 @@ final class CaseComparisonTest extends TestCase
         $pair = ['A', 'B'];
         $route = ['A', 'B', 'C'];
         $both = ['v' => ['a', 'b'], 'w' => ['x', 'y']];
-        $open = new LayerAnswer('b', ['ent', 'b'], ['ent'], ['B']);
-        $provisional = new LayerAnswer('b', ['b', null]);
-        $silenced = new LayerAnswer('b', ['b'], ['ent']);
+        $open = new LayerAnswer('b', ['ent', 'b'], ['B']);
+        $unread = new LayerAnswer('b', ['b', null], [], ['Lib\B']);
         $green = 'as warning, which "fail_on" lets pass';
 
         yield 'allowed everywhere' => [$pair, [], [], $both, []];
@@ -92,8 +91,7 @@ final class CaseComparisonTest extends TestCase
         yield 'an objection to a stated fact does not answer the question' => [$pair, ['v' => self::VIOLATION], [['v', self::VIOLATION, [2]]], $both, [['v', 'allowed'], ['v', self::VIOLATION]]];
         yield 'an open layer is no permission' => [$pair, [], [], ['v' => ['a', $open]], [['v', 'undecided']]];
         yield 'an open layer is no refusal' => [$pair, ['v' => self::VIOLATION], [['v', self::VIOLATION, [1]]], ['v' => ['a', $open]], [['v', 'undecided']]];
-        yield 'an owner that may vanish is open' => [$pair, [], [], ['v' => ['a', $provisional]], [['v', 'undecided']]];
-        yield 'a layer without an answer is open though it cannot own the class' => [$pair, [], [], ['v' => ['a', $silenced]], [['v', 'undecided']]];
+        yield 'a package nobody read' => [$pair, [], [], ['v' => ['a', $unread]], [['v', 'undecided']]];
 
         yield 'route allowed over a class without a layer' => [$route, [], [], ['v' => ['a', null, 'c']], []];
         yield 'forbidden route' => [$route, ['v' => self::REACH], [['v', self::REACH, [1, 2]]], ['v' => ['a', null, 'c']], []];
