@@ -228,6 +228,15 @@ final class SnapshotQueriesTest extends TestCase
         $fixed = '--snapshot=' . $matrix['id'];
         $links = $this->json(0, 'graph:edges', '--group-by=namespace:1', '--from=App', '--to=(global)', $fixed);
         self::assertContains('Bridge', array_column($links['items'], 'to'));
+        // One cycle joins both groups, so it holds the same directions as the matrix.
+        $cycles = $this->json(0, 'graph:cycles', '--level=namespace:1', $fixed);
+        self::assertSame([['(global)', 'App']], array_column($cycles['items'], 'members'));
+        self::assertSame($matrix['crossings'], $cycles['items'][0]['crossings']);
+        // Without the link to Bridge only an external class shares (global): it cannot close the cycle.
+        file_put_contents($this->project . '/src/B.php', '<?php namespace App; class Broken extends \RuntimeException {}');
+        $open = $this->json(0, 'graph:edges', '--group-by=namespace:1', '--workers=0');
+        self::assertSame([['(global)', 'App', 1, 1]], self::directions($open['crossings']));
+        self::assertSame([], $this->json(0, 'graph:cycles', '--level=namespace:1', '--snapshot=' . $open['id'])['items']);
     }
 
     /**

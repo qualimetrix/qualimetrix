@@ -146,7 +146,7 @@ The counts leave out:
   counts may be low. `edges --from --to` does list such links under every
   possible layer and marks them, so it can show more than the matrix counted;
 - links to a class that is neither declared in the analyzed scope nor covered by
-  a layer. `externalReferences` gives their number. With `namespace:N` every
+  a layer. In the matrix `externalReferences` gives their number. With `namespace:N` every
   undeclared class is external, even in a namespace the project also uses;
 - links of declared classes without a layer. `unassignedClasses` gives the
   number of classes.

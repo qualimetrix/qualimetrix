@@ -152,7 +152,7 @@ final readonly class Questions
         }
         $groups = Grouping::resolve($this->facts, $this->names, $level);
 
-        return $this->queries->cycles($this->limit, $groups->membership(...));
+        return $this->queries->cycles($this->limit, $groups->projectMembership(...));
     }
 
     /**

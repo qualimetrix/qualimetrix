@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `architecture.unmatched-exclude` no longer advises dropping a template's `exclude:` that kept a whole binding from becoming a layer. Dropping it made the run fail with `architecture.unreachable-layer`.
 - The JSON refusal of a retired configuration key lists the current keys in `position.accepted` instead of the retired one.
 - The refusal of a bare string in `coupling.framework_namespaces` shows how to write a selector.
+- `snapshot:graph:cycles --level=namespace:N` no longer places external classes in namespace groups. A project class extending `\RuntimeException` linked its namespace to `(global)` and could close a cycle that does not exist.
 
 ## [0.34.0] - 2026-12-24
 
