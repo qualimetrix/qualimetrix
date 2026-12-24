@@ -70,7 +70,7 @@ Qualimetrix\Analysis\Evidence\Coupling\Contract\Configuration\CouplingConfigurat
 Qualimetrix\Analysis\Evidence\Coupling\Contract\Configuration\FrameworkNamespaces	Analysis.Evidence.Coupling	1	1
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\AttributeSite	Analysis.Evidence.DependencyModel	1	1
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration	Analysis.Evidence.DependencyModel	7	2
-Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency	Analysis.Evidence.DependencyModel	12	3
+Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency	Analysis.Evidence.DependencyModel	11	3
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface	Analysis.Evidence.DependencyModel	11	2
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuild	Analysis.Evidence.DependencyModel	2	1
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface	Analysis.Evidence.DependencyModel	6	2

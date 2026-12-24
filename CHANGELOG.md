@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `snapshot:graph:unreached`, `architecture.unreached-declaration` and `snapshot:graph:consumers --transitive` continue from a referenced interface or parent class to its implementations, so code behind ports is no longer listed as unreached. Such a path step has the new `kind` value `implementation`; add it if you match kinds against a fixed list. `forbid_reach` and `snapshot:graph:path` are unchanged.
 - The architecture rules have their own documentation section with [an overview by question](https://qualimetrix.dev/rules/architecture/) and separate pages for layers, views, dependencies, cycles, reachability, coverage and Git changes. SARIF `helpUri` of architecture rules now leads to the page of the rule.
 - `fail_on` also accepts a map of rule, channel and group selectors, so one run can fail on new warnings of chosen rules and on stale baseline entries: `fail_on: {default: error, 'complexity.*': warning, baseline.unused-entry: warning}`. The most exact selector decides, a word in a later layer or `--fail-on` replaces the whole map, and stderr lists the findings that fail the run. See [One-run ratchet](https://qualimetrix.dev/usage/baseline/#ratchet).
 - `baseline:update --remove-stale` tightens the baseline and removes every stale entry in one run, printing how many entries each channel lost.

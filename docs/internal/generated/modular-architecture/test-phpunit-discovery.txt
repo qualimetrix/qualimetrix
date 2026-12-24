@@ -6084,6 +6084,30 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\NamespaceCouplingsTest::itAnswersZeroForANamespaceItDoesNotHold
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\NamespaceCouplingsTest::itHoldsANamespaceOnlyOneScopeNames
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\NamespaceCouplingsTest::itKeepsTheSubtreeAndOwnScopesApart
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itAgreesWithTheDefinitionOnEveryThreeClassGraph
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itChargesTheDescentAndReservesItsPublishedKind
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itDescendsOnlyFromATypeSomeoneAsksFor"a parent that asks for itself"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itDescendsOnlyFromATypeSomeoneAsksFor"a port and its adapter"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itDescendsOnlyFromATypeSomeoneAsksFor"a service locator key"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itDescendsOnlyFromATypeSomeoneAsksFor"a trait and its users"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itDescendsOnlyFromATypeSomeoneAsksFor"a type outside the project"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itDescendsOnlyFromATypeSomeoneAsksFor"an abstract base between them"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itDescendsOnlyFromATypeSomeoneAsksFor"an anonymous implementation"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itDescendsOnlyFromATypeSomeoneAsksFor"an anonymous subtype does not excuse the PHPDoc"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itDescendsOnlyFromATypeSomeoneAsksFor"an applied attribute"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itDescendsOnlyFromATypeSomeoneAsksFor"an entry point names itself only"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itDescendsOnlyFromATypeSomeoneAsksFor"an enum or class in PHPDoc"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itDescendsOnlyFromATypeSomeoneAsksFor"an exact instance"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itDescendsOnlyFromATypeSomeoneAsksFor"an external parent of a demanded type"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itDescendsOnlyFromATypeSomeoneAsksFor"an inheritance cycle"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itDescendsOnlyFromATypeSomeoneAsksFor"an interface extending the port"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itDescendsOnlyFromATypeSomeoneAsksFor"siblings of a reached adapter"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itDescendsOnlyFromATypeSomeoneAsksFor"siblings under a parent named in its generic PHPDoc"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itDescendsOnlyFromATypeSomeoneAsksFor"siblings under a shared parent"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itLetsALaterPassDescendFromATypeTheEarlierOneOnlyNamed
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itMarksTheDescentAtTheSubtypeAndMayNameAClassTwice
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itOmitsATypeThatOnlyLeadsDownFromTheConsumers
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ImplementationReachTest::itPrefersTheLeastClassSequenceInBothDirectionsAndInputOrders
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachBudgetTest::itChargesEveryRepeatedByteAcrossResults
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachBudgetTest::itDoesNotRefundWorkForNegativeInputs
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachBudgetTest::itRefusesBeforeMultiplicationCanOverflow
@@ -6094,7 +6118,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itPreservesPhysicalOrdinalsAndDocumentedSitesAcrossLiveAndDetachedFacts
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itRefusesAWholeWitnessWhenTheLastHopDoesNotFit
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itReusesTheChosenReverseSuccessorAcrossWitnessesWithSharedDeadEnds
- - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itSharesVisitedNamesBetweenPassesAndAdmitsOnlySelectedSites
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itSharesVisitedNamesBetweenPassesAndAdmitsOnlySelectedNames
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itTraversesTheGraphSpellingWhileRetainingTheWrittenSource
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\StringSetTest::itAddsEveryStringFromAddAll
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\StringSetTest::itAddsUniqueStrings
@@ -10061,6 +10085,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ReachConfigurationTest::itRequiresAConsistentPartition"unknown target"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\Reading\LayersValidatorEmptyMembershipRefusalTest::itLetsEmptyMembershipCriteriaReachTheConfigurationCarrier
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Contract\Observation\EntryReachTest::itDoesNotRevisitPossibleRootsAlreadyReachedByAProvenRoot
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Contract\Observation\EntryReachTest::itDoubtsAnImplementationOnlyAPossibleRootDemands
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Contract\Observation\EntryReachTest::itReachesAnImplementationOfADemandedPortButNoSiblings
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Contract\Observation\EntryReachTest::itRefusesTheWholeAnswerWhenTheFinalGapDoesNotFit
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Contract\Observation\EntryReachTest::itWithholdsAbsenceWhenCollectionIsIncompleteOrNoRootIsProven
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Contract\Observation\EntryReachTest::itWithholdsOnlyTheSecondWaveFromTheCompleteComplement
@@ -10543,6 +10569,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Reach\ForbiddenRoutesTest::itChargesAdditionalOwnersOncePerPositionInEveryConcreteAnyPair
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Reach\ForbiddenRoutesTest::itChargesEachBanSeparatelyAndAllOutputTogether
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Reach\ForbiddenRoutesTest::itDistinguishesActualBoundaryProductsFromLayerSizes
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Reach\ForbiddenRoutesTest::itDoesNotTreatAPortAsARouteToItsAdapters
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Reach\ForbiddenRoutesTest::itKeepsDoubtPerOccurrenceAcrossExpansionsEvenBesideAProvenRoute
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Reach\ForbiddenRoutesTest::itKeepsTheLeastForwardWitnessWhenAnotherExitChangesSearchDirection
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Reach\ForbiddenRoutesTest::itMatchesExhaustiveSimplePathsAcrossCyclesTiesAndMergedExits
@@ -12972,6 +12999,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\ReachQueryTest::itPreservesAssignmentDoubtBeyondThePreview
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\ReachQueryTest::itRefusesMissingPhysicalLines
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\ReachQueryTest::itSeparatesPossibleRootsFromProvenConsumersAndTheComplement
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\ReachQueryTest::itShowsTheFirstReferenceOfADirectConsumerWhateverTheTypeLeadsTo
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itFiltersTheClassViewMatrixBeforeLimitingInOwnerOrder
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itGroupsByPossibleOwnersOnlyAndRetainsUncertaintyForASingleCandidate
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itKeepsEveryAlternativeAndExposureInOrderIncludingDuplicatesAndFailures
@@ -15444,6 +15472,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itRefusesBeforePublishingAReportBaselineOrReplacementSnapshot#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itRefusesBeforePublishingAReportBaselineOrReplacementSnapshot#2
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itRefusesForbiddenReachExhaustionBeforeWritingABaseline
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itReportsASiblingButNotTheImplementationOfADemandedPort
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itReportsPhysicalDeclarationsWithoutViewsAndWithholdsAbsenceAfterParseFailure
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itWithholdsTheWholeComplementWithoutAProvenRoot
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ReportAssemblerTest::itAcceptsAWritableOutputFileInADirectoryItCannotWrite
@@ -15597,6 +15626,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itTraversesTheSameObservationOfflineAndBoundsEveryPreview
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotReachTest::itAccountsForTestsOnlyWithinTheSelectedScope
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotReachTest::itAppliesWorkOverridesOnlyToTheQuestion
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotReachTest::itContinuesFromADemandedPortToItsImplementations
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotReachTest::itRefusesMalformedOptionsBeforeRefreshAndRequiresCriteriaOnlyForEntryQuestions
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotReachTest::itUsesTheSameStaticWitnessesAndDeclarationRosterOffline
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotReachTest::itWithholdsTheComplementWhenRootsOrCollectionAreMissing

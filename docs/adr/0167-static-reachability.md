@@ -1,7 +1,7 @@
 # 0167. Static reachability and entry points
 
 **Date:** 2026-12-23
-**Status:** Accepted
+**Status:** Accepted (entry reach extended by [0169](0169-reach-follows-demanded-types.md))
 
 ## Context
 

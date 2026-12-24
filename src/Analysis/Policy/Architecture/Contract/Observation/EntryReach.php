@@ -59,13 +59,14 @@ final class EntryReach
             return $entries + ['uncertain' => [], 'unreached' => [], 'gap' => true];
         }
 
-        $index = new ReachIndex($graph, $work);
+        $index = (new ReachIndex($graph, $work))->throughImplementations();
         $proven = $index->multiSourceReach($entries['roots']);
-        $second = $index->multiSourceReach($entries['possible'], static fn(string $name): bool => !$proven->reaches($name));
+        // A proven root may only name a type that a possible root demands; the vertex tells them apart.
+        $second = $index->multiSourceReach($entries['possible'], static fn(string $vertex): bool => !$proven->reaches($vertex));
 
         $uncertain = $unreached = [];
         foreach ($outcomes as $name => $_) {
-            if ($second->reaches($name)) {
+            if ($second->reaches($name) && !$proven->reaches($name)) {
                 $work->charge();
                 $uncertain[] = $name;
             } elseif (!$proven->reaches($name)) {
