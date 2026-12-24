@@ -6,17 +6,16 @@ namespace Qualimetrix\Analysis\Evidence\DependencyModel\Reach;
 
 use Closure;
 use LogicException;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachTree;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachWork;
 
-/** Mutable state for one search; no filters or adjacency survive on the tree. */
+/** Mutable state for one search; neither the filter nor adjacency survives on the tree. */
 final class BreadthFirst
 {
     /** @var array<string, int> */
     private array $distance = [];
 
-    /** @var array<string, Dependency> */
+    /** @var array<string, Hop> */
     private array $links = [];
 
     /** @var list<string> */
@@ -25,22 +24,16 @@ final class BreadthFirst
     /** @var Closure(string): bool */
     private readonly Closure $admitNode;
 
-    /** @var Closure(Dependency): bool */
-    private readonly Closure $admitEdge;
-
     /**
      * @param 'forward'|'reverse' $direction
      * @param (callable(string): bool)|null $admitNode
-     * @param (callable(Dependency): bool)|null $admitEdge
      */
     public function __construct(
         private readonly ReachWork $budget,
         private readonly string $direction,
         ?callable $admitNode,
-        ?callable $admitEdge,
     ) {
         $this->admitNode = $admitNode === null ? static fn(): bool => true : $admitNode(...);
-        $this->admitEdge = $admitEdge === null ? static fn(): bool => true : $admitEdge(...);
     }
 
     public function seed(string $name): void
@@ -51,30 +44,26 @@ final class BreadthFirst
         }
     }
 
-    /**
-     * @param array<string, list<Dependency>> $outgoing
-     * @param array<string, list<Dependency>> $incoming
-     */
-    public function walk(array $outgoing, array $incoming, ?int $depth): ReachTree
+    public function walk(Adjacency $graph, ?int $depth): ReachTree
     {
         ksort($this->distance, \SORT_STRING);
         $this->queue = array_keys($this->distance);
-        $adjacent = $this->direction === 'forward' ? $outgoing : $incoming;
+        $adjacent = $this->direction === 'forward' ? $graph->outgoing : $graph->incoming;
         for ($i = 0; isset($this->queue[$i]); ++$i) {
             $name = $this->queue[$i];
             $distance = $this->distance[$name];
             if ($distance === $depth) {
                 break;
             }
-            foreach ($adjacent[$name] ?? [] as $edge) {
-                $this->visit($edge, $distance + 1);
+            foreach ($adjacent[$name] ?? [] as $hop) {
+                $this->visit($hop, $distance + 1);
             }
         }
         if ($this->direction === 'reverse') {
             // The least reversed suffix need not lead to the least forward path.
             foreach ($this->distance as $name => $distance) {
                 if ($distance > 0) {
-                    $this->links[$name] = $this->successor($outgoing[$name], $distance - 1);
+                    $this->links[$name] = $this->successor($graph->outgoing[$name], $distance - 1);
                 }
             }
         }
@@ -82,32 +71,32 @@ final class BreadthFirst
         return new ShortestPaths($this->distance, $this->links, $this->direction, $this->budget);
     }
 
-    private function visit(Dependency $edge, int $distance): void
+    private function visit(Hop $hop, int $distance): void
     {
         $this->budget->charge();
         $forward = $this->direction === 'forward';
-        $name = ($forward ? $edge->targetLogical() : $edge->sourceLogical())->toString();
-        if (isset($this->distance[$name]) || !($this->admitNode)($name) || !($this->admitEdge)($edge)) {
+        $name = $forward ? $hop->to : $hop->from;
+        if (isset($this->distance[$name]) || !($this->admitNode)($name)) {
             return;
         }
         $this->budget->charge();
         $this->distance[$name] = $distance;
         $this->queue[] = $name;
         if ($forward) {
-            $this->links[$name] = $edge;
+            $this->links[$name] = $hop;
         }
     }
 
-    /** @param list<Dependency> $edges */
-    private function successor(array $edges, int $distance): Dependency
+    /** @param list<Hop> $hops */
+    private function successor(array $hops, int $distance): Hop
     {
-        foreach ($edges as $edge) {
+        foreach ($hops as $hop) {
             $this->budget->charge();
-            if (($this->distance[$edge->targetLogical()->toString()] ?? null) === $distance && ($this->admitEdge)($edge)) {
-                return $edge;
+            if (($this->distance[$hop->to] ?? null) === $distance) {
+                return $hop;
             }
         }
 
-        throw new LogicException('Reach edge admission changed during traversal.');
+        throw new LogicException('Missing reach successor.');
     }
 }

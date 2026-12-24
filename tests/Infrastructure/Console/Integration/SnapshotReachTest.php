@@ -103,6 +103,45 @@ final class SnapshotReachTest extends TestCase
     }
 
     #[Test]
+    public function itContinuesFromADemandedPortToItsImplementations(): void
+    {
+        file_put_contents($this->project . '/src/Port.php', <<<'PHP'
+            <?php
+            namespace App;
+            interface Port {}
+            abstract class Base implements Port {}
+            /** @extends Base */
+            final class Adapter extends Base {
+                function run() { new Client; }
+            }
+            class Client {}
+            class PayController extends SharedParent { function pay(Port $port) {} }
+            class UnroutedPage extends SharedParent {}
+            abstract class SharedParent {}
+            PHP);
+        $unreached = $this->json(0, 'unreached', '--workers=0');
+        self::assertSame(
+            ['App\PreviewFilter', 'App\UnroutedPage', 'App\UnusedFilter'],
+            array_column($unreached['items'], 'name'),
+        );
+        self::assertStringContainsString('wired or not', $unreached['limitations']);
+        $fixed = '--snapshot=' . $unreached['id'];
+        $client = $this->json(0, 'consumers', 'Client', '--transitive', $fixed);
+        self::assertSame(['App\PayController'], array_column($client['items'], 'name'));
+        self::assertSame([
+            ['from' => 'App\PayController', 'to' => 'App\Port', 'file' => 'src/Port.php', 'line' => 10, 'kind' => 'type_hint'],
+            ['from' => 'App\Port', 'to' => 'App\Base', 'file' => 'src/Port.php', 'line' => 4, 'kind' => 'implementation'],
+            ['from' => 'App\Base', 'to' => 'App\Adapter', 'file' => 'src/Port.php', 'line' => 6, 'kind' => 'implementation'],
+            ['from' => 'App\Adapter', 'to' => 'App\Client', 'file' => 'src/Port.php', 'line' => 7, 'kind' => 'new'],
+        ], $client['items'][0]['steps']);
+        $classes = $this->json(0, 'consumers', 'Adapter', '--by=class', '--transitive', $fixed);
+        self::assertSame(['App\PayController'], array_column($classes['items'], 'name'));
+        self::assertSame([], $this->json(0, 'consumers', 'Adapter', '--by=class', $fixed)['items']);
+        self::assertSame([], $this->json(0, 'path', 'PayController', 'Adapter', $fixed)['items']);
+        self::assertStringContainsString('kind: "implementation"', $this->cli('consumers', 'Client', '--transitive', $fixed)['stdout']);
+    }
+
+    #[Test]
     public function itAppliesWorkOverridesOnlyToTheQuestion(): void
     {
         $failure = $this->json(3, 'consumers', 'Reader', '--workers=0', '--max-reach-work=1');

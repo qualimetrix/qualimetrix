@@ -82,8 +82,46 @@ final class EntryReachTest extends TestCase
         }
     }
 
+    #[Test]
+    public function itReachesAnImplementationOfADemandedPortButNoSiblings(): void
+    {
+        $pairs = [['A', 'C', DependencyType::TypeHint], ['B', 'C', DependencyType::Implements], ['A', 'Z', DependencyType::Extends], ['D', 'Z', DependencyType::Extends]];
+        foreach (self::graph($pairs) as $graph) {
+            $result = EntryReach::classify($graph, ['B' => '00'] + self::ROWS, true, new ReachWork());
+            self::assertSame(['D'], $result['unreached']);
+            self::assertFalse($result['gap']);
+        }
+    }
+
+    #[Test]
+    public function itDoubtsAnImplementationOnlyAPossibleRootDemands(): void
+    {
+        $pairs = [['A', 'C', DependencyType::New_], ['B', 'C', DependencyType::TypeHint], ['D', 'C', DependencyType::Extends]];
+        foreach (self::graph($pairs) as $graph) {
+            self::assertSame(
+                ['roots' => ['A'], 'possible' => ['B'], 'uncertain' => ['B', 'D'], 'unreached' => ['Z'], 'gap' => true],
+                EntryReach::classify($graph, self::ROWS, true, new ReachWork()),
+            );
+        }
+    }
+
     /** @return iterable<DependencyFactsInterface> */
     private static function graphs(bool $bridge = false): iterable
+    {
+        $pairs = [['A', 'C'], ['B', 'D'], ['D', 'B'], ['D', 'C'], ['D', 'External']];
+        if ($bridge) {
+            $pairs[] = ['C', 'B'];
+        }
+
+        return self::graph(array_map(static fn(array $pair): array => [...$pair, DependencyType::New_], $pairs));
+    }
+
+    /**
+     * @param list<array{string, string, DependencyType}> $pairs
+     *
+     * @return iterable<DependencyFactsInterface>
+     */
+    private static function graph(array $pairs): iterable
     {
         $file = RelativePath::fromString('file.php');
         $facts = $paths = $edges = [];
@@ -91,15 +129,11 @@ final class EntryReachTest extends TestCase
             $paths[$name] = DeclarationPath::of(SymbolPath::fromClassFqn($name), $file, DeclarationOrdinal::fromRank(0));
             $facts[] = ClassLikeDeclaration::of($paths[$name], ClassType::Class_, false, false);
         }
-        $pairs = [['A', 'C'], ['B', 'D'], ['D', 'B'], ['D', 'C'], ['D', 'External']];
-        if ($bridge) {
-            $pairs[] = ['C', 'B'];
-        }
-        foreach ($pairs as $i => [$from, $to]) {
+        foreach ($pairs as $i => [$from, $to, $type]) {
             $edges[] = Dependency::ofKind(
                 $paths[$from],
                 new LogicalClassPath(SymbolPath::fromClassFqn($to)),
-                DependencyType::New_,
+                $type,
                 new DependencyLocation($file, $i + 1),
             );
         }

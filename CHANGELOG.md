@@ -14,7 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- A run names every independent mistake of the configuration at once: unknown and retired keys and values of a wrong form in all files, then all unknown rule selectors, then the refused options of all rules. It stopped at the first one, so updating an old file took one run per mistake.
+- `snapshot:graph:unreached`, `architecture.unreached-declaration` and `snapshot:graph:consumers --transitive` continue from a referenced interface or parent class to its implementations, so code behind ports is no longer listed as unreached. Such a path step has the new `kind` value `implementation`; add it if you match kinds against a fixed list. `forbid_reach` and `snapshot:graph:path` are unchanged.
+- A run names every independent mistake of the configuration at once: unknown and retired keys and values of a wrong form in all files, then unknown layer names in the keys of `allow`, then the patterns of the root `exclude` and of the root `suppress_*` keys, then unknown rule selectors, then the refused options of the rules, one per rule. A check of one value as a whole, such as the criteria of a layer, still names its first mistake. A run used to stop at the very first one, so updating an old file took one run per mistake.
 - `exclude_paths` and `exclude_namespaces` at the root are refused like any retired key: the message names the file, and `position.accepted` lists the current keys. The editor schema explains the replacement.
 - The architecture rules have their own documentation section with [an overview by question](https://qualimetrix.dev/rules/architecture/) and separate pages for layers, views, dependencies, cycles, reachability, coverage and Git changes. SARIF `helpUri` of architecture rules now leads to the page of the rule.
 

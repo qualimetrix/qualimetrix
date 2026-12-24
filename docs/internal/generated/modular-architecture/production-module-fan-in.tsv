@@ -11,7 +11,7 @@ Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument	Analysis.C
 Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedListInterface	Analysis.Configuration	13	6
 Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedMapInterface	Analysis.Configuration	9	4
 Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedOpaqueInterface	Analysis.Configuration	2	1
-Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface	Analysis.Configuration	29	8
+Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface	Analysis.Configuration	30	8
 Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedWriteHistoryInterface	Analysis.Configuration	7	3
 Qualimetrix\Analysis\Configuration\Contract\Document\Schema\DocumentSectionSchemaInterface	Analysis.Configuration	11	9
 Qualimetrix\Analysis\Configuration\Contract\Document\Schema\IntegerJudgement	Analysis.Configuration	1	1
@@ -30,7 +30,7 @@ Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationResolutionRequ
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin	Analysis.Configuration	15	6
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	61	8
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource	Analysis.Configuration	11	5
-Qualimetrix\Analysis\Configuration\Contract\Refusal\IndependentRefusals	Analysis.Configuration	2	1
+Qualimetrix\Analysis\Configuration\Contract\Refusal\IndependentRefusals	Analysis.Configuration	4	3
 Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface	Analysis.Configuration	12	1
 Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition	Analysis.Configuration	14	4
 Qualimetrix\Analysis\Configuration\RetiredSuppressionOptions	Analysis.Configuration	3	2
@@ -71,7 +71,7 @@ Qualimetrix\Analysis\Evidence\Coupling\Contract\Configuration\CouplingConfigurat
 Qualimetrix\Analysis\Evidence\Coupling\Contract\Configuration\FrameworkNamespaces	Analysis.Evidence.Coupling	1	1
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\AttributeSite	Analysis.Evidence.DependencyModel	1	1
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration	Analysis.Evidence.DependencyModel	7	2
-Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency	Analysis.Evidence.DependencyModel	12	3
+Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency	Analysis.Evidence.DependencyModel	11	3
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface	Analysis.Evidence.DependencyModel	11	2
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuild	Analysis.Evidence.DependencyModel	2	1
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface	Analysis.Evidence.DependencyModel	6	2
@@ -438,9 +438,9 @@ Qualimetrix\Core\Path\AbsolutePath	Core.Path	128	14
 Qualimetrix\Core\Path\PathFactory	Core.Path	19	7
 Qualimetrix\Core\Path\RelativePath	Core.Path	124	25
 Qualimetrix\Core\Pattern\NamespaceMatcher	Core.Neutral	9	4
-Qualimetrix\Core\Pattern\NamespacePattern	Core.Neutral	22	7
+Qualimetrix\Core\Pattern\NamespacePattern	Core.Neutral	23	7
 Qualimetrix\Core\Pattern\PathMatcher	Core.Neutral	4	2
-Qualimetrix\Core\Pattern\PathPattern	Core.Neutral	18	6
+Qualimetrix\Core\Pattern\PathPattern	Core.Neutral	19	6
 Qualimetrix\Core\Pattern\SelectorDefinition	Core.Neutral	11	7
 Qualimetrix\Core\Pattern\SelectorKind	Core.Neutral	14	7
 Qualimetrix\Core\ProductIdentity	Core.Neutral	27	4
