@@ -39,6 +39,7 @@ final readonly class ReachQuery
         $entries = $by === 'entry-point' ? EntryReach::roots($this->outcomes()) : null;
         $groups = $this->consumerGrouping($by);
         $index = new ReachIndex($this->graph->facts(), $this->work);
+        $index = $depth === null ? $index->throughImplementations() : $index;
         $tree = $index->multiSourceReach([$target], direction: 'reverse', depth: $depth);
         $names = self::consuming($tree, $target, $entries['roots'] ?? $tree->names());
         $gap = !$this->complete;

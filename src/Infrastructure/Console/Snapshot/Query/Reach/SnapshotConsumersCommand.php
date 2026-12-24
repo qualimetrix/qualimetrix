@@ -16,7 +16,7 @@ final class SnapshotConsumersCommand extends QuestionCommand
     {
         $this->addArgument('class', InputArgument::REQUIRED, 'Consumed class');
         $this->addOption('by', null, InputOption::VALUE_REQUIRED, 'entry-point (default), class or view:<name>');
-        $this->addOption('transitive', null, InputOption::VALUE_NONE, 'Include indirect consumers');
+        $this->addOption('transitive', null, InputOption::VALUE_NONE, 'Include indirect consumers, also through interfaces the class implements');
         $this->addOption('max-reach-work', null, InputOption::VALUE_REQUIRED, 'Override the stored work limit for this question only');
     }
 }

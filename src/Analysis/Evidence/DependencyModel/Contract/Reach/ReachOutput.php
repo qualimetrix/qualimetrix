@@ -41,13 +41,14 @@ final readonly class ReachOutput
         $this->bytes->charge(\strlen($text), 4);
     }
 
-    public function reserveHop(Dependency $edge): void
+    /** @param string|null $kind The published kind, when it differs from the dependency's. */
+    public function reserveHop(Dependency $edge, ?string $kind = null): void
     {
         $this->items?->charge(1);
         $this->bytes->charge(512);
         $this->reserveText($edge->sourceLogical()->toString());
         $this->reserveText($edge->targetLogical()->toString());
-        $this->reserveText($edge->type->value);
+        $this->reserveText($kind ?? $edge->type->value);
         $this->reserveText($edge->source->file->value());
     }
 }
