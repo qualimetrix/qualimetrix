@@ -116,6 +116,18 @@ final class RetiredConfigurationMigrationTest extends TestCase
         self::assertStringContainsString(\sprintf('%d configuration errors. ', \count(self::MISTAKES)), $tester->getErrorOutput());
     }
 
+    /** Patterns are compiled after the merge: the excluded paths first, then both suppressions together. */
+    #[Test]
+    public function itNamesEveryInvalidRootPatternOfOneStageTogether(): void
+    {
+        $exclude = "exclude: [{regex: '('}, {exact: a, subtree: b}]\n";
+        $suppress = "suppress_paths: [{subtree: /x}, {regex: '('}]\nsuppress_namespaces: [{regex: '['}]\n";
+
+        self::assertSame(['exclude.0.regex', 'exclude.1'], $this->refusedPositions($exclude . $suppress));
+        self::assertSame(['suppress_paths.0.subtree', 'suppress_paths.1.regex', 'suppress_namespaces.0.regex'], $this->refusedPositions($suppress));
+        self::assertSame(['suppress_paths.0.subtree'], $this->refusedPositions("suppress_paths: [{subtree: /x}]\n"));
+    }
+
     /** Names are judged once the document is sound, thresholds once the names are. */
     #[Test]
     public function itNamesUnknownSelectorsTogetherAndThenRefusedThresholdsTogether(): void

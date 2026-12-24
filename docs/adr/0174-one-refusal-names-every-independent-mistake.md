@@ -27,11 +27,16 @@ messages: a list that lost an item is not judged as shorter, a layer name is not
 unknown because the layers were refused. The price is that some mistakes appear
 one run later.
 
-**Three batches.** The document as written, across all layers; then the names of
+**Batches in a fixed order.** The document as written, across all layers; then
+the names drawn from another merged node, such as the layers keyed in `allow`;
+then the patterns of the root `exclude`, and those of the root `suppress_*`
+keys, which Run and Reporting compile from the merged sets; then the names of
 rules and channels, whose universe needs a resolved document; then the options
-of each rule, which need the selection. Everything else stops at its first
-refusal as before: loading, imports, `--rule-opt`, and owners after the merge,
-which depend on one another. The same synthetic file now takes five runs.
+of each rule, which need the selection. An owner's judgement of one value as a
+whole (the texts of `paths`, the criteria of a layer, the options of a rule)
+names its first mistake. Everything else stops at its first refusal as before:
+loading, imports, `--rule-opt`, and owners after the merge, which depend on one
+another. The same synthetic file now takes five runs.
 
 **One exception carries the rest.** `ConfigurationRefusal::further()` is a flat
 list; every other accessor answers for the first refusal, so commands and their

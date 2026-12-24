@@ -357,7 +357,8 @@ rather than run on the remainder: no message is the shadow of another. Nothing
 is judged below a refused key or name. The others travel on the first
 `ConfigurationRefusal` as a flat `further()` list. An owner's judgement of one
 node, the loader, the import graph and post-merge owners still stop at their
-first refusal, except the loops of Finding named in its README. See
+first refusal, except the loops of Finding named in its README and the
+compilation of the root selector sets by Run and Reporting. See
 [ADR 0174](../../../docs/adr/0174-one-refusal-names-every-independent-mistake.md).
 
 - An owner declares its root through

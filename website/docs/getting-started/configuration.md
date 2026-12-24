@@ -2046,9 +2046,16 @@ https://qualimetrix.dev/llms.txt`), omitted above.
 Some mistakes show only after others are fixed:
 
 - what is written under a key or a rule name that was refused;
+- a second mistake found by one check of a value as a whole: the text of the
+  `paths` entries, the patterns of `coupling.framework_namespaces`, the criteria
+  of one architecture layer, the list of layers;
+- layer names on the left of `architecture.allow`, judged together once every
+  value has its form;
+- then the patterns of the root `exclude`, all together, and after them those of
+  the root `suppress_paths` and `suppress_namespaces`;
 - names in `only_rules`, `disabled_rules` and `suppress_namespace_channels`,
-  judged together once every value has its form, and then the options of all
-  rules, such as a `warning` above its `error`;
+  judged together after that, and then the options of all rules, such as a
+  `warning` above its `error`, one mistake per rule;
 - the remaining checks, which stop at their first mistake: a file that cannot
   be read or parsed, an invalid `--rule-opt`, and relations between accepted
   values, such as an unknown layer in the targets of `architecture.allow`.

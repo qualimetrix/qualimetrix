@@ -13,6 +13,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedWriteHistoryInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\IndependentRefusals;
 use Qualimetrix\Analysis\Configuration\SelectorYamlDecoder;
 use Qualimetrix\Analysis\Run\Contract\Configuration\AuthoredExclude;
 use Qualimetrix\Analysis\Run\Contract\Configuration\AutoloadDevPolicy;
@@ -67,14 +68,17 @@ final class RunConfigurationResolver implements RunConfigurationResolverInterfac
      */
     private function pathPatterns(ResolvedListInterface $excludes): array
     {
-        $patterns = [];
-        foreach ($excludes->items() as $index => $entry) {
+        $decoded = IndependentRefusals::each($excludes->items(), function (ResolvedValueInterface $entry, int $index): PathPattern {
             $writer = $entry->contributors()[0];
-            $pattern = $this->selectorDecoder->decodePath(
+
+            return $this->selectorDecoder->decodePath(
                 $entry->plain(),
                 $writer->origin,
                 $writer->path ?? [ConfigurationRoot::Exclude->value, (string) $index],
             );
+        });
+        $patterns = [];
+        foreach ($decoded as $pattern) {
             $patterns[$pattern->definition->display()] = $pattern;
         }
 
