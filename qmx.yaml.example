@@ -253,6 +253,15 @@
   #     error: 20
   #     min_class_count: 3       # classes declared directly in this namespace
 
+  # Ce — outgoing dependencies only. Off until you write a limit or enabled: true.
+  # coupling.ce:
+  #   class:
+  #     warning: 14              # default once on: 14
+  #     error: 20
+  #   namespace:
+  #     warning: 40              # counts classes outside the namespace
+  #     error: 60
+
   # Instability (Ce / (Ca + Ce)). Range 0.0–1.0.
   # coupling.instability:
   #   class:

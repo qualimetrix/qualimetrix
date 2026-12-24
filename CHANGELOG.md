@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `coupling.ce` limits outgoing dependencies alone, for classes and namespaces. A project can now accept popular classes and still refuse one that starts to depend on everything: switch class `coupling.cbo` off and set `coupling.ce`. The rule is off until you write a limit or `enabled: true`. See [the recipes](https://qualimetrix.dev/rules/coupling/#accept-popularity).
 - The architecture rules have their own documentation section with [an overview by question](https://qualimetrix.dev/rules/architecture/) and separate pages for layers, views, dependencies, cycles, reachability, coverage and Git changes. SARIF `helpUri` of architecture rules now leads to the page of the rule.
 
 ### Fixed

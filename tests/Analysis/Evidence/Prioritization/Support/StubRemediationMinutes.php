@@ -37,6 +37,7 @@ final class StubRemediationMinutes
 
             // Coupling
             'coupling.cbo' => 45,
+            'coupling.ce' => 45,
             'coupling.class-rank' => 30,
             'coupling.instability' => 30,
             'coupling.distance' => 30,

@@ -217,6 +217,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0165 — Detach observations after publication](0165-detached-observation.md) — verify graph and assignment replay before releasing the accepted preparation.
 - [0166 — Immutable analysis snapshots](0166-analysis-snapshots.md) — stream one private document and open a fixed ID without project inputs.
 - [0167 — Static reachability and entry points](0167-static-reachability.md) — identify indirect routes by both boundary edges and qualify absence by evidence.
+- [0171 — Outgoing Dependency Limits](0171-outgoing-dependency-limits.md) — `coupling.ce` limits the outgoing direction in a channel of its own, on request.
 
 ## Superseded history
 

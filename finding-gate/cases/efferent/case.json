@@ -1,0 +1,13 @@
+{
+    "id": "efferent",
+    "description": "A dispatcher and its namespace depend on five handlers, past both outgoing limits; the token every handler takes depends on nothing.",
+    "coverage": "authoritative",
+    "paths": [
+        "src"
+    ],
+    "config": "qmx.yaml",
+    "channels": [
+        "coupling.ce@class",
+        "coupling.ce@namespace"
+    ]
+}

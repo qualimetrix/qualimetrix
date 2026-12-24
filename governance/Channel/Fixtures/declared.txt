@@ -124,6 +124,7 @@ complexity.cognitive higher callable,class judges:complexity.cognitive,complexit
 complexity.npath higher callable,class judges:complexity.npath,complexity.npath.max
 complexity.wmc higher class judges:complexity.wmc
 coupling.cbo higher class,namespace judges:coupling.cbo,coupling.cbo-app,coupling.cbo-own
+coupling.ce higher class,namespace judges:coupling.ce,coupling.ce-own
 coupling.class-rank - class
 coupling.distance higher namespace judges:coupling.distance-own
 coupling.instability higher class,namespace judges:coupling.instability,coupling.instability-own

@@ -119,6 +119,7 @@ final class RuleIdentifierLiteralGuardTest extends TestCase
             'complexity.npath' => self::METRIC_NAME_DECLARATION_REASON,
             'complexity.wmc' => self::METRIC_NAME_DECLARATION_REASON,
             'coupling.cbo' => self::METRIC_NAME_DECLARATION_REASON,
+            'coupling.ce' => self::METRIC_NAME_DECLARATION_REASON,
             'coupling.instability' => self::METRIC_NAME_DECLARATION_REASON,
             'coupling.distance' => self::METRIC_NAME_DECLARATION_REASON,
             'coupling.class-rank' => self::METRIC_NAME_DECLARATION_REASON,

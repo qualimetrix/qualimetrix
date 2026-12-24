@@ -162,7 +162,7 @@ Each link is a plain markdown page. Load only the page you need: together they e
 - [Health Scores](https://qualimetrix.dev/reference/health-scores.md): formulas, computed metrics
 - [Remediation Time](https://qualimetrix.dev/reference/remediation-time.md): estimated minutes per rule
 - [Complexity](https://qualimetrix.dev/rules/complexity.md): CCN, cognitive, NPath, WMC
-- [Coupling](https://qualimetrix.dev/rules/coupling.md): CBO, instability, distance, ClassRank
+- [Coupling](https://qualimetrix.dev/rules/coupling.md): CBO, Ce (outgoing dependencies only, off by default), instability, distance, ClassRank
 - [Size](https://qualimetrix.dev/rules/size.md): method, class and property count
 - [Maintainability](https://qualimetrix.dev/rules/maintainability.md): Maintainability Index
 - [Cohesion](https://qualimetrix.dev/rules/cohesion.md): LCOM4 rule, TCC and LCC metrics

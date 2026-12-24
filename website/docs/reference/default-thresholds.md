@@ -63,11 +63,15 @@ Rules that check how tightly classes and namespaces are connected to each other.
 | ----------------------------- | ---------------------------------------- | ------------------ | ----- | --------- |
 | CBO                           | `coupling.cbo`                           | 14                 | 20    | Class     |
 | CBO (off by default)          | `coupling.cbo`                           | 14                 | 20    | Namespace |
+| Ce (off by default)           | `coupling.ce`                            | 14                 | 20    | Class     |
+| Ce (off by default)           | `coupling.ce`                            | 40                 | 60    | Namespace |
 | Instability                   | `coupling.instability`                   | 0.8                | 0.95  | Class     |
 | Instability                   | `coupling.instability`                   | 0.8                | 0.95  | Namespace |
 | Distance                      | `coupling.distance`                      | 0.3                | 0.5   | Namespace |
 | ClassRank                     | `coupling.class-rank`                    | 5                  | 10    | Class     |
 | Unmatched framework namespace | `coupling.unmatched-framework-namespace` | — (warning, fixed) | —     | Project   |
+
+**Ce** limits outgoing dependencies alone. A level runs once you write a limit for it or `enabled: true`; limits go under `class` and `namespace`, not at rule level. See [Accept popularity, limit outgoing dependencies](../rules/coupling.md#accept-popularity).
 
 **Instability** is a ratio from 0 (fully stable) to 1 (fully unstable). A class that depends on many others but is not depended upon is unstable. By default, `min_afferent: 1` -- classes and namespaces with no dependents (Ca=0) are skipped since they have I=1.0 by definition. Set to `2` to also skip symbols with only one dependent. At namespace level the rule judges `coupling.instability-own` and `min_afferent` counts `coupling.ca-own`; `namespace.min_type_count` (default `3`) skips a namespace declaring fewer own classes, traits, interfaces and implementing enums.
 

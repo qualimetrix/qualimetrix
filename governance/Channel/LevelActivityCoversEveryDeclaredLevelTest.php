@@ -102,6 +102,8 @@ final class LevelActivityCoversEveryDeclaredLevelTest extends TestCase
     private const array OFF_BY_DEFAULT = [
         'coupling.cbo at namespace' =>
             'NamespaceCboOptions requires an explicit namespace policy; class CBO stays on',
+        'coupling.ce at class' => 'EfferentOptions runs a level only for a written limit or switch.',
+        'coupling.ce at namespace' => 'EfferentOptions runs a level only for a written limit or switch.',
         'complexity.npath at class' =>
             'ClassNpathComplexityOptions defaults to enabled: false — the class-level NPath boundary is'
             . ' opt-in, and the callable level beside it is on',
