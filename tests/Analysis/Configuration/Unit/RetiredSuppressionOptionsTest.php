@@ -59,24 +59,12 @@ final class RetiredSuppressionOptionsTest extends TestCase
         RetiredSuppressionOptions::refuseRuleOption(['suppress_paths' => ['src/Legacy/**']]);
     }
 
+    /** A family without a root replacement is not a rename anyone can act on there. */
     #[Test]
-    public function itRefusesARetiredRootKeyWithTheConfigFileOriginAndAnOpenPosition(): void
+    public function itRetiresAtTheRootOnlyTheKeysWhoseReplacementIsARootKey(): void
     {
-        try {
-            RetiredSuppressionOptions::refuseRootKey(
-                ['excludePaths'],
-                ConfigurationOrigin::of(ConfigurationSource::ConfigFile, '/tmp/qmx.yaml'),
-                ['excludePaths' => 'exclude_paths'],
-            );
-            self::fail('The retired root key was accepted.');
-        } catch (ConfigurationRefusal $e) {
-            self::assertCount(1, $e->sources());
-            self::assertSame(ConfigurationSource::ConfigFile, $e->sources()[0]->source());
-            self::assertSame('/tmp/qmx.yaml', $e->sources()[0]->locator());
-            self::assertNotNull($e->position());
-            self::assertSame('exclude_paths', $e->position()->written);
-            self::assertFalse($e->position()->closed);
-        }
+        self::assertSame(['exclude_namespaces', 'exclude_paths'], array_keys(RetiredSuppressionOptions::rootKeys()));
+        self::assertStringContainsString('use "suppress_paths"', RetiredSuppressionOptions::rootKeys()['exclude_paths']);
     }
 
     #[Test]

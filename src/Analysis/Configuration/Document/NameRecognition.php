@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Configuration\Document;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Provenance;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\IndependentRefusals;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition;
 
 /**
@@ -22,7 +23,7 @@ final class NameRecognition
     /**
      * @param list<PendingName> $pending
      *
-     * @throws ConfigurationRefusal on the first unknown name, naming every layer that wrote it
+     * @throws ConfigurationRefusal when names are unknown, each naming every layer that wrote it
      */
     public static function judge(ResolvedDocument $document, array $pending): void
     {
@@ -31,7 +32,7 @@ final class NameRecognition
             $groups[serialize([$name->mapPath, $name->name])][] = $name;
         }
 
-        foreach ($groups as $group) {
+        IndependentRefusals::each($groups, static function (array $group) use ($document): void {
             $first = $group[0];
             $parentPath = \array_slice($first->mapPath, 0, -1);
             $sibling = $first->vocabulary->siblingKey === null
@@ -40,11 +41,11 @@ final class NameRecognition
             $known = $first->vocabulary->namesFrom($sibling?->plain());
 
             if ($first->vocabulary->admits($first->name, $known)) {
-                continue;
+                return;
             }
 
             throw self::refusal($group, $known);
-        }
+        });
     }
 
     /**

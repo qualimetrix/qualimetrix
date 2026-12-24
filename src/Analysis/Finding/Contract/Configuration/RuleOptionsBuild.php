@@ -23,12 +23,8 @@ final readonly class RuleOptionsBuild
 
     public function build(FindingConfiguration $configuration, StatedEnablement $stated): ResolvedRuleOptions
     {
-        $options = [];
-        $suppressions = [];
+        [$options, $suppressions] = $this->producerBuild->buildEach($configuration, $stated, $this->execution->allRules());
         $activity = [];
-        foreach ($this->execution->allRules() as $producer) {
-            [$options[$producer->name], $suppressions[$producer->name]] = $this->producerBuild->build($configuration, $stated, $producer);
-        }
         foreach ($stated->decisions() as $decision) {
             $option = $options[$decision->producer] ?? throw new LogicException('Every decided producer requires resolved options.');
             $activity[$decision->producer][$decision->level->value ?? ''] = OptionActivityResolution::forCell($configuration, $decision, $option);

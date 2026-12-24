@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedBareNameInterfa
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedMapInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\IndependentRefusals;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelSelector;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
@@ -85,13 +86,16 @@ final readonly class ExitPolicy
             throw new LogicException('The configuration engine resolves fail_on to a map.');
         }
 
+        IndependentRefusals::each($value->entries(), static function (ResolvedValueInterface $entry, int|string $name) use ($channels): void {
+            if ($name !== self::DEFAULT_ENTRY) {
+                self::judgeSelector((string) $name, $entry, $channels);
+            }
+        });
+
         $default = null;
         $bySelector = [];
         foreach ($value->entries() as $name => $entry) {
             $name = (string) $name;
-            if ($name !== self::DEFAULT_ENTRY) {
-                self::judgeSelector($name, $entry, $channels);
-            }
             if ($entry instanceof ResolvedBareNameInterface) {
                 continue;
             }

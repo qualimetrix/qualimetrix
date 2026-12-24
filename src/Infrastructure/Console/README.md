@@ -232,7 +232,7 @@ state whole, as its `default` entry. Each entry is a declared word set with
 hints for the retired `false` and the report-only `info`, so the engine refuses
 any other value in every writing layer. `ExitPolicy` judges the merged map's
 selectors against the resolved channel universe through Finding's
-`ChannelSelector`, and answers which findings fail the run: the most exact
+`ChannelSelector`, naming every refused one in one refusal, and answers which findings fail the run: the most exact
 selector decides, `default` answers for the rest. `ExitCodeResolver` returns
 one `RunVerdict`: the exit code and, when the policy has selectors, the lines
 `FailingFindingList` writes to stderr about the same findings, configuration
@@ -690,12 +690,16 @@ Check and snapshot export replace that initial spelling with Symfony's bound opt
 Check then records the resolved report format as soon as the resolver returns,
 before Finding and output validation. The session, loader and exhaustion handler
 share this selection. Secondary failures still use diagnostics only.
-The JSON envelope is `{error, exit_code, position, source}`: `position` publishes a
+The JSON envelope is `{error, exit_code, position, source, further_errors}`: `position` publishes a
 refusal's `RefusedPosition` (`path`, `written`, `accepted`, `closed`) — the
 refused spot as its throw site located it — and is `null` for every outcome
 without one, including a merged value whose sentence names its key. On incomplete analysis, the selected report is
 still rendered for diagnosis and exit 4 takes precedence over finding policy.
 Non-payload diagnostics from `check` are written to stderr.
+`further_errors` lists the other refusals the same check raised, as `{error,
+position, source}`. The key is always present; an empty list does not mean the
+input is sound, because later checks have not run. In text every refusal is
+printed, each with its own `Source:` line, followed by their number.
 
 `ConfigurationInputAdapter` resolves the document for `check`, `rules`,
 `directives`, the four measuring baseline commands, `snapshot:create` and

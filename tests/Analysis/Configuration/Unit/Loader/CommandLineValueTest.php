@@ -116,4 +116,16 @@ final class CommandLineValueTest extends TestCase
             }
         }
     }
+
+    #[Test]
+    public function itNamesEveryRefusedItemOfOneListValue(): void
+    {
+        try {
+            CommandLineValue::read('[1, a, 2, b]', NodeSchema::list(NodeSchema::scalar(ScalarForm::Integer)), '--rule-opt');
+            self::fail('Two text items were accepted for integers.');
+        } catch (ConfigurationRefusal $refusal) {
+            self::assertCount(1, $refusal->further());
+            self::assertSame('--rule-opt', $refusal->further()[0]->sources()[0]->locator());
+        }
+    }
 }

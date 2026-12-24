@@ -12,7 +12,6 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 
-use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Console\Exhaustion\ReachFailure;
 use Qualimetrix\Infrastructure\Console\Publication\AnswerChannel;
@@ -30,7 +29,8 @@ use Throwable;
  * environment failures before treating an unrelated throwable as internal.
  * After report publication, the refusal goes only to stderr:
  *
- * - {@see self::refusal()} — a typed refusal, exit code 3.
+ * - {@see self::refusal()} — a typed refusal, exit code 3; one that carries
+ *   others is written as one line each, followed by their number.
  * - {@see self::fallbackRefusal()} — a caught `InvalidArgumentException` that
  *   never became a carrier. A named secondary signal for code 3, kept
  *   separate so how many inputs still take
@@ -96,7 +96,7 @@ final readonly class RefusalPresenter
     /** A typed configuration or environment refusal. */
     public function refusal(OutputInterface $output, ?string $format, RefusalInterface $refusal): int
     {
-        $this->present($output, $format, self::refusalSentence($refusal), ConsoleExitCode::Refusal, $refusal->position(), $refusal->sources());
+        $this->present($output, $format, RefusalEnvelope::sentence($refusal), ConsoleExitCode::Refusal, $refusal);
 
         return ConsoleExitCode::Refusal->value;
     }
@@ -115,7 +115,7 @@ final readonly class RefusalPresenter
         if ($this->channels()->started) {
             return $this->internalError($output, null, $failure);
         }
-        $this->present($output, $format, \sprintf('Configuration error: %s', $failure->getMessage()), ConsoleExitCode::Refusal, null, null);
+        $this->present($output, $format, \sprintf('Configuration error: %s', $failure->getMessage()), ConsoleExitCode::Refusal);
 
         return ConsoleExitCode::Refusal->value;
     }
@@ -139,14 +139,9 @@ final readonly class RefusalPresenter
 
     public function resourceExhausted(OutputInterface $output, ?string $format, string $message): int
     {
-        $this->present($output, $format, $message, ConsoleExitCode::AnalysisIncomplete, null, null);
+        $this->present($output, $format, $message, ConsoleExitCode::AnalysisIncomplete);
 
         return ConsoleExitCode::AnalysisIncomplete->value;
-    }
-
-    private static function refusalSentence(RefusalInterface $refusal): string
-    {
-        return \sprintf('%s error: %s', $refusal instanceof EnvironmentRefusal ? 'Environment' : 'Configuration', $refusal->summary());
     }
 
     /**
@@ -158,7 +153,7 @@ final readonly class RefusalPresenter
      */
     private function internalError(OutputInterface $output, ?string $format, Throwable $failure): int
     {
-        $this->present($output, $format, \sprintf('Internal error: %s', $failure->getMessage()), ConsoleExitCode::InternalError, null, null);
+        $this->present($output, $format, \sprintf('Internal error: %s', $failure->getMessage()), ConsoleExitCode::InternalError);
 
         if ($output->getVerbosity() >= OutputInterface::VERBOSITY_VERBOSE) {
             $this->writeStderr($output, '<comment>Stack trace:</comment>');
@@ -168,14 +163,12 @@ final readonly class RefusalPresenter
         return ConsoleExitCode::InternalError->value;
     }
 
-    /** @param ?list<ConfigurationOrigin> $sources */
     private function present(
         OutputInterface $output,
         ?string $format,
         string $message,
         ConsoleExitCode $code,
-        ?RefusedPosition $position,
-        ?array $sources,
+        ?RefusalInterface $refusal = null,
     ): void {
         $channels = AnswerChannel::observe($output);
         $this->channels()->check($channels);
@@ -184,7 +177,7 @@ final readonly class RefusalPresenter
         $this->errorStream->stopProgress();
 
         if ($this->channels()->envelopeAvailable() && MachineReadableFormats::carriesJson($format)) {
-            $payload = RefusalEnvelope::encode($message, $code->value, $position, $sources);
+            $payload = RefusalEnvelope::encode($message, $code->value, $refusal);
             if ($this->errorStream->inInvocation()) {
                 $this->channels()->commit($channels);
             }
@@ -193,6 +186,31 @@ final readonly class RefusalPresenter
             }
         }
 
+        $this->writeRefusal($output, $message, $refusal?->sources());
+        $this->writeFurther($output, $refusal?->further() ?? []);
+
+        // The `--quiet` rule that hides the pointer on a report does not apply
+        // here: this presenter writes at VERBOSITY_QUIET on purpose, because a
+        // run that ends this way must still reach a reader who asked for
+        // silence — see the class docblock.
+        $this->writeStderr($output, \sprintf('<comment>%s</comment>', ProductIdentity::pointerText()));
+    }
+
+    /** @param list<RefusalInterface> $further */
+    private function writeFurther(OutputInterface $output, array $further): void
+    {
+        if ($further === []) {
+            return;
+        }
+        foreach ($further as $refusal) {
+            $this->writeRefusal($output, RefusalEnvelope::sentence($refusal), $refusal->sources());
+        }
+        $this->writeStderr($output, \sprintf('%d configuration errors. Later checks did not run, so more may follow once these are fixed.', \count($further) + 1));
+    }
+
+    /** @param ?list<ConfigurationOrigin> $sources */
+    private function writeRefusal(OutputInterface $output, string $message, ?array $sources): void
+    {
         // `escape()` because `$message` is not ours: it quotes what the user
         // typed and, for a git refusal, what git printed — which can carry a
         // commit subject. An unknown tag would pass through, but a well-formed
@@ -211,12 +229,6 @@ final readonly class RefusalPresenter
         if ($unmentioned !== []) {
             $this->writeStderr($output, OutputFormatter::escape('Source: ' . implode('; ', $unmentioned) . '.'));
         }
-
-        // The `--quiet` rule that hides the pointer on a report does not apply
-        // here: this presenter writes at VERBOSITY_QUIET on purpose, because a
-        // run that ends this way must still reach a reader who asked for
-        // silence — see the class docblock.
-        $this->writeStderr($output, \sprintf('<comment>%s</comment>', ProductIdentity::pointerText()));
     }
 
     /** A terminal failure may borrow a single channel only while it is still free. */

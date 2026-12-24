@@ -221,6 +221,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0168 — Template instances own a class](0168-template-instances-own-a-class.md) — declaration order decides which bindings become layers.
 - [0169 — Reach follows demanded types](0169-reach-follows-demanded-types.md) — continue from a requested type to its implementations, outside route bans.
 - [0170 — Stale entry removal](0170-stale-entry-removal.md) — `baseline:update --remove-stale` removes compared absences on explicit request; amends ADR 0017.
+- [0174 — One refusal names every independent mistake](0174-one-refusal-names-every-independent-mistake.md) — collect refusals around the judgements, never judge what a refused value left behind.
 
 ## Superseded history
 

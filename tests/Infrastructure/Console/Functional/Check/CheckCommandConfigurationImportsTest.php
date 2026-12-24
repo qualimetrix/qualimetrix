@@ -32,7 +32,7 @@ final class CheckCommandConfigurationImportsTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (['src/Demo.php', 'sub/qmx.yaml', 'sub/base.yaml'] as $file) {
+        foreach (['src/Demo.php', 'sub/qmx.yaml', 'sub/base.yaml', 'sub/team.yaml'] as $file) {
             @unlink($this->directory . '/' . $file);
         }
         @rmdir($this->directory . '/src');
@@ -97,10 +97,39 @@ final class CheckCommandConfigurationImportsTest extends TestCase
         self::assertStringContainsString('Configuration loaded from: defaults, strict, sub/base.yaml, sub/qmx.yaml, cli', $process->getOutput() . $process->getErrorOutput());
     }
 
-    private function qmx(string $option): Process
+    #[Test]
+    public function itNamesTheMistakesOfThePresetTheImportTheRootAndAnOptionInOneRun(): void
+    {
+        file_put_contents($this->directory . '/sub/team.yaml', "format: nope\n");
+        file_put_contents($this->directory . '/sub/base.yaml', "cache: {ttl: 1}\n");
+        file_put_contents($this->directory . '/sub/qmx.yaml', "imports: [base.yaml]\nbogus: 1\n");
+
+        $process = $this->qmx('--format=json', '--preset=./sub/team.yaml', '--fail-on=maybe');
+
+        self::assertSame(3, $process->getExitCode(), $process->getErrorOutput());
+        /** @var array{position: ?array{path: list<string>}, source: list<array<string, mixed>>, further_errors: list<array{position: ?array{path: list<string>}, source: list<array<string, mixed>>}>} $envelope */
+        $envelope = json_decode($process->getOutput(), true, flags: \JSON_THROW_ON_ERROR);
+        $all = [$envelope, ...$envelope['further_errors']];
+        self::assertSame(
+            [['format'], ['cache', 'ttl'], ['bogus'], null],
+            array_map(static fn(array $one): ?array => $one['position']['path'] ?? null, $all),
+        );
+        $root = ['kind' => 'file', 'name' => 'sub/qmx.yaml', 'imported_by' => null];
+        self::assertSame(
+            [
+                [['kind' => 'preset', 'name' => './sub/team.yaml', 'imported_by' => null]],
+                [['kind' => 'file', 'name' => 'sub/base.yaml', 'imported_by' => $root]],
+                [$root],
+                [['kind' => 'cli', 'name' => '--fail-on', 'imported_by' => null]],
+            ],
+            array_column($all, 'source'),
+        );
+    }
+
+    private function qmx(string ...$options): Process
     {
         $process = new Process(
-            [\PHP_BINARY, \dirname(__DIR__, 5) . '/bin/qmx', 'check', '--config=sub/qmx.yaml', '--workers=0', '--no-cache', '--no-ansi', $option],
+            [\PHP_BINARY, \dirname(__DIR__, 5) . '/bin/qmx', 'check', '--config=sub/qmx.yaml', '--workers=0', '--no-cache', '--no-ansi', ...$options],
             $this->directory,
         );
         $process->run();

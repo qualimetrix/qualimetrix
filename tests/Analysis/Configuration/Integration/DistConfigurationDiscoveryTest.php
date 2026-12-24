@@ -212,6 +212,21 @@ final class DistConfigurationDiscoveryTest extends TestCase
         }
     }
 
+    #[Test]
+    public function itReportsEveryIndependentMistakeOfADistFileThatWouldBeRefused(): void
+    {
+        file_put_contents($this->directory . '/qmx.yaml', "fail_on: warning\n");
+        file_put_contents($this->directory . '/qmx.dist.yaml', "imports: ['', 'https://example.com/a.yaml']\n");
+
+        $layer = (new ConfigFileStage(new YamlConfigLoader()))
+            ->apply(new ConfigurationResolutionRequest(AbsolutePath::fromString($this->directory)));
+
+        self::assertNotNull($layer);
+        self::assertCount(1, $layer->diagnostics);
+        self::assertStringContainsString('is empty; name a file', $layer->diagnostics[0]->message);
+        self::assertStringContainsString('names a URL', $layer->diagnostics[0]->message);
+    }
+
     /** A symlinked root resolves its imports beside its target, so the advice names the dist file by its full path. */
     #[Test]
     public function itAdvisesAnImportThatResolvesFromASymlinkedRoot(): void

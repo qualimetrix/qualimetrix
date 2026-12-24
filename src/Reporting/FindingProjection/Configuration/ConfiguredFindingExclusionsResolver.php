@@ -10,8 +10,10 @@ use Qualimetrix\Analysis\Configuration\ConfigSchema;
 use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ConfiguredValueWriters;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedListInterface;
+use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedWriteHistoryInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\IndependentRefusals;
 use Qualimetrix\Analysis\Configuration\SelectorYamlDecoder;
 use Qualimetrix\Analysis\Finding\Contract\GlobalValueWriters;
 use Qualimetrix\Core\Pattern\NamespacePattern;
@@ -25,9 +27,22 @@ final class ConfiguredFindingExclusionsResolver implements ConfiguredFindingExcl
 
     public function resolve(ConfigurationDocument $document): ConfiguredFindingExclusions
     {
+        $paths = [];
+        $namespaces = [];
+        IndependentRefusals::each([
+            function () use ($document, &$paths): void {
+                $paths = $this->patterns($document, ConfigSchema::SUPPRESS_PATHS, $this->decoder->decodePath(...));
+            },
+            function () use ($document, &$namespaces): void {
+                $namespaces = $this->patterns($document, ConfigSchema::SUPPRESS_NAMESPACES, $this->decoder->decodeNamespace(...));
+            },
+        ], static function (Closure $read): void {
+            $read();
+        });
+
         return new ConfiguredFindingExclusions(
-            $this->unique($this->suppressedPaths($document)),
-            $this->unique($this->suppressedNamespaces($document)),
+            $this->unique($paths),
+            $this->unique($namespaces),
             new GlobalValueWriters(
                 $this->writers($document, ConfigSchema::SUPPRESS_PATHS, $this->decoder->decodePath(...)),
                 $this->writers($document, ConfigSchema::SUPPRESS_NAMESPACES, $this->decoder->decodeNamespace(...)),
@@ -65,36 +80,23 @@ final class ConfiguredFindingExclusionsResolver implements ConfiguredFindingExcl
         return $writers;
     }
 
-    /** @return list<PathPattern> */
-    private function suppressedPaths(ConfigurationDocument $document): array
+    /**
+     * @template T of PathPattern|NamespacePattern
+     *
+     * @param Closure(mixed, ConfigurationOrigin, list<string>): T $decode
+     *
+     * @return list<T>
+     */
+    private function patterns(ConfigurationDocument $document, string $key, Closure $decode): array
     {
-        $patterns = [];
-        foreach (self::entries($document, ConfigSchema::SUPPRESS_PATHS)?->items() ?? [] as $index => $entry) {
-            $writer = $entry->contributors()[0];
-            $patterns[] = $this->decoder->decodePath(
-                $entry->plain(),
-                $writer->origin,
-                $writer->path ?? [ConfigSchema::SUPPRESS_PATHS, (string) $index],
-            );
-        }
+        return array_values(IndependentRefusals::each(
+            self::entries($document, $key)?->items() ?? [],
+            static function (ResolvedValueInterface $entry, int $index) use ($key, $decode): PathPattern|NamespacePattern {
+                $writer = $entry->contributors()[0];
 
-        return $patterns;
-    }
-
-    /** @return list<NamespacePattern> */
-    private function suppressedNamespaces(ConfigurationDocument $document): array
-    {
-        $patterns = [];
-        foreach (self::entries($document, ConfigSchema::SUPPRESS_NAMESPACES)?->items() ?? [] as $index => $entry) {
-            $writer = $entry->contributors()[0];
-            $patterns[] = $this->decoder->decodeNamespace(
-                $entry->plain(),
-                $writer->origin,
-                $writer->path ?? [ConfigSchema::SUPPRESS_NAMESPACES, (string) $index],
-            );
-        }
-
-        return $patterns;
+                return $decode($entry->plain(), $writer->origin, $writer->path ?? [$key, (string) $index]);
+            },
+        ));
     }
 
     private static function entries(ConfigurationDocument $document, string $key): ?ResolvedListInterface

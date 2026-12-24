@@ -92,7 +92,7 @@ owner judges and folds their multiple authored shapes. `only_rules: []` over a
 lower filter is legal and says so as a warning. The per-key list is not
 recorded here: it is generated from the declarations (decision 6).
 
-**4. A refusal names its source.** A form or key refused in one layer names that
+**4. A refusal names its source** (and its independent neighbours, [ADR 0174](0174-one-refusal-names-every-independent-mistake.md))**.** A form or key refused in one layer names that
 layer; a refused final value names the layer that won it; a constraint between
 keys names every contributor, in text as well as JSON. The refusal carries the path in the author's
 spelling, and the JSON refusal envelope publishes the sources as `source`.

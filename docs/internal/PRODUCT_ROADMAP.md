@@ -222,7 +222,6 @@ Architecture views shipped in v0.34.0. Follow-up ideas without a plan are listed
 
 - [#304](https://github.com/qualimetrix/qualimetrix/issues/304) Policy tests for an architecture configuration
 - [#307](https://github.com/qualimetrix/qualimetrix/issues/307) Views: named return directions under the group cycle check
-- [#312](https://github.com/qualimetrix/qualimetrix/issues/312) Configuration refusals: report every independent problem at once
 
 ### Internal debt
 

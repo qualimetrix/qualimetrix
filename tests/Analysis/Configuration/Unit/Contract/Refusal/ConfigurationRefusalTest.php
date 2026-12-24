@@ -65,12 +65,6 @@ final class ConfigurationRefusalTest extends TestCase
             ConfigurationSource::ConfigFile,
             'qmx.yaml',
         ];
-        yield 'preset' => [
-            static fn(RefusedPosition $p): ConfigurationRefusal
-                => ConfigurationRefusal::atPresetKey('strict', $p, 'Refused.'),
-            ConfigurationSource::Preset,
-            'strict',
-        ];
         yield 'defaults' => [
             static fn(RefusedPosition $p): ConfigurationRefusal
                 => ConfigurationRefusal::atDefaultsKey($p, 'Refused.'),
@@ -130,11 +124,6 @@ final class ConfigurationRefusalTest extends TestCase
                 => ConfigurationRefusal::aboutBaselineFileDocument('qmx-baseline.json', 'Refused.'),
             ConfigurationSource::BaselineFile,
             'qmx-baseline.json',
-        ];
-        yield 'document named by an argument' => [
-            static fn(): ConfigurationRefusal => ConfigurationRefusal::aboutCommandLineDocument('map', 'Refused.'),
-            ConfigurationSource::CommandLine,
-            'map',
         ];
         yield 'command-line input' => [
             static fn(): ConfigurationRefusal => ConfigurationRefusal::aboutCommandLineInput('--format', 'Refused.'),

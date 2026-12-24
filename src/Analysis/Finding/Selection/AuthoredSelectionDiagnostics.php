@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Finding\Selection;
 
+use Closure;
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ConfigurationDiagnostic;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Provenance;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedMapInterface;
+use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedWriteHistoryInterface;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\IndependentRefusals;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\FrameworkOptionKeys;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\Selection\RuleNameJudge;
@@ -29,9 +32,19 @@ final class AuthoredSelectionDiagnostics
         array $projectOnlyProducerDocsPages,
     ): array {
         $judge = new RuleNameJudge($channels->ruleNames());
-        $diagnosticSources = self::selectorDiagnostics($document, $judge, $channels);
-        self::judgeNamespaceChannels($document, $judge, $channels);
-        self::judgeProjectScopedSuppression($document, $projectOnlyProducerDocsPages);
+        [$diagnosticSources] = IndependentRefusals::each([
+            static fn(): array => self::selectorDiagnostics($document, $judge, $channels),
+            static function () use ($document, $judge, $channels): array {
+                self::judgeNamespaceChannels($document, $judge, $channels);
+
+                return [];
+            },
+            static function () use ($document, $projectOnlyProducerDocsPages): array {
+                self::judgeProjectScopedSuppression($document, $projectOnlyProducerDocsPages);
+
+                return [];
+            },
+        ], static fn(Closure $check): array => $check());
         $diagnostics = [];
         foreach ($diagnosticSources as $message => $writers) {
             usort($writers, static fn(Provenance $a, Provenance $b): int => $a->layerIndex <=> $b->layerIndex);
@@ -43,17 +56,18 @@ final class AuthoredSelectionDiagnostics
     /** @return array<string, non-empty-list<Provenance>> */
     private static function selectorDiagnostics(ResolvedDocument $document, RuleNameJudge $judge, ChannelUniverseInterface $channels): array
     {
-        $sources = [];
+        $writes = [];
         foreach (['only_rules', 'disabled_rules'] as $root) {
             $node = $document->get($root);
-            if (!$node instanceof ResolvedWriteHistoryInterface) {
-                continue;
-            }
-            foreach ($node->writes() as $write) {
-                $sources[] = self::selectorListDiagnostics($write, $judge, $channels);
+            if ($node instanceof ResolvedWriteHistoryInterface) {
+                array_push($writes, ...$node->writes());
             }
         }
-        return array_merge_recursive(...$sources);
+
+        return array_merge_recursive(...IndependentRefusals::each(
+            $writes,
+            static fn(array $write): array => self::selectorListDiagnostics($write, $judge, $channels),
+        ));
     }
 
     /**
@@ -67,7 +81,7 @@ final class AuthoredSelectionDiagnostics
             throw new LogicException('A rule selector write must be a declared list.');
         }
         $sources = [];
-        foreach ($write['value'] as $index => $selector) {
+        IndependentRefusals::each($write['value'], static function (mixed $selector, int $index) use ($write, $judge, $channels, &$sources): void {
             if (!\is_string($selector)) {
                 throw new LogicException('A rule selector write must contain strings.');
             }
@@ -80,7 +94,8 @@ final class AuthoredSelectionDiagnostics
             if ($message !== null) {
                 $sources[$message][] = $writer;
             }
-        }
+        });
+
         return $sources;
     }
 
@@ -90,20 +105,17 @@ final class AuthoredSelectionDiagnostics
         if (!$rules instanceof ResolvedMapInterface) {
             return;
         }
-        foreach ($rules->entries() as $producer => $rule) {
-            if (!$rule instanceof ResolvedMapInterface) {
-                continue;
-            }
-            $keys = $rule->get(FrameworkOptionKeys::NAMESPACE_CHANNELS);
+        IndependentRefusals::each($rules->entries(), static function (ResolvedValueInterface $rule, string $producer) use ($judge, $channels): void {
+            $keys = $rule instanceof ResolvedMapInterface ? $rule->get(FrameworkOptionKeys::NAMESPACE_CHANNELS) : null;
             if ($keys instanceof ResolvedMapInterface) {
                 self::judgeNamespaceKeys($producer, $keys, $judge, $channels);
             }
-        }
+        });
     }
 
     private static function judgeNamespaceKeys(string $producer, ResolvedMapInterface $keys, RuleNameJudge $judge, ChannelUniverseInterface $channels): void
     {
-        foreach ($keys->entries() as $selector => $patterns) {
+        IndependentRefusals::each($keys->entries(), static function (ResolvedValueInterface $patterns, string $selector) use ($producer, $judge, $channels): void {
             if (!$patterns instanceof ResolvedWriteHistoryInterface) {
                 throw new LogicException('A namespace channel key must carry its selector-list writers.');
             }
@@ -112,7 +124,7 @@ final class AuthoredSelectionDiagnostics
                 $writers = array_map(static fn(array $write): Provenance => $write['provenance'], $patterns->writes());
                 throw Provenance::refusalOf($writers, $problem->summary);
             }
-        }
+        });
     }
 
     /**
@@ -128,16 +140,16 @@ final class AuthoredSelectionDiagnostics
         if (!$rules instanceof ResolvedMapInterface) {
             return;
         }
-        foreach ($rules->entries() as $producer => $rule) {
+        IndependentRefusals::each($rules->entries(), static function (ResolvedValueInterface $rule, string $producer) use ($projectOnlyProducerDocsPages): void {
             if (!$rule instanceof ResolvedMapInterface || !\array_key_exists($producer, $projectOnlyProducerDocsPages)) {
-                continue;
+                return;
             }
-            foreach ([FrameworkOptionKeys::NAMESPACES, FrameworkOptionKeys::PATHS] as $key) {
+            $page = $projectOnlyProducerDocsPages[$producer];
+            IndependentRefusals::each([FrameworkOptionKeys::NAMESPACES, FrameworkOptionKeys::PATHS], static function (string $key) use ($rule, $producer, $page): void {
                 $selectors = $rule->get($key);
                 if ($selectors === null || \in_array($selectors->plain(), [[], null], true)) {
-                    continue;
+                    return;
                 }
-                $page = $projectOnlyProducerDocsPages[$producer];
                 throw Provenance::refusalOf($selectors->contributors(), \sprintf(
                     'Option "%s" for rule "%s" can never apply: findings of this rule are project-level and cannot be addressed by path or namespace.'
                     . ' Remove the option.%s',
@@ -145,8 +157,8 @@ final class AuthoredSelectionDiagnostics
                     $producer,
                     $page === null ? '' : ' See ' . ProductIdentity::docsPageUrl($page) . '.',
                 ));
-            }
-        }
+            });
+        });
     }
 
     private static function atIndex(Provenance $writer, int $index): Provenance

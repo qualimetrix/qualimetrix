@@ -73,4 +73,9 @@ final class EnvironmentRefusal extends RuntimeException implements RefusalInterf
     {
         return null;
     }
+
+    public function further(): array
+    {
+        return [];
+    }
 }

@@ -1,7 +1,7 @@
 # 0050. The Configuration Refusal Carrier: Placement and Contract
 
 **Date:** 2026-09-09
-**Status:** Accepted
+**Status:** Accepted; a refusal can carry others since [ADR 0174](0174-one-refusal-names-every-independent-mistake.md)
 
 ## Context
 

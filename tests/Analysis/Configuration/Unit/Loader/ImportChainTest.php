@@ -429,7 +429,6 @@ final class ImportChainTest extends TestCase
     {
         yield 'unparseable' => ["rules: [\n", 'Failed to parse configuration file "cfg/a.yaml" (imported by configuration file "qmx.yaml"): '];
         yield 'not a mapping' => ['just a string', 'Configuration file "cfg/a.yaml" (imported by configuration file "qmx.yaml") is not valid YAML format.'];
-        yield 'retired root key' => ["exclude_paths: [src]\n", 'The "exclude_paths" option was retired.'];
     }
 
     /** @param non-empty-string $expected */

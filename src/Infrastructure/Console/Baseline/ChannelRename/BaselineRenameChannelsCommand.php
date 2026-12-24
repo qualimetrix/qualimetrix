@@ -156,7 +156,7 @@ final class BaselineRenameChannelsCommand extends BaselineCommand
         try {
             return ChannelRenameMap::fromFile($mapPath);
         } catch (ChannelRenameRefusal $e) {
-            throw ConfigurationRefusal::aboutCommandLineDocument(
+            throw ConfigurationRefusal::aboutCommandLineInput(
                 'map',
                 $e->getMessage(),
                 $e,
