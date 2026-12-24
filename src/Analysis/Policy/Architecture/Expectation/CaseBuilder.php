@@ -22,17 +22,17 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  *
  * @phpstan-import-type Link from CaseLinks
  *
- * @phpstan-type Named array{array<string, string>, non-empty-list<string>, array<string, array<string, list<string>>>}
+ * @phpstan-type Named array{array<string, string>, non-empty-list<string>, array<string, array<string, list<string>>>, array<string, string>}
  */
 final readonly class CaseBuilder
 {
     /** No class of a case has a file, and nothing reads this name. */
     private const string FILE = 'hypothetical.php';
 
-    public function __construct(private CaseNames $names) {}
+    public function __construct(private CaseNames $names, private ExpectedAnswers $answers) {}
 
     /**
-     * Judges the names of every row at once, so that nothing is refused halfway through a run.
+     * Judges the names and answers of every row at once, so that nothing is refused halfway through a run.
      *
      * @return iterable<ExpectationCase>
      */
@@ -41,7 +41,8 @@ final readonly class CaseBuilder
         $named = [];
         foreach ($entry->rows as $row) {
             $facts = $this->names->facts($entry, $row);
-            $named[] = [$row, $this->names->classes($entry, $row, $facts), $facts];
+            $classes = $this->names->classes($entry, $row, $facts);
+            $named[] = [$row, $classes, $facts, $this->answers->resolve($entry->expected, $row, AnswerVocabulary::forClasses(\count($classes)), $entry->spot)];
         }
 
         return $this->build($entry, $named);
@@ -54,8 +55,7 @@ final readonly class CaseBuilder
      */
     private function build(AuthoredExpectation $entry, array $named): iterable
     {
-        foreach ($named as [$row, $classes, $facts]) {
-            $expected = array_map(static fn(string $answer): string => Placeholders::fill($answer, $row), $entry->expected);
+        foreach ($named as [$row, $classes, $facts, $expected]) {
             if ($entry->kinds === []) {
                 yield new ExpectationCase($entry->spot->entry, $row, $classes, null, $expected, [], $this->project($classes, $facts, []));
             }
@@ -77,13 +77,10 @@ final readonly class CaseBuilder
     private function project(array $classes, array $facts, array $kinds): HypotheticalProject
     {
         $links = CaseLinks::of($classes, $kinds, $facts);
-        $declarations = $unstated = [];
+        $declarations = [];
         foreach (array_unique([...$classes, ...array_keys($facts), ...array_column($links, 2)]) as $name) {
             if (isset($facts[$name]) || $this->names->areAnalysed($name)) {
                 $declarations[$name] = self::declaration($name);
-            }
-            if (isset($declarations[$name]) && !isset($facts[$name])) {
-                $unstated[] = $name;
             }
         }
         $dependencies = [];
@@ -95,7 +92,7 @@ final readonly class CaseBuilder
             $dependencies,
             array_values($declarations),
             $classes,
-            $unstated,
+            array_keys($facts),
             array_map(CaseLinks::describe(...), $links),
             \count($kinds) * (\count($classes) - 1),
         );

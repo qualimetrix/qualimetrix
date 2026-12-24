@@ -81,6 +81,7 @@ final class CaseComparisonTest extends TestCase
         yield 'another rule refuses' => [$pair, ['v' => self::VIOLATION], [['v', self::INTERNAL, [1]]], $both, [['v', self::INTERNAL]]];
         yield 'another view refuses too' => [$pair, ['v' => self::VIOLATION], [['v', self::VIOLATION, [1]], ['w', self::VIOLATION, [1]]], $both, [['w', self::VIOLATION]]];
         yield 'harmless objection is no refusal' => [$pair, ['v' => self::VIOLATION], [['v', self::VIOLATION, [1], $green]], $both, [['v', self::VIOLATION . ' ' . $green]]];
+        yield 'the words of a report are no answer' => [$pair, ['v' => self::VIOLATION . ' ' . $green], [['v', self::VIOLATION, [1], $green]], $both, [['v', self::VIOLATION . ' ' . $green]]];
         yield 'harmless objection is no permission' => [$pair, ['v' => 'allowed'], [['v', self::VIOLATION, [1], $green]], $both, [['v', self::VIOLATION . ' ' . $green]]];
         yield 'harmless objection in an unnamed view' => [$pair, [], [['w', self::VIOLATION, [1], $green]], $both, [['w', self::VIOLATION . ' ' . $green]]];
         yield 'one view without a layer is silent' => [$pair, [], [], ['v' => ['a', null], 'w' => ['x', 'y']], []];

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 
+use Closure;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
@@ -32,11 +33,12 @@ final readonly class AssignmentBinding
 
     /**
      * @param iterable<SymbolPath> $classUniverse
+     * @param (Closure(string): bool)|null $headerUnknown see {@see ClassContextFactory}
      */
-    public static function prepare(ViewSet $configured, DependencyGraphInterface $graph, iterable $classUniverse, ?ExternalSupertypeSourceInterface $source): self
+    public static function prepare(ViewSet $configured, DependencyGraphInterface $graph, iterable $classUniverse, ?ExternalSupertypeSourceInterface $source, ?Closure $headerUnknown = null): self
     {
         $binding = new ViewBinding($configured);
-        [, $views, $provisional] = $binding->bind($graph, $classUniverse, $source);
+        [, $views, $provisional] = $binding->bind($graph, $classUniverse, $source, new ClassContextFactory(headerUnknown: $headerUnknown));
 
         return new self($binding, $views, $provisional);
     }
@@ -63,17 +65,6 @@ final readonly class AssignmentBinding
         );
 
         return new AssignmentReference($classes->contextFactory, $views, $provisional);
-    }
-
-    /**
-     * The same views while the facts of some analysed classes are unknown.
-     *
-     * @param list<SymbolPath> $classUniverse
-     * @param list<string> $unstated
-     */
-    public function withUnstatedFacts(DependencyGraphInterface $graph, array $classUniverse, ?ExternalSupertypeSourceInterface $source, array $unstated): ViewSet
-    {
-        return $this->binding->bind($graph, $classUniverse, $source, new ClassContextFactory(unstated: $unstated))[1];
     }
 
     /** @param array{prepared:bool,queried:bool,paths:list<SymbolPath>|null} $schedule */

@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseBuilder;
-use Qualimetrix\Analysis\Policy\Architecture\Expectation\LayerAnswers;
+use Qualimetrix\Analysis\Policy\Architecture\Expectation\HypotheticalPolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Expectation\PolicyExpectations;
 use Qualimetrix\Analysis\Run\ArchitectureJudgement\ArchitectureJudgement;
 use Qualimetrix\Infrastructure\Console\Application\Application;
@@ -35,7 +35,7 @@ use Symfony\Component\Yaml\Yaml;
 #[CoversClass(ArchitectureJudgement::class)]
 #[CoversClass(PolicyExpectations::class)]
 #[CoversClass(CaseBuilder::class)]
-#[CoversClass(LayerAnswers::class)]
+#[CoversClass(HypotheticalPolicy::class)]
 final class PolicyTestCommandTest extends TestCase
 {
     private const string VIOLATION = 'architecture.layer-violation';
@@ -283,6 +283,59 @@ final class PolicyTestCommandTest extends TestCase
         self::assertStringContainsString("Add given: {'App\\Billing\\Thing': {...}}", $report['failures'][0]['note']);
     }
 
+    /**
+     * A package may extend a class of the project, and the search for ancestors comes back into it.
+     */
+    #[Test]
+    #[TestWith(['class Back extends \App\Billing\Behind {}', 'Acme\Log\Logger', "{'App\\Billing\\Behind': {...}}"], 'parent')]
+    #[TestWith(['class Back implements \App\Billing\Behind {}', 'Acme\Log\Logger', "{'App\\Billing\\Behind': {...}}"], 'interface')]
+    #[TestWith(['class Back { use \App\Billing\Behind; }', '\Stringable', 'an ancestor of App\Billing\Thing'], 'trait')]
+    public function itReadsNoClassOfTheProjectBehindAPackage(string $package, string $contract, string $missing): void
+    {
+        $this->configureFacts($contract);
+        file_put_contents('vendor/acme/log/Back.php', '<?php namespace Acme\Log; ' . $package);
+        mkdir('src/Billing');
+        $entry = ['class' => 'App\Billing\Thing', 'given' => ['App\Billing\Thing' => ['extends' => 'Acme\Log\Back']], 'expect' => 'loggers'];
+        foreach ([
+            'class Behind {}',
+            'class Behind implements \Acme\Log\Logger { public function __toString(): string { return ""; } }',
+            'interface Behind extends \Acme\Log\Logger, \Stringable {}',
+            'trait Behind { public function __toString(): string { return ""; } }',
+            'this is not PHP',
+        ] as $source) {
+            file_put_contents('src/Billing/Behind.php', '<?php namespace App\Billing; ' . $source);
+            $failures = $this->test([$entry], 2)['failures'];
+            self::assertSame(['undecided'], array_column($failures, 'actual'), $source);
+            self::assertStringContainsString($missing, $failures[0]['note']);
+        }
+        $entry['given']['App\Billing\Behind'] = [];
+        $this->test([['expect' => 'billing'] + $entry], 0);
+    }
+
+    /**
+     * What PHP implies about Stringable is settled before every ancestor is visited.
+     *
+     * @param array<string, string|list<string>> $facts
+     */
+    #[Test]
+    #[TestWith([['extends' => 'RuntimeException', 'implements' => 'App\Contract\Failure']], 'Stringable parent')]
+    #[TestWith([['implements' => ['Stringable', 'App\Contract\Failure']]], 'Stringable first')]
+    #[TestWith([['implements' => ['App\Contract\Failure', 'Stringable']]], 'Stringable last')]
+    public function itStaysOpenWhateverSettlesStringable(array $facts): void
+    {
+        $this->configureFacts();
+        $entry = ['class' => 'App\Billing\Problem', 'given' => ['App\Billing\Problem' => $facts], 'expect' => 'billing'];
+
+        $failures = $this->test([$entry], 2)['failures'];
+        self::assertSame(['undecided'], array_column($failures, 'actual'));
+        self::assertStringContainsString("{'App\\Contract\\Failure': {...}}", $failures[0]['note']);
+
+        $entry['given']['App\Contract\Failure'] = [];
+        $this->test([$entry], 0);
+        $entry['given']['App\Contract\Failure'] = ['extends' => 'Acme\Log\Logger'];
+        $this->test([['expect' => 'loggers'] + $entry], 0);
+    }
+
     #[Test]
     public function itTreatsAPackageClassAsCheckDoes(): void
     {
@@ -428,6 +481,63 @@ final class PolicyTestCommandTest extends TestCase
         $this->test([['edge' => 'App\Billing\Api\A -> App\Billing\Domain\B', 'expect' => 'allowed']], 0);
     }
 
+    /** The limit is promised to one case, however many of them are judged together. */
+    #[Test]
+    public function itDoesNotChargeOneCaseForAnother(): void
+    {
+        $edge = 'App\Billing\Api\A -> App\Billing\Domain\B';
+        $alone = array_map(static fn(DependencyType $kind): array => ['edge' => $edge, 'kind' => $kind->value, 'expect' => 'allowed'], DependencyType::cases());
+        $enough = null;
+        foreach (range(1, 60) as $limit) {
+            $this->configure('', [], 'warning', ['max_reach_work' => $limit]);
+            [$code] = $this->invoke('architecture:test', $this->write($alone));
+            if ($code === 0) {
+                $enough = $limit;
+                break;
+            }
+            self::assertSame(4, $code);
+        }
+        self::assertNotNull($enough);
+
+        $this->test([['edge' => $edge, 'expect' => 'allowed']], 0);
+    }
+
+    #[Test]
+    public function itAcceptsAFileNamedByANumber(): void
+    {
+        rename($this->write([['class' => 'App\Billing\Domain\A', 'expect' => ['subjects' => 'orders']]]), '123');
+
+        self::assertSame('123', $this->json(2, 'architecture:test', '123')['failures'][0]['file']);
+    }
+
+    #[Test]
+    public function itSaysWhatItCouldNotKnow(): void
+    {
+        file_put_contents('qmx.yaml', Yaml::dump(['paths' => ['src'], 'architecture' => ['views' => [
+            'left' => ['layers' => [['name' => 'left', 'patterns' => ['App\Left\**']]]],
+            'right' => ['layers' => [['name' => 'right', 'patterns' => ['App\Right\**', 'Nobody\**']]]],
+        ]]], 8));
+
+        $notices = $this->test([
+            ['edge' => 'App\Left\A -> App\Right\B', 'kind' => 'new', 'expect' => 'allowed'],
+            ['edge' => 'App\Right\A -> Nobody\Owns\B', 'kind' => 'new', 'expect' => 'allowed'],
+        ], 0)['notices'];
+
+        self::assertContains('No single view has a layer for both App\Left\A and App\Right\B, so no view judged the two together.', $notices);
+        self::assertNotContains('No single view has a layer for both App\Right\A and Nobody\Owns\B, so no view judged the two together.', $notices);
+        self::assertContains('Neither the project nor an installed package claims Nobody\Owns\B; it was judged as a class nobody analyses. If it is yours, name it in "given".', $notices);
+    }
+
+    #[Test]
+    public function itRepeatsWhatTheRuleSaid(): void
+    {
+        $entry = ['edge' => 'App\Billing\Domain\A -> App\Glue\B -> App\Stock\Domain\C', 'kind' => 'new', 'expect' => 'allowed'];
+        $failure = $this->test([$entry], 2)['failures'][0];
+
+        self::assertStringContainsString('forbidden route "around"', $failure['objections'][0]);
+        self::assertStringContainsString($failure['objections'][0], $this->invoke('architecture:test', $this->write([$entry]))[1]);
+    }
+
     #[Test]
     public function itPrintsKindsWithOneAnswerTogether(): void
     {
@@ -476,13 +586,13 @@ final class PolicyTestCommandTest extends TestCase
         ], 10));
     }
 
-    private function configureFacts(): void
+    private function configureFacts(string $contract = 'Acme\Log\Logger'): void
     {
         file_put_contents('qmx.yaml', Yaml::dump(['paths' => ['src'], 'architecture' => ['views' => ['roles' => ['acyclic' => false, 'allow' => ['named' => ['billing'], 'billing' => ['named']], 'layers' => [
             ['name' => 'named', 'patterns' => ['App\Named\**']],
             ['name' => 'entities', 'attributes' => ['Orm\Entity']],
             ['name' => 'mapped', 'member_attributes' => ['Orm\Column']],
-            ['name' => 'loggers', 'implements' => ['Acme\Log\Logger']],
+            ['name' => 'loggers', 'implements' => [$contract]],
             ['name' => 'billing', 'patterns' => ['App\Billing\**']],
         ]]]]], 10));
     }

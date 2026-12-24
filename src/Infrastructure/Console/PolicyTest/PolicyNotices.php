@@ -8,6 +8,8 @@ use Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\ClassOriginInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\ExpectationCase;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\LayerAnswer;
 use Qualimetrix\Reporting\FindingProjection\Contract\ConfiguredFindingExclusions;
 
 /** What the configuration keeps the test from seeing, said even when every expectation holds. */
@@ -40,5 +42,34 @@ final readonly class PolicyNotices
         }
 
         return $notices;
+    }
+
+    /**
+     * @param array<string, array<string, LayerAnswer>> $layers view => class => answer
+     * @param bool $holds whether the case met its expectation
+     *
+     * @return list<string>
+     */
+    public function aboutCase(ExpectationCase $case, array $layers, bool $holds): array
+    {
+        $first = $case->classes[0];
+        $last = $case->classes[\count($case->classes) - 1];
+        $notices = [];
+        if (!$this->isOwned($last) && !\in_array($last, $case->project->stated, true)) {
+            $notices[] = \sprintf('Neither the project nor an installed package claims %s; it was judged as a class nobody analyses. If it is yours, name it in "given".', $last);
+        } elseif (array_any($layers, static fn(array $answers): bool => $answers[$last]->ignoresUnknownAttributes())) {
+            $notices[] = \sprintf('Attributes of %s are unknown here, as they are to "check".', $last);
+        }
+        if ($holds && $first !== $last && !\in_array('unassigned', $case->expected, true)
+            && !array_any($layers, static fn(array $answers): bool => $answers[$first]->layer !== null && $answers[$last]->layer !== null)) {
+            $notices[] = \sprintf('No single view has a layer for both %s and %s, so no view judged the two together.', $first, $last);
+        }
+
+        return $notices;
+    }
+
+    private function isOwned(string $class): bool
+    {
+        return $this->origin->belongsToProject($class) || $this->origin->belongsToPackage($class);
     }
 }

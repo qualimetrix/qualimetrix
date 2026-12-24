@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture;
 
+use Closure;
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
@@ -62,17 +63,6 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         return $this->configured ?? throw new LogicException('ArchitecturePolicy::configuredViews() requires replace() to have been called.');
     }
 
-    /**
-     * Leaves the prepared policy alone.
-     *
-     * @param list<SymbolPath> $classUniverse
-     * @param list<string> $unstated
-     */
-    public function viewsWithUnstatedFacts(DependencyGraphInterface $graph, array $classUniverse, array $unstated): ViewSet
-    {
-        return AssignmentBinding::forReference($this->configuredViews())->withUnstatedFacts($graph, $classUniverse, $this->install, $unstated);
-    }
-
     public function resolve(ConfigurationDocument $document): ResolvedArchitecturePolicyInterface
     {
         return $this->factory->fromResolved($document->resolved());
@@ -90,6 +80,18 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         $this->prepareClasses($graph, $classUniverse);
 
         return $this->binding = new stdClass();
+    }
+
+    /**
+     * The same preparation for classes that exist by name: no source of
+     * declarations is asked about a class whose header is unknown.
+     *
+     * @param list<SymbolPath> $classUniverse
+     * @param Closure(string): bool $headerUnknown
+     */
+    public function prepareHypothetical(DependencyGraphInterface $graph, array $classUniverse, Closure $headerUnknown): ViewSet
+    {
+        return $this->prepareClasses($graph, $classUniverse, $headerUnknown);
     }
 
     public function isConfigured(): bool
@@ -179,13 +181,14 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
 
     /**
      * @param iterable<SymbolPath> $classUniverse
+     * @param (Closure(string): bool)|null $headerUnknown
      */
-    private function prepareClasses(DependencyGraphInterface $graph, iterable $classUniverse): void
+    private function prepareClasses(DependencyGraphInterface $graph, iterable $classUniverse, ?Closure $headerUnknown = null): ViewSet
     {
         $this->reset();
         $configured = $this->configured
             ?? throw new LogicException('ArchitecturePolicy::prepare() requires replace() to have been called.');
-        $assignments = AssignmentBinding::prepare($configured, $graph, $classUniverse, $this->install);
+        $assignments = AssignmentBinding::prepare($configured, $graph, $classUniverse, $this->install, $headerUnknown);
         $views = $assignments->accepted;
         \assert($views !== null);
         if ($this->hasDeclaredLayers()) {
@@ -194,6 +197,8 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         $this->prepared = $views;
         $this->preparedGraph = WeakReference::create($graph);
         $this->provisional = $assignments->provisional;
+
+        return $views;
     }
 
     public function getPreparedConfiguration(): ?ViewSet

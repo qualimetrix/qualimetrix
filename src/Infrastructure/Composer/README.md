@@ -52,8 +52,9 @@ uses the existing per-pass budgets and filesystem race limitations in the
 
 `Origin\PackageClassNames` tells project names from package names by the longest
 declared PSR-4 prefix, project first on a tie. It reads `composer.json` and
-`installed.json` through `AutoloadMappings::declaredPrefixes()` and never looks
-for a class file, so the answer covers classes nobody wrote yet.
+`installed.json` through `AutoloadMappings::declaredClaims()`, so the answer covers
+classes nobody wrote yet. A name without a prefix belongs to the package or the
+project its autoloaded file lies in; the file is placed, never opened.
 
 ## Verification
 

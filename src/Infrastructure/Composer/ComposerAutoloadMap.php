@@ -122,13 +122,14 @@ final class ComposerAutoloadMap implements AnalysedInstallAnchorInterface
     }
 
     /**
-     * The PSR-4 prefixes the project and its packages declare, whether or not a directory answers to them.
+     * The PSR-4 prefixes the project and its packages declare, whether or not a directory answers to them,
+     * and the directories packages are installed in.
      *
-     * @return array{project: list<string>, packages: list<string>}
+     * @return array{project: list<string>, packages: list<string>, vendors: list<string>}
      */
-    public function declaredPrefixes(): array
+    public function declaredClaims(): array
     {
-        return $this->mappings->declaredPrefixes($this->manifestReader, $this->classPathLookup->roots());
+        return $this->mappings->declaredClaims($this->manifestReader, $this->classPathLookup->roots());
     }
 
     public function isConfigured(): bool

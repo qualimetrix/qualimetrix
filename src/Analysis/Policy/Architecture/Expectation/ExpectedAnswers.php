@@ -10,14 +10,45 @@ final readonly class ExpectedAnswers
     /** @param non-empty-list<string> $views */
     public function __construct(private array $views) {}
 
-    /** @return array<string, string> view => answer; empty when no view may object */
-    public function read(mixed $written, AnswerVocabulary $vocabulary, EntrySpot $spot): array
+    /** @return string|non-empty-array<string, string> the answer or view => answer, placeholders and all */
+    public function read(mixed $written, AnswerVocabulary $vocabulary, EntrySpot $spot): string|array
     {
         if ($written === null || \is_array($written) && array_is_list($written)) {
             throw $spot->refusal('expect', \sprintf('write an answer, or a map of views to answers: %s.', implode(', ', $vocabulary->words())));
         }
+        if (!\is_array($written)) {
+            return $spot->text($written, 'expect');
+        }
+        $expected = [];
+        foreach ($written as $view => $answer) {
+            if (!\in_array($view, $this->views, true)) {
+                throw $spot->refusal('expect', \sprintf('there is no view "%s". Views: %s.', $view, implode(', ', $this->views)));
+            }
+            $expected[$view] = $spot->text($answer, 'expect.' . $view);
+        }
 
-        return \is_array($written) ? $this->byView($written, $vocabulary, $spot) : $this->everywhere(self::answer($written, 'expect', $vocabulary, $spot), $spot);
+        return $expected;
+    }
+
+    /**
+     * An answer is judged as it reads once its placeholders are filled.
+     *
+     * @param string|array<string, string> $texts
+     * @param array<string, string> $row
+     *
+     * @return array<string, string> view => answer; empty when no view may object
+     */
+    public function resolve(string|array $texts, array $row, AnswerVocabulary $vocabulary, EntrySpot $spot): array
+    {
+        if (\is_string($texts)) {
+            return $this->everywhere(self::judged($texts, $row, 'expect', $vocabulary, $spot), $spot);
+        }
+        $expected = [];
+        foreach ($texts as $view => $text) {
+            $expected[$view] = self::judged($text, $row, 'expect.' . $view, $vocabulary, $spot);
+        }
+
+        return $expected;
     }
 
     /** @return array<string, string> */
@@ -39,27 +70,10 @@ final readonly class ExpectedAnswers
         ));
     }
 
-    /**
-     * @param array<array-key, mixed> $written
-     *
-     * @return array<string, string>
-     */
-    private function byView(array $written, AnswerVocabulary $vocabulary, EntrySpot $spot): array
+    /** @param array<string, string> $row */
+    private static function judged(string $text, array $row, string $key, AnswerVocabulary $vocabulary, EntrySpot $spot): string
     {
-        $expected = [];
-        foreach ($written as $view => $answer) {
-            if (!\in_array($view, $this->views, true)) {
-                throw $spot->refusal('expect', \sprintf('there is no view "%s". Views: %s.', $view, implode(', ', $this->views)));
-            }
-            $expected[$view] = self::answer($answer, 'expect.' . $view, $vocabulary, $spot);
-        }
-
-        return $expected;
-    }
-
-    private static function answer(mixed $written, string $key, AnswerVocabulary $vocabulary, EntrySpot $spot): string
-    {
-        $answer = $spot->text($written, $key);
+        $answer = Placeholders::fill($text, $row);
         $problem = $vocabulary->problemWith($answer);
 
         return $problem === null ? $answer : throw $spot->refusal($key, $problem);

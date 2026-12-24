@@ -7,9 +7,14 @@ namespace Qualimetrix\Infrastructure\Console\PolicyTest;
 use Closure;
 use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachLimit;
 use Qualimetrix\Analysis\Finding\Contract\Filter\ChannelFileScope;
 use Qualimetrix\Analysis\Finding\Contract\Filter\NamespaceExclusionFilter;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\ExpectationCase;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\HypotheticalProject;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\LayerAnswer;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\Objection;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\PolicyExpectationsInterface;
 use Qualimetrix\Analysis\Run\Contract\ArchitectureJudgement\ArchitectureJudgementInterface;
 use Qualimetrix\Core\Pattern\NamespaceMatcher;
@@ -40,7 +45,7 @@ final readonly class PolicyTestRun
     {
         $entries = [];
         foreach ($files as $file) {
-            $entries[$file] = $this->expectations->read(self::document($file), $file);
+            $entries[] = [$file, $this->expectations->read(self::document($file), $file)];
         }
         $exclusions = $this->exclusions->resolve($document);
         $weight = new ObjectionWeight(
@@ -48,25 +53,50 @@ final readonly class PolicyTestRun
             $failing,
         );
         $report = new PolicyTestReport($this->notices->about($exclusions));
-        foreach ($entries as $file => $cases) {
+        foreach ($entries as [$file, $cases]) {
             foreach ($cases as $entry) {
                 $report->beginEntry();
-                $project = $layers = null;
-                $objections = [];
-                foreach ($entry as $case) {
-                    // Cases that differ in kind alone can share one project.
-                    if ($layers === null || $case->project !== $project) {
-                        $project = $case->project;
-                        $judged = $this->judgement->judge($project);
-                        $layers = $judged->layers;
-                        $objections = $weight->weigh($judged);
-                    }
-                    $report->record($file, $case, $this->expectations->compare($case, $objections, $layers), $layers);
+                foreach ($this->answers($entry, $weight) as [$case, $objections, $layers]) {
+                    $mismatches = $this->expectations->compare($case, $objections, $layers);
+                    $report->record($file, $case, $mismatches, $this->notices->aboutCase($case, $layers, $mismatches === []));
                 }
             }
         }
 
         return $report;
+    }
+
+    /**
+     * Cases that differ in kind alone can share a project. A reach limit is
+     * promised to each case, so a project that exhausts it is judged link by link.
+     *
+     * @param iterable<ExpectationCase> $cases
+     *
+     * @return iterable<array{ExpectationCase, list<Objection>, array<string, array<string, LayerAnswer>>}>
+     */
+    private function answers(iterable $cases, ObjectionWeight $weight): iterable
+    {
+        $project = $shared = null;
+        foreach ($cases as $case) {
+            if ($case->project !== $project) {
+                $project = $case->project;
+                try {
+                    $shared = $this->judged($project, $weight);
+                } catch (ReachLimit) {
+                    $shared = null;
+                }
+            }
+
+            yield [$case, ...$shared ?? $this->judged($project->withOnly(...$case->asked), $weight)];
+        }
+    }
+
+    /** @return array{list<Objection>, array<string, array<string, LayerAnswer>>} */
+    private function judged(HypotheticalProject $project, ObjectionWeight $weight): array
+    {
+        $judged = $this->judgement->judge($project);
+
+        return [$weight->weigh($judged), $judged->layers];
     }
 
     private static function document(string $file): mixed

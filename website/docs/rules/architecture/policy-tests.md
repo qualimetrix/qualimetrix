@@ -57,14 +57,14 @@ policy-tests.yaml [1] with from=Domain, to=Domain
 
 ## What an entry says
 
-| Key      | Meaning                                                                                                                                                       |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `edge`   | `'A -> B'` asks about one dependency, `'A -> B -> C'` about a route. Write either `edge` or `class`                                                           |
-| `class`  | asks which layer a class belongs to                                                                                                                           |
-| `expect` | the answer, or a map of [views](views.md) to answers                                                                                                          |
-| `kind`   | one or several dependency kinds in the words of [`relations`](dependencies.md). Left out, every kind is judged, one at a time                                 |
-| `given`  | facts about classes: `{'App\X': {implements: 'App\Y', attributes: ['App\Z']}}`, also `extends` and `member_attributes`; `{'App\X': {}}` states there are none |
-| `with`   | values for `{name}` placeholders. Lists inside one map multiply; a list of maps adds rows                                                                     |
+| Key      | Meaning                                                                                                                                                                                                                      |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `edge`   | `'A -> B'` asks about one dependency, `'A -> B -> C'` about a route. Write either `edge` or `class`                                                                                                                          |
+| `class`  | asks which layer a class belongs to                                                                                                                                                                                          |
+| `expect` | the answer, or a map of [views](views.md) to answers                                                                                                                                                                         |
+| `kind`   | one or several dependency kinds in the words of [`relations`](dependencies.md). Left out, every kind is judged, one at a time                                                                                                |
+| `given`  | all the facts about classes: `{'App\X': {implements: 'App\Y', attributes: ['App\Z']}}`, also `extends` and `member_attributes`. What a stated class does not list, it does not have; `{'App\X': {}}` states that it has none |
+| `with`   | values for `{name}` placeholders. Lists inside one map multiply; a list of maps adds rows                                                                                                                                    |
 
 | Asked about    | Answers                                                                                 |
 | -------------- | --------------------------------------------------------------------------------------- |
@@ -89,7 +89,7 @@ Every entry, row and kind is judged as a project of its own. Classes of your pro
   expect: entity
 ```
 
-Types of installed packages are read from the project's Composer install, so `extends: 'Symfony\Component\Console\Command\Command'` brings the interfaces of that class along. The longest matching PSR-4 prefix decides whether a name belongs to the project or to a package. As in `check`, a class of a package can only end an edge, and its attributes stay unknown.
+Types of installed packages are read from the project's Composer install, so `extends: 'Symfony\Component\Console\Command\Command'` brings the interfaces of that class along. When such a type leads back into your project, state facts for that class too. The longest matching PSR-4 prefix decides whether a name belongs to the project or to a package; without a prefix, the place of the autoloaded file does. As in `check`, a class of a package can only end an edge, and its attributes stay unknown.
 
 ## Many cases
 
@@ -107,7 +107,9 @@ A case takes up to a millisecond, and leaving `kind` out makes fifteen of each. 
 
 - It does not judge your code. Run `check` as well: mistakes in the layer declaration, such as an empty template, show up only there.
 - Another class of the real project can change an owner when instances of one template overlap. Add it as a witness: `given: {'App\Other\Thing': {}}`.
-- `paths`, `exclude`, `suppress_paths`, baselines and inline tags do not apply. A note says when `suppress_paths` is configured, or when a rule is switched off and therefore objects to nothing.
-- `architecture.forbidden-reach` does not say which entry of `forbid_reach` refused the route.
+- `exclude`, `suppress_paths`, baselines and inline tags do not apply. `paths` select no classes either, but they have to exist, because the Composer install is found from them.
+- An expected `architecture.forbidden-reach` does not name the entry of `forbid_reach` it means. A mismatch prints what the rule said, that name included.
+
+Notes above the result point out a rule that is switched off, `suppress_paths` in the configuration, a class nobody claims, and two classes that no single view has layers for.
 
 Exit codes: 0 when every expectation is met, 2 when some are not, 3 for an unreadable file or configuration, 4 when `max_reach_work` or `max_reach_output_bytes` was exhausted. `--config`, `--preset`, `--fail-on` and `--format=json` work as in `check`.

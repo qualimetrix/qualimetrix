@@ -17,9 +17,6 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 /** Declaration relations used to build one run's class contexts. */
 final class DeclarationRelations
 {
-    /** Stands for whatever a class with unstated facts may extend or implement; no such type can be placed. */
-    private const string UNSTATED_ANCESTOR = 'Qualimetrix\Unstated\\';
-
     /** @var array<string, ClassLikeDeclaration|null> Strongest Stringable evidence, null for conflicting declaration kinds. */
     private array $declarations = [];
 
@@ -28,31 +25,24 @@ final class DeclarationRelations
 
     /**
      * @param Closure(string): ?ExternalSupertypes $lookup
-     * @param list<string> $unstated declared classes that exist by name alone. Membership already has a state
-     *                               for that: a class it knows from outside the graph has unknown attributes,
-     *                               and a supertype it cannot follow leaves the ancestry open.
+     * @param (Closure(string): bool)|null $headerUnknown
      */
     public function __construct(
         DependencyFactsInterface $graph,
         private readonly NameSpellingIndex $spellings,
         Closure $lookup,
         private readonly ?AssignmentWork $work = null,
-        private readonly array $unstated = [],
+        private readonly ?Closure $headerUnknown = null,
     ) {
         $this->relations = new DeclarationRelationIndex($graph, $this->nameOf(...), $work);
-        $this->installed = new InstalledFacts($this->relations, $unstated === [] ? $lookup : fn(string $fqn): ?ExternalSupertypes => $this->unstatedFacts($fqn) ?? $lookup($fqn), $work);
+        $this->installed = new InstalledFacts($this->relations, $lookup, $work);
         $this->collectDeclarations($graph);
     }
 
-    private function unstatedFacts(string $fqn): ?ExternalSupertypes
+    /** Edges of the graph may still name some of what the class extends or implements; the rest is anybody's guess. */
+    public function headerUnknown(string $fqn): bool
     {
-        if (\in_array($fqn, $this->unstated, true)) {
-            $ancestor = self::UNSTATED_ANCESTOR . $fqn;
-
-            return new ExternalSupertypes(true, $fqn, ClassType::Class_, $ancestor, [$ancestor], [], false, false, null);
-        }
-
-        return str_starts_with($fqn, self::UNSTATED_ANCESTOR) ? ExternalSupertypes::notPlaced() : null;
+        return $this->headerUnknown !== null && ($this->headerUnknown)($fqn);
     }
 
     public function spellingOf(string $fqn): string
@@ -147,7 +137,7 @@ final class DeclarationRelations
     {
         foreach ($graph->getClassLikeDeclarations() as $declaration) {
             $fqn = $this->nameOf($declaration->logical->symbolPath);
-            if ($fqn === null || \in_array($fqn, $this->unstated, true)) {
+            if ($fqn === null || $this->headerUnknown($fqn)) {
                 continue;
             }
             $this->recordBody($fqn, $declaration);

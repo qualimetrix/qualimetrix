@@ -47,8 +47,12 @@ final class ClassContextFactory
 
     private ?ExternalSupertypeSourceInterface $externalSupertypes = null;
 
-    /** @param list<string> $unstated analysed classes whose parents, interfaces and attributes nobody stated */
-    public function __construct(public readonly ?AssignmentWork $work = null, private readonly array $unstated = [])
+    /**
+     * @param (Closure(string): bool)|null $headerUnknown tells the classes whose header nobody may answer for.
+     *                                                    Being declared or analysed does not make their facts
+     *                                                    known, and no source is asked about them.
+     */
+    public function __construct(public readonly ?AssignmentWork $work = null, private readonly ?Closure $headerUnknown = null)
     {
         $this->analysed = AnalysedDeclarations::unknown();
     }
@@ -229,8 +233,9 @@ final class ClassContextFactory
         }
 
         $source = $this->externalSupertypes;
-        $lookup = static fn(string $name) => $source?->isConfigured() === true ? $source->supertypesOf($name) : null;
-        $relations = new DeclarationRelations($graph, $spellings, $lookup, $this->work, $this->unstated);
+        $headerUnknown = $this->headerUnknown ?? static fn(string $name): bool => false;
+        $lookup = static fn(string $name) => $source?->isConfigured() === true && !$headerUnknown($name) ? $source->supertypesOf($name) : null;
+        $relations = new DeclarationRelations($graph, $spellings, $lookup, $this->work, $headerUnknown);
         $ancestry = new Ancestry($relations, $this->analysed, $this->work);
         $stringability = new ImplicitStringability($relations, $ancestry, $this->work);
         $stringability->applyToDeclarations();

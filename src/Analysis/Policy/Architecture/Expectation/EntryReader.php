@@ -11,13 +11,7 @@ final readonly class EntryReader
 {
     private const array KEYS = ['edge', 'class', 'expect', 'kind', 'given', 'with'];
 
-    private ExpectedAnswers $answers;
-
-    /** @param non-empty-list<string> $views */
-    public function __construct(array $views)
-    {
-        $this->answers = new ExpectedAnswers($views);
-    }
+    public function __construct(private ExpectedAnswers $answers) {}
 
     public function read(mixed $written, EntrySpot $spot): AuthoredExpectation
     {
@@ -30,7 +24,7 @@ final readonly class EntryReader
         $expected = $this->answers->read($entry['expect'] ?? null, AnswerVocabulary::forClasses(\count($classes)), $spot);
         $given = \array_key_exists('given', $entry) ? StatedFacts::read($entry['given'], $spot) : [];
         $rows = \array_key_exists('with', $entry) ? Placeholders::rows($entry['with'], $spot) : [[]];
-        Placeholders::judge([...$classes, ...array_values($expected), ...StatedFacts::texts($given)], $rows, $spot);
+        Placeholders::judge([...$classes, ...array_values((array) $expected), ...StatedFacts::texts($given)], $rows, $spot);
 
         return new AuthoredExpectation($spot, $classes, $kinds, $expected, $given, $rows);
     }

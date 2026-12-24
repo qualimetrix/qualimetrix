@@ -56,6 +56,7 @@ final readonly class PolicyTestPresenter
                 'actual' => $failure['mismatch']->actual,
                 'layers' => (object) $failure['mismatch']->layers,
                 'note' => $failure['mismatch']->note,
+                'objections' => $failure['mismatch']->objections,
             ], $this->report->failures()),
             'exit_code' => $exitCode,
         ], \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES) . "\n";
@@ -97,6 +98,7 @@ final readonly class PolicyTestPresenter
             '  ' . implode(' -> ', $failure['classes']),
             '  ' . ($where === [] ? '' : implode(', ', $where) . ': ') . \sprintf('expected %s, got %s', $mismatch->expected, $mismatch->actual),
             $layers === [] ? null : '  layers: ' . implode('; ', $layers),
+            ...array_map(static fn(string $objection): string => '  ' . $objection, $mismatch->objections),
             $mismatch->note === null ? null : '  ' . $mismatch->note,
         ], static fn(?string $line): bool => $line !== null));
     }

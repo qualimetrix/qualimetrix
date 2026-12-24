@@ -15,7 +15,7 @@ final readonly class HypotheticalProject
      * @param list<Dependency> $dependencies
      * @param list<ClassLikeDeclaration> $declarations every class of the project; packages are not among them
      * @param list<string> $classes the classes whose layers are asked for
-     * @param list<string> $unstated declared classes whose parents, interfaces and attributes nobody stated
+     * @param list<string> $stated the classes whose parents, interfaces and attributes are all in the dependencies
      * @param list<string> $links the dependencies in words, the asked ones first
      * @param int $asked how many of the links are asked about, by one case or by several that share the project
      */
@@ -23,7 +23,7 @@ final readonly class HypotheticalProject
         public array $dependencies,
         public array $declarations,
         public array $classes,
-        public array $unstated,
+        public array $stated,
         public array $links = [],
         public int $asked = 0,
     ) {}
@@ -37,29 +37,17 @@ final readonly class HypotheticalProject
         );
     }
 
-    /**
-     * The classes to state facts about before anything can be said of this one.
-     *
-     * @return list<string>
-     */
-    public function unstatedBehind(string $class): array
+    /** The same project with only some of its asked links, for a judgement that cannot carry them all at once. */
+    public function withOnly(int ...$asked): self
     {
-        if (\in_array($class, $this->unstated, true)) {
-            return [$class];
-        }
-        $named = [];
-        foreach ($this->dependencies as $dependency) {
-            if ($dependency->sourceLogical()->toString() === $class) {
-                $named[] = $dependency->targetLogical()->toString();
-            }
-        }
-        $direct = array_values(array_intersect($this->unstated, $named));
-
-        return $direct === [] ? $this->unstated : $direct;
-    }
-
-    public function declares(string $class): bool
-    {
-        return array_any($this->universe(), static fn(SymbolPath $path): bool => $path->toString() === $class);
+        return new self(
+            array_values(array_filter($this->dependencies, fn(Dependency $dependency): bool => \in_array($dependency->location->line(), $asked, true)
+                || $dependency->location->line() > $this->asked)),
+            $this->declarations,
+            $this->classes,
+            $this->stated,
+            $this->links,
+            $this->asked,
+        );
     }
 }

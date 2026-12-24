@@ -36,6 +36,9 @@ final class StatedFacts
             if (!\in_array($fact, self::FACTS, true)) {
                 throw $spot->refusal($key, \sprintf('unknown fact "%s". Accepted: %s.', $fact, implode(', ', self::FACTS)));
             }
+            if ($types === null || $types === []) {
+                throw $spot->refusal($key . '.' . $fact, \sprintf('names no type. Leave "%s" out, or write {} for a class without any facts.', $fact));
+            }
             $facts[$fact] = array_map(
                 static fn(mixed $type): string => $spot->text($type, $key . '.' . $fact),
                 array_values((array) $types),

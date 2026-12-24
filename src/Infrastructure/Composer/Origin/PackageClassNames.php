@@ -8,42 +8,59 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\ClassOriginInt
 use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
 
 /**
- * Splits class names between the project and its packages by their declared
- * PSR-4 prefixes. No class file is looked for, so a class nobody wrote yet
- * still has an owner.
+ * Splits class names between the project and its packages: by declared PSR-4
+ * prefix, and past the prefixes by where the autoloaded file lies.
  */
 final class PackageClassNames implements ClassOriginInterface
 {
     private ?object $anchor = null;
 
-    /** @var array{project: list<string>, packages: list<string>} */
-    private array $prefixes = ['project' => [], 'packages' => []];
+    /** @var array{project: list<string>, packages: list<string>, vendors: list<string>} */
+    private array $claims = ['project' => [], 'packages' => [], 'vendors' => []];
 
     public function __construct(private readonly ComposerAutoloadMap $map) {}
 
     public function belongsToProject(string $fqcn): bool
     {
-        ['project' => $prefixes, 'packages' => $packages] = $this->prefixes();
-        $project = self::longest($fqcn, $prefixes);
-        $package = self::longest($fqcn, $packages);
+        return $this->owner($fqcn) === 'project';
+    }
 
-        return $package === null ? $project !== null || $prefixes === [] : $project !== null && $project >= $package;
+    public function belongsToPackage(string $fqcn): bool
+    {
+        return $this->owner($fqcn) === 'packages';
     }
 
     public function knowsPackages(): bool
     {
-        return $this->prefixes()['packages'] !== [];
+        return $this->claims()['packages'] !== [];
     }
 
-    /** @return array{project: list<string>, packages: list<string>} */
-    private function prefixes(): array
+    /** @return 'project'|'packages'|null */
+    private function owner(string $fqcn): ?string
+    {
+        $claims = $this->claims();
+        $project = self::longest($fqcn, $claims['project']);
+        $package = self::longest($fqcn, $claims['packages']);
+        if ($project !== null || $package !== null) {
+            return $project !== null && $project >= $package ? 'project' : 'packages';
+        }
+        $file = $this->map->fileFor($fqcn);
+        if ($file !== null) {
+            return array_any($claims['vendors'], static fn(string $vendor): bool => str_starts_with($file, $vendor . '/')) ? 'packages' : 'project';
+        }
+
+        return $claims['project'] === [] ? 'project' : null;
+    }
+
+    /** @return array{project: list<string>, packages: list<string>, vendors: list<string>} */
+    private function claims(): array
     {
         if ($this->anchor !== $this->map->anchor) {
             $this->anchor = $this->map->anchor;
-            $this->prefixes = $this->map->declaredPrefixes();
+            $this->claims = $this->map->declaredClaims();
         }
 
-        return $this->prefixes;
+        return $this->claims;
     }
 
     /** @param list<string> $prefixes */

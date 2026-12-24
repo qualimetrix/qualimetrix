@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\DependencyInjection\Architecture;
 
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitecturePolicyConfiguratorInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\LayerAnswersInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\HypotheticalPolicyInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\PolicyExpectationsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
@@ -79,7 +79,7 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
         $container->register(PolicyExpectationsInterface::class, 'Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\PolicyExpectations')
             ->setAutowired(true);
 
-        $container->register(LayerAnswersInterface::class, 'Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\LayerAnswers')
+        $container->register(HypotheticalPolicyInterface::class, 'Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\HypotheticalPolicy')
             ->setAutowired(true);
 
         $container->register(AssignmentRecordsInterface::class, 'Qualimetrix\\Analysis\\Policy\\Architecture\\LayerAssignment\\Records\\AssignmentStream');

@@ -28,19 +28,24 @@ but a stated `implements` of one entry would change a layer in another, and two
 entries could close a route or a cycle nobody asked about. The kinds of one edge
 that state no fact about its source are the exception: with nothing else in the
 graph their answers cannot meet, and a test holds them equal to separate graphs.
+A reach limit is promised to a case, so a shared graph that exhausts it is judged
+again kind by kind.
 
 **An expected refusal names its rule, and counts only when it fails `check`.**
 A bare "refused" passes when another rule refuses. A finding that a namespace
 suppression removes or that `fail_on` lets pass is a third outcome: it meets
-neither the rule name nor `allowed`. Severity has no word of its own, because
+neither the rule name nor `allowed`. Answers are compared as outcomes, never as
+the text of a report. Severity has no word of its own, because
 `check` does not distinguish two severities that both fail it.
 
 **Classes of the project are hypothetical.** Only their names and the facts in
 `given` are known; their files are never read. Reading them would let an edit
 of the code change what the policy test says. Where a layer depends on a fact
-nobody stated, the answer is `undecided`, not "no such fact". The membership
-matcher already has that state for classes outside the graph, so the unstated
-classes are presented to it that way instead of being judged by new code.
+nobody stated, the answer is `undecided`, not "no such fact". Unknown is a
+property of the class, not of the place it is met in: a package type can extend a
+class of the project, and a class can be declared in the case while its facts are
+not. Every step of the ancestry therefore asks whether the header is known, and
+no source of declarations is asked about a class of the project.
 
 **A name belongs to the owner of its longest PSR-4 prefix.** Packages may share
 a company prefix with the project. A package class is not declared in the case:
@@ -59,5 +64,18 @@ snapshot stale.
   an empty template is the normal case.
 - A case costs up to a millisecond. Every kind of a full role matrix of 22,000
   cases takes over ten seconds; authors choose where to judge every kind.
+- The command adds four ceilings to the self-analysis baseline. `Infrastructure.Console`
+  and `Analysis.Finding` own them. Each closes when a complete `src/` analysis without
+  the baseline reports the value on the allowed side of its warning boundary:
+
+| Namespace                              | Metric      | Accepted | Closes below | Why it is accepted                                                                       |
+| -------------------------------------- | ----------- | -------: | -----------: | ---------------------------------------------------------------------------------------- |
+| `Console\PolicyTest`                   | CBO         | @CBO@    | 16           | one command joins expectation files, the judgement, suppressions, `fail_on` and output   |
+| `Console\PolicyTest`                   | instability | @INS@    | 0.90         | only the command loader and the container read it                                        |
+| `Finding\Contract\Filter`              | distance    | @FIL@    | 0.50         | one more reader of the namespace filter `check` applies; a copy could drift from it      |
+| `Console\Invocation\CommandDefinition` | distance    | 0.50     | 0.50         | one more command takes the shared options; a second declaration would be a second source |
+
+  A service that applies root suppressions and `fail_on` for both `check` and
+  `architecture:test` would lower the first three; no other consumer asks for it yet.
 - Path suppressions cannot apply to a class without a file and are reported as
   not applied.

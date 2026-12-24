@@ -15,9 +15,8 @@ use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult;
 use Qualimetrix\Analysis\Finding\Contract\RulePublicationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\HypotheticalPolicyInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\HypotheticalProject;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\LayerAnswersInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Run\Contract\ArchitectureJudgement\ArchitectureJudgementInterface;
 use Qualimetrix\Analysis\Run\Contract\ArchitectureJudgement\JudgedArchitecture;
 use Qualimetrix\Core\Symbol\MetricSubject;
@@ -27,8 +26,7 @@ final readonly class ArchitectureJudgement implements ArchitectureJudgementInter
 {
     public function __construct(
         private DependencyGraphBuilderInterface $graphBuilder,
-        private LayerPolicyPreparationInterface $policy,
-        private LayerAnswersInterface $layers,
+        private HypotheticalPolicyInterface $policy,
         private MetricRepositoryFactoryInterface $metrics,
         private RuleConfigurationInterface $ruleConfiguration,
         private RuleExecutionInterface $rules,
@@ -40,8 +38,7 @@ final readonly class ArchitectureJudgement implements ArchitectureJudgementInter
         $graph = $this->graphBuilder->build($project->dependencies, $project->declarations)->graph;
         $this->ruleConfiguration->captureExcludedFindings();
         try {
-            $this->policy->prepare($graph, $project->universe());
-            $layers = $this->layers->answers($project, $graph);
+            $layers = $this->policy->prepare($project, $graph);
             [$findings, $suppressed] = $this->findings($this->context($project, $graph));
         } finally {
             $this->policy->reset();

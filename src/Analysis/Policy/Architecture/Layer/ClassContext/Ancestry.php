@@ -44,6 +44,11 @@ final class Ancestry
      */
     public function interfacesOf(string $fqn, array $parents, array &$unresolved): array
     {
+        foreach ([$fqn, ...$parents] as $class) {
+            if ($this->relations->headerUnknown($class)) {
+                $unresolved[$class] = true;
+            }
+        }
         $seeds = $this->directInterfacesOf($fqn);
         $this->work?->reserve(\count($seeds));
         if ($this->relations->isInterface($fqn)) {
@@ -89,6 +94,9 @@ final class Ancestry
 
     public function hasOwnDeclarationFacts(string $fqn): bool
     {
+        if ($this->relations->headerUnknown($fqn)) {
+            return false;
+        }
         if ($this->relations->hasDeclaration($fqn)) {
             return true;
         }
@@ -167,6 +175,11 @@ final class Ancestry
      */
     private function neighbours(string $fqn, ?array $phpRelations, array $also, array &$unresolved): array
     {
+        if ($this->relations->headerUnknown($fqn)) {
+            $unresolved[$fqn] = true;
+
+            return [...$this->relations->extendsOf($fqn) ?? [], ...$also];
+        }
         $above = $this->relations->extendsOf($fqn) ?? $phpRelations;
         if ($above !== null) {
             $this->work?->reserve(\count($above) + \count($also));

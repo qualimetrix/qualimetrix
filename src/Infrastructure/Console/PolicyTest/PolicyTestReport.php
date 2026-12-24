@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\PolicyTest;
 
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\ExpectationCase;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\LayerAnswer;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\Mismatch;
 
 /**
@@ -40,16 +39,12 @@ final class PolicyTestReport
 
     /**
      * @param list<Mismatch> $mismatches
-     * @param array<string, array<string, LayerAnswer>> $layers
+     * @param list<string> $notices
      */
-    public function record(string $file, ExpectationCase $case, array $mismatches, array $layers): void
+    public function record(string $file, ExpectationCase $case, array $mismatches, array $notices): void
     {
         ++$this->cases;
-        foreach ($layers as $answers) {
-            foreach (array_filter($answers, static fn(LayerAnswer $answer): bool => $answer->ignoresUnknownAttributes()) as $class => $_) {
-                $this->notices[\sprintf('Attributes of %s are unknown here, as they are to "check".', $class)] = true;
-            }
-        }
+        $this->notices += array_fill_keys($notices, true);
         foreach ($mismatches as $mismatch) {
             $this->failedEntries[$file . "\0" . $case->entry] = true;
             $key = serialize([$file, $case->entry, $case->bindings, self::withoutKind($mismatch, $case)]);

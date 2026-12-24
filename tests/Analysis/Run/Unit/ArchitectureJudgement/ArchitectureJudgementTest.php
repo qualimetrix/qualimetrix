@@ -21,9 +21,8 @@ use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult;
 use Qualimetrix\Analysis\Finding\Contract\RulePublicationInterface;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\HypotheticalPolicyInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\HypotheticalProject;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\LayerAnswersInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Run\ArchitectureJudgement\ArchitectureJudgement;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -43,7 +42,7 @@ final class ArchitectureJudgementTest extends TestCase
             return new RuleExecutionResult($findings, $findings, new RuleExclusionStats(), LevelActivity::empty());
         });
 
-        $judged = $this->judgement($rules, self::createStub(LayerPolicyPreparationInterface::class))->judge(new HypotheticalProject([], [], [], []));
+        $judged = $this->judgement($rules, self::createStub(HypotheticalPolicyInterface::class))->judge(new HypotheticalProject([], [], [], []));
 
         self::assertSame([
             'architecture.layer-violation', 'architecture.internal-access', 'architecture.group-cycle',
@@ -56,7 +55,7 @@ final class ArchitectureJudgementTest extends TestCase
     {
         $rules = self::createStub(RuleExecutionInterface::class);
         $rules->method('execute')->willThrowException(new RuntimeException('exhausted'));
-        $policy = $this->createMock(LayerPolicyPreparationInterface::class);
+        $policy = $this->createMock(HypotheticalPolicyInterface::class);
         $policy->expects(self::once())->method('prepare');
         $policy->expects(self::once())->method('reset');
 
@@ -64,7 +63,7 @@ final class ArchitectureJudgementTest extends TestCase
         $this->judgement($rules, $policy)->judge(new HypotheticalProject([], [], [], []));
     }
 
-    private function judgement(RuleExecutionInterface $rules, LayerPolicyPreparationInterface $policy): ArchitectureJudgement
+    private function judgement(RuleExecutionInterface $rules, HypotheticalPolicyInterface $policy): ArchitectureJudgement
     {
         $graphs = self::createStub(DependencyGraphBuilderInterface::class);
         $graphs->method('build')->willReturn(new DependencyGraphBuild(self::createStub(DependencyGraphInterface::class), []));
@@ -74,7 +73,6 @@ final class ArchitectureJudgementTest extends TestCase
         return new ArchitectureJudgement(
             $graphs,
             $policy,
-            self::createStub(LayerAnswersInterface::class),
             self::createStub(MetricRepositoryFactoryInterface::class),
             self::createStub(RuleConfigurationInterface::class),
             $rules,

@@ -33,8 +33,9 @@ final readonly class PolicyExpectations implements PolicyExpectationsInterface
                 throw self::reservedLayer($file);
             }
         }
-        $reader = new EntryReader(array_keys($views));
-        $builder = new CaseBuilder(new CaseNames($this->origin));
+        $answers = new ExpectedAnswers(array_keys($views));
+        $reader = new EntryReader($answers);
+        $builder = new CaseBuilder(new CaseNames($this->origin), $answers);
 
         $cases = IndependentRefusals::each($document, static fn(mixed $entry, int $index): iterable => $builder->cases($reader->read($entry, new EntrySpot($file, $index))));
         \assert($cases !== []);

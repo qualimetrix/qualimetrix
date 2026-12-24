@@ -73,4 +73,19 @@ final class PackageClassNamesTest extends TestCase
 
         return new PackageClassNames($map);
     }
+
+    /** Autoloading by classmap or `files` leaves no prefix behind, only a place. */
+    #[Test]
+    #[TestWith(['/vendor/acme/tool/Tool.php', false, true])]
+    #[TestWith(['/legacy/Tool.php', true, false])]
+    public function itAsksWhereAClassWithoutAPrefixLies(string $file, bool $project, bool $package): void
+    {
+        mkdir(\dirname($this->root . $file), 0o700, true);
+        file_put_contents($this->root . $file, '<?php class Legacy_Tool {}');
+        file_put_contents($this->root . '/vendor/composer/autoload_classmap.php', "<?php\n\$vendorDir = dirname(__DIR__);\n\$baseDir = dirname(\$vendorDir);\nreturn array(\n    'Legacy_Tool' => \$baseDir . '{$file}',\n);\n");
+        $names = $this->names(self::PROJECT, self::INSTALLED);
+
+        self::assertSame([$project, $package], [$names->belongsToProject('Legacy_Tool'), $names->belongsToPackage('Legacy_Tool')]);
+        self::assertSame([false, false], [$names->belongsToProject('Nobody\Knows'), $names->belongsToPackage('Nobody\Knows')]);
+    }
 }

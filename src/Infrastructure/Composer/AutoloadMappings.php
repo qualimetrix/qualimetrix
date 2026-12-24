@@ -56,23 +56,28 @@ final class AutoloadMappings
      *
      * @param list<string> $roots
      *
-     * @return array{project: list<string>, packages: list<string>}
+     * @return array{project: list<string>, packages: list<string>, vendors: list<string>}
      */
-    public function declaredPrefixes(ComposerManifestReaderInterface $reader, array $roots): array
+    public function declaredClaims(ComposerManifestReaderInterface $reader, array $roots): array
     {
-        $project = $packages = [];
+        $project = $packages = $vendors = [];
         // Loading the map reads the same files and reports what is wrong with them.
         $installed = new InstalledPackages(new NullLogger());
         foreach ($roots as $root) {
             $manifest = $reader->read(AbsolutePath::fromString($root));
             $project += $manifest->psr4Roots();
-            $vendor = $manifest->vendorDirectory;
-            foreach ($installed->mappings(str_starts_with($vendor, '/') ? $vendor : $root . '/' . $vendor, null) as [$prefixes]) {
+            $vendor = str_starts_with($manifest->vendorDirectory, '/') ? $manifest->vendorDirectory : $root . '/' . $manifest->vendorDirectory;
+            $vendors[] = realpath($vendor);
+            foreach ($installed->mappings($vendor, null) as [$prefixes]) {
                 $packages += \is_array($prefixes) ? $prefixes : [];
             }
         }
 
-        return ['project' => array_map(strval(...), array_keys($project)), 'packages' => array_map(strval(...), array_keys($packages))];
+        return [
+            'project' => array_map(strval(...), array_keys($project)),
+            'packages' => array_map(strval(...), array_keys($packages)),
+            'vendors' => array_values(array_filter($vendors, is_string(...))),
+        ];
     }
 
     public function load(ComposerManifestReaderInterface $reader, ComposerClassPathLookup $lookup, ?InstallInputs $inputs): void

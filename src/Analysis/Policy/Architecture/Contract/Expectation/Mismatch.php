@@ -10,6 +10,7 @@ final readonly class Mismatch
     /**
      * @param string|null $view null when every view contributes to the mismatch
      * @param array<string, string> $layers class => layer in that view
+     * @param list<string> $objections what the rules said, in their own words
      */
     public function __construct(
         public ?string $view,
@@ -17,5 +18,6 @@ final readonly class Mismatch
         public string $actual,
         public array $layers = [],
         public ?string $note = null,
+        public array $objections = [],
     ) {}
 }

@@ -57,28 +57,37 @@ final readonly class CaseComparison
             return $this->mismatch($view, $expected, self::UNDECIDED, $layers, self::openNote(array_key_first($open), $open[array_key_first($open)]));
         }
         $answering = $this->answering($view, $layers);
-        $actual = $answering === []
-            ? $this->silentAnswer($layers)
-            : implode(', ', array_unique(array_map(static fn(Objection $objection): string => $objection->answer(), $answering)));
+        $holds = $answering === [] ? $this->holdsInSilence($expected, $layers) : $this->isMetBy($expected, $answering);
+        if ($holds) {
+            return null;
+        }
 
-        return $this->holds($expected, $actual, $answering, $layers) ? null : $this->mismatch($view, $expected, $actual, $layers);
+        return $this->mismatch(
+            $view,
+            $expected,
+            $answering === []
+                ? $this->silentAnswer($layers)
+                : implode(', ', array_unique(array_map(static fn(Objection $objection): string => $objection->answer(), $answering))),
+            $layers,
+            objections: $answering,
+        );
     }
 
-    /**
-     * @param list<Objection> $answering
-     * @param array<string, LayerAnswer> $layers
-     */
-    private function holds(?string $expected, string $actual, array $answering, array $layers): bool
+    /** @param array<string, LayerAnswer> $layers */
+    private function holdsInSilence(?string $expected, array $layers): bool
     {
-        if ($expected === null) {
-            return $answering === [];
-        }
+        return $expected === null || $expected === $this->silentAnswer($layers);
+    }
+
+    /** @param non-empty-list<Objection> $answering */
+    private function isMetBy(?string $expected, array $answering): bool
+    {
         // "Unassigned" states a fact about layers; whether a rule minds is another question.
         if ($this->vocabulary === AnswerVocabulary::OneClass && $expected === AnswerVocabulary::UNASSIGNED) {
-            return $layers[$this->case->classes[0]]->layer === null;
+            return true;
         }
 
-        return $expected === $actual;
+        return array_all($answering, static fn(Objection $objection): bool => $objection->harmless === null && $objection->rule === $expected);
     }
 
     /** @param array<string, LayerAnswer> $layers */
@@ -146,6 +155,7 @@ final readonly class CaseComparison
                 $this->isAsked($objection)
                     ? 'A step of a route has to be permitted by itself. Expect a direct refusal in an entry about the two classes.'
                     : 'The entry states this link as a fact, or a route runs through it.',
+                [$objection],
             );
         }
 
@@ -182,8 +192,11 @@ final readonly class CaseComparison
         return \sprintf("The layer of %s depends on facts the file does not state. Add given: {'%s': {...}}, or {} for a class without such facts.", $class, $name);
     }
 
-    /** @param array<string, LayerAnswer> $layers */
-    private function mismatch(string $view, ?string $expected, string $actual, array $layers, ?string $note = null): Mismatch
+    /**
+     * @param array<string, LayerAnswer> $layers
+     * @param list<Objection> $objections
+     */
+    private function mismatch(string $view, ?string $expected, string $actual, array $layers, ?string $note = null, array $objections = []): Mismatch
     {
         return new Mismatch(
             $view,
@@ -191,6 +204,7 @@ final readonly class CaseComparison
             $actual,
             array_map(static fn(LayerAnswer $answer): string => $answer->describe(), array_intersect_key($layers, array_flip($this->case->classes))),
             $note,
+            array_values(array_unique(array_map(static fn(Objection $objection): string => $objection->message, $objections))),
         );
     }
 }

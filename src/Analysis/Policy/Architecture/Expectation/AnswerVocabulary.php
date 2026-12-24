@@ -16,6 +16,9 @@ enum AnswerVocabulary
     public const string ALLOWED = 'allowed';
     public const string UNASSIGNED = 'unassigned';
 
+    /** Names of layers and of template instances; a rule name has a dot and is none of them. */
+    private const string LAYER_NAME = '/\A[A-Za-z][A-Za-z0-9_-]*\z/';
+
     public static function forClasses(int $count): self
     {
         return match ($count) {
@@ -60,7 +63,7 @@ enum AnswerVocabulary
         if (\in_array($answer, $this->words(), true)) {
             return null;
         }
-        if ($this === self::OneClass && $answer !== 'refused' && $answer !== self::ALLOWED && !str_starts_with($answer, 'architecture.')) {
+        if ($this === self::OneClass && $answer !== 'refused' && $answer !== self::ALLOWED && preg_match(self::LAYER_NAME, $answer) === 1) {
             return null;
         }
         $accepted = implode(', ', $this->words()) . ($this === self::OneClass ? ' or a layer name' : '');
