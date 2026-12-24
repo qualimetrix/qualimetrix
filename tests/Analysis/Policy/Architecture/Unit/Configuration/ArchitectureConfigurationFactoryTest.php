@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
@@ -427,6 +428,23 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
             ['layers' => self::LETTERS, 'allow' => ['b' => [['target' => 'a*', 'allow_cycle' => true]]]],
             ['allow' => ['b' => ['a']]],
         ));
+    }
+
+    #[Test]
+    public function itNamesTheFileThatTookTheWayBackFromAMark(): void
+    {
+        try {
+            $this->factory->fromResolved(ArchitectureDocument::stacked(
+                ['layers' => self::LETTERS, 'allow' => ['a' => ['b'], 'b' => [self::A_BACK]]],
+                ['allow' => ['a' => ['c']]],
+            ));
+            self::fail('The mark no longer closes a cycle.');
+        } catch (ConfigurationRefusal $e) {
+            self::assertSame(
+                [ConfigurationSource::Preset, ConfigurationSource::ConfigFile],
+                array_map(static fn(ConfigurationOrigin $origin): ConfigurationSource => $origin->source(), $e->sources()),
+            );
+        }
     }
 
     #[Test]
