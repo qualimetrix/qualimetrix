@@ -340,11 +340,11 @@ a cut wherever it meets it, for any order of the walk. Other names are looked up
 a source that answers for installed packages alone, by the place of the file.
 `LayerAnswer` is closed only when one layer can own the class and `undecidedLayers()`
 is empty, for both ends of every judged link; anything else is `undecided`.
-`ClassKinds` tells interfaces from classes by the links between them.
 
-A package class with stated facts takes part in layer resolution and in nothing
-else: `HypotheticalProject::asAnalysed()` drops it and its links before the rules
-run, because a real run judges no code of packages.
+A class read from a package keeps its kind and ancestry, and `given` can state its
+attributes alone: they enter the class contexts, not the graph, so the rules see no
+link of a package. Every other stated class is declared as one of the project, an
+interface when `given` says so. `PackageTypes` answers what packages declare.
 
 ## Configuration and lifecycle
 

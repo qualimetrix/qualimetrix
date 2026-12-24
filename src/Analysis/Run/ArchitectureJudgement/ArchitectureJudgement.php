@@ -39,11 +39,7 @@ final readonly class ArchitectureJudgement implements ArchitectureJudgementInter
         $this->ruleConfiguration->captureExcludedFindings();
         try {
             $layers = $this->policy->prepare($project, $graph);
-            $analysed = $project->asAnalysed();
-            if ($analysed !== $project) {
-                $graph = $this->graphBuilder->build($analysed->dependencies, $analysed->declarations)->graph;
-            }
-            [$findings, $suppressed] = $this->findings($this->context($analysed, $graph));
+            [$findings, $suppressed] = $this->findings($this->context($project, $graph));
         } finally {
             $this->policy->reset();
         }

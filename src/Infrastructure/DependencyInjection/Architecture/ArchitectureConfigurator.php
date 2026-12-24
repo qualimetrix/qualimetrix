@@ -76,14 +76,12 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
         $container->setAlias(LayerAssignmentInspectorInterface::class, self::ARCHITECTURE_POLICY)
             ->setPublic(true);
 
-        $container->register('Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\ClassKinds')
-            ->setArgument('$packages', new Reference('policy_test.package_declarations'))
-            ->setAutowired(true);
+        $container->register('Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\PackageTypes')
+            ->setArgument('$source', new Reference('policy_test.package_declarations'));
         $container->register(PolicyExpectationsInterface::class, 'Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\PolicyExpectations')
             ->setAutowired(true);
 
         $container->register(HypotheticalPolicyInterface::class, 'Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\HypotheticalPolicy')
-            ->setArgument('$packages', new Reference('policy_test.package_declarations'))
             ->setAutowired(true);
 
         $container->register(AssignmentRecordsInterface::class, 'Qualimetrix\\Analysis\\Policy\\Architecture\\LayerAssignment\\Records\\AssignmentStream');

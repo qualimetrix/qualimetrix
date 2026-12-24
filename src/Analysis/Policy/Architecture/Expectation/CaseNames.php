@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Expectation;
 
-use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\ClassOriginInterface;
 use Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry;
 
@@ -13,23 +12,23 @@ final readonly class CaseNames
 {
     private const string CLASS_NAME = '/\A[A-Za-z_\x80-\xff][\w\x80-\xff]*(?:\\\\[A-Za-z_\x80-\xff][\w\x80-\xff]*)*\z/';
 
-    public function __construct(private ClassOriginInterface $origin) {}
+    public function __construct(private ClassOriginInterface $origin, private PackageTypes $packages) {}
 
-    /** Classes of PHP and of packages are never analysed, whatever a case says about them. */
-    public function areAnalysed(string $class): bool
+    /** Whether an installed package declares the class; its kind and ancestry are read there, and it is never analysed. */
+    public function isRead(string $class): bool
     {
-        return !PhpBuiltinClassRegistry::isBuiltin($class) && $this->origin->belongsToProject($class);
+        return $this->packages->nameOf($class) !== null;
     }
 
-    /** A package class with stated facts is still nobody's to analyse, unless the case has something leave it. */
-    public function isExternal(string $class, bool $isSource): bool
+    /** Classes of PHP and those read from a package are never analysed, whatever a case says about them. */
+    public function areAnalysed(string $class): bool
     {
-        return !$isSource && $this->origin->belongsToPackage($class);
+        return !PhpBuiltinClassRegistry::isBuiltin($class) && $this->origin->belongsToProject($class) && !$this->isRead($class);
     }
 
     /**
      * @param array<string, string> $row
-     * @param array<string, array<string, list<string>>> $facts
+     * @param array<string, StatedFacts> $facts
      *
      * @return non-empty-list<string>
      */
@@ -42,44 +41,70 @@ final readonly class CaseNames
             if (isset($classes[$index + 1]) && strcasecmp($class, $classes[$index + 1]) === 0) {
                 throw $entry->spot->refusal($key, \sprintf('"%s" would depend on itself.', $classes[$index + 1]));
             }
-            if (!isset($facts[$class]) && !$this->origin->belongsToProject($class)) {
-                throw self::packageClass($class, $key, $entry->spot);
-            }
+            $this->judgeSource($class, isset($facts[$class]), $key, $entry->spot);
         }
+        StatedFacts::judgeSpelling([...$classes, ...StatedFacts::texts($facts)], $entry->spot);
 
         return $classes;
     }
 
-    private static function packageClass(string $class, string $key, EntrySpot $spot): ConfigurationRefusal
+    private function judgeSource(string $class, bool $isStated, string $key, EntrySpot $spot): void
     {
-        return $spot->refusal($key, \sprintf(
-            '"%s" belongs to a package, and "check" reads no code of packages. Only the last class of an edge can be one. '
-            . 'If it is a class of this project, say so: given: {\'%s\': {}}.',
-            $class,
-            $class,
-        ));
+        $isRead = $this->isRead($class);
+        if ($isRead || !$isStated && !$this->areAnalysed($class)) {
+            throw $spot->refusal($key, \sprintf(
+                '"%s" belongs to a package, and "check" reads no code of packages. Only the last class of an edge can be one.%s',
+                $class,
+                $isRead ? '' : \sprintf(' If it is a class of this project, say so: given: {\'%s\': {}}.', $class),
+            ));
+        }
     }
 
     /**
      * @param array<string, string> $row
      *
-     * @return array<string, array<string, list<string>>> class => fact => types
+     * @return array<string, StatedFacts>
      */
     public function facts(AuthoredExpectation $entry, array $row): array
     {
         $facts = [];
         foreach ($entry->given as $written => $stated) {
             $class = self::name($written, $row, 'given', $entry->spot);
+            $class = $this->packages->nameOf($class) ?? $class;
             if (isset($facts[$class])) {
                 throw $entry->spot->refusal('given', \sprintf('"%s" is stated twice.', $class));
             }
-            $facts[$class] = array_map(static fn(array $types): array => array_map(
-                static fn(string $type): string => self::filled($type, $row, 'given.' . $class, $entry->spot),
-                $types,
-            ), $stated);
+            $facts[$class] = $stated->map(static fn(string $type): string => self::filled($type, $row, 'given.' . $class, $entry->spot));
+        }
+        foreach ($facts as $class => $stated) {
+            $problem = $this->packages->nameOf($class) === null
+                ? $stated->problem() ?? $this->mismatch($stated, $facts)
+                : $stated->problemInPackage();
+            if ($problem !== null) {
+                throw $entry->spot->refusal('given.' . $class, $problem);
+            }
         }
 
         return $facts;
+    }
+
+    /**
+     * Compares stated links with the kinds that are known; a kind nobody knows proves nothing.
+     *
+     * @param array<string, StatedFacts> $facts
+     */
+    private function mismatch(StatedFacts $stated, array $facts): ?string
+    {
+        foreach ($stated->above() as [$type, $fits]) {
+            $isInterface = $this->packages->isInterface($type) ?? ($facts[$type] ?? null)?->isInterface;
+            if ($isInterface !== null && $isInterface !== $fits) {
+                return $isInterface
+                    ? \sprintf('%s is an interface: add interface: true, or write "implements".', $type)
+                    : \sprintf('%s is a class. If it is an interface of this project, add interface: true to it.', $type);
+            }
+        }
+
+        return null;
     }
 
     /** @param array<string, string> $row */

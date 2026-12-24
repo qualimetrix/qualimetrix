@@ -1413,10 +1413,6 @@
         },
         {
           "owner": "Analysis.Policy.Architecture",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\CaseNames"
-        },
-        {
-          "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\EntrySpot"
         },
         {
@@ -5089,10 +5085,6 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\CaseLinks"
-        },
-        {
-          "owner": "Analysis.Policy.Architecture",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\ClassKinds"
         },
         {
           "owner": "Analysis.Policy.Architecture",
@@ -16481,22 +16473,6 @@
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\ClassKinds": {
-      "path": "src/Analysis/Policy/Architecture/Expectation/ClassKinds.php",
-      "kind": "class",
-      "owner": "Analysis.Policy.Architecture",
-      "visibility": "internal",
-      "consumers": [
-        {
-          "owner": "Infrastructure.DependencyInjection",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Architecture\\ArchitectureConfigurator",
-          "relation": "composition_binding",
-          "operations": [
-            "service_registration"
-          ]
-        }
-      ]
-    },
     "Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\EntryReader": {
       "path": "src/Analysis/Policy/Architecture/Expectation/EntryReader.php",
       "kind": "class",
@@ -16540,6 +16516,22 @@
       "owner": "Analysis.Policy.Architecture",
       "visibility": "internal",
       "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\PackageTypes": {
+      "path": "src/Analysis/Policy/Architecture/Expectation/PackageTypes.php",
+      "kind": "class",
+      "owner": "Analysis.Policy.Architecture",
+      "visibility": "internal",
+      "consumers": [
+        {
+          "owner": "Infrastructure.DependencyInjection",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Architecture\\ArchitectureConfigurator",
+          "relation": "composition_binding",
+          "operations": [
+            "service_registration"
+          ]
+        }
+      ]
     },
     "Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\Placeholders": {
       "path": "src/Analysis/Policy/Architecture/Expectation/Placeholders.php",
@@ -24696,7 +24688,7 @@
       "consumers": [
         {
           "owner": "Analysis.Policy.Architecture",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\ClassKinds"
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\PackageTypes"
         },
         {
           "owner": "Analysis.Policy.Architecture",
@@ -24741,6 +24733,10 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\CaseNames"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\HypotheticalPolicy"
         },
         {
           "owner": "Analysis.Policy.Architecture",

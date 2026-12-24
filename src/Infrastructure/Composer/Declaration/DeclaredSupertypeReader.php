@@ -34,6 +34,10 @@ final class DeclaredSupertypeReader implements ObservedDeclarationReaderInterfac
     private readonly DeclaredSupertypeParser $parser;
     private readonly DeclarationObservation $observation;
 
+    /** @var array<string, ExternalSupertypes> what packages declare, kept for one install */
+    private array $packages = [];
+    private ?object $anchor = null;
+
     private function __clone() {}
 
     /** @param (Closure(): Parser)|null $additionalParserFactory */
@@ -77,6 +81,9 @@ final class DeclaredSupertypeReader implements ObservedDeclarationReaderInterfac
 
     private function lookup(string $fqcn, bool $isGraph): ExternalSupertypes
     {
+        if ($this->packagesOnly) {
+            return $this->inPackages($fqcn);
+        }
         // Keep the journal off argument lists: retained exception traces can own their arguments.
         try {
             $this->observation->enter();
@@ -84,7 +91,7 @@ final class DeclaredSupertypeReader implements ObservedDeclarationReaderInterfac
                 return $this->comparison->lookup($this, $fqcn, $this->read(...));
             }
 
-            return $this->read($this->packagesOnly ? $this->map->packageFileFor($fqcn) : $this->map->fileFor($fqcn), $fqcn, $isGraph);
+            return $this->read($this->map->fileFor($fqcn), $fqcn, $isGraph);
         } catch (Throwable $failure) {
             $this->observation->invalidate();
 
@@ -92,6 +99,17 @@ final class DeclaredSupertypeReader implements ObservedDeclarationReaderInterfac
         } finally {
             $this->observation->leave();
         }
+    }
+
+    /** Thousands of small projects ask about the same few classes. */
+    private function inPackages(string $fqcn): ExternalSupertypes
+    {
+        if ($this->anchor !== $this->map->anchor) {
+            $this->anchor = $this->map->anchor;
+            $this->packages = [];
+        }
+
+        return $this->packages[$fqcn] ??= $this->read($this->map->packageFileFor($fqcn), $fqcn);
     }
 
     private function read(?string $file, string $fqcn, bool $isGraph = false): ExternalSupertypes

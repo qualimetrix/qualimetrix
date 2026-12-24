@@ -55,10 +55,18 @@ place, or none, means "unknown".
 no layer in front of it is left without an answer. This holds for both ends of
 every judged link, the links stated in `given` included. An exception for the
 attributes of package classes, which no run reads, was tried and removed: it had to
-guess why an answer was open and let an unread trait through. `given` accepts
-package classes instead. Their facts choose layers, and their links are judged by
-nobody, as in a real run. The price is that an expectation behind a layer chosen by
-`attributes` has to state the types it names, often as `{}`.
+guess why an answer was open and let an unread trait through. The price is that an
+expectation behind a layer chosen by `attributes` has to state the attributes
+of the types it names.
+
+**Nothing about a class is guessed or overridden.** The kind, parents, interfaces and
+traits of a class read from a package come from the package; `given` can state its
+attributes, the one thing no run reads there. Letting `given` replace the whole header
+turned a package interface into a class and hid a violation. The kind of any other
+class is written, `interface: true`, and is a class by default. Inferring it from the
+links around it was tried and removed: the answer changed with facts about other
+classes. Stated facts are compared with the kinds that are known; asked links are not,
+because the question is what the policy says about them.
 
 **A name belongs to the owner of its longest PSR-4 prefix.** Packages may share
 a company prefix with the project. The rules never see a package class as declared: it would create template
@@ -96,3 +104,8 @@ the value below its warning boundary; health closes at 50 and above.
 A service that applies root suppressions and `fail_on` for both `check` and
 `architecture:test` would take those imports out of `Console\PolicyTest` and the extra
 reader off `Finding\Contract\Filter`. No other consumer asks for it yet.
+
+Two inline ceilings of the contract packages are read through rise with the new reader:
+`ExternalSupertypeSourceInterface` CBO from 21 to 22, and `ExternalSupertypes`
+class-rank from 6.202604 to 6.4. Architecture owns both. They return to the former
+values when the policy tests no longer read package declarations through this port.

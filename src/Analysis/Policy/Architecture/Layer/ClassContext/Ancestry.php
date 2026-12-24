@@ -90,7 +90,7 @@ final class Ancestry
 
     public function hasOwnDeclarationFacts(string $fqn): bool
     {
-        if ($this->relations->hasDeclaration($fqn)) {
+        if (isset($this->relations->knownHeaders[$fqn])) {
             return true;
         }
         $this->work?->bytes(\strlen($fqn));

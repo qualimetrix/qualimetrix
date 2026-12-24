@@ -86,14 +86,16 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
      *
      * @param list<SymbolPath> $classUniverse
      * @param array<string, true> $stated the classes whose parents, interfaces and attributes the graph holds whole
+     * @param array<string, array{list<string>, list<string>}> $attributes stated attributes of classes a package declares
      */
     public function prepareHypothetical(
         DependencyGraphInterface $graph,
         array $classUniverse,
         array $stated,
+        array $attributes,
         ExternalSupertypeSourceInterface $packages,
     ): ViewSet {
-        return $this->prepareClasses($graph, $classUniverse, $packages, $stated);
+        return $this->prepareClasses($graph, $classUniverse, $packages, $stated, $attributes);
     }
 
     public function isConfigured(): bool
@@ -184,13 +186,14 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
     /**
      * @param iterable<SymbolPath> $classUniverse
      * @param array<string, true>|null $stated
+     * @param array<string, array{list<string>, list<string>}> $attributes
      */
-    private function prepareClasses(DependencyGraphInterface $graph, iterable $classUniverse, ?ExternalSupertypeSourceInterface $source, ?array $stated = null): ViewSet
+    private function prepareClasses(DependencyGraphInterface $graph, iterable $classUniverse, ?ExternalSupertypeSourceInterface $source, ?array $stated = null, array $attributes = []): ViewSet
     {
         $this->reset();
         $configured = $this->configured
             ?? throw new LogicException('ArchitecturePolicy::prepare() requires replace() to have been called.');
-        $assignments = AssignmentBinding::prepare($configured, $graph, $classUniverse, $source, $stated);
+        $assignments = AssignmentBinding::prepare($configured, $graph, $classUniverse, $source, $stated, $attributes);
         $views = $assignments->accepted;
         \assert($views !== null);
         if ($this->hasDeclaredLayers()) {

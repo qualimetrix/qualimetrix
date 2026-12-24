@@ -51,7 +51,7 @@ final readonly class CaseComparison
         $expected = $this->case->expected[$view] ?? null;
         $open = array_filter($layers, static fn(LayerAnswer $answer): bool => $answer->isOpen());
         if ($open !== []) {
-            return $this->mismatch($view, $expected, self::UNDECIDED, $layers, $this->openNote($open), about: array_keys($open));
+            return $this->mismatch($view, $expected, self::UNDECIDED, $layers, self::openNote($open), about: array_keys($open));
         }
         $answering = $this->answering($view, $layers);
         $holds = $answering === [] ? $this->holdsInSilence($expected, $layers) : $this->isMetBy($expected, $answering);
@@ -180,16 +180,20 @@ final readonly class CaseComparison
     }
 
     /** @param non-empty-array<string, LayerAnswer> $open */
-    private function openNote(array $open): string
+    private static function openNote(array $open): string
     {
-        $unknown = array_diff(array_keys($open), $this->case->project->stated);
-        foreach ($open as $answer) {
-            array_push($unknown, ...$answer->unknown);
+        $missing = [];
+        foreach ($open as $class => $answer) {
+            $missing += array_fill_keys($answer->unknown, '{...}');
+            if ($answer->hasUnknownAttributes) {
+                $missing[$class] = '{attributes: ...}';
+            }
         }
+        $given = array_map(static fn(string $class, string $facts): string => "'{$class}': {$facts}", array_keys($missing), $missing);
 
-        return \sprintf('The layer of %s depends on facts the file does not state. ', implode(', ', array_keys($open))) . ($unknown === []
-            ? 'State its ancestors and their traits in "given"; {} stands for a class without facts.'
-            : \sprintf('Add given: {%s}, or {} for a class without such facts.', implode(', ', array_map(static fn(string $class): string => "'{$class}': {...}", array_unique($unknown)))));
+        return \sprintf('The layer of %s depends on facts nobody states. ', implode(', ', array_keys($open))) . ($given === []
+            ? 'No class lacks them by name: a template instance or an ambiguous declaration leaves the layer open.'
+            : \sprintf('Add given: {%s}, or {} for a class without such facts.', implode(', ', $given)));
     }
 
     /**

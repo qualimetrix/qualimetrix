@@ -27,7 +27,9 @@ final readonly class PackageClassNames implements ClassOriginInterface
 
     public function knowsPackages(): bool
     {
-        return $this->map->declaredClaims()['packages'] !== [];
+        $claims = $this->map->declaredClaims();
+
+        return $claims['packages'] !== [] || $claims['directories'] !== [];
     }
 
     /** @return 'project'|'package'|null */

@@ -17,9 +17,9 @@ final class CaseLinks
     private function __construct() {}
 
     /**
-     * @param list<string> $classes
+     * @param non-empty-list<string> $classes
      * @param list<DependencyType> $kinds
-     * @param array<string, array<string, list<string>>> $facts
+     * @param array<string, StatedFacts> $facts
      *
      * @return list<Link>
      */
@@ -27,7 +27,7 @@ final class CaseLinks
     {
         $links = array_merge(...array_map(static fn(DependencyType $kind): array => self::steps($classes, $kind), $kinds));
         foreach ($facts as $class => $stated) {
-            foreach ($stated as $fact => $types) {
+            foreach ($stated->types as $fact => $types) {
                 foreach ($types as $type) {
                     $link = [$class, self::kindOf($fact), $type, self::siteOf($fact)];
                     $links = \in_array($link, $links, true) ? $links : [...$links, $link];
@@ -44,14 +44,14 @@ final class CaseLinks
      * the project could join a link to a route or a cycle.
      *
      * @param list<DependencyType> $kinds
-     * @param array<string, array<string, list<string>>> $facts
+     * @param array<string, StatedFacts> $facts
      *
      * @return list<non-empty-list<DependencyType>>
      */
     public static function together(int $classes, array $kinds, array $facts): array
     {
         $alone = [DependencyType::Extends, DependencyType::Implements, DependencyType::TraitUse, DependencyType::Attribute];
-        $plain = $classes === 2 && array_filter($facts) === []
+        $plain = $classes === 2 && array_all($facts, static fn(StatedFacts $stated): bool => $stated->types === [])
             ? array_values(array_filter($kinds, static fn(DependencyType $kind): bool => !\in_array($kind, $alone, true)))
             : [];
         $groups = $plain === [] ? [] : [$plain];
@@ -65,7 +65,7 @@ final class CaseLinks
     }
 
     /**
-     * @param list<string> $classes
+     * @param non-empty-list<string> $classes
      *
      * @return list<Link>
      */

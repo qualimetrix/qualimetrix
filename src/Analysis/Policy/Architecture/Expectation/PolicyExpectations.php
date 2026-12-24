@@ -13,7 +13,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\PolicyExpectat
 
 final readonly class PolicyExpectations implements PolicyExpectationsInterface
 {
-    public function __construct(private ArchitecturePolicy $policy, private ClassOriginInterface $origin, private ClassKinds $kinds) {}
+    public function __construct(private ArchitecturePolicy $policy, private ClassOriginInterface $origin, private PackageTypes $packages) {}
 
     public function read(mixed $document, string $file): array
     {
@@ -29,7 +29,7 @@ final readonly class PolicyExpectations implements PolicyExpectationsInterface
         }
         $answers = new ExpectedAnswers($views);
         $reader = new EntryReader($answers);
-        $builder = new CaseBuilder(new CaseNames($this->origin), $answers, $this->kinds);
+        $builder = new CaseBuilder(new CaseNames($this->origin, $this->packages), $answers);
 
         $cases = IndependentRefusals::each($document, static fn(mixed $entry, int $index): iterable => $builder->cases($reader->read($entry, new EntrySpot($file, $index))));
         \assert($cases !== []);

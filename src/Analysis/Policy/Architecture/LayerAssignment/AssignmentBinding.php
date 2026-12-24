@@ -33,11 +33,12 @@ final readonly class AssignmentBinding
     /**
      * @param iterable<SymbolPath> $classUniverse
      * @param array<string, true>|null $stated see {@see ClassContextFactory}
+     * @param array<string, array{list<string>, list<string>}> $attributes see {@see ClassContextFactory}
      */
-    public static function prepare(ViewSet $configured, DependencyGraphInterface $graph, iterable $classUniverse, ?ExternalSupertypeSourceInterface $source, ?array $stated = null): self
+    public static function prepare(ViewSet $configured, DependencyGraphInterface $graph, iterable $classUniverse, ?ExternalSupertypeSourceInterface $source, ?array $stated = null, array $attributes = []): self
     {
         $binding = new ViewBinding($configured);
-        [, $views, $provisional] = $binding->bind($graph, $classUniverse, $source, new ClassContextFactory(stated: $stated));
+        [, $views, $provisional] = $binding->bind($graph, $classUniverse, $source, new ClassContextFactory(stated: $stated, attributes: $attributes));
 
         return new self($binding, $views, $provisional);
     }

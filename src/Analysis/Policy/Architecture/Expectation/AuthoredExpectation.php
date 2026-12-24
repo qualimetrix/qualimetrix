@@ -13,7 +13,7 @@ final readonly class AuthoredExpectation
      * @param non-empty-list<string> $classes
      * @param list<DependencyType> $kinds empty for an entry about a class
      * @param string|array<string, string> $expected one answer, or view => answer
-     * @param array<string, array<string, list<string>>> $given class => fact => types
+     * @param array<string, StatedFacts> $given
      * @param non-empty-list<array<string, string>> $rows
      */
     public function __construct(

@@ -16,10 +16,10 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInt
 use Qualimetrix\Analysis\Policy\Architecture\Expectation\AnswerVocabulary;
 use Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseBuilder;
 use Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseNames;
-use Qualimetrix\Analysis\Policy\Architecture\Expectation\ClassKinds;
 use Qualimetrix\Analysis\Policy\Architecture\Expectation\EntryReader;
 use Qualimetrix\Analysis\Policy\Architecture\Expectation\EntrySpot;
 use Qualimetrix\Analysis\Policy\Architecture\Expectation\ExpectedAnswers;
+use Qualimetrix\Analysis\Policy\Architecture\Expectation\PackageTypes;
 use Qualimetrix\Analysis\Policy\Architecture\Expectation\Placeholders;
 
 #[CoversClass(EntryReader::class)]
@@ -130,6 +130,19 @@ final class EntryReaderTest extends TestCase
         ]), 'expected'));
     }
 
+    /** Reports tell an interface that extends another from a class with a parent. */
+    #[Test]
+    public function itMarksWhatAnInterfaceExtends(): void
+    {
+        $marks = [];
+        foreach ([[], ['interface' => true]] as $facts) {
+            $case = self::cases(['default'], ['edge' => self::EDGE, 'kind' => 'extends', 'given' => ['App\A' => $facts], 'expect' => 'allowed'])[0];
+            $marks[] = $case->project->dependencies[0]->interfaceExtends;
+        }
+
+        self::assertSame([false, true], $marks);
+    }
+
     /**
      * @param non-empty-list<string> $views
      *
@@ -140,7 +153,8 @@ final class EntryReaderTest extends TestCase
         $origin = self::createStub(ClassOriginInterface::class);
         $origin->method('belongsToProject')->willReturn(true);
         $answers = new ExpectedAnswers($views);
+        $packages = new PackageTypes(self::createStub(ExternalSupertypeSourceInterface::class));
 
-        return iterator_to_array((new CaseBuilder(new CaseNames($origin), $answers, new ClassKinds(self::createStub(ExternalSupertypeSourceInterface::class), $origin)))->cases((new EntryReader($answers))->read($entry, $spot)), false);
+        return iterator_to_array((new CaseBuilder(new CaseNames($origin, $packages), $answers))->cases((new EntryReader($answers))->read($entry, $spot)), false);
     }
 }

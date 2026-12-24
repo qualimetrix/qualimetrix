@@ -22,14 +22,14 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  *
  * @phpstan-import-type Link from CaseLinks
  *
- * @phpstan-type Named array{array<string, string>, non-empty-list<string>, array<string, array<string, list<string>>>, array<string, string>}
+ * @phpstan-type Named array{array<string, string>, non-empty-list<string>, array<string, StatedFacts>, array<string, string>}
  */
 final readonly class CaseBuilder
 {
     /** No class of a case has a file, and nothing reads this name. */
     private const string FILE = 'hypothetical.php';
 
-    public function __construct(private CaseNames $names, private ExpectedAnswers $answers, private ClassKinds $kinds) {}
+    public function __construct(private CaseNames $names, private ExpectedAnswers $answers) {}
 
     /**
      * Judges the names and answers of every row at once, so that nothing is refused halfway through a run.
@@ -42,7 +42,6 @@ final readonly class CaseBuilder
         foreach ($entry->rows as $row) {
             $facts = $this->names->facts($entry, $row);
             $classes = $this->names->classes($entry, $row, $facts);
-            $this->kinds->judge($facts, $entry->spot);
             $named[] = [$row, $classes, $facts, $this->answers->resolve($entry->expected, $row, \count($classes), $entry->spot)];
         }
 
@@ -72,34 +71,30 @@ final readonly class CaseBuilder
 
     /**
      * @param non-empty-list<string> $classes
-     * @param array<string, array<string, list<string>>> $facts
+     * @param array<string, StatedFacts> $facts
      * @param list<DependencyType> $kinds
      */
     private function project(array $classes, array $facts, array $kinds): HypotheticalProject
     {
-        $links = CaseLinks::of($classes, $kinds, $facts);
-        $interfaces = $this->kinds->interfaces($links);
-        $sources = \count($classes) === 1 ? $classes : \array_slice($classes, 0, -1);
-        $declarations = $external = [];
-        foreach (array_unique([...$classes, ...array_keys($facts), ...array_column($links, 2)]) as $name) {
-            if (isset($facts[$name]) || $this->names->areAnalysed($name)) {
-                $declarations[$name] = self::declaration($name, isset($interfaces[$name]) ? ClassType::Interface_ : ClassType::Class_);
-                if ($this->names->isExternal($name, \in_array($name, $sources, true))) {
-                    $external[] = $name;
-                }
+        $declared = array_filter($facts, fn(string $name): bool => !$this->names->isRead($name), \ARRAY_FILTER_USE_KEY);
+        $links = CaseLinks::of($classes, $kinds, $declared);
+        $declarations = [];
+        foreach (array_unique([...$classes, ...array_keys($declared), ...array_column($links, 2)]) as $name) {
+            if (isset($declared[$name]) || $this->names->areAnalysed($name)) {
+                $declarations[$name] = self::declaration($name, ($declared[$name] ?? null)?->isInterface === true ? ClassType::Interface_ : ClassType::Class_);
             }
         }
         $dependencies = [];
         foreach ($links as $index => $link) {
-            $dependencies[] = self::dependency($declarations[$link[0]]->declaration, $link, $index + 1);
+            $dependencies[] = self::dependency($declarations[$link[0]], $link, $index + 1);
         }
 
         return new HypotheticalProject(
             $dependencies,
             array_values($declarations),
             $classes,
-            array_keys($facts),
-            $external,
+            array_keys($declared),
+            array_map(static fn(StatedFacts $stated): array => [$stated->of('attributes'), $stated->of('member_attributes')], array_diff_key($facts, $declared)),
             array_map(CaseLinks::describe(...), $links),
             \count($kinds) * (\count($classes) - 1),
         );
@@ -116,15 +111,16 @@ final readonly class CaseBuilder
     }
 
     /** @param Link $link */
-    private static function dependency(DeclarationPath $source, array $link, int $number): Dependency
+    private static function dependency(ClassLikeDeclaration $from, array $link, int $number): Dependency
     {
         [, $kind, $target, $site] = $link;
+        $source = $from->declaration;
         $path = new LogicalClassPath(SymbolPath::fromClassFqn($target));
         $at = new LinkSite($source->file, $number);
 
         return match (true) {
             $site instanceof AttributeSite => Dependency::ofAttribute($source, $path, $at, $site, false),
-            \in_array($kind, [DependencyType::Extends, DependencyType::Implements, DependencyType::TraitUse], true) => Dependency::ofClassLike($source, $path, $kind, $at, false, false),
+            \in_array($kind, [DependencyType::Extends, DependencyType::Implements, DependencyType::TraitUse], true) => Dependency::ofClassLike($source, $path, $kind, $at, false, $kind === DependencyType::Extends && $from->type === ClassType::Interface_),
             default => Dependency::ofKind($source, $path, $kind, $at),
         };
     }

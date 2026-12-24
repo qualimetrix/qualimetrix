@@ -10327,6 +10327,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itAcceptsARuleWithoutAViewWhenThereIsOnlyOne
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itJudgesAnAnswerAfterItsPlaceholdersAreFilled
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itJudgesEveryKindUnlessTheEntryNamesSome
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itMarksWhatAnInterfaceExtends
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itMultipliesListsAndAddsUpMaps
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"allowed class"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"both questions"
@@ -15734,6 +15735,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAppliesNamespaceSuppressionsAndNoPathOnes"root path"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAppliesNamespaceSuppressionsAndNoPathOnes"rule namespace"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAppliesNamespaceSuppressionsAndNoPathOnes"rule path"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAsksAboutAnyLink
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#2
@@ -15745,8 +15747,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itDoubtsAPackageClassBuiltOnAProjectTrait
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itDoubtsEveryClassALayerCannotAnswerFor
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itDoubtsTheEndsOfStatedLinks
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itFindsPackagesWithoutPrefixes
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itFollowsAMarkedReturnDirection
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKeepsEntriesApart
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKeepsThePackageInterfaceThatExtendsOneOfTheProject
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKeepsWhatTheRuleSaidAboutEachKind
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsOnlyWhatPackagesDeclareAndTheFileStates"nobody, attribute"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsOnlyWhatPackagesDeclareAndTheFileStates"nobody, extends"
@@ -15779,6 +15783,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itPrintsKindsWithOneAnswerTogether
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itPutsAnExhaustedLimitAboveUnmetExpectations#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itPutsAnExhaustedLimitAboveUnmetExpectations#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itReadsAPackageClassOnce
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itReadsNoClassOfTheProjectBehindAPackage"interface"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itReadsNoClassOfTheProjectBehindAPackage"parent"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itReadsNoClassOfTheProjectBehindAPackage"trait"
@@ -15787,8 +15792,17 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesATemplateThatNamesALayerLikeAnAnswer
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#10
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#11
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#12
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#2
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#3
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#4
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#5
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#6
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#7
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#8
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#9
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRepeatsWhatTheRuleSaid
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itReportsEveryUnreadableEntryAtOnce
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itSaysThatARuleIsOffEvenWhenEverythingHolds
@@ -15796,6 +15810,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itStaysOpenWhateverSettlesStringable"Stringable first"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itStaysOpenWhateverSettlesStringable"Stringable last"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itStaysOpenWhateverSettlesStringable"Stringable parent"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesAnInterfaceAtItsWord"interface of PHP"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesAnInterfaceAtItsWord"interface of a package"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesAnInterfaceAtItsWord"interface of the project"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesAnInterfaceAtItsWord"interface with a parent"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"ancestor two links away"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"attribute"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"interface of a package"
@@ -15808,10 +15826,6 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTellsAMissingLayerFromARefusalOfIt#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTellsAMissingLayerFromARefusalOfIt#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTellsAMissingLayerFromARefusalOfIt#2
- - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTellsAnInterfaceFromAClass"implemented by another class"
- - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTellsAnInterfaceFromAClass"interface of PHP"
- - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTellsAnInterfaceFromAClass"interface of a package"
- - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTellsAnInterfaceFromAClass"its parent is implemented"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTreatsAPackageClassAsCheckDoes
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itChargesAnInvocationGapEvenWhenNoDeclarationCanBeReported
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itDoesNotChargeRuleWorkForSnapshotOnlyEntryCriteria

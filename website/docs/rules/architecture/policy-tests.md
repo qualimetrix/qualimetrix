@@ -57,14 +57,14 @@ policy-tests.yaml [1] with from=Domain, to=Domain
 
 ## What an entry says
 
-| Key      | Meaning                                                                                                                                                                                                                      |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `edge`   | `'A -> B'` asks about one dependency, `'A -> B -> C'` about a route. Write either `edge` or `class`                                                                                                                          |
-| `class`  | asks which layer a class belongs to                                                                                                                                                                                          |
-| `expect` | the answer, or a map of [views](views.md) to answers                                                                                                                                                                         |
-| `kind`   | one or several dependency kinds in the words of [`relations`](dependencies.md). Left out, every kind is judged, one at a time                                                                                                |
-| `given`  | all the facts about classes: `{'App\X': {implements: 'App\Y', attributes: ['App\Z']}}`, also `extends` and `member_attributes`. What a stated class does not list, it does not have; `{'App\X': {}}` states that it has none |
-| `with`   | values for `{name}` placeholders. Lists inside one map multiply; a list of maps adds rows                                                                                                                                    |
+| Key      | Meaning                                                                                                                                                                                                                                         |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `edge`   | `'A -> B'` asks about one dependency, `'A -> B -> C'` about a route. Write either `edge` or `class`                                                                                                                                             |
+| `class`  | asks which layer a class belongs to                                                                                                                                                                                                             |
+| `expect` | the answer, or a map of [views](views.md) to answers                                                                                                                                                                                            |
+| `kind`   | one or several dependency kinds in the words of [`relations`](dependencies.md). Left out, every kind is judged, one at a time                                                                                                                   |
+| `given`  | all the facts about classes: `{'App\X': {implements: 'App\Y', attributes: ['App\Z']}}`, also `extends`, `member_attributes` and `interface: true`. What a stated class does not list, it does not have; `{'App\X': {}}` states that it has none |
+| `with`   | values for `{name}` placeholders. Lists inside one map multiply; a list of maps adds rows                                                                                                                                                       |
 
 | Asked about    | Answers                                                                                 |
 | -------------- | --------------------------------------------------------------------------------------- |
@@ -87,15 +87,15 @@ Every entry, row and kind is judged as a project of its own. Classes of your pro
 - class: 'App\Orders\Order'
   given:
     'App\Orders\Order': {attributes: 'Doctrine\ORM\Mapping\Entity'}
-    'Doctrine\ORM\Mapping\Entity': {}
+    'Doctrine\ORM\Mapping\Entity': {attributes: Attribute}
   expect: entity
 ```
 
 Types of installed packages are read from the project's Composer install, so `extends: 'Symfony\Component\Console\Command\Command'` brings the interfaces of that class along. Only files that really lie in a package below `vendor` are read. When a package type leads back into your project, state facts for that class too.
 
-The attributes of a package class are not read. If a layer chosen by `attributes` stands above the one you expect, close the question in `given`: `{'Doctrine\ORM\EntityManager': {}}`. Stated facts replace everything the package declares, so repeat the parents and interfaces that matter.
+A package keeps declaring the kind, parents and interfaces of its classes, whatever the file says. Only their attributes are not read. If a layer chosen by `attributes` stands above the one you expect, state them: `{'Symfony\Component\HttpFoundation\Request': {}}` says that the class has none. Look into the package before you write it: nobody checks this statement.
 
-A parent class and an interface are both reached by `extends`. A name counts as an interface when PHP or a package declares it so, when another stated class implements it, or when it extends an interface; otherwise it is a class. If the declaration of a parent is not found, the file is refused until you state that parent as well.
+A stated class is a class unless you write `interface: true`: `{'App\Port': {interface: true, extends: 'Psr\Log\LoggerInterface'}}`. Stated parents and interfaces have to fit what PHP, a package or `given` says about them. The links you ask about are not checked that way, since the question is whether the policy would allow them.
 
 The longest matching PSR-4 prefix decides whether a name belongs to the project or to a package; without a prefix, the place of the autoloaded file does. As in `check`, a class of a package can only end an edge.
 
