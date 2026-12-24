@@ -277,7 +277,7 @@ Compact rule catalog. For warning/error thresholds, see [Default Thresholds Refe
 - **Annotation:** `annotation.directive` (reports through four channels — see [Annotation rules](annotation.md))
 - **Discovery:** `discovery.unmatched-exclude` (see [Discovery rules](discovery.md))
 - **Suppression:** `suppression.configuration` (its channels are listed on [Suppression rules](suppression.md))
-- **Baseline:** `baseline.unused-entry` (see [Baseline findings](baseline.md))
+- **Baseline:** entries the run no longer needs (rule ID on [Baseline findings](baseline.md))
 
 Disable a single rule: `--disable-rule=complexity.npath`. Disable a whole group: `--disable-rule=code-smell.*` (wildcard; matches descendants only, not `code-smell` itself).
 -->

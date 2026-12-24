@@ -277,7 +277,7 @@ rules:
 - **Annotation:** `annotation.directive` (публикуется через четыре канала — см. [Правила аннотаций](annotation.ru.md))
 - **Discovery:** `discovery.unmatched-exclude` (см. [Правила обнаружения файлов](discovery.ru.md))
 - **Suppression:** `suppression.configuration` (его каналы перечислены на странице [Правила подавления](suppression.ru.md))
-- **Baseline:** `baseline.unused-entry` (see [Baseline findings](baseline.md))
+- **Baseline:** entries the run no longer needs (rule ID on [Baseline findings](baseline.md))
 
 Отключение правила: `--disable-rule=complexity.npath`. Отключение группы: `--disable-rule=code-smell.*` (по wildcard; захватывает только потомков, не сам `code-smell`).
 -->
