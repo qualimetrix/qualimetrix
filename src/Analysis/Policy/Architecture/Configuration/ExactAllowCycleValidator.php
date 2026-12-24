@@ -83,7 +83,8 @@ final class ExactAllowCycleValidator
         if ($unneeded !== null) {
             [$from, $to] = $unneeded;
 
-            throw $allow->child($from)->refusal(\sprintf(
+            // Another file may have replaced the list that led back.
+            throw SectionSpot::refusalAcross([$allow->child($from), $allow->child($to)], \sprintf(
                 '%1$s: "%2$s -> %3$s" is marked "allow_cycle: true", but no unmarked permission leads back from "%3$s" to "%2$s". '
                 . 'Remove the mark; the permission itself can stay.',
                 $allow->display(),
