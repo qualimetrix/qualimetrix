@@ -204,6 +204,7 @@ condition. When an issue closes, drop its line here.
 - [#161](https://github.com/qualimetrix/qualimetrix/issues/161) Health coupling reports zero coverage while publishing a score
 - [#164](https://github.com/qualimetrix/qualimetrix/issues/164) hardcoded-credentials misses lowercase dotted secret phrases
 - [#166](https://github.com/qualimetrix/qualimetrix/issues/166) Duplication can report one copy in two overlapping groups
+- [#302](https://github.com/qualimetrix/qualimetrix/issues/302) unused-private reports private methods a trait requires and calls on a value of the own type
 
 ### Architecture views campaign
 
@@ -229,6 +230,19 @@ Stages 01–03 can run in parallel; 04 → 05 → 06 → 07 → 08 run in order.
 - [#174](https://github.com/qualimetrix/qualimetrix/issues/174) Phar as a required check and the Docker image built from it
 - [#211](https://github.com/qualimetrix/qualimetrix/issues/211) `--cache-dir` missing from `baseline:*`, `--exclude` from `directives`. Snapshot exports accept `--cache-dir`.
 - [#216](https://github.com/qualimetrix/qualimetrix/issues/216) Configuration: removing from a set and appending to a list a lower layer wrote
+
+### Adoption feedback on architecture control (v0.34)
+
+- [#303](https://github.com/qualimetrix/qualimetrix/issues/303) Static reach: continue from an interface to its implementations
+- [#304](https://github.com/qualimetrix/qualimetrix/issues/304) Policy tests for an architecture configuration
+- [#305](https://github.com/qualimetrix/qualimetrix/issues/305) Ratchet mode: new findings of selected rules and stale entries in one run
+- [#306](https://github.com/qualimetrix/qualimetrix/issues/306) `coupling.cbo`: separate limits for incoming and outgoing dependencies
+- [#307](https://github.com/qualimetrix/qualimetrix/issues/307) Views: named return directions under the group cycle check
+- [#308](https://github.com/qualimetrix/qualimetrix/issues/308) `allow`: accept the name of a template instance
+- [#309](https://github.com/qualimetrix/qualimetrix/issues/309) Templates: no instance for classes an earlier layer owns
+- [#310](https://github.com/qualimetrix/qualimetrix/issues/310) Group cycles and edges: evidence and the whole matrix
+- [#311](https://github.com/qualimetrix/qualimetrix/issues/311) Query output: a compact text form
+- [#312](https://github.com/qualimetrix/qualimetrix/issues/312) Configuration refusals: report every independent problem at once
 
 ### Internal debt
 

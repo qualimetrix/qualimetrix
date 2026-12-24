@@ -114,9 +114,10 @@ final readonly class PatternScope
             return false;
         }
 
-        // Of an equal prefix, only a constrained segment proves that some name is left out.
+        // Of an equal prefix, `**` followed by wildcards alone can still cover every
+        // descendant (`App\**\*`), so it is not shown to leave any name out.
         return $this->universal || $glob['prefix'] === $this->prefix
-            ? preg_match('/^\*\*(\\\\\*\*)*$/', $glob['rest']) !== 1
+            ? preg_match('/^\*{2,}(\\\\[*?]+)*$/', $glob['rest']) !== 1
             : str_starts_with($glob['prefix'], $this->prefix . '\\');
     }
 

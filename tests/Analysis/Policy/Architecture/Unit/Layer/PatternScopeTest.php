@@ -54,6 +54,10 @@ final class PatternScopeTest extends TestCase
         yield 'glob above the subtree' => ['App\\Billing\\**', 'App\\*\\Api\\**', false];
         yield 'glob beside the subtree' => ['App\\Billing\\**', 'App\\BillingLegacy\\*\\Door', false];
         yield 'repeated any-depth glob leaves nothing out' => ['App\\**', 'App\\**\\**', false];
+        yield 'any-depth glob over any segment covers the same subtree' => ['App\\**', 'App\\**\\*', false];
+        yield 'any segment at any depth equals the catch-all' => ['**', '**\\*', false];
+        yield 'any non-empty segment at any depth covers the same subtree' => ['App\\**', 'App\\**\\?*', false];
+        yield 'one fixed level is narrower than the subtree' => ['App\\**', 'App\\*', true];
         yield 'plain subtrees keep their comparison' => ['App\\**', 'App\\Http\\**', true];
     }
 

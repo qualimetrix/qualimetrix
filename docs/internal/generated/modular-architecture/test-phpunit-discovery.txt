@@ -10430,10 +10430,14 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itSubstitutesVariablesWhilePreservingGlobs
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itTreatsABareFqnAsAnInclusiveBoundaryAwareSubtree
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itTreatsEveryBackslashAsALiteralSeparator
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"any non-empty segment at any depth covers the same subtree"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"any segment at any depth equals the catch-all"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"any-depth glob over any segment covers the same subtree"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"glob above the subtree"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"glob beside the subtree"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"glob right under the subtree prefix"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"leading glob under the catch-all"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"one fixed level is narrower than the subtree"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"plain subtrees keep their comparison"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"repeated any-depth glob leaves nothing out"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"segment glob below the subtree"

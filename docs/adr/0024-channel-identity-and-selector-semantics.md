@@ -1,7 +1,7 @@
 # 0024. Channel Identity and Selector Semantics
 
 **Date:** 2026-08-19
-**Status:** Accepted. [ADR 0033](0033-display-family-is-derived-from-the-producer-name.md) supersedes one point of Decision 4 — "the category is *not* deleted"; `RuleCategory` is now deleted and the display family is derived from the producer's name. Every other decision here, including the rest of Decision 4, remains in force.
+**Status:** Accepted. [ADR 0033](0033-display-family-is-derived-from-the-producer-name.md) supersedes one point of Decision 4 — "the category is *not* deleted"; `RuleCategory` is now deleted and the display family is derived from the producer's name. Every other decision here, including the rest of Decision 4, remains in force; Decision 6 was amended on 2026-12-24 for wildcard patterns.
 **Related:** [ADR 0013](0013-threshold-override-validators.md) (threshold override validators), [ADR 0017](0017-baseline-ceiling.md) (baseline ceiling and channel declarations), [ADR 0006](0006-architecture-rules-declaration-order.md) (the layer-policy diagnostics reclassified here)
 
 ## Context
@@ -211,6 +211,16 @@ false alarm on a channel that gates the build costs a config review, while a
 missed shadow costs a layer that silently owns nothing. The case this narrowing
 gives up on — a legitimately narrower layer emptied by an `exclude:` block — is
 already covered by `architecture.unreachable-layer`, which counts actual hits.
+
+**Amended 2026-12-24.** A wildcard pattern is comparable as the *narrower* side
+only, by its literal leading segments: every name `App\Api\*Tariff*\**` can cover
+lies below `App\Api`, so it is narrower than `App\**` whatever the wildcards match.
+Keeping the diagnostic there had a cost not foreseen above: the channel cannot be
+suppressed, so adopters had to list every namespace by name. For a deeper prefix
+this cannot hide a real shadow. For an equal prefix, `**` followed by wildcards
+alone (`App\**\*`) can cover the whole subtree and keeps the diagnostic. A
+wildcard pattern is never the *wider* side, and the reverse order is still
+reported.
 
 ### 7. Loud failure, in three states
 
