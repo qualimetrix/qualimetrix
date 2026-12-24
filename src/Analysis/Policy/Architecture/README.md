@@ -399,6 +399,11 @@ that template. Counts include the rejected binding; later views are marked
 `unprocessed`. The limit does not bound graph preparation or the number of
 classes examined for repeated bindings.
 `acyclic: false` skips the exact allow cycle refusal and runtime cycle checks for that view.
+A target marked `allow_cycle` takes one exactly named direction out of both.
+`LayerPolicy::allowsReturn()` decides per dependency; `ExactAllowCycleValidator`
+also refuses a mark that no unmarked permission answers, asked only for a view
+without templates.
+See [ADR 0172](../../../../docs/adr/0172-marked-return-directions.md).
 `refines` links must resolve without cycles after merging.
 See [ADR 0148](../../../../docs/adr/0148-architecture-views.md).
 
@@ -982,12 +987,15 @@ includes the view in its occurrence, independently of message formatting.
 require certain transitions. The walk uses it for the gate and its input;
 Run uses it to withhold absence proofs across files on a measured data gap.
 Only acyclic views participate. If `ExactAllowCycleValidator` covered every
-permission, `LayerPolicy` retains that proof across expansion. The view has
+unmarked permission, `LayerPolicy` retains that proof across expansion. The view has
 no runtime group-cycle population or abstentions, even with no graph.
 Observed cycles involving forbidden directions still receive explanations.
 The observation walk feeds certain cross-layer
 dependencies to the observed graph, and those permitted for their actual
-kind to the allowed graph. Exposure determines which producer owns an
+kind to the allowed graph. A site admitted by a permission marked `allow_cycle`
+enters neither (`LayerEdge::$joinsCycles`): it is no group-cycle candidate and
+its internal-access finding has no cycle advice, while another kind between the
+same layers can still have both. Exposure determines which producer owns an
 allowed site: closed targets stay with internal access, public sites in a
 nontrivial allowed component yield one group-cycle event per physical site.
 Selecting only group cycles therefore omits all-private cycles.

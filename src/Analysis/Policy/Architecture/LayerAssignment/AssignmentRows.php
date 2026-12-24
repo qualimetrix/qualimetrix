@@ -127,7 +127,7 @@ final readonly class AssignmentRows
             $this->names($names, 1 + \count($entry['targets']));
             yield ['allow', $entry['source'], \count($entry['targets'])];
             foreach ($entry['targets'] as $target) {
-                yield ['target', $target['target'], $target['allowCrossInstance'], $target['relations'] === null ? null : \count($target['relations'])];
+                yield ['target', $target['target'], $target['allowCrossInstance'], $target['allowCycle'], $target['relations'] === null ? null : \count($target['relations'])];
                 foreach ($target['relations'] ?? [] as $relation) {
                     yield ['value', $relation];
                 }

@@ -197,7 +197,7 @@ architecture:
 bin/qmx check src/ --only-rule='architecture.*' --format=text
 ```
 
-`Orders\Checkout` may use `Billing\Contract\AmountQuery`. Calling `Billing\Internal\Calculator` through a recorded type produces `architecture.internal-access`. Each module exposes only its own contract. The wildcard permits all module pairs; `allow_cross_instance` acknowledges this breadth. For just two static layers, use `allow: {orders: [billing], billing: [orders]}` with `acyclic: false` in that view to allow mutual ports. With the wildcard above, a return dependency can still form a [group cycle](../rules/architecture/cycles.md#group-cycle). A private target keeps its internal-access finding with a cycle explanation. Class cycles remain independently reportable.
+`Orders\Checkout` may use `Billing\Contract\AmountQuery`. Calling `Billing\Internal\Calculator` through a recorded type produces `architecture.internal-access`. Each module exposes only its own contract. The wildcard permits all module pairs; `allow_cross_instance` acknowledges this breadth. For just two static layers, use `allow: {orders: [billing], billing: [{target: orders, allow_cycle: true}]}` to permit the [return direction](../rules/architecture/dependencies.md#allow-cycle) and keep the cycle check for the rest. With the wildcard above, a return dependency can still form a [group cycle](../rules/architecture/cycles.md#group-cycle). A private target keeps its internal-access finding with a cycle explanation. Class cycles remain independently reportable.
 
 ## C6. Will a baseline hide a new dependency?
 

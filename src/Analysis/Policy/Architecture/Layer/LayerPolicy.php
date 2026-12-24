@@ -43,13 +43,26 @@ final readonly class LayerPolicy
      */
     private array $entries;
 
+    /** @var list<array{string, string}> Each direction marked {@code allow_cycle}, in declaration order. */
+    public array $returnMarks;
+
     /**
      * @param list<AllowListEntry> $entries Allow-list entries in declaration order.
+     * @param bool $provenAcyclic Whether the unmarked permissions are known to form no cycle, whatever the code.
      * @param list<ReachBan> $forbidReach
      */
     public function __construct(array $entries, public bool $provenAcyclic = false, public array $forbidReach = [])
     {
         $this->entries = $entries;
+        $marks = [];
+        foreach ($entries as $entry) {
+            foreach ($entry->targets as $target) {
+                if ($target->allowCycle) {
+                    $marks[] = [$entry->source->originalString(), $target->target->originalString()];
+                }
+            }
+        }
+        $this->returnMarks = $marks;
     }
 
     /** @return list<AllowListEntry> */
@@ -118,7 +131,43 @@ final readonly class LayerPolicy
         if ($from === $to) {
             return true;
         }
+        foreach ($this->admitting($from, $to, $type) as $_) {
+            return true;
+        }
 
+        return false;
+    }
+
+    /** Whether a target marked {@code allow_cycle} admits this dependency, so that it closes no group cycle. */
+    public function allowsReturn(string $from, string $to, DependencyType $type): bool
+    {
+        if ($this->returnMarks === []) {
+            return false;
+        }
+        foreach ($this->admitting($from, $to, $type) as $target) {
+            if ($target->allowCycle) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Whether a permission without {@code allow_cycle} leads from one layer to the other, for any relation. */
+    public function allowsUnmarked(string $from, string $to): bool
+    {
+        foreach ($this->admitting($from, $to, null) as $target) {
+            if (!$target->allowCycle) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return iterable<AllowTarget> Every target that admits the dependency, in declaration order. */
+    private function admitting(string $from, string $to, ?DependencyType $type): iterable
+    {
         foreach ($this->entries as $entry) {
             $binding = $entry->source->matchSource($from);
             if ($binding === null) {
@@ -127,12 +176,10 @@ final readonly class LayerPolicy
 
             foreach ($entry->targets as $target) {
                 if (self::targetAdmits($target, $to, $binding, $type)) {
-                    return true;
+                    yield $target;
                 }
             }
         }
-
-        return false;
     }
 
     /**

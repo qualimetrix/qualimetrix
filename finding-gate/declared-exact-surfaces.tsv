@@ -70,3 +70,7 @@ unreached-declaration	rules	declared-exact-surfaces/2f957becb4d1a1fceb5706ecfad4
 utf8-identifier	rules	declared-exact-surfaces/496d3fc31e7cb3baf94c2bad1aba769e.diff	The catalogue adds the optional outgoing dependency limits.
 view-refinement	rules	declared-exact-surfaces/571c49f0e41be5d0274f1d657faedb22.diff	The catalogue adds the optional outgoing dependency limits.
 layers	format:sarif	declared-exact-surfaces/f6cd94974dd5e73771825505b5bfedd7.diff	The empty-template description covers a named instance the run did not produce.
+group-cycle	check:output:file	declared-exact-surfaces/e3a9e817e37384aa3fe6f19a38743c60.diff	Group cycle advice names the mark for one return direction.
+group-cycle	format:json	declared-exact-surfaces/37324d9366ba63b5da45da3f1b55a976.diff	Group cycle advice names the mark for one return direction.
+group-cycle	format:summary	declared-exact-surfaces/faae8a808692ea2fca2c926823989747.diff	Group cycle advice names the mark for one return direction.
+group-cycle	format:text-detail	declared-exact-surfaces/fcd797825883d77772ef439e38779cdf.diff	Group cycle advice names the mark for one return direction.

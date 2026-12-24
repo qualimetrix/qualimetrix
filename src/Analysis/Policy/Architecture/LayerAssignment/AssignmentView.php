@@ -127,6 +127,7 @@ final readonly class AssignmentView
                     'target' => $target->target->originalString(),
                     'relations' => LayerPolicy::relationNames($target),
                     'allowCrossInstance' => $target->allowCrossInstance,
+                    'allowCycle' => $target->allowCycle,
                 ];
             }
             $allow[] = ['source' => $entry->source->originalString(), 'targets' => $targets];

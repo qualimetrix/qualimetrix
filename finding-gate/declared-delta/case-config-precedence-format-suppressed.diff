@@ -1,9 +1,0 @@
---- candidate
-+++ reference (mapped)
-@@ -164,6 +164,0 @@
--            "producer": "coupling.ce",
--            "reason": "disabled",
--            "statement": "inactive by default",
--            "layer": "default"
--        },
--        {

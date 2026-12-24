@@ -58,17 +58,11 @@ final class AllowValidator
         $count = \count($path);
         $source = $path[$count - 2];
         $index = (int) $path[$count - 1];
-        $value = $entry->value();
 
-        if (\is_array($value) && !array_is_list($value)) {
-            [$selector, , $relationTokens, $relations] = LongFormAllowEntryNormalizer::normalize($source, $index, $entry);
-            CarriedValueForm::parseSelector($selector, $entry->display(), $entry->child('target'));
-            self::relationTypes($relationTokens, $relations, $entry->display());
-
-            return;
+        $target = self::target($source, $index, $entry);
+        if ($target->allowCycle) {
+            self::requireNamedDirection(CarriedValueForm::parseSelector($source, $entry->display(), $entry), $target, $entry);
         }
-
-        CarriedValueForm::parseSelector(CarriedValueForm::selector($source, $index, $entry), $entry->display(), $entry);
     }
 
     /**
@@ -142,19 +136,25 @@ final class AllowValidator
         array $layerNames,
     ): array {
         $result = [];
-        $seenBareExact = [];
+        $seenBareExact = $marks = [];
         foreach (array_keys((array) $targets->value()) as $index) {
             $entry = $targets->child($index);
-            [$targetSelector, $allowCrossInstance, $relations] = $this->normalizeAllowEntry($source, $index, $entry);
+            $target = self::target($source, $index, $entry);
 
-            self::crossValidateCapturedTarget($entry->displayAllowEntry($source, $index), $sourceSelector, $targetSelector, $entry);
+            self::crossValidateCapturedTarget($entry->displayAllowEntry($source, $index), $sourceSelector, $target->target, $entry);
+            if ($target->allowCycle) {
+                self::requireNamedDirection($sourceSelector, $target, $entry);
+            }
+            if ($target->target->isExact()) {
+                self::requireOneMark($marks, $target, $entry);
+                $marks[$target->target->originalString()] = $target->allowCycle;
+            }
 
-            $isBare = $relations === null && !$allowCrossInstance;
-            if ($this->shouldSkipExactTarget($source, $index, $targetSelector, $layerNames, $isBare, $seenBareExact, $entry)) {
+            if ($this->shouldSkipExactTarget($source, $index, $target, $layerNames, $seenBareExact, $entry)) {
                 continue;
             }
 
-            $result[] = new AllowTarget($targetSelector, relations: $relations, allowCrossInstance: $allowCrossInstance);
+            $result[] = $target;
         }
 
         return $result;
@@ -333,17 +333,13 @@ final class AllowValidator
      * captured selectors are deliberately untouched here — only exact-shape
      * targets are cross-validated against the declared names.
      *
-     * **Dedup scope.** Only bare-equivalent targets (no {@code relations}, no
-     * {@code allow_cross_instance}) are dedupped. A bare 'vendor' + long-form
+     * **Dedup scope.** Only targets without any long-form option are dedupped. A bare 'vendor' + long-form
      * 'vendor' with {@code relations: [extends]} carry different semantics
      * (the bare one rescues the relation gate via UNION) and MUST both reach
      * {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy}; dedupping them
      * would silently drop the broader sibling's effect.
      *
      * @param list<string> $layerNames
-     * @param bool $isBare True when the current target carries no Step E/G
-     *                     long-form fields (i.e. effectively equivalent to a
-     *                     short-form bare string entry).
      * @param array<string, true> $seenBareExact Map of exact-target names
      *                                           already emitted as bare-form
      *                                           for this source; mutated by
@@ -354,23 +350,22 @@ final class AllowValidator
     private function shouldSkipExactTarget(
         string $source,
         int $index,
-        LayerSelector $targetSelector,
+        AllowTarget $target,
         array $layerNames,
-        bool $isBare,
         array &$seenBareExact,
         SectionSpot $entry,
     ): bool {
-        if (!$targetSelector->isExact()) {
+        if (!$target->target->isExact()) {
             return false;
         }
 
-        $targetName = $targetSelector->originalString();
+        $targetName = $target->target->originalString();
 
         if (!CarriedValueForm::refersToALayer($targetName, $layerNames)) {
             throw $entry->refusal(\sprintf("%s: unknown layer '%s'.", $entry->displayAllowEntry($source, $index), $targetName), written: $targetName);
         }
 
-        if (!$isBare) {
+        if ($target->relations !== null || $target->allowCrossInstance || $target->allowCycle) {
             return false;
         }
 
@@ -384,37 +379,60 @@ final class AllowValidator
     }
 
     /**
-     * Discriminates the short- and long-form shapes and returns the
-     * (selector, allowCrossInstance, relations) triple consumed by
-     * {@see self::normalizeAllowTargets()}.
-     *
-     * Short form: bare string {@code 'service'} (or {@code 'service-*'} /
-     * {@code 'app-{m}'}). {@code allowCrossInstance} is always false;
-     * {@code relations} is null (any relation allowed).
-     *
-     * Long form: associative array
-     * {@code [target: 'service', relations: ['static_call', 'inheritance'],
-     * allow_cross_instance: true]}. The long-form vocabulary
-     * (allowed keys, per-key shape rules) lives in
-     * {@see LongFormAllowEntryNormalizer}.
-     *
-     * @return array{0: LayerSelector, 1: bool, 2: list<DependencyType>|null}
+     * Reads one target in either shape. A bare string ({@code 'service'},
+     * {@code 'service-*'}, {@code 'app-{m}'}) sets no option and accepts any
+     * relation. The long-form vocabulary (allowed keys, per-key shape rules)
+     * lives in {@see LongFormAllowEntryNormalizer}.
      */
-    private function normalizeAllowEntry(string $source, int $index, SectionSpot $entry): array
+    private static function target(string $source, int $index, SectionSpot $entry): AllowTarget
     {
         $context = $entry->displayAllowEntry($source, $index);
 
-        if (self::isLongForm($entry)) {
-            [$targetRaw, $allowCrossInstance, $tokens, $relations] = LongFormAllowEntryNormalizer::normalize($source, $index, $entry);
-
-            return [
-                CarriedValueForm::parseSelector($targetRaw, $context, $entry->child('target')),
-                $allowCrossInstance,
-                self::relationTypes($tokens, $relations, $context),
-            ];
+        if (!self::isLongForm($entry)) {
+            return new AllowTarget(CarriedValueForm::parseSelector(CarriedValueForm::selector($source, $index, $entry), $context, $entry));
         }
 
-        return [CarriedValueForm::parseSelector(CarriedValueForm::selector($source, $index, $entry), $context, $entry), false, null];
+        [$written, $allowCrossInstance, $tokens, $relations, $allowCycle] = LongFormAllowEntryNormalizer::normalize($source, $index, $entry);
+
+        return new AllowTarget(
+            CarriedValueForm::parseSelector($written, $context, $entry->child('target')),
+            self::relationTypes($tokens, $relations, $context),
+            $allowCrossInstance,
+            $allowCycle,
+        );
+    }
+
+    /** A mark on a pattern would lift the cycle check from directions nobody named. */
+    private static function requireNamedDirection(LayerSelector $source, AllowTarget $target, SectionSpot $entry): void
+    {
+        if ($source->isExact() && $target->target->isExact()) {
+            return;
+        }
+
+        throw $entry->refusal(\sprintf(
+            '%s: "allow_cycle" marks one direction between two layers, but "%s -> %s" is a pattern. '
+            . 'Write the intended return direction as its own entry that names both layers exactly.',
+            $entry->display(),
+            $source->originalString(),
+            $target->target->originalString(),
+        ));
+    }
+
+    /**
+     * An unmarked entry for the same direction would keep the cycle closed.
+     *
+     * @param array<string, bool> $marks Exact target name => whether an earlier entry marks it.
+     */
+    private static function requireOneMark(array $marks, AllowTarget $target, SectionSpot $entry): void
+    {
+        $name = $target->target->originalString();
+        if (($marks[$name] ?? $target->allowCycle) !== $target->allowCycle) {
+            throw $entry->refusal(\sprintf(
+                '%s: "%s" is listed both with and without "allow_cycle: true". Mark every entry for this target or none.',
+                $entry->display(),
+                $name,
+            ));
+        }
     }
 
     private static function isLongForm(SectionSpot $entry): bool

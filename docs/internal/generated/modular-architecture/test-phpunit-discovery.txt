@@ -940,6 +940,7 @@ Available tests:
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itPreservesSnakeCaseInTheArchitectureAllowSubtree"capture-variable source layer template preserved as map key"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itPreservesSnakeCaseInTheArchitectureAllowSubtree"kebab-case source layer name preserved as map key"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itPreservesSnakeCaseInTheArchitectureAllowSubtree"long-form allow_cross_instance preserved (snake_case scalar)"
+ - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itPreservesSnakeCaseInTheArchitectureAllowSubtree"long-form allow_cycle preserved (snake_case scalar)"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itPreservesSnakeCaseInTheArchitectureAllowSubtree"long-form relations key preserved (list of tokens)"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itPreservesSnakeCaseInTheArchitectureAllowSubtree"long-form target key preserved"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itPreservesSnakeCaseInTheArchitectureAllowSubtree"snake_case source layer name preserved as map key"
@@ -9461,6 +9462,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GroupCycleTest::itReportsEverySiteAndOneComponentInText"C1c triangle"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GroupCycleTest::itReportsEverySiteAndOneComponentInText"C1d two cycles sharing orders"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GroupCycleTest::itReportsEverySiteAndOneComponentInText"C1f cross-instance glob"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GroupCycleTest::itTakesOnlyTheSitesAMarkedPermissionAdmitsOutOfTheCycle
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GroupCycleTest::itUsesCapturedBindingsAndRelationsAndCountsDuplicateTargetsOnlyForLegacyViolations
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\InstalledVendorTypeIntegrationTest::itFollowsNestedInstalledTraitsToImplicitStringable
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\InstalledVendorTypeIntegrationTest::itFollowsTheInstalledVendorChainToTheTypeTheLayerNames
@@ -9700,6 +9702,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itReplaysAnExpansionThatLeftABindingToAnEarlierLayer
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itReservesFourFullMissScansBeforeReadingAnyRow#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itReservesFourFullMissScansBeforeReadingAnyRow#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresAMarkedReturnAndRefusesAMarkThatCannotStand
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresAllAnswersWithoutTheBindingOrReader#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresAllAnswersWithoutTheBindingOrReader#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#0
@@ -9893,6 +9896,13 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\AllowValidatorTest::itSkipsRegistryCrossValidationForAGlobSource
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\AllowValidatorTest::itSkipsRegistryCrossValidationForAGlobTargetSelector
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsAGlobAllowSelectorThatMatchesNoCurrentRegistryLayer
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsAMarkedReturnDirection"a pair"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsAMarkedReturnDirection"a return path through a pattern"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsAMarkedReturnDirection"camel case"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsAMarkedReturnDirection"disjoint relations"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsAMarkedReturnDirection"kebab case"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsAMarkedReturnDirection"one edge of a triangle"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsAMarkedReturnDirection"two marked relations of one target"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsAnExactDirectedAcyclicGraph
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsTheNameOfAPossibleTemplateInstance#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsTheNameOfAPossibleTemplateInstance#1
@@ -9901,6 +9911,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsTheNameOfAPossibleTemplateInstance#4
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAssemblesLayersAllowAndCoverageIntoOneConfiguration
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itCarriesTheFileThatWroteTheLayersAsTheirWriters
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itDoesNotJudgeWhetherAMarkIsNeededInAViewWithTemplates
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itJudgesAMarkInTheFileThatWroteItEvenWhenAnotherReplacesTheList
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itKeepsPresetLayersWhileMergingAllowAndCoverageAcrossContributions
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itKeepsTheLayersListWhenAnOverlayOmitsIt
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itMatchesACapturedSelectorOnlyWhenTheSubstitutionBindingAgrees
@@ -9916,6 +9928,19 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itNamesTheWritingFileWhenTheLayersValidatorThrows
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itOverridesTheCoverageScalarWithTheLastContribution
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itProducesAnEmptyConfigurationForEmptyInput
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"a layer and itself"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"a pattern source"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"a pattern target"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"a pattern that leads elsewhere"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"a second cycle"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"a view without the check"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"an unknown name beside marks"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"an unmarked entry after"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"an unmarked entry before"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"both sides of a pair"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"no way back"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"not a boolean"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMarkedReturnDirection"two marks in one cycle"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMisspeltTopLevelKeyWrittenAsTilde
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesANameNoTemplateCouldProduce#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesANameNoTemplateCouldProduce#1

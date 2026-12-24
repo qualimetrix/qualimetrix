@@ -100,7 +100,11 @@ site per step. Repeated links between groups count separately.
 
 Class cycles use eligible class dependencies. Group cycles consider crossings
 between groups, skip internal links and flag uncertain assignments. Namespace
-groups exist only for the query. These commands produce no rule findings.
+groups exist only for the query. These commands produce no rule findings and
+do not read `allow`: a direction marked
+[`allow_cycle`](../rules/architecture/dependencies.md#allow-cycle) still appears
+in its cycle. Export and diff show the mark as `allowCycle` on the target;
+`provenAcyclic` speaks of the unmarked permissions.
 
 ## Trace consumers and check entry points (C4) { #static-reach }
 

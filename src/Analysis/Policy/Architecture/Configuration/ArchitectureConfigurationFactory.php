@@ -206,7 +206,7 @@ final class ArchitectureConfigurationFactory
             throw $layers->refusal($layers->display() . ' requires at least one layer.');
         }
 
-        return new ViewDefinition(
+        $view = new ViewDefinition(
             registry: $initialRegistry,
             policy: new LayerPolicy($allowEntries, $provenAcyclic, ReachValidator::bans($section->child('forbid_reach'), $names)),
             coverage: $coverage,
@@ -218,6 +218,9 @@ final class ArchitectureConfigurationFactory
                 $section->child('refines')->value(),
             ),
         );
+        $this->exactAllowCycleValidator->refuseIdleMark($view->policy(), $view->hasTemplates() ? null : $names, $allow, $section->child('acyclic'));
+
+        return $view;
     }
 
     /**
