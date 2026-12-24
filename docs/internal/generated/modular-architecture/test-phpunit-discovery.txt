@@ -3565,6 +3565,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeRuleTest::itUsesConstructorDefaultsForAnEmptyBodyAndHonoursExplicitDisablement
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeRuleTest::itWithUnreachableCode
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeRuleTest::itWithUnreachableCodeFallsBackToMethodLine
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itCountsAnAbstractTraitMethodAsUsed
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itDetectsCyclesAndPreventsInfiniteRecursion
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itDoesNotResolveAnUnimportedTraitFromAnotherNamespace
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itDoesNotTrackSelfClassAsConstant
@@ -3581,7 +3582,6 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itResolvesNestedTraitUsage
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itResolvesThreeLevelsDeepTraitHierarchy
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itReturnsEmptyDefinitionsForEmptyAst
- - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itSkipsAbstractMethodsInTrait
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itSkipsAnonymousTraitNamesWhenCollecting
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itSkipsTraitNotFoundInClassMap
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itAnalyzesPrivateMembersOfEnums
@@ -3680,13 +3680,17 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"a magic method"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"a member name in another case is another property or constant"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"a property and a constant"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"a property hook"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"a trait of the trait"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"a trait that uses nothing"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"an abstract method nobody calls is still required"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"an abstract method the trait calls"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"an own body the class overrides"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"any of two declarations sharing the name"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"either of two declarations in one file"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"the values of a property and a constant"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itPublishesZeroWhenNoMemberIsLeftOverWhateverTheTraitDoes
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itReadsBothDeclarationsOfATraitBesideItsClass
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateRuleTest::itCountsMeasuredZeroAndDistinguishesMissingPublication
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateRuleTest::itDeclaresUnusedPrivateOptionsAsItsOptionsClass
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateRuleTest::itExposesItsRuleNameAndDescription

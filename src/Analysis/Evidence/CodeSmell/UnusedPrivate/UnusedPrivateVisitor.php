@@ -50,6 +50,8 @@ use Qualimetrix\Core\Ast\OwnObjectVariables;
  * Limitations:
  * - Variable method/property access ($this->$name) not detected
  * - Callable arrays whose method name is not a string literal are not detected
+ * - A pair `[$value, 'method']` counts only when $value is proven to be an own object: a pair is
+ *   ordinary data more often than a callable
  * - A trait of another file that names the class (`Own::method()`) instead of `self` is not a use
  */
 final class UnusedPrivateVisitor extends NodeVisitorAbstract implements ResettableVisitorInterface

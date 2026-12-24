@@ -8,7 +8,6 @@ use PhpParser\Node;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\ClassLike;
-use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Trait_;
 use PhpParser\Node\Stmt\TraitUse;
 use PhpParser\NodeFinder;
@@ -112,23 +111,18 @@ final readonly class TraitUsageResolver
     }
 
     /**
-     * Scan all method bodies in a trait for member usages ($this->method(), self::CONST, etc.).
+     * Scan every member of a trait for member usages ($this->method(), self::CONST, etc.): method
+     * bodies, property hooks, and the values of properties and constants.
      */
     private function scanTraitForUsages(Trait_ $trait, UnusedPrivateClassData $data): void
     {
-        foreach ($trait->stmts as $stmt) {
-            if (!$stmt instanceof ClassMethod) {
-                continue;
+        foreach ($trait->getMethods() as $method) {
+            $data->noteMethodDeclaration($method->name->toString());
+            if ($method->isAbstract()) {
+                $data->usedMethods[$method->name->toLowerString()] = true;
             }
-
-            $data->noteMethodDeclaration($stmt->name->toString());
-
-            if ($stmt->isAbstract()) {
-                $data->usedMethods[$stmt->name->toLowerString()] = true;
-            }
-
-            $this->scanScope([$stmt], $data, []);
         }
+        $this->scanScope($trait->stmts, $data, []);
     }
 
     /**
@@ -169,7 +163,8 @@ final readonly class TraitUsageResolver
     }
 
     /**
-     * Collect all trait definitions from a file's root AST nodes.
+     * Collect the trait definitions of a file's root AST nodes. A name declared twice is left to
+     * {@see ReadTraits}, which takes every declaration.
      *
      * @param Node[] $rootNodes Root AST nodes of the file
      *
@@ -193,10 +188,13 @@ final readonly class TraitUsageResolver
                 ? $namespace . '\\' . $shortName
                 : $shortName;
 
-            $definitions[$fqn] = $trait;
+            $definitions[$fqn][] = $trait;
         }
 
-        return $definitions;
+        return array_map(
+            static fn(array $declarations): Trait_ => $declarations[0],
+            array_filter($definitions, static fn(array $declarations): bool => \count($declarations) === 1),
+        );
     }
 
     /**

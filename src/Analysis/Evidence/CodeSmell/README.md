@@ -167,7 +167,8 @@ A member counts as used when the class names it on any receiver, not only on one
 to be its own object: advice to delete a used member is a fatal error, and the forms that
 make a value the own type (`instanceof self`, documented types, results of calls) are open.
 Measured on two applications and three vendor corpora, the name rule removed seven findings,
-all false, and no true one. Cohesion keeps the proven receivers of Core's
+all false, and no true one. A pair `[$value, 'method']` still needs a proven own object,
+because a two-item array is usually data. Cohesion keeps the proven receivers of Core's
 `OwnObjectVariables`: there an extra reference changes a metric.
 
 ## Rule option key declarations

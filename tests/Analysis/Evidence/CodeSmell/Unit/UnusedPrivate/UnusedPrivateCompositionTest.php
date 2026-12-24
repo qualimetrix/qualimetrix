@@ -51,6 +51,18 @@ PHP;
             ['Helps.php' => 'trait Helps { public function now() { return $this->note . self::LIMIT; } }'],
             ['clock', 'dead'],
         ];
+        yield 'a property hook' => [
+            ['Helps.php' => 'trait Helps { public string $now { get => $this->clock(); } }'],
+            ['dead', 'note', 'LIMIT'],
+        ];
+        yield 'the values of a property and a constant' => [
+            ['Helps.php' => 'trait Helps { private array $map = [self::LIMIT => 1]; }'],
+            ['clock', 'dead', 'note'],
+        ];
+        yield 'either of two declarations in one file' => [
+            ['Helps.php' => 'if (PHP_VERSION_ID > 1) { trait Helps { public function now() { return $this->clock(); } } } else { trait Helps { } }'],
+            ['dead', 'note', 'LIMIT'],
+        ];
         yield 'a member name in another case is another property or constant' => [
             ['Helps.php' => 'trait Helps { public function now() { return $this->Note . self::limit; } }'],
             $all,
@@ -97,6 +109,22 @@ PHP;
             self::assertNull($metrics->get('code-smell.unused-private.total:App\Report'));
             self::assertSame([], $metrics->entries('code-smell.unused-private.method:App\Report'));
         }
+    }
+
+    #[Test]
+    public function itReadsBothDeclarationsOfATraitBesideItsClass(): void
+    {
+        $metrics = UnusedPrivateMeasurement::byName(['Own.php' => <<<'PHP'
+<?php
+if (PHP_VERSION_ID > 1) {
+    trait Compat { function now() { return $this->first(); } }
+} else {
+    trait Compat { function now() { return $this->second(); } }
+}
+class Own { use Compat; private function first() {} private function second() {} private function dead() {} }
+PHP]);
+
+        self::assertSame(['dead'], array_column($metrics->entries('code-smell.unused-private.method:Own'), 'name'));
     }
 
     #[Test]
