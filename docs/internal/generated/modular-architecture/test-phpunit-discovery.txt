@@ -1121,10 +1121,14 @@ Available tests:
  - Qualimetrix\Governance\DocumentationCensus\BaselineFormatVersionPublicationTest::itBindsEveryCurrentVersionStatementToItsPublication
  - Qualimetrix\Governance\DocumentationCensus\DocumentationAddressSingleSourceTest::itSpellsTheDocumentationHostOnlyInProductIdentity
  - Qualimetrix\Governance\DocumentationCensus\DocumentationAddressSingleSourceTest::itWalksANonEmptyPopulationForEveryRoot
+ - Qualimetrix\Governance\DocumentationCensus\LlmsIndexRegisteredSurfaceTest::itNamesEveryArchitectureKey
  - Qualimetrix\Governance\DocumentationCensus\LlmsIndexRegisteredSurfaceTest::itNamesEveryConfigurationRootKey
  - Qualimetrix\Governance\DocumentationCensus\LlmsIndexRegisteredSurfaceTest::itNamesEveryPresetFormatAndDirective
  - Qualimetrix\Governance\DocumentationCensus\LlmsIndexRegisteredSurfaceTest::itNamesEveryRegisteredCommand
+ - Qualimetrix\Governance\DocumentationCensus\LlmsIndexRegisteredSurfaceTest::itNamesEveryRule
  - Qualimetrix\Governance\DocumentationCensus\LlmsIndexRegisteredSurfaceTest::itRefusesWhenCommandSweepDisagreesWithTheBinaryMap
+ - Qualimetrix\Governance\DocumentationCensus\LlmsIndexSynopsisTest::itWritesOnlyOptionsTheCommandHas
+ - Qualimetrix\Governance\DocumentationCensus\LlmsIndexSynopsisTest::itWritesTheArgumentsOfEveryCommandAsDeclared
  - Qualimetrix\Governance\DocumentationCensus\RegisteredFormatterDocumentationTest::itUsesRegisteredFormattersInHealthScoreDocumentation
  - Qualimetrix\Governance\DocumentationCensus\RussianAdmonitionTitlesAreTranslatedTest::itGivesRenderedAdmonitionsRussianOrExplicitlyEmptyTitles
  - Qualimetrix\Governance\FindingVocabulary\FindingFieldCensusTest::itCarriesCycleEvidenceThroughBothJudgements
@@ -3565,6 +3569,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeRuleTest::itUsesConstructorDefaultsForAnEmptyBodyAndHonoursExplicitDisablement
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeRuleTest::itWithUnreachableCode
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeRuleTest::itWithUnreachableCodeFallsBackToMethodLine
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itCountsAnAbstractTraitMethodAsUsed
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itDetectsCyclesAndPreventsInfiniteRecursion
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itDoesNotResolveAnUnimportedTraitFromAnotherNamespace
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itDoesNotTrackSelfClassAsConstant
@@ -3581,13 +3586,13 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itResolvesNestedTraitUsage
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itResolvesThreeLevelsDeepTraitHierarchy
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itReturnsEmptyDefinitionsForEmptyAst
- - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itSkipsAbstractMethodsInTrait
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itSkipsAnonymousTraitNamesWhenCollecting
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itSkipsTraitNotFoundInClassMap
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itAnalyzesPrivateMembersOfEnums
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itClearsStateOnReset
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itContinuesCheckingConstantsWhenMagicMethodsPresent
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itCountsALiteralCallableArrayAsAUsage
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itCountsAMemberNamedOnAnyReceiverAsUsed
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itCountsAMethodCallSpelledInAnotherCaseAsAUsage
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itCountsEveryOwnClassUseForm"callable array fully qualified"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itCountsEveryOwnClassUseForm"callable array self"
@@ -3623,12 +3628,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itDoesNotFlagUsedPrivateMethodInEnum
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itDoesNotFlagUsedPromotedConstructorProperty
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itDoesNotFollowMutualRecursionBetweenUnusedMethods
- - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itDoesNotLeakNestedClosureReceiverProofToOuterMethod
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itDoesNotResolveAShortCallableStringThroughTheCurrentNamespace
- - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itDoesNotShareSameClassReceiverProofWithArrowFunction
- - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itDoesNotShareSameClassReceiverProofWithNestedClosure
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itDoesNotTrackTraitDefinitionItself
- - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itDoesNotTreatForeignReceiverAsSameClassInstance
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itDoesNotTreatSelfClassAsConstantUsage
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itFlagsAPrivateMethodThatOnlyCallsItself
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itHandlesClassWithoutNamespace
@@ -3648,6 +3649,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itKeepsTheSameClassReceiverAfterAnAnonymousClassMethod
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itNeverReportsAMagicMethodSpelledInAnotherCase
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itProvidesExpectedMetricNames
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itPublishesTheMembersAFileLeavesUnused
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itRecognizesClosureLocalSameClassReceiver
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itRecognizesConstantUsageViaStatic
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itRecognizesMagicMethodNamesCaseInsensitively
@@ -3663,18 +3665,36 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itRecognizesStaticUsageFromSameFileTrait
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itReportsTheDeclaredSpellingOfAnUnusedMethod
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itResolvesNestedSameFileTraitCalls
- - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itReturnsClassesWithComputedMetrics
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itReturnsCollectorName
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itReturnsZeroForFullyUsedClass
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itReturnsZeroMetricsForEmptyClass
- - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itScopesSameClassReceiverProofToPropertyHook
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itSkipsMethodDetectionWhenMagicCallPresent
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itSkipsMethodDetectionWhenMagicCallStaticPresent
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itSkipsPropertyDetectionWhenMagicGetPresent
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itSkipsPropertyDetectionWhenMagicSetPresent
- - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itStillFlagsPrivateMemberWhenTraitIsExternal
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itTracksMultipleClassesIndependently
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itUsesTheForwardDeclaredTraitFromTheImportedNamespace
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itCountsAMethodCalledOnAValueThatMayBeAnOwnObject"branch that excludes the other type"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itCountsAMethodCalledOnAValueThatMayBeAnOwnObject"documented list<self>"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itCountsAMethodCalledOnAValueThatMayBeAnOwnObject"instanceof self"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itCountsAMethodCalledOnAValueThatMayBeAnOwnObject"own object in a property"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itCountsAMethodCalledOnAValueThatMayBeAnOwnObject"result of an own factory"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itCountsAMethodCalledOnAValueThatMayBeAnOwnObject"static call on an object"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itDoesNotJudgeALeftoverMemberWhenATraitWasNotRead
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"a magic method"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"a member name in another case is another property or constant"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"a property and a constant"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"a property hook"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"a trait of the trait"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"a trait that uses nothing"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"an abstract method nobody calls is still required"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"an abstract method the trait calls"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"an own body the class overrides"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"any of two declarations sharing the name"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"either of two declarations in one file"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itJoinsTheUsesOfATraitFromAnotherFile"the values of a property and a constant"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itPublishesZeroWhenNoMemberIsLeftOverWhateverTheTraitDoes
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCompositionTest::itReadsBothDeclarationsOfATraitBesideItsClass
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateRuleTest::itCountsMeasuredZeroAndDistinguishesMissingPublication
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateRuleTest::itDeclaresUnusedPrivateOptionsAsItsOptionsClass
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateRuleTest::itExposesItsRuleNameAndDescription
@@ -3782,7 +3802,6 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"local reassigned after $this"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"namespace-relative constant() is another function"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"namespace-relative get_class is another function"
- - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"nullsafe call on a foreign receiver"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"numeric string keys beyond a pair"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"parameter typed with another class"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"reassigned self-typed parameter"
