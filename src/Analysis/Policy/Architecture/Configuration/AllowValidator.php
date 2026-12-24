@@ -24,11 +24,11 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureConfigurationW
  * is written under it. A source written without targets allows nothing and
  * adds no entry, once its selector parses.
  *
- * Cross-validation of a target against the registry's layer names runs only
- * for {@see LayerSelector}s of kind {@code exact} — glob and captured
- * selectors are intentionally not validated against the current registry,
- * because template-layer expansion produces concrete layer names after config
- * load. A glob that matches no concrete layer today may still be the intent
+ * Cross-validation of a target against the declared names runs only for
+ * {@see LayerSelector}s of kind {@code exact}: the name must be a declared
+ * layer or a possible instance of a declared template. Whether that instance
+ * exists is known after expansion and judged by `architecture.empty-template`.
+ * Glob and captured selectors are intentionally not validated. A glob that matches no concrete layer today may still be the intent
  * (the user may add layers later, or the template-expansion stage may produce
  * them); the rule executor will simply skip non-matching entries.
  *
@@ -72,14 +72,13 @@ final class AllowValidator
     }
 
     /**
-     * @param list<string> $layerNames Names from the registry; used for cross-validation of exact selectors only.
+     * @param list<string> $layerNames Declared layer names and name templates; used for cross-validation of exact selectors only.
      * @param list<ArchitectureConfigurationWarning> $warnings Accumulator, mutated by reference for warning collection.
      *
      * @return list<AllowListEntry>
      */
     public function validate(SectionSpot $allow, array $layerNames, array &$warnings): array
     {
-        $layerSet = array_flip($layerNames);
         $entries = [];
 
         foreach ($allow->keys() as $sourceRaw) {
@@ -94,7 +93,7 @@ final class AllowValidator
                 continue;
             }
 
-            $allowTargets = $this->normalizeAllowTargets($sourceRaw, $sourceSelector, $targets, $layerSet);
+            $allowTargets = $this->normalizeAllowTargets($sourceRaw, $sourceSelector, $targets, $layerNames);
             $entries[] = new AllowListEntry($sourceSelector, $allowTargets);
         }
 
@@ -132,7 +131,7 @@ final class AllowValidator
     }
 
     /**
-     * @param array<string, int> $layerSet
+     * @param list<string> $layerNames
      *
      * @return list<AllowTarget>
      */
@@ -140,7 +139,7 @@ final class AllowValidator
         string $source,
         LayerSelector $sourceSelector,
         SectionSpot $targets,
-        array $layerSet,
+        array $layerNames,
     ): array {
         $result = [];
         $seenBareExact = [];
@@ -151,7 +150,7 @@ final class AllowValidator
             self::crossValidateCapturedTarget($entry->displayAllowEntry($source, $index), $sourceSelector, $targetSelector, $entry);
 
             $isBare = $relations === null && !$allowCrossInstance;
-            if ($this->shouldSkipExactTarget($source, $index, $targetSelector, $layerSet, $isBare, $seenBareExact, $entry)) {
+            if ($this->shouldSkipExactTarget($source, $index, $targetSelector, $layerNames, $isBare, $seenBareExact, $entry)) {
                 continue;
             }
 
@@ -332,7 +331,7 @@ final class AllowValidator
      * this target to the result list. Explicit self-references are preserved so
      * {@see ExactAllowCycleValidator} can reject them as one-node cycles. Glob /
      * captured selectors are deliberately untouched here — only exact-shape
-     * targets are cross-validated against the registry's layer names in Step C.
+     * targets are cross-validated against the declared names.
      *
      * **Dedup scope.** Only bare-equivalent targets (no {@code relations}, no
      * {@code allow_cross_instance}) are dedupped. A bare 'vendor' + long-form
@@ -341,7 +340,7 @@ final class AllowValidator
      * {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy}; dedupping them
      * would silently drop the broader sibling's effect.
      *
-     * @param array<string, int> $layerSet
+     * @param list<string> $layerNames
      * @param bool $isBare True when the current target carries no Step E/G
      *                     long-form fields (i.e. effectively equivalent to a
      *                     short-form bare string entry).
@@ -356,7 +355,7 @@ final class AllowValidator
         string $source,
         int $index,
         LayerSelector $targetSelector,
-        array $layerSet,
+        array $layerNames,
         bool $isBare,
         array &$seenBareExact,
         SectionSpot $entry,
@@ -367,7 +366,7 @@ final class AllowValidator
 
         $targetName = $targetSelector->originalString();
 
-        if (!isset($layerSet[$targetName])) {
+        if (!CarriedValueForm::refersToALayer($targetName, $layerNames)) {
             throw $entry->refusal(\sprintf("%s: unknown layer '%s'.", $entry->displayAllowEntry($source, $index), $targetName), written: $targetName);
         }
 

@@ -86,7 +86,7 @@ final class ArchitectureConfigurationTest extends TestCase
 
         self::assertSame($writers, $expanded->layerWriters);
         self::assertSame('default', $expanded->name());
-        self::assertSame('architecture.views.default.layers', $expanded->layersPath());
+        self::assertSame('architecture.views.default.layers', $expanded->sectionPath('layers'));
         self::assertFalse($expanded->acyclic());
         self::assertSame('parent', $expanded->refines());
         self::assertSame(' Written by configuration file "/project/qmx.yaml".', $expanded->layerWritersSentence());

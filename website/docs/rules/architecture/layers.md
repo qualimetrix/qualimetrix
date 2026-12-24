@@ -213,7 +213,7 @@ architecture:
       - shared-kernel
 ```
 
-Concrete layers from a template appear at the template's position in the declared list, in lexicographic order of the captured values. Allow-list selectors against expanded layers use the existing glob form (`'domain-*': [...]`).
+Concrete layers from a template appear at the template's position in the declared list, in lexicographic order of the captured values. Allow-list selectors against expanded layers use the glob form (`'domain-*': [...]`), a capture (`'domain-{module}': [...]`) or the [exact name of one instance](dependencies.md#one-instance).
 
 **Declaration order applies to instances too.** A set of values becomes a layer only if at least one of its classes is not already owned by a layer declared earlier. With `shared` over `App\Shared\**` first, the template `{bc}-domain` over `App\{bc}\Domain\**` creates no `Shared-domain`, so it needs no `exclude` for `App\Shared`. An earlier layer that could not answer about a class does not take it.
 

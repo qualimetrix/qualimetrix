@@ -81,7 +81,7 @@ final class LayerDeclarationValidator implements ConfigurationValidatorInterface
             self::COVERAGE_DIAGNOSTIC_NAME => 'Reports analysed classes and dependency edges that belong to no declared layer.',
             self::UNREACHABLE_LAYER_DIAGNOSTIC_NAME => 'Reports a declared layer whose criteria matched no class and no dependency-edge end.',
             self::POTENTIAL_SHADOW_DIAGNOSTIC_NAME => 'Reports a more specific layer declared after a broader one that takes its classes first.',
-            self::EMPTY_TEMPLATE_DIAGNOSTIC_NAME => 'Reports a template layer that expanded to no concrete instance.',
+            self::EMPTY_TEMPLATE_DIAGNOSTIC_NAME => 'Reports a template layer without a concrete instance, or a named instance the run did not produce.',
             self::PENDING_LAYER_MATCHED_DIAGNOSTIC_NAME => 'Reports a layer declared pending whose criteria now match code.',
             ArchitectureChannels::VIEW_REFINEMENT => 'Reports classes whose layer cannot be placed inside one layer of the refined view.',
         ];
@@ -142,6 +142,7 @@ final class LayerDeclarationValidator implements ConfigurationValidatorInterface
             ...DeclaredLayerReachability::pendingLayersMatched($evidence, $definitions, $evidence->matchedCounts()),
             ...PotentialShadowDiagnostic::forShadows($evidence->classes->shadowEvidence, $evidence->architecture->name(), $evidence->message('')),
             ...($judgesAbsence ? TemplateInstanceDiagnostic::emptyTemplates($evidence) : []),
+            ...($judgesAbsence ? TemplateInstanceDiagnostic::missingInstances($evidence) : []),
         ];
     }
 }

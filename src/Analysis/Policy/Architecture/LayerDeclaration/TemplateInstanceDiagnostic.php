@@ -15,9 +15,10 @@ use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 /**
- * Builds `architecture.empty-template`: a template the run gave no instance.
- * The policy attached to it is inert, so the declaration no longer describes
- * the code.
+ * Builds `architecture.empty-template`: a template the run gave no instance, or
+ * an instance named in `allow` or `forbid_reach` that it did not produce.
+ * The policy attached to either is inert, so the declaration no longer
+ * describes the code.
  *
  * The severity is fixed at {@see Severity::Error} for the reason
  * {@see DeclaredLayerReachability} gives for every declaration verdict.
@@ -37,12 +38,83 @@ final class TemplateInstanceDiagnostic
             $findings[] = self::finding(
                 $evidence,
                 $template,
-                \sprintf('Template layer "%s" expanded to zero concrete layers — %s', $template, $cause),
+                \sprintf('Template layer "%s" expanded to zero concrete layers — %s%s', $template, $cause, $evidence->architecture->layerWritersSentence()),
                 $recommendation,
             );
         }
 
         return $findings;
+    }
+
+    /**
+     * An exact name passes configuration loading when a template could produce
+     * it. A name whose every template is empty is that template's finding.
+     *
+     * @return list<Finding>
+     */
+    public static function missingInstances(LayerEvidence $evidence): array
+    {
+        $view = $evidence->architecture;
+        $layers = $view->registry()->layerNames();
+        $findings = [];
+        foreach (array_diff_key($view->policy()->exactReferences(), array_flip($layers)) as $name => $places) {
+            $templates = array_values(array_diff($view->templatesFor($name), $view->emptyTemplateNames()));
+            if ($templates === []) {
+                continue;
+            }
+            [$cause, $recommendation] = self::absence($evidence, $name, $templates, $layers);
+            $findings[] = self::finding($evidence, $name, \sprintf(
+                '%s %s layer "%s", but the run produced no such instance of %s%s',
+                implode(' and ', array_map(static fn(string $place): string => '"' . $view->sectionPath($place) . '"', $places)),
+                \count($places) === 1 ? 'names' : 'name',
+                $name,
+                '"' . implode('", "', $templates) . '"',
+                $cause,
+            ), $recommendation);
+        }
+
+        return $findings;
+    }
+
+    /**
+     * @param non-empty-list<string> $templates
+     * @param list<string> $layers
+     *
+     * @return array{string, string} Cause and recommendation.
+     */
+    private static function absence(LayerEvidence $evidence, string $name, array $templates, array $layers): array
+    {
+        foreach ($templates as $template) {
+            $taken = $evidence->architecture->templates->absorbed[$template][$name] ?? [];
+            if ($taken !== []) {
+                return [
+                    '. Earlier layers own its classes: ' . self::owners($taken) . '.',
+                    'Name the earlier layer instead, or declare the template before it.',
+                ];
+            }
+        }
+        $closest = self::closest($name, $layers);
+
+        return [
+            $closest === null ? '.' : \sprintf(' (did you mean "%s"?).', $closest),
+            \sprintf('Correct the name. When the instance may be missing, use a glob or a captured selector such as "%s".', $templates[0]),
+        ];
+    }
+
+    /** @param list<string> $layers */
+    private static function closest(string $name, array $layers): ?string
+    {
+        $best = null;
+        $limit = intdiv(\strlen($name), 3);
+        foreach ($layers as $layer) {
+            $distance = levenshtein(strtolower($name), strtolower($layer));
+            if ($distance <= $limit) {
+                $best = $layer;
+                $limit = $distance - 1;
+            }
+        }
+
+        return $best;
     }
 
     /** @return array{string, string} Cause and recommendation. */
@@ -96,7 +168,7 @@ final class TemplateInstanceDiagnostic
             symbolPath: SymbolPath::forProject(),
             ruleName: $channel,
             code: $channel,
-            message: $evidence->message($message . $evidence->architecture->layerWritersSentence()),
+            message: $evidence->message($message),
             severity: Severity::Error,
             occurrenceKey: OccurrenceKey::semantic(self::OCCURRENCE_KIND, ['view' => $evidence->architecture->name(), 'channel' => $channel, 'layer' => $layer]),
             recommendation: $recommendation,

@@ -244,7 +244,7 @@ It exists because `pending: true` switches a safety net off, and a switched-off 
 
 ### Empty-template diagnostic
 
-`architecture.empty-template` fires once per template layer that expanded to **zero** concrete instances when measured scope permits declaration absence. Typical causes are a typo in the pattern or a single-segment `{var}` where the binding spans multiple namespace segments (use `{var:**}`).
+`architecture.empty-template` fires once per template layer that expanded to **zero** concrete instances when measured scope permits declaration absence. It also fires once per instance that `allow` or `forbid_reach` [names exactly](dependencies.md#one-instance) and the run did not produce. Typical causes are a typo in the pattern or a single-segment `{var}` where the binding spans multiple namespace segments (use `{var:**}`).
 
 Like `architecture.unreachable-layer`, the diagnostic requires complete measured declaration evidence; missing PHP, authored/generated removal and uncertain universe withhold it.
 

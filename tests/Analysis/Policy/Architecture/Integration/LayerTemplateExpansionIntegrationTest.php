@@ -121,6 +121,52 @@ final class LayerTemplateExpansionIntegrationTest extends TestCase
         }
     }
 
+    /** One context gets the extra permission; the others keep the template's. */
+    #[Test]
+    public function itAppliesAPermissionToTheNamedInstanceOnly(): void
+    {
+        $config = self::baseTemplateConfig();
+        foreach (['Order' => 0, 'Audit' => 1] as $module => $violations) {
+            $config['allow'] = ['domain-{module}' => [], 'domain-' . $module => ['shared']];
+            $findings = $this->runPipelineWithConfig($config)->findings();
+
+            self::assertCount($violations, $this->filterByRule($findings, LayerViolationRule::NAME));
+            self::assertSame([], $this->filterByRule($findings, LayerDeclarationValidator::EMPTY_TEMPLATE_DIAGNOSTIC_NAME));
+        }
+    }
+
+    #[Test]
+    public function itReportsANamedInstanceTheRunDidNotProduce(): void
+    {
+        $config = self::baseTemplateConfig();
+        $config['layers'] = [
+            ['name' => 'reports', 'patterns' => ['Fixtures\\TemplateSample\\Module\\Reports\\**']],
+            ...$config['layers'],
+            ['name' => 'noop-{module}', 'patterns' => ['Fixtures\\TemplateSample\\Mdule\\{module}\\**']],
+        ];
+        $config['allow'] = [
+            'domain-Order' => ['shared'],
+            'domain-Odrer' => ['shared'],
+            'domain-Reports' => ['shared'],
+            'domain-Unrelated' => null,
+            'noop-Order' => ['shared'],
+        ];
+        $config['forbid_reach'] = [
+            ['name' => 'typo', 'from' => 'shared', 'to' => 'domain-Odrer', 'via' => 'any'],
+            ['name' => 'far', 'from' => 'shared', 'to' => 'domain-SomethingElseEntirely', 'via' => 'any'],
+        ];
+
+        $findings = $this->filterByRule($this->runPipelineWithConfig($config)->findings(), LayerDeclarationValidator::EMPTY_TEMPLATE_DIAGNOSTIC_NAME);
+        $messages = array_map(static fn(Finding $finding): string => $finding->message, $findings);
+
+        self::assertCount(4, $messages, 'The empty template speaks for its own instances: ' . implode("\n", $messages));
+        self::assertStringContainsString('Template layer "noop-{module}"', $messages[0]);
+        self::assertSame('"architecture.allow" and "architecture.forbid_reach" name layer "domain-Odrer", but the run produced no such instance of "domain-{module}" (did you mean "domain-Order"?).', $messages[1]);
+        self::assertStringContainsString('"domain-Reports", but the run produced no such instance of "domain-{module}". Earlier layers own its classes: "reports" took 1 (', $messages[2]);
+        self::assertSame('"architecture.forbid_reach" names layer "domain-SomethingElseEntirely", but the run produced no such instance of "domain-{module}".', $messages[3]);
+        self::assertStringContainsString('"domain-{module}"', (string) $findings[3]->recommendation);
+    }
+
     #[Test]
     public function itFailsFastWhenTheCeilingIsBelowTheObservedCount(): void
     {

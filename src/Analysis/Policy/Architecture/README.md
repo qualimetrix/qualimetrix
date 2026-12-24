@@ -424,8 +424,10 @@ document and are judged there.
 An allow source name's syntax is judged even when its value is `~`. Its
 membership is judged after merging against the names the merged `layers`
 declares, in the words of its writing layer (`allow: {infrq: ~}` is refused):
-an exact name must be declared; a glob or captured selector may name layers
-only template expansion produces. A source written `~` keeps the
+an exact name must be declared, or be one a declared template could produce
+(`CapturePattern::templatesFor()`, shared by `allow` sources and targets,
+`forbid_reach` and snapshot decoding); a glob or captured selector is not
+checked. A source written `~` keeps the
 targets a lower layer gave it; with none, it allows nothing.
 
 `ArchitectureConfigurationFactory::fromResolved()` reads the section from
@@ -1005,7 +1007,8 @@ configuration-error occurrences: `architecture.coverage-gap`,
 `architecture.unreachable-layer`, `architecture.pending-layer-matched`,
 `architecture.empty-template`, `architecture.potential-shadow` and `architecture.view-refinement`.
 `DeclaredLayerReachability` builds the first three; `TemplateInstanceDiagnostic`
-names why a template is empty: earlier owners, its own `exclude:` or no match;
+names why a template is empty: earlier owners, its own `exclude:` or no match,
+and reports an instance named exactly that the run did not produce;
 `PotentialShadowDiagnostic`
 renders the fifth from observed shadows. `ViewRefinementDiagnostic` compares
 analysed logical assignments, including on narrow runs. It skips unassigned

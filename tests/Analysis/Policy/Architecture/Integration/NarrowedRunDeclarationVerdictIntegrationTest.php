@@ -82,6 +82,22 @@ final class NarrowedRunDeclarationVerdictIntegrationTest extends TestCase
         self::assertSame(0, $tester->getStatusCode(), $tester->getErrorOutput());
     }
 
+    #[Test]
+    public function itDoesNotReportAMissingInstanceOnANarrowedRun(): void
+    {
+        $yaml = <<<'YAML'
+            architecture:
+              layers:
+                - {name: web, patterns: ['Sample\Web\**']}
+                - {name: '{module}-domain', patterns: ['Sample\Module\{module}\Domain\**']}
+              allow:
+                web: [Absent-domain]
+            YAML;
+
+        self::assertSame([], $this->findingsOn($this->check($yaml, ['src/Web']), LayerDeclarationValidator::EMPTY_TEMPLATE_DIAGNOSTIC_NAME));
+        self::assertCount(1, $this->findingsOn($this->check($yaml, ['src']), LayerDeclarationValidator::EMPTY_TEMPLATE_DIAGNOSTIC_NAME));
+    }
+
     /**
      * The warning is stderr, which neither `-q` nor a machine format keeps;
      * the document itself says the run was narrowed and what it did not judge.

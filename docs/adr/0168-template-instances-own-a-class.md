@@ -44,6 +44,17 @@ instead of storing it. The file format is unchanged. A snapshot of another
 build is refused by the build fingerprint in its filename before its body is
 decoded, because records written under other rules can fail anywhere.
 
+**An exact selector may name an instance.** `allow` and `forbid_reach` accept
+a name some declared template could produce. The selector stays exact, so this
+adds no open-universe form
+([ADR 0077](0077-open-universe-selectors-are-explicit.md)). The check at load
+is only a filter: a captured value is a fragment of one namespace segment and
+holds no hyphen. After a complete run a name without a layer is an
+`architecture.empty-template` error, because the policy under it is as dead as
+the policy of a template without instances. Silence, as for a glob, was
+rejected: a typo would disable a permission or, worse, a ban. A shared base
+configuration keeps a glob or a capture for contexts that may be absent.
+
 ## Consequences
 
 An `exclude:` that only repeats an earlier layer is no longer needed, and
@@ -57,3 +68,7 @@ When the only witness of an instance is a class an earlier layer *might* own,
 the instance is treated as certain. For analysed classes that is exact. For an
 unread edge end `forbid_reach` may take membership in such an instance as
 proven, although a run that answered the earlier layer would not create it.
+
+With a template whose name is a single variable, any identifier could be an
+instance, so a mistyped layer name is found after analysis, not while loading,
+and never on a narrowed run.

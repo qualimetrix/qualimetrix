@@ -34,10 +34,9 @@ final readonly class ReachValidator
             return [];
         }
         $bans = [];
-        $known = $layers === null ? null : array_flip($layers);
         foreach ($list->keys() as $index) {
             $entry = $list->child($index);
-            if ($known === []) {
+            if ($layers === []) {
                 throw $entry->refusal($list->display() . ' requires at least one layer.');
             }
             $name = self::required($entry->child('name'));
@@ -48,9 +47,9 @@ final readonly class ReachValidator
             if ($via !== 'any' && $via !== 'unassigned') {
                 throw $entry->child('via')->refusal($entry->display() . ': expected "any" or "unassigned".');
             }
-            $from = self::selector($entry->child('from'), $known);
+            $from = self::selector($entry->child('from'), $layers);
             $target = $entry->child('to');
-            $to = self::selector($target, $known);
+            $to = self::selector($target, $layers);
             AllowValidator::crossValidateCapturedTarget($target->display(), $from, $to, $target);
             $bans[$name] = compact('name', 'from', 'to', 'via');
         }
@@ -58,12 +57,12 @@ final readonly class ReachValidator
         return array_values($bans);
     }
 
-    /** @param array<string,int>|null $known */
-    private static function selector(SectionSpot $spot, ?array $known): LayerSelector
+    /** @param list<string>|null $layers */
+    private static function selector(SectionSpot $spot, ?array $layers): LayerSelector
     {
         $raw = self::required($spot);
         $selector = CarriedValueForm::parseSelector($raw, $spot->display(), $spot);
-        if ($known !== null && $selector->isExact() && !isset($known[$raw])) {
+        if ($layers !== null && !CarriedValueForm::refersToALayer($raw, $layers)) {
             throw $spot->refusal(\sprintf('%s: unknown layer "%s".', $spot->display(), $raw), written: $raw);
         }
 

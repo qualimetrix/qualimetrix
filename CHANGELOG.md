@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The architecture rules have their own documentation section with [an overview by question](https://qualimetrix.dev/rules/architecture/) and separate pages for layers, views, dependencies, cycles, reachability, coverage and Git changes. SARIF `helpUri` of architecture rules now leads to the page of the rule.
 - A template no longer creates an instance whose every class belongs to a layer declared earlier. After `shared` over `App\Shared\**`, the template `{bc}-domain` over `App\{bc}\Domain\**` needs no `exclude:`. `snapshot:views:explain` lists such bindings under `absorbedBindings`; `architecture.empty-template` names the owners when no instance is left.
+- `allow` and `forbid_reach` accept the exact name of a template instance: beside `{bc}-admin`, `Billing-admin: [fields]` gives one context an extra permission. When a complete run does not produce the instance, `architecture.empty-template` reports it with the closest name.
 
 ### Fixed
 

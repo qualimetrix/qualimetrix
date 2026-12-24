@@ -9338,12 +9338,14 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerOverlapIntegrationTest::itReportsACompleteNonPatternLossAsAnUnreachableCause
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerOverlapIntegrationTest::itReportsPartialNonPatternLossAsProjectInformation
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerOverlapIntegrationTest::itSamplesOwnExclusionsAtDependencyEndsOutsideTheAnalysedSet
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itAppliesAPermissionToTheNamedInstanceOnly
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itCountsOnlyPopulatedTemplatesTowardTheCeilingInAMixedConfig
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itFailsFastWhenTheCeilingIsBelowTheObservedCount
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itFiresAConfigurationErrorForAnEmptyTemplate
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itNamesTheEarlierLayerThatLeftATemplateEmpty
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itNamesTheExpandedLayerInADisallowedEdgeMessage
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itProducesOneConcreteLayerPerObservedModule
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itReportsANamedInstanceTheRunDidNotProduce
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerTemplateExpansionIntegrationTest::itStaysSilentWhileATemplateKeepsAnyInstance
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerViolationIntegrationTest::itDetectsAControllerToRepositoryLayerViolation
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerViolationIntegrationTest::itMatchesTheGoldenFileForTheFullPolicysOutput
@@ -9357,6 +9359,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\MembershipTest::itRejectsC3bAsUnreachableWhenTheWildcardStopsAtDomain
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\MembershipTest::itSeparatesC3cShadowCoverageAndAnalysedDeclarations
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\NarrowedRunDeclarationVerdictIntegrationTest::itDoesNotCallALayerOrTemplateEmptyOnARunNarrowedBelowTheAutoloadRoots
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\NarrowedRunDeclarationVerdictIntegrationTest::itDoesNotReportAMissingInstanceOnANarrowedRun
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\NarrowedRunDeclarationVerdictIntegrationTest::itDoesNotWarnForAnUnselectedArchitectureChannel#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\NarrowedRunDeclarationVerdictIntegrationTest::itDoesNotWarnForAnUnselectedArchitectureChannel#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\NarrowedRunDeclarationVerdictIntegrationTest::itDoesNotWarnForAnUnselectedArchitectureChannel#2
@@ -9563,6 +9566,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#7
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#8
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#9
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresPermissionsThatNameATemplateInstance
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itSharesOneObservedLookupAcrossStaticDecisionsInEveryView
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itSharesTheBindingAllowanceAcrossKnownTypeQueries
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itStreamsLargeAlternativeListsAndChecksLateExplanations
@@ -9741,6 +9745,11 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\AllowValidatorTest::itSkipsRegistryCrossValidationForAGlobTargetSelector
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsAGlobAllowSelectorThatMatchesNoCurrentRegistryLayer
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsAnExactDirectedAcyclicGraph
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsTheNameOfAPossibleTemplateInstance#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsTheNameOfAPossibleTemplateInstance#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsTheNameOfAPossibleTemplateInstance#2
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsTheNameOfAPossibleTemplateInstance#3
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAcceptsTheNameOfAPossibleTemplateInstance#4
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itAssemblesLayersAllowAndCoverageIntoOneConfiguration
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itCarriesTheFileThatWroteTheLayersAsTheirWriters
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itKeepsPresetLayersWhileMergingAllowAndCoverageAcrossContributions
@@ -9759,6 +9768,14 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itOverridesTheCoverageScalarWithTheLastContribution
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itProducesAnEmptyConfigurationForEmptyInput
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesAMisspeltTopLevelKeyWrittenAsTilde
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesANameNoTemplateCouldProduce#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesANameNoTemplateCouldProduce#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesANameNoTemplateCouldProduce#2
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesANameNoTemplateCouldProduce#3
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesANameNoTemplateCouldProduce#4
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesANameNoTemplateCouldProduce#5
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesANameNoTemplateCouldProduce#6
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRefusesANameNoTemplateCouldProduce#7
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRejectsASequentialTopLevelStructure
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRejectsAnAllowEntryNamingALayerTheLayersValidatorDidNotProduce
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureConfigurationFactoryTest::itRejectsAnExactSelfLoopBeforeAnalysis
@@ -10422,6 +10439,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itMatchesANonCapturePatternWithAnEmptyBindingArray
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itMatchesAQuestionMarkToExactlyOneNonSeparatorCharacter
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itMatchesASingleSegmentCaptureAndExtractsItsBinding
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itNamesEveryTemplateThatCouldProduceALayerName
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itProjectsOnlyPlainAndTrailingSubtreePatternsForSpellingSuggestions
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itRefusesASingleSegmentCaptureThatWouldCrossASeparator
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itRefusesASingleStarGlobThatWouldCrossASeparator
