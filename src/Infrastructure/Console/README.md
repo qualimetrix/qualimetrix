@@ -322,8 +322,12 @@ current, retaining the invocation for one refresh if needed. List and prune
 inspect descriptors independently of the payload.
 History commands protect the physical files before publishing an answer,
 including on argument binding failure. A shared stream reserves the answer
-for either format. If the history cannot be inspected, regular files are
-unsafe for either stream; pipes and terminals can still carry diagnostics.
+for either format. If the history cannot be inspected, `ProtectedFiles` closes
+a regular process stream that is both nonempty and private to its owner: snapshots
+are created that way. A history file whose mode the user widened is missed.
+The facts are taken before the first write. An undefined default cache
+directory leaves no history to inspect, so nothing is closed.
+Other files, pipes and terminals still carry the answer and the refusal.
 This includes an early failure with an embedded `--` separator: Symfony's
 raw option lookup can miss bound options that change the history scope.
 `SnapshotFailure` preserves the primary diagnostic,

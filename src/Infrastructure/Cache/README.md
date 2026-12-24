@@ -173,7 +173,8 @@ Clear affects all projects sharing this user's root; an invalid default is not c
 creation, acquisition and maintenance. It takes the canonical working root and either
 the explicit cache directory or `null` for the environment default. The AST
 YAML setting does not participate. `SnapshotRoot` applies the shared root
-judgement and requires a physical cache path. `ProjectDirectory` keeps a private
+judgement to the requested spelling, then addresses storage by the physical
+path behind any trusted links. Links inside `snapshots/` refuse. `ProjectDirectory` keeps a private
 `snapshots/<SHA-256 of canonical working root>/` directory and one stable
 `.lock` there. Reads never create directories or a lock. A project without
 published names can have an interrupted first stage and no lock.

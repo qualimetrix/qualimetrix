@@ -17,16 +17,20 @@ use RuntimeException;
 final readonly class SnapshotRoot
 {
     public AbsolutePath $snapshots;
+    private AbsolutePath $cache;
 
-    public function __construct(private AbsolutePath $project, public AbsolutePath $cache)
+    /** The requested spelling keeps its links so that their trust is still judged. */
+    public function __construct(private AbsolutePath $project, private AbsolutePath $requested)
     {
-        $this->snapshots = AbsolutePath::fromString($cache->value() . '/snapshots');
+        clearstatcache(true);
+        $this->cache = CacheLocationJudgement::physical($requested);
+        $this->snapshots = AbsolutePath::fromString($this->cache->value() . '/snapshots');
     }
 
     public function inspect(bool $canCreateDirectories): bool
     {
         clearstatcache(true);
-        $reason = CacheLocationJudgement::reason($this->cache, $this->project);
+        $reason = CacheLocationJudgement::reason($this->requested, $this->project);
         if ($reason !== null) {
             throw new CacheRootUntrusted($reason);
         }
