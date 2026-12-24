@@ -99,12 +99,23 @@ Shared configuration section goes at the bottom of the page.
 
 ---
 
-## LLM Documentation (`llms.txt` / `llms-full.txt`)
+## LLM Documentation (`llms.txt` and page copies)
 
-The site publishes machine-readable documentation for AI coding agents:
+An agent reads one short index and then only the pages it needs:
 
-- **`llms.txt`** — hand-written index with links to pages (static file in `docs/`)
-- **`llms-full.txt`** — auto-generated from English pages via `hooks/generate_llms_txt.py` during `mkdocs build`
+- **`llms.txt`** is the index: a hand-written static file in `docs/`. It names every command, configuration root key and architecture capability, and links to every page copy. Keep it short.
+- **Page copies** are plain markdown versions of the English pages, served under their source paths (`https://qualimetrix.dev/rules/architecture/cycles.md`). `hooks/publish_llm_pages.py` writes them during `mkdocs build`.
+
+There is no single file with the whole documentation: it exceeds 100,000 tokens and displaces the agent's task from its context.
+
+When you add a page to the nav, link its copy from `llms.txt`. The build warns, and fails under `--strict`, when:
+
+- a page in the nav has no link in `llms.txt`;
+- `llms.txt` links to a qualimetrix.dev address that is not a page copy;
+- a page links to a markdown file outside the nav;
+- the markers described below are unbalanced.
+
+Only the home page and `changelog.md` have no copy (`HTML_ONLY_PAGES` in the hook). Fenced code is copied as written.
 
 ### Single-source-of-truth principle
 
@@ -120,31 +131,16 @@ For LLM consumption, every fact should live in **one canonical place**. Other pa
 | Health score formulas and variables                  | `reference/health-scores.md`       |
 | Remediation time estimate per rule                   | `reference/remediation-time.md`    |
 
-When a fact appears in a non-canonical location (e.g., a threshold value inside a rule page), wrap it with skip markers so it only renders on the website and is stripped from `llms-full.txt`.
-
-### Pages excluded from `llms-full.txt`
-
-The generator skips entire pages whose content is purely onboarding/tutorial (handled by `SKIP_PAGES` in `hooks/generate_llms_txt.py`):
-
-- `getting-started/installation.md`
-- `getting-started/quick-start.md`
-- `usage/usage-scenarios.md`
-- `changelog.md`
-
-When adding a new page, decide its audience: if it's pure tutorial, add to `SKIP_PAGES`; if it carries reference value, leave it included and use skip markers for human-only sections.
+When a fact appears in a non-canonical location (e.g., a threshold value inside a rule page), wrap it with skip markers so it only renders on the website and is stripped from the page copy.
 
 ### Skip markers
 
-Two markers control per-section visibility in `llms-full.txt`. Both are HTML comments — invisible on the rendered website.
+Two markers control per-section visibility in the page copies. Both are HTML comments — invisible on the rendered website.
 
-**`<!-- llms:skip-begin --> ... <!-- llms:skip-end -->`** — content rendered on the website but stripped from `llms-full.txt`. Use for tutorial prose, screenshots, duplicate examples and threshold tables, large JSON example blobs, CI variations and "Read more →" cross-links. Keep canonical configuration examples, commands, limitations, interpretation rules and fix guidance visible.
+**`<!-- llms:skip-begin --> ... <!-- llms:skip-end -->`** — content rendered on the website but stripped from the page copy. Use for tutorial prose, screenshots, duplicate examples and threshold tables, large JSON example blobs, CI variations and "Read more →" cross-links. Keep canonical configuration examples, commands, limitations, interpretation rules and fix guidance visible.
 
 ```markdown
 <!-- llms:skip-begin -->
-### What it measures
-
-Cyclomatic Complexity counts the number of decision points...
-
 ### Example
 
 ```php
@@ -157,7 +153,7 @@ Cyclomatic Complexity counts the number of decision points...
 <!-- llms:skip-end -->
 ```
 
-**`<!-- llms-only ... -->`** — single multi-line HTML comment whose body is hidden from the rendered website (MkDocs renders nothing for an HTML comment) but extracted into `llms-full.txt`. Use when you need a compact, agent-friendly version of a section that the human page renders verbosely.
+**`<!-- llms-only ... -->`** — single multi-line HTML comment whose body is hidden from the rendered website (MkDocs renders nothing for an HTML comment) but extracted into the page copy. Use when you need a compact, agent-friendly version of a section that the human page renders verbosely.
 
 ```markdown
 <!-- llms:skip-begin -->
@@ -178,18 +174,16 @@ Compact list for agents. See [Default Thresholds](../reference/default-threshold
 
 ### What to skip in rule pages
 
-Per the single-source-of-truth principle:
-
-- `### What it measures` — skip introductory explanations only
-- `### Example` — skip illustrations that duplicate the reference
-- `### How to fix` — skip walkthroughs after preserving actionable advice
-- `### Implementation notes` — algorithm nuances (skip unless the page is the canonical home for the nuance)
+- `### Example` — illustrations of the problem
+- `### How to fix` — general refactoring walkthroughs
 - `### Thresholds` (default value tables) — duplicates `reference/default-thresholds.md`
 - Educational page intros and analogies ("Think of complexity like…")
 - "Read more →" cross-links
 
 ### What to keep in rule pages
 
+- `### What it measures` — without it an agent sees a rule ID and no meaning
+- `### Implementation notes` — the page is the canonical home of these nuances
 - Rule ID (e.g., `**Rule ID:** complexity.ccn`)
 - Judged metric, where the rule declares one (e.g., `**Judged metric:** complexity.ccn`) — the rule ID and the metric key are separate names in separate vocabularies, and this line is the only place the pair is written down for a reader. Take the keys from `bin/qmx rules`, never from the spelling of the rule ID. RU pages use `**Судимая метрика:**` / `**Судимые метрики:**`
 - `### Configuration` — YAML/CLI option syntax and non-default options (`exclude_data_classes`, `min_afferent`, `max_warning`, `threshold` shorthand, etc.) — these are canonical here, not in `reference/default-thresholds.md`.

@@ -12,7 +12,6 @@ Security rules detect patterns that may introduce security vulnerabilities into 
 **Rule ID:** `security.hardcoded-credentials`
 **Severity:** Error
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects hardcoded credentials in PHP code -- string literal values assigned to variables, properties, constants, array keys, and parameters with credential-related names.
@@ -52,8 +51,6 @@ Literal variable and property names (`${'password'}`, `$o->{'password'}`) and li
 
 Findings inside named classes, methods, and functions carry their declaration symbol. File-scope and anonymous evidence retain a file symbol and null namespace. Direct superglobal checks recognize literal variable-variable names and literal `$GLOBALS` keys; an unknown dynamic name such as `$$name` is outside their finite pattern set.
 
-<!-- llms:skip-end -->
-
 <!-- llms:skip-begin -->
 ### Example
 
@@ -71,7 +68,6 @@ class DatabaseConfig
     }
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -101,7 +97,6 @@ class DatabaseConfig
     Hardcoded credentials in source code are a serious security risk. They can be leaked through version control, logs, error messages, or compiled artifacts.
 
 ---
-
 <!-- llms:skip-end -->
 
 ## SQL Injection
@@ -109,7 +104,6 @@ class DatabaseConfig
 **Rule ID:** `security.sql-injection`
 **Severity:** Error
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects use of superglobals (`$_GET`, `$_POST`, `$_REQUEST`, `$_COOKIE`) in SQL contexts, where unsanitized user input can lead to SQL injection attacks.
@@ -124,8 +118,6 @@ The superglobal is found through the same value-passing wrappers as for XSS (`".
 
 One query is one finding, however many superglobals it reads. When a query function, a `sprintf()` call or a concatenation reports a superglobal, the queries built inside it are reported again only for a read it did not reach: `mysqli_query($conn, "SELECT * FROM users WHERE name = '{$_POST['name']}'")` is one violation, not one for the call and one for the interpolated string. A query behind any other call is still reported on its own: `mysqli_query($conn, trim("SELECT * FROM users WHERE id = " . $_GET['id']))` is reported for the concatenation, and in `"SELECT * FROM t WHERE a = " . $_GET['a'] . " AND b IN (" . implode(',', ["SELECT id FROM u WHERE n = '{$_POST['n']}'"]) . ")"` the subquery is reported for `$_POST` next to the outer query's `$_GET`.
 
-<!-- llms:skip-end -->
-
 <!-- llms:skip-begin -->
 ### Example
 
@@ -139,7 +131,6 @@ $result = pg_query("SELECT * FROM orders WHERE status = '" . $_POST['status'] . 
 // Bad: sprintf with unsanitized input
 $sql = sprintf("DELETE FROM sessions WHERE token = '%s'", $_COOKIE['session']);
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -162,7 +153,6 @@ $stmt->execute();
     SQL injection is one of the most dangerous and common web vulnerabilities. Never concatenate user input into SQL strings, even if you think the input is "safe."
 
 ---
-
 <!-- llms:skip-end -->
 
 ## XSS
@@ -170,7 +160,6 @@ $stmt->execute();
 **Rule ID:** `security.xss`
 **Severity:** Error
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects `echo` or `print` statements that output superglobals (`$_GET`, `$_POST`, `$_REQUEST`, `$_COOKIE`) without proper sanitization, which can lead to Cross-Site Scripting (XSS) attacks.
@@ -178,8 +167,6 @@ Detects `echo` or `print` statements that output superglobals (`$_GET`, `$_POST`
 The superglobal is found through the wrappers that pass its value on: concatenation, interpolation, `??`, the branches of `?:`, `match` arm results, `(string)`, `@` and assignment — `echo $_GET['name'] ?? 'guest';` is reported.
 
 A violation is **not** reported when the value passes through a function or method call or an `(int)`/`(float)` cast. That covers the sanitizers — `htmlspecialchars()`, `htmlentities()`, `strip_tags()`, `intval()` — but equally every other call: function results are not tracked (see *What is NOT detected* under *Detection scope* below).
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -193,7 +180,6 @@ print("Welcome, " . $_POST['username']);
 echo htmlspecialchars($_GET['name'], ENT_QUOTES, 'UTF-8');
 echo (int) $_GET['page'];
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -215,7 +201,6 @@ echo (int) $_GET['id'];
     XSS allows attackers to inject malicious scripts into pages viewed by other users. Always escape output, even in "internal" admin panels.
 
 ---
-
 <!-- llms:skip-end -->
 
 ## Command Injection
@@ -223,7 +208,6 @@ echo (int) $_GET['id'];
 **Rule ID:** `security.command-injection`
 **Severity:** Error
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects superglobals (`$_GET`, `$_POST`, `$_REQUEST`, `$_COOKIE`) passed as arguments to shell execution functions, which can lead to command injection attacks.
@@ -233,8 +217,6 @@ Detects superglobals (`$_GET`, `$_POST`, `$_REQUEST`, `$_COOKIE`) passed as argu
 The superglobal is found through the same value-passing wrappers as for XSS (`??`, `?:`, `(string)`, concatenation, interpolation, ...). A violation is **not** reported when the value passes through a function call — `escapeshellarg()`, `escapeshellcmd()` and any other — or an `(int)`/`(float)` cast.
 
 A PHP 8.6 partial application binds its arguments when it is created, so `exec($_GET['cmd'], ?)` is reported. A first-class callable or a partial application called at once receives the supplied value in its placeholder, so `$_GET['cmd'] |> exec(?)`, `$_GET['cmd'] |> system(...)` and `(exec(?))($_GET['cmd'])` are reported as well; a value supplied to a closure called later is not seen. A sink in a branch of a conditional the pipe calls is a call in that branch: `$_GET['cmd'] |> ($c ? exec(...) : system(...))` reports both sinks, as `$c ? exec($_GET['cmd']) : system($_GET['cmd'])` does. The same holds for the SQL functions above and for `define()` in [Hardcoded Credentials](#hardcoded-credentials). A spread argument carries the superglobal too: `exec(...[$_GET['c']])` is reported.
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -248,7 +230,6 @@ $output = shell_exec("grep " . $_REQUEST['pattern'] . " /var/log/app.log");
 // Good: properly escaped
 exec("convert " . escapeshellarg($_GET['filename']) . " output.png");
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -274,7 +255,6 @@ exec("convert " . escapeshellarg($_GET['filename']) . " output.png");
     Command injection allows attackers to execute arbitrary commands on your server. Even with escaping, prefer PHP-native alternatives to shell commands when they exist.
 
 ---
-
 <!-- llms:skip-end -->
 
 ## Sensitive Parameter
@@ -282,7 +262,6 @@ exec("convert " . escapeshellarg($_GET['filename']) . " output.png");
 **Rule ID:** `security.sensitive-parameter`
 **Severity:** Warning
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects function and method parameters with sensitive names that are missing the `#[\SensitiveParameter]` attribute (available since PHP 8.2). Without this attribute, sensitive values like passwords and tokens will appear in plain text in stack traces, error logs, and exception reports.
@@ -293,8 +272,6 @@ credential detection: standalone `password`, `passwd`, `pwd`, `secret`,
 prefix such as `api`, `auth`, `access`, `private`, or `refresh`. Contexts such
 as `passwordHash`, `tokenStorage`, `cacheKey`, and `OPTION_PASSWORD` are
 excluded.
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -321,7 +298,6 @@ class AuthService
     }
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -349,7 +325,6 @@ function callApi(
     The `#[\SensitiveParameter]` attribute was introduced in PHP 8.2. It replaces the value with `SensitiveParameterValue` in stack traces, preventing accidental exposure in logs and error reports.
 
 ---
-
 <!-- llms:skip-end -->
 
 ## Detection scope

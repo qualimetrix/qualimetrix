@@ -12,7 +12,6 @@ Think of it like directions to someone's house: "go straight, then turn left" is
 
 **Judged metrics:** `complexity.ccn`, `complexity.ccn.max`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Cyclomatic Complexity (often abbreviated CCN) counts the number of **decision points** in a method. Every `if`, `elseif`, `while`, `for`, `foreach`, `case`, `catch`, `&&`, `||`, `??`, and `?:` adds 1 to the count. A method with no branches at all has a complexity of 1.
@@ -28,8 +27,6 @@ The number roughly tells you the minimum number of test cases you need to fully 
 | 11--20 | Complex -- consider refactoring         |
 | 21--50 | Very complex, hard to maintain and test |
 | 50+    | Extremely complex -- split immediately  |
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Thresholds
@@ -69,7 +66,6 @@ function processOrder(Order $order): void
     }
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -79,10 +75,8 @@ function processOrder(Order $order): void
 - **Use early returns.** Instead of nesting `if` blocks, check for invalid conditions first and return early.
 - **Replace conditionals with polymorphism.** If you have a long `switch` or chain of `if/elseif`, consider using the Strategy or State pattern.
 - **Simplify boolean expressions.** Complex conditions like `if ($a && ($b || $c) && !$d)` can often be broken into named boolean variables or separate methods.
-
 <!-- llms:skip-end -->
 
-<!-- llms:skip-begin -->
 ### Implementation notes
 
 Qualimetrix uses an extended variant of Cyclomatic Complexity, sometimes called **CCN2+**: the standard decision points (if, elseif, while, for, foreach, case, catch, &&, ||, ?:) plus the PHP operators listed in the deviation below.
@@ -103,8 +97,6 @@ Qualimetrix uses an extended variant of Cyclomatic Complexity, sometimes called 
 
 !!! note "Comparing with other tools"
     Because of these additional decision points, Qualimetrix will report **higher CCN values** than phpmd or pdepend for code that uses null coalescing or nullsafe operators. This is not a bug — it reflects a stricter definition of complexity. The difference is most noticeable in code with chained `??` expressions.
-
-<!-- llms:skip-end -->
 
 ### Configuration
 
@@ -152,7 +144,6 @@ bin/qmx check src/ --rule-opt="complexity.ccn:class.enabled=false"
 
 **Judged metrics:** `complexity.cognitive`, `complexity.cognitive.max`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Cognitive Complexity measures how hard the code is to **read and understand** by a human. Unlike cyclomatic complexity, which counts decision points mechanically, cognitive complexity considers how the code *feels* to the reader.
@@ -171,8 +162,6 @@ Key differences from cyclomatic complexity:
 | 6--15     | Moderate complexity                         |
 | 16--30    | Complex, hard to follow                     |
 | 30+       | Very hard to follow -- refactoring required |
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Thresholds
@@ -213,7 +202,6 @@ function calculate(array $items): float  // cognitive complexity: 9
 ```
 
 Notice how nesting makes the penalty grow. The deeply nested `if ($item->hasDiscount())` costs 3 points, not just 1, because it sits inside two other structures.
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -223,10 +211,8 @@ Notice how nesting makes the penalty grow. The deeply nested `if ($item->hasDisc
 - **Extract deeply nested blocks** into separate methods with descriptive names.
 - **Avoid `else` after `return`.** If the `if` branch returns, you do not need `else`.
 - **Replace loops with collection methods** (e.g., `array_filter`, `array_map`) when appropriate.
-
 <!-- llms:skip-end -->
 
-<!-- llms:skip-begin -->
 ### Implementation notes
 
 Qualimetrix implements the SonarSource whitepaper
@@ -275,8 +261,6 @@ public function activeNames(array $users): array  // cognitive complexity: 0
       A first-class callable or partial application of the unit itself is a self-call
       only when the pipe operator or an immediate call runs it at once
       (`$x |> $this->method(...)`), also in a branch of a conditional it calls.
-
-<!-- llms:skip-end -->
 
 <!-- llms-only
 Cognitive recursion is a direct self-call, counted once per callable. Static
@@ -331,7 +315,6 @@ bin/qmx check src/ --rule-opt="complexity.cognitive:callable.error=40"
 
 **Judged metrics:** `complexity.npath`, `complexity.npath.max`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 NPath Complexity counts the total number of **unique execution paths** through a method. While cyclomatic complexity adds 1 for each decision point, NPath *multiplies* across branches.
@@ -350,8 +333,6 @@ This makes NPath grow very fast. It reflects the true testing burden: to fully t
 | > 1,000,000       | extreme   | Fundamental redesign needed              |
 
 The category label is included in violation messages (e.g., "NPath complexity is 36120 (very high)") to help prioritize without memorizing the NPath scale.
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Thresholds
@@ -385,7 +366,6 @@ function validate(Request $request): bool
 ```
 
 Just 8 independent `if` statements already produce 256 paths.
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -394,10 +374,8 @@ Just 8 independent `if` statements already produce 256 paths.
 - **Extract groups of related checks** into separate methods. Splitting validation into `validateContactInfo()` and `validateAddress()` cuts the path count dramatically.
 - **Reduce independent branches.** Combine related conditions or use data-driven validation (e.g., loop over a list of required fields).
 - **Break up long runs of independent decisions.** Sequential decisions multiply NPath, while a decision nested inside a branch only adds its paths to that branch: two `if` statements in a row give 4, the same two nested give 3.
-
 <!-- llms:skip-end -->
 
-<!-- llms:skip-begin -->
 ### Implementation notes
 
 Qualimetrix follows Nejmeh (1988) with PHP-specific extensions:
@@ -448,8 +426,6 @@ earlier Qualimetrix releases and may require threshold/baseline recalibration.
     NPath 3, whereas the original Nejmeh (1988) scheme — which predates exceptions —
     would imply 2. This differs from phpmd/pdepend and is intentional.
 
-<!-- llms:skip-end -->
-
 ### Configuration
 
 ```yaml
@@ -492,7 +468,6 @@ bin/qmx check src/ --rule-opt="complexity.npath:class.enabled=true"
 
 **Judged metric:** `complexity.wmc`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 WMC (Weighted Methods per Class) is the **sum of cyclomatic complexity of all methods** in a class. It tells you the overall complexity burden of the entire class.
@@ -507,8 +482,6 @@ A class with 20 simple getter/setter methods (each with complexity 1) has WMC = 
 | 21--50 | Large class -- review for single responsibility |
 | 51--80 | Very large class                                |
 | 80+    | Excessive -- strongly consider splitting        |
-
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Thresholds
@@ -535,7 +508,6 @@ class OrderProcessor
     // WMC = 8 + 12 + 6 + 10 + 7 + 5 + 3 = 51 -> WARNING
 }
 ```
-
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
@@ -544,15 +516,11 @@ class OrderProcessor
 - **Split the class** into smaller, focused classes. If WMC is high because of many methods, the class likely has too many responsibilities.
 - **Simplify individual methods.** If WMC is high because a few methods are very complex, refactor those methods first.
 - **Consider the Single Responsibility Principle.** A class should have only one reason to change.
-
 <!-- llms:skip-end -->
 
-<!-- llms:skip-begin -->
 ### Implementation notes
 
 WMC is calculated as the sum of [Cyclomatic Complexity](#cyclomatic-complexity) of all methods in a class. The Complexity collector produces it on each exact class declaration, including `0` for a class without methods. Property hooks and anonymous-class methods do not contribute; the Complexity rule evaluates it and can exclude data classes. Since Qualimetrix uses the CCN2+ variant (which counts `??` and `?->` as decision points), WMC values will be correspondingly higher than those reported by other tools.
-
-<!-- llms:skip-end -->
 
 ### Configuration
 

@@ -114,8 +114,7 @@ bin/qmx check src/ --baseline=baseline.json
 - [Analysis capability index](src/Analysis/README.md)
 - [GitHub Action](https://qualimetrix.dev/ci-cd/github-actions/)
 - [Changelog](CHANGELOG.md)
-- [llms.txt](https://qualimetrix.dev/llms.txt) — concise reference for AI agents
-- [llms-full.txt](https://qualimetrix.dev/llms-full.txt) — complete documentation in a single file
+- [llms.txt](https://qualimetrix.dev/llms.txt) — index for AI agents, with a link to a plain markdown copy of each documentation page
 
 ## Requirements
 

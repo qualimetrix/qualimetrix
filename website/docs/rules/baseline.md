@@ -9,7 +9,6 @@ Baseline rules audit the acceptance file after comparison.
 **Level:** Project
 **Remediation estimate:** 5 minutes
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Complete comparable missing entries are stale; entries the loader cannot apply
@@ -18,12 +17,12 @@ Each audited entry produces a project warning after ceiling judgement, except
 inert contenders for one duplicate identity share a warning with their count. The audit
 is not a judged metric and has no warning/error threshold.
 
+<!-- llms:skip-begin -->
 ### How to fix
 
 Inspect the entry and current coverage with baseline:explain or baseline:cleanup.
 Remove only reviewed selectors with --remove; repair malformed entries or migrate
 retired channels deliberately. Do not regenerate merely to silence the warning.
-
 <!-- llms:skip-end -->
 
 ### Configuration
