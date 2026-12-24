@@ -279,13 +279,38 @@ final class ProjectFilesTest extends TestCase
     }
 
     #[Test]
-    public function itRefusesAnIndirectAncestorBeforeCreatingTheCacheRoot(): void
+    #[TestWith(['alias/cache', false])]
+    #[TestWith(['alias/cache', true])]
+    #[TestWith(['alias', true])]
+    public function itSharesOneHistoryBetweenALinkedRootAndItsPhysicalSpelling(string $root, bool $exists): void
+    {
+        $physical = $this->base . '/' . str_replace('alias', 'outside', $root);
+        mkdir($exists ? $physical : $this->base . '/outside', 0700, true);
+        symlink($this->base . '/outside', $this->base . '/alias');
+        $linked = $this->storage($this->base . '/' . $root);
+        self::assertSame([], $linked->inventory());
+        $linked->begin()->discard();
+        self::assertSame(['.', '..'], scandir($physical . '/snapshots/' . $linked->projectKey()));
+        touch($physical . '/snapshots/' . $linked->projectKey() . '/history');
+        foreach ([$linked, $this->storage($physical)] as $files) {
+            $protected = 0;
+            $files->protect(static function () use (&$protected): void {
+                ++$protected;
+            });
+            self::assertSame(1, $protected);
+        }
+    }
+
+    #[Test]
+    public function itRefusesALinkThatAnotherUserCanPlaceBeforeCreatingTheCacheRoot(): void
     {
         mkdir($this->base . '/outside', 0700);
-        symlink($this->base . '/outside', $this->base . '/alias');
+        mkdir($this->base . '/open');
+        chmod($this->base . '/open', 0777);
+        symlink($this->base . '/outside', $this->base . '/open/alias');
         try {
-            $this->storage($this->base . '/alias/cache')->begin();
-            self::fail('Created cache through an alias');
+            $this->storage($this->base . '/open/alias/cache')->begin();
+            self::fail('Created cache through an untrusted link');
         } catch (RuntimeException) {
             self::assertDirectoryDoesNotExist($this->base . '/outside/cache');
         }

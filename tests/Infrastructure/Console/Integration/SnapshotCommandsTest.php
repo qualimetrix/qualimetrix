@@ -401,6 +401,11 @@ final class SnapshotCommandsTest extends TestCase
         self::assertIsResource($stream);
         try {
             chdir($this->project);
+            foreach ([true, []] as $cache) {
+                $list = new ArrayInput(['command' => 'snapshot:list', '--format' => 'json', '--cache-dir' => $cache]);
+                self::assertSame(3, $app->run($list, new StreamOutput($stream)));
+                self::assertSame($original, file_get_contents($files[0]));
+            }
             foreach (['check', 'snapshot:export', 'snapshot:graph:deps'] as $command) {
                 $missing = $command === 'snapshot:graph:deps';
                 $options = ['command' => $command, '--format' => 'json'] + ($missing ? [] : ['--unknown' => true]);
