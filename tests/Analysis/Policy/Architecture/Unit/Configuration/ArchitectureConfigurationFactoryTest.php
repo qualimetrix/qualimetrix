@@ -34,6 +34,14 @@ use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 #[CoversClass(ArchitectureConfigurationWarning::class)]
 final class ArchitectureConfigurationFactoryTest extends TestCase
 {
+    private const array LETTERS = [
+        ['name' => 'a', 'patterns' => ['App\A']],
+        ['name' => 'b', 'patterns' => ['App\B']],
+        ['name' => 'c', 'patterns' => ['App\C']],
+    ];
+
+    private const array A_BACK = ['target' => 'a', 'allow_cycle' => true];
+
     private const array TEMPLATES = [
         ['name' => 'fields', 'patterns' => ['App\Fields\**']],
         ['name' => '{bc}-admin', 'patterns' => ['App\{bc}\Admin\**']],
@@ -367,6 +375,69 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
         $this->expectExceptionMessage($message);
 
         $this->factory->fromResolved(ArchitectureDocument::stacked(['layers' => self::TEMPLATES], $policy));
+    }
+
+    /** @param array<string,mixed> $allow */
+    #[Test]
+    #[TestWith([['a' => ['b'], 'b' => [self::A_BACK]], true], 'a pair')]
+    #[TestWith([['a' => ['b'], 'b' => [['target' => 'a', 'allowCycle' => true]]], true], 'camel case')]
+    #[TestWith([['a' => ['b'], 'b' => [['target' => 'a', 'allow-cycle' => true]]], true], 'kebab case')]
+    #[TestWith([['a' => ['b'], 'b' => ['c'], 'c' => [self::A_BACK]], true], 'one edge of a triangle')]
+    #[TestWith([['a' => ['b'], 'b' => [self::A_BACK + ['relations' => ['new']], self::A_BACK + ['relations' => ['extends']]]], true], 'two marked relations of one target')]
+    #[TestWith([['a*' => ['b*'], 'b' => [self::A_BACK, 'c']], false], 'a return path through a pattern')]
+    #[TestWith([['a' => [['target' => 'b', 'relations' => ['new']]], 'b' => [self::A_BACK + ['relations' => ['extends']]]], true], 'disjoint relations')]
+    public function itAcceptsAMarkedReturnDirection(array $allow, bool $proven): void
+    {
+        $policy = $this->factory->fromResolved(ArchitectureDocument::file(['layers' => self::LETTERS, 'allow' => $allow]))->views->get('default')->policy();
+
+        self::assertSame($proven, $policy->provenAcyclic);
+        self::assertTrue($policy->isAllowed('a', 'b'));
+    }
+
+    /** @param array<string,mixed> $view */
+    #[Test]
+    #[TestWith([['allow' => ['a' => ['b', 'c'], 'b' => [self::A_BACK], 'c' => ['a']]], 'directed cycle detected in exact declared layer graph: a -> c -> a. Module dependencies must form a DAG; remove at least one allow edge from this cycle, or mark an intended return direction with "allow_cycle: true" on its target. Another cycle can be reported'], 'a second cycle')]
+    #[TestWith([['allow' => ['a' => [self::A_BACK]]], 'a -> a. Module dependencies must form a DAG; remove at least one allow edge from this cycle. Another'], 'a layer and itself')]
+    #[TestWith([['allow' => ['a' => ['b'], 'b' => [self::A_BACK, 'a']]], 'architecture.allow.b[1]: "a" is listed both with and without "allow_cycle: true"'], 'an unmarked entry after')]
+    #[TestWith([['allow' => ['a' => ['b'], 'b' => [['target' => 'a', 'relations' => ['new']], self::A_BACK]]], 'architecture.allow.b[1]: "a" is listed both'], 'an unmarked entry before')]
+    #[TestWith([['allow' => ['a' => ['b'], 'b' => [['target' => 'a*', 'allow_cycle' => true]]]], 'architecture.allow.b[0]: "allow_cycle" marks one direction between two layers, but "b -> a*" is a pattern'], 'a pattern target')]
+    #[TestWith([['allow' => ['a' => ['b'], 'b*' => [self::A_BACK]]], '"b* -> a" is a pattern'], 'a pattern source')]
+    #[TestWith([['allow' => ['a' => ['b'], 'b' => [['target' => 'a', 'allow_cycle' => 'yes']]]], "'allow_cycle' must be a boolean, got string"], 'not a boolean')]
+    #[TestWith([['allow' => ['a' => ['b'], 'b' => ['c', ['target' => 'c', 'allow_cycle' => false]], 'c' => [['target' => 'b', 'allow_cycle' => true], self::A_BACK, 'missing']]], "unknown layer 'missing'"], 'an unknown name beside marks')]
+    #[TestWith([['allow' => ['b' => [self::A_BACK]]], 'architecture.allow: "b -> a" is marked "allow_cycle: true", but no unmarked permission leads back from "a" to "b"'], 'no way back')]
+    #[TestWith([['allow' => ['a' => [['target' => 'b', 'allow_cycle' => true]], 'b' => [self::A_BACK]]], '"a -> b" is marked "allow_cycle: true", but no unmarked'], 'both sides of a pair')]
+    #[TestWith([['allow' => ['a' => ['b'], 'b' => [['target' => 'c', 'allow_cycle' => true]], 'c' => [self::A_BACK]]], '"b -> c" is marked'], 'two marks in one cycle')]
+    #[TestWith([['allow' => ['c*' => ['b*'], 'b' => [self::A_BACK]]], '"b -> a" is marked'], 'a pattern that leads elsewhere')]
+    #[TestWith([['views' => ['open' => ['acyclic' => false, 'layers' => self::LETTERS, 'allow' => ['a' => ['b'], 'b' => [self::A_BACK]]]]], 'architecture.views.open.allow: "allow_cycle" on "b -> a" has no effect while "architecture.views.open.acyclic" is false. Remove "acyclic: false" to check every other direction. To pause the reports for a while, set "rules.architecture.group-cycle.enabled: false" instead.'], 'a view without the check')]
+    public function itRefusesAMarkedReturnDirection(array $view, string $message): void
+    {
+        $this->expectException(ConfigurationRefusal::class);
+        $this->expectExceptionMessage($message);
+
+        $this->factory->fromResolved(ArchitectureDocument::file(isset($view['views']) ? $view : ['layers' => self::LETTERS] + $view));
+    }
+
+    #[Test]
+    public function itJudgesAMarkInTheFileThatWroteItEvenWhenAnotherReplacesTheList(): void
+    {
+        $this->expectException(ConfigurationRefusal::class);
+        $this->expectExceptionMessage('"b -> a*" is a pattern');
+
+        $this->factory->fromResolved(ArchitectureDocument::stacked(
+            ['layers' => self::LETTERS, 'allow' => ['b' => [['target' => 'a*', 'allow_cycle' => true]]]],
+            ['allow' => ['b' => ['a']]],
+        ));
+    }
+
+    #[Test]
+    public function itDoesNotJudgeWhetherAMarkIsNeededInAViewWithTemplates(): void
+    {
+        $views = $this->factory->fromResolved(ArchitectureDocument::file([
+            'layers' => self::TEMPLATES,
+            'allow' => ['fields' => [['target' => 'Billing-admin', 'allow_cycle' => true]]],
+        ]))->views;
+
+        self::assertTrue($views->get('default')->policy()->provenAcyclic);
     }
 
     #[Test]

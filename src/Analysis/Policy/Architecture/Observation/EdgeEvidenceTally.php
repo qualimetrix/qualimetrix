@@ -119,6 +119,11 @@ final class EdgeEvidenceTally
         return ($sourceKnown && $targetKnown) || ($from === null && $sourceKnown) || ($to === null && $targetKnown);
     }
 
+    public function isMarkedReturn(Dependency $dependency, LayerMatch $from, LayerMatch $to): bool
+    {
+        return $this->view->policy()->allowsReturn($from->layerName, $to->layerName, $dependency->type);
+    }
+
     /** @param array<string, bool> $admitted */
     public function judge(LayerEdge $edge, array $admitted): void
     {
@@ -127,7 +132,7 @@ final class EdgeEvidenceTally
         if ($from === $to) {
             return;
         }
-        if ($edge->certain) {
+        if ($edge->joinsCycles) {
             $this->observed?->add($from, $to, $edge->dependency);
         }
         if (!$this->view->policy()->isAllowed($from, $to, $edge->dependency->type)) {
@@ -138,7 +143,7 @@ final class EdgeEvidenceTally
             return;
         }
 
-        if ($edge->certain) {
+        if ($edge->joinsCycles) {
             $this->allowed?->add($from, $to, $edge->dependency);
         }
         $this->recordAllowedSite($edge, $admitted);
@@ -156,7 +161,7 @@ final class EdgeEvidenceTally
             if ($internal) {
                 $this->internal[] = $edge;
             }
-        } elseif ($cycle) {
+        } elseif ($cycle && $edge->joinsCycles) {
             $this->publicSites[] = $edge;
         }
     }

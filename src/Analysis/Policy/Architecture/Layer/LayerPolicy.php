@@ -43,13 +43,20 @@ final readonly class LayerPolicy
      */
     private array $entries;
 
+    private bool $marksReturns;
+
     /**
      * @param list<AllowListEntry> $entries Allow-list entries in declaration order.
+     * @param bool $provenAcyclic Whether the unmarked permissions are known to form no cycle, whatever the code.
      * @param list<ReachBan> $forbidReach
      */
     public function __construct(array $entries, public bool $provenAcyclic = false, public array $forbidReach = [])
     {
         $this->entries = $entries;
+        $this->marksReturns = array_any(
+            $entries,
+            static fn(AllowListEntry $entry): bool => array_any($entry->targets, static fn(AllowTarget $target): bool => $target->allowCycle),
+        );
     }
 
     /** @return list<AllowListEntry> */
@@ -115,10 +122,62 @@ final readonly class LayerPolicy
      */
     public function isAllowed(string $from, string $to, ?DependencyType $type = null): bool
     {
-        if ($from === $to) {
-            return true;
+        return $from === $to || $this->admits($from, $to, $type);
+    }
+
+    /** Whether a target marked {@code allow_cycle} admits this dependency, so that it closes no group cycle. */
+    public function allowsReturn(string $from, string $to, DependencyType $type): bool
+    {
+        return $this->marksReturns && $this->admits($from, $to, $type, marked: true);
+    }
+
+    /**
+     * The first marked direction whose target cannot get back to its source
+     * through unmarked permissions, for any relation. Only a complete list of
+     * concrete layers can show that.
+     *
+     * @param list<string> $layers
+     *
+     * @return array{string, string}|null
+     */
+    public function unneededReturn(array $layers): ?array
+    {
+        foreach ($this->entries as $entry) {
+            foreach ($entry->targets as $target) {
+                $direction = [$entry->source->originalString(), $target->target->originalString()];
+                if ($target->allowCycle && !$this->reaches($direction[1], $direction[0], $layers)) {
+                    return $direction;
+                }
+            }
         }
 
+        return null;
+    }
+
+    /** @param list<string> $layers */
+    private function reaches(string $from, string $to, array $layers): bool
+    {
+        $seen = [$from => true];
+        $queue = [$from];
+        while ($queue !== []) {
+            $current = array_shift($queue);
+            if ($current === $to) {
+                return true;
+            }
+            foreach ($layers as $layer) {
+                if (!isset($seen[$layer]) && $this->admits($current, $layer, null, marked: false)) {
+                    $seen[$layer] = true;
+                    $queue[] = $layer;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /** @param bool|null $marked Null asks every target, otherwise only those with that {@code allow_cycle}. */
+    private function admits(string $from, string $to, ?DependencyType $type, ?bool $marked = null): bool
+    {
         foreach ($this->entries as $entry) {
             $binding = $entry->source->matchSource($from);
             if ($binding === null) {
@@ -126,7 +185,7 @@ final readonly class LayerPolicy
             }
 
             foreach ($entry->targets as $target) {
-                if (self::targetAdmits($target, $to, $binding, $type)) {
+                if (($marked ?? $target->allowCycle) === $target->allowCycle && self::targetAdmits($target, $to, $binding, $type)) {
                     return true;
                 }
             }

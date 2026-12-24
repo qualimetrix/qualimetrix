@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowListEntry;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowTarget;
+use Qualimetrix\Analysis\Policy\Architecture\Allow\ExactDirections;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelector;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelectorParser;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName;
@@ -21,27 +22,23 @@ final class PermissionRecords
     /** @param array<string,mixed> $entries */
     public static function decode(AssignmentInput $input, int $count, array $entries, NamedView $view, int $bans): LayerPolicy
     {
-        $allow = $edges = [];
-        $complete = $view->acyclic;
+        $allow = [];
         for ($i = 0; $i < $count; ++$i) {
             $entry = self::entry($input, $entries);
             $name = $entry->source->originalString();
             AssignmentInput::fresh($allow, $name);
             $allow[$name] = $entry;
-            // Only exact pairs participate in the declaration-time DAG.
             foreach ($entry->targets as $target) {
-                if ($entry->source->isExact() && $target->target->isExact()) {
-                    $edges[$name][] = $target->target->originalString();
-                } else {
-                    $complete = false;
-                }
+                $named = $entry->source->isExact() && $target->target->isExact();
+                AssignmentInput::same($target->allowCycle && !($named && $view->acyclic), false);
             }
         }
+        $directions = ExactDirections::of(array_values($allow));
         if ($view->acyclic) {
-            self::checkDag($edges);
+            self::checkDag($directions->graph);
         }
 
-        return new LayerPolicy(array_values($allow), $complete, self::bans($input, $bans, $entries));
+        return new LayerPolicy(array_values($allow), $view->acyclic && $directions->complete, self::bans($input, $bans, $entries));
     }
 
     /**
@@ -90,7 +87,7 @@ final class PermissionRecords
                 continue;
             }
             $to = $target->target->originalString();
-            if ($target->relations === null && !$target->allowCrossInstance) {
+            if ($target->relations === null && !$target->allowCrossInstance && !$target->allowCycle) {
                 AssignmentInput::fresh($bare, $to);
                 $bare[$to] = true;
             }
@@ -119,11 +116,11 @@ final class PermissionRecords
     /** @param array<string,bool> $shapes */
     private static function target(AssignmentInput $input, array $shapes): AllowTarget
     {
-        [, $name, $cross, $size] = $input->read('target', 3);
+        [, $name, $cross, $cycle, $size] = $input->read('target', 4);
         $target = LayerSelectorParser::parse($input->text($name));
         self::checkBindings($shapes, $target->captureVariableShapes());
 
-        return new AllowTarget($target, $size === null ? null : self::relations($input, $size), $input->flag($cross));
+        return new AllowTarget($target, $size === null ? null : self::relations($input, $size), $input->flag($cross), $input->flag($cycle));
     }
 
     /**

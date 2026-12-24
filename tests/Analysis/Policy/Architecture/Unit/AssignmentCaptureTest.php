@@ -658,10 +658,51 @@ final class AssignmentCaptureTest extends TestCase
         self::assertSame($facts->policy('default'), self::roundTrip($facts)->policy('default'));
 
         $rows = array_map(
-            static fn(array $row): array => $row === ['target', 'Absent-rest', false, null] ? ['target', 'Absent-rst', false, null] : $row,
+            static fn(array $row): array => $row === ['target', 'Absent-rest', false, false, null] ? ['target', 'Absent-rst', false, false, null] : $row,
             iterator_to_array((new AssignmentStream())->encode($facts), false),
         );
         self::refused($rows);
+    }
+
+    #[Test]
+    public function itRestoresAMarkedReturnAndRefusesAMarkThatCannotStand(): void
+    {
+        $source = self::source();
+        $policy = new ArchitecturePolicy(install: $source);
+        $layers = [['name' => 'catalog', 'patterns' => ['App\Catalog']], ['name' => 'billing', 'patterns' => ['App\Billing']]];
+        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file(['views' => [
+            'marked' => ['layers' => $layers, 'allow' => ['catalog' => [['target' => 'billing', 'allow_cycle' => true]], 'billing' => ['catalog']]],
+            'open' => ['acyclic' => false, 'layers' => $layers, 'allow' => ['catalog' => ['billing'], 'billing' => ['cat*']]],
+        ]])));
+        $facts = $policy->captureAssignments($policy->reset(), self::graph(['App\Catalog\Item' => []]), $source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000);
+        self::assertNotNull($facts);
+        $marked = $facts->policy('marked');
+        self::assertTrue($marked['provenAcyclic']);
+        self::assertTrue($marked['allow'][0]['targets'][0]['allowCycle']);
+        self::assertFalse($marked['allow'][1]['targets'][0]['allowCycle']);
+        self::assertSame($marked, self::roundTrip($facts)->policy('marked'));
+
+        $rows = iterator_to_array((new AssignmentStream())->encode($facts), false);
+        self::refused(self::replaced($rows, ['target', 'billing', false, true, null], ['target', 'billing', false, false, null]));
+        self::refused(self::replaced($rows, ['target', 'billing', false, true, null], ['target', 'bil*', false, true, null]));
+        self::refused(self::replaced($rows, ['target', 'billing', false, false, null], ['target', 'billing', false, true, null]));
+        self::refused(self::replaced($rows, ['target', 'billing', false, true, null], ['target', 'billing', false, null]));
+    }
+
+    /**
+     * @param list<list<mixed>> $rows
+     * @param list<mixed> $from
+     * @param list<mixed> $to
+     *
+     * @return list<list<mixed>>
+     */
+    private static function replaced(array $rows, array $from, array $to): array
+    {
+        $index = array_search($from, $rows, true);
+        self::assertIsInt($index);
+        $rows[$index] = $to;
+
+        return $rows;
     }
 
     #[Test]

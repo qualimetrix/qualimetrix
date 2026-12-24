@@ -545,12 +545,19 @@ final class YamlKeyReachabilityTest extends TestCase
             true,
         ];
 
+        yield 'long-form allow_cycle preserved (snake_case scalar)' => [
+            'architecture.allow.<src>[].allow_cycle',
+            $layers . "  allow:\n    b: [a]\n    a:\n      - target: b\n        allow_cycle: true\n",
+            ['architecture', 'allow', 'a', 0, 0, 'allow_cycle'],
+            true,
+        ];
+
         yield 'unknown long-form snake_case key reaches validator verbatim' => [
             'architecture.allow.<src>[].future_snake_key',
             $layers . "  allow:\n    a:\n      - target: b\n        future_snake_key: 'whatever'\n",
             ['architecture', 'allow', 'a', 0, 0, 'target'],
             'whatever',
-            ['architecture.allow.a[0]: unknown long-form key \'future_snake_key\'. Allowed keys: \'target\', \'relations\', \'allow_cross_instance\'.', ['architecture', 'allow', 'a', '0', 'future_snake_key'], 'future_snake_key'],
+            ['architecture.allow.a[0]: unknown long-form key \'future_snake_key\'. Allowed keys: \'target\', \'relations\', \'allow_cross_instance\', \'allow_cycle\'.', ['architecture', 'allow', 'a', '0', 'future_snake_key'], 'future_snake_key'],
             "architecture:\n  layers:\n    - name: a\n      patterns: ['A']\n    - name: b\n      patterns: ['B']\n    - name: whatever\n      patterns: ['Whatever']\n  allow:\n    a:\n      - target: whatever\n",
         ];
     }

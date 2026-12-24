@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Configuration;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowListEntry;
+use Qualimetrix\Analysis\Policy\Architecture\Allow\ExactDirections;
 
 /**
  * Rejects directed cycles in the exact-selector projection of architecture.allow.
@@ -20,6 +21,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowListEntry;
  * Relation filters do not weaken this invariant. An exact allow edge declares
  * architectural reachability regardless of which dependency kinds exercise it;
  * opposing edges with disjoint filters still form a cyclic module boundary.
+ * A target marked {@code allow_cycle} is the only way out for one direction.
  */
 final class ExactAllowCycleValidator
 {
@@ -31,61 +33,27 @@ final class ExactAllowCycleValidator
      *
      * @throws ConfigurationRefusal
      *
-     * @return bool Whether the validated DAG covers every possible permission
+     * @return bool Whether the validated DAG covers every unmarked permission
      */
     public function validate(array $entries, SectionSpot $allow): bool
     {
-        [$graph, $complete] = self::projectExactGraph($entries);
-        $cycle = self::findCycle($graph);
+        $directions = ExactDirections::of($entries);
+        $cycle = self::findCycle($directions->graph);
         if ($cycle === null) {
-            return $complete;
+            return $directions->complete;
         }
 
         throw SectionSpot::refusalAcross(
             array_map($allow->child(...), array_values(array_unique(\array_slice($cycle, 0, -1)))),
             \sprintf(
                 '%s: directed cycle detected in exact declared layer graph: %s. '
-                . 'Module dependencies must form a DAG; remove at least one allow edge from this cycle.',
+                . 'Module dependencies must form a DAG; remove at least one allow edge from this cycle%s. '
+                . 'Another cycle can be reported once this one is resolved.',
                 $allow->display(),
                 implode(' -> ', $cycle),
+                \count($cycle) === 2 ? '' : ', or mark an intended return direction with "allow_cycle: true" on its target',
             ),
         );
-    }
-
-    /**
-     * @param list<AllowListEntry> $entries
-     *
-     * @return array{array<string, list<string>>, bool}
-     */
-    private static function projectExactGraph(array $entries): array
-    {
-        /** @var array<string, array<string, true>> $targetSets */
-        $targetSets = [];
-        $complete = true;
-
-        foreach ($entries as $entry) {
-            $source = $entry->source->originalString();
-            foreach ($entry->targets as $target) {
-                if (!$entry->source->isExact() || !$target->target->isExact()) {
-                    $complete = false;
-                    continue;
-                }
-
-                $targetName = $target->target->originalString();
-                $targetSets[$source][$targetName] = true;
-                $targetSets[$targetName] ??= [];
-            }
-        }
-
-        ksort($targetSets);
-        $graph = [];
-        foreach ($targetSets as $source => $targets) {
-            $targetNames = array_keys($targets);
-            sort($targetNames);
-            $graph[$source] = $targetNames;
-        }
-
-        return [$graph, $complete];
     }
 
     /**

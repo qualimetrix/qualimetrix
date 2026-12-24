@@ -9,7 +9,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 /**
  * One target on the right-hand side of an {@code architecture.allow} entry.
  *
- * Carries the target's {@see LayerSelector} plus two optional fields:
+ * Carries the target's {@see LayerSelector} plus three optional fields:
  *
  * - {@code $relations} — null by default (no relation filter).
  *   ({@code relations: [method_call, ...]} long-form key) populates it with a
@@ -25,6 +25,9 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
  *   accepts {@code app-Order → domain-Inventory}. Two targets under the same
  *   source can independently opt in (each long-form map carries its own
  *   {@code allow_cross_instance} flag).
+ * - {@code $allowCycle} — false by default. The {@code allow_cycle: true} key
+ *   marks an intended return direction between two exactly named layers: the
+ *   dependencies this entry admits do not form group cycles.
  *
  * The VO is immutable; later steps construct fresh instances rather than
  * mutating an existing one.
@@ -41,10 +44,13 @@ final readonly class AllowTarget
      *                                 call, allowing any same-shape target
      *                                 layer regardless of the source-side
      *                                 capture values.
+     * @param bool $allowCycle When true, the dependencies this entry admits
+     *                         stay out of the group cycle graphs.
      */
     public function __construct(
         public LayerSelector $target,
         public ?array $relations = null,
         public bool $allowCrossInstance = false,
+        public bool $allowCycle = false,
     ) {}
 }

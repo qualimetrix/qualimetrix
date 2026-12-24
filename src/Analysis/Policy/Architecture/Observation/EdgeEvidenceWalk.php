@@ -135,7 +135,7 @@ final readonly class EdgeEvidenceWalk
             $admitted[$channel->code] = $this->context->admit($channel->code, $channel, SymbolLevel::Class_, $identity, $declaration, $facts);
         }
         if ($from !== null && $to !== null) {
-            $tally->judge(new LayerEdge($dependency, $from, $to, $certain), $admitted);
+            $tally->judge(new LayerEdge($dependency, $from, $to, $certain && !$tally->isMarkedReturn($dependency, $from, $to)), $admitted);
         }
     }
 }
