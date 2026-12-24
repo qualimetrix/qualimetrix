@@ -19,6 +19,8 @@ Qualimetrix\Analysis\Evidence\Coupling\Cbo\CboOptions	method	levelOptionsClasses
 Qualimetrix\Analysis\Evidence\Coupling\Cbo\CboRule	method	getOptionsClass	Qualimetrix\Analysis\Evidence\Coupling\Cbo\CboOptions
 Qualimetrix\Analysis\Evidence\Coupling\ClassRank\ClassRankRule	method	getOptionsClass	Qualimetrix\Analysis\Evidence\Coupling\ClassRank\ClassRankOptions
 Qualimetrix\Analysis\Evidence\Coupling\Distance\DistanceRule	method	getOptionsClass	Qualimetrix\Analysis\Evidence\Coupling\Distance\DistanceOptions
+Qualimetrix\Analysis\Evidence\Coupling\Efferent\EfferentOptions	method	levelOptionsClasses	Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface
+Qualimetrix\Analysis\Evidence\Coupling\Efferent\EfferentRule	method	getOptionsClass	Qualimetrix\Analysis\Evidence\Coupling\Efferent\EfferentOptions
 Qualimetrix\Analysis\Evidence\Coupling\Instability\InstabilityOptions	method	levelOptionsClasses	Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface
 Qualimetrix\Analysis\Evidence\Coupling\Instability\InstabilityRule	method	getOptionsClass	Qualimetrix\Analysis\Evidence\Coupling\Instability\InstabilityOptions
 Qualimetrix\Analysis\Evidence\Coupling\UnmatchedFramework\UnmatchedFrameworkNamespaceRule	method	getOptionsClass	Qualimetrix\Analysis\Evidence\Coupling\UnmatchedFramework\UnmatchedFrameworkNamespaceOptions

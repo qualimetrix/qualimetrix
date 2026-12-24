@@ -87,9 +87,10 @@ These rules measure how tightly your classes depend on each other. Tightly coupl
 | Rule                       | ID                     | What it checks                                            | Default Warning | Default Error |
 | -------------------------- | ---------------------- | --------------------------------------------------------- | --------------- | ------------- |
 | [CBO](coupling.md)         | `coupling.cbo`         | Total number of dependencies                              | 14              | 20            |
+| [Ce](coupling.md#ce)       | `coupling.ce`          | Outgoing dependencies only (off by default)               | 14              | 20            |
 | [Instability](coupling.md) | `coupling.instability` | How much a class depends on others vs others depend on it | 0.8             | 0.95          |
 | [Distance](coupling.md)    | `coupling.distance`    | Balance between abstractness and stability                | 0.3             | 0.5           |
-| [ClassRank](coupling.md)   | `coupling.class-rank`  | Critical hub classes via PageRank algorithm               | 0.02            | 0.05          |
+| [ClassRank](coupling.md)   | `coupling.class-rank`  | Critical hub classes, in multiples of the uniform rank    | 5               | 10            |
 
 [Read more about Coupling rules --&gt;](coupling.md)
 
@@ -259,7 +260,7 @@ Compact rule catalog. For warning/error thresholds, see [Default Thresholds Refe
 - **Size:** `size.method-count`, `size.class-count`, `size.property-count`
 - **Design:** `design.dit`, `design.noc`, `design.type-coverage.param`, `design.type-coverage.return`, `design.type-coverage.property`, `design.data-class`, `design.god-class`
 - **Cohesion:** `cohesion.lcom` (rule); `cohesion.tcc`, `cohesion.lcc` (metrics only, no rule — used as inputs by `design.god-class`)
-- **Coupling:** `coupling.cbo`, `coupling.instability`, `coupling.distance`, `coupling.class-rank`, `coupling.unmatched-framework-namespace`
+- **Coupling:** `coupling.cbo`, `coupling.ce`, `coupling.instability`, `coupling.distance`, `coupling.class-rank`, `coupling.unmatched-framework-namespace`
 - **Maintainability:** `maintainability.mi`
 - **Architecture** ([overview](architecture/index.md)):
     - `architecture.circular-dependency`: class cycles, plus one `cycle-edge` finding per reference inside them

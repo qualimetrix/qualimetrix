@@ -1,0 +1,49 @@
+--- candidate
++++ reference (mapped)
+@@ -13,6 +13,6 @@
+-        "violationCount": 2,
+-        "errorCount": 0,
+-        "warningCount": 2,
+-        "infoCount": 0,
+-        "techDebtMinutes": 90,
+-        "debtPer1kLoc": 1200
++        "violationCount": 0,
++        "errorCount": 0,
++        "warningCount": 0,
++        "infoCount": 0,
++        "techDebtMinutes": 0,
++        "debtPer1kLoc": 0
+@@ -79,14 +79,0 @@
+-            ],
+-            "dataGap": false
+-        },
+-        {
+-            "producer": "coupling.ce",
+-            "channel": "coupling.ce",
+-            "level": "namespace",
+-            "gate": "own-types",
+-            "reason": "The namespace declares no type of its own. Metric population boundary was not met.",
+-            "unit": "namespace",
+-            "count": 2,
+-            "examples": [
+-                "ns:Corpus",
+-                "ns:Corpus\\Efferent"
+@@ -245,11 +231,7 @@
+-    "violations": [
+-        
+-    ],
+-    "violationsMeta": {
+-        "total": 2,
+-        "shown": 2,
+-        "limit": null,
+-        "truncated": false,
+-        "byRule": {
+-            "coupling.ce": 2
+-        }
++    "violations": [],
++    "violationsMeta": {
++        "total": 0,
++        "shown": 0,
++        "limit": null,
++        "truncated": false,
++        "byRule": []

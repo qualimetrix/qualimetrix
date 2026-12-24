@@ -31,10 +31,11 @@ final class DeclaredStructuralMaps
     /** The value moves as it is. The forms a value can change into are added with the translation that applies them. */
     public const string SHAPE_SAME = 'same';
 
-    public const array SHAPES = [self::SHAPE_SAME, 'internal-access', 'view-refinement', 'forbidden-reach', 'unreached-declaration'];
+    public const array SHAPES = [self::SHAPE_SAME, 'internal-access', 'view-refinement', 'forbidden-reach', 'unreached-declaration', 'efferent'];
 
     // Pin the entire candidate document, including the clauses with no legacy representation.
     private const array PROJECTIONS = [
+        'efferent' => ['rules', 'rules', 'e903a7e05741c342c26fb2bfb8b20acb4ddb2103b7e96754ec5c1bd50c46e3d7'],
         'forbidden-reach' => ['architecture.views.domains', 'architecture.views.domains', '9e6284e666643ceec1e9746dfb35d200c865e88ae3b28ba1eaf3ed2ffc9f7d03'],
         'unreached-declaration' => ['architecture.entry_points', 'architecture.entry_points', '2e105ac7e93aa49bcd0394656b9a25004930b5338a2bdf5870bc19f3c393b182'],
         'internal-access' => ['architecture.layers', 'architecture.layers', 'ed1e59adefc25179c56172d3b3c60fb467aafb30b54f0312340f4bbe6e1ff097'],
@@ -189,6 +190,8 @@ final class DeclaredStructuralMaps
                 $item = $item['contexts'];
             } elseif ($row['shape'] === 'forbidden-reach') {
                 unset($item['forbid_reach']);
+            } elseif ($row['shape'] === 'efferent') {
+                unset($item['coupling.ce']);
             } elseif ($row['shape'] === 'unreached-declaration') {
                 // Neither the entry criteria nor their sole consumer exists in the reference.
                 self::remove($value, ['rules', 'architecture.unreached-declaration']);

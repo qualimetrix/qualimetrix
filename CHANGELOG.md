@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `coupling.ce` limits outgoing dependencies alone, for classes and namespaces. A project can now accept popular classes and still refuse one that starts to depend on everything: switch class `coupling.cbo` off and set `coupling.ce`. The rule is off until you write a limit or `enabled: true`. See [the recipes](https://qualimetrix.dev/rules/coupling/#accept-popularity).
 - `snapshot:graph:unreached`, `architecture.unreached-declaration` and `snapshot:graph:consumers --transitive` continue from a referenced interface or parent class to its implementations, so code behind ports is no longer listed as unreached. Such a path step has the new `kind` value `implementation`; add it if you match kinds against a fixed list. `forbid_reach` and `snapshot:graph:path` are unchanged.
 - The architecture rules have their own documentation section with [an overview by question](https://qualimetrix.dev/rules/architecture/) and separate pages for layers, views, dependencies, cycles, reachability, coverage and Git changes. SARIF `helpUri` of architecture rules now leads to the page of the rule.
 - A template no longer creates an instance whose every class belongs to a layer declared earlier. After `shared` over `App\Shared\**`, the template `{bc}-domain` over `App\{bc}\Domain\**` needs no `exclude:`. `snapshot:views:explain` lists such bindings under `absorbedBindings`; `architecture.empty-template` names the owners when no instance is left.

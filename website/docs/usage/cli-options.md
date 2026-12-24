@@ -1197,6 +1197,13 @@ There are five verdicts:
 | unmeasured            | Its producer did not run, its subject was not covered, or another threshold directive masks it. |
 | refused               | It could not be admitted or applied, with a nonempty list of refusal details.                   |
 
+`inert` describes this run, not the author's intent. A `@qmx-threshold` stricter than
+the configured limit changes nothing until the code reaches it, so a cap that guards
+a class today reads as `inert` too, and the command exits 2. The verdict does not prove
+such a cap unnecessary. To keep a required CI step green, leave that rule out of the
+audit with `--disable-rule=NAME`: its directives become `unmeasured`, raised limits
+included. See [an example](../rules/coupling.md#accept-popularity).
+
 Every read tag has one site, independent of its declaration bindings.
 An otherwise inert suppression stays unmeasured when the run cannot judge its
 producer's subject. A narrowed run cannot prove a run-dependent declaration

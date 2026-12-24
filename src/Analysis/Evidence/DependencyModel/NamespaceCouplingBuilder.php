@@ -37,10 +37,10 @@ final class NamespaceCouplingBuilder
         return [
             array_values($namespaceMap),
             NamespaceCouplings::fromScopes(
-                $rollup['coupling.ce'],
-                $rollup['coupling.ca'],
-                $own['coupling.ce'],
-                $own['coupling.ca'],
+                $rollup['efferent'],
+                $rollup['afferent'],
+                $own['efferent'],
+                $own['afferent'],
             ),
         ];
     }
@@ -75,7 +75,7 @@ final class NamespaceCouplingBuilder
      * @param list<Dependency> $dependencies
      * @param array<string, SymbolPath> $namespaceMap
      *
-     * @return array{'coupling.ce': array<string, StringSet>, 'coupling.ca': array<string, StringSet>}
+     * @return array{'efferent': array<string, StringSet>, 'afferent': array<string, StringSet>}
      */
     private function ownCouplings(array $dependencies, array $namespaceMap): array
     {
@@ -103,20 +103,20 @@ final class NamespaceCouplingBuilder
             }
         }
 
-        return ['coupling.ce' => $ce, 'coupling.ca' => $ca];
+        return ['efferent' => $ce, 'afferent' => $ca];
     }
 
     /**
      * @param list<Dependency> $dependencies
      * @param array<string, SymbolPath> $parentNamespaces
-     * @param array{'coupling.ce': array<string, StringSet>, 'coupling.ca': array<string, StringSet>} $own
+     * @param array{'efferent': array<string, StringSet>, 'afferent': array<string, StringSet>} $own
      *
-     * @return array{'coupling.ce': array<string, StringSet>, 'coupling.ca': array<string, StringSet>}
+     * @return array{'efferent': array<string, StringSet>, 'afferent': array<string, StringSet>}
      */
     private function withParentCouplings(array $dependencies, array $parentNamespaces, array $own): array
     {
-        $ce = $own['coupling.ce'];
-        $ca = $own['coupling.ca'];
+        $ce = $own['efferent'];
+        $ca = $own['afferent'];
         $canonical = [];
         foreach ($parentNamespaces as $name => $path) {
             $canonical[$name] = $path->toCanonical();
@@ -140,7 +140,7 @@ final class NamespaceCouplingBuilder
             }
         }
 
-        return ['coupling.ce' => $ce, 'coupling.ca' => $ca];
+        return ['efferent' => $ce, 'afferent' => $ca];
     }
 
     /**

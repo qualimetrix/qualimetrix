@@ -10,7 +10,7 @@ use Qualimetrix\Analysis\Finding\Contract\Severity;
 /**
  * One resolved numeric band shared by the metric-owned options that consume it.
  *
- * @qmx-threshold coupling.cbo 21 -- One threshold language owns resolved parsing and direction-aware comparison; splitting those operations would repeat the same axis semantics in every metric Options object.
+ * @qmx-threshold coupling.cbo 22 -- One threshold language owns resolved parsing and direction-aware comparison; splitting those operations would repeat the same axis semantics in every metric Options object.
  */
 final readonly class ThresholdPair
 {
