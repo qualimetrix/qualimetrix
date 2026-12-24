@@ -51,18 +51,6 @@ The catch-all replaces the older `coverage: warn` recipe for "show me everything
 
 **YAML merge semantics.** When a preset and a project config both define `architecture.layers`, the **later source replaces the entire list** — order is the user's disambiguation tool, and merging two ordered lists would silently destroy intent. The `architecture.allow` map merges by source layer name, and the target list of one source layer is replaced whole by a later source that writes it — `[]` included, which allows that layer nothing. A higher source cannot delete a lower source's entry. Each source name under `allow` is checked against the layers `layers` declares once every source is merged, so a file may allow a layer its preset declares; a name written with `~` is still checked. Scalars such as `architecture.coverage` are overridden by the later source. The same rules for every configuration key are in [How layers combine](../../getting-started/configuration.md#how-layers-combine).
 
-!!! warning "Wildcards inside a pattern"
-    Only plain subtrees such as `App\Orders\**` count as narrower than a catch-all. A pattern with a wildcard in the middle (`App\*\Domain\**`) before a broader pattern layer is reported as [`architecture.potential-shadow`](coverage.md#potential-shadow-diagnostic), even though the order is right. Repeat the pattern in the catch-all's `exclude`, or use a [template](#layer-templates) (`App\{ctx}\Domain\**`), whose instances are plain subtrees.
-
-    ```yaml
-    architecture:
-      layers:
-        - {name: domain, patterns: ['App\*\Domain\**']}
-        - name: rest
-          patterns: ['App\**']
-          exclude: {patterns: ['App\*\Domain\**']}
-    ```
-
 ### Configuration example with vendor and shared layers
 
 ```yaml

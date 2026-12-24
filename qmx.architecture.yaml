@@ -181,12 +181,15 @@ architecture:
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeOptions'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeRule'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisitor'
-        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\LiteralCallableUse'
-        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\OwnClassReference'
-        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\OwnMemberText'
+        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\MemberReference\LiteralCallableUse'
+        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\MemberReference\OwnClassReference'
+        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\MemberReference\OwnMemberText'
+        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\ReadTraits'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\TraitUsageResolver'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateClassData'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateCollector'
+        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateCompositionCollector'
+        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateFacts'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateOptions'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateRule'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateVisitor'
@@ -434,8 +437,11 @@ architecture:
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Query\Reachability'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Query\ShortestPaths'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Query\Traversal'
+        - 'Qualimetrix\Analysis\Evidence\DependencyModel\Reach\Adjacency'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Reach\Allowance'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Reach\BreadthFirst'
+        - 'Qualimetrix\Analysis\Evidence\DependencyModel\Reach\DemandedTypes'
+        - 'Qualimetrix\Analysis\Evidence\DependencyModel\Reach\Hop'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Reach\ShortestPaths'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\SpellingObservation'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\StringSet'
@@ -2074,6 +2080,7 @@ architecture:
       - core-symbol
       - external
     analysis-evidence-codesmell:
+      - analysis-evidence-dependencymodel
       - analysis-evidence-measurement
       - analysis-finding
       - core-neutral

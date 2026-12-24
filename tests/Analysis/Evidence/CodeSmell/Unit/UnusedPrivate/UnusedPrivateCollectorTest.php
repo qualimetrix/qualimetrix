@@ -4,20 +4,17 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate;
 
-use PhpParser\NodeTraverser;
-
-use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateClassData;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateCollector;
+use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateCompositionCollector;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateVisitor;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\ClassWithMetrics;
-use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
-use SplFileInfo;
+use Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Support\UnusedPrivate\UnusedPrivateMeasurement;
 
 #[CoversClass(UnusedPrivateCollector::class)]
 #[CoversClass(UnusedPrivateVisitor::class)]
@@ -40,12 +37,13 @@ final class UnusedPrivateCollectorTest extends TestCase
     #[Test]
     public function itProvidesExpectedMetricNames(): void
     {
-        $provides = $this->collector->provides();
-
-        self::assertContains('code-smell.unused-private.method', $provides);
-        self::assertContains('code-smell.unused-private.property', $provides);
-        self::assertContains('code-smell.unused-private.constant', $provides);
-        self::assertContains('code-smell.unused-private.total', $provides);
+        self::assertSame(['code-smell.unused-private-facts'], $this->collector->provides());
+        self::assertSame([
+            'code-smell.unused-private.method',
+            'code-smell.unused-private.property',
+            'code-smell.unused-private.constant',
+            'code-smell.unused-private.total',
+        ], (new UnusedPrivateCompositionCollector())->provides());
     }
 
     #[Test]
@@ -203,7 +201,7 @@ PHP;
     }
 
     #[Test]
-    public function itDoesNotTreatForeignReceiverAsSameClassInstance(): void
+    public function itCountsAMemberNamedOnAnyReceiverAsUsed(): void
     {
         $code = <<<'PHP'
 <?php
@@ -225,74 +223,7 @@ PHP;
 
         $metrics = $this->collectMetrics($code);
 
-        self::assertSame(1, $metrics->entryCount('code-smell.unused-private.method:App\ForeignReceiver'));
-    }
-
-    #[Test]
-    public function itDoesNotShareSameClassReceiverProofWithNestedClosure(): void
-    {
-        $code = <<<'PHP'
-<?php
-
-namespace App;
-
-class ClosureReceiverScope
-{
-    public function createCallback(): \Closure
-    {
-        $same = new self();
-
-        return function (object $same): void {
-            $same->privateMethod();
-        };
-    }
-
-    private function privateMethod(): void
-    {
-    }
-}
-PHP;
-
-        $metrics = $this->collectMetrics($code);
-
-        self::assertSame(1, $metrics->entryCount('code-smell.unused-private.method:App\ClosureReceiverScope'));
-    }
-
-    #[Test]
-    public function itDoesNotLeakNestedClosureReceiverProofToOuterMethod(): void
-    {
-        $code = <<<'PHP'
-<?php
-
-namespace App;
-
-class ClosureAssignmentScope
-{
-    public function execute(Other $same): void
-    {
-        $callback = function (): void {
-            $same = new self();
-            $same->usedInsideClosure();
-        };
-
-        $same->mustRemainUnused();
-    }
-
-    private function usedInsideClosure(): void
-    {
-    }
-
-    private function mustRemainUnused(): void
-    {
-    }
-}
-PHP;
-
-        $metrics = $this->collectMetrics($code);
-        $entries = $metrics->entries('code-smell.unused-private.method:App\ClosureAssignmentScope');
-
-        self::assertSame(1, $metrics->entryCount('code-smell.unused-private.method:App\ClosureAssignmentScope'));
-        self::assertSame('mustRemainUnused', $entries[0]['name']);
+        self::assertSame(0, $metrics->entryCount('code-smell.unused-private.method:App\ForeignReceiver'));
     }
 
     #[Test]
@@ -322,73 +253,6 @@ PHP;
         $metrics = $this->collectMetrics($code);
 
         self::assertSame(0, $metrics->entryCount('code-smell.unused-private.method:App\ClosureLocalReceiver'));
-    }
-
-    #[Test]
-    public function itDoesNotShareSameClassReceiverProofWithArrowFunction(): void
-    {
-        $code = <<<'PHP'
-<?php
-
-namespace App;
-
-class ArrowFunctionReceiverScope
-{
-    public function createCallback(): \Closure
-    {
-        $same = new self();
-
-        return fn (object $same): null => $same->privateMethod();
-    }
-
-    private function privateMethod(): void
-    {
-    }
-}
-PHP;
-
-        $metrics = $this->collectMetrics($code);
-
-        self::assertSame(1, $metrics->entryCount('code-smell.unused-private.method:App\ArrowFunctionReceiverScope'));
-    }
-
-    #[Test]
-    public function itScopesSameClassReceiverProofToPropertyHook(): void
-    {
-        $code = <<<'PHP'
-<?php
-
-namespace App;
-
-class PropertyHookReceiverScope
-{
-    public int $value {
-        set {
-            $same = new self();
-            $same->usedInsideHook();
-        }
-    }
-
-    public function execute(Other $same): void
-    {
-        $same->mustRemainUnused();
-    }
-
-    private function usedInsideHook(): void
-    {
-    }
-
-    private function mustRemainUnused(): void
-    {
-    }
-}
-PHP;
-
-        $metrics = $this->collectMetrics($code);
-        $entries = $metrics->entries('code-smell.unused-private.method:App\PropertyHookReceiverScope');
-
-        self::assertSame(1, $metrics->entryCount('code-smell.unused-private.method:App\PropertyHookReceiverScope'));
-        self::assertSame('mustRemainUnused', $entries[0]['name']);
     }
 
     #[Test]
@@ -1135,16 +999,16 @@ class Second
 }
 PHP;
 
-        $this->collectMetrics($code1);
+        $this->parseAndTraverse($code1);
         $this->collector->reset();
-        $metrics = $this->collectMetrics($code2);
+        $this->parseAndTraverse($code2);
 
-        self::assertNull($metrics->get('code-smell.unused-private.total:App\First'));
-        self::assertSame(1, $metrics->get('code-smell.unused-private.total:App\Second'));
+        $classes = $this->collector->getClassesWithMetrics(\Qualimetrix\Core\Path\RelativePath::fromString('Subject.php'));
+        self::assertSame(['Second'], array_map(static fn(ClassWithMetrics $class): ?string => $class->declarationPath->logical->type, $classes));
     }
 
     #[Test]
-    public function itReturnsClassesWithComputedMetrics(): void
+    public function itPublishesTheMembersAFileLeavesUnused(): void
     {
         $code = <<<'PHP'
 <?php
@@ -1170,11 +1034,11 @@ PHP;
         self::assertSame('App', $class->declarationPath->logical->namespace);
         self::assertSame('MyClass', $class->declarationPath->logical->type);
 
-        // Metrics without FQN prefix (ClassWithMetrics pattern)
-        self::assertSame(1, $class->metrics->entryCount('code-smell.unused-private.method'));
-        self::assertSame(1, $class->metrics->entryCount('code-smell.unused-private.property'));
-        self::assertSame(0, $class->metrics->entryCount('code-smell.unused-private.constant'));
-        self::assertSame(2, $class->metrics->get('code-smell.unused-private.total'));
+        self::assertSame([
+            ['tag' => 'class-code'],
+            ['tag' => 'unused', 'kind' => 'method', 'name' => 'unused', 'line' => 7],
+            ['tag' => 'unused', 'kind' => 'property', 'name' => 'unusedProp', 'line' => 8],
+        ], $class->metrics->entries('code-smell.unused-private-facts'));
     }
 
     #[Test]
@@ -1349,28 +1213,6 @@ PHP;
         self::assertSame(1, $metrics->entryCount('code-smell.unused-private.method:App\MyClass'));
         $entries = $metrics->entries('code-smell.unused-private.method:App\MyClass');
         self::assertSame('unused', $entries[0]['name']);
-    }
-
-    #[Test]
-    public function itStillFlagsPrivateMemberWhenTraitIsExternal(): void
-    {
-        $code = <<<'PHP'
-<?php
-
-namespace App;
-
-class MyClass
-{
-    use \Some\External\Trait_;
-
-    private function helper(): void {}
-}
-PHP;
-
-        $metrics = $this->collectMetrics($code);
-
-        // External trait cannot be resolved, so helper is still flagged
-        self::assertSame(1, $metrics->entryCount('code-smell.unused-private.method:App\MyClass'));
     }
 
     #[Test]
@@ -1858,22 +1700,11 @@ PHP);
 
     private function collectMetrics(string $code): MetricBag
     {
-        $this->parseAndTraverse($code);
-
-        return $this->collector->collect(new SplFileInfo(__FILE__), []);
+        return UnusedPrivateMeasurement::byName(['Subject.php' => $code], $this->collector);
     }
 
     private function parseAndTraverse(string $code): void
     {
-        $parser = (new ParserFactory())->createForHostVersion();
-        $ast = $parser->parse($code) ?? [];
-        \Qualimetrix\Core\Ast\NameResolution::resolve($ast);
-
-        $traverser = new NodeTraverser();
-        $registrar = (new DeclarationRegistrarFactory())->createForFile();
-        $traverser->addVisitor($registrar);
-        $this->collector->useDeclarationIndex($registrar->index());
-        $traverser->addVisitor($this->collector->getVisitor());
-        $traverser->traverse($ast);
+        UnusedPrivateMeasurement::traverse($code, $this->collector);
     }
 }

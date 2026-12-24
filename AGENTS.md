@@ -86,9 +86,10 @@ A green aggregate can miss an unregistered root or ship its files.
 
 ## Key Features
 
-Keep this list current when adding, changing or removing rules. Check
-`bin/qmx rules` for registered IDs and the [rules overview](website/docs/rules/index.md)
-for descriptions and thresholds.
+When adding, changing or removing a capability, update this list and
+`website/docs/llms.txt`. Agents start there and must learn from it alone
+everything the tool can do. Check `bin/qmx rules` for registered IDs and the
+[rules overview](website/docs/rules/index.md) for descriptions and thresholds.
 
 - Metrics and rules: complexity, maintainability, coupling, cohesion, size,
   design, duplication, code smells, security, layer policy, forbidden routes,
@@ -96,7 +97,8 @@ for descriptions and thresholds.
 - Analysis: computed metrics and health, debt and impact ranking, presets,
   parallel collection, AST caching and profiling.
 - Workflow: baseline ceilings, inline directives and audits, Git reports and
-  hooks, dependency graph export, HTML and machine-readable reports.
+  hooks, saved analyses with dependency queries,
+  comparison and graph export, HTML and machine-readable reports.
 
 ## Backward Compatibility Policy
 
