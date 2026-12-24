@@ -611,8 +611,9 @@ stays its `default`. A word replaces the whole policy, map included; so does
 [`--fail-on`](../usage/cli-options.md#fail-on).
 
 The policy decides the exit code only: severities in reports do not change. When
-a policy names selectors and findings fail the run, stderr lists up to 20 of
-them, because a failing warning looks like any other in the report. For the
+a policy names selectors and the run fails, stderr lists up to 20 findings that
+fail it, because a failing warning looks like any other in the report, and names
+configuration errors separately. For the
 baseline workflow see [One-run ratchet](../usage/baseline.md#ratchet).
 
 !!! info "`info` is report-only and is not a `fail_on` value"
@@ -850,7 +851,7 @@ vendor/bin/qmx check src/ --preset=./my-preset.yaml
 <!-- llms:skip-begin -->
 **Priority order:** Presets are applied after `composer.json` discovery but before `qmx.yaml`, left to right. Your config file sits above every preset, and the command line above the file.
 
-**Multiple presets:** Presets combine with each other exactly as a preset combines with your file — each key by its own policy, described in [How layers combine](#how-layers-combine). For example, `--preset=legacy,ci` gives you legacy thresholds with CI fail behavior, because `fail_on` is a scalar the later layer wins.
+**Multiple presets:** Presets combine with each other exactly as a preset combines with your file — each key by its own policy, described in [How layers combine](#how-layers-combine). For example, `--preset=legacy,ci` gives you legacy thresholds with CI fail behavior, because each writes `fail_on` as one word and the later word replaces the policy.
 
 !!! warning
     `only_rules` is **not** accumulated across layers — the last layer that writes it replaces the list whole. This is intentional: `only_rules` is a restrictive filter, and union would widen the scope. `disabled_rules` accumulates authored statements, but a later exact producer enable can reverse an earlier disable; see [Rule selection](../usage/cli-options.md#rule-options).

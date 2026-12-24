@@ -10881,6 +10881,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineRemoveStaleTest::itRefusesToCombineStaleRemovalWithAnotherUpdateMode
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineRemoveStaleTest::itRemovesAStaleEntryOnlyWhenAsked
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineRemoveStaleTest::itTightensAndRemovesInTheSameRunAndKeepsWhatWasNotMeasured
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineRemoveStaleTest::itWritesNothingAfterAnIncompleteAnalysis
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineRemoveStaleTest::itWritesNothingWhileARetiredClosureEntryRemains
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineRenameChannelsCommandTest::itAnswersAContentRefusalWithThree
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineRenameChannelsCommandTest::itAnswersAMalformedMapWithThree
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineRenameChannelsCommandTest::itAnswersARefusalInTheChosenFormat
@@ -14545,13 +14547,16 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandProjectionOptionsBeforeAnalysisTest::itStillSuppressesByAWellFormedSelector
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandProjectionOptionsBeforeAnalysisTest::itSuppressesAFilelessNamespaceByNamespaceRatherThanByPath
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itDoesNotCallEntriesOutsideANarrowRunStale
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itExitsFourWithoutAListWhenTheAnalysisIsIncomplete
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itFailsOnANewWarningOfANamedChannelOnly
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itFailsOnAStaleEntryAndSettlesItInOneUpdate
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itFailsOnAStaleEntryOutsideTheGitScope
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itLetsTheCommandLineReplaceTheWholePolicy"error"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itLetsTheCommandLineReplaceTheWholePolicy"none"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itLetsTheCommandLineReplaceTheWholePolicy"warning"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itListsAtMostTwentyFindings
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itMarksAnAcceptedFindingANarrowRunCouldNotCompare
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itNamesAConfigurationErrorThatFailsTheRunBesideAStaleEntry
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itAdvertisesTheDocsAddressInItsHelp
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itAnalyzesSimplePhpFile
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itAppliesSymbolHealthSuppressionWithoutHidingSiblingDimensions
@@ -15779,9 +15784,13 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\EmptyCliValueReachesItsOwnerTest::itStillWritesNothingWhenTheOptionIsAbsent"--fail-on"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\EmptyCliValueReachesItsOwnerTest::itStillWritesNothingWhenTheOptionIsAbsent"--format"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\EmptyCliValueReachesItsOwnerTest::itStillWritesNothingWhenTheOptionIsAbsent"--memory-limit"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitCodeResolverConfigurationErrorTest::itExplainsNothingAboutAnIncompleteRun
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitCodeResolverConfigurationErrorTest::itFailsOnAConfigurationErrorASelectorSwitchesOff
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitCodeResolverConfigurationErrorTest::itFailsTheRunOnAConfigurationErrorWhateverFailOnSays
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitCodeResolverConfigurationErrorTest::itNamesAConfigurationErrorApartFromTheFindingsFailOnDecides
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitCodeResolverConfigurationErrorTest::itRefusesAConfigurationErrorReportedBelowWarning
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitCodeResolverConfigurationErrorTest::itStillHonoursFailOnForAnOrdinaryDebtFinding
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitCodeResolverConfigurationErrorTest::itTakesTheHighestSeverityAmongTheFailingFindings
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitCodeResolverReportOnlyTest::itExitsCleanOnAnInfoOnlyRunUnderEveryFailOnSetting
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitCodeResolverReportOnlyTest::itIgnoresInfoWhenAGatingFindingIsPresent
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitCodeResolverReportOnlyTest::itStillFailsOnAWarningUnderTheWarningThreshold
@@ -15832,6 +15841,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itTrustsTheEngineToHaveRefusedEveryOtherValue"false"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itTrustsTheEngineToHaveRefusedEveryOtherValue"info"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ExitPolicyTest::itUsesTheWinningThreshold
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\FailingFindingListTest::itEscapesTheSymbolOfAFindingWithoutAFile
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\FailingFindingListTest::itKeepsALineThatIsNotUtf8PrintableAndSingle
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\FailingFindingListTest::itKeepsControlCharactersOfAnalysedNamesInsideOneLine
  - Qualimetrix\Tests\Infrastructure\Console\Unit\FilteredInputDefinitionTest::itExcludesHiddenOptionsFromGetOptions
  - Qualimetrix\Tests\Infrastructure\Console\Unit\FilteredInputDefinitionTest::itExcludesHiddenOptionsFromTheSynopsis
  - Qualimetrix\Tests\Infrastructure\Console\Unit\FilteredInputDefinitionTest::itIncludesHiddenOptionsInGetOptionDefaults

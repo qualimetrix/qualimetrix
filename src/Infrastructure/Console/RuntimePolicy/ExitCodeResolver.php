@@ -39,33 +39,46 @@ final class ExitCodeResolver
     ) {}
 
     /**
-     * Determines exit code based on finding severity and failOn configuration.
+     * The exit code and the findings that decided it, from one reading of
+     * the findings, so neither can name something the other did not count.
      *
      * @param list<Finding> $findings
      */
-    public function resolve(array $findings, ?ReportCoverage $coverage = null, ?ExitPolicy $policy = null): int
+    public function resolve(array $findings, ?ReportCoverage $coverage = null, ?ExitPolicy $policy = null): RunVerdict
     {
         if ($coverage !== null && !$coverage->executionComplete) {
-            return 4;
+            return new RunVerdict(4);
         }
 
-        if ($this->hasConfigurationError($findings)) {
-            return Severity::Error->getExitCode();
-        }
+        $policy ??= new ExitPolicy();
+        $configurationErrors = array_values(array_filter($findings, $this->isConfigurationError(...)));
+        $failing = $policy->failing(array_values(array_filter(
+            $findings,
+            fn(Finding $finding): bool => !$this->isConfigurationError($finding),
+        )));
 
-        // The lowest threshold is `warning`, so whatever fails the run has a
-        // non-zero exit code of its own; the highest one present decides.
-        $exitCode = 0;
-        foreach (($policy ?? new ExitPolicy())->failing($findings) as $finding) {
-            $exitCode = max($exitCode, $finding->severity->getExitCode());
-        }
-
-        return $exitCode;
+        return new RunVerdict(
+            $configurationErrors === [] ? self::highestExitCode($failing) : Severity::Error->getExitCode(),
+            $policy->namesChannels()
+                ? [...FailingFindingList::configurationErrors($configurationErrors), ...FailingFindingList::underPolicy($failing)]
+                : [],
+        );
     }
 
     /**
-     * Whether any finding reports a configuration error — checked before
-     * `fail_on` is read at all.
+     * The lowest threshold is `warning`, so whatever fails the run has a
+     * non-zero exit code of its own; the highest one present decides.
+     *
+     * @param list<Finding> $failing
+     */
+    private static function highestExitCode(array $failing): int
+    {
+        return max([0, ...array_map(static fn(Finding $finding): int => $finding->severity->getExitCode(), $failing)]);
+    }
+
+    /**
+     * Whether the finding reports a configuration error, which fails the run
+     * without `fail_on` being asked.
      *
      * The severity assertion is not defensive noise. A configuration error
      * that a report prints as `Info` would be a finding whose displayed
@@ -73,32 +86,22 @@ final class ExitCodeResolver
      * is the only place that can be wrong about it — every configuration-error
      * channel is emitted with `Warning` or `Error` today, and this is what
      * keeps that true.
-     *
-     * @param list<Finding> $findings
      */
-    private function hasConfigurationError(array $findings): bool
+    private function isConfigurationError(Finding $finding): bool
     {
-        $found = false;
-
-        foreach ($findings as $finding) {
-            $declaration = $this->declarations->declarationFor($finding->channel());
-
-            if ($declaration === null || !$declaration->isConfigurationError()) {
-                continue;
-            }
-
-            if ($finding->severity === Severity::Info) {
-                throw new LogicException(\sprintf(
-                    'Channel "%s" declares a configuration error but emitted a finding at severity "info".'
-                    . ' A configuration error fails the run unconditionally, so reporting it below "warning"'
-                    . ' would print a weight the finding does not have.',
-                    $finding->channel()->code,
-                ));
-            }
-
-            $found = true;
+        if ($this->declarations->declarationFor($finding->channel())?->isConfigurationError() !== true) {
+            return false;
         }
 
-        return $found;
+        if ($finding->severity === Severity::Info) {
+            throw new LogicException(\sprintf(
+                'Channel "%s" declares a configuration error but emitted a finding at severity "info".'
+                . ' A configuration error fails the run unconditionally, so reporting it below "warning"'
+                . ' would print a weight the finding does not have.',
+                $finding->channel()->code,
+            ));
+        }
+
+        return true;
     }
 }

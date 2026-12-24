@@ -116,7 +116,7 @@ Output formats: `summary` (default), `text`, `json`, `checkstyle`, `sarif`, `git
 
 Presets: `strict` (greenfield, tight thresholds), `legacy` (relaxed thresholds), `ci`. Composable: `--preset=strict,ci`.
 
-Exit codes: 0 clean, 1 warnings under `--fail-on=warning`, 2 errors, 3 input, configuration or environment refusal, 4 incomplete analysis, 5 internal error. Mistakes in the `architecture` section and in inline tags exit 2 even with `--fail-on=none`.
+Exit codes: 0 clean, 1 warnings under `--fail-on=warning` or a `fail_on` map that names them, 2 errors, 3 input, configuration or environment refusal, 4 incomplete analysis, 5 internal error. Mistakes in the `architecture` section and in inline tags exit 2 even with `--fail-on=none`.
 
 Configuration: `qmx.yaml` (auto-discovered) or `--config=path`. Root keys: `imports`, `paths`, `exclude`, `format`, `rules`, `disabledRules`, `onlyRules`, `suppressPaths`, `suppressNamespaces`, `failOn`, `cache`, `parallel`, `coupling`, `includeGenerated`, `includeAutoloadDev`, `memoryLimit`, `architecture`, `computed_metrics`, `exclude_health`. Keys are accepted in snake_case too. `includeGenerated` analyzes `@generated` files, `includeAutoloadDev` adds `autoload-dev` code, `exclude_health` drops a dimension from the score. `failOn` is a word or a map of rule and channel selectors, e.g. `{default: error, 'complexity.*': warning, baseline.unused-entry: warning}`.
 

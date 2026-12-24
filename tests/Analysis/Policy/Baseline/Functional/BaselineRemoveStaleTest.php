@@ -141,6 +141,36 @@ final class BaselineRemoveStaleTest extends TestCase
         }
     }
 
+    #[Test]
+    public function itWritesNothingAfterAnIncompleteAnalysis(): void
+    {
+        file_put_contents($this->root . '/src/Accepted.php', self::classOf('Accepted', 1));
+        file_put_contents($this->root . '/src/Broken.php', "<?php\nclass {\n");
+        $before = (string) file_get_contents('baseline.json');
+
+        $update = $this->update(['--remove-stale' => true]);
+
+        self::assertSame(4, $update->getStatusCode(), $update->getDisplay());
+        self::assertSame($before, file_get_contents('baseline.json'));
+    }
+
+    /** A version 14 closure key is inert, not stale, and no writer converts the file while one remains. */
+    #[Test]
+    public function itWritesNothingWhileARetiredClosureEntryRemains(): void
+    {
+        $baseline = json_decode((string) file_get_contents('baseline.json'), true, flags: \JSON_THROW_ON_ERROR);
+        $baseline['version'] = 14;
+        $baseline['entries']['declaration:func::{closure#2}@src/Other.php'] = [['channel' => 'code-smell.debug-code', 'count' => 1]];
+        file_put_contents('baseline.json', $before = json_encode($baseline, \JSON_THROW_ON_ERROR));
+        file_put_contents($this->root . '/src/Accepted.php', self::classOf('Accepted', 1));
+
+        $update = $this->update(['--remove-stale' => true]);
+
+        self::assertSame(3, $update->getStatusCode(), $update->getDisplay());
+        self::assertStringContainsString('baseline:cleanup', $update->getErrorOutput());
+        self::assertSame($before, file_get_contents('baseline.json'));
+    }
+
     /** @param array<string, mixed> $options */
     private function update(array $options = []): CommandTester
     {

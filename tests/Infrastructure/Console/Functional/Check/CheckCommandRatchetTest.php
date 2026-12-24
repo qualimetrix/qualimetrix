@@ -136,9 +136,7 @@ final class CheckCommandRatchetTest extends TestCase
         self::assertSame(1, $narrow->getStatusCode(), $narrow->getDisplay());
         self::assertStringContainsString('(accepted entry not compared: narrow run)', $narrow->getErrorOutput());
 
-        foreach (['git init -q', 'git add .', 'git -c user.name=t -c user.email=t@example.com commit -qm init'] as $command) {
-            Process::fromShellCommandline($command, $this->root, ['GIT_CONFIG_COUNT' => '1', 'GIT_CONFIG_KEY_0' => 'maintenance.auto', 'GIT_CONFIG_VALUE_0' => 'false'])->mustRun();
-        }
+        $this->commit();
         file_put_contents($this->root . '/src/Accepted.php', self::classOf('Accepted', 4) . "// touched\n");
         Process::fromShellCommandline('git add src', $this->root)->mustRun();
         self::assertSame(0, $this->check(['--report' => 'git:staged'])->getStatusCode());
@@ -153,6 +151,51 @@ final class CheckCommandRatchetTest extends TestCase
         self::assertSame(0, $this->check(['--only-rule' => ['code-smell.error-suppression', 'baseline.unused-entry']])->getStatusCode());
     }
 
+    /** Exit code and list come from one decision, so an unclassified class cannot fail the run unnamed. */
+    #[Test]
+    public function itNamesAConfigurationErrorThatFailsTheRunBesideAStaleEntry(): void
+    {
+        $this->configure("fail_on: {baseline.unused-entry: warning}\narchitecture:\n  coverage: warn\n  layers:\n    - {name: accepted, patterns: ['App\\Accepted']}\n");
+        $rules = ['--only-rule' => ['cohesion.lcom', 'baseline.unused-entry', 'architecture.layer-declaration']];
+
+        $alone = $this->check($rules);
+        self::assertSame(2, $alone->getStatusCode(), $alone->getDisplay());
+        self::assertStringContainsString("1 configuration error fails this run, whatever fail_on says:\n  architecture.coverage-gap  ", $alone->getErrorOutput());
+        self::assertStringNotContainsString('under fail_on:', $alone->getErrorOutput());
+
+        file_put_contents($this->root . '/src/Accepted.php', self::classOf('Accepted', 1));
+        $both = $this->check($rules);
+        self::assertSame(2, $both->getStatusCode(), $both->getDisplay());
+        self::assertStringContainsString("  architecture.coverage-gap  ", $both->getErrorOutput());
+        self::assertStringContainsString("1 finding fails this run under fail_on:\n  baseline.unused-entry  ", $both->getErrorOutput());
+    }
+
+    #[Test]
+    public function itExitsFourWithoutAListWhenTheAnalysisIsIncomplete(): void
+    {
+        file_put_contents($this->root . '/src/Fresh.php', self::classOf('Fresh', 3));
+        file_put_contents($this->root . '/src/Broken.php', "<?php\nclass {\n");
+        $this->configure("fail_on: {'cohesion.*': warning}");
+
+        $check = $this->check();
+
+        self::assertSame(4, $check->getStatusCode(), $check->getDisplay());
+        self::assertStringNotContainsString('this run under fail_on', $check->getErrorOutput());
+    }
+
+    #[Test]
+    public function itFailsOnAStaleEntryOutsideTheGitScope(): void
+    {
+        $this->configure('fail_on: {baseline.unused-entry: warning}');
+        file_put_contents($this->root . '/src/Accepted.php', self::classOf('Accepted', 1));
+        $this->commitAndTouchOther();
+
+        $check = $this->check(['--report' => 'git:staged']);
+
+        self::assertSame(1, $check->getStatusCode(), $check->getDisplay());
+        self::assertStringContainsString('  baseline.unused-entry  ', $check->getErrorOutput());
+    }
+
     #[Test]
     public function itListsAtMostTwentyFindings(): void
     {
@@ -164,6 +207,20 @@ final class CheckCommandRatchetTest extends TestCase
         self::assertStringContainsString('23 findings fail this run under fail_on:', $error);
         self::assertSame(20, substr_count($error, '  code-smell.error-suppression  '));
         self::assertStringContainsString("  ... and 3 more\n", $error);
+    }
+
+    private function commitAndTouchOther(): void
+    {
+        $this->commit();
+        file_put_contents($this->root . '/src/Other.php', self::classOf('Other', 1) . "// touched\n");
+        Process::fromShellCommandline('git add src', $this->root)->mustRun();
+    }
+
+    private function commit(): void
+    {
+        foreach (['git init -q', 'git add .', 'git -c user.name=t -c user.email=t@example.com commit -qm init'] as $command) {
+            Process::fromShellCommandline($command, $this->root, ['GIT_CONFIG_COUNT' => '1', 'GIT_CONFIG_KEY_0' => 'maintenance.auto', 'GIT_CONFIG_VALUE_0' => 'false'])->mustRun();
+        }
     }
 
     private function configure(string $failOn): void

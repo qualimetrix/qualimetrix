@@ -105,17 +105,10 @@ final readonly class ExitPolicy
         return new self($default, $bySelector);
     }
 
-    /**
-     * Lines naming what fails the run, empty under a policy of one threshold:
-     * there the severities in the report already tell it.
-     *
-     * @param list<Finding> $findings
-     *
-     * @return list<string>
-     */
-    public function explain(array $findings): array
+    /** Whether the policy names channels, so severities alone do not tell which findings fail the run. */
+    public function namesChannels(): bool
     {
-        return $this->selective === [] ? [] : FailingFindingList::lines($this->failing($findings));
+        return $this->selective !== [];
     }
 
     /**

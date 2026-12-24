@@ -1374,6 +1374,7 @@ Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	Qualimetrix\Analy
 Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult	Analysis.Run	src/Analysis/Run/Contract/Pipeline/AnalysisResult.php	ast-name
 Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	Qualimetrix\Analysis\Run\ExcludeBinding\UnjudgedExcludeFinding	Analysis.Run	src/Analysis/Run/ExcludeBinding/UnjudgedExcludeFinding.php	ast-name
 Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	Qualimetrix\Analysis\Run\ExcludeBinding\UnmatchedExcludeFinding	Analysis.Run	src/Analysis/Run/ExcludeBinding/UnmatchedExcludeFinding.php	ast-name
+Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	Qualimetrix\Infrastructure\Console\RuntimePolicy\ExitCodeResolver	Infrastructure.Console	src/Infrastructure/Console/RuntimePolicy/ExitCodeResolver.php	ast-name
 Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	Qualimetrix\Infrastructure\Console\RuntimePolicy\ExitPolicy	Infrastructure.Console	src/Infrastructure/Console/RuntimePolicy/ExitPolicy.php	ast-name
 Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	Qualimetrix\Infrastructure\Console\RuntimePolicy\FailingFindingList	Infrastructure.Console	src/Infrastructure/Console/RuntimePolicy/FailingFindingList.php	ast-name
 Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	Qualimetrix\Reporting\Contract\Report\Report	Reporting	src/Reporting/Contract/Report/Report.php	ast-name

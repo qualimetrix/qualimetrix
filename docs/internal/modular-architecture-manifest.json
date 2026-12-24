@@ -9847,6 +9847,10 @@
         },
         {
           "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\ExitCodeResolver"
+        },
+        {
+          "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\ExitPolicy"
         },
         {
@@ -27490,6 +27494,13 @@
           ]
         }
       ]
+    },
+    "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\RunVerdict": {
+      "path": "src/Infrastructure/Console/RuntimePolicy/RunVerdict.php",
+      "kind": "class",
+      "owner": "Infrastructure.Console",
+      "visibility": "internal",
+      "consumers": []
     },
     "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\RuntimeEffects": {
       "path": "src/Infrastructure/Console/RuntimePolicy/RuntimeEffects.php",

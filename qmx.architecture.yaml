@@ -1742,6 +1742,7 @@ architecture:
         - 'Qualimetrix\Infrastructure\Console\RuntimePolicy\ExitPolicySection'
         - 'Qualimetrix\Infrastructure\Console\RuntimePolicy\FailingFindingList'
         - 'Qualimetrix\Infrastructure\Console\RuntimePolicy\MemoryLimitSection'
+        - 'Qualimetrix\Infrastructure\Console\RuntimePolicy\RunVerdict'
         - 'Qualimetrix\Infrastructure\Console\RuntimePolicy\RuntimeEffects'
         - 'Qualimetrix\Infrastructure\Console\RuntimePolicy\RuntimeLimits'
         - 'Qualimetrix\Infrastructure\Console\RuntimePolicy\RuntimeLimitsController'

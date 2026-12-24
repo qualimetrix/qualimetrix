@@ -190,6 +190,7 @@ Console/
 │   ├── ExitPolicy.php
 │   ├── ExitPolicySection.php
 │   ├── FailingFindingList.php # findings a fail_on map fails the run on
+│   ├── RunVerdict.php # exit code with the lines naming what decided it
 │   ├── MemoryLimitSection.php
 │   ├── RuntimeEffects.php
 │   ├── RuntimeLimits.php
@@ -232,9 +233,10 @@ hints for the retired `false` and the report-only `info`, so the engine refuses
 any other value in every writing layer. `ExitPolicy` judges the merged map's
 selectors against the resolved channel universe through Finding's
 `ChannelSelector`, and answers which findings fail the run: the most exact
-selector decides, `default` answers for the rest. `ExitCodeResolver` takes the
-highest severity among them, and `FailingFindingList` names up to 20
-on stderr when the policy has selectors. `memory_limit`'s context-free form is judged in every writing
+selector decides, `default` answers for the rest. `ExitCodeResolver` returns
+one `RunVerdict`: the exit code and, when the policy has selectors, the lines
+`FailingFindingList` writes to stderr about the same findings, configuration
+errors apart. `memory_limit`'s context-free form is judged in every writing
 layer through the same validator the resolved runtime value uses.
 `ExitPolicy::CONFIGURATION_KEY` and `RuntimeLimits::MEMORY_LIMIT_KEY` name
 those owner roots; `ConfigSchema` retains the flat ingress mappings.
@@ -890,7 +892,7 @@ Six finding formats publish the audit; Checkstyle and GitLab Code Quality omit
 its fileless project subject, while Metrics, Health and Suppressed retain their
 own subjects. All eleven preserve the ordinary failure policy: an isolated
 audit warning exits 0 by default, with `--fail-on=error` or `none`, and 1 with
-`--fail-on=warning`. Incomplete analysis has priority and exits 4.
+`--fail-on=warning` or a `fail_on` map naming the channel. Incomplete analysis has priority and exits 4.
 
 The five document readers preflight once before analysis: check, update, cleanup,
 explain and rename-channels. Grammar refusal is early; configured entry semantics
