@@ -26,22 +26,22 @@ Now a class in `App\Billing` that uses `App\Orders` gives an `architecture.layer
 
 ## Which check answers my question?
 
-| Question                                                                                                | Configure                              | Rule or command                                                                |
-| ------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------ |
-| [Do classes depend on each other in a loop?](cycles.md#circular-dependencies){ #circular-dependencies } | nothing                                | `architecture.circular-dependency`                                             |
-| [Which references form that loop?](cycles.md#cycle-edge){ #cycle-edge }                                 | nothing                                | `architecture.cycle-edge`                                                      |
-| [Does a layer use one it must not use?](dependencies.md#layer-violations){ #layer-violations }          | `layers`, `allow`                      | `architecture.layer-violation`                                                 |
-| [Does a module reach into another's internals?](dependencies.md#internal-access){ #internal-access }    | `exposes` on a layer                   | `architecture.internal-access`                                                 |
-| [Do modules depend on each other both ways?](cycles.md#group-cycle){ #group-cycle }                     | `acyclic` (on by default)              | `architecture.group-cycle`                                                     |
-| [Is a ban bypassed through another class?](reachability.md#forbidden-reach){ #forbidden-reach }         | `forbid_reach`                         | `architecture.forbidden-reach`                                                 |
-| [What do entry points never reach?](reachability.md#unreached-declaration){ #unreached-declaration }    | `entry_points`, enable the rule        | `architecture.unreached-declaration`                                           |
-| [Which classes belong to no layer?](coverage.md#unassigned-class){ #unassigned-class }                  | `mode: warn` or `coverage: warn`       | `architecture.unassigned-class`, `architecture.coverage-gap`                   |
-| [Did a move change a class's layer?](git-changes.md#membership-change){ #membership-change }            | `--report=git:…`                       | `architecture.membership-change`                                               |
-| [Where did a new class land?](git-changes.md#new-declaration){ #new-declaration }                       | `--report=git:…`, `report_new: true`   | `architecture.new-declaration`                                                 |
-| [Do subjects stay inside one module?](views.md#view-refinement){ #view-refinement }                     | `refines` on a view                    | `architecture.view-refinement`                                                 |
-| [Is the layer declaration itself wrong?](coverage.md#layer-declaration){ #layer-declaration }           | nothing                                | `architecture.layer-declaration`                                               |
-| [Why does this class belong to that layer?](coverage.md#snapshot-assignment){ #snapshot-assignment }    | `layers`                               | `snapshot:views:assignment`, `snapshot:views:explain`                          |
-| [Who uses this class, and through what path?](../../usage/snapshots.md#static-reach)                    | `entry_points` for entry-point answers | `snapshot:graph:dependents`, `snapshot:graph:consumers`, `snapshot:graph:path` |
+| Question                                                                                                | Configure                                          | Rule or command                                                                |
+| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------ |
+| [Do classes depend on each other in a loop?](cycles.md#circular-dependencies){ #circular-dependencies } | nothing                                            | `architecture.circular-dependency`                                             |
+| [Which references form that loop?](cycles.md#cycle-edge){ #cycle-edge }                                 | nothing                                            | `architecture.cycle-edge`                                                      |
+| [Does a layer use one it must not use?](dependencies.md#layer-violations){ #layer-violations }          | `layers`, `allow`                                  | `architecture.layer-violation`                                                 |
+| [Does a module reach into another's internals?](dependencies.md#internal-access){ #internal-access }    | `exposes` on a layer                               | `architecture.internal-access`                                                 |
+| [Do modules depend on each other both ways?](cycles.md#group-cycle){ #group-cycle }                     | nothing; `acyclic: false` on a named view opts out | `architecture.group-cycle`                                                     |
+| [Is a ban bypassed through another class?](reachability.md#forbidden-reach){ #forbidden-reach }         | `forbid_reach`                                     | `architecture.forbidden-reach`                                                 |
+| [What do entry points never reach?](reachability.md#unreached-declaration){ #unreached-declaration }    | `entry_points`, enable the rule                    | `architecture.unreached-declaration`                                           |
+| [Which classes belong to no layer?](coverage.md#unassigned-class){ #unassigned-class }                  | `mode: warn` or `coverage: warn`                   | `architecture.unassigned-class`, `architecture.coverage-gap`                   |
+| [Did a move change a class's layer?](git-changes.md#membership-change){ #membership-change }            | `--report=git:…`                                   | `architecture.membership-change`                                               |
+| [Where did a new class land?](git-changes.md#new-declaration){ #new-declaration }                       | `--report=git:…`, `report_new: true`               | `architecture.new-declaration`                                                 |
+| [Do subjects stay inside one module?](views.md#view-refinement){ #view-refinement }                     | `refines` on a view                                | `architecture.view-refinement`                                                 |
+| [Is the layer declaration itself wrong?](coverage.md#layer-declaration){ #layer-declaration }           | nothing                                            | `architecture.layer-declaration`                                               |
+| [Why does this class belong to that layer?](coverage.md#snapshot-assignment){ #snapshot-assignment }    | `layers`                                           | `snapshot:views:assignment`, `snapshot:views:explain`                          |
+| [Who uses this class, and through what path?](../../usage/snapshots.md#static-reach)                    | `entry_points` for entry-point answers             | `snapshot:graph:dependents`, `snapshot:graph:consumers`, `snapshot:graph:path` |
 
 ## In this section
 

@@ -80,7 +80,7 @@ Canonical subjects preserve exact bytes; display file names are not identities.
 
 ## Architecture checks
 
-Class cycles are checked without configuration. Everything else starts with layers:
+Class cycles need no configuration, and unreached declarations need only `entry_points`. Everything else starts with layers:
 
 ```yaml
 # qmx.yaml
@@ -105,7 +105,7 @@ Run `vendor/bin/qmx check src/ --only-rule='architecture.*' --format=text --deta
 | Forbid one layer using another | `layers`, `allow` | `architecture.layer-violation` | dependencies.md |
 | Restrict how it may be used (`extends`, `new`, `docblock`, ...) | `relations` on an `allow` target | `architecture.layer-violation` | dependencies.md |
 | Public contract of a module | `exposes` on a layer | `architecture.internal-access` | dependencies.md |
-| Cycles between modules | `acyclic` (default `true`) | `architecture.group-cycle` | cycles.md |
+| Cycles between modules | nothing; `acyclic: false` on a named view opts out | `architecture.group-cycle` | cycles.md |
 | Ban indirect routes | `forbid_reach` | `architecture.forbidden-reach` | reachability.md |
 | Declarations no entry point reaches | `entry_points`; enable the rule | `architecture.unreached-declaration` | reachability.md |
 | One layer per module | layer template `module-{name}` | - | layers.md |
@@ -114,7 +114,7 @@ Run `vendor/bin/qmx check src/ --only-rule='architecture.*' --format=text --deta
 | Keep fine-grained layers inside one module | `refines` on a view | `architecture.view-refinement` | views.md |
 | Classes in no layer | `coverage`, or `mode` of the rule | `architecture.coverage-gap`, `architecture.unassigned-class` | coverage.md |
 | Mistakes in the layer declaration | nothing | `architecture.layer-declaration` | coverage.md |
-| Moved and new classes in a Git report | `--report=git:...` | `architecture.membership-change`, `architecture.new-declaration` | git-changes.md |
+| Moved and new classes in a Git report | `--report=git:...`; new classes also need `report_new: true` on the rule | `architecture.membership-change`, `architecture.new-declaration` | git-changes.md |
 | Why a class is in a layer | - | `snapshot:views:assignment`, `snapshot:views:explain` | coverage.md |
 
 Before drawing conclusions:
@@ -122,11 +122,11 @@ Before drawing conclusions:
 - A clean report covers assigned classes only. Check classes outside all layers.
 - Static paths miss DI, reflection, events, string references and excluded tests. An unreached declaration is not proven unused.
 - PHPDoc types count as `docblock` dependencies here; coupling metrics ignore them.
-- With views, a Git report compares layer membership. `movementComparison.status` of `partial` or `unavailable` exits 4.
+- With layers or views declared, a Git report compares layer membership. `movementComparison.status` of `partial` or `unavailable` exits 4.
 
 ## Docs
 
-Each link is a plain markdown page. Load only the page you need: together they exceed 100,000 tokens. The same address without `.md` and with a trailing slash is the page for people.
+Each link is a plain markdown page. Load only the page you need: together they exceed 100,000 tokens. For the page for people, replace `.md` with `/` (and drop a final `index.md`).
 
 ### Architecture
 

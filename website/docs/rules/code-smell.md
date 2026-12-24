@@ -769,7 +769,7 @@ Expressions are compared as PHP reads them, not as they are spelled: `true`/`TRU
 Side effects are treated differently per pattern:
 
 - **Operands and ternary branches** with side effects (function calls, method calls, assignments, increments, etc.) are excluded, since two evaluations may produce different results.
-- **Conditions** (patterns 2, 4 and 5) are compared including calls: a repeated call in a condition chain is almost always a copy-paste error, like the `$order->isPaid()` example below. A chain that deliberately repeats a side-effecting call (`$stack->pop()`) is reported and needs an inline suppression with a reason.
+- **Conditions** (patterns 2, 4 and 5) are compared including calls: a repeated call in a condition chain is almost always a copy-paste error, such as a second `elseif ($order->isPaid())`. A chain that deliberately repeats a side-effecting call (`$stack->pop()`) is reported and needs an inline suppression with a reason.
 
 <!-- llms:skip-begin -->
 ### Example

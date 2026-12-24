@@ -311,8 +311,8 @@ bin/qmx snapshot:views:assignment 'App\Service\UserService' --view=default --for
 bin/qmx snapshot:views:explain 'App\Service\UserService' --view=default --format=json
 ```
 
-After `meta` and snapshot status, the first answer includes the following
-assignment data. Omit `--view` to inspect all views in declaration order;
+After `meta` and snapshot status, the first answer includes the
+assignment data described below. Omit `--view` to inspect all views in declaration order;
 omit the class to list all observed names. Each row represents one class in
 one view. Check `omitted` on each list before concluding a match is absent.
 

@@ -137,7 +137,7 @@ When a fact appears in a non-canonical location (e.g., a threshold value inside 
 
 Two markers control per-section visibility in the page copies. Both are HTML comments — invisible on the rendered website.
 
-**`<!-- llms:skip-begin --> ... <!-- llms:skip-end -->`** — content rendered on the website but stripped from the page copy. Use for tutorial prose, screenshots, duplicate examples and threshold tables, large JSON example blobs, CI variations and "Read more →" cross-links. Keep canonical configuration examples, commands, limitations, interpretation rules and fix guidance visible.
+**`<!-- llms:skip-begin --> ... <!-- llms:skip-end -->`** — content rendered on the website but stripped from the page copy. Use for tutorial prose, screenshots, duplicate examples and threshold tables, large JSON example blobs, CI variations and "Read more →" cross-links. Keep canonical configuration examples, commands, limitations and interpretation rules visible. Fix guidance stays visible when it depends on the tool (which key to change, which command to run) and is skipped when it is general refactoring advice.
 
 ```markdown
 <!-- llms:skip-begin -->

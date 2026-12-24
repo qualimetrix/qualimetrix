@@ -150,7 +150,7 @@ allow:
 
 The load-time check covers exact permissions only. During analysis [group cycles](cycles.md#group-cycle) also cover dependencies allowed by wildcard and captured selectors.
 
-With `acyclic: true` (the default), Qualimetrix projects every exact-source to exact-target
+With `acyclic: true` (the default; only a [named view](views.md) can change it), Qualimetrix projects every exact-source to exact-target
 allow entry into a declared layer graph. That graph must be a DAG. An exact
 self-reference, a mutual pair, or a longer directed cycle fails immediately
 with exit 3; analysis does not start. This validates the declared

@@ -27,8 +27,6 @@ INDEX = "llms.txt"
 # to the HTML page.
 HTML_ONLY_PAGES = {"index.md", "changelog.md"}
 
-_generated = False
-
 _SKIP_BEGIN_RE = re.compile(r"<!--\s*llms:skip-begin\s*-->")
 _SKIP_END_RE = re.compile(r"<!--\s*llms:skip-end\s*-->")
 _SKIP_BLOCK_RE = re.compile(
@@ -45,11 +43,10 @@ _LINK_ID_RE = re.compile(r"(\]\([^)\s]+\))\{ #[^}]+\}")
 
 
 def on_post_build(config: dict[str, Any], **kwargs: Any) -> None:
-    """Runs once: the i18n plugin builds the site again for every language."""
-    global _generated  # noqa: PLW0603
-    if _generated:
+    i18n = config["plugins"].get("i18n")
+    if i18n is not None and not i18n.is_default_language_build:
+        # The plugin builds the site again for every other language.
         return
-    _generated = True
 
     docs_dir = Path(config["docs_dir"])
     site_dir = Path(config["site_dir"])

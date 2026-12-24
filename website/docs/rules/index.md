@@ -10,8 +10,9 @@ Where a rule reads its number out of the metric catalog, its section on the grou
 
 ## Severity Levels
 
-Every violation has one of two severity levels:
+Every violation has a severity level:
 
+- **Info** -- worth knowing, never fails the run. Few rules use it.
 - **Warning** -- the code is getting harder to maintain. You should consider refactoring, but it is not critical yet.
 - **Error** -- the code has crossed a threshold where it is likely to cause real problems: bugs, difficulty testing, or resistance to change. This needs attention.
 
@@ -276,6 +277,7 @@ Compact rule catalog. For warning/error thresholds, see [Default Thresholds Refe
 - **Annotation:** `annotation.directive` (reports through four channels — see [Annotation rules](annotation.md))
 - **Discovery:** `discovery.unmatched-exclude` (see [Discovery rules](discovery.md))
 - **Suppression:** `suppression.configuration` (its channels are listed on [Suppression rules](suppression.md))
+- **Baseline:** `baseline.unused-entry` (see [Baseline findings](baseline.md))
 
 Disable a single rule: `--disable-rule=complexity.npath`. Disable a whole group: `--disable-rule=code-smell.*` (wildcard; matches descendants only, not `code-smell` itself).
 -->
