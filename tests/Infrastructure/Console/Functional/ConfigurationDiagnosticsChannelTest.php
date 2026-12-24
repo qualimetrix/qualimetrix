@@ -22,7 +22,7 @@ use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\Conf
 use Qualimetrix\Infrastructure\Console\RuleListing\RulesCommand;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
 use Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotAssignmentCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\Views\SnapshotAssignmentCommand;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Reporting\Formatter\Json\JsonFormatter;
 use Symfony\Component\Console\Command\Command;

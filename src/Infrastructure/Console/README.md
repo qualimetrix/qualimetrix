@@ -196,7 +196,7 @@ Console/
 ├── Snapshot/
 │   ├── Automatic/              # full check eligibility, input protection and optional publication
 │   ├── Export/                 # SnapshotExportCommand, ExportTarget and Document/{DotInput,ExportInput,ExportDocument,ExportJson}
-│   ├── Query/                  # QuestionCommand, QueryArguments, QueryAnswer, graph/view commands and diff
+│   ├── Query/                  # QuestionCommand, QueryArguments, QueryAnswer, SnapshotDiffCommand; commands in Graph/, Reach/ and Views/
 │   ├── CaptureInvocation.php
 │   ├── ScopeBudget.php
 │   ├── SnapshotAnalysis.php

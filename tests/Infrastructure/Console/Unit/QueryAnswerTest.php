@@ -31,8 +31,10 @@ use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\QueryAnswer;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\Reach\ReachQuestion;
 
 #[CoversClass(QueryAnswer::class)]
+#[CoversClass(ReachQuestion::class)]
 final class QueryAnswerTest extends TestCase
 {
     #[Test]
@@ -54,7 +56,10 @@ final class QueryAnswerTest extends TestCase
             ], [false, false, null], new InstallEvidence(false, [], [], [], false), $graph, $facts);
             $selection = new SnapshotSelection(SnapshotSummary::describe($publication, $snapshot), $snapshot);
             try {
-                QueryAnswer::ask($selection, 'consumers', ['class' => 'Node600', 'by' => 'class', 'transitive' => true], 1);
+                ReachQuestion::ask(
+                    static fn(): array => $selection->ask('consumers', ['class' => 'Node600', 'by' => 'class', 'transitive' => true], 1),
+                    $selection->summary,
+                );
                 self::fail('A truncated consumer witness must not become an answer.');
             } catch (InvalidArgumentException $error) {
                 $limit = $error->getPrevious();

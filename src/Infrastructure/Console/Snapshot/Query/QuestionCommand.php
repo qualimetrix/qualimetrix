@@ -39,6 +39,8 @@ abstract class QuestionCommand extends SnapshotCommand
         $arguments = QueryArguments::read($input, $this->getDefinition(), $operation, $id);
         $selection = $this->session->resolve($files, $input, $output, $protectInputs, $id);
 
-        return QueryAnswer::ask($selection, $operation, $arguments, (int) $input->getOption('limit'));
+        $question = static fn(): array => $selection->ask($operation, $arguments, (int) $input->getOption('limit'));
+
+        return QueryAnswer::to($question, $selection->summary);
     }
 }

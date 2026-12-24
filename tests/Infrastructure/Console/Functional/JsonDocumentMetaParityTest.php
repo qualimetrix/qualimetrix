@@ -19,7 +19,7 @@ use Qualimetrix\Infrastructure\Console\Baseline\ChannelRename\BaselineRenameChan
 use Qualimetrix\Infrastructure\Console\Baseline\ChannelRename\ChannelRenameReporter;
 use Qualimetrix\Infrastructure\Console\Directives\DirectiveAuditPresenter;
 use Qualimetrix\Infrastructure\Console\Directives\DirectivesCommand;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotAssignmentCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\Views\SnapshotAssignmentCommand;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterRegistryInterface;

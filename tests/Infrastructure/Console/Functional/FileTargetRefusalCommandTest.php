@@ -13,7 +13,7 @@ use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterfa
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use Qualimetrix\Infrastructure\Console\Application\Application;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotAssignmentCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\Views\SnapshotAssignmentCommand;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Tests\Infrastructure\Console\Support\SplitStreamConsoleOutput;

@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Snapshot\Query;
 
-use InvalidArgumentException;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachLimit;
-use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
+use Closure;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Core\SourceText\SourceBytes;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\Reach\ReachQuestion;
 
 /** Render already bounded public facts. Preserve lists and protect terminal text. */
 final readonly class QueryAnswer
@@ -19,21 +18,13 @@ final readonly class QueryAnswer
      */
     public function __construct(private array $fields, private array $data, public bool $complete) {}
 
-    /** @param array<string,mixed> $arguments */
-    public static function ask(SnapshotSelection $selection, string $operation, array $arguments, int $limit): self
+    /**
+     * @param Closure():array<string,mixed> $question
+     * @param array<string,mixed> $summary
+     */
+    public static function to(Closure $question, array $summary): self
     {
-        $summary = $selection->summary;
-        try {
-            $answer = $selection->ask($operation, $arguments, $limit);
-        } catch (ReachLimit $failure) {
-            $advice = match (true) {
-                $failure->dimension === 'work' => 'Increase --max-reach-work.',
-                $summary['complete'] => 'The first result exceeds the preview. Inspect the graph with snapshot:export ' . $summary['id'] . ' --format=json.',
-                default => 'The first result exceeds the preview. Full graph export requires complete collection.',
-            };
-
-            throw new InvalidArgumentException($failure->getMessage() . ' ' . $advice, previous: $failure);
-        }
+        $answer = ReachQuestion::ask($question, $summary);
         $age = time() - $summary['created'];
         $fields = [
             'id' => $summary['id'],

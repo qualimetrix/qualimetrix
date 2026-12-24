@@ -401,7 +401,7 @@ Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingFileInterface	Analysis.Sna
 Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface	Analysis.Snapshot	11	2
 Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording	Analysis.Snapshot	3	1
 Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotHistory	Analysis.Snapshot	3	2
-Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection	Analysis.Snapshot	5	1
+Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection	Analysis.Snapshot	4	1
 Qualimetrix\Core\Ast\CallTargetName	Core.Neutral	12	6
 Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	11	6
 Qualimetrix\Core\Ast\CaptureMarking	Core.Neutral	4	3

@@ -22883,6 +22883,10 @@
           "source_fqcn": "Qualimetrix\\Core\\Symbol\\SymbolPath"
         },
         {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\QueryAnswer"
+        },
+        {
           "owner": "Infrastructure.Logging",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Logging\\LoggerHelperTrait"
         },
@@ -22937,10 +22941,6 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\Document\\ExportJson"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\QueryAnswer"
         }
       ]
     },
@@ -33475,10 +33475,6 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\SnapshotSession"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\QueryAnswer"
         }
       ]
     },
@@ -33645,8 +33641,8 @@
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\SnapshotAssignmentCommand": {
-      "path": "src/Infrastructure/Console/Snapshot/Query/SnapshotAssignmentCommand.php",
+    "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\Views\\SnapshotAssignmentCommand": {
+      "path": "src/Infrastructure/Console/Snapshot/Query/Views/SnapshotAssignmentCommand.php",
       "owner": "Infrastructure.Console",
       "kind": "class",
       "visibility": "internal",
@@ -33661,8 +33657,8 @@
         }
       ]
     },
-    "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\SnapshotCyclesCommand": {
-      "path": "src/Infrastructure/Console/Snapshot/Query/SnapshotCyclesCommand.php",
+    "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\Graph\\SnapshotCyclesCommand": {
+      "path": "src/Infrastructure/Console/Snapshot/Query/Graph/SnapshotCyclesCommand.php",
       "owner": "Infrastructure.Console",
       "kind": "class",
       "visibility": "internal",
@@ -33677,8 +33673,8 @@
         }
       ]
     },
-    "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\SnapshotDependentsCommand": {
-      "path": "src/Infrastructure/Console/Snapshot/Query/SnapshotDependentsCommand.php",
+    "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\Graph\\SnapshotDependentsCommand": {
+      "path": "src/Infrastructure/Console/Snapshot/Query/Graph/SnapshotDependentsCommand.php",
       "owner": "Infrastructure.Console",
       "kind": "class",
       "visibility": "internal",
@@ -33693,8 +33689,8 @@
         }
       ]
     },
-    "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\SnapshotDepsCommand": {
-      "path": "src/Infrastructure/Console/Snapshot/Query/SnapshotDepsCommand.php",
+    "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\Graph\\SnapshotDepsCommand": {
+      "path": "src/Infrastructure/Console/Snapshot/Query/Graph/SnapshotDepsCommand.php",
       "owner": "Infrastructure.Console",
       "kind": "class",
       "visibility": "internal",
@@ -33725,8 +33721,8 @@
         }
       ]
     },
-    "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\SnapshotEdgesCommand": {
-      "path": "src/Infrastructure/Console/Snapshot/Query/SnapshotEdgesCommand.php",
+    "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\Graph\\SnapshotEdgesCommand": {
+      "path": "src/Infrastructure/Console/Snapshot/Query/Graph/SnapshotEdgesCommand.php",
       "owner": "Infrastructure.Console",
       "kind": "class",
       "visibility": "internal",
@@ -33741,8 +33737,8 @@
         }
       ]
     },
-    "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\SnapshotExplainCommand": {
-      "path": "src/Infrastructure/Console/Snapshot/Query/SnapshotExplainCommand.php",
+    "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\Views\\SnapshotExplainCommand": {
+      "path": "src/Infrastructure/Console/Snapshot/Query/Views/SnapshotExplainCommand.php",
       "owner": "Infrastructure.Console",
       "kind": "class",
       "visibility": "internal",
@@ -33757,8 +33753,8 @@
         }
       ]
     },
-    "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\SnapshotPathCommand": {
-      "path": "src/Infrastructure/Console/Snapshot/Query/SnapshotPathCommand.php",
+    "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\Graph\\SnapshotPathCommand": {
+      "path": "src/Infrastructure/Console/Snapshot/Query/Graph/SnapshotPathCommand.php",
       "owner": "Infrastructure.Console",
       "kind": "class",
       "visibility": "internal",
@@ -33831,7 +33827,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\QueryAnswer"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\Reach\\ReachQuestion"
         }
       ]
     },
@@ -34106,6 +34102,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\Reach\\ReachQuestion": {
+      "path": "src/Infrastructure/Console/Snapshot/Query/Reach/ReachQuestion.php",
+      "kind": "class",
+      "owner": "Infrastructure.Console",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\Reach\\SnapshotConsumersCommand": {
       "path": "src/Infrastructure/Console/Snapshot/Query/Reach/SnapshotConsumersCommand.php",
       "owner": "Infrastructure.Console",
@@ -34160,7 +34163,7 @@
       "consumers": [
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\QueryArguments"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\Reach\\ReachQuestion"
         }
       ]
     },
