@@ -14,7 +14,7 @@ It reads source code and never runs or edits it. It does not check types, track 
 | --- | --- | --- |
 | Get an overview of a codebase | `check src/`: health scores, worst namespaces and classes, top issues by impact, technical debt in minutes | [Investigation guide](https://qualimetrix.dev/guides/architecture-investigation.md) |
 | Inspect one class or namespace | `check --class=...` or `--namespace=subtree:...`, with `--detail` | [CLI options](https://qualimetrix.dev/usage/cli-options.md) |
-| Get raw metric values | `check --format=metrics` | [Output formats](https://qualimetrix.dev/usage/output-formats.md) |
+| Get raw metric values | `check --format=metrics` (JSON) | [Output formats](https://qualimetrix.dev/usage/output-formats.md) |
 | Change thresholds, options or enabled rules | `qmx.yaml`, `--rule-opt`, `--only-rule`, `--disable-rule`, presets | [Configuration](https://qualimetrix.dev/getting-started/configuration.md) |
 | Choose what is analyzed | `paths`, `exclude`; by default the Composer `autoload` paths without `@generated` files | [Configuration](https://qualimetrix.dev/getting-started/configuration.md#paths) |
 | Hide findings by path or namespace but keep the metrics | `suppress_paths`, `suppress_namespaces`, for the project or one rule; see what is hidden with `--show-suppressed` or `--format=suppressed` | [Configuration](https://qualimetrix.dev/getting-started/configuration.md#suppress-paths) |
@@ -23,7 +23,7 @@ It reads source code and never runs or edits it. It does not check types, track 
 | Adopt the tool in a project with old problems | baseline: accept current findings, report new and worsened ones | [Baseline](https://qualimetrix.dev/usage/baseline.md) |
 | Allow one finding or raise one limit in code | `@qmx-ignore`, `@qmx-threshold` | [Baseline](https://qualimetrix.dev/usage/baseline.md#inline-suppression) |
 | Find suppressions that no longer do anything | `directives`, `annotation.*`, `suppression.*` and `baseline.*` findings | [Annotations](https://qualimetrix.dev/rules/annotation.md) |
-| Report only what a branch or commit touches | `check --report=git:main..HEAD` or `git:staged`. The analysis still covers all paths. `hook:install` checks staged files before a commit | [Git integration](https://qualimetrix.dev/usage/git-integration.md) |
+| Report only what a branch or commit touches | `check --report=git:main..HEAD` or `git:staged`. The analysis still covers all paths, so it is not faster. `hook:install` checks staged files before a commit | [Git integration](https://qualimetrix.dev/usage/git-integration.md) |
 | Fail a build and annotate a pull request | GitHub Action; `--fail-on`; SARIF, GitHub, GitLab and Checkstyle formats | [GitHub Actions](https://qualimetrix.dev/ci-cd/github-actions.md), [other CI](https://qualimetrix.dev/ci-cd/other-ci.md) |
 | Share a visual report | `check --format=html -o report.html`: interactive treemap in one file | [Output formats](https://qualimetrix.dev/usage/output-formats.md) |
 | Enforce module and layer boundaries | `architecture` in `qmx.yaml` | [Architecture checks](#architecture-checks) |
@@ -116,7 +116,7 @@ Output formats: `summary` (default), `text`, `json`, `checkstyle`, `sarif`, `git
 
 Presets: `strict` (greenfield, tight thresholds), `legacy` (relaxed thresholds), `ci`. Composable: `--preset=strict,ci`.
 
-Exit codes: 0 clean, 1 warnings under `--fail-on=warning`, 2 errors, 3 input, configuration or environment refusal, 4 incomplete analysis, 5 internal error. Mistakes in the `architecture` section and in inline tags fail the run even with `--fail-on=none`.
+Exit codes: 0 clean, 1 warnings under `--fail-on=warning`, 2 errors, 3 input, configuration or environment refusal, 4 incomplete analysis, 5 internal error. Mistakes in the `architecture` section and in inline tags exit 2 even with `--fail-on=none`.
 
 Configuration: `qmx.yaml` (auto-discovered) or `--config=path`. Root keys: `imports`, `paths`, `exclude`, `format`, `rules`, `disabledRules`, `onlyRules`, `suppressPaths`, `suppressNamespaces`, `failOn`, `cache`, `parallel`, `coupling`, `includeGenerated`, `includeAutoloadDev`, `memoryLimit`, `architecture`, `computed_metrics`, `exclude_health`. Keys are accepted in snake_case too. `includeGenerated` analyzes `@generated` files, `includeAutoloadDev` adds `autoload-dev` code, `exclude_health` drops a dimension from the score.
 
@@ -147,7 +147,7 @@ Run `vendor/bin/qmx check src/ --only-rule='architecture.*' --format=text --deta
 | --- | --- | --- | --- |
 | Class cycles and the references forming them | nothing | `architecture.circular-dependency`, `architecture.cycle-edge` | cycles.md |
 | Forbid one layer using another | `layers`, `allow` | `architecture.layer-violation` | dependencies.md |
-| Restrict how it may be used (`extends`, `new`, `docblock`, ...) | `relations` on an `allow` target | `architecture.layer-violation` | dependencies.md |
+| Restrict how it may be used (only `extends` and `implements`, no `new`, no PHPDoc, ...) | `relations` on an `allow` target | `architecture.layer-violation` | dependencies.md |
 | Public contract of a module | `exposes` on a layer | `architecture.internal-access` | dependencies.md |
 | Cycles between modules | `layers`; on by default, `acyclic: false` on a named view opts out | `architecture.group-cycle` | cycles.md |
 | Ban indirect routes | `forbid_reach` | `architecture.forbidden-reach` | reachability.md |
