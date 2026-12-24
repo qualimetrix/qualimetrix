@@ -119,8 +119,10 @@ still merged the key.
 ### 6. The loader takes an origin
 
 `ConfigLoaderInterface::read(string $physicalPath, ConfigurationOrigin $origin)`.
-Every whole-document refusal (missing, unreadable, unparseable, not a mapping,
-retired root key) carries that origin, importer chain included, and words its
+Every whole-document refusal (missing, unreadable, unparseable, not a mapping;
+a retired root key until
+[ADR 0174](0174-one-refusal-names-every-independent-mistake.md) gave it to the
+engine, which names the same origin) carries that origin, importer chain included, and words its
 subject through `describe()`. A preset's read refusal and a missing preset file
 now name `preset "…"`. For a missing imported file the chain's identity check
 speaks first, in the same wording.

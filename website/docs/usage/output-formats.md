@@ -1255,7 +1255,7 @@ queries](snapshots.md) for preview limits and the public export schema.
 Not every JSON output carries the addresses. `gitlab` is a bare array with no
 object to hold them; `snapshot:export`'s DOT output has no envelope at all; a
 refusal is always exactly
-`{"error": ..., "exit_code": ..., "position": ..., "source": ...}`,
+`{"error": ..., "exit_code": ..., "position": ..., "source": ..., "further_errors": [...]}`,
 `position` being `null` unless the refusal was raised at a place in a
 configuration document — a command-line value, a whole-file refusal or a
 synthetic merged-input refusal carries `null` even when the message names a key.
@@ -1275,6 +1275,12 @@ key when known, otherwise `null`. `source` is `null` for an internal error or a
 refusal raised without a configuration source. Text refusals name the same
 authored layers in their message or a separate `Source:` line, including under
 `--quiet`; a synthetic merged origin is not labeled as an author.
+
+`further_errors` lists the other mistakes found by the same check, each as
+`{"error": ..., "position": ..., "source": ...}` with the meaning above. The key
+is always present. An empty list does not mean the file is sound: the checks
+after this one did not run. See [which mistakes one run
+names](../getting-started/configuration.md#the-shape-of-a-value).
 
 `imported_by` is `null` for a layer that was not imported. For a file or a
 built-in preset named by `imports` it is an object of the same shape — the file

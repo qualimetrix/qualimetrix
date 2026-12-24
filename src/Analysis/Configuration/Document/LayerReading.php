@@ -7,12 +7,12 @@ namespace Qualimetrix\Analysis\Configuration\Document;
 use Closure;
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
-use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\BareElementPolicy;
 
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\IntegerJudgement;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\MergePolicy;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeSchema;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\IndependentRefusals;
 
 use Qualimetrix\Analysis\Configuration\Document\Resolved\ResolvedBareName;
 use Qualimetrix\Analysis\Configuration\Document\Resolved\ResolvedList;
@@ -30,6 +30,10 @@ use Qualimetrix\Analysis\Configuration\Document\Resolved\ResolvedOpaque;
  * {@see ResolvedBareName}: dropping it would take the name out of every
  * judgement after this one.
  *
+ * Keys, names, items and shorthands of one node are independent: each is read
+ * even when a sibling was refused. The node itself then has no value, so
+ * neither its owner's judgement nor anything above it judges the remainder.
+ *
   * @qmx-threshold coupling.instability 0.894738 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
  */
 final class LayerReading
@@ -42,19 +46,36 @@ final class LayerReading
     }
 
     /**
+     * Every layer on its own: a refused one does not hide what the others wrote.
+     *
+     * @param list<AuthoredLayer> $layers lowest precedence first
+     *
+     * @throws ConfigurationRefusal
+     *
+     * @return array{list<?ResolvedValueInterface>, list<PendingName>} one value per layer, and the names phase 3 judges
+     */
+    public static function readEach(NodeSchema $root, array $layers): array
+    {
+        $pending = [];
+        $values = IndependentRefusals::each($layers, static function (AuthoredLayer $layer, int $layerIndex) use ($root, &$pending): ?ResolvedValueInterface {
+            $reading = new self();
+            $value = $reading->readRoot($root, $layer, $layerIndex);
+            $pending = [...$pending, ...$reading->names->pending()];
+
+            return $value;
+        });
+
+        return [array_values($values), $pending];
+    }
+
+    /**
      * @throws ConfigurationRefusal
      */
     public function readRoot(NodeSchema $root, AuthoredLayer $layer, int $layerIndex): ?ResolvedValueInterface
     {
         $at = ReadingContext::of($layer, $layerIndex);
 
-        return $this->readMap($root, $layer->root, $at, KeyClaims::of($root->map->keys->keys(), $at));
-    }
-
-    /** @return list<PendingName> */
-    public function pendingNames(): array
-    {
-        return $this->names->pending();
+        return $this->readMap($root, $layer->root, $at, KeyClaims::of($root->map->keys->keys(), $at, $root->map->retiredKeys));
     }
 
     private function read(NodeSchema $schema, AuthoredNode $node, ReadingContext $at): ?ResolvedValueInterface
@@ -99,17 +120,17 @@ final class LayerReading
             return null;
         }
 
-        [$entries, $shorthandNodes] = $this->readFields($schema, $node, $at, $keys);
-        $entries = (new ShorthandExpansion($this->read(...)))->spread($schema, $at, $entries, $shorthandNodes);
+        $entries = $this->readFields($schema, $node, $at, $keys);
 
         return $entries === [] ? null : new ResolvedMap($entries, [$at->provenance($node)]);
     }
 
     /**
      * Every key of the map in written order; a shorthand is only collected,
-     * to be spread once every full key of the layer is read.
+     * to be spread once every full key of the layer is read. A refused key
+     * hides neither its siblings nor the shorthands.
      *
-     * @return array{array<string, ResolvedValueInterface>, array<string, array{string, AuthoredNode}>}
+     * @return array<string, ResolvedValueInterface>
      */
     private function readFields(NodeSchema $schema, AuthoredNode $node, ReadingContext $at, KeyClaims $keys): array
     {
@@ -117,12 +138,12 @@ final class LayerReading
         $entries = [];
         $shorthandNodes = [];
 
-        foreach ($node->children as $writtenKey => $child) {
+        $readKey = function (AuthoredNode $child, int|string $writtenKey) use ($schema, $at, $keys, $dictionary, &$entries, &$shorthandNodes): void {
             $written = (string) $writtenKey;
             $canonical = $keys->claim($written, $child);
 
             if ($child->isUnwritten()) {
-                continue;
+                return;
             }
 
             if ($dictionary->shorthand($canonical) !== null) {
@@ -130,9 +151,20 @@ final class LayerReading
             } else {
                 $entries = self::with($entries, $canonical, $this->read($schema->fields[$canonical], $child, $at->child($written, $canonical, $child)));
             }
-        }
+        };
 
-        return [$entries, $shorthandNodes];
+        IndependentRefusals::each([
+            static function () use ($node, $readKey): void {
+                IndependentRefusals::each($node->children, $readKey);
+            },
+            function () use ($schema, $at, &$entries, &$shorthandNodes): void {
+                $entries = (new ShorthandExpansion($this->read(...)))->spread($schema, $at, $entries, $shorthandNodes);
+            },
+        ], static function (Closure $pass): void {
+            $pass();
+        });
+
+        return $entries;
     }
 
     private function readNamedMap(NodeSchema $schema, AuthoredNode $node, ReadingContext $at): ?ResolvedMap
@@ -154,7 +186,7 @@ final class LayerReading
     private function readList(NodeSchema $schema, AuthoredNode $node, ReadingContext $at): ?ResolvedList
     {
         $element = $schema->element ?? throw new LogicException(\sprintf('A %s node has no element schema.', $schema->policy->value));
-        if ($schema->collection?->bareElement === BareElementPolicy::SingleAllowed && $node->shape === AuthoredShape::Scalar && !$node->isUnwritten()) {
+        if ($schema->collection?->admitsBareElement() === true && $node->shape === AuthoredShape::Scalar && !$node->isUnwritten()) {
             $item = $this->read($element, $node, $at)
                 ?? throw $at->refusal(\sprintf('%s writes no list element.', ucfirst($at->where())));
 
@@ -165,12 +197,12 @@ final class LayerReading
             return null;
         }
 
-        $items = [];
-        foreach ($node->children as $index => $child) {
-            $items[] = $this->readItem($element, (int) $index, $child, $at);
-        }
+        $items = IndependentRefusals::each(
+            $node->children,
+            fn(AuthoredNode $child, int|string $index): ResolvedValueInterface => $this->readItem($element, (int) $index, $child, $at),
+        );
 
-        return new ResolvedList($items, [$at->provenance($node)]);
+        return new ResolvedList(array_values($items), [$at->provenance($node)]);
     }
 
     private function readItem(NodeSchema $element, int $index, AuthoredNode $child, ReadingContext $at): ResolvedValueInterface

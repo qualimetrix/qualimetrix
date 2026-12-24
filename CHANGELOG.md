@@ -10,9 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Breaking
 
 - The site no longer publishes `llms-full.txt`: at about 990 KB it filled an agent's context. Point agents at [llms.txt](https://qualimetrix.dev/llms.txt), which summarizes the tool and links to a plain markdown copy of each page, for example `https://qualimetrix.dev/rules/architecture/cycles.md`.
+- The JSON document of a refusal has a fifth key, `further_errors`: the other mistakes found by the same check, each with `error`, `position` and `source`. It is always present, and an empty list does not mean that the configuration is sound. A consumer that expects exactly four keys must allow it.
 
 ### Changed
 
+- A run names every independent mistake of the configuration at once: unknown and retired keys and values of a wrong form in all files, then all unknown rule selectors, then the refused options of all rules. It stopped at the first one, so updating an old file took one run per mistake.
+- `exclude_paths` and `exclude_namespaces` at the root are refused like any retired key: the message names the file, and `position.accepted` lists the current keys. The editor schema explains the replacement.
 - The architecture rules have their own documentation section with [an overview by question](https://qualimetrix.dev/rules/architecture/) and separate pages for layers, views, dependencies, cycles, reachability, coverage and Git changes. SARIF `helpUri` of architecture rules now leads to the page of the rule.
 
 ### Fixed

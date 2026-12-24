@@ -59,6 +59,7 @@ Configuration/
 │   │   ├── ConfigurationOrigin.php
 │   │   ├── ConfigurationRefusal.php
 │   │   ├── ConfigurationSource.php
+│   │   ├── IndependentRefusals.php
 │   │   ├── RefusalInterface.php
 │   │   └── RefusedPosition.php
 │   └── ConfigurationDocument.php
@@ -187,7 +188,8 @@ the same words (`Fail_On`, `FAIL_ON`) is refused with the canonical key
 offered, at every depth the engine reads. A refusal about a key answers in the
 spelling its author used.
 `RetiredSuppressionOptions` holds the retired suppression spellings and their
-replacement hint. Registered owner schemas reject those spellings before merging,
+replacement hint. `DocumentSchema` retires two of them at the document root and
+registered owner schemas retire them in their sections, before merging,
 while authored nodes still retain the spelling, path and layer. `ConfigKeySpelling`
 provides the shared spelling vocabulary; no later raw rule-option walk guesses
 what an author wrote.
@@ -345,6 +347,18 @@ against that node as merged, in the words of every layer that wrote the name;
 every merged node its contributors (`Provenance`: source, the key path as the
 author spelled it, the line when the format reports one, and the layer's
 precedence index within this composed document).
+
+Phases 1 and 3 name every independent mistake in one refusal. Keys of a map,
+named entries, list items, shorthands and layers are visited through
+`Contract/Refusal/IndependentRefusals::each()`, which goes on after a refusal and
+throws the collected ones itself. A node with a refusal below it has no value,
+so its owner's judgement, "writes nothing" and every later phase are skipped
+rather than run on the remainder: no message is the shadow of another. Nothing
+is judged below a refused key or name. The others travel on the first
+`ConfigurationRefusal` as a flat `further()` list. An owner's judgement of one
+node, the loader, the import graph and post-merge owners still stop at their
+first refusal, except the loops of Finding named in its README. See
+[ADR 0174](../../../docs/adr/0174-one-refusal-names-every-independent-mistake.md).
 
 - An owner declares its root through
   `Contract/Document/Schema/DocumentSectionSchemaInterface` — `declaration()` returns one immutable

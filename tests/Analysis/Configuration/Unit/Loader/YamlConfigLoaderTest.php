@@ -310,7 +310,6 @@ YAML);
         yield 'imported missing' => ['', $imported, 'Configuration file "cfg/base.yaml" (imported by configuration file "qmx.yaml") was not found or is not accessible.', $importedChain];
         yield 'imported unparseable' => ["rules: [\n", $imported, 'Failed to parse configuration file "cfg/base.yaml" (imported by configuration file "qmx.yaml"): ', $importedChain];
         yield 'imported not a mapping' => ['just a string', $imported, 'Configuration file "cfg/base.yaml" (imported by configuration file "qmx.yaml") is not valid YAML format.', $importedChain];
-        yield 'imported retired root key' => ["exclude_paths: [src]\n", $imported, 'The "exclude_paths" option was retired.', $importedChain];
     }
 
     /** Physical loading preserves the document before the declared schema judges it. */
@@ -660,18 +659,33 @@ suppress_paths: [{regex: \'src/Entity/.*\'}]
         );
     }
 
+    /** It has no root replacement, so the root answers as for any key it does not know. */
+    #[Test]
+    public function itLeavesAPerRuleOnlyRetiredOptionUnknownAtTheRoot(): void
+    {
+        $path = $this->tempDir . '/config.yaml';
+        file_put_contents($path, "exclude-namespace-channels: {}\n");
+
+        try {
+            WrittenFile::compose($path);
+            self::fail('An unknown root key was accepted.');
+        } catch (ConfigurationRefusal $refusal) {
+            self::assertStringStartsWith('Unknown key "exclude-namespace-channels"', $refusal->summary());
+            self::assertStringNotContainsString('retired', $refusal->summary());
+        }
+    }
+
     /** @return iterable<string, array{string, string}> */
     public static function provideRetiredRootSpellings(): iterable
     {
         yield 'snake' => ['exclude_paths', 'suppress_paths'];
-        yield 'camel' => ['excludeNamespaces', 'suppressNamespaces'];
+        yield 'camel' => ['excludeNamespaces', 'suppress_namespaces'];
+        yield 'kebab' => ['exclude-paths', 'suppress_paths'];
     }
 
     /**
-     * The per-rule half of the same refusal, and the reason it lives in the
-     * loader: three spellings of one option arrive here and leave as one
-     * normalized key, so a refusal raised any later can only answer in a
-     * spelling the author may never have typed.
+     * The per-rule half of the same refusal: the document keeps the key as
+     * written, so the refusal names the spelling the author typed.
      */
     #[Test]
     #[DataProvider('provideRetiredRuleOptionSpellings')]
@@ -727,7 +741,8 @@ suppress_paths: [{regex: \'src/Entity/.*\'}]
             WrittenFile::compose($path);
             self::fail(\sprintf('"%s" was accepted instead of refused.', $authored));
         } catch (ConfigurationRefusal $refusal) {
-            self::assertStringContainsString(\sprintf('The "%s" option was retired', $authored), $refusal->summary());
+            self::assertStringStartsWith(\sprintf('Key "%s" in configuration file "%s" is retired.', $authored, $path), $refusal->summary());
+            self::assertSame([$authored], $refusal->position()?->segments);
             self::assertStringContainsString(\sprintf('use "%s"', $replacement), $refusal->summary());
             self::assertStringContainsString('"exclude" option instead', $refusal->summary());
         }

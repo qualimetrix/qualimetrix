@@ -6,8 +6,7 @@ namespace Qualimetrix\Infrastructure\Console\Refusal;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
 
-use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
-use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Infrastructure\Console\Publication\AnswerChannel;
 use Qualimetrix\Reporting\Publication\PublishedUtf8;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -16,10 +15,10 @@ use Symfony\Component\Console\Output\StreamOutput;
 final class RefusalEnvelope
 {
     /**
-     * Encodes the `{error, exit_code, position, source}` envelope before the
-     * presenter commits to the first write.
+     * Encodes the `{error, exit_code, position, source, further_errors}`
+     * envelope before the presenter commits to the first write.
      *
-     * `position` is the refusal's {@see RefusedPosition} — `{path, written,
+     * `position` is the refusal's `RefusedPosition` — `{path, written,
      * accepted, closed}` — and `null` whenever the run ended without one: a
      * refusal about a whole document, a command-line value, a merged value
      * (even when the sentence names its key), the fallback, an internal
@@ -28,27 +27,57 @@ final class RefusalEnvelope
      * does not depend on what ended the run. The text path does not print it:
      * the wording of `$message` already names the key for a reader.
      *
-     * `source` lists every source a {@see ConfigurationRefusal} names —
+     * `source` lists every source a configuration refusal names —
      * `{kind, name, imported_by}`, one entry, or each contributing layer of a
      * refusal across layers — and is `null` for an outcome that is not one.
+     *
+     * `further_errors` lists the other refusals the same check raised, each as
+     * `{error, position, source}`. The key is always present; an empty list
+     * says only that this check found nothing else, not that the input is
+     * sound: the checks after it have not run.
      *
      * Invalid bytes are percent-escaped because a refusal can quote raw argv
      * bytes. A JSON encoding failure would turn the refused input into
      * ConsoleExitCode::InternalError instead of its committed refusal status.
-     *
-     * @param ?list<ConfigurationOrigin> $sources
      */
-    public static function encode(string $message, int $exitCode, ?RefusedPosition $position, ?array $sources): string
+    public static function encode(string $message, int $exitCode, ?RefusalInterface $refusal): string
     {
         return PublishedUtf8::encodeJsonObject(
             [
                 'error' => $message,
                 'exit_code' => $exitCode,
-                'position' => self::positionDocument($position),
-                'source' => $sources === null ? null : array_map(self::sourceDocument(...), $sources),
+                'position' => self::positionDocument($refusal),
+                'source' => self::sourceDocuments($refusal?->sources()),
+                'further_errors' => array_map(self::furtherDocument(...), $refusal?->further() ?? []),
             ],
             \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES,
         ) . "\n";
+    }
+
+    /** The framed sentence of one refusal, the same in text and in the envelope. */
+    public static function sentence(RefusalInterface $refusal): string
+    {
+        return \sprintf('%s error: %s', $refusal instanceof EnvironmentRefusal ? 'Environment' : 'Configuration', $refusal->summary());
+    }
+
+    /** @return array{error: string, position: ?array{path: list<string>, written: string, accepted: list<string>, closed: bool}, source: ?list<array{kind: string, name: ?string, imported_by: ?array<string, mixed>}>} */
+    private static function furtherDocument(RefusalInterface $refusal): array
+    {
+        return [
+            'error' => self::sentence($refusal),
+            'position' => self::positionDocument($refusal),
+            'source' => self::sourceDocuments($refusal->sources()),
+        ];
+    }
+
+    /**
+     * @param ?list<ConfigurationOrigin> $sources
+     *
+     * @return ?list<array{kind: string, name: ?string, imported_by: ?array<string, mixed>}>
+     */
+    private static function sourceDocuments(?array $sources): ?array
+    {
+        return $sources === null ? null : array_map(self::sourceDocument(...), $sources);
     }
 
     public static function deliver(OutputInterface $output, string $payload, AnswerChannel $channels): bool
@@ -112,8 +141,9 @@ final class RefusalEnvelope
     }
 
     /** @return ?array{path: list<string>, written: string, accepted: list<string>, closed: bool} */
-    private static function positionDocument(?RefusedPosition $position): ?array
+    private static function positionDocument(?RefusalInterface $refusal): ?array
     {
+        $position = $refusal?->position();
         if ($position === null) {
             return null;
         }

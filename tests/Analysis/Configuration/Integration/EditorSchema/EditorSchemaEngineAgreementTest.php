@@ -191,6 +191,7 @@ final class EditorSchemaEngineAgreementTest extends TestCase
         yield 'an owner-judged value' => ['PerLayer', "architecture:\n  layers:\n    - {name: domain, patterns: ['App\\Domain\\**']}", self::ACCEPTS, self::SCHEMA_ACCEPTS];
         yield 'a ~ item of an owner-judged list' => ['PerLayer, outside the promise', "architecture:\n  layers:\n    - {name: domain, patterns: ['App\\Domain\\**']}\n  allow:\n    domain: [~]", self::REFUSES, self::SCHEMA_ACCEPTS];
 
+        yield 'a retired root key' => ['retiredKeys', 'exclude_paths: [src]', self::REFUSES, '/exclude_paths'];
         yield 'a retired key, kebab-case' => ['retiredKeys', "rules:\n  complexity.ccn: {exclude-paths: [src]}", self::REFUSES, '/rules/complexity.ccn/exclude-paths'];
         yield 'a retired key, snake_case' => ['retiredKeys', "rules:\n  complexity.ccn: {exclude_paths: [src]}", self::REFUSES, '/rules/complexity.ccn/exclude_paths'];
         yield 'a retired key, camelCase' => ['retiredKeys', "rules:\n  complexity.ccn: {excludePaths: [src]}", self::REFUSES, '/rules/complexity.ccn/excludePaths'];

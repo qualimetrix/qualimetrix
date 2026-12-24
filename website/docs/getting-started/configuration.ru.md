@@ -2031,7 +2031,7 @@ Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
     ключа и файл, отказ CLI — флаг. Допустимые ключи перечисляются в
     каноническом kebab-написании объявления.
 
-### Форма значения
+### Форма значения { #the-shape-of-a-value }
 
 Два правила ниже действуют для **любого** ключа этого документа — для корней,
 секций, поддерева `rules:` и слотов уровня внутри него одинаково. Это не
@@ -2050,14 +2050,25 @@ Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 Configuration error: "rules.complexity.ccn.callable.warning" in configuration file "qmx.yaml" must be integer at least 0, got string.
 Configuration error: "only_rules" in configuration file "qmx.yaml" must be a list, got a map.
 Configuration error: "cache" in configuration file "qmx.yaml" must be a map, got a list.
+3 configuration errors. Later checks did not run, so more may follow once these are fixed.
 ```
 
-Это три отдельных прогона, по одной ошибке на каждый, — реальный прогон
-останавливается на своей первой же ошибке. stderr каждого из них заканчивается
-той же строкой-указателем на документацию, что и по всей этой странице
-(например, `Docs: https://qualimetrix.dev · AI agents:
-https://qualimetrix.dev/llms.txt`); здесь она опущена, чтобы три сообщения
-можно было сравнить рядом друг с другом.
+Один прогон называет все ошибки, которые можно проверить, не исправляя другие:
+неизвестные и снятые ключи и значения неверной формы во всех прочитанных файлах,
+пресетах и опциях. Затем stderr заканчивается той же строкой-указателем на
+документацию, что и по всей этой странице (например, `Docs:
+https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt`), выше
+она опущена.
+
+Часть ошибок видна только после исправления других:
+
+- всё, что написано под отвергнутым ключом или именем правила;
+- имена в `only_rules`, `disabled_rules` и `suppress_namespace_channels`: они
+  проверяются вместе, когда у всех значений верная форма, а за ними — опции всех
+  правил, например `warning` выше своего `error`;
+- остальные проверки, которые останавливаются на первой ошибке: файл не
+  читается или не разбирается, неверный `--rule-opt`, связи между принятыми
+  значениями, например неизвестный слой среди целей `architecture.allow`.
 
 Формы, которые может запросить ключ, в тех словах, которыми их называет отказ:
 

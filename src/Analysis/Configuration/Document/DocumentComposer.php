@@ -20,7 +20,8 @@ use Qualimetrix\Analysis\Configuration\Document\Resolved\ResolvedMap;
  * each merged node's contributors.
  *
  * Every layer passes phase 1 before any merge, so a malformed value is
- * refused even when a higher layer overrides it.
+ * refused even when a higher layer overrides it. A phase refuses everything it
+ * finds wrong together; the next one starts only when nothing was refused.
  */
 final class DocumentComposer
 {
@@ -31,32 +32,11 @@ final class DocumentComposer
      */
     public static function compose(DocumentSchema $schema, array $layers): ResolvedDocument
     {
-        [$read, $pending] = self::readEach($schema, $layers);
+        [$read, $pending] = LayerReading::readEach($schema->root(), $layers);
         $document = self::merge($schema->root(), $read);
         NameRecognition::judge($document, $pending);
 
         return $document;
-    }
-
-    /**
-     * Phase 1.
-     *
-     * @param list<AuthoredLayer> $layers
-     *
-     * @return array{list<?ResolvedValueInterface>, list<PendingName>}
-     */
-    private static function readEach(DocumentSchema $schema, array $layers): array
-    {
-        $read = [];
-        $pending = [];
-
-        foreach ($layers as $layerIndex => $layer) {
-            $reading = new LayerReading();
-            $read[] = $reading->readRoot($schema->root(), $layer, $layerIndex);
-            $pending = [...$pending, ...$reading->pendingNames()];
-        }
-
-        return [$read, $pending];
     }
 
     /**

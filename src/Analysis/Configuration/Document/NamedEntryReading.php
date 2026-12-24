@@ -8,9 +8,10 @@ use Closure;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeSchema;
 
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\IndependentRefusals;
 use Qualimetrix\Analysis\Configuration\Document\Resolved\ResolvedBareName;
 
-/** Reads one named entry while retaining a bare but authored name. */
+/** Reads each named entry whatever became of its siblings, while retaining a bare but authored name. */
 final class NamedEntryReading
 {
     /**
@@ -23,11 +24,12 @@ final class NamedEntryReading
         $vocabulary = WrittenNames::vocabulary($schema, $at);
         $fixed = $vocabulary?->isFixed() === true ? KeyClaims::of($vocabulary->fixedNames(), $at) : null;
         $entries = [];
-        foreach ($node->children as $writtenKey => $child) {
+        IndependentRefusals::each($node->children, static function (AuthoredNode $child, int|string $writtenKey) use ($schema, $at, $names, $read, $vocabulary, $fixed, &$entries): void {
             $written = (string) $writtenKey;
             $name = $names->nameOf($written, $child, $at, $vocabulary, $fixed);
             $entries[$name] = self::read($schema, $name, $written, $child, $at, $read);
-        }
+        });
+
         return $entries;
     }
 

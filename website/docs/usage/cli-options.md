@@ -1222,7 +1222,7 @@ The `applied-boundary-only` verdict deliberately makes no claim about direction.
 
 Where a rule publishes no boundary alongside its finding, an `inert` verdict carries a note saying so, and **does not fail the build**: a boundary the value had already passed would have looked identical, so demanding the directive be deleted would report an unasked question as proven debt. `--format=json` reports it as `"boundary_observable": false`.
 
-On error, `--format=json` prints `{"error": "...", "exit_code": N, "position": ..., "source": ...}` to stdout instead of the human `<error>` line.
+On error, `--format=json` prints `{"error": "...", "exit_code": N, "position": ..., "source": ..., "further_errors": [...]}` to stdout instead of the human `<error>` line.
 
 ### Snapshot commands { #snapshot-commands }
 

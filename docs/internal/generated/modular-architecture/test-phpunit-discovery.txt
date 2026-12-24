@@ -1886,6 +1886,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DistConfigurationDiscoveryTest::itReportsADistFileThatARunWithoutTheLocalFileRefuses"invalid YAML"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DistConfigurationDiscoveryTest::itReportsADistFileThatARunWithoutTheLocalFileRefuses"missing import"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DistConfigurationDiscoveryTest::itReportsADistFileThatARunWithoutTheLocalFileRefuses"unreadable"
+ - Qualimetrix\Tests\Analysis\Configuration\Integration\DistConfigurationDiscoveryTest::itReportsEveryIndependentMistakeOfADistFileThatWouldBeRefused
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DistConfigurationDiscoveryTest::itWarnsAboutADistFileTheLocalFileDoesNotImport
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DocumentRootsIntegrationTest::itAcceptsAnIntegerMemoryLimit
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DocumentRootsIntegrationTest::itJudgesRegisteredSectionsInAuthoredOrder
@@ -1952,6 +1953,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"a retired key, kebab-case"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"a retired key, snake_case"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"a retired output format"
+ - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"a retired root key"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"a rule given a bare number"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"a rule switched off by a bare boolean"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"a scalar of the wrong type"
@@ -2140,7 +2142,6 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\ConfigurationOriginTest::itNarrowsTheLocatorAndKeepsTheImporter
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\ConfigurationRefusalTest::itAddressesAPositionedShorthandToItsOwnSource"config file"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\ConfigurationRefusalTest::itAddressesAPositionedShorthandToItsOwnSource"defaults"
- - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\ConfigurationRefusalTest::itAddressesAPositionedShorthandToItsOwnSource"preset"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\ConfigurationRefusalTest::itAddressesAPositionedShorthandToItsOwnSource"resolved with a diagnostic key"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\ConfigurationRefusalTest::itAddressesAPositionedShorthandToItsOwnSource"resolved without a key"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\ConfigurationRefusalTest::itBuildsADocumentRefusalWithoutAPosition
@@ -2152,13 +2153,18 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\ConfigurationRefusalTest::itLeavesAPositionlessShorthandWithoutAPosition"baseline document"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\ConfigurationRefusalTest::itLeavesAPositionlessShorthandWithoutAPosition"command-line input"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\ConfigurationRefusalTest::itLeavesAPositionlessShorthandWithoutAPosition"config file document"
- - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\ConfigurationRefusalTest::itLeavesAPositionlessShorthandWithoutAPosition"document named by an argument"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\ConfigurationRefusalTest::itLeavesAPositionlessShorthandWithoutAPosition"preset document"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\ConfigurationRefusalTest::itLeavesAPositionlessShorthandWithoutAPosition"resolved input with a diagnostic key"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\ConfigurationRefusalTest::itLeavesAPositionlessShorthandWithoutAPosition"resolved input without a key"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\ConfigurationRefusalTest::itNamesEveryContributingLayerOfARefusalAcrossLayers
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\ConfigurationRefusalTest::itNamesItsOneOriginAsItsOnlySource
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\ConfigurationSourceTest::itPublishesOneKindPerSource
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\IndependentRefusalsTest::itKeepsWhatTheFirstRefusalSaysAndItsCause
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\IndependentRefusalsTest::itLaysNestedRefusalsOutFlatInTheOrderTheyWereFound
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\IndependentRefusalsTest::itLetsAnyOtherFailureEndTheVisitAtOnce
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\IndependentRefusalsTest::itReturnsEveryResultUnderItsKeyWhenNothingIsRefused
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\IndependentRefusalsTest::itThrowsTheOnlyRefusalAsItIs
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\IndependentRefusalsTest::itVisitsEveryItemAndCarriesTheOthersInOrder
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\RefusedPositionTest::itBuildsAClosedPositionThatAcceptsNothing
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\RefusedPositionTest::itBuildsAClosedPositionWithItsAcceptedSpellings
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Refusal\RefusedPositionTest::itBuildsAnOpenPositionWithoutAnAcceptedList
@@ -2268,6 +2274,30 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\DocumentPhaseTest::itRefusesTwoSpellingsOfOneKeyInOneMapping
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\DocumentPhaseTest::itRejectsASiblingVocabularyAnywhereBelowAListItemAsASchemaDefect
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\DocumentPhaseTest::itSuggestsTheClosestKeyOfAnUnknownOne
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itDoesNotNameTheShadowOfAMistake"a shorthand beside its refused target"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itDoesNotNameTheShadowOfAMistake"an item left empty by its refused key"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itDoesNotNameTheShadowOfAMistake"names judged against a node that was refused"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itDoesNotNameTheShadowOfAMistake"one shorthand spread over two refused targets"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itDoesNotNameTheShadowOfAMistake"the judgement of a list that lost an item"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itDoesNotNameTheShadowOfAMistake"what is written under a refused key"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itNamesARetiredRootKeyBesideTheOthers
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itNamesEveryIndependentMistakeOnce"full keys, then shorthands"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itNamesEveryIndependentMistakeOnce"items of one list"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itNamesEveryIndependentMistakeOnce"keys and values of one map, in written order"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itNamesEveryIndependentMistakeOnce"names and their bodies"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itNamesEveryIndependentMistakeOnce"names another node declares"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itNamesTheMistakesOfEveryLayerWithTheirOwnSources
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itNeverLosesASoleMistake"a name another node declares"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itNeverLosesASoleMistake"a name"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itNeverLosesASoleMistake"a shorthand"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itNeverLosesASoleMistake"a value under a key"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itNeverLosesASoleMistake"an unknown key"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itNeverLosesASoleMistake"an unwritten item of a list"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itNeverLosesASoleMistake"the bare element of a list"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itNeverLosesASoleMistake"the body of the only name"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itNeverLosesASoleMistake"the only item of a list"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itNeverLosesASoleMistake"the only key of a nested map"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\IndependentMistakesTest::itStillRunsTheJudgementOfAListReadWhole
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\NamedEntryTest::itAdmitsASiblingDrawnNameTheVocabularysJudgeRefersToTheDeclaredOnes
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\NamedEntryTest::itComparesASiblingDrawnNameExactlyWithoutAJudge
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Document\NamedEntryTest::itGivesAnOpenPositionToANameRefusedByAnOpenGrammar
@@ -2426,6 +2456,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\CommandLineValueTest::itExplainsWhyAnAuthoredPositiveDecimalIsNotAnInteger
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\CommandLineValueTest::itJudgesNumbersAndQuotedScalarsAgainstTheDeclaredForm
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\CommandLineValueTest::itKeepsTheAuthoredExpressionWhenYamlScalarSyntaxIsMalformed
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\CommandLineValueTest::itNamesEveryRefusedItemOfOneListValue
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\CommandLineValueTest::itParsesBooleanIntegerFloatAndStringThroughTheirDeclaredForms
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\CommandLineValueTest::itReadsOnlyFlowListsAndPreservesQuotedCommas
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\CommandLineValueTest::itRefusesANulByteInTheValue
@@ -2435,7 +2466,6 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\ImportChainTest::itFollowsAnImportedFileThatWritesNoEntriesAndStripsTheKey"an empty list"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\ImportChainTest::itFollowsAnImportedFileThatWritesNoEntriesAndStripsTheKey"null"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\ImportChainTest::itHandsTheLoaderTheImportedOriginSoItsRefusalsNameTheImporter"not a mapping"
- - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\ImportChainTest::itHandsTheLoaderTheImportedOriginSoItsRefusalsNameTheImporter"retired root key"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\ImportChainTest::itHandsTheLoaderTheImportedOriginSoItsRefusalsNameTheImporter"unparseable"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\ImportChainTest::itHandsTheRootAloneWhenItImportsNothing"empty list"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\ImportChainTest::itHandsTheRootAloneWhenItImportsNothing"no key"
@@ -2584,6 +2614,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itGivesNoIdentityToAFileBehindAnotherStreamWrapper
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itIdentifiesAPlainFileWhosePathLooksLikeAUrl
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itIdentifiesTheFileItRead
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itLeavesAPerRuleOnlyRetiredOptionUnknownAtTheRoot
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itLoadsEmptyFile
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itLoadsProjectQmxYamlExampleWithoutErrors
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itLoadsProjectQmxYamlWithoutErrors
@@ -2614,6 +2645,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesANulByteAnywhereInTheDocument
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesANulByteInAKey
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesARetiredRootOptionInTheSpellingItsAuthorUsed"camel"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesARetiredRootOptionInTheSpellingItsAuthorUsed"kebab"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesARetiredRootOptionInTheSpellingItsAuthorUsed"snake"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesARetiredRuleOptionInTheSpellingItsAuthorUsed"camel"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesARetiredRuleOptionInTheSpellingItsAuthorUsed"kebab"
@@ -2658,7 +2690,6 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itUsesOneCanonicalNameForEverySpellingOfAnOwnerRoot#5
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itWordsEveryWholeDocumentRefusalThroughTheOriginItWasGiven"imported missing"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itWordsEveryWholeDocumentRefusalThroughTheOriginItWasGiven"imported not a mapping"
- - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itWordsEveryWholeDocumentRefusalThroughTheOriginItWasGiven"imported retired root key"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itWordsEveryWholeDocumentRefusalThroughTheOriginItWasGiven"imported unparseable"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itWordsEveryWholeDocumentRefusalThroughTheOriginItWasGiven"preset missing"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itWordsEveryWholeDocumentRefusalThroughTheOriginItWasGiven"preset not a mapping"
@@ -2734,7 +2765,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Unit\RetiredSuppressionOptionsTest::itRefusesARetiredCliOptionUnderAnExplicitlyPassedOrigin
  - Qualimetrix\Tests\Analysis\Configuration\Unit\RetiredSuppressionOptionsTest::itRefusesARetiredCliOptionWithTheRuleOptDoorAsItsDefaultOrigin
  - Qualimetrix\Tests\Analysis\Configuration\Unit\RetiredSuppressionOptionsTest::itRefusesARetiredKeyInsideARulesBlockWithTheConfigFileOrigin
- - Qualimetrix\Tests\Analysis\Configuration\Unit\RetiredSuppressionOptionsTest::itRefusesARetiredRootKeyWithTheConfigFileOriginAndAnOpenPosition
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\RetiredSuppressionOptionsTest::itRetiresAtTheRootOnlyTheKeysWhoseReplacementIsARootKey
  - Qualimetrix\Tests\Analysis\Configuration\Unit\SelectorYamlDecoderTest::itAttachesCoreValidationFailureToTheAuthoredSelectorKind
  - Qualimetrix\Tests\Analysis\Configuration\Unit\SelectorYamlDecoderTest::itBuildsANamespacePatternFromAnExplicitYamlMapping
  - Qualimetrix\Tests\Analysis\Configuration\Unit\SelectorYamlDecoderTest::itBuildsAPathPatternFromAnExplicitYamlMapping
@@ -8315,6 +8346,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Configuration\RuleOptionsBuildTest::itNamesBothWinningLayersAndAddressesTheHigherWriter"expanded shorthand retains its authored path"
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Configuration\RuleOptionsBuildTest::itNamesBothWinningLayersAndAddressesTheHigherWriter"preset error and file warning"
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Configuration\RuleOptionsBuildTest::itNamesBothWinningLayersAndAddressesTheHigherWriter"preset warning and file error"
+ - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Configuration\RuleOptionsBuildTest::itNamesEveryRuleWhoseOptionsAreRefused
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Configuration\RuleOptionsBuildTest::itNamesOnlyTheWinningWriteOfAnOverriddenBandHalf
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Configuration\RuleOptionsBuildTest::itNamesTheLineAndAuthoredSpellingOfBothBandHalves
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Configuration\RuleOptionsBuildTest::itPrefixesBothBandRecordsAtEveryHierarchicalLevel"CBO class"
@@ -8796,8 +8828,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleConfiguration\Selection\ProjectScopedSuppressionRefusalTest::itRefusesANonEmptyListOnAProducerWithOnlyProjectScopedChannels"paths"
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleConfiguration\Selection\ProjectScopedSuppressionRefusalTest::itRefusesNothingWhenNoChannelIsDeclaredProjectScoped
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleConfiguration\Selection\RuleEnablementRefusalTest::itNamesBothEqualRankDisableWritersBehindAnEmptyFilter
+ - Qualimetrix\Tests\Analysis\Finding\Unit\RuleConfiguration\Selection\RuleEnablementRefusalTest::itNamesEveryUnknownSelectorAndChannelOfTheDocument
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleConfiguration\Selection\RuleEnablementRefusalTest::itNamesTheDefaultMutedModeWhenItMakesTheOnlyFilterEmpty
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleConfiguration\Selection\RuleEnablementRefusalTest::itNamesTheUpperExplicitEnableAndLowerFilterWriters
+ - Qualimetrix\Tests\Analysis\Finding\Unit\RuleConfiguration\Selection\RuleEnablementRefusalTest::itNeverLosesASoleUnknownSelector
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleConfiguration\Selection\RuleEnablementRefusalTest::itRefusesADeadFilterSelectorBesideALiveSelector
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleConfiguration\Selection\RuleEnablementRefusalTest::itRefusesALowerLayerContradictionEvenWhenAnUpperLayerOverridesIt
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleConfiguration\Selection\RuleEnablementRefusalTest::itRefusesAnExplicitEnableExcludedByItsLayerFilter
@@ -14949,6 +14983,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\QuietKeepsTheAnswerTest::itKeepsReportsForFindingsAndIncompleteAnalysis
  - Qualimetrix\Tests\Infrastructure\Console\Functional\QuietKeepsTheAnswerTest::itKeepsTheStyledDocsPointerInsideDecoratedAnswers
  - Qualimetrix\Tests\Infrastructure\Console\Functional\QuietKeepsTheAnswerTest::itPublishesHookAndBaselineAnswersWithoutASecondFormattedStreamWrite
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Refusal\RetiredConfigurationMigrationTest::itNamesEveryIndependentMistakeOfAnOldFileInOneRun
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Refusal\RetiredConfigurationMigrationTest::itNamesUnknownSelectorsTogetherAndThenRefusedThresholdsTogether
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Refusal\RetiredConfigurationMigrationTest::itPrintsTheSameMistakesFromAnotherCommandThatReadsTheConfiguration
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RetiredOutputFormatTest::itRefusesTheRetiredFormatFromEitherInputDoor#0
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RetiredOutputFormatTest::itRefusesTheRetiredFormatFromEitherInputDoor#1
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleExclusionStatsWiringTest::itKeysThePerRuleBreakdownByTheProducerOfTheFindingNotTheRuleThatRan
@@ -15857,6 +15894,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\MachineReadableFormatsTest::itRejectsEveryNonJsonFormat#4
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\MachineReadableFormatsTest::itRejectsEveryNonJsonFormat#5
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\MachineReadableFormatsTest::itRejectsEveryNonJsonFormat#6
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itAddsNoNumberToASingleRefusal
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itAnswersAConfigurationRefusalAsAnEnvelopeOnEveryJsonFormat#0
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itAnswersAConfigurationRefusalAsAnEnvelopeOnEveryJsonFormat#1
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itAnswersAConfigurationRefusalAsAnEnvelopeOnEveryJsonFormat#2
@@ -15888,10 +15926,12 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itKeepsTheEnvelopeVisibleUnderQuiet
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itKeepsTheRefusalSentenceIntactForAMessageCarryingConsoleMarkup
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itKeepsTheRefusalSentenceVisibleUnderQuiet
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itListsTheOtherRefusalsInTheEnvelopeEachWithItsPositionAndSource
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itNamesEveryContributorIncludingItsImporterWithoutRepeatingMentionedSources
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itNamesThePresetThatWroteARefusedWinnerEvenUnderQuiet
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itNeverPrintsATraceForARefusal
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itOmitsTheTraceBelowVerboseVerbosity
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itPrintsEveryIndependentRefusalWithItsSourceAndTheirNumber
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itPrintsTheTraceFromVerboseUpwardsForAnInternalErrorOnly
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itPublishesAnImporterChainTwoLevelsDeep
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itPublishesEverySourceARefusalNames

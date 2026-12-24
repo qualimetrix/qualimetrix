@@ -2034,13 +2034,24 @@ overrides it, because a value nobody will use is still a value somebody wrote:
 Configuration error: "rules.complexity.ccn.callable.warning" in configuration file "qmx.yaml" must be integer at least 0, got string.
 Configuration error: "only_rules" in configuration file "qmx.yaml" must be a list, got a map.
 Configuration error: "cache" in configuration file "qmx.yaml" must be a map, got a list.
+3 configuration errors. Later checks did not run, so more may follow once these are fixed.
 ```
 
-These are three separate runs, one mistake apiece — a real run stops at its own
-first error. Each one's stderr ends with the same documentation pointer line
-shown throughout this page (e.g. `Docs: https://qualimetrix.dev · AI agents:
-https://qualimetrix.dev/llms.txt`); it is omitted above so the three messages
-can be compared side by side.
+One run names every mistake it can judge without another being fixed first:
+unknown and retired keys and values of a wrong form, in every file, preset and
+option it read. stderr then ends with the documentation pointer line shown
+throughout this page (e.g. `Docs: https://qualimetrix.dev · AI agents:
+https://qualimetrix.dev/llms.txt`), omitted above.
+
+Some mistakes show only after others are fixed:
+
+- what is written under a key or a rule name that was refused;
+- names in `only_rules`, `disabled_rules` and `suppress_namespace_channels`,
+  judged together once every value has its form, and then the options of all
+  rules, such as a `warning` above its `error`;
+- the remaining checks, which stop at their first mistake: a file that cannot
+  be read or parsed, an invalid `--rule-opt`, and relations between accepted
+  values, such as an unknown layer in the targets of `architecture.allow`.
 
 The shapes a key can ask for, in the words the refusal uses:
 

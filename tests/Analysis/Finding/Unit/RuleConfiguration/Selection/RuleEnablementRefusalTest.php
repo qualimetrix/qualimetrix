@@ -159,6 +159,42 @@ final class RuleEnablementRefusalTest extends TestCase
         );
     }
 
+    /** Names are independent of one another, whichever key wrote them. */
+    #[Test]
+    public function itNamesEveryUnknownSelectorAndChannelOfTheDocument(): void
+    {
+        $document = ResolvedOptionsFixture::document([
+            ['source' => 'config', 'values' => [
+                'only_rules' => ['complexity.alpha', 'ghost.one'],
+                'disabled_rules' => ['ghost.two', 'complexity.beta', 'ghost.three'],
+                'rules' => ['complexity.alpha' => ['suppress-namespace-channels' => ['ghost.four' => [['exact' => 'App']]]]],
+            ]],
+        ], AbsolutePath::fromString('/project'), self::metadata());
+
+        try {
+            ResolvedOptionsFixture::ready(FindingConfiguration::fromDocument($document), self::metadata());
+            self::fail('Unknown names were accepted.');
+        } catch (ConfigurationRefusal $refusal) {
+            self::assertSame(
+                [['only_rules', '1'], ['disabled_rules', '0'], ['disabled_rules', '2'], ['rules', 'complexity.alpha', 'suppress-namespace-channels', 'ghost.four']],
+                array_map(static fn(ConfigurationRefusal $one): ?array => $one->position()?->segments, [$refusal, ...$refusal->further()]),
+            );
+        }
+    }
+
+    #[Test]
+    public function itNeverLosesASoleUnknownSelector(): void
+    {
+        foreach (['only_rules', 'disabled_rules'] as $root) {
+            self::assertRefusal(
+                [['source' => 'config', 'values' => [$root => ['ghost.one']]]],
+                self::metadata(),
+                'Rule selector "ghost.one" does not match any registered producer or channel.',
+                [ConfigurationSource::ConfigFile],
+            );
+        }
+    }
+
     /**
      * @param list<array{source: string, values: array<string, mixed>}> $sources
      * @param list<RuleMetadata> $metadata

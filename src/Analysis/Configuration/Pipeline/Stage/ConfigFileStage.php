@@ -94,7 +94,9 @@ final class ConfigFileStage implements ConfigurationStageInterface
         try {
             $read = $chain->expand($dist, ConfigurationOrigin::of(ConfigurationSource::ConfigFile, $name));
         } catch (ConfigurationRefusal $refusal) {
-            return [self::aboutDist($name, \sprintf('A run without "%s" refuses configuration file "%s": %s', $sourceName, $name, $refusal->summary()))];
+            $summaries = array_map(static fn(ConfigurationRefusal $one): string => $one->summary(), [$refusal, ...$refusal->further()]);
+
+            return [self::aboutDist($name, \sprintf('A run without "%s" refuses configuration file "%s": %s', $sourceName, $name, implode(' ', $summaries)))];
         }
 
         // A file read without identity cannot be told apart from the files read, so it is not judged.
