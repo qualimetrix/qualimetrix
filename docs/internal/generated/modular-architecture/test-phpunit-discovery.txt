@@ -1337,6 +1337,9 @@ Available tests:
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Evidence\Coupling\Cbo\NamespaceCboOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Evidence\Coupling\ClassRank\ClassRankOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Evidence\Coupling\Distance\DistanceOptions"
+ - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Evidence\Coupling\Efferent\ClassEfferentOptions"
+ - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Evidence\Coupling\Efferent\EfferentOptions"
+ - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Evidence\Coupling\Efferent\NamespaceEfferentOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Evidence\Coupling\Instability\ClassInstabilityOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Evidence\Coupling\Instability\InstabilityOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Evidence\Coupling\Instability\NamespaceInstabilityOptions"
@@ -1505,6 +1508,8 @@ Available tests:
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itAgreesWithEveryCallSitesLiteralKeys"complexity.wmc::"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itAgreesWithEveryCallSitesLiteralKeys"coupling.cbo::class"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itAgreesWithEveryCallSitesLiteralKeys"coupling.cbo::namespace"
+ - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itAgreesWithEveryCallSitesLiteralKeys"coupling.ce::class"
+ - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itAgreesWithEveryCallSitesLiteralKeys"coupling.ce::namespace"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itAgreesWithEveryCallSitesLiteralKeys"coupling.class-rank::"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itAgreesWithEveryCallSitesLiteralKeys"coupling.distance::"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itAgreesWithEveryCallSitesLiteralKeys"coupling.instability::class"
@@ -1532,6 +1537,8 @@ Available tests:
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itKeepsEveryWritableKeyAcceptedAndSameFormAsThreshold"complexity.wmc::(top)#0"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itKeepsEveryWritableKeyAcceptedAndSameFormAsThreshold"coupling.cbo::class#0"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itKeepsEveryWritableKeyAcceptedAndSameFormAsThreshold"coupling.cbo::namespace#0"
+ - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itKeepsEveryWritableKeyAcceptedAndSameFormAsThreshold"coupling.ce::class#0"
+ - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itKeepsEveryWritableKeyAcceptedAndSameFormAsThreshold"coupling.ce::namespace#0"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itKeepsEveryWritableKeyAcceptedAndSameFormAsThreshold"coupling.class-rank::(top)#0"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itKeepsEveryWritableKeyAcceptedAndSameFormAsThreshold"coupling.distance::(top)#0"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itKeepsEveryWritableKeyAcceptedAndSameFormAsThreshold"coupling.instability::class#0"
@@ -1562,6 +1569,8 @@ Available tests:
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itMakesEveryRegistryEntryCorrespondToARealCallSite"complexity.wmc::"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itMakesEveryRegistryEntryCorrespondToARealCallSite"coupling.cbo::class"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itMakesEveryRegistryEntryCorrespondToARealCallSite"coupling.cbo::namespace"
+ - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itMakesEveryRegistryEntryCorrespondToARealCallSite"coupling.ce::class"
+ - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itMakesEveryRegistryEntryCorrespondToARealCallSite"coupling.ce::namespace"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itMakesEveryRegistryEntryCorrespondToARealCallSite"coupling.class-rank::"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itMakesEveryRegistryEntryCorrespondToARealCallSite"coupling.distance::"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itMakesEveryRegistryEntryCorrespondToARealCallSite"coupling.instability::class"
@@ -1589,6 +1598,8 @@ Available tests:
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itGivesEveryThresholdParserCallSiteAMatchingRegistryEntry"complexity.wmc::"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itGivesEveryThresholdParserCallSiteAMatchingRegistryEntry"coupling.cbo::class"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itGivesEveryThresholdParserCallSiteAMatchingRegistryEntry"coupling.cbo::namespace"
+ - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itGivesEveryThresholdParserCallSiteAMatchingRegistryEntry"coupling.ce::class"
+ - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itGivesEveryThresholdParserCallSiteAMatchingRegistryEntry"coupling.ce::namespace"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itGivesEveryThresholdParserCallSiteAMatchingRegistryEntry"coupling.class-rank::"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itGivesEveryThresholdParserCallSiteAMatchingRegistryEntry"coupling.distance::"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itGivesEveryThresholdParserCallSiteAMatchingRegistryEntry"coupling.instability::class"
@@ -1662,6 +1673,12 @@ Available tests:
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itKeepsEveryDeclaredKeyAffectingTheRealOptionsInstance"coupling.cbo::namespace#0[error]=error"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itKeepsEveryDeclaredKeyAffectingTheRealOptionsInstance"coupling.cbo::namespace#0[threshold]=threshold"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itKeepsEveryDeclaredKeyAffectingTheRealOptionsInstance"coupling.cbo::namespace#0[warning]=warning"
+ - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itKeepsEveryDeclaredKeyAffectingTheRealOptionsInstance"coupling.ce::class#0[error]=error"
+ - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itKeepsEveryDeclaredKeyAffectingTheRealOptionsInstance"coupling.ce::class#0[threshold]=threshold"
+ - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itKeepsEveryDeclaredKeyAffectingTheRealOptionsInstance"coupling.ce::class#0[warning]=warning"
+ - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itKeepsEveryDeclaredKeyAffectingTheRealOptionsInstance"coupling.ce::namespace#0[error]=error"
+ - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itKeepsEveryDeclaredKeyAffectingTheRealOptionsInstance"coupling.ce::namespace#0[threshold]=threshold"
+ - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itKeepsEveryDeclaredKeyAffectingTheRealOptionsInstance"coupling.ce::namespace#0[warning]=warning"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itKeepsEveryDeclaredKeyAffectingTheRealOptionsInstance"coupling.class-rank::(top)#0[error]=error"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itKeepsEveryDeclaredKeyAffectingTheRealOptionsInstance"coupling.class-rank::(top)#0[threshold]=threshold"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itKeepsEveryDeclaredKeyAffectingTheRealOptionsInstance"coupling.class-rank::(top)#0[warning]=warning"
@@ -1726,6 +1743,8 @@ Available tests:
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itMakesEveryRegistryEntryCorrespondToARealThresholdParserCallSite"complexity.wmc::"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itMakesEveryRegistryEntryCorrespondToARealThresholdParserCallSite"coupling.cbo::class"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itMakesEveryRegistryEntryCorrespondToARealThresholdParserCallSite"coupling.cbo::namespace"
+ - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itMakesEveryRegistryEntryCorrespondToARealThresholdParserCallSite"coupling.ce::class"
+ - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itMakesEveryRegistryEntryCorrespondToARealThresholdParserCallSite"coupling.ce::namespace"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itMakesEveryRegistryEntryCorrespondToARealThresholdParserCallSite"coupling.class-rank::"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itMakesEveryRegistryEntryCorrespondToARealThresholdParserCallSite"coupling.distance::"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryDriftTest::itMakesEveryRegistryEntryCorrespondToARealThresholdParserCallSite"coupling.instability::class"
@@ -5211,6 +5230,26 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Unit\WeightedHealthFormulaTest::itReadsTheCompleteOrderedMeanOnTheNativeAst
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Unit\WeightedHealthFormulaTest::itRefusesPartialDuplicateOrInvalidCanonicalTerms
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\AttributeArgumentCouplingIntegrationTest::itMeasuresAnAttributeArgumentReferenceAsTheSameReferenceInCode
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itAcceptsPopularityAndRefusesGrowingOutgoingDependencies
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itCapsOnePopularClassMoreStrictlyThanTheRest
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itIsSwitchedOnAndSelectedByLevelFromTheCommandLine#0
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itIsSwitchedOnAndSelectedByLevelFromTheCommandLine#1
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itIsSwitchedOnAndSelectedByLevelFromTheCommandLine#2
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itIsSwitchedOnAndSelectedByLevelFromTheCommandLine#3
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itJudgesANamespaceOnClassesSoThatSplittingANeighbourChangesNothing
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itKeepsTheCeilingOfEachDirectionApartInTheBaseline
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itKeepsTheOtherLevelOnWhenAnUpperLayerWritesOneLimit
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itLeavesAnUnreachedInlineCapToTheAuditUnlessTheRuleIsLeftOut
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itLetsAnUpperLayerSwitchOffWhatALowerOneSwitchedOn#0
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itLetsAnUpperLayerSwitchOffWhatALowerOneSwitchedOn#1
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itLetsAnUpperLayerSwitchOffWhatALowerOneSwitchedOn#2
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itLetsAnUpperLayerSwitchOffWhatALowerOneSwitchedOn#3
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itLetsAnUpperLayerSwitchOffWhatALowerOneSwitchedOn#4
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itRefusesALimitWithoutALevelAndNamesTheLevels#0
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itRefusesALimitWithoutALevelAndNamesTheLevels#1
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itRefusesALimitWithoutALevelAndNamesTheLevels#2
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itRefusesToSelectALevelNothingSwitchedOn
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itStaysSilentUntilItIsAskedFor
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itAllowsExactNamespaceSelectionWithAnExplicitOption#0
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itAllowsExactNamespaceSelectionWithAnExplicitOption#1
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itAllowsExactNamespaceSelectionWithAnExplicitOption#2
@@ -5527,6 +5566,23 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Distance\DistanceRuleTest::itSkipsNamespacesWithoutDistanceMetric
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Distance\DistanceRuleTest::itThrowsForInvalidOptionsType
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Distance\DistanceRuleTest::itUsesOptionDefaults
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Efferent\EfferentOptionsTest::itFillsAnUnwrittenEdgeWithTheDefaultOfItsLevel
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Efferent\EfferentOptionsTest::itKeepsTheSwitchWhenALimitIsOverridden
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Efferent\EfferentOptionsTest::itReachesABoundaryAtItsExactValue
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Efferent\EfferentOptionsTest::itSwitchesALevelOnForALimitOrASwitchAndNeverOffForALimit"a class limit"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Efferent\EfferentOptionsTest::itSwitchesALevelOnForALimitOrASwitchAndNeverOffForALimit"a class pass/fail limit"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Efferent\EfferentOptionsTest::itSwitchesALevelOnForALimitOrASwitchAndNeverOffForALimit"a class switch"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Efferent\EfferentOptionsTest::itSwitchesALevelOnForALimitOrASwitchAndNeverOffForALimit"a limit under a level switched off"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Efferent\EfferentOptionsTest::itSwitchesALevelOnForALimitOrASwitchAndNeverOffForALimit"a namespace limit"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Efferent\EfferentOptionsTest::itSwitchesALevelOnForALimitOrASwitchAndNeverOffForALimit"an empty level"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Efferent\EfferentOptionsTest::itSwitchesALevelOnForALimitOrASwitchAndNeverOffForALimit"nothing written"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Efferent\EfferentOptionsTest::itSwitchesALevelOnForALimitOrASwitchAndNeverOffForALimit"the rule off beside limits"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Efferent\EfferentOptionsTest::itSwitchesALevelOnForALimitOrASwitchAndNeverOffForALimit"the rule on beside a level switched off"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Efferent\EfferentOptionsTest::itSwitchesALevelOnForALimitOrASwitchAndNeverOffForALimit"the rule on beside one limit"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Efferent\EfferentOptionsTest::itSwitchesALevelOnForALimitOrASwitchAndNeverOffForALimit"the rule on"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Efferent\EfferentRuleTest::itJudgesAClassOnItsOutgoingDependenciesWhateverUsesIt
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Efferent\EfferentRuleTest::itJudgesANamespaceOnItsOwnDeclarations
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Efferent\EfferentRuleTest::itRunsNoLevelThatWasNotSwitchedOn
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Instability\InstabilityOptionsTest::itAdvertisesTheThresholdShorthandKey
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Instability\InstabilityOptionsTest::itAppliesTheFlatThresholdShorthandUniformlyToBothLevels
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Instability\InstabilityOptionsTest::itDisablesAllLevelsWhenTheTopLevelEnabledFlagIsFalse
@@ -7314,6 +7370,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Debt\RemediationTimeRegistryTest::itReturnsTheInjectedBaseMinutesForKnownRule"complexity.wmc"
  - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Debt\RemediationTimeRegistryTest::itReturnsTheInjectedBaseMinutesForKnownRule"computed"
  - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Debt\RemediationTimeRegistryTest::itReturnsTheInjectedBaseMinutesForKnownRule"coupling.cbo"
+ - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Debt\RemediationTimeRegistryTest::itReturnsTheInjectedBaseMinutesForKnownRule"coupling.ce"
  - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Debt\RemediationTimeRegistryTest::itReturnsTheInjectedBaseMinutesForKnownRule"coupling.class-rank"
  - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Debt\RemediationTimeRegistryTest::itReturnsTheInjectedBaseMinutesForKnownRule"coupling.distance"
  - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Debt\RemediationTimeRegistryTest::itReturnsTheInjectedBaseMinutesForKnownRule"coupling.instability"
@@ -8201,11 +8258,13 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Finding\Integration\HierarchicalLevelActivityTest::itRecordsEveryLevelAsNotRunWhenAllOfThemAreSwitchedOff"complexity.cognitive"
  - Qualimetrix\Tests\Analysis\Finding\Integration\HierarchicalLevelActivityTest::itRecordsEveryLevelAsNotRunWhenAllOfThemAreSwitchedOff"complexity.npath"
  - Qualimetrix\Tests\Analysis\Finding\Integration\HierarchicalLevelActivityTest::itRecordsEveryLevelAsNotRunWhenAllOfThemAreSwitchedOff"coupling.cbo"
+ - Qualimetrix\Tests\Analysis\Finding\Integration\HierarchicalLevelActivityTest::itRecordsEveryLevelAsNotRunWhenAllOfThemAreSwitchedOff"coupling.ce"
  - Qualimetrix\Tests\Analysis\Finding\Integration\HierarchicalLevelActivityTest::itRecordsEveryLevelAsNotRunWhenAllOfThemAreSwitchedOff"coupling.instability"
  - Qualimetrix\Tests\Analysis\Finding\Integration\HierarchicalLevelActivityTest::itRecordsOnlyTheLevelItsConfigurationSwitchedOff"complexity.ccn"
  - Qualimetrix\Tests\Analysis\Finding\Integration\HierarchicalLevelActivityTest::itRecordsOnlyTheLevelItsConfigurationSwitchedOff"complexity.cognitive"
  - Qualimetrix\Tests\Analysis\Finding\Integration\HierarchicalLevelActivityTest::itRecordsOnlyTheLevelItsConfigurationSwitchedOff"complexity.npath"
  - Qualimetrix\Tests\Analysis\Finding\Integration\HierarchicalLevelActivityTest::itRecordsOnlyTheLevelItsConfigurationSwitchedOff"coupling.cbo"
+ - Qualimetrix\Tests\Analysis\Finding\Integration\HierarchicalLevelActivityTest::itRecordsOnlyTheLevelItsConfigurationSwitchedOff"coupling.ce"
  - Qualimetrix\Tests\Analysis\Finding\Integration\HierarchicalLevelActivityTest::itRecordsOnlyTheLevelItsConfigurationSwitchedOff"coupling.instability"
  - Qualimetrix\Tests\Analysis\Finding\Integration\RuleConfiguration\Selection\ContainerRuleNameValidationTest::itAcceptsARegisteredRuleName
  - Qualimetrix\Tests\Analysis\Finding\Integration\RuleConfiguration\Selection\ContainerRuleNameValidationTest::itRefusesAnUnknownRuleNameInAPreset

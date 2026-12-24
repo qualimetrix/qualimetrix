@@ -1,0 +1,10 @@
+{
+    "name": "finding-gate-corpus/efferent",
+    "description": "A dispatcher depends on five handlers while a popular token depends on nothing.",
+    "type": "project",
+    "autoload": {
+        "psr-4": {
+            "Corpus\\Efferent\\": "src/"
+        }
+    }
+}

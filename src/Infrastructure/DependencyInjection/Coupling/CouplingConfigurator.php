@@ -35,7 +35,7 @@ final class CouplingConfigurator implements ContainerConfiguratorInterface
                 $this->srcDir . '/Analysis/Evidence/Coupling/' . $root . 'Collector.php',
             );
         }
-        foreach (['' => '*', 'Cbo\\' => 'Cbo/*', 'Distance\\' => 'Distance/*', 'ClassRank\\' => 'ClassRank/*', 'Instability\\' => 'Instability/*', 'UnmatchedFramework\\' => 'UnmatchedFramework/*'] as $namespace => $root) {
+        foreach (['' => '*', 'Cbo\\' => 'Cbo/*', 'Distance\\' => 'Distance/*', 'ClassRank\\' => 'ClassRank/*', 'Efferent\\' => 'Efferent/*', 'Instability\\' => 'Instability/*', 'UnmatchedFramework\\' => 'UnmatchedFramework/*'] as $namespace => $root) {
             $loader->registerClasses(
                 EvidenceRegistration::rules(),
                 self::ROOT_NAMESPACE . $namespace,

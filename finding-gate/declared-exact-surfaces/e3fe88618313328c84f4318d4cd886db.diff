@@ -1,0 +1,47 @@
+--- candidate
++++ reference (mapped)
+@@ -1,33 +1,11 @@
+-visible 850
+-Corpus\Efferent\Dispatch (1 violation)
+-  WARN
+-    Namespace depends on 5 classes outside it (Ce: 5, threshold: 5)  [coupling.ce]
+-    Recommendation: Split the namespace by subject, or move the classes that bring in most of these dependencies closer to what they use
+-
+-src/Dispatch/Dispatcher.php (1 violation)
+-  WARN  Dispatcher
+-    Class depends on 5 classes (Ce: 5, threshold: 5)  [coupling.ce]
+-    Recommendation: Top dependencies: Alpha, Beta, Gamma, Delta, Epsilon. Split the class by responsibility, or let a collaborator own part of these dependencies
+-
+-Technical debt by rule:
+-  coupling.ce                              ~1h 30min (2 violations)
+-
+-Qualimetrix dev-main: 0 error(s), 2 warning(s) in 7 file(s)
+-Analysis complete: 7 analyzed, 0 generated file(s) excluded.
+-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+-
+-invocation-format:text-detail 850
+-Corpus\Efferent\Dispatch (1 violation)
+-  WARN
+-    Namespace depends on 5 classes outside it (Ce: 5, threshold: 5)  [coupling.ce]
+-    Recommendation: Split the namespace by subject, or move the classes that bring in most of these dependencies closer to what they use
+-
+-src/Dispatch/Dispatcher.php (1 violation)
+-  WARN  Dispatcher
+-    Class depends on 5 classes (Ce: 5, threshold: 5)  [coupling.ce]
+-    Recommendation: Top dependencies: Alpha, Beta, Gamma, Delta, Epsilon. Split the class by responsibility, or let a collaborator own part of these dependencies
+-
+-Technical debt by rule:
+-  coupling.ce                              ~1h 30min (2 violations)
+-
+-Qualimetrix dev-main: 0 error(s), 2 warning(s) in 7 file(s)
++visible 220
++No violations found.
++
++Qualimetrix dev-main: 0 error(s), 0 warning(s) in 7 file(s)
++Analysis complete: 7 analyzed, 0 generated file(s) excluded.
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:text-detail 220
++No violations found.
++
++Qualimetrix dev-main: 0 error(s), 0 warning(s) in 7 file(s)

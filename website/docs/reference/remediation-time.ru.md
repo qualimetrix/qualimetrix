@@ -18,6 +18,7 @@
 | Правило                            | ID                                       | Минуты |
 | ---------------------------------- | ---------------------------------------- | ------ |
 | CBO                                | `coupling.cbo`                           | 45     |
+| Ce                                 | `coupling.ce`                            | 45     |
 | ClassRank                          | `coupling.class-rank`                    | 30     |
 | Instability                        | `coupling.instability`                   | 30     |
 | Distance                           | `coupling.distance`                      | 30     |
@@ -92,19 +93,19 @@
 
 ## Архитектурные правила
 
-| Правило                      | ID                                 | Минуты |
-| ---------------------------- | ---------------------------------- | ------ |
-| Circular Dependencies        | `architecture.circular-dependency` | 120    |
-| Ссылки внутри циклов классов | `architecture.cycle-edge`          | 0      |
-| Layer Violations             | `architecture.layer-violation`     | 15     |
-| Внутренний доступ            | `architecture.internal-access`     | 15     |
-| Циклы групп                  | `architecture.group-cycle`         | 15     |
-| Запрещённые пути | `architecture.forbidden-reach` | 30 |
-| Недостигнутые объявления | `architecture.unreached-declaration` | 5 |
-| Смена слоя                   | `architecture.membership-change`   | 0      |
-| Новое объявление             | `architecture.new-declaration`     | 0      |
-| Диагностики объявления слоёв | `architecture.layer-declaration`   | 15     |
-| Unassigned Classes           | `architecture.unassigned-class`    | 15     |
+| Правило                      | ID                                   | Минуты |
+| ---------------------------- | ------------------------------------ | ------ |
+| Circular Dependencies        | `architecture.circular-dependency`   | 120    |
+| Ссылки внутри циклов классов | `architecture.cycle-edge`            | 0      |
+| Layer Violations             | `architecture.layer-violation`       | 15     |
+| Внутренний доступ            | `architecture.internal-access`       | 15     |
+| Циклы групп                  | `architecture.group-cycle`           | 15     |
+| Запрещённые пути             | `architecture.forbidden-reach`       | 30     |
+| Недостигнутые объявления     | `architecture.unreached-declaration` | 5      |
+| Смена слоя                   | `architecture.membership-change`     | 0      |
+| Новое объявление             | `architecture.new-declaration`       | 0      |
+| Диагностики объявления слоёв | `architecture.layer-declaration`     | 15     |
+| Unassigned Classes           | `architecture.unassigned-class`      | 15     |
 
 Оценка для компоненты учитывает все внутренние ссылки. Каждая находка `architecture.cycle-edge` входит в общее число и может повлиять на результат CI. Она добавляет ноль минут и имеет нулевой показатель влияния, даже если сводка скрыта.
 
@@ -147,7 +148,7 @@
 
 ## Почему эти значения отличаются от пороговых значений по умолчанию
 
-Эта страница -- про калибровку, а не про обнаружение. [Пороговые значения по умолчанию](default-thresholds.ru.md) говорят, *когда* правило срабатывает; эта страница говорит, *сколько времени* ожидаемо занимает исправление одного случая. `coupling.class-rank` масштабирует свои собственные пороги по размеру проекта и исключён из масштабирования по превышению, которое модель этой страницы применяет ко всем остальным magnitude-каналам -- см. [ClassRank](../rules/coupling.ru.md#classrank), почему.
+Эта страница -- про калибровку, а не про обнаружение. [Пороговые значения по умолчанию](default-thresholds.ru.md) говорят, *когда* правило срабатывает; эта страница говорит, *сколько времени* ожидаемо занимает исправление одного случая. `coupling.class-rank` всегда стоит базовое время, без масштабирования по превышению. Пороги у него фиксированы, 5 и 10, но сравнивается с ними кратность равномерному рангу, а она зависит от размера анализируемого графа. Поэтому правило сообщает о самом факте, а не о величине для сравнения: см. [ClassRank](../rules/coupling.ru.md#classrank).
 
 ## Правила baseline
 

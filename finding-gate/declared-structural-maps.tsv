@@ -1,1 +1,2 @@
 document	from	to	shape	reason
+config	rules	rules	efferent	Omit the outgoing dependency limits, which the reference does not know.

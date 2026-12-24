@@ -61,6 +61,7 @@ use Qualimetrix\Analysis\Evidence\Coupling\ClassRank\ClassRankRule;
 use Qualimetrix\Analysis\Evidence\Coupling\Contract\Configuration\CouplingConfiguratorInterface;
 use Qualimetrix\Analysis\Evidence\Coupling\CouplingAnalysis;
 use Qualimetrix\Analysis\Evidence\Coupling\Distance\DistanceRule;
+use Qualimetrix\Analysis\Evidence\Coupling\Efferent\EfferentRule;
 use Qualimetrix\Analysis\Evidence\Coupling\Instability\InstabilityRule;
 use Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcCollector;
 use Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcGlobalCollector;
@@ -1168,6 +1169,7 @@ PHP;
             NocRule::class,
             InstabilityRule::class,
             CboRule::class,
+            EfferentRule::class,
             DistanceRule::class,
             CircularDependencyRule::class,
             LayerViolationRule::class,

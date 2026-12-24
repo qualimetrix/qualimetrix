@@ -87,9 +87,10 @@ Qualimetrix содержит набор встроенных правил для
 | Правило                          | ID                     | Что проверяет                                                                 | Warning | Error |
 | -------------------------------- | ---------------------- | ----------------------------------------------------------------------------- | ------- | ----- |
 | [CBO](coupling.ru.md)            | `coupling.cbo`         | Общее количество зависимостей                                                 | 14      | 20    |
+| [Ce](coupling.ru.md#ce)          | `coupling.ce`          | Только исходящие зависимости (по умолчанию выключено)                         | 14      | 20    |
 | [Нестабильность](coupling.ru.md) | `coupling.instability` | Насколько класс зависит от других по сравнению с тем, сколько зависят от него | 0.8     | 0.95  |
 | [Расстояние](coupling.ru.md)     | `coupling.distance`    | Баланс между абстрактностью и стабильностью                                   | 0.3     | 0.5   |
-| [ClassRank](coupling.ru.md)      | `coupling.class-rank`  | Критичные узловые классы через алгоритм PageRank                              | 0.02    | 0.05  |
+| [ClassRank](coupling.ru.md)      | `coupling.class-rank`  | Критичные узловые классы: во сколько раз ранг выше равномерного               | 5       | 10    |
 
 [Подробнее о правилах связанности --&gt;](coupling.ru.md)
 
@@ -259,7 +260,7 @@ rules:
 - **Size:** `size.method-count`, `size.class-count`, `size.property-count`
 - **Design:** `design.dit`, `design.noc`, `design.type-coverage.param`, `design.type-coverage.return`, `design.type-coverage.property`, `design.data-class`, `design.god-class`
 - **Cohesion:** `cohesion.lcom` (правило); `cohesion.tcc`, `cohesion.lcc` (только метрики, не правила — используются как входы `design.god-class`)
-- **Coupling:** `coupling.cbo`, `coupling.instability`, `coupling.distance`, `coupling.class-rank`, `coupling.unmatched-framework-namespace`
+- **Coupling:** `coupling.cbo`, `coupling.ce`, `coupling.instability`, `coupling.distance`, `coupling.class-rank`, `coupling.unmatched-framework-namespace`
 - **Maintainability:** `maintainability.mi`
 - **Architecture** ([overview](architecture/index.md)):
     - `architecture.circular-dependency`: class cycles, plus one `cycle-edge` finding per reference inside them

@@ -148,7 +148,7 @@ final class MetricHintCatalog
             'badExplanation' => 'one class is coupled to almost everything',
             'goodExplanation' => 'no single class dominates the graph',
         ],
-        'coupling.ce' => [
+        MetricName::COUPLING_CE => [
             'label' => 'Ce',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 3',
@@ -656,7 +656,7 @@ final class MetricHintCatalog
         'cohesion.lcc' => 'Loose Class Cohesion',
         MetricName::COMPLEXITY_WMC => 'Weighted Methods per Class',
         MetricName::COUPLING_CBO => 'Coupling Between Objects',
-        'coupling.ce' => 'Efferent Coupling',
+        MetricName::COUPLING_CE => 'Efferent Coupling',
         'coupling.ce-packages' => 'Efferent Packages',
         MetricName::DESIGN_DIT => 'Depth of Inheritance Tree',
         MetricName::DESIGN_NOC => 'Number of Children',

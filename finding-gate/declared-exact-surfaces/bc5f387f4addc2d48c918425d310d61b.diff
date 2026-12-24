@@ -1,0 +1,29 @@
+--- candidate
++++ reference (mapped)
+@@ -1,16 +1,10 @@
+-visible 487
+-Corpus\Efferent\Dispatch: warning[coupling.ce]: Namespace depends on 5 classes outside it (Ce: 5, threshold: 5) (namespace: Corpus\Efferent\Dispatch)
+-src/Dispatch/Dispatcher.php: warning[coupling.ce]: Class depends on 5 classes (Ce: 5, threshold: 5) (Dispatcher)
+-
+-Qualimetrix dev-main: 0 error(s), 2 warning(s) in 7 file(s)
+-Analysis complete: 7 analyzed, 0 generated file(s) excluded.
+-Technical debt: 1h 30min
+-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+-
+-invocation-show-suppressed 487
+-Corpus\Efferent\Dispatch: warning[coupling.ce]: Namespace depends on 5 classes outside it (Ce: 5, threshold: 5) (namespace: Corpus\Efferent\Dispatch)
+-src/Dispatch/Dispatcher.php: warning[coupling.ce]: Class depends on 5 classes (Ce: 5, threshold: 5) (Dispatcher)
+-
+-Qualimetrix dev-main: 0 error(s), 2 warning(s) in 7 file(s)
+-Analysis complete: 7 analyzed, 0 generated file(s) excluded.
+-Technical debt: 1h 30min
++visible 219
++Qualimetrix dev-main: 0 error(s), 0 warning(s) in 7 file(s)
++Analysis complete: 7 analyzed, 0 generated file(s) excluded.
++Technical debt: 0min
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-show-suppressed 219
++Qualimetrix dev-main: 0 error(s), 0 warning(s) in 7 file(s)
++Analysis complete: 7 analyzed, 0 generated file(s) excluded.
++Technical debt: 0min
