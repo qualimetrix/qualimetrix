@@ -22,7 +22,7 @@ final class SnapshotInputs
     public readonly ?ProjectFilesInterface $files;
     private readonly ?string $storageDirectory;
 
-    public function __construct(InputInterface $input, InvocationChannels $channels)
+    public function __construct(InputInterface $input, private readonly InvocationChannels $channels)
     {
         // Even extracting the override can fail for embedded command inputs.
         $channels->protectedFiles->beginInspection();
@@ -42,7 +42,11 @@ final class SnapshotInputs
                 : SnapshotLocation::open($directory, $protect);
             $channels->protectedFiles->finishInspection();
         } catch (RuntimeException|InvalidArgumentException) {
-            $channels->protectedFiles->markIncomplete();
+            if (SnapshotLocation::isDefined($directory)) {
+                $channels->protectedFiles->markIncomplete();
+            } else {
+                $channels->protectedFiles->finishInspection();
+            }
             $this->files = null;
         }
         $this->storageDirectory = $storage;
@@ -73,7 +77,7 @@ final class SnapshotInputs
     {
         return function (?FileIdentity $identity) use ($lookup): ?string {
             if ($identity?->isRegularFile() === true) {
-                if ($this->files === null) {
+                if ($this->files === null && $this->channels->protectedFiles->mayBeHistory($identity)) {
                     return 'unverified snapshot history';
                 }
                 if (isset($this->history[$identity->device][$identity->inode])) {

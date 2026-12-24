@@ -17,6 +17,7 @@ Finding/
 │   │   ├── ChannelPresentationInterface.php
 │   │   ├── ChannelPublication.php
 │   │   ├── ChannelSelectionRole.php
+│   │   ├── ChannelSelector.php # one authored selector: validity, reach and exactness
 │   │   ├── ChannelShape.php
 │   │   ├── ChannelUniverseInterface.php
 │   │   ├── FindingChannel.php
@@ -140,6 +141,8 @@ Finding/
 
 `Contract/Channel` promises channel facts and their publication to consumers;
 `Contract/Selection` promises authored decisions and their trace.
+`Contract/Channel/ChannelSelector` holds the one rank by which a more exact
+selector wins; rule selection and Console's `fail_on` policy both read it.
 `Contract/Rule/OptionLanguage` owns the complete declared option vocabulary,
 including its numeric boundary forms; `ChannelLevel` owns channel/level addressing.
 These public subsubjects retain Finding as their semantic capability owner.

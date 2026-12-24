@@ -705,7 +705,7 @@ final class ReportAssemblerTest extends TestCase
             : null;
         $report = $presenter->assembler->assemble($analysisResult, $projection, $context->context, $projectScope, $configurationDiagnostics, $suppressionOptions);
         $formatted = $presenter->formatter->format($report, $context, $output);
-        $exit = $presenter->exit->resolve($findings, $report->coverage, $exitPolicy);
+        $exit = $presenter->exit->resolve($findings, $report->coverage, $exitPolicy)->exitCode;
         $stdout = $input->getOption('output') === null;
         if ($stdout) {
             $runTargets->reportOnStandardOutput();

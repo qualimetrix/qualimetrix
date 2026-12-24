@@ -221,7 +221,6 @@ Architecture views shipped in v0.34.0. Follow-up ideas without a plan are listed
 ### Adoption feedback on architecture control (v0.34)
 
 - [#304](https://github.com/qualimetrix/qualimetrix/issues/304) Policy tests for an architecture configuration
-- [#305](https://github.com/qualimetrix/qualimetrix/issues/305) Ratchet mode: new findings of selected rules and stale entries in one run
 - [#306](https://github.com/qualimetrix/qualimetrix/issues/306) `coupling.cbo`: separate limits for incoming and outgoing dependencies
 - [#307](https://github.com/qualimetrix/qualimetrix/issues/307) Views: named return directions under the group cycle check
 - [#310](https://github.com/qualimetrix/qualimetrix/issues/310) Group cycles and edges: evidence and the whole matrix

@@ -43,6 +43,9 @@ final readonly class ConsoleDiagnostics
         $channels->protectedFiles->beginInspection();
         try {
             foreach (ExplicitFiles::snapshotDirectories($input) as $directory) {
+                if (!SnapshotLocation::isDefined($directory)) {
+                    continue;
+                }
                 if ($input->hasParameterOption('--clear-cache', true)) {
                     SnapshotLocation::openForClear($directory, $channels->protectFile(...));
                 } else {

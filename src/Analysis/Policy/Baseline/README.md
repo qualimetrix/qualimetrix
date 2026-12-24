@@ -296,7 +296,8 @@ counts only. Uncompared entries likewise produce count diagnostics, not path dum
 Nine finding formats publish the audit; Metrics, Health and Suppressed retain
 their own subjects. All twelve preserve the ordinary failure policy: an isolated
 audit warning exits 0 by default, with `--fail-on=error` or `none`, and 1 with
-`--fail-on=warning`. Incomplete analysis has priority and exits 4.
+`--fail-on=warning` or a `fail_on` map naming `baseline.unused-entry`.
+Incomplete analysis has priority and exits 4.
 
 ## The Writing Commands' Domain Services
 
@@ -358,6 +359,8 @@ Ordinary update only tightens existing accepted groups. It preserves recorded
 scope, exclusions, inert payload and modes. Equal acceptance is `unchanged`;
 a no-op does not publish, change generated time or acquire a writer lock.
 Absent or incomparable groups are retained rather than converted into zero.
+`updateRemovingStale()` shares that tightening and differs only in dropping stale
+entries; inert and incomparable ones stay.
 
 `--accept-new=channel` is repeatable and additive: only new complete comparable
 measured identities of named selected channels are admitted. Existing caps are
@@ -393,7 +396,10 @@ Cleanup lists reviewed removal candidates without writing by default. A stale
 candidate requires complete comparable absence; an unmeasured/outside entry is
 retained and named as such. Unknown channel, undeclared level, malformed payload
 and audit entries are inert. Repeated `--remove=<selector>` removes exactly the
-reviewed entries; no bulk removal infers remediation from missing findings.
+reviewed entries. `BaselineUpdater::updateRemovingStale()` is the only bulk
+removal: on the user's explicit `--remove-stale` it drops the entries `check`
+reports as stale and nothing else (ADR 0170). It loses the record of an accepted
+level, never a finding: a returning one is reported as new.
 A selector shared only by inert DuplicateIdentity contenders for the same
 identity removes all of those contenders. Other selector collisions remain
 ambiguous and refuse.

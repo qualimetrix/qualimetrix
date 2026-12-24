@@ -15,11 +15,12 @@ final readonly class NodeMapFacts
         public ?string $bareField = null,
         public array $retiredKeys = [],
         public ?NameVocabulary $names = null,
+        public ?string $wholeEntry = null,
     ) {}
 
     public function withBareField(string $field): self
     {
-        return new self($this->keys, $field, $this->retiredKeys, $this->names);
+        return new self($this->keys, $field, $this->retiredKeys, $this->names, $this->wholeEntry);
     }
 
     /** @param array<string, string> $retiredKeys */
@@ -34,7 +35,7 @@ final readonly class NodeMapFacts
                 throw new LogicException('A retired key needs replacement wording.');
             }
         }
-        return new self($this->keys, $this->bareField, $retiredKeys, $this->names);
+        return new self($this->keys, $this->bareField, $retiredKeys, $this->names, $this->wholeEntry);
     }
 
     public function describe(): string
