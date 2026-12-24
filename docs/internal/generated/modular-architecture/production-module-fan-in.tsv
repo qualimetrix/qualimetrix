@@ -441,7 +441,7 @@ Qualimetrix\Core\Pattern\NamespacePattern	Core.Neutral	22	7
 Qualimetrix\Core\Pattern\PathMatcher	Core.Neutral	4	2
 Qualimetrix\Core\Pattern\PathPattern	Core.Neutral	18	6
 Qualimetrix\Core\Pattern\SelectorDefinition	Core.Neutral	11	7
-Qualimetrix\Core\Pattern\SelectorKind	Core.Neutral	13	6
+Qualimetrix\Core\Pattern\SelectorKind	Core.Neutral	14	7
 Qualimetrix\Core\ProductIdentity	Core.Neutral	27	4
 Qualimetrix\Core\Profiler\Contract\ProfilerInterface	Core.Profiler	23	8
 Qualimetrix\Core\SourceText\SourceBytes	Core.Neutral	20	10

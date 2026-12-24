@@ -810,6 +810,7 @@ Qualimetrix\Analysis\Evidence\Coupling\Configuration\CouplingSection	Analysis.Ev
 Qualimetrix\Analysis\Evidence\Coupling\Configuration\CouplingSection	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeSchema	Analysis.Configuration	contract
 Qualimetrix\Analysis\Evidence\Coupling\Configuration\CouplingSection	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Configuration\Contract\Document\Schema\ScalarForm	Analysis.Configuration	contract
 Qualimetrix\Analysis\Evidence\Coupling\Configuration\CouplingSection	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Configuration\Contract\Document\Schema\SectionDeclaration	Analysis.Configuration	contract
+Qualimetrix\Analysis\Evidence\Coupling\Configuration\CouplingSection	Analysis.Evidence.Coupling	Qualimetrix\Core\Pattern\SelectorKind	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Coupling\Configuration\FrameworkNamespaceSelectorParser	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Configuration\Contract\Document\Provenance	Analysis.Configuration	contract
 Qualimetrix\Analysis\Evidence\Coupling\Configuration\FrameworkNamespaceSelectorParser	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedListInterface	Analysis.Configuration	contract
 Qualimetrix\Analysis\Evidence\Coupling\Configuration\FrameworkNamespaceSelectorParser	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface	Analysis.Configuration	contract
