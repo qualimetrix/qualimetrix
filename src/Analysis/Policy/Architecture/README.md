@@ -801,7 +801,8 @@ allow sources must name declarations; glob and captured sources need no
 current instance. Static declarations
 serve directly as concrete layers. `DetachedAssignments::validate()` compares
 each computed row with the stream. It exhausts every explanation of a layer
-whose patterns need a regex, since only those can fail after the row. Invalid
+whose patterns need a regex or that declares `exposes` patterns, since only
+those can fail after the row. Invalid
 records, trailing data and exhausted allowances raise `UnexpectedValueException`
 without exposing input strings. `AssignmentPatterns` confines PCRE warnings
 to the private evaluation on both capture and read.
