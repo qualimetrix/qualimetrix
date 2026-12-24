@@ -10359,8 +10359,6 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"unknown kind"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"unknown view"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"unused value"
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\UnknownHeaderTest::itAsksNoSourceAboutAProjectClass#0
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\UnknownHeaderTest::itAsksNoSourceAboutAProjectClass#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\GroupGraphTest::itBuildsOneLongReturnPathWithoutRecursiveTraversal
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\GroupGraphTest::itCountsPairsOnceAndSelectsANumericLineRegardlessOfInsertionOrder
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\GroupGraphTest::itReturnsSimplePathsMadeOfActualTransitionsInEveryFourNodeGraph
@@ -10711,6 +10709,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itSubstitutesVariablesWhilePreservingGlobs
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itTreatsABareFqnAsAnInclusiveBoundaryAwareSubtree
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itTreatsEveryBackslashAsALiteralSeparator
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\ClassContext\UnknownHeaderTest::itAsksNoSourceAboutAProjectClass#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\ClassContext\UnknownHeaderTest::itAsksNoSourceAboutAProjectClass#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"any non-empty segment at any depth covers the same subtree"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"any segment at any depth equals the catch-all"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"any-depth glob over any segment covers the same subtree"

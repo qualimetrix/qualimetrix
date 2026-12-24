@@ -27033,8 +27033,8 @@
           "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Console\\Directives\\DirectivesConfigurator",
           "relation": "composition_binding",
           "operations": [
-            "service_registration",
-            "service_reference"
+            "service_reference",
+            "service_registration"
           ]
         }
       ]
