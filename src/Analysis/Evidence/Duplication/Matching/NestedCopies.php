@@ -79,8 +79,7 @@ final class NestedCopies
         $free = [];
         $byCopy = [];
         for ($copy = 0; $copy < $copies; $copy++) {
-            $nested = array_keys($this->nestedMatches[$this->firstIds[$match] + $copy] ?? []);
-            sort($nested);
+            $nested = $this->longestFirst(array_keys($this->nestedMatches[$this->firstIds[$match] + $copy] ?? []), $locations);
             $byCopy[] = $notes[implode(',', $nested)] ??= $this->note($match, $nested, $room, $locations, $free);
         }
 
@@ -153,7 +152,7 @@ final class NestedCopies
         $first = $spans = [];
         foreach ($nested as $other) {
             [$length, $starts] = $this->matches[$other];
-            $free[$other] ??= ['copies' => [], 'order' => $this->order[$other] ??= self::reportingOrder($locations[$other]), 'read' => 0];
+            $free[$other] ??= ['copies' => [], 'order' => $this->orderOf($other, $locations), 'read' => 0];
             for ($index = 0; ($copy = $this->freeCopy($match, $other, $index, $free[$other])) !== null; $index++) {
                 $start = $starts[$copy];
                 if (self::isInside($spans, $start, $start + $length)) {
@@ -215,14 +214,41 @@ final class NestedCopies
     }
 
     /**
-     * @param list<DuplicateLocation> $locations
+     * Equally long matches go by their first copy: their own order follows the
+     * order the files were read in.
+     *
+     * @param list<int> $nested
+     * @param list<list<DuplicateLocation>> $locations
      *
      * @return list<int>
      */
-    private static function reportingOrder(array $locations): array
+    private function longestFirst(array $nested, array $locations): array
     {
-        uasort($locations, DuplicateBlock::compare(...));
+        usort($nested, function (int $a, int $b) use ($locations): int {
+            $byLength = $this->matches[$b][0] <=> $this->matches[$a][0];
 
-        return array_keys($locations);
+            return $byLength !== 0 ? $byLength : DuplicateBlock::compare(
+                $locations[$a][$this->orderOf($a, $locations)[0]],
+                $locations[$b][$this->orderOf($b, $locations)[0]],
+            );
+        });
+
+        return $nested;
+    }
+
+    /**
+     * @param list<list<DuplicateLocation>> $locations
+     *
+     * @return list<int>
+     */
+    private function orderOf(int $match, array $locations): array
+    {
+        if (!isset($this->order[$match])) {
+            $copies = $locations[$match];
+            uasort($copies, DuplicateBlock::compare(...));
+            $this->order[$match] = array_keys($copies);
+        }
+
+        return $this->order[$match];
     }
 }

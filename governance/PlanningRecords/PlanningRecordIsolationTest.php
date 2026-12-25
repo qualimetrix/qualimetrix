@@ -9,7 +9,6 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Subprocess\ChildProcess;
 use RuntimeException;
-use Symfony\Component\Yaml\Yaml;
 
 require_once \dirname(__DIR__, 2) . '/scripts/subprocess/ChildProcess.php';
 
@@ -561,9 +560,9 @@ final class PlanningRecordIsolationTest extends TestCase
     }
 
     /**
-     * MkDocs names a Python callable for the heading slugs through a
-     * `!!python/…` tag, which no PHP loader implements. Only that tag is
-     * dropped; the parser refuses any other.
+     * A top-level key of the block mapping starts its line, and nothing nested
+     * can, so the one key needed is read without a YAML loader: the file names
+     * Python callables through tags no PHP loader accepts.
      */
     private static function siteRoot(): string
     {
@@ -571,14 +570,10 @@ final class PlanningRecordIsolationTest extends TestCase
         if ($content === false) {
             throw new LogicException('Cannot read the site configuration website/mkdocs.yml.');
         }
-        $document = Yaml::parse((string) preg_replace('~^(\s+slugify: )!!python/\S+$~m', '$1', $content));
-        if (!\is_array($document)) {
-            throw new LogicException('The site configuration must be a mapping.');
-        }
-        // A key left empty, or emptied with its tag, is not a missing key.
-        $directory = \array_key_exists('docs_dir', $document) ? $document['docs_dir'] : 'docs';
-        if (!\is_string($directory) || $directory === '') {
-            throw new LogicException('Only a literal scalar docs_dir is supported.');
+        $declared = preg_match_all('~^docs_dir\s*:(.*)$~m', $content, $matches);
+        $directory = $declared === 0 ? 'docs' : trim($matches[1][0]);
+        if ($declared > 1 || preg_match('~^[\w./-]+$~D', $directory) !== 1) {
+            throw new LogicException('Only one plain docs_dir path is supported.');
         }
         $root = self::normalizePath('website/' . $directory);
         if ($root === null) {

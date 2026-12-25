@@ -37,9 +37,10 @@ of the affected groups every copy is covered, by different longer blocks;
 without the note nothing would link those files, which is the link ADR 0097
 keeps the group for.
 
-- Partial places are named block by block, from the longest nested block down,
-  and by path and line within a block. A place inside a place already named, a
-  full copy or a wider partial one, is left out.
+- Partial places are named block by block, from the longest nested block down
+  and equally long ones by their first copy, and by path and line within a
+  block. A place inside a place already named, a full copy or a wider partial
+  one, is left out.
 - The limit of ten named places is shared: full copies first, then partial
   places. The message counts the full copies it leaves out. For partial places
   it only says that there are more, "and more", or "part of it also elsewhere"

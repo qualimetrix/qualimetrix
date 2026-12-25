@@ -6814,6 +6814,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"the first of equally long covers takes the note"
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"the longest of several covers takes the note"
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"three nested levels name each place once, at its widest"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itOrdersEquallyLongBlocksByTheirFirstCopy
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itOrdersPlacesByLengthThenPath
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Normalization\DataDeclarationTaggerTest::itDoesNotTagAMultiPropertyDeclarationAtAll
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Normalization\DataDeclarationTaggerTest::itDoesNotTagBareStaticLocalVariableAsData

@@ -109,6 +109,22 @@ final class NestedCopiesTest extends TestCase
         );
     }
 
+    /** Equally long blocks are numbered in discovery order, the reported order must not follow it. */
+    #[Test]
+    public function itOrdersEquallyLongBlocksByTheirFirstCopy(): void
+    {
+        $matches = [
+            [30, [0 => [0], 1 => [0]]],
+            [10, [0 => [0], 2 => [0]]],
+            [10, [0 => [15], 3 => [0]]],
+        ];
+
+        self::assertSame(
+            ['3:0-10', '2:0-10'],
+            self::published($matches, [2 => 'z', 3 => 'a'])['0:0-30'],
+        );
+    }
+
     /**
      * The places are read in order and only as far as the limit; this takes
      * the widest of all places outside the block and cuts them afterwards.
@@ -163,9 +179,11 @@ final class NestedCopiesTest extends TestCase
     private static function placesByDefinition(array $matches): array
     {
         $copies = [];
+        $firsts = [];
         foreach ($matches as $match => [$length, $files]) {
             foreach ($files as $file => $offsets) {
                 foreach ($offsets as $offset) {
+                    $firsts[$match] ??= [$file, $offset];
                     $copies[] = [$file, $offset, $offset + $length, $match];
                 }
             }
@@ -190,6 +208,8 @@ final class NestedCopiesTest extends TestCase
             $candidates = array_filter($copies, static fn(array $place): bool => \in_array($place[3], $nested[implode(':', $copy)] ?? [], true)
                 && !array_any($copies, static fn(array $own): bool => $own[3] === $copy[3] && $holds($own, $place)));
             $places = array_values(array_filter($candidates, static fn(array $place): bool => !array_any($candidates, static fn(array $wider): bool => $holds($wider, $place))));
+            $rank = static fn(array $place): array => [$place[1] - $place[2], $firsts[$place[3]], $place[0], $place[1]];
+            usort($places, static fn(array $a, array $b): int => $rank($a) <=> $rank($b));
             $names = array_map(static fn(array $place): string => \sprintf('%d:%d-%d', $place[0], $place[1], $place[2]), $places);
             $published[\sprintf('%d:%d-%d', $copy[0], $copy[1], $copy[2])] = \count($names) > $room
                 ? [...\array_slice($names, 0, $room), 'more']

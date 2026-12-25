@@ -280,7 +280,7 @@ is counted in the ordinal and admitted to the judged population, but has no
 finding. `NestedCopies` decides this over the final matches and gives the
 longest cover, or the first of equally long ones, the places it has to name
 instead: the copies of the blocks nested in it that its own block does not
-hold, block by block from the longest down, without those lying inside a place
+hold, block by block from the longest down (equally long ones by their first copy), without those lying inside a place
 already named. ADR 0176 records the unit and its costs.
 
 > **Limitation:** staggered copies, each with lines of its own, stay separate
