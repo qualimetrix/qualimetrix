@@ -246,12 +246,12 @@ It exists because `pending: true` switches a safety net off, and a switched-off 
 
 `architecture.empty-template` fires once per template layer that expanded to **zero** concrete instances when measured scope permits declaration absence. It also fires once per instance that `allow` or `forbid_reach` [names exactly](dependencies.md#one-instance) and the run did not produce. Typical causes are a typo in the pattern or a single-segment `{var}` where the binding spans multiple namespace segments (use `{var:**}`).
 
-Like `architecture.unreachable-layer`, the diagnostic requires complete measured declaration evidence; missing PHP, authored/generated removal and uncertain universe withhold it.
+Like `architecture.unreachable-layer`, this diagnostic requires complete declaration evidence. If a top-level `exclude` removes PHP files, Qualimetrix skips the check. The same applies to missing PHP files, skipped generated PHP and unknown project scope. `suppress_paths` and `suppress_namespaces` filter findings after analysis, so matching classes still contribute to template expansion.
 
 A template with no instances leaves its policy inactive. The diagnostic fails the run regardless of `fail_on`; see [Coverage modes](#coverage-modes). When earlier layers own every class the template matches, or its own `exclude` removes them, the message says so and names the layers with example classes. Otherwise there are three common causes:
 
 1. **Typo in the template pattern.** `App\Modul\{module}\Domain\**` instead of `App\Module\{module}\Domain\**` — no class matches and no instance is created.
-2. **No candidate binding tuple exists in the measured universe.** Authored/generated PHP removal or incomplete paths withhold this diagnostic rather than proving the module absent. `suppress_paths` limits publication, not class analysis.
+2. **A refactor renamed or removed the module.** Check whether any class still matches the pattern.
 3. **Single-segment capture spanning namespace separators.** `App\{path}\Domain\**` where `path` is meant to capture `Module\Order` (two segments). Switch to `{path:**}` to allow cross-segment captures.
 
 ### Potential-shadow diagnostic

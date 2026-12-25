@@ -132,10 +132,9 @@ final class TemplateInstanceDiagnostic
 
         return [
             'no class in the analysed codebase '
-            . 'matched the template\'s criteria. Common causes: (1) a typo in the template name or '
-            . 'pattern, (2) matching classes were filtered out by file discovery (`suppress_paths` / '
-            . '`suppress_namespaces` at top level or in rule options), (3) the module disappeared in a '
-            . 'recent refactor, or (4) a single-segment capture `{var}` is used where the binding spans '
+            . 'matched the template\'s criteria. Common causes: (1) a typo in the template pattern, '
+            . '(2) the module was renamed or removed during a refactor, or '
+            . '(3) a single-segment capture `{var}` is used where the binding spans '
             . 'multiple namespace segments — try `{var:**}` for cross-segment captures.',
             'Verify the template patterns against the project structure, or remove the template if no longer relevant.',
         ];
