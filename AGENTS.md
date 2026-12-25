@@ -15,6 +15,8 @@ Before work, read [Architecture](docs/ARCHITECTURE.md) and the affected
 a component, check related interfaces in [Core](src/Core/README.md).
 
 - Planning a feature: [Product vision](docs/internal/PRODUCT_VISION.md).
+- Before writing, publishing, revising or executing a plan:
+  [Planning](docs/internal/PLANNING.md).
 - Adding CLI commands or options: [CLI conventions](docs/internal/CLI_CONVENTIONS.md).
 - Editing the website: [Documentation guide](website/CONTRIBUTING_DOCS.md).
 - Locating a capability: [Analysis index](src/Analysis/README.md#current-leaves),

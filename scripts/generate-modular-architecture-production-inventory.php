@@ -2669,6 +2669,7 @@ function documentationDisposition(string $path): array
         'docs/adr/0066-the-phar-is-built-by-a-tool-outside-the-graph-it-builds.md',
         'docs/internal/CLI_CONVENTIONS.md',
         'docs/internal/COMPETITOR_COMPARISON.md',
+        'docs/internal/PLANNING.md',
         'docs/internal/PRODUCT_ROADMAP.md',
         'docs/internal/PRODUCT_VISION.md',
         'docs/migration/v0.26-rename-map.md',

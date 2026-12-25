@@ -170,6 +170,7 @@ docs/adr/README.md	Architecture.Governance	"Repository-wide governance documenta
 docs/internal/CLI_CONVENTIONS.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 docs/internal/COMPETITOR_COMPARISON.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 docs/internal/MODULE_README_TEMPLATE.md	Architecture.Governance	"Repository-wide governance documentation; review with the manifest and generated topology."
+docs/internal/PLANNING.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 docs/internal/PRODUCT_ROADMAP.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 docs/internal/PRODUCT_VISION.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 docs/migration/v0.26-rename-map.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
