@@ -59,8 +59,7 @@ an uncovered project class fail even when it has no dependency edges.
 Every test, support file, and fixture directory is governed by the same
 manifest; `test-topology.tsv` in the generated directory reports how many of
 each. Self-analysis runs against the versioned v15 root baseline, whose
-residual rows accept warnings only, apart from the exact temporary
-namespace-CBO exceptions documented in ADR 0126. Class and method model
+residual rows accept warnings only. Class and method model
 limitations use finite symbol-local thresholds; intentional public readership
 uses exact signal exceptions. Each quality warning has a named closure owner.
 

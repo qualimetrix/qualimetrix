@@ -38,7 +38,9 @@ namespace-CBO public-readership exception used for intentional public readership
 Changing namespace CBO's definition is separate work: compare direct namespaces
 with descendants on the existing calibration corpus, document the semantic
 choice, and remove every surviving exceptional error entry. No other channel,
-subject or later subject split inherits this exception.
+subject or later subject split inherits this exception. That comparison was
+made in [ADR 0178](0178-namespace-cbo-keeps-counting-namespaces.md), which keeps
+the definition.
 
 Intentional public readership uses an exact signal exception. For class CBO,
 the incoming population must itself reach the configured warning boundary; an
