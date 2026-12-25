@@ -5,10 +5,10 @@ before recording a design decision.
 
 A converted module has up to two files in its root, and no README:
 
-| File                              | Answers                                                                       | Limit      |
-| --------------------------------- | ----------------------------------------------------------------------------- | ---------- |
-| [`DECISIONS.md`](../DECISIONS.md) | Which rules are in force, why, and what was already rejected                  | 1000 words |
-| `AGENTS.md`                       | Where the module ends, what else a change touches, which mistakes stay silent | 800 words  |
+| File                                                              | Answers                                                                       | Limit      |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------- |
+| [`DECISIONS.md`](../../src/Analysis/Policy/Baseline/DECISIONS.md) | Which rules are in force, why, and what was already rejected                  | 1000 words |
+| `AGENTS.md`                                                       | Where the module ends, what else a change touches, which mistakes stay silent | 800 words  |
 
 Create a file only when it has something to say. Beside each `AGENTS.md` keep
 `CLAUDE.md` as a symbolic link to it: Claude Code loads the link when it reads a
@@ -62,7 +62,9 @@ normally touches neither.
 - One module: its decisions file. A module that still has a README may get this
   file before it is converted.
 - Several modules: the module that owns the rule; the others need no copy.
-- The whole repository: `docs/DECISIONS.md`. Create it with the first entry.
+- A tool or control outside `src/` (`finding-gate/`, `html-report/`, a directory
+  under `scripts/` or `governance/`): a decisions file in its directory.
+- The whole repository, or no directory of its own: `docs/DECISIONS.md`.
 
 Do not create new records in `docs/adr`. If a change alters a decision recorded
 there, write the current rule in the owner's decisions file and mark the record as
@@ -72,13 +74,21 @@ superseded by that file.
 
 Convert when work in the module is under way anyway; there is no separate campaign.
 
-1. Write both files from the code, the README and the records about the module.
-   Where a record and the code disagree, the code is right.
-2. Remove the README and correct the links to it. Add the new files to the
-   ownership map in `scripts/generate-modular-architecture-production-inventory.php`
-   and run `composer architecture:generate`.
+1. Write the files that have something to say, from the code, the README and the
+   records about the module. Where a record and the code disagree, the code is right.
+2. Remove the README and correct the links to it. Search `governance/` and `tests/`
+   for its path: a test may read it, as `DocumentationRuleSurfaceTest` reads the
+   CLI alias table of Configuration. Move such content and the test together. In
+   the ownership map of `scripts/generate-modular-architecture-production-inventory.php`
+   replace the README with the new files, `CLAUDE.md` included, and run
+   `composer architecture:generate`. The package and the phar already leave these
+   file names out.
 3. For each record that concerns only this module, move what is still true and not
-   in the code, replace references to it in code and documents, then delete it with
-   its line in `docs/adr/README.md` and in the ownership map. Keep a record that
-   other modules rely on until its last reader is converted.
+   in the code, replace the references to it, then delete it with its line in
+   `docs/adr/README.md` and in the ownership map. Search for the file name and for
+   `ADR NNNN` in code, tests, `governance/`, `scripts/`, other records and both
+   languages of the website: checks notice only file paths outside `docs/adr`, so
+   numbers and GitHub links break without an error. Leave released changelog
+   entries alone. Keep a record while another module still relies on it. Records
+   left from an earlier conversion go the same way when next touched.
 4. Have the result reviewed as described above.

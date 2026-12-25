@@ -10,9 +10,10 @@ The repository language is **English**. All commits, documentation, code comment
 
 ## Required Reading
 
-Before work, read [Architecture](docs/ARCHITECTURE.md) and the affected
-`src/` directory's README, including its Definition of Done; a module with its
-own `AGENTS.md` uses that and the decisions file beside it instead. Before
+Before work, read [Architecture](docs/ARCHITECTURE.md) and the documents of the
+affected `src/` directory: its `AGENTS.md`, or its README with the Definition of
+Done if it still has one, and its decisions file whenever there is one.
+Repository-wide decisions are in [`docs/DECISIONS.md`](docs/DECISIONS.md). Before
 implementing a component, check related interfaces in [Core](src/Core/README.md).
 
 - Writing module documents or recording a decision:
@@ -127,7 +128,7 @@ Base metrics must faithfully implement the original academic algorithm.
 - Undocumented deviations
 
 When documenting deviations: use `!!! info "Deviation from original spec"` blocks on the website,
-`> **Note:**` blocks in component READMEs, and accurate phrasing in docblocks
+`> **Note:**` blocks in component READMEs that still exist, and accurate phrasing in docblocks
 (e.g., "semantic interpretation of" instead of "follows the original").
 
 ## Critical Rules
@@ -486,7 +487,7 @@ Deprecated, Removed, Breaking. Skip internal-only changes.
 
 For user-facing changes update both EN and RU pages together using the
 documentation guide. Keep metric Implementation notes current. When defaults
-change, update the capability README, `website/docs/rules/{group}.md` and
+change, update the capability README if it still has one, `website/docs/rules/{group}.md` and
 `website/docs/reference/default-thresholds.md` with their translations.
 
 After documentation changes verify `composer docs:check` (strict MkDocs,

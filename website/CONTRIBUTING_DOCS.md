@@ -264,6 +264,9 @@ title (`""`) is allowed when the admonition needs no visible heading.
 
 ### Internal documentation
 
+A module that has its own `AGENTS.md` has no README. Update its documents only as
+[Module documentation](../docs/internal/MODULE_DOCS.md) says.
+
 | Change type                            | Files to update                                                                                                                                                             |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Rule added/changed/removed             | Owning `src/Analysis/Evidence/{Capability}/README.md` + `rules/{group}.md` + `CLAUDE.md` (feature list)                                                                     |

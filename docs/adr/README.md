@@ -8,9 +8,11 @@ capture durable design choices and the reasons behind them.
 Do not add records here. New decisions, and changes to the ones below, go to the
 module that owns the rule: see [module documentation](../internal/MODULE_DOCS.md).
 
-A record stays until its module is converted; then its valid part moves and the
-record is deleted. Until that happens:
+A record is deleted once its valid part has moved to the module. Architecture and
+Baseline are converted, and their remaining records await removal. Until then:
 
+- where a module has a decisions file, that file is in force and the record is
+  only history;
 - where a record and the code disagree, the code is right;
 - a record can be outdated without saying so, in particular when a later one
   covers the same subject;

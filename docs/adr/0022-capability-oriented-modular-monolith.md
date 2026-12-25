@@ -74,7 +74,7 @@ CircularDependency evidence leaf.
 ### Contracts require named consumers
 
 A leaf exposes `Contract` only when at least one named external owner consumes
-its promise. The module README lists those consumers and the exact types they
+its promise. The architecture manifest lists those consumers and the exact types they
 use. External modules import only that contract namespace. Internal entities,
 holders, raw configuration arrays and framework types do not cross the seam. A
 private leaf has no `Contract` directory.

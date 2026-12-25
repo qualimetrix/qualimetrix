@@ -61,7 +61,8 @@ observations never supply the verdict of a subsequent analysis.
 
 ## Reading and test conventions
 
-Read the leaf README before changing a type beneath it. Tests follow the same
+Read the leaf's documents (`AGENTS.md` and the decisions file, or its README)
+before changing a type beneath it. Tests follow the same
 subject-first layout under `tests/Analysis/`; a moved production capability moves
 its owned tests, fixtures, and support with it. External tests remain with their
 semantic owner when imports change.
@@ -73,7 +74,7 @@ semantic owner when imports change.
 - Cross-leaf imports use a declared contract; a taxonomy namespace is never an
   allow-list target.
 - A phase change documents its input, output, state owner, and direct tests in
-  the owning leaf README.
+  the owning leaf's documents.
 
 
 ## Locality
