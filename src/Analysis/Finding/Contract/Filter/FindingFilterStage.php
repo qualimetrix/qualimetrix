@@ -11,8 +11,7 @@ namespace Qualimetrix\Analysis\Finding\Contract\Filter;
  * The order they must run in is a *behavioural* contract, not an
  * implementation detail: `@qmx-ignore` and the exclusions run before the
  * baseline so that one set is measured, captured and compared, and git scope runs last so that report narrowing
- * cannot change what was accepted or what went stale under ADR 0017's
- * pipeline order. A test that
+ * cannot change what was accepted or what went stale. A test that
  * pins that order needs something to name the stages with; inferring the
  * order from counts cannot distinguish "the baseline ran fourth" from "the
  * baseline happened to remove nothing".
@@ -28,12 +27,13 @@ namespace Qualimetrix\Analysis\Finding\Contract\Filter;
  *
  * **The price, stated so it is not rediscovered later as a defect.**
  * `GitScope` is named here and implemented in `Infrastructure`, so this enum
- * and its implementations co-change across a component boundary — the second
- * cohesion test of ADR 0016, failed knowingly. Any new stage, wherever it
+ * and its implementations co-change across a component boundary — the co-change
+ * test of subject cohesion, failed knowingly. Any new stage, wherever it
  * lives, is declared here; until it is, it has no place in the order and no
  * answer to {@see definesMeasuredSet()}. That is what a checkable order
  * costs: an open stage list could only be asserted against itself, which is
- * exactly what ADR 0017 needs the order not to be. Nothing here is a dependency
+ * exactly what a contract deciding what a baseline measures must not be.
+ * Nothing here is a dependency
  * — a case is a name, not a class reference — so the price is paid in edits,
  * not in coupling.
  */
@@ -55,7 +55,7 @@ enum FindingFilterStage: string
     case GitScope = 'git-scope';
 
     /**
-     * Whether this stage is part of what produces the measured set (ADR 0017):
+     * Whether this stage is part of what produces the measured set:
      * the findings a baseline captures, compares against and calls stale.
      *
      * The set is the input to the baseline stage — everything the

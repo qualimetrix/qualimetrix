@@ -155,7 +155,7 @@ final class ChannelLevelRefusalWording
     {
         return \sprintf(
             '%s addresses a rule at a level, and a threshold addresses the producing rule by its own name: it does'
-            . ' not distinguish levels (ADR 0024). Retune the whole rule "%s", or set the level alone with'
+            . ' not distinguish levels. Retune the whole rule "%s", or set the level alone with'
             . ' --rule-opt %s%s%s.<option>=<value>.',
             $subject,
             $ruleHalf,
