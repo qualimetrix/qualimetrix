@@ -16,19 +16,19 @@ Neither resets nor deletes: a second meaning would make an ordinary empty value
 unsafe to write. An empty list is different: it replaces a replaceable list and adds
 nothing to an accumulated one.
 
-**Accepted limits:** a layer can write another value, but it cannot remove a map key
-or an accumulated entry from below, nor ask for the built-in default back. Only
-`fail_on` differs: a single word replaces the whole map below. If removal
-is needed, give it its own spelling.
+**Accepted limits:** a layer can write another value, but it cannot remove a map
+key or an accumulated entry from below, nor ask for the built-in default back.
+Only `fail_on` differs: a single word replaces the whole map below.
 
 **A shorthand is expanded in the layer that wrote it, before the merge.** A file's
 `warning` over a preset's `threshold` then keeps the preset's `error`. Dropping the
 lower shorthand was rejected: the half nobody rewrote fell to a built-in default
 that no layer had asked for.
 
-**Every layer is judged, also where a higher one overrides it.** Judging only the
-winner was rejected: a preset's broken value would appear on the day the file stops
-overriding it. A relation between values can be judged only after the merge.
+**Every layer is judged, also where a higher one overrides it.** Judging only
+the winner was rejected: a preset's broken value would appear on the day the
+file stops overriding it. A relation between values that different layers may
+write is judged only after the merge.
 
 ## Keys
 
@@ -50,15 +50,16 @@ collector into each judgement was rejected: each would have to return something 
 a refused value.
 
 **A node with a refused part has no value, so nothing judges the rest of it.**
-Otherwise a list that lost an item would be called too short. The price is accepted:
-some mistakes appear only on the next run. Reading files and resolving the import
-graph still stop at the first refusal.
+Otherwise a list that lost an item would be called too short. The price is
+accepted: some mistakes appear only on the next run. Reading files, the import
+graph, an owner's judgement of one value and most checks after the merge still
+stop at the first refusal.
 
-**What a value that matches nothing does depends on what the user loses.** If they
-would get less analysis or a smaller report than they asked for, or if the accepted
-names are known before the analysis, the value is refused. If the miss can only leave
-extra findings, it is an ordinary warning. If the result is the same as with a match,
-it is silent. Use this order for a new key.
+**What a value that matches nothing does depends on what the user loses.** If
+they would get less analysis or a smaller report than they asked for, or if the
+accepted names are known before the analysis, the value is refused. If the miss
+can only leave extra findings, it is an ordinary warning. If the result is the
+same as with a match, it is silent.
 
 ## Imports and presets
 
@@ -78,15 +79,16 @@ as a written order was rejected: it could refuse a set in which one file imports
 another. Accepted limit: the importer of a file that uses a selector sees the chosen
 order as fixed, so a solvable graph can be refused there.
 
-**An import selector that matches nothing is silent.** It exists for optional files;
-a warning would repeat on every run without them.
+**An import selector that matches no file is silent, but the directory it starts
+in must exist.** It serves optional files; a warning would repeat on every run
+without them.
 
 **Only `imports` entries resolve against the file that writes them.** Every other
 path keeps the working directory as its base, so a block can move into an imported
 file unchanged.
 
-**A file given to `--preset` may not import.** Nobody has needed it, and it is
-undecided whether two presets that import one base share its place.
+**A file given to `--preset` may not import.** It is undecided whether two
+presets that import one base share its place.
 
 ## Committed `qmx.dist.yaml`
 
@@ -96,14 +98,15 @@ could not opt out. Staying silent was rejected: the local run would differ from 
 unnoticed. A file chosen by `--config`, or a dist file given as a preset, is a
 deliberate choice and gets no warning.
 
-**`qmx.yaml.dist` is not accepted.** The ending hides the YAML type from editors,
-and an import must end in `.yaml` or `.yml`.
+**`qmx.yaml.dist` is not discovered.** The ending hides the YAML type from
+editors, and an imported file must end in `.yaml` or `.yml`.
 
 ## Editor schema
 
-**The schema may accept more than the engine, never less.** It judges the form of
-one file; meaning depends on other layers or on the owner's code. A false error
-would mark a working file as broken.
+**The schema may accept more than the engine, never less.** It judges the form
+of one file; meaning depends on other layers or on the owner's code. A false
+error would mark a working file as broken. Accepted limit: scalars that YAML
+parsers type differently, such as `0755` or dates, are outside this promise.
 
 **It is generated from the declarations and ships with the package and each release,
 not on the website.** A schema written by hand would drift. The website can be

@@ -114,12 +114,13 @@ with the accepted run, or no snapshot is written.
 ## What is reported, and how
 
 **Mistakes in the declaration are configuration errors.** They fail the run and
-cannot go into a baseline or be hidden by a rule filter: the policy does not
-mean what its author thinks. Ordinary findings, which a baseline may accept:
-everything about code, plus idle excludes, unmet types, overlap and doubt.
+cannot go into a baseline or be hidden by `only_rules`; only disabling
+`architecture.layer-declaration` removes them: the policy does not mean what its
+author thinks. Ordinary findings a baseline may accept: everything about code,
+plus idle excludes, unmet types, overlap and doubt.
 
-**Each producer is switched on its own.** One evidence walk serves all of them,
-but the options of one never gate another.
+**Each producer is switched on its own.** One evidence walk serves all, but the
+options of one never gate another.
 
 **Do not merge the pattern languages.** Layer patterns capture parts of class
 names, `allow` selectors match layer names, and the public selectors (`exact`,

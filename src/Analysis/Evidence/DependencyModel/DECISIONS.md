@@ -23,9 +23,9 @@ covers `new`, constants and types there, not only `::class`, and replaces the
 ordinary kind: a second edge beside it would count one use twice.
 
 **A kind a policy must name explicitly belongs to no alias.** This holds for
-`attribute`, `attribute_argument` and `docblock`. A list that does not admit the
-kind then reports a violation. Adding a kind to an alias would widen existing
-permissions without a word.
+`new`, `attribute`, `attribute_argument` and `docblock`. A list that does not
+admit the kind then reports a violation. Adding a kind to an alias would widen
+existing permissions without a word.
 
 ## Documented types
 
@@ -37,9 +37,11 @@ otherwise adding a comment would change coupling values.
 **`@see` and `@mixin` create no edge.** The first may only point to further reading.
 The second would need a decision about delegated members.
 
-**One broken tag of those read here withholds all references of its comment.** After
-a damaged template declaration, a type variable looks like a class, and guessing
-would create dependencies on classes that do not exist.
+**One broken tag of those read here withholds all references of its comment.**
+After a damaged template declaration, a type variable looks like a class, and
+guessing would create dependencies on classes that do not exist. If the damaged
+tag may declare a template or a type alias, unqualified names are withheld in
+its whole scope: for a class comment, in all its methods too.
 
 **A name that is also a pseudo-type needs an import or a qualified name.**
 `resource` means the pseudo-type even if a sibling class has that name. Looking for
@@ -49,8 +51,10 @@ were selected.
 ## Reach
 
 **Reach continues from a type to its declared subtypes only when a reached class
-asks for the type, not when it merely inherits from it.** Descending from every
-reached type was rejected: a class would lead through its own parent to every
-sibling. Descending from interfaces only was rejected: it loses a requested
-abstract class and the implementations behind it. This applies where a caller
-chooses `throughImplementations()`; policy bans follow recorded dependencies.
+asks for the type, not when it merely inherits from it.** `new`, trait use, an
+applied attribute and PHPDoc naming the own parent mean one exact class, so they
+do not ask either. Descending from every reached type was rejected: a class
+would lead through its own parent to every sibling. Descending from interfaces
+only was rejected: it loses a requested abstract class and the implementations
+behind it. This applies where a caller chooses `throughImplementations()`;
+policy bans follow recorded dependencies.

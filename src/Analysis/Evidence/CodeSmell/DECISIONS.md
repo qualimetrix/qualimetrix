@@ -33,9 +33,10 @@ is enough. Rejected:
   well;
 - a marker written by the author: `@qmx-threshold` already covers the exception.
 
-**Accepted errors:** a value object shown only through derived values, `toArray()`
-or a trait's getter gets the ordinary limits, and a readonly service that returns
-one dependency counts as a value object.
+**Accepted errors:** a value object shown only through derived values,
+`toArray()` or a trait's getter is judged by `constructor-overinjection` and
+gets advice about dependencies, and a readonly service that returns one
+dependency counts as a value object.
 
 ## Exemptions
 
@@ -43,7 +44,8 @@ one dependency counts as a value object.
 exemption by method name would hide real leftovers. An intended call carries a reasoned
 `@qmx-ignore`.
 
-**In a loop that tries items in turn, a `break` guard keeps its empty `catch`
-exempt; a bare `continue` guard at the top of the `try` does not when work
-follows it.** `break` more often means "found". Telling the two apart fully needs
-data flow, so some successful `continue` branches are reported. This is accepted.
+**In a `foreach` that tries items in turn, a `break` after some work keeps the
+empty `catch` exempt; a bare `continue` in an `if` directly in the `try` does
+not when more work follows.** `break` more often means "found". Telling the two
+apart fully needs data flow, so some successful `continue` branches are
+reported. This is accepted.

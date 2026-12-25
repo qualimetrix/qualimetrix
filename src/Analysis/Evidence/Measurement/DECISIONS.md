@@ -11,27 +11,24 @@ first one. Summing namespaces into the project was rejected: it can lose that co
 or count a file twice. For this reason project lines of code need not equal the sum
 over namespaces. Do not "fix" the difference.
 
-**Each class declaration has its own record, even when names repeat.** Two files may
-declare the same class name. Reading its metrics by name alone is refused, also
-when only one declaration is known. Returning the first declaration was
-rejected: the answer would depend on the order of files and hide a missing
-identity.
+**Metrics of a declaration cannot be read by class name, also when only one
+declaration of the name is known.** Returning the first declaration was rejected:
+the answer would depend on the order of files and hide a missing identity.
 
-**Dependency graph values belong to the name, not to a declaration.** The graph has
-one node per name. Every declaration of that name shows the value, and class
-averages of a namespace count it once per declaration. This keeps one population
+**Class averages of a namespace count a dependency graph value once per
+declaration,** although the graph has one node per name. This keeps one population
 for all class metrics; the graph algorithms themselves still count names.
 
 ## What a metric declares
 
-**A producer states whether its metrics depend on the whole run.** The baseline uses
-this to decide if a narrowed run can be compared. Deriving it from the phase in
-which a collector runs was rejected: moving a calculation to a later phase would
-then stop comparisons although its evidence did not change. Deriving it from the
-level was rejected too, because a class metric can depend on the whole graph. A
-list of metric names here would repeat what producers know. A global collector
-gives one answer for all its metrics, so outputs with different answers need
-separate collectors.
+**A global collector states whether its metrics depend on the whole run; metrics
+of file collectors never do.** The baseline uses this to decide if a narrowed
+run can be compared. Deriving it from the phase in which a collector runs was
+rejected: moving a calculation to a later phase would then stop comparisons
+although its evidence did not change. Deriving it from the level was rejected
+too, because a class metric can depend on the whole graph. A list of metric
+names here would repeat what producers know. A global collector gives one answer
+for all its metrics, so outputs with different answers need separate collectors.
 
 **A metric and the rule that judges it may have the same name.** One thing keeps one
 name, for example `cohesion.lcom`. The price is that a text search cannot tell a

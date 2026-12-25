@@ -9,16 +9,16 @@ modules: [module documentation](internal/MODULE_DOCS.md).
 **Decisions live beside the code they govern and describe only the present.** A
 numbered series of records was kept before. Records changed each other without
 notice, so an old one still claimed to be in force; learning one rule could take
-up to ten of them. A single text per module is rewritten in place, and Git keeps the
-history. Dropping written reasons altogether was rejected: in a trial, agents
-answered "why" from the code too, but read about twice as much as with the short
-documents.
+up to ten of them. A single text per module is rewritten in place, and Git keeps
+the history. Dropping written reasons altogether was rejected: in a trial on one
+module without documents, agents still answered "why" from the code, but had to
+read more.
 
-**Module documents stay short, and they do not promise faster search.** In trials
-on two modules agents found about the same share of the files to change with long
-and with short documents, and on the one module tried without any the share was
-similar. The longer text showed no benefit and costs upkeep, so add a line only for
-a mistake it prevents.
+**Module documents stay short, and they do not promise faster search.** In
+trials agents found the files to change about equally well with long and with
+short documents, and, on the one module tried, without any. The longer text
+showed no benefit and costs upkeep, so add a line only for a mistake it
+prevents.
 
 ## Layout
 
@@ -36,9 +36,9 @@ natural owner.
 
 **A child directory does not import the operation that uses it.** Put the facts
 both need below them, or keep the operation whole. A split that breaks this only
-cuts one operation in two and creates a namespace cycle. Two such cycles remain
-and are not a pattern to copy: Architecture `Layer` with `Layer\ClassContext`, and
-Baseline `Contract` with `Contract\Entry`.
+cuts one operation in two and creates a namespace cycle. Two known ones remain
+and are not a pattern to copy: Architecture `Layer` with `Layer\ClassContext`,
+and Baseline `Contract` with `Contract\Entry`.
 
 **A split is not a way to lower namespace coupling.** The metric counts
 namespaces at the far end, so a finer split raises the value of every reader
@@ -71,11 +71,12 @@ everybody.
 says that a serious design problem is normal. Error entries still in
 `qmx-baseline.json` break this rule and are debt, not precedent.
 
-**The owner of a ratchet entry is the module that owns its subject, and the entry
-closes when a complete `src/` run without the baseline no longer reports it.** A
-separate list of owners was not kept: it repeats what the subject already says.
-Two subjects are only navigation and own nothing: Snapshot and DependencyModel
-answer for the coupling health of `Analysis` and `Analysis\Evidence`.
+**The owner of a ratchet entry is the module that owns its subject, and the
+entry closes when a complete `src/` run without the baseline no longer reports
+it.** A separate list of owners was not kept: it repeats what the subject
+already says. Two entries belong to navigation namespaces, which own nothing:
+Snapshot answers for the coupling health of `Analysis`, DependencyModel for that
+of `Analysis\Evidence`.
 
 **An exception for a popular contract names one exact subject and one channel, and
 it hides more than popularity.** For class coupling the incoming count alone must

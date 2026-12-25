@@ -13,10 +13,10 @@ author who meant it without an answer.
 that member.** Binding it to the whole class would also silence its neighbours.
 Two parameters on one line cannot be told apart; that limit is accepted.
 
-**A threshold never moves from a member to its class.** It changes the limit of a
-whole declaration and cannot be narrowed to lines. A threshold on a property
-without hooks, a constant or an ordinary parameter is therefore refused; on a
-property with hooks it retunes the hooks.
+**A threshold never moves from a member to its class.** It changes the limit of
+a whole declaration and cannot be narrowed to lines. A threshold on a property
+without hooks, a constant, an enum case or any parameter is therefore refused;
+on a property with hooks it retunes the hooks.
 
 **A comment before a statement binds to a closure only when the closure is the
 direct value there or starts at the same place.** Taking the first closure found
@@ -49,10 +49,11 @@ and it may still silence others.
 
 ## The audit
 
-**Disabling `annotation.directive` stops its findings, not the audit.** Directives
-are prepared in every run, and `bin/qmx directives` still judges them; an inert one
-still fails the command. Clearing them together with the rule was rejected: the
-audit would then report a tree without suppressions.
+**Disabling `annotation.directive` stops its findings, not the audit.**
+Directives are prepared in every run, and `bin/qmx directives` still judges
+them; an inert one still fails the command when its effect could be observed.
+Clearing them together with the rule was rejected: the audit would then report a
+tree without suppressions.
 
 **`--sweep=full` stays in the product, although most users never need it.** It is
 the other side of the check that the narrow sweep gives the same verdicts, and that

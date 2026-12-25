@@ -60,9 +60,10 @@ dependencies are part of CBO, so with equal limits each class finding would appe
 twice and its debt would count twice. For namespaces, moving a class next to its
 dependency lowers this number too.
 
-**There is no limit on incoming dependencies alone.** It would fail the authors of
-consumers again. `coupling.class-rank` shows central classes, and CBO limits the
-sum. Reconsider if a project needs to limit the consumers themselves.
+**There is no limit on incoming dependencies alone.** It would fail the authors
+of consumers again. `coupling.class-rank` shows central classes, and CBO limits
+both directions together. Reconsider if a project needs to limit the consumers
+themselves.
 
 **Default limits are starting points, not measured borders of quality.** The
 namespace limits of `coupling.ce` come from the distribution over benchmark
@@ -83,11 +84,12 @@ a trait is copied into its users. Reporting them would report the cure.
 
 ## RFC
 
-**A response in RFC is identified by the method it reaches, not by the text of the
-call.** Two variables of one known class name one response, and one variable name may
-hold two classes. An unknown receiver is identified by the method name alone. Its type is
-taken only from declared types, `new`, simple local assignments and `instanceof`;
-anything wider would be flow analysis, which this metric does not promise.
+**A response in RFC is identified by the method it reaches, not by the text of
+the call.** Two variables of one known class name one response, and one variable
+name may hold two classes. An unknown receiver is identified by the method name
+alone. A variable or property has a known type only from declared types, `new`,
+simple local assignments and `instanceof`; anything wider would be flow
+analysis, which this metric does not promise.
 
 **Inherited methods count as responses only when they are called.** The class's own set
 holds what it declares or imports from traits, abstract methods included. The bodies

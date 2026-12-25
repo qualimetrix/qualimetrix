@@ -50,10 +50,11 @@ through value flow, `parent::`, a callable string built by `sprintf()` or a
 `getMethod()` lookup. Removing a helper can raise LCOM, when it was the only bridge
 between two groups, or empty the graph. Neither is compensated.
 
-**Uncalled methods that do nothing or only return constants share one vertex.** They
-mostly answer an interface, such as `getName()`. One vertex each would count
-metadata as responsibilities; dropping them would hide a real separate group. A
-called one keeps its own vertex, because the call is evidence of structure.
+**Uncalled methods that do nothing or only return constants share one vertex.**
+They mostly answer an interface, such as `getName()`. One vertex each would
+count metadata as responsibilities; dropping them would hide a real separate
+group. One called by another method of the graph keeps its own vertex, because
+the call is evidence of structure.
 
 ## What is published
 
@@ -61,8 +62,9 @@ called one keeps its own vertex, because the call is evidence of structure.
 as a measurement and enter the averages.
 
 **The rule's `min_methods` counts graph vertices, not `size.method-count`.** The
-size metric counts written methods. It includes ones the graph never sees and misses
-imported trait methods, so it cannot tell whether the graph is large enough.
+size metric counts written methods other than accessors. It includes ones the
+graph never sees and misses accessors and imported trait methods, so it cannot
+tell whether the graph is large enough.
 
 **Every composed metric declares that it needs the whole run,** even for a class
 without traits. A trait outside the selected files can change the graph, and reach

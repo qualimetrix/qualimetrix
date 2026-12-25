@@ -22,10 +22,11 @@ refuses the run, since a partial report would look complete. An absent value of 
 configured formula is listed in the report. A log warning was rejected: a quiet run loses it. A formula
 that fails to evaluate refuses the run in both cases.
 
-**A configured formula under a built-in name takes over nothing from the built-in
-one.** Applicability, coverage and the list of inputs follow the formula that runs.
-Otherwise a constant 80 named `health.coupling` would claim measurements it never
-read. A copied built-in text counts as configured too. Changing only the
+**A configured formula under a built-in name takes over none of the built-in
+evidence.** Description, levels, direction and thresholds stay unless written.
+Applicability, coverage and the list of inputs follow the formula that runs.
+Otherwise a constant 80 named `health.coupling` would claim measurements it
+never read. A copied built-in text counts as configured too. Changing only the
 description or thresholds keeps the built-in formula and all that belongs to it.
 
 **Excluding a dimension rewrites the overall formula only in its standard form.**
@@ -62,9 +63,10 @@ formula.
 
 ## Worst offenders
 
-**A namespace is ranked as a worst offender only if it declares a type itself.** A
-container of child namespaces is left out, because its values only repeat those of
-its children. The values of a ranked namespace still describe its whole subtree.
+**A namespace is ranked as a worst offender only if it declares a type itself.**
+A container of child namespaces is left out: it declares nothing itself, and its
+values only combine those of its children. The values of a ranked namespace
+still describe its whole subtree.
 
 **A measured health score without configured thresholds is an error.** Falling
 back to built-in numbers was rejected: reasons, labels and colours would then
