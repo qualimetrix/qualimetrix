@@ -12613,6 +12613,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itJudgesADevOnlyManifestUnderAPolicyThatIncludesIt
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itKeepsAuthoredRootDistinctFromPartialDefaultsWithTheSamePaths
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itKeepsMetadataAndExcludedDevelopmentDamageOutOfTheProductionVerdict
+ - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itLeavesOneMissingDirectoryOutOfTheComparison
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itMeasuresEveryProductionSectionAgainstTheRun"a classmap-only project is measured, not refused"
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itMeasuresEveryProductionSectionAgainstTheRun"a files entry inside an analysed directory is covered"
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itMeasuresEveryProductionSectionAgainstTheRun"a files entry named by the run itself is covered"
@@ -12632,6 +12633,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itTreatsInvalidLexicalNormalizationDuringReconstructionAsDisagreement
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itWithholdsSubsetJudgementWhenTheManifestDeclaresNoUsableUniverse"a composer.json that does not parse"
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itWithholdsSubsetJudgementWhenTheManifestDeclaresNoUsableUniverse"a manifest with no autoload section"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itWithholdsSubsetJudgementWhenTheManifestDeclaresNoUsableUniverse"every declared directory is missing"
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itWithholdsSubsetJudgementWhenTheManifestDeclaresNoUsableUniverse"no composer.json at all"
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itWithholdsSubsetJudgementWhenTheManifestDeclaresNoUsableUniverse"only a dev section"
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itWithholdsSubsetJudgementWhenTheManifestDeclaresNoUsableUniverse"production sections that are all empty"
@@ -12817,6 +12819,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itDoesNotBindAnOutsideProjectPathWithTheSameSuffix
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itFindsPhpInTheSecondRemovedRunSubtree
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itIgnoresANonPhpFileLinkInsideARemovedDirectoryAsTheWalkDoes
+ - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itJudgesAnExcludeBesideAnAutoloadOfMissingDirectoriesOnlyOverTheProjectRoot"a part of the project cannot prove absence"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itJudgesAnExcludeBesideAnAutoloadOfMissingDirectoriesOnlyOverTheProjectRoot"the project root can"
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itJudgesAnUnrelatedNamespaceLiteralBehindAnExcludedPhpTree
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itJudgesEachSelectorAgainstItsOwnInaccessibleLocation
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itJudgesNamedFileRosterAgainstCapturedUniverse
