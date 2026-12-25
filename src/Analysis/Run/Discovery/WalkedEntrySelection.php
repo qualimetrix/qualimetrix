@@ -146,7 +146,12 @@ final class WalkedEntrySelection
             $this->outcome->unlistable($path, $relative, $zone, EntryKind::Directory);
             return;
         }
+        // Beyond the project root the floor has no project path to test. The root has none either, but its entries do.
+        $beyondRoot = $relative === null && $canonical !== $this->canonical($this->request->run->projectScope->universe->projectRoot)->value();
         foreach ($children as $name) {
+            if ($beyondRoot && SelectionRoots::reservedName($name)) {
+                continue;
+            }
             $child = AbsolutePath::fromString($path->value() . '/' . $name);
             $this->scan($child, $zone, $runBase);
         }

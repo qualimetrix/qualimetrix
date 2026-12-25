@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
@@ -16,7 +17,8 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeState;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeUniverse;
 use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
-use Qualimetrix\Analysis\Run\Discovery\ScopeFacts;
+use Qualimetrix\Analysis\Run\Discovery\Scope\BeyondRoot;
+use Qualimetrix\Analysis\Run\Discovery\Scope\ScopeFacts;
 use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
@@ -79,6 +81,30 @@ final class ProjectScopeDoorsTest extends TestCase
         self::assertSame(ProjectScopeState::Narrowed, $measurement->state());
         self::assertSame([ProjectScopeDoor::Paths], $measurement->judgement()->selectorDoors());
         self::assertSame([], $measurement->uncoveredRoots);
+    }
+
+    /** Code beyond the root must not open the question an incomplete manifest had closed. */
+    #[Test]
+    #[DataProvider('provideInitialStates')]
+    public function itLeavesTheSelectorQuestionAsItWasBesideCodeBeyondTheRoot(ProjectScopeState $initial, string $path, bool $judgesSelectors): void
+    {
+        $measurement = self::initial(state: $initial, path: $path)->withDiscoveredFiles(self::files(new ScopeFacts([], [], [], true, beyondRoot: new BeyondRoot(missingFiles: 2))));
+
+        self::assertSame(ProjectScopeState::Narrowed, $measurement->state());
+        self::assertFalse($measurement->judgement()->judgesNamespaceClaims());
+        self::assertSame($judgesSelectors, $measurement->judgement()->judgesExcludeSelectors());
+        self::assertSame(
+            [['kind' => 'explicit-files', 'namedFiles' => 1, 'missingFiles' => 2]],
+            array_map(static fn($reason): array => $reason->toArray(), $measurement->reasons()),
+        );
+    }
+
+    /** @return iterable<string, array{ProjectScopeState, string, bool}> */
+    public static function provideInitialStates(): iterable
+    {
+        yield 'complete manifest' => [ProjectScopeState::Covered, '/project', true];
+        yield 'incomplete manifest, project root' => [ProjectScopeState::Unknown, '/project', true];
+        yield 'incomplete manifest, part of the project' => [ProjectScopeState::Unmeasured, '/project/src', false];
     }
 
     #[Test]
@@ -184,14 +210,14 @@ final class ProjectScopeDoorsTest extends TestCase
     }
 
     /** @param list<string> $installedSources */
-    private static function initial(array $installedSources = []): ProjectScopeMeasurement
+    private static function initial(array $installedSources = [], ProjectScopeState $state = ProjectScopeState::Covered, string $path = '/project'): ProjectScopeMeasurement
     {
         $root = AbsolutePath::fromString('/project');
 
         return new ProjectScopeMeasurement(
             new ProjectScopeUniverse($root, true, [], [], [], true, [], (new \Qualimetrix\Infrastructure\Composer\ComposerManifestReader())->read($root)),
-            [$root],
-            ProjectScopeState::Covered,
+            [AbsolutePath::fromString($path)],
+            $state,
             [],
             installedConfigurationSources: $installedSources,
         );

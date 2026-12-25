@@ -82,7 +82,7 @@ final readonly class ScopeAdmission
             }
         }
 
-        return $this->budget->row($walk->unlistableOutsideRoot?->value());
+        return $this->budget->row($walk->beyondRoot->unlistable?->value());
     }
 
     /** @param list<ExcludeSelectorVerdict> $selectors */
