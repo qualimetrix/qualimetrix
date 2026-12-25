@@ -1,10 +1,10 @@
 metric	count
-declarations	2023
-files	2022
+declarations	2028
+files	2027
 semantic_owners	41
-contract_consumer_entries	4785
-exact_dependency_edges	9293
-cross_owner_imports	4521
+contract_consumer_entries	4794
+exact_dependency_edges	9317
+cross_owner_imports	4530
 semantic_owner_layers	41
 singleton_seams	0
 exact_composition_bindings	173

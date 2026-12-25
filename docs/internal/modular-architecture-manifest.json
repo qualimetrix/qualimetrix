@@ -13624,6 +13624,26 @@
         }
       ]
     },
+    "Qualimetrix\\Analysis\\Finding\\Contract\\Rule\\OptionLanguage\\ThresholdBoundary": {
+      "path": "src/Analysis/Finding/Contract/Rule/OptionLanguage/ThresholdBoundary.php",
+      "kind": "class",
+      "owner": "Analysis.Finding",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Analysis.Evidence.ComputedMetrics",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\ComputedMetrics\\Finding\\ComputedMetricFindingBuilder"
+        },
+        {
+          "owner": "Analysis.Evidence.Design",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Design\\DataClass\\DataClassOptions"
+        },
+        {
+          "owner": "Analysis.Evidence.Design",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Design\\GodClass\\GodClassOptions"
+        }
+      ]
+    },
     "Qualimetrix\\Analysis\\Finding\\Contract\\Rule\\OptionLanguage\\ThresholdPair": {
       "path": "src/Analysis/Finding/Contract/Rule/OptionLanguage/ThresholdPair.php",
       "kind": "class",
@@ -14786,10 +14806,6 @@
         },
         {
           "owner": "Analysis.Evidence.CodeSmell",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\ParameterCount\\LongParameterListOptions"
-        },
-        {
-          "owner": "Analysis.Evidence.CodeSmell",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnreachableCode\\UnreachableCodeRule"
         },
         {
@@ -15179,6 +15195,26 @@
         {
           "owner": "Analysis.Evidence.Size",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Size\\PropertyCount\\PropertyCountRule"
+        }
+      ]
+    },
+    "Qualimetrix\\Analysis\\Finding\\Contract\\Threshold\\LimitWatch": {
+      "path": "src/Analysis/Finding/Contract/Threshold/LimitWatch.php",
+      "kind": "class",
+      "owner": "Analysis.Finding",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Analysis.Policy.Inline",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Inline\\Directive\\Audit\\AuthoredDirectiveGroup"
+        },
+        {
+          "owner": "Analysis.Policy.Inline",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Inline\\Directive\\Audit\\LimitComparison"
+        },
+        {
+          "owner": "Analysis.Policy.Inline",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Inline\\Directive\\Audit\\ThresholdDirectiveAudit"
         }
       ]
     },
@@ -18330,6 +18366,30 @@
         }
       ]
     },
+    "Qualimetrix\\Analysis\\Policy\\Inline\\Contract\\Directive\\InertLimit": {
+      "path": "src/Analysis/Policy/Inline/Contract/Directive/InertLimit.php",
+      "kind": "class",
+      "owner": "Analysis.Policy.Inline",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Directives\\DirectiveAuditTextPresenter"
+        }
+      ]
+    },
+    "Qualimetrix\\Analysis\\Policy\\Inline\\Contract\\Directive\\InertLimitChange": {
+      "path": "src/Analysis/Policy/Inline/Contract/Directive/InertLimitChange.php",
+      "kind": "enum",
+      "owner": "Analysis.Policy.Inline",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Directives\\DirectiveAuditTextPresenter"
+        }
+      ]
+    },
     "Qualimetrix\\Analysis\\Policy\\Inline\\Contract\\Directive\\InlineDirectivePolicyInterface": {
       "path": "src/Analysis/Policy/Inline/Contract/Directive/InlineDirectivePolicyInterface.php",
       "kind": "interface",
@@ -18488,6 +18548,13 @@
     },
     "Qualimetrix\\Analysis\\Policy\\Inline\\Directive\\Audit\\ExecutionFingerprint": {
       "path": "src/Analysis/Policy/Inline/Directive/Audit/ExecutionFingerprint.php",
+      "kind": "class",
+      "owner": "Analysis.Policy.Inline",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Policy\\Inline\\Directive\\Audit\\LimitComparison": {
+      "path": "src/Analysis/Policy/Inline/Directive/Audit/LimitComparison.php",
       "kind": "class",
       "owner": "Analysis.Policy.Inline",
       "visibility": "internal",
@@ -21882,6 +21949,10 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\Channel\\ChannelDeclaration"
         },
         {
+          "owner": "Analysis.Finding",
+          "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\Rule\\OptionLanguage\\ThresholdBoundary"
+        },
+        {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\UnassignedClass\\UnassignedClassSummary"
         },
@@ -24380,6 +24451,10 @@
         {
           "owner": "Analysis.Finding",
           "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\Finding"
+        },
+        {
+          "owner": "Analysis.Finding",
+          "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\Threshold\\LimitWatch"
         },
         {
           "owner": "Analysis.Finding",

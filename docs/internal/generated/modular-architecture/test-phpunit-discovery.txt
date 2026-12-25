@@ -5294,6 +5294,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Unit\WeightedHealthFormulaTest::itRefusesPartialDuplicateOrInvalidCanonicalTerms
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\AttributeArgumentCouplingIntegrationTest::itMeasuresAnAttributeArgumentReferenceAsTheSameReferenceInCode
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itAcceptsPopularityAndRefusesGrowingOutgoingDependencies
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itCallsAnUnreachedInlineCapAGuardUnlessTheRuleIsLeftOut
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itCapsOnePopularClassMoreStrictlyThanTheRest
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itIsSwitchedOnAndSelectedByLevelFromTheCommandLine#0
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itIsSwitchedOnAndSelectedByLevelFromTheCommandLine#1
@@ -5302,7 +5303,6 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itJudgesANamespaceOnClassesSoThatSplittingANeighbourChangesNothing
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itKeepsTheCeilingOfEachDirectionApartInTheBaseline
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itKeepsTheOtherLevelOnWhenAnUpperLayerWritesOneLimit
- - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itLeavesAnUnreachedInlineCapToTheAuditUnlessTheRuleIsLeftOut
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itLetsAnUpperLayerSwitchOffWhatALowerOneSwitchedOn#0
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itLetsAnUpperLayerSwitchOffWhatALowerOneSwitchedOn#1
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itLetsAnUpperLayerSwitchOffWhatALowerOneSwitchedOn#2
@@ -8843,6 +8843,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\ThresholdParserTest::itUsesTheDefaultErrorWhenOnlyWarningIsConfigured
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\ThresholdParserTest::itUsesTheDefaultWarningWhenOnlyTheErrorKeyIsConfigured
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\ThresholdParserTest::itUsesTheThresholdKeyForBothWarningAndError
+ - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Threshold\LimitWatchTest::itDropsASubjectNotAdmittedWhateverTheOrder
+ - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Threshold\LimitWatchTest::itKeepsProducersApartAndIgnoresSubjectsNobodyWatches
  - Qualimetrix\Tests\Analysis\Finding\Unit\Exclusion\ConfiguredSuppressionTest::itReadsNothingRatherThanThrowingOnAMalformedValue
  - Qualimetrix\Tests\Analysis\Finding\Unit\Exclusion\ConfiguredSuppressionTest::itReadsTheRawChannelMapNeededByInputValidation
  - Qualimetrix\Tests\Analysis\Finding\Unit\Exclusion\ConfiguredSuppressionTest::itRefusesToTakeAKeyThatIsNotASuppressionOption
@@ -11798,6 +11800,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ThresholdDirectiveAuditTest::itComparesTheCounterfactualAgainstAReferenceTakenByTheSameNarrowing
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ThresholdDirectiveAuditTest::itControlsTheRunThroughTheSamePathTheCounterfactualsTake
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ThresholdDirectiveAuditTest::itDoesNotCallAPairMaskedWhereTheRuleNeverReports
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ThresholdDirectiveAuditTest::itDoesNotCallAStricterLimitAGuardWhereTheBoundaryIsUnobservable
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ThresholdDirectiveAuditTest::itExcludesChangeEventsFromBothSidesOfEachSweep
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ThresholdDirectiveAuditTest::itJudgesByWhatTheRulesProducedRatherThanWhatTheyPublished
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ThresholdDirectiveAuditTest::itKeepsIncompleteCollectionAcrossCounterfactualRuns
@@ -11921,6 +11924,19 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\InlineDirectivePolicyTest::itReportsTheNoRuleFilterFormWhenItSilencedNothing
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\InlineDirectivePolicyTest::itStaysSilentWhenTheSymbolDirectiveActuallySuppressedSomething
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\InlineDirectivePolicyTest::itStillAccountsForARuleLeftEnabledByItsOptions
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\LimitComparisonTest::itComparesBoundaryByBoundaryInBothDirections"a boundary only the directive gives"
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\LimitComparisonTest::itComparesBoundaryByBoundaryInBothDirections"a boundary the directive removes"
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\LimitComparisonTest::itComparesBoundaryByBoundaryInBothDirections"both looser"
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\LimitComparisonTest::itComparesBoundaryByBoundaryInBothDirections"both stricter"
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\LimitComparisonTest::itComparesBoundaryByBoundaryInBothDirections"equal"
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\LimitComparisonTest::itComparesBoundaryByBoundaryInBothDirections"warning equal, error stricter"
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\LimitComparisonTest::itComparesBoundaryByBoundaryInBothDirections"warning looser, error equal"
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\LimitComparisonTest::itComparesBoundaryByBoundaryInBothDirections"warning looser, error stricter"
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\LimitComparisonTest::itComparesBoundaryByBoundaryInBothDirections"warning stricter, error equal"
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\LimitComparisonTest::itComparesBoundaryByBoundaryInBothDirections"warning stricter, error looser"
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\LimitComparisonTest::itNamesNoGuardAxisForBoundariesThatMoveTogether
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\LimitComparisonTest::itNamesNoGuardAxisThatIsLooserOnAnotherSubject
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\LimitComparisonTest::itReadsASubjectJudgedInOneRunOnly
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\RefusedDirectivesTest::itClassifiesUnresolvedUnsupportedAndInvalidDirectivesOnce
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\RefusedDirectivesTest::itProjectsTheSameRefusalsIntoFindingsAndVerdicts
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\RefusedDirectivesTest::itRequiresRefusalsExactlyForTheRefusedVerdict
@@ -15067,6 +15083,27 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAnotherNameOfTheDiscoveredConfiguration"hard link"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAnotherNameOfTheDiscoveredConfiguration"symlink"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itWritesAReportBesideTheConfigurationFiles
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"a method above a stricter class limit"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"a method below a looser class limit"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"a method repeating its class"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"a subject the rule does not admit, options read before the gate"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"a subject the rule does not admit, options read inside the gate"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"data class, two boundaries of different meaning"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"equal to the setting"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"god class judged only with the directive"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"god class no longer judged because of the directive"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"looser"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"one number between the boundaries"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"stricter error alone"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"stricter than the setting on both boundaries"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"stricter warning alone"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"stricter warning beside a looser error"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"two health limits of one class"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"two rules of one class"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"type coverage, where smaller is worse"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"value-object constructor, looser"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"value-object constructor, stricter than its own pair and looser than the ordinary one"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itTellsTheAuthorWhyALimitIsNotAGuard
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectivesCommandTest::itAcceptsAnExplicitFullSweep
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectivesCommandTest::itAnalysesTheSameFilesAsCheckUnderTheSameExcludes
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectivesCommandTest::itAnswersAnImpossiblePairAboutTheLevelRatherThanTheBan"a group that covers it"

@@ -208,3 +208,8 @@ only the stricter boundary.
 - A verdict is relative to the analysed scope, and the report prints that scope.
   There is no "was the whole project analysed" flag, because a resolved
   `RunConfiguration` no longer knows what it was resolved from.
+- Comparing limits added one outgoing dependency to
+  `Analysis\Policy\Inline\Directive\Audit`, whose accepted instability moved
+  from 0.95122 to 0.953488, and moved the accepted `health.coupling` of
+  `Analysis\Evidence` from 49.1 to 49.0. Each entry closes when its value passes
+  the configured warning boundary, 0.90 and 50.

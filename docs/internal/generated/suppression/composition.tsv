@@ -133,7 +133,7 @@ rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Po
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Population/PopulationIdentity.php	Qualimetrix\Analysis\Finding\Contract\Population\PopulationIdentity	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Rule/AnalysisContext.php	Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Rule/Attribute/CliAlias.php	Qualimetrix\Analysis\Finding\Contract\Rule\Attribute\CliAlias	warning	1
-rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Rule/OptionLanguage/BandDirection.php	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\BandDirection	warning	1
+rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Rule/OptionLanguage/BandDirection.php	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\BandDirection	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Rule/OptionLanguage/ResolvedRuleOptionValues.php	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Rule/OptionLanguage/RuleOptionKeySet.php	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Rule/OptionLanguage/RuleOptionShape.php	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape	error	1
