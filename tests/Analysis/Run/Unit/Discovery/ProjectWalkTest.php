@@ -16,9 +16,11 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorOutcome;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\RemovedCodeNamespaces;
+use Qualimetrix\Analysis\Run\Configuration\ProjectScopeCoverage;
 use Qualimetrix\Analysis\Run\Contract\Configuration\AuthoredExclude;
 use Qualimetrix\Analysis\Run\Contract\Configuration\AutoloadDevPolicy;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
+use Qualimetrix\Analysis\Run\Contract\Configuration\PathsAuthorship;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeState;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeUniverse;
@@ -240,6 +242,64 @@ final class ProjectWalkTest extends TestCase
         self::assertSame('subtree:src/Legacy', $walked->verdicts[0]->coveredBy);
     }
 
+    /**
+     * A project path cannot reach such code, so every run leaves it out, the one over the project root included.
+     *
+     * @param list<string> $files
+     * @param list<string> $uncovered
+     */
+    #[Test]
+    #[DataProvider('provideAutoloadOutsideTheProjectRoot')]
+    public function itMeasuresDeclaredCodeOutsideTheProjectRoot(string $path, string $autoload, array $files, ProjectScopeState $state, array $uncovered): void
+    {
+        $outside = $this->root . '/lib';
+        foreach ($files as $file) {
+            if (!is_dir(\dirname($outside . '/' . $file))) {
+                mkdir(\dirname($outside . '/' . $file), 0777, true);
+            }
+            file_put_contents($outside . '/' . $file, '<?php');
+        }
+        mkdir($this->root . '/app/src', 0777, true);
+        file_put_contents($this->root . '/app/src/A.php', '<?php');
+        file_put_contents($this->root . '/app/composer.json', $autoload);
+        $root = AbsolutePath::fromString($this->root . '/app');
+        $selector = $this->selector(SelectorKind::Exact, 'src/Missing', ConfigurationSource::ConfigFile);
+        $configuration = new RunConfiguration(
+            pathExcludes: [$selector->pattern],
+            projectRoot: $root,
+            generatedFilePolicy: GeneratedFilePolicy::Exclude,
+            projectScope: (new ProjectScopeCoverage(new \Qualimetrix\Infrastructure\Composer\ComposerManifestReader()))->measure(
+                $root,
+                [AbsolutePath::fromString($root->value() . $path)],
+                AutoloadDevPolicy::Exclude,
+                PathsAuthorship::Authored,
+            ),
+            authoredPathExcludes: [$selector],
+            autoloadDevPolicy: AutoloadDevPolicy::Exclude,
+        );
+        $files = (new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter()))->discover($configuration);
+
+        $measured = $configuration->projectScope->withDiscoveredFiles($files);
+
+        self::assertSame($state, $measured->state());
+        self::assertSame($uncovered, $measured->uncoveredRoots);
+        self::assertSame($state === ProjectScopeState::Covered, $measured->judgement()->judgesNamespaceClaims());
+        // An exclude names project paths only, so code outside the root cannot hide its match.
+        self::assertSame(ExcludeSelectorOutcome::Unmatched, $measured->judgement()->excludeSelectors()[0]->outcome);
+    }
+
+    /** @return iterable<string, array{string, string, list<string>, ProjectScopeState, list<string>}> */
+    public static function provideAutoloadOutsideTheProjectRoot(): iterable
+    {
+        $directory = '{"autoload":{"psr-4":{"App\\\\":"../lib"}}}';
+        yield 'a part of the project' => ['/src', $directory, ['B.php'], ProjectScopeState::Narrowed, ['../lib']];
+        yield 'the project root' => ['', $directory, ['B.php'], ProjectScopeState::Narrowed, ['../lib']];
+        yield 'beside a covered target' => ['/src', '{"autoload":{"psr-4":{"App\\\\":["src","../lib"]}}}', ['B.php'], ProjectScopeState::Narrowed, ['../lib']];
+        yield 'a declared file' => ['', '{"autoload":{"files":["../lib/boot.php"]}}', ['boot.php'], ProjectScopeState::Narrowed, ['../lib/boot.php']];
+        yield 'a directory without PHP' => ['', $directory, ['notes.txt'], ProjectScopeState::Covered, []];
+        yield 'PHP only among its installed packages' => ['', $directory, ['vendor/acme/P.php'], ProjectScopeState::Covered, []];
+    }
+
     #[Test]
     public function itJudgesNamedFileRosterAgainstCapturedUniverse(): void
     {
@@ -391,7 +451,7 @@ final class ProjectWalkTest extends TestCase
         $walked = (new ProjectWalk($inspector))->walk(new WalkRequest($configuration));
 
         self::assertSame([], $walked->skipped);
-        self::assertSame($this->root, $walked->facts->unlistableOutsideRoot?->value());
+        self::assertSame($this->root, $walked->facts->beyondRoot->unlistable?->value());
         self::assertTrue($walked->facts->denominatorUnknown());
     }
 

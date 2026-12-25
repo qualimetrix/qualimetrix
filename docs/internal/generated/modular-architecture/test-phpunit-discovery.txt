@@ -12265,6 +12265,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itKeepsAnOpenDoorSelectorNotJudgedWithoutAnInstalledReason
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itKeepsBothQuestionsClosedForHiddenOutsideDenominatorButRetainsRemoved
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itLeavesEveryOtherConclusionOfAnInstalledFilesSelectorAlone
+ - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itLeavesTheSelectorQuestionAsItWasBesideCodeBeyondTheRoot"complete manifest"
+ - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itLeavesTheSelectorQuestionAsItWasBesideCodeBeyondTheRoot"incomplete manifest, part of the project"
+ - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itLeavesTheSelectorQuestionAsItWasBesideCodeBeyondTheRoot"incomplete manifest, project root"
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itMarksAnUnansweredSelectorOnlyAnInstalledFileWroteAndNamesTheFileOnce
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itUsesObservedOutsidePhpToClosePathsEvenWhenInitialTargetsLookCovered
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itWithholdsNamespaceClaimsForUnlistableRemovedCodeWithoutClosingSelectors
@@ -12848,6 +12851,12 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itMakesRemovedNamespacesUnknownPastTheReadBudgetWithoutChangingVerdicts
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itMakesRemovedNamespacesUnknownWhenADeeperChildIsUnlistableAfterPhpWasFound
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itMakesRemovedNamespacesUnknownWhenAGeneratedFileCannotBeRead
+ - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itMeasuresDeclaredCodeOutsideTheProjectRoot"PHP only among its installed packages"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itMeasuresDeclaredCodeOutsideTheProjectRoot"a declared file"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itMeasuresDeclaredCodeOutsideTheProjectRoot"a directory without PHP"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itMeasuresDeclaredCodeOutsideTheProjectRoot"a part of the project"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itMeasuresDeclaredCodeOutsideTheProjectRoot"beside a covered target"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itMeasuresDeclaredCodeOutsideTheProjectRoot"the project root"
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itPrefersASelectedRegularTargetOverANamedFileLinkRegardlessOfOrder
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itPrefersOtherSourceForPossibleHiddenRegexMatch
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itPrefersOtherSourceWhenTheHiddenSelectorHasMixedHistory
@@ -12986,6 +12995,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#24
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#25
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#26
+ - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#27
+ - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#28
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#3
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#4
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#5
@@ -12997,6 +13008,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRequiresACompleteOrderedBoundedStream
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRequiresAllAndOnlyInstalledWritersForTheTransition#0
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRequiresAllAndOnlyInstalledWritersForTheTransition#1
+ - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRestoresCodeMissingBeyondTheRootThatLeavesSelectorsJudged
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itSeparatesPublishedCoverageFromPrivateWalkFacts
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\Roster\DeclarationSitesTest::itJoinsRanksAndSpellingInEitherOrderAndChargesEachOccurrence
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\Roster\DeclarationSitesTest::itPaysForEscapedComponentsAndBothDeclarationKeys#0

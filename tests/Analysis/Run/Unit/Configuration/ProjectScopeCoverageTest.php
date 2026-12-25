@@ -19,7 +19,7 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeState;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
-use Qualimetrix\Analysis\Run\Discovery\ScopeFacts;
+use Qualimetrix\Analysis\Run\Discovery\Scope\ScopeFacts;
 use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;

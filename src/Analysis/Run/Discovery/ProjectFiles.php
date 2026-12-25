@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\Run\Discovery\Observation\ObservedProjectFilesInterface
 use Qualimetrix\Analysis\Run\Discovery\Observation\ObservedSelection;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionCapture;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionChecks;
+use Qualimetrix\Analysis\Run\Discovery\Scope\ScopeFacts;
 use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
 use Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -89,7 +90,7 @@ final readonly class ProjectFiles implements ProjectFilesInterface, ObservedProj
             $walked->facts->hiddenOutsideDirectories,
             $walked->facts->namedFilesOnly,
             \count($generated),
-            $walked->facts->unlistableOutsideRoot,
+            $walked->facts->beyondRoot,
             $removedNamespaces->namespaces(),
         );
 

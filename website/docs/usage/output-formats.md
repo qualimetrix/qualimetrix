@@ -1436,7 +1436,11 @@ A complete named PHP roster can cover a known universe. An observed regular
 `.php` outside selection is missing PHP, even when an exclude matches it. An
 excluded directory outside selection hides unseen descendants: named
 `incomplete-universe` evidence withholds both questions without listing or PHP
-search there. Assets and special entries are not inferred missing PHP. The
+search there. Assets and special entries are not inferred missing PHP. PHP in an
+`autoload` target outside the project root (`"App\\": "../lib"`) can never be
+analysed from this project: every run, `check .` included, is then `narrowed`,
+names the target in `uncoveredAutoloadTargets` and withholds the first question
+only. To judge those claims, run from the common parent directory. The
 whole root can establish completeness without usable declared autoload code;
 an arbitrary subset cannot.
 

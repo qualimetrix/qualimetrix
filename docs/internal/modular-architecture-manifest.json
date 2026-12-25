@@ -11239,6 +11239,10 @@
         },
         {
           "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\Scope\\ScopeFacts"
+        },
+        {
+          "owner": "Analysis.Run",
           "relation": "contract_surface",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Observation\\Roster\\ScopeAdmission",
           "carrier_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\ProjectScope\\ProjectScopeJudgement"
@@ -11341,7 +11345,7 @@
         },
         {
           "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\ScopeFacts"
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\Scope\\ScopeFacts"
         },
         {
           "owner": "Analysis.Run",
@@ -20418,8 +20422,15 @@
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Analysis\\Run\\Discovery\\ScopeFacts": {
-      "path": "src/Analysis/Run/Discovery/ScopeFacts.php",
+    "Qualimetrix\\Analysis\\Run\\Discovery\\Scope\\BeyondRoot": {
+      "path": "src/Analysis/Run/Discovery/Scope/BeyondRoot.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Discovery\\Scope\\ScopeFacts": {
+      "path": "src/Analysis/Run/Discovery/Scope/ScopeFacts.php",
       "kind": "class",
       "owner": "Analysis.Run",
       "visibility": "internal",
@@ -22118,7 +22129,7 @@
         },
         {
           "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\ScopeFacts"
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\Scope\\BeyondRoot"
         },
         {
           "owner": "Analysis.Run",

@@ -118,6 +118,9 @@ final class RosterScope
      */
     private static function namespaceDoors(array $selection, array $expected): array
     {
+        if ($selection['missingBeyondRoot'] > 0) {
+            $expected = array_values(array_unique([...$expected, ProjectScopeDoor::Paths->value]));
+        }
         if ($selection['generatedExcluded'] > 0) {
             $expected[] = ProjectScopeDoor::Generated->value;
         }

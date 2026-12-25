@@ -6,6 +6,8 @@ namespace Qualimetrix\Analysis\Run\Discovery;
 
 use Closure;
 use Qualimetrix\Analysis\Run\Contract\Discovery\SkippedEntry;
+use Qualimetrix\Analysis\Run\Discovery\Scope\BeyondRoot;
+use Qualimetrix\Analysis\Run\Discovery\Scope\ScopeFacts;
 use Qualimetrix\Analysis\Run\ExcludeBinding\ExcludeSelectorLedger;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
@@ -29,6 +31,9 @@ final class WalkedEntryOutcome
 
     /** @var array<string, RelativePath> */
     private array $unlistableOutside = [];
+
+    /** @var array<string, true> Declared PHP that has no project path. */
+    private array $missingBeyondRoot = [];
 
     /** @var array<string, RelativePath> */
     private array $hiddenOutside = [];
@@ -71,6 +76,9 @@ final class WalkedEntryOutcome
             return;
         }
         if ($relative === null) {
+            if ($zone === 'outside' && $kind === EntryKind::RegularFile && $this->isPhp($path)) {
+                $this->missingBeyondRoot[$path->value()] = true;
+            }
             return;
         }
         if ($zone === 'outside') {
@@ -163,7 +171,7 @@ final class WalkedEntryOutcome
             array_values($this->unlistableOutside),
             array_values($this->hiddenOutside),
             $namedFilesOnly,
-            unlistableOutsideRoot: $this->unlistableOutsideRoot,
+            beyondRoot: new BeyondRoot($this->unlistableOutsideRoot, \count($this->missingBeyondRoot)),
         );
 
         return new WalkedProject(

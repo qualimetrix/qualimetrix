@@ -2,17 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Run\Discovery;
+namespace Qualimetrix\Analysis\Run\Discovery\Scope;
 
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeDoor;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\RemovedCodeNamespaces;
-use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 
 /**
  * Observable file-selection facts, and the namespaces of the code selection
  * removed from the run.
- *
- * @qmx-threshold health.cohesion 40.0 -- Immutable observations expose independent selection and denominator claims captured during the same run lifecycle; the finite boundary keeps a further cohesion loss visible.
  */
 final readonly class ScopeFacts
 {
@@ -28,7 +26,7 @@ final readonly class ScopeFacts
         public array $hiddenOutsideDirectories,
         public bool $namedFilesOnly,
         public int $generatedExcluded = 0,
-        public ?AbsolutePath $unlistableOutsideRoot = null,
+        public BeyondRoot $beyondRoot = new BeyondRoot(),
         public ?RemovedCodeNamespaces $removedCode = null,
     ) {}
 
@@ -37,8 +35,30 @@ final readonly class ScopeFacts
         return $this->missingByPaths !== [];
     }
 
+    /** Known PHP left out of the run, wherever it lies. */
+    public function missingFiles(): int
+    {
+        return \count($this->missingByPaths) + $this->beyondRoot->missingFiles;
+    }
+
+    /**
+     * Code known to be absent from the run. Code beyond the project root counts
+     * here only: a selector names project paths, so it cannot match there.
+     *
+     * @return list<ProjectScopeDoor>
+     */
+    public function absentCodeDoors(): array
+    {
+        $doors = $this->missingFiles() > 0 ? [ProjectScopeDoor::Paths] : [];
+        if ($this->generatedExcluded > 0) {
+            $doors[] = ProjectScopeDoor::Generated;
+        }
+
+        return $doors;
+    }
+
     public function denominatorUnknown(): bool
     {
-        return $this->unlistableOutside !== [] || $this->hiddenOutsideDirectories !== [] || $this->unlistableOutsideRoot !== null;
+        return $this->unlistableOutside !== [] || $this->hiddenOutsideDirectories !== [] || $this->beyondRoot->unlistable !== null;
     }
 }

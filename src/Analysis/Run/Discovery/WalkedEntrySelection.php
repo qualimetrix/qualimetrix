@@ -148,6 +148,10 @@ final class WalkedEntrySelection
         }
         foreach ($children as $name) {
             $child = AbsolutePath::fromString($path->value() . '/' . $name);
+            // Beyond the project root the floor has no project path to test.
+            if ($relative === null && SelectionRoots::reservedName($name) && $this->relative($child, EntryKind::Directory) === null) {
+                continue;
+            }
             $this->scan($child, $zone, $runBase);
         }
     }
