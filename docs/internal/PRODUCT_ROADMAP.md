@@ -204,6 +204,8 @@ condition. When an issue closes, drop its line here.
 - [#161](https://github.com/qualimetrix/qualimetrix/issues/161) Health coupling reports zero coverage while publishing a score
 - [#164](https://github.com/qualimetrix/qualimetrix/issues/164) hardcoded-credentials misses lowercase dotted secret phrases
 - [#166](https://github.com/qualimetrix/qualimetrix/issues/166) Duplication can report one copy in two overlapping groups
+- [#327](https://github.com/qualimetrix/qualimetrix/issues/327) unused-private reports properties that only an ORM reads and writes
+- [#328](https://github.com/qualimetrix/qualimetrix/issues/328) `directives` calls an inline limit stricter than the setting inert
 
 ### Product improvements
 
@@ -214,6 +216,8 @@ condition. When an issue closes, drop its line here.
 - [#174](https://github.com/qualimetrix/qualimetrix/issues/174) Phar as a required check and the Docker image built from it
 - [#211](https://github.com/qualimetrix/qualimetrix/issues/211) `--cache-dir` missing from `baseline:*`, `--exclude` from `directives`. Snapshot exports accept `--cache-dir`.
 - [#216](https://github.com/qualimetrix/qualimetrix/issues/216) Configuration: removing from a set and appending to a list a lower layer wrote
+- [#329](https://github.com/qualimetrix/qualimetrix/issues/329) No way to set a limit for one named namespace
+- [#330](https://github.com/qualimetrix/qualimetrix/issues/330) `snapshot:diff` still prints its text as a nested tree
 
 Architecture views shipped in v0.34.0. Follow-up ideas without a plan are listed under "Later" in the closed
 [#240](https://github.com/qualimetrix/qualimetrix/issues/240).
@@ -225,6 +229,10 @@ Architecture views shipped in v0.34.0. Follow-up ideas without a plan are listed
 - [#177](https://github.com/qualimetrix/qualimetrix/issues/177) Testing and validation harness: size and speed
 - [#191](https://github.com/qualimetrix/qualimetrix/issues/191) Gate process-group signalling fails with EPERM under load on macOS
 - [#269](https://github.com/qualimetrix/qualimetrix/issues/269) Smaller integration batches and handoffs for long campaigns
+- [#331](https://github.com/qualimetrix/qualimetrix/issues/331) Duplication memory guard measures the whole process
+- [#332](https://github.com/qualimetrix/qualimetrix/issues/332) `architecture:test`: inputs the comparison with `check` does not generate
+- [#333](https://github.com/qualimetrix/qualimetrix/issues/333) Validation in a fresh worktree is red for missing docs and viewer tools
+- [#334](https://github.com/qualimetrix/qualimetrix/issues/334) Hand-written channel counts in governance comments are out of date
 
 ### Unscheduled candidates
 
