@@ -19,6 +19,8 @@ implementing a component, check related interfaces in [Core](src/Core/README.md)
 - Writing module documents or recording a decision:
   [Module documentation](docs/internal/MODULE_DOCS.md). Do not create numbered records.
 - Planning a feature: [Product vision](docs/internal/PRODUCT_VISION.md).
+- Before writing, publishing, revising or executing a plan:
+  [Planning](docs/internal/PLANNING.md).
 - Adding CLI commands or options: [CLI conventions](docs/internal/CLI_CONVENTIONS.md).
 - Editing the website: [Documentation guide](website/CONTRIBUTING_DOCS.md).
 - Locating a capability: [Analysis index](src/Analysis/README.md#current-leaves),
@@ -60,33 +62,12 @@ outside PSR-4; check `box.json` separately for PHAR contents.
 
 ### Repository controls and test roots
 
-Group `governance/` controls by the subject they guard. Register each flat
-group separately in `phpunit.xml.dist` (`Governance`) and `testSuitePrefixTable()`
-in `scripts/generate-modular-architecture-test-inventory.php`. For fixtures
-add the `.gitignore` negation and `phpstan.neon` exclusion explicitly.
-Check `\dirname(__DIR__, 2)` resolves to the repository: a wrong depth
-can silently pass an assertion over an empty population.
-
-When adding or moving a test root, recheck this list against the tree.
-Search by path, name, hardcoded artifact counts and literal commands.
-A green aggregate can miss an unregistered root or ship its files.
-
-- Register development namespaces in `composer.json` `autoload-dev.psr-4`;
-  only those roots get the production import ban. Check PHPStan `paths`,
-  `.php-cs-fixer.dist.php`, PHPUnit suite directories and `.githooks/pre-commit`.
-  Verify discovery: empty directories can pass locally and disappear in Git.
-- Update `SUITES` in `scripts/phpunit-aggregate.py` and its copy in
-  `scripts/phpunit-aggregate/tests/test_phpunit_aggregate.py`.
-- Check the test inventory generator's `inventoryScanScope()`,
-  `testSuitePrefixTable()`, `currentSuite()`, `classifyOwner()`,
-  `dispositionFor()` and `targetPath()`. Justify every
-  `NON_SCANNED_TEST_DIRECTORIES` exception. A root without a test-shaped
-  name needs explicit suite coverage; discovery can miss it entirely.
-- Check `ScratchPathsCarryRealEntropyTest::ROOTS` and other independent
-  root lists. Include all configured roots and generator inputs in isolated
-  project copy lists (`createIsolatedProject()`); verify the intended refusal.
-- Audit `.dockerignore` and `scripts/init-environment.sh`. Each directory
-  key in `TOOLING_TEST_ROOT_OWNERS` needs its own final matching exclusion.
+Group `governance/` controls by the subject they guard. Before adding, moving
+or renaming a test root, a `governance/` group or a fixture directory, read
+[Test roots](docs/internal/TEST_ROOTS.md): a missed registration passes locally
+and silently drops the tests or ships their files. In every governance test check
+that `\dirname(__DIR__, 2)` resolves to the repository: a wrong depth can
+silently pass an assertion over an empty population.
 
 ## Key Features
 
@@ -115,21 +96,11 @@ Record non-obvious decisions as [Module documentation](docs/internal/MODULE_DOCS
 
 ## Metrics Policy
 
-Base metrics must faithfully implement the original academic algorithm.
-
-**Acceptable extensions** (must be documented in code docblocks AND website docs):
-- Modern PHP operators absent from the original paper (e.g., `??`, `match`, `?->` for CCN)
-- Scope adaptation for PHP realities (e.g., RFC including global functions)
-- Graph extensions standard in modern tooling (e.g., LCOM4 method-call edges)
-
-**Not acceptable:**
-- Changing the fundamental formula without renaming the metric
-- Claiming "follows the original spec" when using a different approach
-- Undocumented deviations
-
-When documenting deviations: use `!!! info "Deviation from original spec"` blocks on the website,
-`> **Note:**` blocks in component READMEs that still exist, and accurate phrasing in docblocks
-(e.g., "semantic interpretation of" instead of "follows the original").
+Base metrics must faithfully implement the original academic algorithm. Before
+adding a metric, changing a formula or its scope, or describing its algorithm in
+docblocks or docs, read [Metrics policy](docs/internal/METRICS_POLICY.md). Only
+listed kinds of deviation are acceptable, each documented in code and on the
+website; a changed fundamental formula needs a new metric name.
 
 ## Critical Rules
 
@@ -167,6 +138,10 @@ Parallelize only collection. Skip duplication and circular dependency work
 when their rules are disabled. Keep traversal with DependencyModel and
 preparation with Architecture and CircularDependency.
 
+When changing Git or hook reports, apply the full baseline ceiling before
+Git projection. Keep project baseline audit findings visible alongside
+selected files. Narrow run-dependent channels may be not-compared.
+
 ### 4. SymbolPath for Identification
 
 Use `MetricSubject::declaration()` for exact declaration metrics and findings.
@@ -192,47 +167,19 @@ Count only named classes.
 
 ### 7. Symfony DI: Automatic Service Registration
 
-Before changing services, read [DI](src/Infrastructure/DependencyInjection/README.md)
-and [Extending the system](docs/ARCHITECTURE.md#extending-the-system).
-Use Symfony autoconfiguration, autowiring and compiler passes for collectors,
-formatters and stages. Keep abstract types, interfaces, visitors and helper
-objects out of service scans.
-
-- **Collectors:** implement `MetricCollectorInterface`, `DerivedCollectorInterface`
-  or `GlobalContextCollectorInterface` within the owning capability.
-  Extend only that capability's exact collector and rule roots.
-- **Adding a new formatter:** implement `FormatterInterface` in
-  `src/Reporting/Formatter/*Formatter.php` for automatic registration.
-  Check `MachineReadableFormats` classification.
-- **Stages:** implement `ConfigurationStageInterface` under
-  `src/Analysis/Configuration/Pipeline/Stage/`.
-- **YAML keys:** add a `ConfigSchema` constant and `ENTRIES` row (source
-  path, result key, root type). Use the constant in consumers and handle
-  the value in its owning resolver or adapter. Keep cross-owner runtime
-  fields out of Configuration.
-- **Rules:** name each concrete rule file `*Rule.php`; discovery and the
-  registration drift check both filter by this suffix. Keep the rule and
-  its `RuleOptionsInterface` implementation in the owning capability.
-  Implement the executable rule contract or extend `AbstractRule`. Register
-  rules lazily without autowiring in the owning configurator. Keep executable
-  construction and registries internal to Finding and Infrastructure.
-  Cross-owner class-string consumers may use only `RuleDefinitionInterface`
-  metadata for the options class; never expose instances or factories.
+Before changing services or adding a collector, rule, formatter, configuration
+stage or YAML key, read
+[Registering components](src/Infrastructure/DependencyInjection/README.md#registering-components)
+and [Extending the system](docs/ARCHITECTURE.md#extending-the-system). Use Symfony
+autoconfiguration, autowiring and compiler passes for collectors, formatters and
+stages. Register rules lazily, without autowiring. Never enroll a capability by
+wildcard.
 
 ### 8. Quote `@qmx-*` Tags in Documentation
 
-A directive starts its physical comment line after whitespace and comment
-decoration. An exact tag embedded in prose is refused as not at line start,
-unless it is quoted. On one line, use matching runs of backticks around the
-example; only whitespace, comment decoration and backticks may precede the
-tag inside that span. A lone tick or unequal delimiter lengths quote nothing.
-
-For a multiline example, use a fence of at least three backticks or tildes
-after decoration. A backtick opener's suffix may contain no backtick. Close it
-with the same character, at least the opener's length, and only whitespace or
-the comment closer afterwards. A fence left open refuses directive-shaped
-lines inside it rather than silently hiding them.
-
+An unquoted directive tag in a PHP comment is executed or refused, even in an example.
+Quote it: on one line, put it first inside a backtick span with equal delimiter
+runs; for several lines, use a closed fence of at least three backticks or tildes.
 See [the canonical syntax reference](website/docs/usage/baseline.md#comment-line-grammar)
 for placement, quoting and declaration reach.
 
@@ -305,21 +252,10 @@ composer benchmark:update      # Recalibrate baseline ranges after formula chang
 
 ### Test working directories
 
-Run focused PHPUnit commands with paths relative to the launch directory.
-`tests/bootstrap.php` creates a
-`QMX_TEST_PROCESS_ROOT` per parent. Providers resolve paths before the
-extension enters `<root>/cwd`; keep providers free of writes. Use
-`RunsFromRepositoryRoot` for repository configuration or select a fixture
-directory explicitly for relative paths. Restore cwd in class hooks.
-
-Keep the execution window clean. Only `declared-residue.tsv` exceptions
-apply there; remove stale entries after checking the union of successful
-suites. Shard launch directories allow no residue. Keep bootstrap and
-extensions enabled for validation. Only the parent cleans the process root.
-Use separate subdirectories for new concerns. For XDG cache isolation use
-`<root>/xdg-cache` mode `0700`, setting `XDG_CACHE_HOME` via `putenv()`,
-`$_ENV` and `$_SERVER`. Create disposable Git repositories for product tests;
-governance needs readable checkout Git data.
+Run focused PHPUnit commands with paths relative to the launch directory. Keep
+bootstrap and extensions enabled for validation. Before writing a test or
+provider that touches files, the working directory, the environment or Git, read
+[Test working directories](docs/internal/TEST_WORKING_DIRECTORIES.md).
 
 ### Efficient validation order
 
@@ -363,110 +299,26 @@ Every confirmed defect gets a regression test, at the cheapest level that
 reproduces it: a unit or stage-level test, and a test that spawns processes or
 builds a repository only when the defect lives in that wiring.
 
-Anything beyond a regression test — a governance test, a gate form, a
-stand, a generated artifact with a freshness check, a CI job — is added only
-when it catches a harm no regression test can. Name that harm, its runtime
-cost and its false-red modes in the owner's decisions file or review material; if you
-cannot name the harm, do not add the check.
-
-Do not add a permanent check whose subject is another check. Prove that a new
-check bites once, with a planted defect in the change itself.
-
-`composer check` must stay under 8 minutes on the development machine. A change
-that pushes it over reclaims the time in the same change: move the cost to a
-narrower group, lower the level of the expensive tests, or delete a redundant
-check. Raising a timeout to absorb growth is not a fix.
-
-When review finds a second input form that slips past a check, narrow the
-check's promise to what it reliably covers and name the rest as a limitation
-in its README. Do not add another form.
+Before adding any other check (governance test, gate form, stand,
+freshness-checked artifact, CI job), widening one, or slowing `composer check`, read
+[Adding checks](docs/internal/ADDING_CHECKS.md).
 
 ### Proving a rename changed nothing else
 
-Run `composer gate -- --reference=<the commit before the change>` when changing
-a channel, rule, metric key, finding field or publication. The gate compares
-an external corpus, complete physical finding authority and ranking values,
-all captured formats, exits, stderr, file outputs, baseline lifecycle and
-named debug invocations.
+Before changing a channel, rule, metric key, finding field or publication, or
+running or changing the gate, read the [gate guide](finding-gate/README.md). After
+such a product change, run `composer gate -- --reference=<the commit before the
+change>`. `PARTIAL` is insufficient.
 
-Before running or changing the gate, read the [gate guide](finding-gate/README.md)
-for case isolation, ownership, maps, ranking, normalization, derivation and
-independent checks. Add each new channel with its own independent case,
-exact `channel@level` coverage and one authoritative owner. Keep fixtures
-and translated inputs inside their case; never share product source as input.
-Inspect derived declarations, supply reasons and rerun
-the ordinary comparison. Never hide a semantic change with an exclusion.
-`PARTIAL` is insufficient. Use the preceding product revision and test
-newly declared values independently. Prove comparator changes with a planted
-defect once.
-
-When changing Git or hook reports, apply the full baseline ceiling before
-Git projection. Keep project baseline audit findings visible alongside
-selected files. Narrow run-dependent channels may be not-compared.
-
-### Self-Analysis: Interpreting Results
+### Self-Analysis
 
 Run `bin/qmx check src/` after modifying metric collection or aggregation logic to catch regressions.
 
-**How to interpret findings:**
-- **Invariant test failure** (e.g., parent.sum ≠ Σ children): **Bug** — fix immediately, add regression test
-  - Not an instance: for `size.loc`/`size.lloc`/`size.cloc` the project level counts whole files and the
-    namespace level counts lines inside the `namespace` statement, so project `size.loc.sum` ≠ Σ namespaces
-    is two quantities, not a broken invariant. Within the namespace tree it holds: a namespace's
-    `size.loc.sum` = its own `size.loc` + its children's `size.loc.sum`.
-- **Golden file test failure after intentional algorithm change**: Update expected values in `tests/Analysis/Evidence/Measurement/Integration/Aggregation/GoldenFileAggregationTest.php` after verifying new values are correct
-- **Coupling findings** (high CBO, circular dependencies): **Architecture issue** — evaluate refactoring vs. threshold adjustment
-- **Complexity findings** (CCN > threshold): **Code quality signal** — normal for complex algorithms, investigate only if unexpected
-- **Health score regression** vs `composer benchmark:check`: May indicate **formula bug** if changes touched computed metrics
-
-### Dogfooding: Finding Management Strategy
-
-We analyze `src/` with `qmx.yaml` and the versioned root
-`qmx-baseline.json`. The ratchet snapshot is for residual, currently accepted warnings only;
-error entries still in it are [open debt](docs/DECISIONS.md#self-analysis).
-Class and method model limitations use finite `@qmx-threshold` ceilings;
-intentional contract popularity uses exact signal exceptions, never ratchet entries. `composer selfcheck` first checks the exact manifest and generated
-architecture projection, then runs the ratchet with `--fail-on=warning`. A direct
-`bin/qmx check` omits repository governance.
-
-Resolve each new finding in this order:
-
-1. Refactor a real quality problem, including high outgoing CBO, complexity,
-   poor cohesion, duplication or excessive size. Shared code in two rules or
-   commands deserves a shared subject-owned helper.
-2. Use an exact exception for intentional inbound contract popularity or a
-   structurally inapplicable metric. Every currently hidden finding must fit
-   the stated reason, and a category selector must also fit every member it
-   would enroll by construction. An exception that hides no finding is inert.
-3. Where the metric mis-models a specific design but still measures a quality
-   signal, keep a finite ceiling: `@qmx-threshold` for a class or method, or a
-   precise warning-only ratchet entry for a namespace or project finding.
-   Error-level quality findings require refactoring. Accepted quality debt needs
-   a named owner and a measurable closure condition.
-4. If an intended change increases an accepted magnitude, recalibrate only its
-   specific ratchet entry with a reviewed reason.
-
-Keep the `duplication.clone` exception limited to the exact Options paths
-in `qmx.yaml` with declaration and metadata clones only. Refactor executable
-clones; never suppress the entire Options category.
-
-A quality signal must remain bounded. Never move it into an indefinite
-`suppress_paths`, `suppress_namespaces`, or `suppress_namespace_channels`
-exception. Before adding any suppression, evaluate a refactor and record why
-the exception is warranted. Inline tags need a reason. Prefer a category
-selector only when its reason holds for the entire category and it currently
-suppresses at least one finding; otherwise use an exact selector or a finite
-ceiling. A selector whose activity changes only because unrelated subjects
-change needs a different model or a precise ceiling.
-
-`composer suppression-snapshot:check` refuses every `neverMatched` suppressor
-in the current self-analysis and checks the suppression composition snapshot.
-An inert suppression or directive is removed in the same change that makes it
-inert; judge any returned finding afresh by the order above. Run
-`bin/qmx directives` for inline-directive usage. Never regenerate the full
-baseline as a routine response to self-analysis drift; review a targeted
-snapshot diff when an accepted residual magnitude intentionally changes.
-Never use suppress-mode or legacy baselines for dogfooding.
+Before reacting to a self-analysis finding, an aggregation invariant or
+golden-file failure or a benchmark health regression, and before adding or changing
+any suppression, `@qmx-threshold`, exception or `qmx-baseline.json` entry, read
+[Self-analysis](docs/internal/SELF_ANALYSIS.md). Refactor first; never
+regenerate the full baseline to clear a finding.
 
 ## Changelog
 
@@ -475,14 +327,7 @@ Group related changes in one concise line from the user's perspective.
 Use only applicable categories: Changed (including additions), Fixed,
 Deprecated, Removed, Breaking. Skip internal-only changes.
 
-**When releasing** (tagging a new version):
-1. Rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`
-2. Add a fresh empty `## [Unreleased]` section above it
-3. Update the comparison links at the bottom of the file
-4. Commit: `chore: release vX.Y.Z`
-5. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`
-6. CI workflow (`.github/workflows/release.yml`) creates a GitHub Release automatically; its notes are the version's CHANGELOG section, install commands and a compare link to the previous tag
-7. Monitor CI runs on the tag to confirm all checks pass — the release should be green
+Before preparing or tagging a release, read [Releasing](docs/internal/RELEASING.md).
 
 ## Website Documentation
 
