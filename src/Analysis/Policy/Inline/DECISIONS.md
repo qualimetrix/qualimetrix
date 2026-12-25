@@ -60,10 +60,10 @@ the other side of the check that the narrow sweep gives the same verdicts, and t
 check must run the shipped command. A script assembling the audit itself could
 drift from the real wiring. A stored result would not cover directives added later.
 
-**An inline limit that only tightens is a `guard`, not a leftover.** Its removal may
-change no finding today and still loosen a promise, so the audit compares the limits
-each subject was judged by, with and without the directive. One that loosens any boundary
-stays inert, even if it tightens another: finding that is what the audit is for. The limits
+**A limit whose removal changes no finding is a `guard` if it only tightens, and a
+leftover otherwise.** Removing it can still loosen a promise, so once the outcomes agree and
+no neighbour masks the directive, the audit compares the limits each subject was judged
+by, with and without it. Among these, one that loosens any boundary is inert, even if it tightens another: finding that is what the audit is for. The limits
 come from the executions the audit makes anyway; deriving them from the configuration would
 repeat how every rule picks its options.
 
