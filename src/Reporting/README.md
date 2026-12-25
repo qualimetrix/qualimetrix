@@ -265,7 +265,6 @@ writing layer before merge, even under a valid command-line override, and
 `qmx.schema.json` offers the names. `OutputFormatResolver` returns the winner
 and treats a name outside the registry as an internal error. Infrastructure registers the section
 with autoconfiguration and the vocabulary and resolver as separate services.
-See [ADR 0088](../../docs/adr/0088-atomic-section-declarations-and-format-vocabulary.md).
 
 ### Suppression composition
 
@@ -279,9 +278,7 @@ reads Inline's first actually applied `DirectiveSite` from
 It does not repeat declaration placement or matching;
 `DirectiveSuppressorResolver` has been removed. Configured path and namespace
 patterns retain their own attribution. The public annotation suppressor is
-still `file:line`: two physical sites on one line have the same label. See
-`docs/adr/0037-suppressed-format-and-produced-findings.md` for why this is a
-separate format rather than a `json` section.
+still `file:line`: two physical sites on one line have the same label.
 
 ### GraphProjection
 
@@ -347,7 +344,7 @@ final readonly class FormatterContext
 
     public function getOption(string $key, string $default = ''): string;
     // Renders a project-relative path as its wire-surface string; '' for null
-    // (ADR 0015 — Location::$file is already RelativePath by construction).
+    // (Location::$file is already RelativePath by construction).
     public function relativizePath(?RelativePath $filePath): string;
 }
 ```
@@ -699,16 +696,14 @@ file selection cannot make the logical class exact.
 final measured judgement, rather than this enum alone, answers declaration
 absence and selector/path completeness separately. Missing observed PHP, authored
 PHP removal, generated removal and uncertain denominator are named causes.
-All nine project-scoped channels use these measured questions; see
-[ADR 0093](../../docs/adr/0093-measured-run-scope-and-project-tree-queries.md).
+All nine project-scoped channels use these measured questions.
 
 Each published skipped value has `{channel, option, pattern}`.
 `unjudgedChannels` lists channels with no judged value; a partially judged channel
 can be absent while its skipped values remain named. This now holds for
 `suppression.unmatched-namespace` too: removed code (excluded PHP, generated files)
 leaves a literal value judged when it cannot declare that namespace, so the channel
-is absent from `unjudgedChannels` once one of its values was judged
-([ADR 0133](../../docs/adr/0133-removed-code-namespaces-narrow-the-suppression-namespace-audit.md)).
+is absent from `unjudgedChannels` once one of its values was judged.
 A caller that computes no values, the directive audit, still names it. The six
 other namespace-claim channels stay all-or-nothing. A file that failed analysis leaves
 every namespace value unjudged, so the channel is named again when none was judged. Reasons retain
@@ -944,8 +939,7 @@ bin/qmx check src/ --format=metrics > metrics.json
 
 Machine-readable composition of what a run held back from its report and why
 — a format of its own rather than a section of `json`, so an ordinary `check`
-payload never changes shape for a feature it did not ask for (see
-`docs/adr/0037-suppressed-format-and-produced-findings.md`). Reads
+payload never changes shape for a feature it did not ask for. Reads
 `Report::$selection->suppressionComposition` (built by
 `FindingProjection\SuppressionCompositionBuilder`), never the finding list
 every other formatter reads.
@@ -1034,7 +1028,7 @@ $report->computedMetricEvaluation // ComputedMetricEvaluationSummary — bounded
 $report->inheritanceDepth // InheritanceDepthCompleteness — collected incomplete DIT groups
 ```
 
-ADR 0062 publishes a health score's coverage alongside the score, and every
+A health score's coverage is published alongside the score, and every
 surface that shows a score shows it: `json` and the HTML payload
 (`summary.healthCoverage`) carry the full record, `--format=health` a `Coverage`
 column on every row including `overall` and at every terminal width, and the
@@ -1063,8 +1057,7 @@ including before the no-health early return and without logger output.
 
 `ReportCoverage` is the Reporting-layer projection of the pipeline's canonical
 coverage state. Every formatter must preserve a useful payload for zero files and
-must make incomplete analysis machine-detectable; see
-[ADR 0018](../../docs/adr/0018-analysis-coverage-verdict-and-output-projection.md).
+must make incomplete analysis machine-detectable.
 
 CoverageNarrator is the Reporting contract for the human coverage sentence.
 `BaselineRun`, snapshot export's `ExportDocument` and `DirectiveAuditPresenter`
@@ -1185,8 +1178,7 @@ a value in the data.
 
 The browser program that renders the report is **not** under `src/Reporting/`.
 It lives at `html-report/` in the repository root — an npm project with its own
-build and test toolchain, outside the PSR-4 autoload root by
-[ADR 0064](../../docs/adr/0064-the-html-viewer-lives-outside-the-psr-4-root.md).
+build and test toolchain, outside the PSR-4 autoload root.
 `HtmlFormatter` reads four files from there at run time: `report.html`,
 `report.css`, `dist/report.min.js` and `dist/d3.min.js`. See
 [html-report/README.md](../../html-report/README.md) for its structure.
@@ -1292,7 +1284,7 @@ overall threshold pair. Remaining-count advice uses the full selected total
 and `--format-opt=top=<total>`. Namespace class counts are subtree counts,
 published as `size.class-count.sum`; component `healthScores` excludes overall.
 HTML orders its local children by score, name and exact node ID, displays up
-to ten and names the full local available population. See ADR 0110.
+to ten and names the full local available population.
 
 Report severity counts are derived from its published findings. Health enrichment is one
 `ReportHealth` value applied with `Report::withHealth()`; enriching a report preserves
