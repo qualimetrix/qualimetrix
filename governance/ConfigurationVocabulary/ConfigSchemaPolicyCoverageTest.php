@@ -12,7 +12,7 @@ use Qualimetrix\Analysis\Configuration\ConfigSchema;
 /**
  * Coverage-invariant guard for {@see ConfigSchema::sectionPolicies()}.
  *
- * ADR 0009 requires the policy map to be exhaustive over
+ * The policy map must be exhaustive over
  * {@see ConfigSchema::allowedRootKeys()} — every root must declare a
  * normalization policy, and {@see ConfigSchema::policyFor()} must agree with
  * that declared policy exactly.
@@ -34,7 +34,7 @@ final class ConfigSchemaPolicyCoverageTest extends TestCase
             $policyKeys,
             'ConfigSchema::sectionPolicies() must declare a policy for exactly the keys in '
             . 'ConfigSchema::allowedRootKeys(). Either a new root was added without a policy, '
-            . 'or a policy entry references an unregistered key (ADR 0009).',
+            . 'or a policy entry references an unregistered key.',
         );
     }
 
