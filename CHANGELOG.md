@@ -7,8 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+
+- `duplication.clone` reports a region once: a copy lying inside a copy of a longer block in the same file is no longer a finding, and the longer copy's message adds "part of it also at …" with the other places of that part. Expect fewer findings and less debt. Keys of the remaining findings are unchanged; remove the stale baseline entries with `baseline:update --remove-stale` over the whole project.
+
+### Changed
+
+- `qmx directives` no longer fails on an inline limit that only tightens the one in force without it. Where removing the directive changes no finding, such a limit is a `guard`, with exit 0 and a `summary.guard` count in JSON; allow the new `effect` value if you match against a fixed list. One that loosens a boundary or repeats the limit in force stays `inert`, and the text report says which. Directives whose removal does change findings, and those that mask each other, keep their verdicts.
+
 ### Fixed
 
+- `code-smell.unused-private` no longer reports a private method, property or constant marked with an attribute that is not PHP's own, such as `#[ORM\Column]` or `#[AsMessageHandler]`: a library uses it by reflection, and removing it dropped a column or a handler. In exchange, a dead member with such an attribute is not reported. PHP's own attributes, such as `#[SensitiveParameter]`, and attributes of the class change nothing.
+- The coverage of a health score describes the inputs the score was computed from. A project of one namespace read `Coupling 100%` beside `not measured 0/1 namespaces`, because no namespace had a distance; it now reports the coverage of the inputs that were measured, and the decomposition still lists the distance as not measured. Scores do not change.
 - `check src` no longer stops with an internal error (exit 5) when none of the paths declared in the `autoload` of `composer.json` exists and an `exclude` entry matches nothing. With such an `autoload`, no run is called `covered` any more, with or without an `exclude`: a run over a part of the project is `unmeasured` and does not report `exclude`, `suppress_*` or layer values that match nothing; a run over the project root is `unknown` and still reports them.
 - The refusal of a `channel:level` pair in `@qmx-threshold` no longer cites an internal design record.
 

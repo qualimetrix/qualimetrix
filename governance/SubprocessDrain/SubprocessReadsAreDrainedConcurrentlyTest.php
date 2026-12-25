@@ -249,11 +249,11 @@ final class SubprocessReadsAreDrainedConcurrentlyTest extends TestCase
             . 'Only stderr is a pipe and it is drained before reaping; stdout writes to the file, so no second '
             . 'read stream can be left unserviced.',
 
-        'scripts/finding-gate/ProcessHandle.php:89' => 'The finding-gate worker handle: non-blocking reads under a '
+        'scripts/finding-gate/ProcessHandle.php:102' => 'The finding-gate worker handle: non-blocking reads under a '
             . 'bounded scheduler, with process-group isolation and launcher-disappearance detection, a '
             . 'different subject from flat capture.',
 
-        'scripts/finding-gate/ProcessHandle.php:233' => '`groupedCommand()`: source text inside a nowdoc handed to '
+        'scripts/finding-gate/ProcessHandle.php:246' => '`groupedCommand()`: source text inside a nowdoc handed to '
             . '`php -r`, so this is a literal here and a real call in the child. The child opens no pipe at all — '
             . 'its descriptors are the STDIN/STDOUT/STDERR constants — so it carries none of this hazard.',
 

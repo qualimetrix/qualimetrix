@@ -425,7 +425,9 @@ with a warning and `complete: false`. Truly undiscovered empty input retains
 each command's existing outcome.
 
 `DirectiveAuditPresenter` owns shared text/JSON values and JSON serialization;
-private `DirectiveAuditTextPresenter` renders human wording from those values. For intentionally
+private `DirectiveAuditTextPresenter` renders human wording from those values. Text
+also explains an inert threshold through `DirectiveVerdict::$limit`; JSON carries
+only the effect. For intentionally
 empty coverage it builds `ReportCoverage` from its report and asks
 `CoverageNarrator` for the note, rendered as text and `scope.note` in JSON beside
 the existing verdict/selection/sweep fields. The command passes no separate note

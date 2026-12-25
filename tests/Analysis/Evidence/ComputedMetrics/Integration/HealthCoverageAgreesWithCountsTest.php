@@ -120,8 +120,7 @@ final class HealthCoverageAgreesWithCountsTest extends TestCase
             $measuredDimensions++;
             $basis = $coverage['basis'];
 
-            // Measured coverage must name an actual carrier. Edge-free
-            // namespaces have no distance and are handled as not-measured.
+            // Measured coverage must name an actual carrier.
             self::assertArrayHasKey($basis, $projectMetrics, "$dimension names a basis the run does not publish");
 
             self::assertSame(
@@ -151,6 +150,23 @@ final class HealthCoverageAgreesWithCountsTest extends TestCase
         self::assertSame('cohesion.tcc.count', $cohesion['basis']);
         self::assertSame((int) $projectMetrics['size.symbol-class-count'], $cohesion['eligible']);
         self::assertLessThan(1.0, $cohesion['ratio']);
+    }
+
+    #[Test]
+    public function itCoversTheMeasuredInputsOfAProjectWithoutCrossNamespaceEdges(): void
+    {
+        $coupling = $this->analyze('json')['health']['coupling'] ?? null;
+        self::assertIsArray($coupling, 'The run published no coupling score');
+
+        self::assertIsNumeric($coupling['score']);
+        self::assertSame('measured', $coupling['coverage']['state']);
+        self::assertSame(3, $coupling['coverage']['measured']);
+        self::assertSame(3, $coupling['coverage']['eligible']);
+
+        $distance = array_column($coupling['decomposition'], null, 'metric')['coupling.distance-own.avg'] ?? null;
+        self::assertIsArray($distance, 'The decomposition no longer names the absent input');
+        self::assertNull($distance['value']);
+        self::assertSame('not-measured', $distance['coverage']['state']);
     }
 
     #[Test]

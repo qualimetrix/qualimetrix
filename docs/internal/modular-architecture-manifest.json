@@ -2706,6 +2706,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\ForeignAttribute": {
+      "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/ForeignAttribute.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.CodeSmell",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\ReadTraits": {
       "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/ReadTraits.php",
       "kind": "class",
@@ -5694,6 +5701,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Analysis\\Evidence\\Duplication\\Matching\\DuplicateBlockBuilder": {
+      "path": "src/Analysis/Evidence/Duplication/Matching/DuplicateBlockBuilder.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.Duplication",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Evidence\\Duplication\\Matching\\DuplicateBlockFinder": {
       "path": "src/Analysis/Evidence/Duplication/Matching/DuplicateBlockFinder.php",
       "kind": "class",
@@ -5724,6 +5738,13 @@
     },
     "Qualimetrix\\Analysis\\Evidence\\Duplication\\Matching\\DuplicateSearchRequest": {
       "path": "src/Analysis/Evidence/Duplication/Matching/DuplicateSearchRequest.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.Duplication",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\Duplication\\Matching\\NestedCopies": {
+      "path": "src/Analysis/Evidence/Duplication/Matching/NestedCopies.php",
       "kind": "class",
       "owner": "Analysis.Evidence.Duplication",
       "visibility": "internal",
@@ -13582,6 +13603,26 @@
         }
       ]
     },
+    "Qualimetrix\\Analysis\\Finding\\Contract\\Rule\\OptionLanguage\\ThresholdBoundary": {
+      "path": "src/Analysis/Finding/Contract/Rule/OptionLanguage/ThresholdBoundary.php",
+      "kind": "class",
+      "owner": "Analysis.Finding",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Analysis.Evidence.ComputedMetrics",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\ComputedMetrics\\Finding\\ComputedMetricFindingBuilder"
+        },
+        {
+          "owner": "Analysis.Evidence.Design",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Design\\DataClass\\DataClassOptions"
+        },
+        {
+          "owner": "Analysis.Evidence.Design",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Design\\GodClass\\GodClassOptions"
+        }
+      ]
+    },
     "Qualimetrix\\Analysis\\Finding\\Contract\\Rule\\OptionLanguage\\ThresholdPair": {
       "path": "src/Analysis/Finding/Contract/Rule/OptionLanguage/ThresholdPair.php",
       "kind": "class",
@@ -14744,10 +14785,6 @@
         },
         {
           "owner": "Analysis.Evidence.CodeSmell",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\ParameterCount\\LongParameterListOptions"
-        },
-        {
-          "owner": "Analysis.Evidence.CodeSmell",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnreachableCode\\UnreachableCodeRule"
         },
         {
@@ -15137,6 +15174,26 @@
         {
           "owner": "Analysis.Evidence.Size",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Size\\PropertyCount\\PropertyCountRule"
+        }
+      ]
+    },
+    "Qualimetrix\\Analysis\\Finding\\Contract\\Threshold\\LimitWatch": {
+      "path": "src/Analysis/Finding/Contract/Threshold/LimitWatch.php",
+      "kind": "class",
+      "owner": "Analysis.Finding",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Analysis.Policy.Inline",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Inline\\Directive\\Audit\\AuthoredDirectiveGroup"
+        },
+        {
+          "owner": "Analysis.Policy.Inline",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Inline\\Directive\\Audit\\LimitComparison"
+        },
+        {
+          "owner": "Analysis.Policy.Inline",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Inline\\Directive\\Audit\\ThresholdDirectiveAudit"
         }
       ]
     },
@@ -18288,6 +18345,30 @@
         }
       ]
     },
+    "Qualimetrix\\Analysis\\Policy\\Inline\\Contract\\Directive\\InertLimit": {
+      "path": "src/Analysis/Policy/Inline/Contract/Directive/InertLimit.php",
+      "kind": "class",
+      "owner": "Analysis.Policy.Inline",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Directives\\DirectiveAuditTextPresenter"
+        }
+      ]
+    },
+    "Qualimetrix\\Analysis\\Policy\\Inline\\Contract\\Directive\\InertLimitChange": {
+      "path": "src/Analysis/Policy/Inline/Contract/Directive/InertLimitChange.php",
+      "kind": "enum",
+      "owner": "Analysis.Policy.Inline",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Directives\\DirectiveAuditTextPresenter"
+        }
+      ]
+    },
     "Qualimetrix\\Analysis\\Policy\\Inline\\Contract\\Directive\\InlineDirectivePolicyInterface": {
       "path": "src/Analysis/Policy/Inline/Contract/Directive/InlineDirectivePolicyInterface.php",
       "kind": "interface",
@@ -18446,6 +18527,13 @@
     },
     "Qualimetrix\\Analysis\\Policy\\Inline\\Directive\\Audit\\ExecutionFingerprint": {
       "path": "src/Analysis/Policy/Inline/Directive/Audit/ExecutionFingerprint.php",
+      "kind": "class",
+      "owner": "Analysis.Policy.Inline",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Policy\\Inline\\Directive\\Audit\\LimitComparison": {
+      "path": "src/Analysis/Policy/Inline/Directive/Audit/LimitComparison.php",
       "kind": "class",
       "owner": "Analysis.Policy.Inline",
       "visibility": "internal",
@@ -20899,6 +20987,10 @@
       "consumers": [
         {
           "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\ForeignAttribute"
+        },
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\TraitUsageResolver"
         },
         {
@@ -21836,6 +21928,10 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\Channel\\ChannelDeclaration"
         },
         {
+          "owner": "Analysis.Finding",
+          "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\Rule\\OptionLanguage\\ThresholdBoundary"
+        },
+        {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\UnassignedClass\\UnassignedClassSummary"
         },
@@ -22549,7 +22645,7 @@
         },
         {
           "owner": "Analysis.Evidence.Duplication",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Duplication\\Matching\\DuplicateBlockFinder"
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Duplication\\Matching\\DuplicateBlockBuilder"
         },
         {
           "owner": "Analysis.Evidence.Duplication",
@@ -24337,6 +24433,10 @@
         },
         {
           "owner": "Analysis.Finding",
+          "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\Threshold\\LimitWatch"
+        },
+        {
+          "owner": "Analysis.Finding",
           "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Rule\\AbstractRule"
         },
         {
@@ -24697,6 +24797,10 @@
       "owner": "Core.Symbol",
       "visibility": "contract",
       "consumers": [
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\ForeignAttribute"
+        },
         {
           "owner": "Analysis.Evidence.DependencyModel",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\DependencyGraphBuilder"

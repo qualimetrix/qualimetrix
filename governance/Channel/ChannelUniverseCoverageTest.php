@@ -74,10 +74,10 @@ final class ChannelUniverseCoverageTest extends TestCase
     public const int DECLARED_CHANNEL_COUNT = 72;
 
     /**
-     * Eight subclasses of `AbstractCodeSmellRule`, three of
-     * `AbstractSecurityPatternRule` and three of
-     * `AbstractTypeCoverageRule` and two of `AbstractLayerEdgeRule` declare their channel in the ancestor and
-     * bind their own name through late static binding. A scan over
+     * Subclasses of `AbstractCodeSmellRule`, `AbstractSecurityPatternRule`,
+     * `AbstractTypeCoverageRule` and `AbstractLayerEdgeRule` declare their
+     * channel in the ancestor and bind their own name through late static
+     * binding. A scan over
      * `*Rule.php` files does not see them, which is exactly why this count is
      * pinned separately from the total.
      */
@@ -161,7 +161,7 @@ final class ChannelUniverseCoverageTest extends TestCase
     {
         $universe = self::universe();
 
-        // Sibling constants: four channels carrying rule names no class owns.
+        // Sibling constants: channels carrying rule names no class owns.
         foreach ([
             LayerDeclarationValidator::COVERAGE_DIAGNOSTIC_NAME,
             LayerDeclarationValidator::UNREACHABLE_LAYER_DIAGNOSTIC_NAME,

@@ -26,8 +26,8 @@ require_once \dirname(__DIR__, 2) . '/scripts/subprocess/ChildProcess.php';
  *
  * Paths resolve from their file, the repository or the configured site root;
  * relative paths and link targets use every tracked publication location.
- * Basename and suffix searches are not resolution. The site root is read with
- * the docs environment's native YAML loader; missing dependencies refuse.
+ * Basename and suffix searches are not resolution. The site root is the
+ * `docs_dir` of the site configuration.
  *
  * Limits: prose without a path, section sign or declared id form; split path
  * tokens, HTML hrefs, inline hash comments in data and id forms not declared
@@ -557,57 +557,21 @@ final class PlanningRecordIsolationTest extends TestCase
         return implode('/', $segments);
     }
 
+    /**
+     * A top-level key of the block mapping starts its line, and nothing nested
+     * can, so the one key needed is read without a YAML loader: the file names
+     * Python callables through tags no PHP loader accepts.
+     */
     private static function siteRoot(): string
     {
-        $candidates = [];
-        $configured = getenv('QMX_MKDOCS');
-        if ($configured !== false && str_contains($configured, '/')) {
-            $directory = \dirname($configured);
-            if (!str_starts_with($directory, '/')) {
-                $directory = self::$projectRoot . '/' . $directory;
-            }
-            $candidates = [$directory . '/python', $directory . '/python3'];
+        $content = file_get_contents(self::$projectRoot . '/website/mkdocs.yml');
+        if ($content === false) {
+            throw new LogicException('Cannot read the site configuration website/mkdocs.yml.');
         }
-        $candidates[] = self::$projectRoot . '/website/.venv/bin/python';
-        $candidates[] = self::$projectRoot . '/website/.venv/bin/python3';
-        $searchPath = getenv('PATH');
-        foreach (explode(\PATH_SEPARATOR, $searchPath === false ? '' : $searchPath) as $directory) {
-            $candidates[] = $directory . '/python3';
-        }
-        $python = array_find($candidates, static fn(string $path): bool => is_file($path) && is_executable($path));
-        if ($python === null) {
-            throw new LogicException('Reading the site root requires the docs dependencies: install website/requirements.txt in the docs Python environment.');
-        }
-        $script = <<<'PYTHON'
-import json, signal, sys
-signal.alarm(10)
-try:
-    import yaml
-    with open(sys.argv[1], encoding="utf-8") as stream:
-        document = yaml.compose(stream, Loader=yaml.BaseLoader)
-    if not isinstance(document, yaml.MappingNode):
-        raise ValueError("the site configuration must be a mapping")
-    values = [value for key, value in document.value if key.value == "docs_dir"]
-    if len(values) > 1:
-        raise ValueError("docs_dir must be declared once")
-    if values:
-        value = values[0]
-        if not isinstance(value, yaml.ScalarNode) or value.tag != "tag:yaml.org,2002:str" or not value.value:
-            raise ValueError("only a literal scalar docs_dir is supported")
-        directory = value.value
-    else:
-        directory = "docs"
-    print(json.dumps(directory))
-except Exception as error:
-    sys.exit("Cannot read the site root with the docs dependencies: " + str(error))
-PYTHON;
-        $result = ChildProcess::run([$python, '-c', $script, self::$projectRoot . '/website/mkdocs.yml'], self::$projectRoot);
-        if ($result['exitCode'] !== 0) {
-            throw new LogicException('Cannot read the site root with the docs dependencies: ' . $result['stderr']);
-        }
-        $directory = json_decode($result['stdout'], true, 512, \JSON_THROW_ON_ERROR);
-        if (!\is_string($directory) || $directory === '') {
-            throw new LogicException('The docs loader returned no literal docs_dir.');
+        $declared = preg_match_all('~^docs_dir\s*:(.*)$~m', $content, $matches);
+        $directory = $declared === 0 ? 'docs' : trim($matches[1][0]);
+        if ($declared > 1 || preg_match('~^[\w./-]+$~D', $directory) !== 1) {
+            throw new LogicException('Only one plain docs_dir path is supported.');
         }
         $root = self::normalizePath('website/' . $directory);
         if ($root === null) {

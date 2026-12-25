@@ -14,6 +14,9 @@ use Qualimetrix\Analysis\Evidence\Duplication\DuplicationResultProvider;
 use Qualimetrix\Analysis\Evidence\Duplication\Matching\DuplicateBlock;
 use Qualimetrix\Analysis\Evidence\Duplication\Matching\DuplicateBlockFinder;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
+use Qualimetrix\Analysis\Finding\Contract\Finding;
+use Qualimetrix\Analysis\Finding\Contract\Location;
+use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\RuleOptionsRegistry;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -82,9 +85,11 @@ final class DuplicateCopyIdentityTest extends TestCase
         self::assertCount(\count($keys), array_unique($keys));
         self::assertCount(\count($keys), array_unique(array_column($analysis['copies'], 'key')));
         $locations = array_map(static fn(array $copy): string => $copy['file'] . ':' . $copy['line'], $analysis['copies']);
-        foreach (['src/F04.php:20', 'src/F04.php:86', 'src/F05.php:72', 'src/F05.php:98', 'src/F10.php:27', 'src/F10.php:60'] as $location) {
+        foreach (['src/F04.php:20', 'src/F04.php:86', 'src/F05.php:72', 'src/F10.php:60'] as $location) {
             self::assertContains($location, $locations);
         }
+        // The other two copies lie inside the longer block starting at F05:95 and F10:24
+        self::assertSame([], array_intersect(['src/F05.php:98', 'src/F10.php:27'], $locations));
     }
 
     /** Comments widen physical spans without changing either copy's code value. */
@@ -195,12 +200,12 @@ final class DuplicateCopyIdentityTest extends TestCase
 
     /**
      * The block is the longest run all its copies agree on, so a copy that
-     * agrees with only part of it adds a block over every copy: the
-     * untouched copies keep their accepted identities and gain new ones, and
-     * none goes stale.
+     * agrees with only part of it adds a block over every copy. The untouched
+     * copies hold that part inside the block they already report, so only
+     * the partial copy is a new finding.
      */
     #[Test]
-    public function itGivesTheUntouchedCopiesNewFindingsWhenAPartialCopyAddsABlock(): void
+    public function itReportsOnlyThePartialCopyAsNewWhenItAddsABlock(): void
     {
         $this->write('A', self::classWith('A', self::BODY));
         $this->write('B', self::classWith('B', self::BODY));
@@ -211,14 +216,14 @@ final class DuplicateCopyIdentityTest extends TestCase
 
         self::assertNotSame($before['hashes'], $after['hashes']);
         self::assertSame([], array_diff(array_column($before['copies'], 'key'), array_column($after['copies'], 'key')));
-        self::assertSame(['src/A.php', 'src/B.php', 'src/C.php'], self::filesWithNewKeys($before, $after));
+        self::assertSame(['src/C.php'], self::filesWithNewKeys($before, $after));
     }
 
     /**
      * An edit inside one of three copies takes that copy out of the block;
      * the two untouched copies still agree on all of it and keep their
-     * identities, while what all three still agree on is a new block over
-     * every copy.
+     * identities, while what all three still agree on is a new block that only
+     * the edited copy reports.
      */
     #[Test]
     public function itStalesOnlyTheEditedCopyWhenTheOthersStillAgreeOnTheBlock(): void
@@ -241,7 +246,7 @@ final class DuplicateCopyIdentityTest extends TestCase
             static fn(array $copy): bool => !\in_array($copy['key'], $afterKeys, true),
         ));
         self::assertSame(['src/C.php'], array_column($stale, 'file'));
-        self::assertSame(['src/A.php', 'src/B.php', 'src/C.php'], self::filesWithNewKeys($before, $after));
+        self::assertSame(['src/C.php'], self::filesWithNewKeys($before, $after));
     }
 
     /**
@@ -265,6 +270,104 @@ final class DuplicateCopyIdentityTest extends TestCase
 
         self::assertNotSame($before['hashes'], $after['hashes']);
         self::assertSame(['src/A.php', 'src/B.php'], self::filesWithNewKeys($before, $after));
+    }
+
+    /**
+     * Four classes share twelve statements and three of them share twelve
+     * more: the three report the long block once, name the fourth file for
+     * the part it shares, and the fourth reports the short block whole.
+     */
+    #[Test]
+    public function itReportsOneFindingPerCopyOfTheLongestBlock(): void
+    {
+        foreach (['C0', 'C1', 'C2'] as $class) {
+            $this->write($class, self::classWith($class, [...self::statements('v'), ...self::statements('w')]));
+        }
+        $this->write('C3', self::classWith('C3', [...self::statements('v'), '        exit(17);']));
+
+        $copies = $this->analyze()['copies'];
+
+        self::assertSame(
+            [['src/C0.php', 30], ['src/C1.php', 30], ['src/C2.php', 30], ['src/C3.php', 16]],
+            self::filesAndValues($copies),
+        );
+        self::assertStringContainsString('(30 code lines, 3 occurrences)', $copies[0]['message']);
+        self::assertStringEndsWith('also at src/C1.php:6-35, src/C2.php:6-35; part of it also at src/C3.php:6-21', $copies[0]['message']);
+        self::assertStringContainsString('4 occurrences', $copies[3]['message']);
+        self::assertStringEndsWith('also at src/C0.php:6-21, src/C1.php:6-21, src/C2.php:6-21', $copies[3]['message']);
+    }
+
+    /**
+     * Two pairs extend one core in their own ways, so no copy of the core is
+     * reported on its own; the note is all that links the pairs.
+     */
+    #[Test]
+    public function itLinksTheFilesOfACoreThatEveryCopyExtends(): void
+    {
+        foreach (['A' => 'w', 'B' => 'w', 'C' => 'x', 'D' => 'x'] as $class => $extension) {
+            $this->write($class, self::classWith($class, [...self::statements('v'), ...self::statements($extension)]));
+        }
+
+        $analysis = $this->analyze();
+        $copies = array_column($analysis['copies'], null, 'file');
+        ksort($copies);
+
+        self::assertCount(3, $analysis['hashes'], 'the core is still a block');
+        self::assertCount(4, $analysis['copies']);
+        self::assertSame(
+            [['src/A.php', 30], ['src/B.php', 30], ['src/C.php', 30], ['src/D.php', 30]],
+            self::filesAndValues(array_values($copies)),
+        );
+        self::assertStringEndsWith('also at src/B.php:6-35; part of it also at src/C.php:6-22, src/D.php:6-22', $copies['src/A.php']['message']);
+        self::assertStringEndsWith('also at src/C.php:6-35; part of it also at src/A.php:6-22, src/B.php:6-22', $copies['src/D.php']['message']);
+    }
+
+    /** Hiding a covered copy must not renumber the copies left in its file. */
+    #[Test]
+    public function itCountsACoveredCopyInTheOrdinalOfTheNextOne(): void
+    {
+        $core = self::statements('v');
+        $this->write('A', self::twoMethods('A', [...$core, ...self::statements('w')], [...$core, '        exit(17);']));
+        $this->write('B', self::twoMethods('B', [...$core, ...self::statements('w')], ['        echo 1;']));
+
+        $analysis = $this->analyze();
+
+        self::assertSame(
+            [['src/A.php', 30], ['src/B.php', 30], ['src/A.php', 14]],
+            self::filesAndValues($analysis['copies']),
+        );
+        $short = $analysis['copies'][2];
+        $occurrences = array_map(
+            static fn(string $hash): string => OccurrenceKey::semantic('duplication.code-duplication', ['contentHash' => $hash, 'copyInFile' => 1])->value,
+            $analysis['hashes'],
+        );
+        self::assertContains($short['occurrence'], $occurrences, 'the second copy in its file stays the second');
+    }
+
+    /** A periodic run matches itself at every length; no place is named twice. */
+    #[Test]
+    public function itNamesEachPlaceOfAPeriodicRunOnce(): void
+    {
+        $this->write('A', self::classWith('A', array_map(static fn(int $i): string => "        echo {$i};", range(0, 99))));
+
+        $findings = $this->findings();
+
+        self::assertNotSame([], $findings);
+        $reported = array_map(static fn(Finding $finding): string => $finding->location->line() . ' ' . $finding->metricValue, $findings);
+        self::assertSame($reported, array_values(array_unique($reported)));
+        foreach ($findings as $finding) {
+            preg_match_all('/src\/A\.php:(\d+)-(\d+)/', $finding->message, $named, \PREG_SET_ORDER);
+            $ranges = array_map(static fn(array $match): array => [(int) $match[1], (int) $match[2]], $named);
+            self::assertSame(
+                array_column($ranges, 0),
+                array_map(static fn(Location $location): ?int => $location->line(), $finding->relatedLocations),
+            );
+            foreach ($ranges as $index => [$start, $end]) {
+                foreach ($ranges as $other => [$otherStart, $otherEnd]) {
+                    self::assertFalse($index !== $other && $otherStart <= $start && $end <= $otherEnd, $finding->message);
+                }
+            }
+        }
     }
 
     /**
@@ -308,17 +411,8 @@ final class DuplicateCopyIdentityTest extends TestCase
      */
     private function analyze(): array
     {
-        $files = array_map(static fn(string $path): SplFileInfo => new SplFileInfo($path), $this->sourceFiles());
-
-        $configuration = new RuleOptionsRegistry();
-        $metadata = [new \Qualimetrix\Analysis\Finding\Contract\RuleMetadata('duplication.clone', CodeDuplicationOptions::class, '', [], false)];
-        $findingConfiguration = ResolvedOptionsFixture::authoredConfiguration(['rules' => ['duplication.clone' => []]], $metadata);
-        $configuration->replace(ResolvedOptionsFixture::ready($findingConfiguration, $metadata));
         $provider = new DuplicationResultProvider();
-        (new DuplicationDetector($configuration, $provider))->inspect($files, AbsolutePath::fromString($this->tmpDir));
-
-        $findings = (new CodeDuplicationRule(new CodeDuplicationOptions(), $provider))
-            ->analyze(new AnalysisContext(self::createStub(MetricRepositoryInterface::class)));
+        $findings = $this->findings($provider);
 
         $copies = [];
         foreach ($findings as $finding) {
@@ -336,6 +430,21 @@ final class DuplicateCopyIdentityTest extends TestCase
         sort($hashes);
 
         return ['hashes' => $hashes, 'copies' => $copies];
+    }
+
+    /** @return list<Finding> */
+    private function findings(DuplicationResultProvider $provider = new DuplicationResultProvider()): array
+    {
+        $files = array_map(static fn(string $path): SplFileInfo => new SplFileInfo($path), $this->sourceFiles());
+
+        $configuration = new RuleOptionsRegistry();
+        $metadata = [new \Qualimetrix\Analysis\Finding\Contract\RuleMetadata('duplication.clone', CodeDuplicationOptions::class, '', [], false)];
+        $findingConfiguration = ResolvedOptionsFixture::authoredConfiguration(['rules' => ['duplication.clone' => []]], $metadata);
+        $configuration->replace(ResolvedOptionsFixture::ready($findingConfiguration, $metadata));
+        (new DuplicationDetector($configuration, $provider))->inspect($files, AbsolutePath::fromString($this->tmpDir));
+
+        return (new CodeDuplicationRule(new CodeDuplicationOptions(), $provider))
+            ->analyze(new AnalysisContext(self::createStub(MetricRepositoryInterface::class)));
     }
 
     /**
@@ -363,6 +472,36 @@ final class DuplicateCopyIdentityTest extends TestCase
         array_splice($body, 4, 0, ['        // a note']);
 
         return $body;
+    }
+
+    /**
+     * @param list<array{file: string, value: int|float|null}> $copies
+     *
+     * @return list<array{string, int|float|null}>
+     */
+    private static function filesAndValues(array $copies): array
+    {
+        return array_map(static fn(array $copy): array => [$copy['file'], $copy['value']], $copies);
+    }
+
+    /** @return list<string> twelve statements no other operand shares */
+    private static function statements(string $operand): array
+    {
+        $calls = ['v' => 'intdiv', 'w' => 'max', 'x' => 'min'];
+
+        return array_map(
+            static fn(int $i): string => "        \$total += \${$operand}[{$i}] * {$calls[$operand]}(\${$operand}[{$i}], {$i});",
+            range(0, 11),
+        );
+    }
+
+    /**
+     * @param list<string> $first
+     * @param list<string> $second
+     */
+    private static function twoMethods(string $class, array $first, array $second): string
+    {
+        return implode("\n", ['<?php', "final class {$class}", '{', '    public function one(array $v): mixed', '    {', ...$first, '    }', '    public function one(array $v): mixed', '    {', ...$second, '    }', '}', '']);
     }
 
     /** Four code lines and over 70 tokens; a comment widens only the physical span. */

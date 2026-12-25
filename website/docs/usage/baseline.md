@@ -606,6 +606,8 @@ final class ComplexStateMachine
 @qmx-threshold <rule> warning=<number> [error=<number>] [-- <reason>]
 ```
 
+The limit can also be stricter than the configured one, as a promise the symbol must keep. [`qmx directives`](cli-options.md#directives) reports such a limit as a `guard` while removing it would change no finding, and an unneeded looser one as `inert`.
+
 Duplication is an explicit exception: `@qmx-threshold duplication.clone` is refused with `annotation.unsupported-threshold` because that rule does not support local overrides.
 
 `@qmx-threshold` addresses the **rule** by its exact name — never a channel, and never a level. A threshold belongs to the rule's one options object, not to an individual level, so `@qmx-threshold complexity.ccn:callable` is an error even though `complexity.ccn` reports at two levels; use the rule name `complexity.ccn` instead, or narrow with `--rule-opt` if only one level's options need to change:

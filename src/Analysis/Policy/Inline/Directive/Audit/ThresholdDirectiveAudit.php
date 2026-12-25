@@ -8,6 +8,7 @@ use LogicException;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface;
+use Qualimetrix\Analysis\Finding\Contract\Threshold\LimitWatch;
 use Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveEffect;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveSweepScope;
@@ -21,11 +22,14 @@ use Qualimetrix\Analysis\Policy\Inline\Directive\RefusedDirectives;
  * The threshold half of the inline-directive subject, answered by difference
  * of outcome.
  *
- * Nothing a rule publishes says which boundary it decided with, so the only
- * observable a `@qmx-threshold` has is the run it changes. Each authored
- * directive is removed on its own and the rules are executed again over the
- * context the run already prepared; what the two executions produced is
- * compared after removing Git change events from both sides.
+ * Each authored directive is removed on its own and the rules are executed
+ * again over the context the run already prepared; what the two executions
+ * produced is compared after removing Git change events from both sides.
+ *
+ * Outcome alone cannot tell a stricter limit from a leftover, so where the
+ * outcomes agree the limits the two executions judged the directive's subjects
+ * against are compared too. Both executions are the ones the outcome already
+ * needs; {@see LimitWatch} only listens to them.
  *
  * The method's own assumption — that re-executing the rules on an unchanged
  * context reproduces the run — is not taken on trust. A sweep begins and ends
@@ -57,18 +61,12 @@ use Qualimetrix\Analysis\Policy\Inline\Directive\RefusedDirectives;
  * exercised, not stated — the guard sees this read and reddens on it the moment
  * the name is removed from its list.
  *
- * **This is the one caller that makes
- * {@see \Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface::execute()}'s
- * narrowing parameter safe by construction, not merely by contract.** Every
- * name this class passes as `$restrictToProducer` comes from an authored
- * `@qmx-threshold`'s own rule name ({@see narrowedTo()}), and a classless
- * producer of the computed-metric family can never own one —
- * `ComputedMetricChannelFamily::SUPPORTS_THRESHOLD_OVERRIDE` is `false` for
- * all seven, refused earlier by {@see RefusedDirectives::threshold()}
- * before a name ever reaches `execute()`. The execution publication
- * projection's own half of the narrowed result — the per-channel filter — is
- * likewise never read here: {@see without()} reads only `->produced`. A second caller
- * narrowing for a different reason would need to revisit both assumptions.
+ * Every name this class passes as `$restrictToProducer` comes from an authored
+ * `@qmx-threshold`'s own rule name ({@see narrowedTo()}). A health producer has
+ * no rule class and is a valid address: naming it runs the host class, whose
+ * other producers are executed on both sides and cancel. The per-channel filter
+ * over the narrowed result is never read here: {@see without()} reads only
+ * `->produced`.
  */
 final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditInterface
 {
@@ -145,36 +143,71 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
         }
 
         $baseline = ExecutionFingerprint::of($produced);
-        $this->assertReproducible($input, $baseline, 'before');
+        // A full sweep has no reference execution of its own: this pass is the
+        // one that runs every rule with every directive in force.
+        $everyLimit = AuthoredDirectiveGroup::watchOver($measurable);
+        $this->assertReproducible($input, $baseline, 'before', $everyLimit);
 
         $references = [];
-        $effects = [];
+        $removals = [];
         foreach ($measurable as $group) {
-            $rule = $group->rule;
-            $references[$rule] ??= $this->reference($input, $rule, $baseline, $produced);
-            $effects[] = $references[$rule]->compareTo(
-                ExecutionFingerprint::of($this->without($input, [$group], self::narrowedTo($input, $rule))),
-            );
+            $references[$group->rule] ??= $input->sweep === DirectiveSweepScope::Full
+                ? [$baseline, $everyLimit]
+                : $this->reference($input, $group->rule, $measurable, $produced);
+            $removals[] = $this->removal($input, $group, ...$references[$group->rule]);
         }
 
         $judged = [];
         foreach ($measurable as $index => $group) {
-            $effect = $effects[$index];
+            [$effect, $comparison] = $removals[$index];
             $maskedBy = $effect === DirectiveEffect::Inert
                 ? $this->maskedBy($input, $measurable, $index)
                 : null;
 
-            $judged[] = new MaskingOutcome(
-                $group,
-                $maskedBy === null ? $effect : DirectiveEffect::Unmeasured,
-                $maskedBy === null ? null : DirectiveUnmeasurableReason::Masked,
-                $maskedBy,
-            );
+            $judged[] = match (true) {
+                $maskedBy !== null => new MaskingOutcome($group, DirectiveEffect::Unmeasured, DirectiveUnmeasurableReason::Masked, $maskedBy),
+                $comparison !== null => self::judgeLimit($group, $comparison, $measurable),
+                default => new MaskingOutcome($group, $effect, null, null),
+            };
         }
 
         $this->assertReproducible($input, $baseline, 'after');
 
         return $judged;
+    }
+
+    /**
+     * What removing one directive did to the outcome, and to the limits where
+     * the outcome stood still.
+     *
+     * @return array{DirectiveEffect, ?LimitComparison}
+     */
+    private function removal(
+        ThresholdDirectiveAuditInput $input,
+        AuthoredDirectiveGroup $group,
+        ExecutionFingerprint $reference,
+        LimitWatch $limits,
+    ): array {
+        $limitsWithout = AuthoredDirectiveGroup::watchOver([$group]);
+        $effect = $reference->compareTo(
+            ExecutionFingerprint::of($this->without($input, [$group], self::narrowedTo($input, $group->rule), $limitsWithout)),
+        );
+
+        return [$effect, $effect === DirectiveEffect::Inert ? LimitComparison::of($group, $limits, $limitsWithout) : null];
+    }
+
+    /**
+     * Where the outcomes agree, a limit that only tightens is a guard. Whether
+     * a value has already passed it is not claimed: findings round values, and
+     * a compound rule reports nothing about a boundary passed on its own.
+     *
+     * @param list<AuthoredDirectiveGroup> $measurable
+     */
+    private static function judgeLimit(AuthoredDirectiveGroup $group, LimitComparison $comparison, array $measurable): MaskingOutcome
+    {
+        return $comparison->onlyTightens()
+            ? new MaskingOutcome($group, DirectiveEffect::Guard, null, null)
+            : new MaskingOutcome($group, DirectiveEffect::Inert, null, null, $comparison->explain($measurable));
     }
 
     /**
@@ -194,6 +227,7 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
         ThresholdDirectiveAuditInput $input,
         array $groups,
         ?string $restrictToProducer = null,
+        ?LimitWatch $watch = null,
     ): array {
         $overrides = $input->baseline->thresholdOverrides;
 
@@ -219,7 +253,7 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
             // and fell silent here would read as the directive's doing.
             projectScope: $input->baseline->projectScope,
             collectionComplete: $input->baseline->collectionComplete,
-        ), $restrictToProducer);
+        ), $restrictToProducer, $watch);
 
         return $this->auditable($result->produced);
     }
@@ -234,7 +268,7 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
     }
 
     /**
-     * The run every counterfactual for this rule is compared against.
+     * The run every narrowed counterfactual for this rule is compared against.
      *
      * **Both sides of a comparison must be measured the same way.** Under a
      * narrowed sweep the counterfactual executes one producer, so the baseline
@@ -247,25 +281,27 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
      * every time, and the sweep's whole point is to stop paying for executions
      * that answer nothing.
      *
+     * @param list<AuthoredDirectiveGroup> $measurable
      * @param list<Finding> $produced
+     *
+     * @return array{ExecutionFingerprint, LimitWatch}
      */
     private function reference(
         ThresholdDirectiveAuditInput $input,
         string $rule,
-        ExecutionFingerprint $baseline,
+        array $measurable,
         array $produced,
-    ): ExecutionFingerprint {
-        if ($input->sweep === DirectiveSweepScope::Full) {
-            return $baseline;
-        }
+    ): array {
+        // Watching the other rules costs nothing: they do not run here.
+        $watch = AuthoredDirectiveGroup::watchOver($measurable);
 
         // Through the same narrowing the counterfactuals use, and not a second
         // expression that happens to spell it the same way: "both sides are
         // measured alike" has to be one decision, or it is two that can part.
-        $narrowed = $this->without($input, [], self::narrowedTo($input, $rule));
+        $narrowed = $this->without($input, [], self::narrowedTo($input, $rule), $watch);
         $this->assertNarrowingChangedNothing($produced, $narrowed, $rule);
 
-        return ExecutionFingerprint::of($narrowed);
+        return [ExecutionFingerprint::of($narrowed), $watch];
     }
 
     /**
@@ -338,12 +374,13 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
         ThresholdDirectiveAuditInput $input,
         ExecutionFingerprint $baseline,
         string $pass,
+        ?LimitWatch $watch = null,
     ): void {
         // Through `without()` with nothing removed, not through the original
         // context: the counterfactual passes execute against a rebuilt context,
         // and a control that skips the rebuilding controls a different path
         // from the one it is vouching for.
-        $repeat = ExecutionFingerprint::of($this->without($input, []));
+        $repeat = ExecutionFingerprint::of($this->without($input, [], watch: $watch));
 
         if ($repeat->reproduces($baseline)) {
             return;
@@ -380,6 +417,7 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
                 maskedBy: $entry->maskedBy?->site(),
                 boundaryObservable: $entry->effect === DirectiveEffect::Overrun
                     || self::boundaryObservable($entry->group, $produced),
+                limit: $entry->limit,
             );
         }
 
@@ -492,19 +530,23 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
      */
     private static function groupByAuthoredSite(array $byFile): array
     {
-        /** @var array<string, array{file: string, line: int, rule: string, bindings: list<ThresholdOverride>}> $gathered */
+        /** @var array<string, array{file: string, line: int, rule: string, bindings: non-empty-list<ThresholdOverride>}> $gathered */
         $gathered = [];
 
         foreach ($byFile as $file => $overrides) {
             foreach ($overrides as $override) {
                 $key = $file . "\0" . $override->line . "\0" . $override->rulePattern;
-                $gathered[$key] ??= [
+                if (isset($gathered[$key])) {
+                    $gathered[$key]['bindings'][] = $override;
+
+                    continue;
+                }
+                $gathered[$key] = [
                     'file' => $file,
                     'line' => $override->line,
                     'rule' => $override->rulePattern,
-                    'bindings' => [],
+                    'bindings' => [$override],
                 ];
-                $gathered[$key]['bindings'][] = $override;
             }
         }
 

@@ -59,3 +59,18 @@ tree without suppressions.
 the other side of the check that the narrow sweep gives the same verdicts, and that
 check must run the shipped command. A script assembling the audit itself could
 drift from the real wiring. A stored result would not cover directives added later.
+
+**A limit whose removal changes no finding is a `guard` if it only tightens, and a
+leftover otherwise.** Removing it can still loosen a promise, so once the outcomes agree and
+no neighbour masks the directive, the audit compares the limits each subject was judged
+by, with and without it. Among these, one that loosens any boundary is inert, even if it tightens another: finding that is what the audit is for. The limits
+come from the executions the audit makes anyway; deriving them from the configuration would
+repeat how every rule picks its options.
+
+**The audit does not say whether a boundary has been reached.** It sees findings, and they
+do not show it: some values are rounded, some rules need two conditions, some print no
+boundary.
+
+**The report proposes no edit.** A more specific directive replaces its neighbour whole, so
+a shorter spelling can loosen an axis. Of two directives that repeat each other, one can
+hold a limit elsewhere.

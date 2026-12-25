@@ -39,6 +39,7 @@ use Qualimetrix\Core\Ast\OwnObjectVariables;
  *   whatever the visibility and letter case of the magic method
  * - Method names compared case-insensitively, as PHP resolves them
  * - A call a private method makes to itself does not count as a usage
+ * - A member marked with an attribute that is not PHP's own is not a candidate: {@see ForeignAttribute}
  * - Anonymous class isolation via classStack
  * - Enums are analyzed like classes; interfaces and traits are not
  *
@@ -188,7 +189,7 @@ final class UnusedPrivateVisitor extends NodeVisitorAbstract implements Resettab
             $name = $node->var instanceof Variable && \is_string($node->var->name)
                 ? $node->var->name
                 : null;
-            if ($name !== null) {
+            if ($name !== null && !ForeignAttribute::marks($node->attrGroups)) {
                 $classData->declaredProperties[$name] = $node->getStartLine();
             }
 
@@ -286,7 +287,7 @@ final class UnusedPrivateVisitor extends NodeVisitorAbstract implements Resettab
         $lowerName = $node->name->toLowerString();
         $data->noteMethodDeclaration($lowerName);
 
-        if (!$node->isPrivate() || \in_array($lowerName, self::MAGIC_METHODS, true)) {
+        if (!$node->isPrivate() || \in_array($lowerName, self::MAGIC_METHODS, true) || ForeignAttribute::marks($node->attrGroups)) {
             return;
         }
 
@@ -295,7 +296,7 @@ final class UnusedPrivateVisitor extends NodeVisitorAbstract implements Resettab
 
     private function trackPropertyDeclaration(Property $node, UnusedPrivateClassData $data): void
     {
-        if (!$node->isPrivate()) {
+        if (!$node->isPrivate() || ForeignAttribute::marks($node->attrGroups)) {
             return;
         }
 
@@ -306,7 +307,7 @@ final class UnusedPrivateVisitor extends NodeVisitorAbstract implements Resettab
 
     private function trackConstantDeclaration(ClassConst $node, UnusedPrivateClassData $data): void
     {
-        if (!$node->isPrivate()) {
+        if (!$node->isPrivate() || ForeignAttribute::marks($node->attrGroups)) {
             return;
         }
 

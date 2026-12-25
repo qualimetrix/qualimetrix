@@ -98,7 +98,9 @@ final class RuleExecutionTest extends TestCase
         $copies = array_sum(array_map(static fn($block): int => \count($block->locations), $provider->all()));
         self::assertSame(6 + $copies, $result->population->judgedCount());
         self::assertSame(0, $result->population->unjudgedCount());
-        self::assertCount(6 + $copies, $result->produced);
+        $covered = array_sum(array_map(static fn($block): int => \count(array_filter($block->locations, static fn($copy): bool => $copy->covered)), $provider->all()));
+        self::assertGreaterThan(0, $covered, 'a covered copy is judged without producing a finding');
+        self::assertCount(6 + $copies - $covered, $result->produced);
         self::assertSame(['copy-occurrence', 'occurrence', 'occurrence', 'occurrence'], array_column($result->population->judgedCounts(), 'unit'));
         $short = array_values(array_filter($result->produced, static fn(Finding $finding): bool => $finding->location->pathString() === 'b.php'));
         self::assertCount(1, $short);
