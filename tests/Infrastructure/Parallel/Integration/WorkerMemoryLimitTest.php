@@ -81,6 +81,9 @@ final class WorkerMemoryLimitTest extends TestCase
      * coordinator whose own usage is below it, which a test process that has
      * already run other tests cannot promise. Duplication is off because it
      * reads every file in the coordinator, and the claim is about the workers.
+     * The coordinator needs about 44 MiB and the large file more than 144, so
+     * the limit stands between them: a coordinator that runs out itself also
+     * exits with 4, but its document is a refusal without coverage.
      */
     #[Test]
     public function itFailsTheFileInTheWorkerWhenTheResolvedLimitIsTooSmallAndNamesTheLimit(): void
@@ -93,7 +96,7 @@ final class WorkerMemoryLimitTest extends TestCase
                 $this->directory,
                 '--workers=2',
                 '--no-cache',
-                '--memory-limit=48M',
+                '--memory-limit=96M',
                 '--disable-rule=duplication.clone',
                 '--format=json',
             ],
@@ -104,14 +107,15 @@ final class WorkerMemoryLimitTest extends TestCase
         $exitCode = $run['exitCode'];
 
         self::assertSame(4, $exitCode, $stdout);
-        /** @var array{coverage: array{failures: list<array{path: string, message: string}>}} $report */
+        /** @var array{coverage?: array{failures: list<array{path: string, message: string}>}} $report */
         $report = json_decode($stdout, true, flags: \JSON_THROW_ON_ERROR);
+        self::assertArrayHasKey('coverage', $report, $stdout . $stderr);
         self::assertSame([self::LARGE_FILE], array_map(
             static fn(array $failure): string => basename($failure['path']),
             $report['coverage']['failures'],
         ), 'The worker ran the large file under a limit other than the resolved one');
-        self::assertStringContainsString('memory_limit="48M"', $report['coverage']['failures'][0]['message']);
-        self::assertStringContainsString('Allowed memory size of 50331648 bytes exhausted', $report['coverage']['failures'][0]['message']);
+        self::assertStringContainsString('memory_limit="96M"', $report['coverage']['failures'][0]['message']);
+        self::assertStringContainsString('Allowed memory size of 100663296 bytes exhausted', $report['coverage']['failures'][0]['message']);
         self::assertStringNotContainsString('PHP Fatal error', $stderr);
         self::assertStringNotContainsString('QMX-WORKER-NOTE', $stderr);
     }
