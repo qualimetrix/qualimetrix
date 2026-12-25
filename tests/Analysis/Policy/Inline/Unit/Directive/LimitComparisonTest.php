@@ -9,10 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Finding\Contract\Control\ControlScope;
-use Qualimetrix\Analysis\Finding\Contract\Finding;
-use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdBoundary;
-use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Finding\Contract\Threshold\LimitWatch;
 use Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride;
 use Qualimetrix\Analysis\Policy\Inline\Directive\Audit\AuthoredDirectiveGroup;
@@ -90,22 +87,6 @@ final class LimitComparisonTest extends TestCase
         self::assertNull(LimitComparison::of($group, $silent, $silent));
     }
 
-    /** Findings publish a rounded value: 49.96 prints 50 and has passed 50. */
-    #[Test]
-    public function itTrustsTheNamedBoundaryOverARoundedValue(): void
-    {
-        $subject = self::subject('render');
-        $comparison = LimitComparison::of(
-            self::group([$subject]),
-            self::watch([$subject], ThresholdBoundary::whereLowerIsWorse(50, 50)),
-            self::watch([$subject], ThresholdBoundary::whereLowerIsWorse(30, 50)),
-        );
-        self::assertNotNull($comparison);
-
-        self::assertTrue($comparison->isPassedIn([self::finding($subject, self::RULE)]));
-        self::assertFalse($comparison->isPassedIn([self::finding($subject, 'coupling.ce'), self::finding(self::subject('mount'), self::RULE)]));
-    }
-
     #[Test]
     public function itNamesABoundaryThatIsLooserOnOneSubjectOnly(): void
     {
@@ -134,21 +115,6 @@ final class LimitComparisonTest extends TestCase
         }
 
         return $watch;
-    }
-
-    private static function finding(MetricSubject $subject, string $rule): Finding
-    {
-        return new Finding(
-            location: new Location(RelativePath::fromString(self::FILE), 1),
-            subject: $subject,
-            symbolPath: $subject->toSymbolPath(),
-            ruleName: $rule,
-            code: $rule,
-            message: 'below 50',
-            severity: Severity::Error,
-            metricValue: 50.0,
-            threshold: 50,
-        );
     }
 
     /** @param non-empty-list<MetricSubject> $subjects */

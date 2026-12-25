@@ -408,22 +408,24 @@ each field is moved on its own in a test: a field added later cannot become a
 difference the audit silently ignores.
 
 `Overrun` names the common case rather than every one. A directive that
-*tightens* a boundary the value had already passed gets the same verdict, which
-does not say which happened: it states that the directive applied, a boundary it
-sets is passed, and no finding appeared, disappeared or changed severity.
+*tightens* a boundary produces the same shape of difference, and the verdict
+does not say which happened: it states exactly "applied, and nothing moved
+except the boundary it printed".
 
-**Where the outcomes agree, the limits are compared.** A limit nothing has
-reached and a limit nothing needs leave the same outcome. Both executions report
-the boundaries they judged the directive's subjects against to a `LimitWatch`,
-and `LimitComparison` reads the two. A directive that
-loosens a boundary or changes none is `Inert`, with `DirectiveVerdict::$limit`
-saying whether the limit is unchanged, looser or mixed. One that only tightens
-is `Overrun` when a finding's value has passed a tightened boundary, and `Guard`
-otherwise. Equal outcomes do not answer that: a finding names the boundary of
-its own severity, so an error looks the same however low the warning moves. A subject the rule did not admit takes no part; one judged in a single
-run counts as stricter or looser. A full sweep takes the reference limits from
-its first control execution, a narrow one from the reference execution of the
-rule, so no execution is added.
+**Where the outcomes agree, the limits are compared.** Outcome alone cannot tell
+a stricter limit from a leftover. Both executions report the boundaries they
+judged the directive's subjects against to a `LimitWatch`, and `LimitComparison`
+reads the two. A directive that only tightens is a `Guard`, whether or not its
+rule publishes a boundary. One that loosens a boundary or changes none is
+`Inert`, with `DirectiveVerdict::$limit` saying whether the limit is unchanged,
+looser or mixed. A subject the rule did not admit takes no part; one judged in a
+single run counts as stricter or looser. A full sweep takes the reference limits
+from its first control execution, a narrow one from the reference execution of
+the rule, so no execution is added.
+
+`Guard` says nothing about measured values: published ones are rounded, and a
+rule with several conditions is silent about one that holds alone. Where there
+is a finding, it shows the value.
 
 `Masked` is decided before that, by outcome only. A directive that repeats a
 neighbour's limit is `Inert`, and `InertLimit::$repeatedBy` names the neighbour. The
@@ -435,7 +437,7 @@ On those, a boundary the measured value had already passed
 leaves the fingerprint unchanged, so the verdict is `Inert` and
 `DirectiveVerdict::$boundaryObservable` is false — read off the run's own
 findings rather than off a list of rule names, which would drift from the tree
-in silence. A directive that only tightens is not called a guard there either.
+in silence.
 
 **Coalitions withhold a measurement.** `DirectiveMaskingCoalition` answers
 which directives of one leave-one-out sweep hide one another; `ThresholdDirectiveAudit`

@@ -145,13 +145,12 @@ final readonly class DirectiveAuditTextPresenter
         return match ($verdict->effect) {
             DirectiveEffect::Effective => ['effective: removing it changes what the rules produce.'],
             DirectiveEffect::Overrun => [
-                'applied: a measured value has passed a boundary it sets, and no finding appears,',
-                'disappears or changes severity without it.',
-                'Either the promise is not kept or the boundary was tightened on purpose; the',
-                'verdict does not say which.',
+                'applied; nothing moved except the boundary it prints.',
+                'Whether that is a promise unkept or a boundary deliberately tightened is not',
+                'stated here.',
             ],
             DirectiveEffect::Guard => $this->report->coverage->isComplete()
-                ? ['guard: stricter than the limit in force without it, and not reached.']
+                ? ['guard: stricter than the limit in force without it. Removing it changes no finding today.']
                 : ['guard in what this run managed to read; the rest of the tree was not measured.'],
             DirectiveEffect::Inert => $this->inertStatement($verdict),
             DirectiveEffect::Unmeasured => self::unmeasuredStatement($verdict),
@@ -194,8 +193,7 @@ final readonly class DirectiveAuditTextPresenter
             InertLimitChange::Unchanged => $limit->repeatedBy === null
                 ? ['inert: the limit in force is the same without it.']
                 : [\sprintf(
-                    'inert: it repeats the limit from %s:%d and adds nothing here. If both are inert,'
-                        . ' remove one and run the audit again.',
+                    'inert: it repeats the limit from %s:%d and adds nothing here.',
                     $limit->repeatedBy->file->value(),
                     $limit->repeatedBy->line,
                 )],

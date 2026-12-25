@@ -73,12 +73,8 @@ projection keeps `overrun` as a stable key. Splitting the verdict in two is
 possible only after the rule layer acquires a notion of direction.
 
 *Amended 2026-12-25:* options now state their boundaries with a direction, and
-Decision 7 uses that where the outcomes agree. `Overrun` is no longer read off
-the printed boundary alone: it also covers a tightened boundary that the value
-has passed and the finding does not name. It states that the directive applied,
-a boundary it sets is passed, and no finding appeared, disappeared or changed
-severity. It still does not say whether the boundary was raised or tightened:
-nobody has needed that split yet.
+Decision 7 uses that where the outcomes agree. `Overrun` keeps its meaning and
+its wording: nobody has needed the split yet.
 
 ## Decision 3 — a coalition of directives is not inertness
 
@@ -165,34 +161,33 @@ command is the correct one of the two — it did silence the neighbour's finding
 — and closing the gap means making the channel's accounting two-pass, which
 changes a published channel and belongs to the package that owns it.
 
-## Decision 7 — an unreached limit that only tightens is a guard
+## Decision 7 — a limit that only tightens is a guard
 
 *Added 2026-12-25.* A project allows 10 and one class promises to stay below 9.
-Until the code reaches 9, removing the directive changes no finding, so the
+While the code is simple, removing the directive changes no finding, so the
 outcome alone cannot tell this promise from a leftover. Calling both `Inert`
 with exit 2 advised deleting the promise.
 
 Where the outcomes agree and no neighbour masks the directive, the audit
 compares the **limits** each covered subject was judged against, with and
-without the directive. `Guard`, exit 0: no boundary is looser anywhere, at
-least one is stricter, and no measured value has passed a boundary that became
-stricter. A directive that loosens anything stays `Inert`, even if it tightens
+without the directive. `Guard`, exit 0: no boundary is looser anywhere and at
+least one is stricter. Anything that loosens stays `Inert`, even if it tightens
 another boundary: finding that is the purpose of the audit.
 
-- **Equal outcomes do not prove that the boundary was not reached.** A finding
-  names the boundary of its own severity only. Six parameters under `4/6` are an
-  error with `warning=3` and without it, and the finding prints 6 both times. So
-  the audit compares the values of the rule's findings with the tightened
-  boundaries. A passed one makes the verdict `Overrun`, the same broken promise
-  that one number for both boundaries already gives. `error=15` under `10/20`
-  with a value of 12 has not been reached and is a `Guard`.
-
+- **A guard does not say that the boundary is still ahead of the code.** The
+  audit cannot derive that from findings. MI is published rounded: 66.213
+  prints 66.2, which lies below a limit of 66.21 that was not passed.
+  `design.data-class` needs two conditions, so a WOC beyond its limit stays
+  silent while WMC holds the finding back. `design.god-class` and
+  `code-smell.unreachable-code` publish no boundary at all. A partial answer
+  would be wrong exactly where nobody would look. Where there is a
+  finding, it shows the value.
 - **The limits come from the executions the audit already makes.** The rule
   executor takes an optional `LimitWatch` naming the subjects of interest, and
   rules report the boundaries they apply. No execution is added, and a run
   without a watch does not collect boundaries: each report is one skipped call.
-  Deriving the limits from configuration
-  instead would repeat how each rule picks its options.
+  Deriving the limits from configuration instead would repeat how each rule
+  picks its options.
 - **A subject the rule did not admit takes no part**, because no limit was
   applied to it. A subject admitted in only one of the two runs counts as
   stricter or looser: `design.god-class` moves its own population gate.
@@ -204,10 +199,11 @@ another boundary: finding that is the purpose of the audit.
   names the looser boundary, or the neighbour whose limit is repeated. A
   suggested spelling is not safe: a more specific directive replaces its
   neighbour whole, so an axis it leaves out comes from the configuration and not
-  from the neighbour. Nor is "one of the two should go": the class directive may
-  be what holds another method. If both are inert, remove one and audit again.
-- **`boundaryObservable = false` still wins.** "Not reached" was never observed
-  there, so the verdict stays `Inert` with its note and moves no exit code.
+  from the neighbour. Nor is removing either of two repeating directives, even
+  when both are inert: the neighbour can hold a stricter limit on a subject this
+  one does not cover.
+- **`boundaryObservable = false` keeps its meaning for `Inert`.** A guard needs
+  no such note, because its claim is about the limit.
 
 ## Consequences
 

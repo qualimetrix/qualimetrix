@@ -28,22 +28,18 @@ interface RuleExecutionInterface
      *
      * `$restrictToProducer` **narrows** the run's own selection and never
      * widens it: a producer the configuration disabled stays disabled even
-     * when named here. It exists for the threshold audit, which asks what one
-     * `@qmx-threshold` did and can only be answered about the single rule the
-     * directive addresses by exact name — executing the other forty-eight
-     * rules to compare them against themselves is the cost the narrowing
-     * removes.
+     * when named here. It exists for callers whose question is about one
+     * producer, such as what one `@qmx-threshold` did: executing the other
+     * rules would only compare them against themselves.
      *
-     * One name is the whole subject: a directive addresses exactly one rule, by exact equality —
-     * never the broader selector grammar `--only-rule` accepts (a glob, or a
+     * The name is matched by exact equality, never the broader selector grammar `--only-rule` accepts (a glob, or a
      * match by channel code). The host of a classless producer still runs
      * when the narrowing names one of the producers it hosts, exactly as
      * `--only-rule` makes it run.
      *
-     * The one production caller is the threshold audit. A built-in health
-     * producer accepts `@qmx-threshold` without a rule class of its own, so the
-     * audit does name classless producers. It reads only `->produced`; the
-     * `published` half of a narrowed result has no reader today.
+     * A producer without a rule class, such as a built-in health score, is a
+     * valid name. `->produced` holds everything the executed instances
+     * produced; `->published` is filtered to the named producer.
      *
      * `$watch` collects the boundaries the watched subjects were judged
      * against. It changes no finding, and it belongs to this one execution: a

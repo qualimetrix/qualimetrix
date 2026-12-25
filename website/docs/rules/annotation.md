@@ -73,8 +73,8 @@ comments on a line. A refused site has `effect: "refused"` and nonempty
 `refusals: [{channel, message}]`; other effects carry `refusals: []`.
 Unmeasured now means a disabled producer or a masked threshold.
 The audit returns 2 for a publishable refusal or observable inert directive;
-a [`guard`](../usage/cli-options.md#directives), a threshold stricter than the
-limit in force without it and not reached, does not fail it. Incomplete
+a [`guard`](../usage/cli-options.md#directives), a threshold that only tightens
+the limit in force without it, does not fail it. Incomplete
 analysis returns 4 first. Internal selection addresses are not JSON
 fields.
 

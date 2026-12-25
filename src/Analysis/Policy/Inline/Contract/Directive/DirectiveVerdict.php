@@ -34,8 +34,7 @@ final readonly class DirectiveVerdict
      *                                 threshold half only; the suppression half leaves it true,
      *                                 having no boundary to speak of.
      * @param ?InertLimit $limit what an {@see DirectiveEffect::Inert} threshold does to the limit in
-     *                           force; null when the rule judged none of its subjects, or when
-     *                           `$boundaryObservable` is false and the directive only tightens
+     *                           force; null when the rule judged none of its subjects
      * @param list<DirectiveVerdictRefusal> $refusals nonempty exactly for a refused directive
      */
     public function __construct(

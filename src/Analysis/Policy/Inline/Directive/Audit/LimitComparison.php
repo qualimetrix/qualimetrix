@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Inline\Directive\Audit;
 
-use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdBoundary;
 use Qualimetrix\Analysis\Finding\Contract\Threshold\LimitWatch;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\InertLimit;
@@ -18,15 +17,11 @@ final readonly class LimitComparison
     /** Stands beside the axes for a subject only one of the runs judged. */
     private const string POPULATION = 'population';
 
-    /**
-     * @param array<string, list<ThresholdBoundary>> $tightened the stricter boundaries of each subject
-     * @param list<string> $looserAxes
-     */
+    /** @param list<string> $looserAxes */
     private function __construct(
         private AuthoredDirectiveGroup $group,
         public bool $tightens,
         public bool $loosens,
-        private array $tightened,
         private array $looserAxes,
     ) {}
 
@@ -36,20 +31,16 @@ final readonly class LimitComparison
         $judged = false;
         $stricter = [];
         $looser = [];
-        $tightened = [];
 
         foreach ($group->subjects as $subject) {
-            $own = $with->limitOf($group->rule, $subject);
-            $changes = self::changes($own, $without->limitOf($group->rule, $subject));
+            $changes = self::changes($with->limitOf($group->rule, $subject), $without->limitOf($group->rule, $subject));
             $judged = $judged || $changes !== null;
-            $tighter = array_filter($changes ?? [], static fn(int $change): bool => $change < 0);
-            $stricter += $tighter;
+            $stricter += array_filter($changes ?? [], static fn(int $change): bool => $change < 0);
             $looser += array_filter($changes ?? [], static fn(int $change): bool => $change > 0);
-            $tightened[$subject->toCanonical()] = array_values(array_intersect_key($own ?? [], $tighter));
         }
 
         return $judged
-            ? new self($group, $stricter !== [], $looser !== [], $tightened, array_keys(array_diff_key($looser, [self::POPULATION => true])))
+            ? new self($group, $stricter !== [], $looser !== [], array_keys(array_diff_key($looser, [self::POPULATION => true])))
             : null;
     }
 
@@ -57,34 +48,6 @@ final readonly class LimitComparison
     public function onlyTightens(): bool
     {
         return $this->tightens && !$this->loosens;
-    }
-
-    /**
-     * Whether a value already passes a boundary the directive made stricter.
-     *
-     * A finding names only the boundary of its own severity, so one reported
-     * as an error looks the same however far below it the warning moves. The
-     * value has passed the boundary the finding names, hence every boundary no
-     * looser than it; that holds where the published value is rounded. The
-     * value itself decides the rest, a warning looser than the error.
-     *
-     * @param list<Finding> $produced the run with the directive in force
-     */
-    public function isPassedIn(array $produced): bool
-    {
-        foreach ($produced as $finding) {
-            if ($finding->ruleName !== $this->group->rule || $finding->threshold === null) {
-                continue;
-            }
-            $value = $finding->metricValue ?? $finding->threshold;
-            foreach ($this->tightened[$finding->subject->toCanonical()] ?? [] as $boundary) {
-                if ($boundary->isNoLooserThan($finding->threshold) || $boundary->isPassedBy($value)) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
     /**

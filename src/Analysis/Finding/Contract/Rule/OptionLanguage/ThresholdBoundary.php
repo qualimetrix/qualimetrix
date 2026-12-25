@@ -50,18 +50,6 @@ final readonly class ThresholdBoundary
             : $other->value <=> $this->value;
     }
 
-    /** Whether every value that passes the other boundary passes this one too. */
-    public function isNoLooserThan(int|float $other): bool
-    {
-        return $this->worse === WorseDirection::Higher ? $this->value <= $other : $this->value >= $other;
-    }
-
-    /** Whether a measured value passes this boundary, by the comparison {@see ThresholdPair::severity()} makes. */
-    public function isPassedBy(int|float $value): bool
-    {
-        return $this->worse === WorseDirection::Higher ? $value >= $this->value : $value < $this->value;
-    }
-
     /** @return list<self> */
     private static function written(int|float|null $warning, int|float|null $error, WorseDirection $worse): array
     {

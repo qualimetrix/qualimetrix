@@ -18,7 +18,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
- * Which unreached limits the command calls a guard, asked of the real rules.
+ * Which inline limits the command calls a guard, asked of the real rules.
  *
  * The limits come from the rules themselves, so each case goes through the rule
  * whose way of holding a boundary it is about. Every case runs both sweeps:
@@ -50,8 +50,8 @@ final class DirectiveGuardVerdictTest extends TestCase
 
     /** @param array<string, string> $expected effect by `line target` */
     #[Test]
-    #[DataProvider('provideReachedLimits')]
-    #[DataProvider('provideUnreachedLimits')]
+    #[DataProvider('provideLimitsBesideFindings')]
+    #[DataProvider('provideLimitsWithoutFindings')]
     public function itSeparatesGuardsFromLeftoversInBothSweeps(string $source, array $expected, string $config = '{}'): void
     {
         file_put_contents($this->directory . '/src/Fixture.php', "<?php\nnamespace App;\n" . $source);
@@ -76,7 +76,7 @@ final class DirectiveGuardVerdictTest extends TestCase
     }
 
     /** @return iterable<string, array{0: string, 1: array<string, string>, 2?: string}> */
-    public static function provideUnreachedLimits(): iterable
+    public static function provideLimitsWithoutFindings(): iterable
     {
         $ccn = 'rules: {complexity.ccn: {callable: {warning: 10, error: 20}}}';
         $method = static fn(string $values): string => "final class C {\n/** @qmx-threshold complexity.ccn {$values} */\npublic function a(): int { return 1; }\n}\n";
@@ -157,66 +157,50 @@ final class DirectiveGuardVerdictTest extends TestCase
     }
 
     /**
-     * The severity a value has reached, against the boundary made stricter, in
-     * both directions of worse.
+     * The outcome decides first; a limit that only tightens is a guard where
+     * the outcome stands still, whatever the value and whatever the rule
+     * publishes.
      *
      * @return iterable<string, array{0: string, 1: array<string, string>, 2?: string}>
      */
-    public static function provideReachedLimits(): iterable
+    public static function provideLimitsBesideFindings(): iterable
     {
-        $rising = static function (int $value, string $limit, string $effect): array {
-            $parameters = implode(', ', array_map(static fn(int $i): string => "int \$p{$i}", range(1, $value)));
+        $ccn = static function (int $paths, string $limit, string $effect): array {
+            $branches = str_repeat("if (\$x === 1) { return 1; }\n", $paths - 1);
 
             return [
-                "final class C {\n/** @qmx-threshold code-smell.long-parameter-list {$limit} */\npublic function a({$parameters}): void {}\n}\n",
-                ['4 code-smell.long-parameter-list' => $effect],
-                'rules: {code-smell.long-parameter-list: {warning: 4, error: 8}}',
+                "final class C {\n/** @qmx-threshold complexity.ccn {$limit} */\npublic function a(int \$x): int {\n{$branches}return 0;\n}\n}\n",
+                ['4 complexity.ccn' => $effect],
+                'rules: {complexity.ccn: {callable: {warning: 10, error: 20}, class: {enabled: false}}}',
             ];
         };
-        $falling = static function (int $typedOfFour, string $limit, string $effect): array {
-            $methods = implode("\n", array_map(
-                static fn(int $i): string => "public function m{$i}()" . ($i <= $typedOfFour ? ': int' : '') . ' { return 1; }',
-                range(1, 4),
-            ));
+        yield 'an error, warning the finding does not name' => $ccn(25, 'warning=9', 'guard');
+        yield 'an error, both boundaries' => $ccn(25, '9', 'overrun');
+        yield 'a warning, warning' => $ccn(12, 'warning=9', 'overrun');
+        yield 'a warning, error above the value' => $ccn(12, 'error=15', 'guard');
+        yield 'a warning, error below the value' => $ccn(12, 'error=11', 'effective');
 
-            return [
-                "/** @qmx-threshold design.type-coverage.return {$limit} */\nfinal class C {\n{$methods}\n}\n",
-                ['3 design.type-coverage.return' => $effect],
-                'rules: {design.type-coverage.return: {warning: 80, error: 50}}',
-            ];
-        };
-
-        yield 'rising, no finding, warning' => $rising(2, 'warning=3', 'guard');
-        yield 'rising, no finding, error' => $rising(2, 'error=5', 'guard');
-        yield 'rising, warning, warning' => $rising(5, 'warning=3', 'overrun');
-        yield 'rising, warning, error not reached' => $rising(5, 'error=7', 'guard');
-        yield 'rising, warning, error reached' => $rising(5, 'error=5', 'effective');
-        yield 'rising, error, warning the finding does not name' => $rising(9, 'warning=3', 'overrun');
-        yield 'rising, error, error' => $rising(9, 'error=7', 'overrun');
-        yield 'rising, error, both' => $rising(9, '3', 'overrun');
-
-        yield 'falling, no finding, warning' => $falling(4, 'warning=90', 'guard');
-        yield 'falling, no finding, error' => $falling(4, 'error=60', 'guard');
-        yield 'falling, warning, warning' => $falling(3, 'warning=90', 'overrun');
-        yield 'falling, warning, error not reached' => $falling(3, 'error=60', 'guard');
-        yield 'falling, warning, error reached' => $falling(3, 'error=76', 'effective');
-        yield 'falling, error, warning the finding does not name' => $falling(1, 'warning=90', 'overrun');
-        yield 'falling, error, error' => $falling(1, 'error=60', 'overrun');
-        yield 'falling, error, both' => $falling(1, '90', 'overrun');
-
-        // The class leaves `error` to the configuration, which puts it below
-        // its own warning. An error then no longer implies a passed warning.
-        $above = static fn(string $parameters, string $effect): array => [
-            "/** @qmx-threshold code-smell.long-parameter-list warning=8 */\nfinal class C {\n/** @qmx-threshold code-smell.long-parameter-list warning=5 */\npublic function a({$parameters}): void {}\n}\n",
-            ['3 code-smell.long-parameter-list' => 'inert', '5 code-smell.long-parameter-list' => $effect],
-            'rules: {code-smell.long-parameter-list: {warning: 2, error: 3}}',
+        $coverage = static fn(string $limit, string $effect): array => [
+            "/** @qmx-threshold design.type-coverage.return {$limit} */\nfinal class C {\npublic function a(): int { return 1; }\npublic function b() { return 1; }\npublic function c() { return 1; }\n}\n",
+            ['3 design.type-coverage.return' => $effect],
+            'rules: {design.type-coverage.return: {warning: 80, error: 50}}',
         ];
-        yield 'warning above error, not reached' => $above('int $a, int $b, int $c, int $d', 'guard');
-        yield 'warning above error, reached' => $above('int $a, int $b, int $c, int $d, int $e, int $f', 'overrun');
+        yield 'smaller is worse, an error, warning the finding does not name' => $coverage('warning=90', 'guard');
+        yield 'smaller is worse, an error, both boundaries' => $coverage('90', 'overrun');
 
-        yield 'a boundary printed in the message only' => [
-            "/** @qmx-threshold design.data-class warning=60 */\nclass C {\nprivate int \$a = 0;\nprivate int \$b = 0;\npublic function getA(): int { return \$this->a; }\npublic function getB(): int { return \$this->b; }\n}\n",
-            ['3 design.data-class' => 'overrun'],
+        $dataClass = "/** @qmx-threshold design.data-class warning=60 */\nclass C {\nprivate int \$a = 0;\nprivate int \$b = 0;\npublic function getA(): int { return \$this->a; }\npublic function getB(): int { return \$this->b; }\n}\n";
+        yield 'data class, the other condition holds the finding back' => [$dataClass, ['3 design.data-class' => 'guard'], 'rules: {design.data-class: {wmc_threshold: 1}}'];
+        yield 'data class, both conditions met' => [$dataClass, ['3 design.data-class' => 'overrun']];
+
+        yield 'god class, no published boundary' => [
+            "/** @qmx-threshold design.god-class 2 */\nclass C {\npublic function a(): int { return 1; }\npublic function b(): int { return 2; }\npublic function c(): int { return 3; }\n}\n",
+            ['3 design.god-class' => 'guard'],
+            'rules: {design.god-class: {min_criteria: 3, wmc_threshold: 1, lcom_threshold: 1, tcc_threshold: 1.0, class_loc_threshold: 1}}',
+        ];
+        yield 'unreachable code, no published boundary' => [
+            "final class C {\n/** @qmx-threshold code-smell.unreachable-code warning=2 */\npublic function a(): int {\nreturn 1;\necho 1;\necho 2;\necho 3;\necho 4;\necho 5;\n}\n}\n",
+            ['4 code-smell.unreachable-code' => 'guard'],
+            'rules: {code-smell.unreachable-code: {warning: 3, error: 5}}',
         ];
     }
 
@@ -256,7 +240,7 @@ final class DirectiveGuardVerdictTest extends TestCase
 
             return trim($lines[$site + 1]);
         };
-        $repeats = static fn(int $line): string => "inert: it repeats the limit from src/Fixture.php:{$line} and adds nothing here. If both are inert, remove one and run the audit again.";
+        $repeats = static fn(int $line): string => "inert: it repeats the limit from src/Fixture.php:{$line} and adds nothing here.";
         $looser = static fn(string $axis): string => "inert: stricter than the limit in force without it, but looser on the {$axis} boundary; no finding moved.";
 
         self::assertStringStartsWith('effective:', $sentence(2));
@@ -293,7 +277,7 @@ final class DirectiveGuardVerdictTest extends TestCase
         $text = $this->audit('narrow', 'text')->getDisplay();
 
         self::assertStringContainsString('inert: looser than the limit in force without it, and no finding needs it.', $text);
-        self::assertStringContainsString('guard: stricter than the limit in force without it, and not reached.', $text);
+        self::assertStringContainsString('guard: stricter than the limit in force without it. Removing it changes no finding today.', $text);
         self::assertStringContainsString('1 guard, 5 inert', $text);
         self::assertSame(2, substr_count($text, 'but looser on the warning boundary; no finding moved.'));
         self::assertStringNotContainsString('Write only', $text);

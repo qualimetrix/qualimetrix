@@ -591,7 +591,7 @@ final class ComplexStateMachine
 @qmx-threshold <rule> warning=<number> [error=<number>] [-- <reason>]
 ```
 
-Предел может быть и строже настроенного: так фиксируют обещание, которое символ должен держать. [`qmx directives`](cli-options.ru.md#directives) называет такой предел `guard`, пока код до него не дошёл, а ненужный более мягкий — `inert`.
+Предел может быть и строже настроенного: так фиксируют обещание, которое символ должен держать. [`qmx directives`](cli-options.ru.md#directives) называет такой предел `guard`, пока его снятие не меняет находок, а ненужный более мягкий — `inert`.
 
 Duplication — отдельное исключение: `@qmx-threshold duplication.clone` отклоняется с `annotation.unsupported-threshold`, поскольку правило не поддерживает локальные переопределения.
 

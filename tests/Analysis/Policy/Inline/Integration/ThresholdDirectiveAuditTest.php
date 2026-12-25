@@ -473,11 +473,11 @@ final class ThresholdDirectiveAuditTest extends TestCase
     }
 
     /**
-     * The same silence with a stricter limit: "not reached" was never
-     * observed, so the directive is not promised to be a guard.
+     * The same silence with a stricter limit: a guard claims something about
+     * the limit and not about the value, so nothing has to be observable.
      */
     #[Test]
-    public function itDoesNotCallAStricterLimitAGuardWhereTheBoundaryIsUnobservable(): void
+    public function itCallsAStricterLimitAGuardEvenWhereTheBoundaryIsUnobservable(): void
     {
         $subject = self::subject('Widget', 'render');
         $observable = self::executor([['subject' => $subject, 'value' => 5]]);
@@ -486,9 +486,8 @@ final class ThresholdDirectiveAuditTest extends TestCase
 
         self::assertSame(DirectiveEffect::Guard, self::audit($observable, $stricter)[0]->effect);
         $verdict = self::audit($silent, $stricter)[0];
-        self::assertSame(DirectiveEffect::Inert, $verdict->effect);
+        self::assertSame(DirectiveEffect::Guard, $verdict->effect);
         self::assertFalse($verdict->boundaryObservable);
-        self::assertNull($verdict->limit);
     }
 
     /**

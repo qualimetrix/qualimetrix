@@ -26,10 +26,10 @@ use Qualimetrix\Analysis\Policy\Inline\Directive\RefusedDirectives;
  * again over the context the run already prepared; what the two executions
  * produced is compared after removing Git change events from both sides.
  *
- * Outcome alone cannot tell a guard nothing has reached from a leftover, so
- * where the outcomes agree the limits the two executions judged the
- * directive's subjects against are compared too. Both executions are the ones
- * the outcome already needs; {@see LimitWatch} only listens to them.
+ * Outcome alone cannot tell a stricter limit from a leftover, so where the
+ * outcomes agree the limits the two executions judged the directive's subjects
+ * against are compared too. Both executions are the ones the outcome already
+ * needs; {@see LimitWatch} only listens to them.
  *
  * The method's own assumption — that re-executing the rules on an unchanged
  * context reproduces the run — is not taken on trust. A sweep begins and ends
@@ -62,12 +62,12 @@ use Qualimetrix\Analysis\Policy\Inline\Directive\RefusedDirectives;
  * exercised, not stated — the guard sees this read and reddens on it the moment
  * the name is removed from its list.
  *
- * **This is the one caller that narrows an execution.** Every name it passes
- * comes from an authored `@qmx-threshold`'s own rule name ({@see narrowedTo()}).
- * A health producer has no rule class and is a valid address: naming it runs
- * the host class, whose other producers are executed on both sides and cancel.
- * The per-channel filter over the narrowed result is never read here:
- * {@see without()} reads only `->produced`.
+ * Every name this class passes as `$restrictToProducer` comes from an authored
+ * `@qmx-threshold`'s own rule name ({@see narrowedTo()}). A health producer has
+ * no rule class and is a valid address: naming it runs the host class, whose
+ * other producers are executed on both sides and cancel. The per-channel filter
+ * over the narrowed result is never read here: {@see without()} reads only
+ * `->produced`.
  */
 final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditInterface
 {
@@ -167,7 +167,7 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
 
             $judged[] = match (true) {
                 $maskedBy !== null => new MaskingOutcome($group, DirectiveEffect::Unmeasured, DirectiveUnmeasurableReason::Masked, $maskedBy),
-                $comparison !== null => self::unreached($group, $comparison, $measurable, $produced),
+                $comparison !== null => self::judgeLimit($group, $comparison, $measurable),
                 default => new MaskingOutcome($group, $effect, null, null),
             };
         }
@@ -198,31 +198,17 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
     }
 
     /**
-     * A limit nothing has reached yet and a limit nothing needs any more leave
-     * the same outcome; only the limits themselves separate them.
+     * Where the outcomes agree, a limit that only tightens is a guard. Whether
+     * a value has already passed it is not claimed: findings round values, and
+     * a compound rule reports nothing about a boundary passed on its own.
      *
      * @param list<AuthoredDirectiveGroup> $measurable
-     * @param list<Finding> $produced
      */
-    private static function unreached(
-        AuthoredDirectiveGroup $group,
-        LimitComparison $comparison,
-        array $measurable,
-        array $produced,
-    ): MaskingOutcome {
-        if (!$comparison->onlyTightens()) {
-            return new MaskingOutcome($group, DirectiveEffect::Inert, null, null, $comparison->explain($measurable));
-        }
-
-        $effect = match (true) {
-            // Where the rule publishes no boundary, "not reached" cannot be
-            // told from "already passed".
-            !self::boundaryObservable($group, $produced) => DirectiveEffect::Inert,
-            $comparison->isPassedIn($produced) => DirectiveEffect::Overrun,
-            default => DirectiveEffect::Guard,
-        };
-
-        return new MaskingOutcome($group, $effect, null, null);
+    private static function judgeLimit(AuthoredDirectiveGroup $group, LimitComparison $comparison, array $measurable): MaskingOutcome
+    {
+        return $comparison->onlyTightens()
+            ? new MaskingOutcome($group, DirectiveEffect::Guard, null, null)
+            : new MaskingOutcome($group, DirectiveEffect::Inert, null, null, $comparison->explain($measurable));
     }
 
     /**

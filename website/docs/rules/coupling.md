@@ -319,7 +319,7 @@ A class whose Ce is over the limit gets two findings, one from each rule. If tha
  */
 ```
 
-The annotation works only while the class level is on; with the level off `qmx directives` reports it as `unmeasured`. Until the class reaches such a cap, `qmx directives` calls the annotation a `guard` and does not fail, provided that neither boundary is looser than the limit in force without it. See [the verdicts](../usage/cli-options.md#directives).
+The annotation works only while the class level is on; with the level off `qmx directives` reports it as `unmeasured`. While removing such a cap would change no finding, `qmx directives` calls the annotation a `guard` and does not fail, provided that neither boundary is looser than the limit in force without it. See [the verdicts](../usage/cli-options.md#directives).
 
 ### Configuration
 
