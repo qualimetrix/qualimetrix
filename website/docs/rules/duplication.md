@@ -35,8 +35,9 @@ Positive minimum options:
 | `error`      | 50      | Per-copy Error boundary; below it, an admitted copy is Warning |
 
 The detector admits a matching block using its greatest covered-code-line
-count and token count. It then reports each admitted copy with that copy's own
-covered `codeLines`; comments, blank lines, and line breaks do not add covered
+count and token count. It then reports each admitted copy, unless
+a longer copy in the same file covers it, with that copy's own covered
+`codeLines`; comments, blank lines, and line breaks do not add covered
 code. Severity is Warning below `error` and Error at or above it. `warning`,
 `threshold`, and local `@qmx-threshold` overrides are not supported.
 <!-- llms:skip-end -->
@@ -142,8 +143,8 @@ The rule declares only the File channel and has no public Duplication contract.
     baseline keys and accept newly distinct copy identities after a complete run.
     Connected file-pair evidence is retained while
     containment witnesses that add no reportable evidence are removed; this is
-    not a blanket removal of every contained copy. Some nested matching
-    multiplicity is known behavior and is not claimed fixed here.
+    not a blanket removal of every contained copy. What remains is settled per
+    copy: see "One finding per copied region" below.
 
     PHP keyword identifiers are normalized case-insensitively; ordinary
     identifiers and the existing non-HTML hash vocabulary are unchanged.
@@ -166,14 +167,32 @@ The rule declares only the File channel and has no public Duplication contract.
 !!! info "Constant and property arrays are always excluded"
     A group is excluded only when **every copy** lies entirely inside a `const` declaration or a static/instance property's array-literal initializer. A group matching data with executable code remains reportable. Rows of a lookup table (e.g. `'key' => ['a' => ..., 'b' => ...]` repeated with different values) normalize to identical token sequences, but "extract a shared method" is not actionable advice for a data table — repeating the same field shape across rows is the normal, correct form of that table. A block spanning both a data declaration and executable code (or lying entirely in a method body) is still reported. This suppression is unconditional and cannot be turned off.
 
-!!! info "Every admitted copy has its own finding"
-    Every admitted copy is reported with its own subject, covered-code-line
-    value and severity. The message names up to ten other copies and counts the
-    remainder; related locations correspond to the copies it names. A block's
-    matching group may change when the shared token sequence or its copies
-    change, so an edit can re-key findings in untouched files. Some nested
-    matching multiplicity is an acknowledged behavior. This description does
-    not claim that every apparent containment duplicate is removed.
+!!! info "Every copy has its own finding"
+    A copy is reported with its own subject, covered-code-line value and
+    severity. The message names up to ten places and counts the rest; related
+    locations are exactly the places it names. A block's matching group may
+    change when the shared token sequence or its copies change, so an edit can
+    re-key findings in untouched files.
+
+!!! info "One finding per copied region"
+    When four files share a block and three of them also share the lines after
+    it, each of the three reports the longer block only. A copy lying inside a
+    copy of a longer block in the same file has no finding of its own; the
+    longer copy's message names the other places of that part:
+
+    ```
+    Duplicated code block (31 code lines, 3 occurrences) — also at src/B.php:5-35, src/C.php:5-35; part of it also at src/D.php:5-21
+    ```
+
+    The fourth file reports the shorter block with all four occurrences. Full
+    copies come first in the shared limit of ten places. A place inside
+    another named place is not repeated.
+
+    Two limits remain. Copies that overlap while each has lines of its own are
+    separate findings, and so is a copy covered only by several longer copies
+    together. And when the longer block is gone, for example after one copy is
+    fixed, the shorter block it covered can appear as a new finding in a file
+    you did not touch.
 
 !!! info "Copies within one file"
     Overlapping token intervals in one file are one repetitive structure matching itself at a shifted position, so only the first is kept. Adjacent, non-overlapping token intervals are distinct copies and are reported, even when they share a physical line.

@@ -129,10 +129,11 @@ YAML);
      * Runs of one repeated statement, each of its own length, match one
      * another at every offset, and the matches stop agreeing at every run's
      * end. Twenty files of ten runs retain 364 blocks with 3 617 copies after
-     * connected coverage and balanced segmentation. Holding every match as
+     * connected coverage and balanced segmentation, and 362 of the copies lie
+     * in no longer one. Holding every match as
      * a block until the longer ones were known added 60 MiB to the peak of
      * the same command over a trivial project; the retained copies and their
-     * JSON output add 16.
+     * JSON output add 14.
      */
     #[Test]
     public function itAddsBoundedMemoryForRunsOfARepeatedStatement(): void
@@ -146,7 +147,7 @@ YAML);
         /** @var array{coverage?: array{complete?: bool}, violations?: list<array{rule?: string}>} $report */
         $report = json_decode($stdout, true, flags: \JSON_THROW_ON_ERROR);
         self::assertTrue($report['coverage']['complete'] ?? false, $stdout);
-        self::assertCount(3617, $report['violations'] ?? []);
+        self::assertCount(362, $report['violations'] ?? []);
         self::assertLessThanOrEqual(32 * self::MEBIBYTE, $addedPeak);
     }
 
@@ -162,7 +163,7 @@ YAML);
         [$stdout, $addedPeak] = $this->runMeasuredAgainstATrivialProject($configPath, 'summary');
         self::assertStringContainsString('Analysis complete: 60 analyzed, 0 generated file(s) excluded.', $stdout);
         self::assertStringNotContainsString('failed', strtolower($stdout));
-        self::assertMatchesRegularExpression('/\b34657 violations \(/', $stdout);
+        self::assertMatchesRegularExpression('/\b1122 violations \(/', $stdout);
         self::assertLessThanOrEqual(104 * self::MEBIBYTE, $addedPeak);
     }
 

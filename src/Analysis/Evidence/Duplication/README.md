@@ -36,11 +36,13 @@ Duplication/
 │   ├── CopyCoverIndex.php
 │   ├── DataRuns.php
 │   ├── DuplicateBlock.php
+│   ├── DuplicateBlockBuilder.php
 │   ├── DuplicateBlockFinder.php
 │   ├── DuplicateContentMerger.php
 │   ├── DuplicateLocation.php
 │   ├── DuplicateMatchCandidates.php
-│   └── DuplicateSearchRequest.php
+│   ├── DuplicateSearchRequest.php
+│   └── NestedCopies.php
 ├── Normalization/
 │   ├── DataDeclarationTagger.php
 │   └── TokenNormalizer.php
@@ -107,8 +109,8 @@ the body does. Unit tests live below `Unit/`, where the owning test root is
 `Duplication`; subject folders group the classes within that root. `Unit/Index/`
 contains `PackedPositionTest` and `SaturatingCandidateFilterTest`.
 `Unit/Matching/` owns anchored prefix lengths, balanced segments, data runs,
-display hints, connected coverage, block finding, candidate storage and copy
-identity. `DuplicateBlockFinderTest` bounds the extension work of one long
+display hints, connected coverage, copies nested in longer ones, block finding,
+candidate storage and copy identity. `DuplicateBlockFinderTest` bounds the extension work of one long
 literal, as a data table and as executable code, by a multiple of its token
 count; the bound is an operation count, not a time. `Unit/Normalization/` owns
 data tagging and normalization. `Unit/Token/` owns packed coordinate alignment.
@@ -124,8 +126,10 @@ both writing real files into a temporary directory:
 `DuplicationDetectorTest` runs the detector's whole pipeline over them, and
 `DuplicateCopyIdentityTest` runs the detector and the rule before and after an
 edit, pinning which edits keep the block and every copy's identity and which
-re-key untouched copies, and that each admitted copy reports its own covered
-code-line count and hint, including a copy below the admission minimum.
+re-key untouched copies, that each reported copy carries its own covered
+code-line count and hint, including a copy below the admission minimum, and
+that a region held by a longer copy is reported once with its other places
+named.
 
 Four Functional classes under `tests/Analysis/Evidence/Duplication/Functional/`:
 `DuplicationMemoryLimitProcessTest`, which builds temporary projects and runs
@@ -134,12 +138,13 @@ the detector's memory-limited CLI path and highly repetitive inputs; these test
 limits are regression fixtures, not a general time or memory guarantee. Its
 60-file lifecycle case runs only in the existing `benchmark` group; the ordinary
 20-file JSON memory guard remains in the default suite. Run the manual case
-with `vendor/bin/phpunit --no-coverage --group=benchmark --filter=itCompletesTheDuplicationLifetimePipelineUnder136M`.
+with `vendor/bin/phpunit --no-coverage --group=benchmark --filter=itCompletesTheDuplicationLifetimePipelineWithinABoundedAddedPeak`.
 
 > **Limitation:** the ordinary suite has no 128M full-lifecycle guarantee. A
 > 40-file/128M trial passed but exceeded the five-second ordinary-test budget;
-> `itCompletesTheDuplicationLifetimePipelineUnder136M` therefore remains the
-> 60-file manual benchmark. The ordinary memory guard uses 20 files at 72M.
+> `itCompletesTheDuplicationLifetimePipelineWithinABoundedAddedPeak` therefore remains the
+> 60-file manual benchmark. Both guards bound what the run adds to the peak of
+> the same command over a trivial project; the ordinary one uses 20 files.
 
 It is the reason the module has a Functional level at all. `DuplicationGitScopeProcessTest`
 runs `--report=git:staged` over a git repository in which only a new copy is
@@ -147,7 +152,8 @@ staged, and pins that the copy is reported in its own file.
 `DuplicationCopyFingerprintProcessTest` runs `--format=gitlab` and
 `--format=sarif` over two copies and pins that each carries its own
 fingerprint. `DuplicationCopyBaselineProcessTest` accepts two copies into a
-baseline, adds a third copy, and pins that only the new copy is reported.
+baseline, adds a third copy, and pins that only the new copy is reported; it
+also pins that entries accepted for covered copies are proven stale.
 
 Run the complete owned suite with:
 
@@ -157,7 +163,8 @@ vendor/bin/phpunit --no-coverage tests/Analysis/Evidence/Duplication
 
 ## Extension registration
 
-`CodeDuplicationRule` emits one File-level finding per admitted copy. Admission
+`CodeDuplicationRule` emits one File-level finding per admitted copy, except a
+copy covered by a copy of a longer block in the same file. Admission
 uses the greatest number of covered code lines among a candidate's copies and
 the normalized-token minimum; each emitted finding then carries that copy's own
 `codeLines`, hint and identity. A copy below `min_lines` may still be reported
@@ -184,11 +191,11 @@ break. A trailing line break in an inline-HTML token does not cover an empty
 next line. Admitted balanced segments with the same complete normalized token
 sequence form one block with all distinct copy positions before the second
 connected-coverage reduction. The ordinal is local to each file in that merged
-block. If no balanced segment is large enough, the whole match is the fallback. It retains connected file-pair evidence
+block and counts covered copies too, so hiding one re-keys nothing. If no balanced segment is large enough, the whole match is the fallback. It retains connected file-pair evidence
 while removing containment witnesses that add no distinct reportable evidence;
-this is not a blanket rule to discard every contained copy. Some nested
-matching multiplicity remains an acknowledged behavior; it is not claimed
-fixed. A group is excluded only when all its copies lie wholly in constant
+this is not a blanket rule to discard every contained copy. What it leaves,
+a shorter block with some copies inside longer ones, is settled per copy when
+the blocks are built (see [Nested copies](#nested-copies)). A group is excluded only when all its copies lie wholly in constant
 or property array initializers; data matched with executable code remains reportable.
 
 HTML token identity collapses ASCII whitespace before an `xxh128` digest. PHP
@@ -199,8 +206,9 @@ source byte range, joins up to three substantive excerpts from its first ten
 lines, and collapses whitespace. It is limited to 80 Unicode codepoints;
 invalid UTF-8 uses a byte-safe fallback.
 
-Each finding names at most ten other copies in its message and related
-locations, and counts the rest. `DuplicateBlockFinder` keeps candidate lengths
+Each finding names at most ten places in its message and related locations,
+the other copies first and then the places holding part of it, and counts the
+rest of each kind. `DuplicateBlockFinder` keeps candidate lengths
 and packed positions until non-reportable contained witnesses are removed,
 then constructs blocks from the retained connected evidence.
 `DuplicateContentMerger` groups verified segments by complete token content,
@@ -240,8 +248,8 @@ each stream's declaration runs.
 Within one file, extension is linear in a literal's tokens. Two costs remain
 superlinear:
 
-- A long periodic run in executable code still reports the nested family of
-  blocks described above, one per period. Connected-coverage reduction
+- A long periodic run in executable code still yields a nested family of
+  blocks, one per period; the staggered copies among them are reported. Connected-coverage reduction
   visits every retained cover containing each copy, and every block's content
   digest hashes its tokens, so both grow with the square of the run. The
   digests are part of what is reported; the coverage visits could only shrink
@@ -259,7 +267,28 @@ superlinear:
 `CopyCoverIndex` owns retained token intervals and reusable flat connectivity
 state. `BalancedSegments` admits eligible structural segments through the
 finder's reportability callback and retains the whole match only when none
-qualifies. The finder owns copy filtering and block allocation.
+qualifies. The finder owns copy filtering; `DuplicateBlockBuilder` allocates the
+blocks.
+
+### Nested copies
+
+A copy whose token interval lies inside a copy of a longer block in the same
+file is covered: it stays in its block, is named by the block's other copies,
+is counted in the ordinal and admitted to the judged population, but has no
+finding. `NestedCopies` decides this over the final matches and gives the
+longest cover, or the first of equally long ones, the places it has to name
+instead: the copies of the blocks nested in it that its own block does not
+hold, without those lying inside a wider place, longest first. ADR 0176 records
+the unit and its costs.
+
+> **Limitation:** staggered copies, each with lines of its own, stay separate
+> findings, and so does a copy covered only by several longer copies together.
+> When a longer block disappears, the shorter one it covered appears as a new
+> finding, in untouched files too.
+
+One sort and one sweep find the covers. Finding the longest walks the uncovered
+copies that hold the interval, and copies of one block that nest the same
+blocks share one list of places.
 
 `CodeDuplicationRule` is a `qmx.rule` implementation. Registration is delegated
 to the infrastructure `DuplicationConfigurator`; compiler passes inject its

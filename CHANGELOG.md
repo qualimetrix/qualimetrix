@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+
+- `duplication.clone` reports a region once: a copy lying inside a copy of a longer block in the same file is no longer a finding, and the longer copy's message adds "part of it also at …" with the other places of that part. Expect fewer findings and less debt. Keys of the remaining findings are unchanged; remove the stale baseline entries with `baseline:update --remove-stale` over the whole project.
+
 ### Fixed
 
 - `code-smell.unused-private` no longer reports a private method, property or constant marked with an attribute that is not PHP's own, such as `#[ORM\Column]` or `#[AsMessageHandler]`: a library uses it by reflection, and removing it dropped a column or a handler. In exchange, a dead member with such an attribute is not reported. PHP's own attributes, such as `#[SensitiveParameter]`, and attributes of the class change nothing.

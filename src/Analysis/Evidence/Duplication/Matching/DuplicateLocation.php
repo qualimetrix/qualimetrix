@@ -11,13 +11,25 @@ use Qualimetrix\Core\Path\RelativePath;
  */
 final readonly class DuplicateLocation
 {
+    /**
+     * @param bool $covered whether a copy of a longer block in the same file holds this copy whole
+     * @param list<self> $partialCopies places outside the block that hold part of this copy
+     */
     public function __construct(
         public RelativePath $file,
         public int $startLine,
         public int $endLine,
         public int $codeLines,
         public ?string $hint,
+        public bool $covered = false,
+        public array $partialCopies = [],
     ) {}
+
+    /** @param list<self> $partialCopies */
+    public function withPartialCopies(array $partialCopies): self
+    {
+        return new self($this->file, $this->startLine, $this->endLine, $this->codeLines, $this->hint, $this->covered, $partialCopies);
+    }
 
     public function lineCount(): int
     {

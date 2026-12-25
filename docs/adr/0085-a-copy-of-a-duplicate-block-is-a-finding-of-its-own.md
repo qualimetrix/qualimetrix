@@ -1,7 +1,8 @@
 # 0085. A Copy of a Duplicate Block Is a Finding of Its Own
 
 **Date:** 2026-09-24
-**Status:** Accepted
+**Status:** Accepted; amended by [ADR 0176](0176-one-finding-per-maximal-duplicate-copy.md): a copy inside a copy
+of a longer block in the same file has no finding of its own.
 
 ## Context
 

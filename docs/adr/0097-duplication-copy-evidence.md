@@ -4,7 +4,8 @@ Date: 2026-10-04
 
 ## Status
 
-Accepted
+Accepted; publishing every copy of an admitted block is amended by
+[ADR 0176](0176-one-finding-per-maximal-duplicate-copy.md).
 
 ## Context
 

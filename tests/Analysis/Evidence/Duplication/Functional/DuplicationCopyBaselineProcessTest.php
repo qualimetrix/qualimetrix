@@ -123,6 +123,70 @@ final class DuplicationCopyBaselineProcessTest extends TestCase
         return $violations;
     }
 
+    /**
+     * A baseline written while a copy nested in a longer one was a finding of
+     * its own holds seven entries for this project. The covered copies are
+     * still judged, so their entries are proven stale rather than unknown.
+     */
+    #[Test]
+    public function itProvesTheEntriesOfCoveredCopiesStaleAndRemovesThem(): void
+    {
+        unlink($this->tmpDir . '/src/Alpha.php');
+        unlink($this->tmpDir . '/src/Beta.php');
+        // Absence is judged only for a run that covers the declared source roots
+        file_put_contents($this->tmpDir . '/composer.json', '{"autoload": {"psr-4": {"App\\\\": "src/"}}}');
+        file_put_contents($this->tmpDir . '/qmx.yaml', "onlyRules: ['duplication.clone', 'baseline.unused-entry']\n");
+        for ($class = 0; $class < 4; $class++) {
+            file_put_contents($this->tmpDir . "/src/C{$class}.php", self::classSharingACore($class));
+        }
+        $core = ['channel' => 'duplication.clone', 'occurrence' => '725c493028499264', 'magnitudes' => [17]];
+        $long = ['channel' => 'duplication.clone', 'occurrence' => 'e9baeda6de4ea65a', 'magnitudes' => [31]];
+        $current = ['file:src/C0.php' => [$long], 'file:src/C1.php' => [$long], 'file:src/C2.php' => [$long], 'file:src/C3.php' => [$core]];
+
+        $generated = $this->qmx('baseline:generate', 'baseline.json', 'src', '--config=qmx.yaml', '--no-progress');
+        self::assertSame(0, $generated['exitCode'], $generated['stderr'] . "\n" . $generated['stdout']);
+        $baseline = $this->baseline();
+        self::assertSame($current, $baseline['entries']);
+
+        foreach (['C0', 'C1', 'C2'] as $class) {
+            $baseline['entries']["file:src/{$class}.php"] = [$core, $long];
+        }
+        file_put_contents($this->tmpDir . '/baseline.json', json_encode($baseline, \JSON_THROW_ON_ERROR));
+
+        $checked = $this->qmx('check', 'src', '--config=qmx.yaml', '--baseline=baseline.json', '--format=json', '--no-progress', '--no-cache', '--workers=0');
+        self::assertSame(0, $checked['exitCode'], $checked['stderr'] . "\n" . $checked['stdout']);
+        /** @var array{violations: list<array{channel: string, file: string}>} $report */
+        $report = json_decode($checked['stdout'], true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame(['baseline.unused-entry'], array_values(array_unique(array_column($report['violations'], 'channel'))), $checked['stdout']);
+        self::assertCount(3, $report['violations']);
+
+        $updated = $this->qmx('baseline:update', 'baseline.json', 'src', '--config=qmx.yaml', '--remove-stale', '--no-progress');
+        self::assertSame(0, $updated['exitCode'], $updated['stderr'] . "\n" . $updated['stdout']);
+        self::assertSame($current, $this->baseline()['entries']);
+    }
+
+    /** @return array{entries: array<string, list<array{channel: string, occurrence: string, magnitudes: list<int>}>>} */
+    private function baseline(): array
+    {
+        /** @var array{entries: array<string, list<array{channel: string, occurrence: string, magnitudes: list<int>}>>} $baseline */
+        $baseline = json_decode((string) file_get_contents($this->tmpDir . '/baseline.json'), true, flags: \JSON_THROW_ON_ERROR);
+
+        return $baseline;
+    }
+
+    /** Twelve statements in every class and twelve more in the first three. */
+    private static function classSharingACore(int $class): string
+    {
+        $core = $extension = '';
+        for ($i = 0; $i < 12; $i++) {
+            $core .= "        \$t += \$v[{$i}] * 2 - intdiv(\$v[{$i}], 3);\n";
+            $extension .= "        \$t -= \$w[{$i}] + 5 * max(\$w[{$i}], 7);\n";
+        }
+        $tail = $class < 3 ? $extension : "        \$t = abs(\$t) * 1000 + 17;\n";
+
+        return "<?php\nnamespace App;\n\nfinal class C{$class}\n{\n    public function run(array \$v, array \$w): int\n    {\n        \$t = 0;\n{$core}{$tail}        return \$t;\n    }\n}\n";
+    }
+
     /** Each file explains only its own accepted or newly reported copy. */
     #[Test]
     public function itTellsTheExplainedCopiesApartByOccurrenceAndFile(): void
