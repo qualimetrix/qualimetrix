@@ -29,12 +29,13 @@ and only the coverage in the report shows it.
 ## What a run can say about absent code
 
 **Without a usable `autoload`, only a run over the project root stands for the
-whole project.** This covers a missing manifest, one that declares no code, and
-one with damaged entries. Such a run may report that a layer or a selector
-matches nothing; a run over a part of the project may not. Namespace
-suppressions stay unjudged when no PSR-4 entry locates them. Staying silent on
-these projects altogether was rejected, because a typo in a layer would never be
-reported. Trusting a part was rejected too: the missing code may lie beside it.
+whole project.** This covers a manifest that is missing, declares no code, has
+damaged entries or declares only missing paths. Such a run may report that a
+layer or a selector matches nothing; a run over a part of the project may not.
+Namespace suppressions stay unjudged when no PSR-4 entry locates them. Staying
+silent on these projects altogether was rejected, because a typo in a layer
+would never be reported. Trusting a part was rejected too: the missing code may
+lie beside it.
 
 **The published scope state is a description, not a permission.** A `covered`
 run can still be unable to prove absence, for example when an exclusion removed

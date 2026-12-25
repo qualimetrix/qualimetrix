@@ -400,6 +400,15 @@ final class ProjectScopeCoverageTest extends TestCase
         }
     }
 
+    #[Test]
+    public function itLeavesOneMissingDirectoryOutOfTheComparison(): void
+    {
+        $this->writeComposerJson(['src/', 'gone/']);
+
+        self::assertSame(ProjectScopeState::Covered, $this->measure($this->configuration(['src']))->state());
+        self::assertSame(ProjectScopeState::Narrowed, $this->measure($this->configuration(['lib']))->state());
+    }
+
     /** Covered and Narrowed are told apart by the uncovered list, Unknown by the manifest. */
     #[Test]
     public function itNamesTheStateOfARunWhoseManifestWasRead(): void
@@ -420,6 +429,7 @@ final class ProjectScopeCoverageTest extends TestCase
         yield 'a composer.json that does not parse' => ['{ "autoload": { "psr-4": '];
         yield 'a manifest with no autoload section' => ['{"name":"acme/demo"}'];
         yield 'production sections that are all empty' => ['{"autoload":{"classmap":[],"files":[]}}'];
+        yield 'every declared directory is missing' => ['{"autoload":{"psr-4":{"Fixture\\\\":"gone/"}}}'];
         yield 'only a dev section' => ['{"autoload-dev":{"psr-4":{"Fixture\\\\Tests\\\\":"tests/"}}}'];
     }
 
