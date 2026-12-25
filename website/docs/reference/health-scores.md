@@ -89,14 +89,15 @@ The class and namespace LCOM contributions use span five. The declared
 inherits that namespace formula and evaluates project aggregate inputs directly;
 it does not average namespace health scores. Correctly pooled complementary
 TCC/LCOM inputs can score above every child even with the same formula and
-contributor population. [ADR 0116](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0116-measured-health-score-recalibration.md#why-c1-is-diagnostic)
-records the native example (50/50 → 60.355339) and the retained checks for actual
-input loss. Parent/child comparisons remain diagnostic.
+contributor population. For example, two classes with TCC 1 and LCOM 6, and TCC 0 and
+LCOM 1, and no pure methods, score 50 each. Their namespace has average TCC 0.5 and
+LCOM 3.5 and scores 60.36. A parent score above its children is therefore not an error by itself.
 
 !!! info "Measured calibration"
     The selected tuple uses LCOM span five, project distance weight six and
-    breadth weight four. [ADR 0116](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0116-measured-health-score-recalibration.md)
-    records all 27 candidates and the complete 17-project before/after tables.
+    breadth weight four. Several of the 27 combinations tried kept
+    the expected order of the benchmark projects equally well, and the first of them was taken. These weights are therefore a
+    reasonable choice, not the only one the data supports.
     Review dependent limits against the changed measured populations.
 
 ### Coupling
@@ -173,7 +174,8 @@ Every health dimension therefore publishes a `coverage` beside its score: the
 `.count` the narrowest participating input aggregate reported, the population that count is a
 share of, and which `.count` was reported (`basis`). Scores are **not** damped
 by coverage; the number is published so a reader can judge it, not folded into
-it (see [ADR 0062](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0062-health-scores-measure-what-they-cover.md)).
+it. Low coverage mostly reflects many small classes, not worse code, so it would be a
+misleading penalty.
 
 The states are `measured`, `not-measured` and `not-applicable`. A positive
 eligible population with no measured input reports not-measured as 0/N; an
