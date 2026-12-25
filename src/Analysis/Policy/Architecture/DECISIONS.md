@@ -116,7 +116,7 @@ with the accepted run, or no snapshot is written.
 **Mistakes in the declaration are configuration errors.** They fail the run and
 cannot go into a baseline or be hidden by `only_rules`, because the policy does
 not mean what its author thinks. Only disabling `architecture.layer-declaration`
-removes them. Ordinary findings a baseline may accept: everything about code,
+removes them. Findings a baseline may accept: everything about code,
 plus idle excludes, unmet types, overlap and doubt.
 
 **Each producer is switched on its own.** One evidence walk serves all, but the
