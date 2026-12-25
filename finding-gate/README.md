@@ -15,6 +15,23 @@ plant the defect the check exists for, see the check go red, and keep the
 planted input as the check's test in `scripts/finding-gate/tests/`. Nothing
 re-proves it afterwards.
 
+## When to run and what to declare
+
+Run `composer gate -- --reference=<the commit before the change>` when changing
+a channel, rule, metric key, finding field or publication. The gate compares
+an external corpus, complete physical finding authority and ranking values,
+all captured formats, exits, stderr, file outputs, baseline lifecycle and
+named debug invocations.
+
+Add each new channel with its own independent case,
+exact `channel@level` coverage and one authoritative owner. Keep fixtures
+and translated inputs inside their case; never share product source as input.
+Inspect derived declarations, supply reasons and rerun
+the ordinary comparison. Never hide a semantic change with an exclusion.
+`PARTIAL` is insufficient. Use the preceding product revision and test
+newly declared values independently. Prove comparator changes with a planted
+defect once.
+
 ## Layout
 
 ```text
