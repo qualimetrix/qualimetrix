@@ -561,9 +561,9 @@ final class PlanningRecordIsolationTest extends TestCase
     }
 
     /**
-     * MkDocs names Python callables through `!!python/…` tags, which no PHP
-     * loader implements. They only decide how a value is constructed, so
-     * dropping them leaves every plain scalar, `docs_dir` included, as written.
+     * MkDocs names a Python callable for the heading slugs through a
+     * `!!python/…` tag, which no PHP loader implements. Only that tag is
+     * dropped; the parser refuses any other.
      */
     private static function siteRoot(): string
     {
@@ -571,7 +571,7 @@ final class PlanningRecordIsolationTest extends TestCase
         if ($content === false) {
             throw new LogicException('Cannot read the site configuration website/mkdocs.yml.');
         }
-        $document = Yaml::parse((string) preg_replace('~(?<=[:\-] )!!python/\S+~', '', $content));
+        $document = Yaml::parse((string) preg_replace('~^(\s+slugify: )!!python/\S+$~m', '$1', $content));
         if (!\is_array($document)) {
             throw new LogicException('The site configuration must be a mapping.');
         }

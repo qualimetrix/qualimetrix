@@ -20,8 +20,8 @@ use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
  * arrangement is not debt an author may accept in place: the directive is
  * refused where it is written.
  *
- * `duplication.clone` reports one finding on each copy of a duplicate block,
- * with its file as the subject and the block content and copy position as
+ * `duplication.clone` reports a finding on a copy of a duplicate block, with
+ * its file as the subject and the block content and copy position as
  * its occurrence identity
  * ({@see \Qualimetrix\Analysis\Evidence\Duplication\CodeDuplicationRule::channelDeclarations()}
  * declares {@see \Qualimetrix\Core\Symbol\SymbolLevel::File}). A symbol
