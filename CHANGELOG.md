@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `check src` no longer stops with an internal error (exit 5) when none of the paths declared in the `autoload` of `composer.json` exists and an `exclude` entry matches nothing. With such an `autoload`, no run is called `covered` any more, with or without an `exclude`: a run over a part of the project is `unmeasured` and does not report `exclude`, `suppress_*` or layer values that match nothing; a run over the project root is `unknown` and still reports them.
+
 ## [0.35.0] - 2026-12-25
 
 ### Breaking

@@ -97,7 +97,7 @@ still be analysed, but inferred partial defaults do not establish a whole
 project. Explicitly selecting the whole root can establish filesystem completeness with
 state `unknown`; final removal/uncertainty can still withhold declaration claims.
 Selecting a subset without a complete declared universe gives
-`unmeasured`. See [Project scope](../usage/output-formats.md#project-scope-in-every-format).
+`unmeasured`; so does a subset when none of the declared paths exists. See [Project scope](../usage/output-formats.md#project-scope-in-every-format).
 A missing path or an explicitly named existing non-PHP regular file refuses
 with exit 3 in every measuring command before discovery.
 
