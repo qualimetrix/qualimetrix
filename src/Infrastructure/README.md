@@ -248,7 +248,7 @@ remain independent because configuration is keyed by producer rule name.
 - **The one place a channel becomes a configuration error.** It applies
   `ChannelDeclaration::asConfigurationError()` to everything a validator declares and
   to nothing else, registering it under the validator's producer rule name so
-  selection, exclusion, description, docs page and remediation minutes all resolve as
+  selection, description, docs page and remediation minutes all resolve as
   before. `ConfigurationErrorClassificationTopologyTest` counts the call sites
 
 **ConfigurationValidatorCompilerPass:**

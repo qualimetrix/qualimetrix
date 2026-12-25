@@ -502,7 +502,7 @@ final class ChannelDeclarationCompilerPass implements CompilerPassInterface, Con
             JudgedMetricDeclarationGuard::assertDeclarable($key, $class, $producerRuleName, $shapeByRule[$producerRuleName], $declaration);
             if ($declaration->isAggregateSite()) {
                 $primary = $owned[$producerRuleName] ?? null;
-                $shapeByRule[$producerRuleName]->assertSite($key, $producerRuleName, $primary?->isProjectMagnitude() ?? false, isset($shapeByRule[$key]));
+                $shapeByRule[$producerRuleName]->assertSite($key, $producerRuleName, $primary->isProjectMagnitude ?? false, isset($shapeByRule[$key]));
             } else {
                 $shapeByRule[$producerRuleName]->assertIndependent($key, $class, $producerRuleName, $declaration->direction !== null);
             }
@@ -542,9 +542,9 @@ final class ChannelDeclarationCompilerPass implements CompilerPassInterface, Con
      *
      * The channels are registered under the *producer rule's* name, not under
      * some identity of the validator's own, because that name is what
-     * `--disable-rule`, `only_rules`, `suppress_paths`, the channel
-     * description, the documentation page and the remediation estimate all
-     * resolve through today. The producer's own metadata is read in a first
+     * `--disable-rule`, `only_rules`, the channel description, the
+     * documentation page and the remediation estimate all resolve through
+     * today. The producer's own metadata is read in a first
      * pass over every rule, so a validator may be registered before the rule
      * whose name it borrows.
      *
@@ -600,7 +600,7 @@ final class ChannelDeclarationCompilerPass implements CompilerPassInterface, Con
         if (!isset($shapeByRule[$producerRuleName])) {
             throw new LogicException(\sprintf(
                 'Configuration validator %s names producer "%s", which is not a registered rule. A validator'
-                . ' borrows its producer\'s name for selection, exclusion, options and presentation, so the'
+                . ' borrows its producer\'s name for selection, options and presentation, so the'
                 . ' name must exist.',
                 $class,
                 $producerRuleName,

@@ -31,7 +31,7 @@ final class UnusedEntryRule extends AbstractRule
     /** @return array<string, ChannelDeclaration> */
     public static function channelDeclarations(): array
     {
-        return [self::NAME => ChannelDeclaration::occurrence(SymbolLevel::Project)];
+        return [self::NAME => ChannelDeclaration::runAudit(SymbolLevel::Project)];
     }
 
     /** @return list<Finding> */

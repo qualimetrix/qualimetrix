@@ -80,6 +80,16 @@ final readonly class ChannelDeclaration
     /** @var non-empty-list<SymbolLevel> the levels this channel reports at, in {@see SymbolLevel} case order */
     public array $levels;
 
+    /**
+     * Whether `suppress_paths` and `suppress_namespaces` written under the
+     * producer can remove this channel's findings. A configuration error is
+     * exempt, and a run audit is assembled after those options have run.
+     */
+    public bool $reachedByRuleSuppression;
+
+    /** Whether the channel reports one comparable number about the whole project. */
+    public bool $isProjectMagnitude;
+
     /** @var array<string, list<PopulationGate>> */
     private array $gatesByLevel;
 
@@ -118,6 +128,8 @@ final readonly class ChannelDeclaration
             throw new InvalidArgumentException('A channel must declare at least one level it reports at.');
         }
         $this->levels = $canonical;
+        $this->isProjectMagnitude = $direction !== null && $canonical === [SymbolLevel::Project];
+        $this->reachedByRuleSuppression = !\in_array($purpose, [ChannelPurpose::ConfigurationError, ChannelPurpose::RunAudit], true);
 
         $indexed = [];
         foreach ($populationGates as $gate) {
@@ -228,9 +240,15 @@ final readonly class ChannelDeclaration
         return $this->purpose === ChannelPurpose::ChangeEvent;
     }
 
-    public function isProjectMagnitude(): bool
+    /**
+     * A verdict on the run's own controls. It rests on facts the rules are not
+     * given, so it is assembled outside rule execution and published after it.
+     * Suppression written under its producer has been applied by then and never
+     * sees it.
+     */
+    public static function runAudit(SymbolLevel $level): self
     {
-        return $this->direction !== null && $this->levels === [SymbolLevel::Project];
+        return new self(null, ChannelPurpose::RunAudit, null, [$level]);
     }
 
     /**
@@ -256,6 +274,9 @@ final readonly class ChannelDeclaration
         }
         if ($this->isChangeEvent()) {
             throw new LogicException('A configuration validator cannot declare a change event.');
+        }
+        if ($this->purpose === ChannelPurpose::RunAudit) {
+            throw new LogicException('A configuration validator cannot declare a run audit.');
         }
         return new self($this->direction, ChannelPurpose::ConfigurationError, $this->judges, $this->levels, $this->description, $this->usesProducerWarningBoundary, $this->selectionRole, $this->readsRunEvidence, $this->populationGates);
     }

@@ -76,7 +76,7 @@ final class ProjectScopedSuppressionRefusalRunTest extends TestCase
         $output = $tester->getDisplay() . $tester->getErrorOutput();
         self::assertSame(3, $tester->getStatusCode(), $output);
         self::assertStringContainsString('Option "suppress_namespaces" for rule "baseline.unused-entry"', $output);
-        self::assertStringContainsString('project-level', $output);
+        self::assertStringContainsString('can never apply', $output);
         self::assertFileDoesNotExist($this->fixture . '/baseline.json');
     }
 
