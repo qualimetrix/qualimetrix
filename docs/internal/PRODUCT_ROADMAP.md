@@ -200,12 +200,7 @@ condition. When an issue closes, drop its line here.
 
 ### Product defects
 
-- [#159](https://github.com/qualimetrix/qualimetrix/issues/159) Namespace CBO changes when a neighbouring namespace is split (metric definition; blocks #175)
-- [#161](https://github.com/qualimetrix/qualimetrix/issues/161) Health coupling reports zero coverage while publishing a score
-- [#164](https://github.com/qualimetrix/qualimetrix/issues/164) hardcoded-credentials misses lowercase dotted secret phrases
-- [#166](https://github.com/qualimetrix/qualimetrix/issues/166) Duplication can report one copy in two overlapping groups
-- [#327](https://github.com/qualimetrix/qualimetrix/issues/327) unused-private reports properties that only an ORM reads and writes
-- [#328](https://github.com/qualimetrix/qualimetrix/issues/328) `directives` calls an inline limit stricter than the setting inert
+None open.
 
 ### Product improvements
 
@@ -227,12 +222,8 @@ Architecture views shipped in v0.34.0. Follow-up ideas without a plan are listed
 - [#175](https://github.com/qualimetrix/qualimetrix/issues/175) Self-analysis: namespace coupling and namespace cycles
 - [#176](https://github.com/qualimetrix/qualimetrix/issues/176) Self-analysis: method and class complexity and code-smell ceilings
 - [#177](https://github.com/qualimetrix/qualimetrix/issues/177) Testing and validation harness: size and speed
-- [#191](https://github.com/qualimetrix/qualimetrix/issues/191) Gate process-group signalling fails with EPERM under load on macOS
 - [#269](https://github.com/qualimetrix/qualimetrix/issues/269) Smaller integration batches and handoffs for long campaigns
-- [#331](https://github.com/qualimetrix/qualimetrix/issues/331) Duplication memory guard measures the whole process
 - [#332](https://github.com/qualimetrix/qualimetrix/issues/332) `architecture:test`: inputs the comparison with `check` does not generate
-- [#333](https://github.com/qualimetrix/qualimetrix/issues/333) Validation in a fresh worktree is red for missing docs and viewer tools
-- [#334](https://github.com/qualimetrix/qualimetrix/issues/334) Hand-written channel counts in governance comments are out of date
 
 ### Unscheduled candidates
 
