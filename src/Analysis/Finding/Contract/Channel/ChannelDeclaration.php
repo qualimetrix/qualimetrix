@@ -241,9 +241,10 @@ final readonly class ChannelDeclaration
     }
 
     /**
-     * A verdict on the run's own controls, which needs the findings of every
-     * rule and is therefore assembled after rule execution. Suppression written
-     * under its producer has already been applied by then and never sees it.
+     * A verdict on the run's own controls. It rests on facts the rules are not
+     * given, so it is assembled outside rule execution and published after it.
+     * Suppression written under its producer has been applied by then and never
+     * sees it.
      */
     public static function runAudit(SymbolLevel $level): self
     {
