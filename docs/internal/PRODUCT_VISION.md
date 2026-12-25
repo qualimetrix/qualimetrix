@@ -14,7 +14,7 @@ the selection of work belong to the [roadmap](PRODUCT_ROADMAP.md).
 - **Control** shows whether a change breaks declared boundaries or worsens what is measured, and can stop it.
 
 The two feed each other. Exploration shows which boundaries are worth declaring and what a refactoring
-achieved. Control keeps the result.
+achieved. Control keeps the result, and a question worth asking regularly can become a check.
 
 It sees structure, not meaning: dependencies, complexity, cohesion. It can show that two modules are tangled
 together, but not that the domain was divided wrongly. That conclusion belongs to the architect and the agent.
@@ -48,6 +48,8 @@ It answers questions such as:
 - Who depends on this class or module, and by what path?
 - Which places look weakest, and what makes them so?
 - Did a refactoring reduce coupling or only move it?
+- What would change if this class moved or this link were removed?
+- What changes together although nothing in the code links it?
 
 The first run is useful without configuration: before exploring a system nobody knows what to declare.
 Facts about code, metrics and dependencies can be combined to answer a question that no ready-made command

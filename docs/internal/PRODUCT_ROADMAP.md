@@ -31,7 +31,8 @@ a trustworthy single result comes before comparisons, and a correct analysis bef
 - One consistent comparison with the accepted state (new, worsened, unchanged, resolved, not comparable) in all outputs.
 - Changes to limits, suppressions, boundaries and accepted state shown together, apart from code findings.
 - Free questions that combine metrics and dependencies. First collect real questions the current commands could not
-  answer, then choose between new commands, scripts over the saved analysis and a query language.
+  answer, then choose between SQL over the saved analysis, scripts and new commands
+  ([#349](https://github.com/qualimetrix/qualimetrix/issues/349)).
 
 ---
 
@@ -237,6 +238,11 @@ None open.
 - [#216](https://github.com/qualimetrix/qualimetrix/issues/216) Configuration: removing from a set and appending to a list a lower layer wrote
 - [#329](https://github.com/qualimetrix/qualimetrix/issues/329) No way to set a limit for one named namespace
 - [#330](https://github.com/qualimetrix/qualimetrix/issues/330) `snapshot:diff` still prints its text as a nested tree
+- [#349](https://github.com/qualimetrix/qualimetrix/issues/349) Query the saved analysis: combine metrics, dependencies and layers
+- [#350](https://github.com/qualimetrix/qualimetrix/issues/350) Turn a query into a project's own check (after #349)
+- [#351](https://github.com/qualimetrix/qualimetrix/issues/351) `snapshot:what-if`: predict the effect of moving a class or removing a link
+- [#352](https://github.com/qualimetrix/qualimetrix/issues/352) Cycles: propose a set of links to cut
+- [#353](https://github.com/qualimetrix/qualimetrix/issues/353) Exploration: show what changes together without a link in the code (manual trial first)
 
 Architecture views shipped in v0.34.0. Follow-up ideas without a plan are listed under "Later" in the closed
 [#240](https://github.com/qualimetrix/qualimetrix/issues/240).
