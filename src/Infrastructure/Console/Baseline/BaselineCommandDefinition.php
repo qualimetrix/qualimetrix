@@ -12,7 +12,7 @@ use Symfony\Component\Console\Input\InputOption;
 /**
  * The input every baseline command shares, defined once.
  *
- * **The line these options are drawn along is ADR 0017's: the measured set
+ * **The line between accepted and refused options is this: the measured set
  * is defined by configuration, so a flag that is configuration is accepted
  * and a flag that only filters a report is not.**
  *
@@ -34,7 +34,7 @@ use Symfony\Component\Console\Input\InputOption;
  * --baseline=b.json`, or `check --include-autoload-dev --baseline=b.json`,
  * measures strictly more than `baseline:generate b.json` captured, and every
  * finding the capture could not see reads as a breach and promotes its whole
- * group to Error on code nobody touched (ADR 0017). Widening is the direction
+ * group to Error on code nobody touched. Widening is the direction
  * that costs, and this is the one place it could happen silently.
  *
  * Defining the shared input in one place means both halves are one thing to
@@ -161,8 +161,8 @@ final class BaselineCommandDefinition
     }
 
     /**
-     * The override for `baseline:cleanup` and `baseline:update`'s scope guard
-     * (ADR 0017): only these two commands write into a file whose recorded
+     * The override for `baseline:cleanup` and `baseline:update`'s scope guard:
+     * only these two commands write into a file whose recorded
      * scope a run might not cover, and only they need a way to write anyway.
      *
      * `baseline:generate` also declares a `--force`, but its meaning is

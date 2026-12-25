@@ -17,6 +17,10 @@ namespace Qualimetrix\Analysis\Finding\Contract\Rule\Override;
  * Implementations MUST be stateless and safe to share across amphp/parallel
  * worker processes. The request distinguishes explicitly authored axes from
  * a shorthand number, which applies equally to warning and error.
+ *
+ * Classes rather than an enum, so that a rule can bring its own constraint
+ * without a change to the shared code; rather than a method on every options
+ * class, because each would repeat the same check.
  */
 interface OverrideValidatorInterface
 {

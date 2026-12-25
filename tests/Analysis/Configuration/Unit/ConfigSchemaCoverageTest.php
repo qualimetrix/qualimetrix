@@ -13,7 +13,7 @@ use Qualimetrix\Analysis\Configuration\ConfigSchema;
 /**
  * Coverage-invariant guard for {@see ConfigSchema::sectionPolicies()}.
  *
- * ADR 0009 requires the policy map to be exhaustive over
+ * The policy map must be exhaustive over
  * {@see ConfigSchema::allowedRootKeys()} — every root must declare a
  * normalization policy. This test pins that invariant so that adding a
  * new root key without registering its policy fails at the test layer

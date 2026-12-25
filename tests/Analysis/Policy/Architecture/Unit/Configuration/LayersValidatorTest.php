@@ -164,7 +164,7 @@ final class LayersValidatorTest extends TestCase
     #[Test]
     public function itRejectsTheSingleKeyMapShorthandForALayerEntry(): void
     {
-        // ADR 0006 explicitly rejects the `- controller: 'App\Controller\**'`
+        // The grammar explicitly rejects the `- controller: 'App\Controller\**'`
         // shorthand. Only the long form (`- name: ... patterns: [...]`) is accepted.
         $this->expectException(ConfigurationRefusal::class);
         $this->expectExceptionMessageMatches('/Unknown key "architecture\.layers\[0\]\.controller"/');
@@ -443,8 +443,8 @@ final class LayersValidatorTest extends TestCase
      */
     public static function selectorMetacharsInLayerNameProvider(): iterable
     {
-        // ADR 0059 reserves selector metachars (`* ? [ { }`)
-        // for the allow-list grammar must NOT appear in layer names. The
+        // Selector metachars (`* ? [ { }`) are reserved
+        // for the allow-list grammar and must NOT appear in layer names. The
         // existing layer-name regex {@code [a-z][a-z0-9_-]*} already enforces
         // this; the dataset pins each individual metachar so a future regex
         // relaxation cannot silently break selector parsing.

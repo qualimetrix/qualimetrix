@@ -504,7 +504,7 @@ final class SarifFormatterTest extends TestCase
         self::assertSame(GroupBy::None, $this->formatter->getDefaultGroupBy());
     }
 
-    // ADR 0015: Windows backslash normalization in pathToFileUri was dropped
+    // Windows backslash normalization in pathToFileUri was dropped
     // because the path VO contract is POSIX-only. The corresponding regression
     // test (`itNormalizesWindowsBasePathToFileUri`) was removed for the same
     // reason — basePath is expected to be a POSIX-normalized absolute path.
@@ -863,7 +863,7 @@ final class SarifFormatterTest extends TestCase
     #[Test]
     public function itPropagatesAMeasuredBreachsPromotedSeverityToResultAndRuleLevel(): void
     {
-        // ADR 0017: promotion to Error happens once, on Finding::severity via
+        // Promotion to Error happens once, on Finding::severity via
         // reportedAsBreach(). SARIF must derive both the per-result 'level'
         // and the rule's run-level default from that same field — no
         // separate mapping that could fall out of sync with the promotion.

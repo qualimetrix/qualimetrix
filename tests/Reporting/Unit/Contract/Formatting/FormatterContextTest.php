@@ -62,7 +62,7 @@ final class FormatterContextTest extends TestCase
     #[Test]
     public function itReturnsEmptyStringForNullPath(): void
     {
-        // Location::$file is ?RelativePath after ADR 0015 Phase 1a; null means
+        // Location::$file is ?RelativePath; null means
         // architectural findings not tied to a file. Formatters carry the
         // sentinel ('[project]', '_project', etc.) at the call site, so the
         // boundary value here is always the empty string.
@@ -74,7 +74,7 @@ final class FormatterContextTest extends TestCase
     #[Test]
     public function itIgnoresBasePathWhenRenderingRelativePath(): void
     {
-        // After ADR 0015 Phase 1a, RelativePath is project-relative by
+        // RelativePath is project-relative by
         // construction. basePath is retained only for SARIF's %SRCROOT% URI
         // builder and must not affect path rendering here.
         $emptyBase = new FormatterContext(basePath: '');

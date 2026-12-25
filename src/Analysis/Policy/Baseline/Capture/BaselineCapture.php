@@ -21,7 +21,7 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineIdentity;
 final readonly class BaselineCapture
 {
     /**
-     * @param list<UncapturedGroup> $uncaptured groups that produced no entry (ADR 0017)
+     * @param list<UncapturedGroup> $uncaptured groups that produced no entry
      */
     public function __construct(
         public Baseline $baseline,

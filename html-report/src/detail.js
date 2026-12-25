@@ -146,7 +146,7 @@ function renderHealthBars(node, summary) {
     row.appendChild(barOuter);
     row.appendChild(valueEl);
 
-    // ADR 0062 publishes coverage beside the score, and this surface showed
+    // Coverage is published beside the score, and this surface used to show
     // the score alone. Which node may be shown it is decided by
     // `coverageRecordFor()`, not here.
     const coverage = formatHealthCoverage(coverageRecordFor(node, summary, metric));

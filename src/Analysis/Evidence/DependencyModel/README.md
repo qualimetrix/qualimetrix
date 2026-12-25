@@ -352,7 +352,7 @@ alone never leads to siblings; naming the parent in a type hint, a constant or a
 static call does. A subtype's own `@param Base` is given up with it, because
 the graph does not record the tag. Roots name themselves only. A supertype
 outside the project, a trait and an edge describing an anonymous class lead
-nowhere. Policy bans use the plain index ([ADR 0169](../../../../docs/adr/0169-reach-follows-demanded-types.md)).
+nowhere. Policy bans use the plain index ([why](../../Policy/Architecture/DECISIONS.md#indirect-reach)).
 
 A demanded type with subtypes has a second vertex whose neighbours include
 them. It replaces the plain vertex among the neighbours of any one source,
@@ -473,7 +473,7 @@ nothing about the edge's `DependencyType`, coupling or ClassRank. Snapshot JSON
 preserves `describesNestedAnonymousClass` on the occurrence. Declaration readers
 outside this module (`Design\Inheritance\DitGlobalCollector`, `NocCollector`,
 `Policy\Architecture\Layer\ClassContext\ClassContextFactory`) skip a flagged edge instead.
-See ADR 0071.
+See [Dependency model decisions](DECISIONS.md).
 
 `Dependency::$interfaceExtends` marks an `extends` edge an interface declares
 (`interface I extends J`). The same `DependencyType::Extends` names a parent

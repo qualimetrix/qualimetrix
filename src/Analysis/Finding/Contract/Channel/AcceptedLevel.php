@@ -10,7 +10,7 @@ use Qualimetrix\Analysis\Finding\Contract\Finding;
 
 /**
  * The level a finding's group was accepted at — what a report means by
- * "accepted at 25, now 31" (ADR 0017).
+ * "accepted at 25, now 31".
  *
  * A finding may carry stored acceptance for a measured breach or an
  * incomparable current group. Its baseline verdict and reason distinguish

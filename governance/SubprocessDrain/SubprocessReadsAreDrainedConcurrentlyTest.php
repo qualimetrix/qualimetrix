@@ -151,9 +151,12 @@ require_once __DIR__ . '/PhpFilePopulation.php';
  * refusing — and every one of them is wider, because **an anchor's churn and its
  * specificity are the same property**: a form survives an unrelated edit exactly
  * when it names an occurrence by something a *different* occurrence can also
- * carry, which is also what lets one reviewed entry come to permit two. ADR 0070
- * lists the four and what each loses. Two of those losses are present in today's
- * tree rather than hypothetical: keyed on the enclosing symbol, eight of the
+ * carry, which is also what lets one reviewed entry come to permit two. The four,
+ * and what each loses: the enclosing function (a second call in it passes); the
+ * text of the line (an identical line elsewhere passes); a count per file (one
+ * call can be replaced by another under the old reason); a script that updates
+ * lines (it cannot tell a moved call from a replaced one). Two of those losses
+ * are present in today's tree rather than hypothetical: keyed on the enclosing symbol, eight of the
  * twenty-two occurrences outside the module sit four-to-a-function in two data
  * providers, so the six entries covering them would collapse into two; and two
  * more sit in a class constant array with no enclosing function to name at all.

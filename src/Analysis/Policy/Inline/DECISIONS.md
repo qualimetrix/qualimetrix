@@ -1,0 +1,61 @@
+# Inline directive decisions
+
+Rules in force, each with its reason and the alternatives already rejected.
+Rewrite an entry in place when the decision changes; history is in Git.
+
+## What a directive may cover
+
+**An exact `@qmx-` tag inside a line of text is refused unless it is quoted.** Obeying it
+turns prose about a directive into a directive. Skipping it silently leaves an
+author who meant it without an answer.
+
+**A directive on a class member reaches class findings only inside the lines of
+that member.** Binding it to the whole class would also silence its neighbours.
+Two parameters on one line cannot be told apart; that limit is accepted.
+
+**A threshold never moves from a member to its class.** It changes the limit of
+a whole declaration and cannot be narrowed to lines. A threshold on a property
+without hooks, a constant, an enum case or any parameter is therefore refused;
+on a property with hooks it retunes the hooks.
+
+**A comment before a statement binds to a closure only when the closure is the
+direct value there or starts at the same place.** Taking the first closure found
+deeper inside was rejected: the author may have meant another one. The refusal says
+to move the comment directly before the closure.
+
+**`@qmx-threshold` addresses one rule by its exact name; no group, no level.** One
+number means different things to different rules, so a group form would retune
+rules its author never thought of. A level is set through the rule's options.
+
+**A directive that names nothing is a configuration error; one that had no effect
+is an ordinary warning.** Treating both as errors was rejected: every project that
+fixed a violation and left the annotation behind would fail. A disabled rule still
+counts as named, so switching a rule off does not break its annotations.
+
+## Who decides that a directive matched
+
+**Only this module matches suppressions against findings.** The result names the
+first directive that matched each finding, and Reporting prints that. A second
+matcher in Reporting would have to repeat binding and reach, and would drift.
+
+**The ban on silencing a channel is kept here, not in the channel declaration.**
+Nothing outside this module asks whether a directive may address a channel. The
+price is that the channel catalogue does not show the ban. Move it to the
+declaration when another module needs the answer.
+
+**A directive for every channel (`*`, or a bare `@qmx-ignore-file`) is not refused,
+although it skips the banned channels without a message.** It names none of them,
+and it may still silence others.
+
+## The audit
+
+**Disabling `annotation.directive` stops its findings, not the audit.**
+Directives are prepared in every run, and `bin/qmx directives` still judges
+them; an inert one still fails the command when its effect could be observed.
+Clearing them together with the rule was rejected: the audit would then report a
+tree without suppressions.
+
+**`--sweep=full` stays in the product, although most users never need it.** It is
+the other side of the check that the narrow sweep gives the same verdicts, and that
+check must run the shipped command. A script assembling the audit itself could
+drift from the real wiring. A stored result would not cover directives added later.

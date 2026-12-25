@@ -43,8 +43,8 @@ final class UnassignedClassSummary
      * than the share the message also prints: a share normalised by project
      * size stands still while the number of unassigned declarations grows, and
      * tightens on its own when unrelated assigned declarations are deleted.
-     * Only the count can be ratcheted down — ADR 0017's risk #5, the same
-     * reason `coupling.class-rank` is deliberately an occurrence channel.
+     * Only the count can be ratcheted down — the same reason
+     * `coupling.class-rank` is deliberately an occurrence channel.
      *
      * The declaration keeps the default classification — findings acceptable
      * as debt — which is a deliberate difference from the five configuration

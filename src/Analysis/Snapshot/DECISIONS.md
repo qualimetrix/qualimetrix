@@ -1,0 +1,70 @@
+# Snapshot decisions
+
+Rules in force, each with its reason and the alternatives already rejected.
+Rewrite an entry in place when the decision changes; history is in Git.
+
+## What is saved
+
+**A snapshot comes from the ordinary analysis, the same one `check` runs.** A
+lighter pass that builds only the graph was rejected: it loses the individual
+places of each dependency, the layer assignments and the coverage, and it would
+accept a configuration that `check` refuses.
+
+**An analysis with unread files can be saved, and its answers say so.** Such a
+snapshot is still useful as history.
+
+**Saving never changes the verdict of `check`, and `check` never takes an answer
+from a snapshot.** A failed write or a refused capture is a warning. A stored
+answer that decided a check would make the verdict depend on the cache.
+
+**After saving, the answer comes from memory, not from the new file.** Reading
+the file back could fail on memory and refuse a publication that succeeded, and
+another process may already have pruned the file.
+
+## When a saved answer counts as current
+
+**Only the newest snapshot of the same scope and build is considered.** If it is
+missing, damaged or outdated, the question runs one new analysis, or fails under
+`--no-refresh`. Searching further back for an older match was rejected: every
+candidate would need a full read and check.
+
+**If the check of the current files is inconclusive, the question fails.** It
+does not start an analysis: files that change or cannot be read now would make
+the new result just as doubtful.
+
+**The normal check trusts identity, size and modification time of a source
+file.** An edit that keeps all of them goes unnoticed; `--verify` reads the
+contents. Reading everything on every question was rejected as the default for
+its cost.
+
+**The live project is found from the current directory, never from paths in the
+file.** Recorded paths are compared, not opened.
+
+## Reading an old snapshot
+
+**A snapshot named by its ID is read without the current code, configuration or
+packages.** Therefore its storage is chosen by `--cache-dir` or the user cache
+directory, not by `cache.dir` in the YAML file: today's configuration must not
+decide whether yesterday's analysis can be found.
+
+**It needs the same tool build, PHP version, PCRE version and `short_open_tag`
+setting.** Reading replays
+template expansion, including regular expressions, and must reach the same
+answer. Reading across versions was given up for this. There is no conversion of
+older files; create a new snapshot.
+
+**The checksum finds damage, not forgery.** It does not prove who wrote the
+file.
+
+## History
+
+**Automatic cleanup, prune and clear never remove a pinned snapshot.** This
+includes pins that the current build cannot read.
+
+**Retention counts publications, not readable contents.** Cleanup checks the
+last line of each file and does not restore the analysis. A file whose last line
+cannot be verified is skipped and reported, since unclear data gives no right to
+delete it.
+
+**A failed cleanup is a warning.** The new snapshot is already published and
+stays valid.

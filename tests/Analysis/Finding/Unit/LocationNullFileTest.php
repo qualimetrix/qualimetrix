@@ -11,11 +11,11 @@ use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Core\Path\RelativePath;
 
 /**
- * Pins the nullable-file behaviour introduced by ADR 0015 Phase 1a.
+ * Pins the nullable-file behaviour of `Location`.
  *
  * Architecture-level findings (e.g. circular dependency, project-level
- * diagnostics) have no owning file. The pre-Phase-1a sentinel for "no file"
- * was the empty string `''`. After Phase 1a it is `Location::file === null`
+ * diagnostics) have no owning file. The former sentinel for "no file"
+ * was the empty string `''`. Now it is `Location::file === null`
  * with `isNone()` / `pathString() === ''` as the API surface.
  */
 #[CoversClass(Location::class)]

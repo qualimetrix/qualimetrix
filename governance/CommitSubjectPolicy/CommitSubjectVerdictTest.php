@@ -21,8 +21,6 @@ use Qualimetrix\Subprocess\ChildProcess;
  * The verdict is taken in a throwaway repository, because the marker files that
  * decide the exemption are per-repository state and planting them in this one
  * would derail whatever the developer is in the middle of.
- *
- * @see docs/adr/0072-commit-subject-authority.md
  */
 final class CommitSubjectVerdictTest extends TestCase
 {

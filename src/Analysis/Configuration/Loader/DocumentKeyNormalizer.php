@@ -25,8 +25,6 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition;
  * winning. That is refused here, where the collision is created: the YAML
  * parser already refuses an exact duplicate, and this is the same refusal for
  * the duplicate the fold makes.
- *
- * See [ADR 0009](../../../../docs/adr/0009-yaml-loader-normalization-model.md).
  */
 final class DocumentKeyNormalizer
 {
@@ -55,7 +53,7 @@ final class DocumentKeyNormalizer
             self::refuseSecondSpelling($authored, $normalizedRoot, $stringKey, [], $path);
 
             // A known root asks policyFor(), which fails fast when the root was
-            // added without a policy (ADR 0009). A key nobody declared is the
+            // added without a policy. A key nobody declared is the
             // author's mistake, refused by the loader's root-key validation; it
             // is only given a shape here so that refusal can be reached.
             $policy = \in_array($normalizedRoot, $knownRoots, true)

@@ -10,7 +10,7 @@ use Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter;
 
 /**
  * What one `baseline:update` run produced: the new baseline, and what
- * happened to the identities considered by the selected mode (ADR 0017).
+ * happened to the identities considered by the selected mode.
  *
  * Bundled the way {@see BaselineCapture} bundles a generation, so the report
  * and the file cannot be read from two different computations by accident.

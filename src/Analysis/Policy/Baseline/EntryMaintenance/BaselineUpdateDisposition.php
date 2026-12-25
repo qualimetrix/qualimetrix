@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance;
 
 /**
- * What `baseline:update` did to one entry (ADR 0017).
+ * What `baseline:update` did to one entry.
  */
 enum BaselineUpdateDisposition: string
 {
@@ -34,7 +34,7 @@ enum BaselineUpdateDisposition: string
     /**
      * The entry's identity did not appear in the measured set. Left
      * untouched: a vanished group is `baseline:cleanup`'s business, not a
-     * reason for `update` to rewrite an entry to nothing (ADR 0017).
+     * reason for `update` to rewrite an entry to nothing.
      */
     case Skipped = 'skipped';
 }

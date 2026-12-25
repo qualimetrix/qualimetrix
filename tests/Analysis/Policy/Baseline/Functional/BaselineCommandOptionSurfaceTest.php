@@ -19,7 +19,8 @@ use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Symfony\Component\Console\Command\Command;
 
 /**
- * ADR 0017 rule, checked rather than trusted — and it has two halves.
+ * Baseline commands measure the same set `check` does. That rule is checked
+ * here rather than trusted, and it has two halves.
  *
  * The measured set is defined by configuration and by the source's own
  * annotations. A flag that could move it lets a baseline command and the
@@ -34,13 +35,13 @@ use Symfony\Component\Console\Command\Command;
  * - **Configuration flags are required.** `--preset`, `--rule-opt`,
  *   `--only-rule` and `--disable-rule` decide which rules run and against
  *   which thresholds, and `--include-generated` and `--include-autoload-dev`
- *   decide what the project is — they *are* the configuration ADR 0017
- *   defines the set by.
+ *   decide what the project is — they *are* the configuration that
+ *   defines the set.
  *   Withholding them does not keep the two sides equal, it guarantees they
  *   differ the dangerous way: `check --preset=strict --baseline=b.json`
  *   measures more than `baseline:generate b.json` could capture, and every
  *   finding the capture never saw reads as a breach and promotes its group to
- *   Error on untouched code (ADR 0017).
+ *   Error on untouched code.
  *
  * Both halves are asserted, because either alone is satisfied by a command
  * with no options at all.
@@ -95,7 +96,7 @@ final class BaselineCommandOptionSurfaceTest extends TestCase
         foreach (self::FORBIDDEN_OPTIONS as $option) {
             self::assertFalse(
                 $definition->hasOption($option),
-                \sprintf('%s must not accept --%s: it would move the measured set (ADR 0017).', $commandClass, $option),
+                \sprintf('%s must not accept --%s: it would move the measured set.', $commandClass, $option),
             );
         }
     }
@@ -147,7 +148,7 @@ final class BaselineCommandOptionSurfaceTest extends TestCase
                 $definition->hasOption($option),
                 \sprintf(
                     '%s must accept --%s: without it `check --%s` measures more than this command '
-                    . 'can capture, and the excess reads as a breach (ADR 0017).',
+                    . 'can capture, and the excess reads as a breach.',
                     $commandClass,
                     $option,
                     $option,

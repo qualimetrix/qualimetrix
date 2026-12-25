@@ -39,7 +39,7 @@ final class ChannelDeclarationTest extends TestCase
     }
 
     /**
-     * ADR 0031 moved {@see \Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape} off this class onto the producer, so
+     * {@see \Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape} belongs to the producer, not to this class, so
      * a magnitude-without-direction / occurrence-with-a-direction pairing is
      * no longer a runtime refusal here at all — there is no `$shape` field
      * left to disagree with `$direction`. What remains representable-or-not
@@ -169,7 +169,7 @@ final class ChannelDeclarationTest extends TestCase
     /**
      * `judging()` is `magnitude()` plus the metrics: same shape, same
      * direction requirement, no third {@see \Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape}
-     * case (ADR 0046). A caller that could reach the metrics through
+     * case. A caller that could reach the metrics through
      * `magnitude()` or drop them here would make the two factories differ in
      * something other than that one declared fact.
      */

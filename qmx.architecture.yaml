@@ -8,7 +8,7 @@
 # exact source-to-target grants are validated by `composer architecture:check`
 # before self-analysis; a coarse allow never authorises an unlisted exact import.
 #
-# Declaration order matters (ADR 0006: first match wins). Patterns are exact
+# Declaration order matters (first match wins). Patterns are exact
 # FQCNs and the final external catch-all excludes Qualimetrix\**, so a new
 # project declaration fails coverage until the manifest is reviewed. Counts
 # live in docs/internal/generated/modular-architecture/, never here.

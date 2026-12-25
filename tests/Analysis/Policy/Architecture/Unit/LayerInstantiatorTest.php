@@ -19,9 +19,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 
 /**
  * Pins the behavior of {@see LayerInstantiator} extracted from
- * {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage} during
- * Phase 4.1 of the remediation (ADR 0008). The end-to-end stage test still
- * covers orchestration; this test focuses on the instantiation helper in
+ * {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage}.
+ * The end-to-end stage test still covers orchestration; this test focuses on the instantiation helper in
  * isolation, including its actionable error messages.
  */
 #[CoversClass(LayerInstantiator::class)]

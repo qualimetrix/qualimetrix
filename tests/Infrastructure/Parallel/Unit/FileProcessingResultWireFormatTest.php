@@ -42,8 +42,8 @@ use Qualimetrix\Infrastructure\Parallel\FileProcessingTask;
 use ReflectionProperty;
 
 /**
- * Pins serialization round-trip stability for the worker-IPC types after
- * ADR 0015 Phase 1b. The VO wire format is `['value' => string]`, so renaming
+ * Pins serialization round-trip stability for the worker-IPC types that carry
+ * path value objects. The VO wire format is `['value' => string]`, so renaming
  * a private property would break IPC unnoticed without this guard.
  *
  * Replaces the brittle `@requires extension parallel` integration tests with
@@ -89,7 +89,7 @@ final class FileProcessingResultWireFormatTest extends TestCase
         self::assertInstanceOf(AbsolutePath::class, $filePath);
         self::assertSame('/tmp/x.php', $filePath->value());
 
-        // Round-trip projectRoot + cacheDir (ADR 0015 Phase 5)
+        // Round-trip projectRoot + cacheDir
         $inputs = (new ReflectionProperty($restored, 'settings'))->getValue($restored);
         self::assertInstanceOf(WorkerSettings::class, $inputs);
         self::assertSame('/tmp', $inputs->projectRoot->value());

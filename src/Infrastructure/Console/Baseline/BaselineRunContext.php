@@ -16,12 +16,12 @@ use Qualimetrix\Infrastructure\Console\BaselineCommand\MeasuredAnalysisRun;
  * Everything one run of a baseline command needs from the analysis it just
  * performed.
  *
- * The measured set (ADR 0017) is the point of the
+ * The measured set is the point of the
  * object, but five other things travel with it because they are facts about
  * *that* run and cannot be recomputed later without risking disagreement:
  *
  * - the **scope**, as a {@see RunScope} rather than a bare path list, so the
- *   guard of ADR 0017 asks the object that derived the portable form whether it
+ *   scope guard asks the object that derived the portable form whether it
  *   covers the recorded one instead of two sides deriving it separately;
  * - the **project root**, which {@see \Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter}
  *   needs to make `file:` keys portable;
@@ -48,7 +48,7 @@ final readonly class BaselineRunContext
     ) {}
 
     /**
-     * The measured set: the findings every baseline operation reads (ADR 0017).
+     * The measured set: the findings every baseline operation reads.
      *
      * @return list<Finding>
      */
