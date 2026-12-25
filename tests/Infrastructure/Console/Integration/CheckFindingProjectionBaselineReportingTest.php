@@ -62,10 +62,10 @@ use Symfony\Component\Console\Output\OutputInterface;
  * Covers the three reporting facts added on top of the existing stale
  * / `--show-resolved` reporting in {@see CheckFindingProjectionTest}:
  *
- * - ADR 0017 — a group that shrank without vanishing is not "resolved".
+ * - A group that shrank without vanishing is not "resolved".
  * - An entry the loaded baseline could not apply is reported as inert,
  *   naming symbol, channel, selector and reason, with Warning severity.
- * - ADR 0017 — a run narrower than the baseline's recorded `scope` is reported,
+ * - A run narrower than the baseline's recorded `scope` is reported,
  *   never failed.
  *
  * A run with no `--baseline` is confirmed to print none of the three.
@@ -92,12 +92,12 @@ final class CheckFindingProjectionBaselineReportingTest extends TestCase
     }
 
     /**
-     * ADR 0017: five `goto` statements were accepted for one symbol; only two
+     * Five `goto` statements were accepted for one symbol; only two
      * fire now. The group shrank but did not vanish — its identity is still
      * present in the measured set, so it is neither stale nor counted by
      * `--show-resolved`. This is a documented limitation, not a bug: the
      * design cannot tell which member repaired, only that the whole group
-     * grew or shrank (ADR 0017).
+     * grew or shrank.
      */
     #[Test]
     public function itReportsUncomparedReasonCountsAndOnlyStaleResolvedCounts(): void
@@ -178,7 +178,7 @@ final class CheckFindingProjectionBaselineReportingTest extends TestCase
     }
 
     /**
-     * ADR 0017: an entry addressing a channel no rule declares does not suppress,
+     * An entry addressing a channel no rule declares does not suppress,
      * and `check` names the symbol, the channel, the selector and the
      * reason — without failing the run.
      */
@@ -223,7 +223,7 @@ final class CheckFindingProjectionBaselineReportingTest extends TestCase
     }
 
     /**
-     * ADR 0017: `check` reports a scope narrower than the baseline's recorded
+     * `check` reports a scope narrower than the baseline's recorded
      * one; it never fails on it — that guard belongs to the writing
      * commands, not to `check`.
      */
@@ -251,7 +251,7 @@ final class CheckFindingProjectionBaselineReportingTest extends TestCase
 
     /**
      * A run whose scope covers (or exceeds) the recorded one prints nothing
-     * about a mismatch — only the narrowing direction is a problem (ADR 0017).
+     * about a mismatch — only the narrowing direction is a problem.
      */
     #[Test]
     public function itPrintsNoScopeMismatchWhenTheRunCoversTheRecordedScope(): void

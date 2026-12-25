@@ -23,7 +23,7 @@ use Qualimetrix\Core\Symbol\MetricSubject;
  * not one.
  *
  * It never throws for bad input. Refusing to load punishes a whole run for
- * one bad line (ADR 0017), so every defect this class
+ * one bad line, so every defect this class
  * can find resolves to an inert entry — which does not suppress, and which
  * `check` reports.
  *

@@ -12,7 +12,7 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineIdentity;
  * A group of findings the capture refused to record, and why.
  *
  * It exists so the refusal can be *said*. A dropped group never becomes an
- * entry, so ADR 0017 "check reports it as inert" can never reach it either: the
+ * entry, so `check`'s report of inert entries can never reach it either: the
  * state is unreportable by construction, and without this the only trace of
  * it is the next run showing findings the user believes they just accepted.
  */

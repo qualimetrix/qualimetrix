@@ -15,7 +15,7 @@ use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineLoader;
 use Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter;
 
 /**
- * A loaded or freshly captured baseline file (ADR 0017): when it was written, over which paths, under which exclusions, and the entries it holds.
+ * A loaded or freshly captured baseline file: when it was written, over which paths, under which exclusions, and the entries it holds.
  *
  * The version is not a field of this type; {@see BaselineFormatVersion} owns
  * it, because it names a fact about the *format*, not about a loaded
@@ -36,7 +36,7 @@ final readonly class Baseline
 
     /**
      * The analysed path set that produced this file, in the normal form of
-     * {@see RunScope::normalize()} — ADR 0017 states the normalisation as an invariant of
+     * {@see RunScope::normalize()} — the normalisation is an invariant of
      * the *file*, so it is enforced here rather than by whichever component
      * happens to build the object.
      *
@@ -52,7 +52,7 @@ final readonly class Baseline
      * @param ?string $sourceContentHash the compare-and-swap token of the file this was
      *                                   loaded from — see {@see BaselineWriter}. It describes
      *                                   *this object's provenance*, not the file's content:
-     *                                   nothing in the file is a hash (ADR 0017)
+     *                                   nothing in the file is a hash
      * @param bool $expectsSourceAbsence whether the source snapshot was absent. It is distinct
      *                                   from no provenance: a writer must refuse if the target
      *                                   appeared before it acquired its lock.
@@ -149,12 +149,12 @@ final readonly class Baseline
     /**
      * Entries whose identity did not appear in the run.
      *
-     * Keyed on the complete identity of ADR 0017, not on the symbol: under the
+     * Keyed on the complete identity (symbol, channel and edge), not on the symbol: under the
      * finer identity a repaired finding strands its own entry and leaves its
      * neighbours under the same symbol untouched, which is the whole point
      * of the change. What the caller does with the answer differs by
      * caller — staleness reports it, `--show-resolved` counts it — but the
-     * predicate is one predicate (ADR 0017).
+     * predicate is one predicate.
      *
      * @param list<string> $measuredIdentityKeys {@see BaselineIdentity::key()} of every
      *                                           identity the run measured

@@ -17,7 +17,7 @@ use Qualimetrix\Core\Time\ClockInterface;
 /**
  * Captures a run's findings as baseline entries.
  *
- * Findings are grouped by identity (ADR 0017); each
+ * Findings are grouped by identity; each
  * group becomes one entry holding its size and, for a `magnitude` channel,
  * the magnitude every member reported.
  *
@@ -25,10 +25,10 @@ use Qualimetrix\Core\Time\ClockInterface;
  * that cannot be applied is worse than no entry — it would be reported as
  * inert on every subsequent run while suppressing nothing:
  *
- * - a channel no rule declares (ADR 0017 "not baselineable" default,
+ * - a channel no rule declares (not baselineable by default,
  *   `annotation.*` and any `computed.*` metric no longer configured);
- * - a `magnitude` channel where some member reports no usable number. ADR 0017
- *   requires exactly one finite magnitude per member, and inventing one
+ * - a `magnitude` channel where some member reports no usable number. An entry
+ *   needs exactly one finite magnitude per member, and inventing one
  *   would fabricate the very boundary the entry exists to state. The finding
  *   is simply reported next run, which is the fail-safe direction.
  *
@@ -36,8 +36,8 @@ use Qualimetrix\Core\Time\ClockInterface;
  * The drop is sanctioned; the drop being invisible was not.
  *
  * `generated` comes from the injected {@see ClockInterface}: with it, the
- * whole file is determined by the analysis, which is what lets ADR 0017 claim byte
- * stability.
+ * whole file is determined by the analysis, which is what keeps the bytes
+ * stable.
  *
   * @qmx-threshold coupling.instability 0.800001 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
  */

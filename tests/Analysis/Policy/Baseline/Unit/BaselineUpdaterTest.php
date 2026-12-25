@@ -38,7 +38,7 @@ use Qualimetrix\Tests\Analysis\Policy\Baseline\Support\FixedClock;
 use Qualimetrix\Tests\Analysis\Policy\Baseline\Support\StubRuleCoverage;
 
 /**
- * ADR 0017 rules for `baseline:update`, exercised through the domain service
+ * The rules for `baseline:update`, exercised through the domain service
  * itself rather than through {@see \Qualimetrix\Analysis\Policy\Baseline\Ceiling\GroupAcceptance}
  * directly — `GroupAcceptanceTest` already pins the primitive; this pins
  * that `BaselineUpdater` actually calls it and does the right thing with the
@@ -48,7 +48,7 @@ use Qualimetrix\Tests\Analysis\Policy\Baseline\Support\StubRuleCoverage;
 final class BaselineUpdaterTest extends TestCase
 {
     /**
-     * **The case that killed the per-position rule (ADR 0017).** Stored
+     * **The case that killed the per-position rule.** Stored
      * `[40, 100]` on a `higher` channel, the 40-line duplicate repaired,
      * measured group `[100]`. A per-position rule reads rank 0 growing from
      * 40 to 100 and refuses; the group rule accepts it because `{100}` sits
@@ -75,7 +75,7 @@ final class BaselineUpdaterTest extends TestCase
     }
 
     /**
-     * **`$changed` reads the payload, not the disposition (ADR 0017).** A
+     * **`$changed` reads the payload, not the disposition.** A
      * measured group that reports exactly what is already stored is
      * `Unchanged`, and the caller deciding whether to touch the file sees
      * `false`.
@@ -114,10 +114,10 @@ final class BaselineUpdaterTest extends TestCase
     }
 
     /**
-     * **The `lower`-channel count widening that must be refused (ADR 0017).**
+     * **The `lower`-channel count widening that must be refused.**
      * Stored `[40]`; the measured group is `[55, 70]` — both members
      * individually improved over the one stored value, but the group
-     * doubled in size. ADR 0017 cumulative rule catches this without a
+     * doubled in size. The cumulative rule catches this without a
      * separate count check: at `t = 70` there are two current members at
      * least that bad and only one stored one.
      */
@@ -385,7 +385,7 @@ final class BaselineUpdaterTest extends TestCase
     }
 
     /**
-     * **The `--force` that must not become permanent (ADR 0017).** The scope
+     * **The `--force` that must not become permanent.** The scope
      * guard is a command precondition a user overrides per invocation; if a
      * narrower run also overwrote the recorded `scope`, that one override
      * would silently become a standing rule — every later narrow run would

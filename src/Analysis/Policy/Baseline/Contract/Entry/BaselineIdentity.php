@@ -19,8 +19,8 @@ use Qualimetrix\Analysis\Finding\Contract\Finding;
  * change for reasons that are not debt getting worse.
  *
  * The subject key is an opaque canonical `MetricSubject` string. In
- * particular, a declaration subject keeps its file and its assigned ordinal
- * (ADR 0026): two declarations of the same FQN in one file are deliberately
+ * particular, a declaration subject keeps its file and its assigned
+ * ordinal: two declarations of the same FQN in one file are deliberately
  * separate groups.
  *
  * @qmx-threshold coupling.cbo 28 -- Capture, matching and ceiling judgement share one internal accepted-finding identity; separate identities would let the same baseline entry bind differently across its lifecycle.
@@ -38,7 +38,7 @@ final readonly class BaselineIdentity
      * from arbitrary JSON strings, and a JSON string may spell any code point.
      * So the property is **enforced by the constructor** rather than assumed:
      * a component carrying the separator is rejected, which the loader turns
-     * into an inert entry (ADR 0017). "Cannot occur" is a fact about emitted
+     * into an inert entry. "Cannot occur" is a fact about emitted
      * findings; for everything else it is a check.
      */
     private const string KEY_SEPARATOR = "\x1F";

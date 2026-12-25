@@ -24,8 +24,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * `baseline:generate` — captures the run's findings as a new baseline file
- * (ADR 0017).
+ * `baseline:generate` — captures the run's findings as a new baseline file.
  *
  * **It refuses to overwrite.** A baseline is the record of what a team
  * decided to accept; regenerating it silently discards every deliberately
@@ -42,8 +41,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  * regular file, or an explicit expected absence.
  *
  * **`--mode=ratchet` writes no `mode` key at all.** The default is not
- * spelled in the file because an entry with no `mode` *is* a ratchet entry
- * (ADR 0017); writing `mode: ratchet` would make the absence of the key mean
+ * spelled in the file because an entry with no `mode` *is* a ratchet entry;
+ * writing `mode: ratchet` would make the absence of the key mean
  * something else, and every existing file would then be ambiguous.
  * `--mode=suppress` writes `mode: suppress` on every entry it captures — the
  * old "this identity is accepted whatever it reports" behaviour, kept as an

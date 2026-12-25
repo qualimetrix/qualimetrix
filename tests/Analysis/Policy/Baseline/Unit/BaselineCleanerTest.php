@@ -37,7 +37,7 @@ use Qualimetrix\Tests\Analysis\Policy\Baseline\Support\FixedClock;
 use Qualimetrix\Tests\Analysis\Policy\Baseline\Support\StubRuleCoverage;
 
 /**
- * ADR 0017's rules for `baseline:cleanup`: enumeration is read-only,
+ * The rules for `baseline:cleanup`: enumeration is read-only,
  * and removal touches exactly the selectors it is given.
  */
 #[CoversClass(BaselineCleaner::class)]

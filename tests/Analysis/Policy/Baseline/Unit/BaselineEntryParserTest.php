@@ -170,7 +170,7 @@ final class BaselineEntryParserTest extends TestCase
     }
 
     /**
-     * ADR 0017 calls `count` a *positive* integer. A present-but-non-positive one
+     * `count` is a *positive* integer. A present-but-non-positive one
      * is a different branch from a missing one and from a length mismatch,
      * and it is the branch that would let an entry claim a group of nobody.
      *
