@@ -3,8 +3,8 @@
 Anything beyond a regression test — a governance test, a gate form, a
 stand, a generated artifact with a freshness check, a CI job — is added only
 when it catches a harm no regression test can. Name that harm, its runtime
-cost and its false-red modes in the change's ADR or review material; if you
-cannot name the harm, do not add the check.
+cost and its false-red modes in the owner's decisions file or review material;
+if you cannot name the harm, do not add the check.
 
 Do not add a permanent check whose subject is another check. Prove that a new
 check bites once, with a planted defect in the change itself.

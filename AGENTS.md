@@ -10,10 +10,14 @@ The repository language is **English**. All commits, documentation, code comment
 
 ## Required Reading
 
-Before work, read [Architecture](docs/ARCHITECTURE.md) and the affected
-`src/` directory's README, including its Definition of Done. Before implementing
-a component, check related interfaces in [Core](src/Core/README.md).
+Before work, read [Architecture](docs/ARCHITECTURE.md) and the documents of the
+affected `src/` directory: its `AGENTS.md`, or its README with the Definition of
+Done if it still has one, and its decisions file whenever there is one.
+Repository-wide decisions are in [`docs/DECISIONS.md`](docs/DECISIONS.md). Before
+implementing a component, check related interfaces in [Core](src/Core/README.md).
 
+- Writing module documents or recording a decision:
+  [Module documentation](docs/internal/MODULE_DOCS.md). Do not create new ADRs.
 - Planning a feature: [Product vision](docs/internal/PRODUCT_VISION.md).
 - Before writing, publishing, revising or executing a plan:
   [Planning](docs/internal/PLANNING.md).
@@ -88,15 +92,15 @@ when a cleaner design warrants it. Avoid speculative shims, aliases and
 deprecation layers. Preserve internal invariants and test changes.
 For each breaking change, name old and new surfaces in `CHANGELOG.md`
 under `Breaking`, explain why and give consumer migration steps.
-Record non-obvious decisions in an ADR.
+Record non-obvious decisions as [Module documentation](docs/internal/MODULE_DOCS.md) says.
 
 ## Metrics Policy
 
 Base metrics must faithfully implement the original academic algorithm. Before
 adding a metric, changing a formula or its scope, or describing its algorithm in
 docblocks or docs, read [Metrics policy](docs/internal/METRICS_POLICY.md). Only
-listed kinds of deviation are acceptable, each documented in code and on the website; a changed
-fundamental formula needs a new metric name.
+listed kinds of deviation are acceptable, each documented in code and on the
+website; a changed fundamental formula needs a new metric name.
 
 ## Critical Rules
 
@@ -236,8 +240,10 @@ composer benchmark:update      # Recalibrate baseline ranges after formula chang
 
 ## Workflow
 
-- Update the affected `src/` README's structure, classes and contracts.
-  Document non-obvious design decisions using the [ADR guide](docs/adr/README.md).
+- Update the affected `src/` README's structure, classes and contracts. In a
+  module with its own `AGENTS.md`, update that map only when a boundary, a change
+  path or a trap moves, and the decisions file when a decision does.
+  Record non-obvious design decisions with their module, not in a new ADR.
   Keep commits focused on one logical change.
 - For `html-report/` run `composer test:js` and `composer build:js`.
 - For `scripts/finding-gate*` or `finding-gate/` run `composer check:gate`.
@@ -326,7 +332,7 @@ Before preparing or tagging a release, read [Releasing](docs/internal/RELEASING.
 
 For user-facing changes update both EN and RU pages together using the
 documentation guide. Keep metric Implementation notes current. When defaults
-change, update the capability README, `website/docs/rules/{group}.md` and
+change, update the capability README if it still has one, `website/docs/rules/{group}.md` and
 `website/docs/reference/default-thresholds.md` with their translations.
 
 After documentation changes verify `composer docs:check` (strict MkDocs,

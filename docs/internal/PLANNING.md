@@ -59,6 +59,7 @@ Index the parent under "Open Work" in the [roadmap](PRODUCT_ROADMAP.md).
 
 ## Close
 
-1. Move non-obvious decisions to an ADR using the [ADR guide](../adr/README.md).
+1. Record non-obvious decisions with the module that owns the rule, as
+   [Module documentation](MODULE_DOCS.md) says.
 2. Open a separate issue for each remaining obligation and index it in the roadmap.
 3. Close the parent issue and drop its roadmap line.

@@ -5,7 +5,7 @@ values, `architecture.circular-dependency`, and its per-run prepared result.
 `CircularDependencyPreparationInterface::GRAPH_ONLY_PRODUCERS` declares
 that the cycle producer needs graph evidence without numeric metrics.
 It is independent from declared-layer policy, which lives in
-[`Analysis\\Policy\\Architecture`](../../Policy/Architecture/README.md).
+[`Analysis\\Policy\\Architecture`](../../Policy/Architecture/AGENTS.md).
 
 Both detection and site enumeration use `getCycleDependencies()` over
 the ordinary class inventory. Documented type references participate by

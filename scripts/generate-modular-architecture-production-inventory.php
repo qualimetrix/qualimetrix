@@ -2354,7 +2354,7 @@ function documentationInventory(string $root): string
         'README.md',
         ':(glob)docs/**/*.md',
         ':(glob)website/docs/**/*.md',
-        ':(glob)src/**/README.md',
+        ':(glob)src/**/*.md',
     ], $root);
     $paths = array_values(array_filter(
         $paths,
@@ -2398,7 +2398,8 @@ function documentationDisposition(string $path): array
     $governance = [
         'CLAUDE.md',
         'docs/adr/README.md',
-        'docs/internal/MODULE_README_TEMPLATE.md',
+        'docs/DECISIONS.md',
+        'docs/internal/MODULE_DOCS.md',
         'website/docs/reference/default-thresholds.md',
         'website/docs/reference/default-thresholds.ru.md',
     ];
@@ -2561,8 +2562,12 @@ function documentationDisposition(string $path): array
         'src/Analysis/Policy/Inline/README.md' => 'Analysis.Policy.Inline',
         'src/Analysis/Run/README.md' => 'Analysis.Run',
         'src/Analysis/Snapshot/README.md' => 'Analysis.Snapshot',
-        'src/Analysis/Policy/Architecture/README.md' => 'Analysis.Policy.Architecture',
-        'src/Analysis/Policy/Baseline/README.md' => 'Analysis.Policy.Baseline',
+        'src/Analysis/Policy/Architecture/AGENTS.md' => 'Analysis.Policy.Architecture',
+        'src/Analysis/Policy/Architecture/CLAUDE.md' => 'Analysis.Policy.Architecture',
+        'src/Analysis/Policy/Architecture/DECISIONS.md' => 'Analysis.Policy.Architecture',
+        'src/Analysis/Policy/Baseline/AGENTS.md' => 'Analysis.Policy.Baseline',
+        'src/Analysis/Policy/Baseline/CLAUDE.md' => 'Analysis.Policy.Baseline',
+        'src/Analysis/Policy/Baseline/DECISIONS.md' => 'Analysis.Policy.Baseline',
         'src/Core/README.md' => 'Architecture.Governance',
         'src/Core/Profiler/README.md' => 'Core.Profiler',
         'src/Core/SourceText/README.md' => 'Core.Neutral',

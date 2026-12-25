@@ -15,7 +15,7 @@ external import in Core is a review decision, and this paragraph is its record.
 
 > **Note.** Layer primitives, allow-list types, capture grammar, registry, and
 > declared-layer policy now belong to
-> [`Analysis\\Policy\\Architecture`](../Analysis/Policy/Architecture/README.md).
+> [`Analysis\\Policy\\Architecture`](../Analysis/Policy/Architecture/AGENTS.md).
 
 `Ast/NameResolution` is the neutral wrapper around PHP-Parser's name resolver.
 It preserves original nodes (`replaceNodes=false`) and uses a collecting error

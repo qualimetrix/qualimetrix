@@ -13,5 +13,5 @@ Base metrics must faithfully implement the original academic algorithm.
 - Undocumented deviations
 
 When documenting deviations: use `!!! info "Deviation from original spec"` blocks on the website,
-`> **Note:**` blocks in component READMEs, and accurate phrasing in docblocks
+`> **Note:**` blocks in component READMEs that still exist, and accurate phrasing in docblocks
 (e.g., "semantic interpretation of" instead of "follows the original").

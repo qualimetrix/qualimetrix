@@ -9,7 +9,7 @@
 # pairing is held by governance/DistributedPackage.
 /*                       export-ignore
 /src                     -export-ignore
-/src/**/README.md        export-ignore
+/src/**/*.md             export-ignore
 /bin                     -export-ignore
 /composer.json           -export-ignore
 /LICENSE                 -export-ignore

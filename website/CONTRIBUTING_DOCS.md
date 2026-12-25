@@ -264,6 +264,9 @@ title (`""`) is allowed when the admonition needs no visible heading.
 
 ### Internal documentation
 
+A module that has its own `AGENTS.md` has no README. Update its documents only as
+[Module documentation](../docs/internal/MODULE_DOCS.md) says.
+
 | Change type                            | Files to update                                                                                                                                                             |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Rule added/changed/removed             | Owning `src/Analysis/Evidence/{Capability}/README.md` + `rules/{group}.md` + `CLAUDE.md` (feature list)                                                                     |
@@ -273,7 +276,7 @@ title (`""`) is allowed when the admonition needs no visible heading.
 | DI registration mechanism changed      | [Registering components](../src/Infrastructure/DependencyInjection/README.md#registering-components) + `docs/ARCHITECTURE.md`                                               |
 | Formatter added/changed                | `src/Reporting/README.md`                                                                                                                                                   |
 | Configuration pipeline stage added     | `src/Analysis/Configuration/README.md`                                                                                                                                      |
-| Baseline/suppression mechanism changed | [`src/Analysis/Policy/Baseline/README.md`](../src/Analysis/Policy/Baseline/README.md) and [`src/Analysis/Policy/Inline/README.md`](../src/Analysis/Policy/Inline/README.md) |
+| Baseline/suppression mechanism changed | [`src/Analysis/Policy/Baseline/AGENTS.md`](../src/Analysis/Policy/Baseline/AGENTS.md) and [`src/Analysis/Policy/Inline/README.md`](../src/Analysis/Policy/Inline/README.md) |
 
 **Note:** `DocumentationRuleSurfaceTest` automatically validates rule names in `reference/default-thresholds.md`,
 CLI aliases in `src/Analysis/Configuration/README.md`, and YAML examples in `README.md` against source code.
