@@ -114,7 +114,7 @@ final class TestFilesAreExecutedTest extends TestCase
     private const SILENTLY_EXCLUDED = [
         // This full CLI lifetime probe takes about a minute and runs manually.
         'Qualimetrix\\Tests\\Analysis\\Evidence\\Duplication\\Functional\\DuplicationMemoryLimitProcessTest'
-            . '::itCompletesTheDuplicationLifetimePipelineUnder136M',
+            . '::itCompletesTheDuplicationLifetimePipelineWithinABoundedAddedPeak',
         'Qualimetrix\Governance\ModularOwnership\ModularArchitectureGovernanceIntegrationTest'
             . '::itChecksEveryGeneratedProjectionWithoutWriting',
         'QmxFindingGate\\Tests\\CaptureTest::itDerivesNormalizationOnlyAfterValidatingFullPhysicalAndRefusalCaptures',
