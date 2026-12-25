@@ -300,8 +300,8 @@ final class ChannelDeclarationCompilerPassTest extends TestCase
     }
 
     /**
-     * ADR 0031: shape moved off {@see ChannelDeclaration} onto the
-     * producer. Registry assembly is the one place left that can catch a
+     * Shape belongs to the producer, not to {@see ChannelDeclaration}.
+     * Registry assembly is the one place left that can catch a
      * producer whose declared {@see ChannelShape} disagrees with the
      * direction its own channel carries.
      */
@@ -321,7 +321,7 @@ final class ChannelDeclarationCompilerPassTest extends TestCase
     }
 
     /**
-     * ADR 0046: a channel names the catalog metric its magnitude is read
+     * A channel names the catalog metric its magnitude is read
      * from, and the key it names has to exist. Refused at container build
      * because that is the one place a `Analysis.Finding` declaration and the
      * `Analysis.Evidence.Measurement` catalog are both in hand without either
@@ -375,7 +375,7 @@ final class ChannelDeclarationCompilerPassTest extends TestCase
      * same fixture as a direction disagreement and say nothing about the
      * judged metric that caused it. `coupling.class-rank` is the live case
      * this keeps honest: it reads a catalog metric and is deliberately
-     * `occurrence` (ADR 0017 point 5), so "just declare it" must not be a
+     * `occurrence` (its value is normalized across the project), so "just declare it" must not be a
      * thing the build quietly permits.
      */
     #[Test]
@@ -416,8 +416,8 @@ final class ChannelDeclarationCompilerPassTest extends TestCase
     }
 
     /**
-     * A validator borrows its producer rule's name (ADR 0030); ADR 0031 adds
-     * that the two must also agree on what their shared producer's findings
+     * A validator borrows its producer rule's name, and
+     * the two must also agree on what their shared producer's findings
      * mean for baseline purposes.
      */
     #[Test]
@@ -815,8 +815,8 @@ final class FixtureRuleWithEmptyName extends AbstractRule
  * rule reachable from the explicit capability roots,
  * including `src/Analysis/Policy/Architecture/LayerViolation/*Rule.php`,
  * `src/Analysis/Evidence/CircularDependency/*Rule.php`, and
- * `src/Analysis/Evidence/Duplication/*Rule.php` now declares a channel under
- * ADR 0017, so pointing this test at
+ * `src/Analysis/Evidence/Duplication/*Rule.php` now declares a channel,
+ * so pointing this test at
  * one would break again the moment a future package declared it — which is
  * exactly how this exemplar drifted twice already (`ClassCountRule`, then
  * `UnusedPrivateRule`). A fixture with no production meaning cannot drift

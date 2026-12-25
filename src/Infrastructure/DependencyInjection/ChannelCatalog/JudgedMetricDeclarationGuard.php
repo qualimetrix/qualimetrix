@@ -21,7 +21,7 @@ use ReflectionClass;
 final class JudgedMetricDeclarationGuard
 {
     /**
-     * The two build-time properties of a declared judged metric (ADR 0046):
+     * The two build-time properties of a declared judged metric:
      * every key it names exists in the catalog, and only a `magnitude`
      * producer names any.
      *
@@ -53,7 +53,7 @@ final class JudgedMetricDeclarationGuard
      *    matched, which is a number about the rule and not about the code.
      * 5. `coupling.class-rank` — the one that is *not* covered although a
      *    catalog metric is exactly what it publishes: it is deliberately
-     *    `occurrence` (ADR 0017 point 5), so this check stays silent over a
+     *    `occurrence` (its value is normalized across the project), so this check stays silent over a
      *    live `coupling.class-rank` value. The trade is recorded, not
      *    overlooked.
      * 6. `cohesion.unmatched-exclude-method` — a secondary LCOM channel,

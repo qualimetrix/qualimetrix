@@ -13,8 +13,7 @@ use Qualimetrix\Core\Path\RelativePath;
  * Represents a file changed in git.
  *
  * Paths are project-relative. The git boundary translation from git-toplevel-relative
- * (raw `git diff` output) to project-relative happens eagerly in {@see fromGitOutput()};
- * see ADR 0015 D5.
+ * (raw `git diff` output) to project-relative happens eagerly in {@see fromGitOutput()}.
  */
 final readonly class ChangedFile
 {
