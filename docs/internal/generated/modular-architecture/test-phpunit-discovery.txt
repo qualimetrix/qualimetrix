@@ -15729,6 +15729,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConsumerGraphTest::itPreservesTheThreeC4bRoutesAndBothDtosAtControllerLevel
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyIdentityTest::itRefusesASecondResolutionBetweenConfigurationAndPreparation#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyIdentityTest::itRefusesASecondResolutionBetweenConfigurationAndPreparation#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestAgainstCheckTest::itAnswersNothingWrongAboutUnstatedClasses
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestAgainstCheckTest::itJudgesARandomProjectAsCheckDoes
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAcceptsAFileNamedByANumber
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAcceptsOneSpellingOfAClass#0

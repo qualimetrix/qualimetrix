@@ -341,8 +341,8 @@ a source that answers for installed packages alone, by the place of the file.
 
 The rules read that policy as `check` would. `LayerAnswer` is open only for doubts
 `check` does not share: a project class without stated facts or an unread package class
-on the way up, with a layer that still hangs on it once the attributes no run reads are
-set aside. `given` cannot name a package class; every other class is one of the
+on the way up, while some layer has no answer. That can ask for a fact the layer does
+not need, and `{}` settles it; guessing which doubt is which let a wrong answer through. `given` cannot name a package class; every other class is one of the
 project, an interface when `given` says so. `PackageTypes` answers for PHP and packages.
 
 ## Configuration and lifecycle

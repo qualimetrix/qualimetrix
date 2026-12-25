@@ -37,6 +37,9 @@ final class PolicyTestAgainstCheckTest extends TestCase
     /** Seeds that told earlier forms of the command from `check`, and a run of others. */
     private const array SEEDS = [2, 13, 15, 27, 28, 47, 65, 87, 114, 123, 320, 373];
 
+    /** In the first two only a package leads to the unstated class, and a doubt about attributes once hid that. */
+    private const array UNSTATED_SEEDS = [5939696, 11319083];
+
     private string $cwd;
     private Application $app;
 
@@ -62,7 +65,7 @@ final class PolicyTestAgainstCheckTest extends TestCase
     {
         $seen = array_fill_keys([...self::RULES, 'silent'], 0);
         $differences = [];
-        foreach (self::seeds() as $seed) {
+        foreach (self::seeds([...self::SEEDS, ...range(1001, 1016)]) as $seed) {
             [$check, $test] = $this->judge(new RandomArchitecture($seed));
             if ($check !== $test) {
                 $differences[$seed] = ['check' => $check, 'test' => $test];
@@ -77,20 +80,129 @@ final class PolicyTestAgainstCheckTest extends TestCase
         self::assertNotContains(0, $seen, 'The seeds have to reach every rule.');
     }
 
-    /** @return list<int> */
-    private static function seeds(): array
+    /**
+     * An answer given with classes left unstated has to stand when `check` reads them all.
+     *
+     * The unstated classes have links of their own, which only `check` sees. So whatever
+     * the command says has to be said by `check`, and whatever `check` says about links
+     * the command was told of has to be said by the command.
+     */
+    #[Test]
+    public function itAnswersNothingWrongAboutUnstatedClasses(): void
+    {
+        $closed = $open = 0;
+        $differences = [];
+        foreach (self::seeds([...self::UNSTATED_SEEDS, ...range(1001, 1010)]) as $seed) {
+            $architecture = new RandomArchitecture($seed);
+            $forgotten = $architecture->forgotten();
+            [$check, $test] = $this->judge($architecture, $forgotten);
+            if (str_starts_with($check[0] ?? '', 'Configuration error') || str_starts_with($test[0] ?? '', 'refused')) {
+                self::assertSame($check, $test);
+                continue;
+            }
+            foreach (array_keys($architecture->configuration['architecture']['views']) as $view) {
+                $ofView = static fn(string $said): bool => explode(' ', $said)[1] === $view;
+                [$said, $answered] = [array_values(array_filter($check, $ofView)), array_values(array_filter($test, $ofView))];
+                if (array_any($answered, static fn(string $answer): bool => str_starts_with($answer, 'undecided'))) {
+                    ++$open;
+                    continue;
+                }
+                ++$closed;
+                $told = array_filter($said, static fn(string $finding): bool => self::isTold($finding, $architecture->route, $forgotten));
+                $wrong = array_diff(self::verdicts($answered), self::verdicts($said));
+                $missed = array_diff(self::verdicts($told), self::verdicts($answered));
+                if ($wrong !== [] || $missed !== []) {
+                    $differences["{$seed} {$view}"] = ['wrong' => $wrong, 'missed' => $missed];
+                }
+            }
+        }
+
+        self::assertSame([], $differences);
+        self::assertGreaterThan(0, $open);
+        self::assertGreaterThan(0, $closed);
+    }
+
+    /**
+     * Whether the command knew every link a finding is about.
+     *
+     * @param list<string> $route
+     * @param list<string> $forgotten
+     */
+    private static function isTold(string $finding, array $route, array $forgotten): bool
+    {
+        // A cycle can close over links of any class, and its message names one of them.
+        if (str_contains($finding, ' group cycle ') && $forgotten !== []) {
+            return false;
+        }
+        if (str_starts_with($finding, 'architecture.forbidden-reach')) {
+            $classes = explode(' → ', self::between($finding, '": forbidden route "ban": ', '. Static dependencies'));
+            $kind = 'asked';
+        } else {
+            [$link, $kind] = explode(', ', self::between($finding, '(', ')')) + [1 => ''];
+            $classes = explode(' → ', $link);
+        }
+        for ($step = 1; $step < \count($classes); ++$step) {
+            $place = array_search($classes[$step - 1], $route, true);
+            $isAsked = $place !== false && ($route[$place + 1] ?? null) === $classes[$step] && !\in_array($kind, ['extends class', 'implements interface', 'uses attribute'], true);
+            if (!$isAsked && \in_array($classes[$step - 1], $forgotten, true)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Findings without what depends on links and facts the command was not told of:
+     * the criteria that matched, the reasons of a cycle and the way a route takes.
+     *
+     * @param array<int, string> $findings
+     *
+     * @return list<string>
+     */
+    private static function verdicts(array $findings): array
+    {
+        return array_values(array_unique(array_map(static function (string $finding): string {
+            if (!str_starts_with($finding, 'architecture.forbidden-reach')) {
+                return substr($finding, 0, (int) strpos($finding, ')') + 1);
+            }
+            $classes = explode(' → ', self::between($finding, '": forbidden route "ban": ', '. Static dependencies'));
+
+            return implode(' ', [...\array_slice(explode(' ', $finding), 0, 2), $classes[0], end($classes)]);
+        }, $findings)));
+    }
+
+    /**
+     * @param non-empty-string $before
+     * @param non-empty-string $after
+     */
+    private static function between(string $text, string $before, string $after): string
+    {
+        return explode($after, explode($before, $text, 2)[1], 2)[0];
+    }
+
+    /**
+     * @param list<int> $kept
+     *
+     * @return list<int>
+     */
+    private static function seeds(array $kept): array
     {
         $more = getenv('QMX_POLICY_SEEDS');
         if ($more === false) {
-            return [...self::SEEDS, ...range(1001, 1020)];
+            return $kept;
         }
         [$from, $count] = array_map(intval(...), explode(':', $more));
 
         return range($from, $from + $count - 1);
     }
 
-    /** @return array{list<string>, list<string>} what the rules about links said: `rule view message` */
-    private function judge(RandomArchitecture $architecture): array
+    /**
+     * @param list<string> $forgotten
+     *
+     * @return array{list<string>, list<string>} what the rules about links said: `rule view message`
+     */
+    private function judge(RandomArchitecture $architecture, array $forgotten = []): array
     {
         (new Filesystem())->remove(['src', 'vendor']);
         mkdir('src');
@@ -98,7 +210,7 @@ final class PolicyTestAgainstCheckTest extends TestCase
         file_put_contents('composer.json', '{"autoload":{"psr-4":{"App\\\\":"src/"}}}');
         file_put_contents('vendor/composer/installed.json', '{"packages":[{"install-path":"../acme/lib","autoload":{"psr-4":{"Lib\\\\":""}}}]}');
         $architecture->write();
-        file_put_contents('policy-tests.yaml', Yaml::dump([$architecture->expectation()], 1, 2, Yaml::DUMP_EMPTY_ARRAY_AS_SEQUENCE));
+        file_put_contents('policy-tests.yaml', Yaml::dump([$architecture->expectation($forgotten)], 1, 2, Yaml::DUMP_EMPTY_ARRAY_AS_SEQUENCE));
 
         $check = $this->report('check', '--no-snapshot', '--no-cache', '--all', '--only-rule=architecture.*');
         $test = $this->report('architecture:test', 'policy-tests.yaml');

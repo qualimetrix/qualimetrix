@@ -57,7 +57,9 @@ interfaces and traits of a package class are read, its attributes stay unknown. 
 route rule keeps silent about a class whose layer it cannot tell, and so does the test.
 An answer is `undecided` only when `check` would know more over real code: a class of
 the project whose facts nobody stated, or a package nobody could read. Attributes of a
-read package class are unknown to both, so they never open an answer. This holds for
+read package class are unknown to both, so alone they never open an answer. Beside an
+unstated ancestor they do, even when the layer hangs on the attributes only: the two
+doubts cannot be told apart safely, and `{}` for the ancestor settles it. This holds for
 both ends of every judged link, the links stated in `given` included.
 
 Every earlier form drifted from `check`: a stated header turned a package interface

@@ -61,12 +61,29 @@ final class RandomArchitecture
         }
     }
 
-    /** @return array<string, mixed> */
-    public function expectation(): array
+    /**
+     * One or two classes of the project an author forgot to state. More of them leave every answer open.
+     *
+     * @return list<string>
+     */
+    public function forgotten(): array
+    {
+        return $this->some(array_values(array_filter(
+            array_keys($this->types),
+            static fn(string $name): bool => str_starts_with($name, 'App\\'),
+        )), 1, 2);
+    }
+
+    /**
+     * @param list<string> $forgotten
+     *
+     * @return array<string, mixed>
+     */
+    public function expectation(array $forgotten = []): array
     {
         $given = [];
         foreach ($this->types as $name => $type) {
-            if (str_starts_with($name, 'App\\')) {
+            if (str_starts_with($name, 'App\\') && !\in_array($name, $forgotten, true)) {
                 $given[$name] = array_filter([
                     'interface' => $type['type'] === 'interface',
                     'extends' => $type['extends'],
@@ -77,7 +94,7 @@ final class RandomArchitecture
             }
         }
 
-        return ['edge' => implode(' -> ', $this->route), 'kind' => $this->kind, 'given' => $given, 'expect' => 'allowed'];
+        return ['edge' => implode(' -> ', $this->route), 'kind' => $this->kind, 'expect' => 'allowed'] + ($given === [] ? [] : ['given' => $given]);
     }
 
     /** A type extends only types drawn before it, so ancestry crosses the border both ways and never loops. */

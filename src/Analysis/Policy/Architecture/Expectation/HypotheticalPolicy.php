@@ -37,17 +37,12 @@ final readonly class HypotheticalPolicy implements HypotheticalPolicyInterface
             foreach ($unknown as $class => $itsOwn) {
                 $path = SymbolPath::fromClassFqn($class);
                 $possible = $registry->possibleOwners($path);
-                $undecided = match (true) {
-                    $itsOwn === [] => [],
-                    \in_array($class, $itsOwn, true) => $registry->undecidedLayers($path),
-                    // Attributes no run reads are a doubt `check` shares; what stays hangs on the ancestry.
-                    default => $registry::evaluate($registry->layers, $registry->contextFactory()->build($path)->withHeaderRead())['undecided'],
-                };
+                $undecided = $registry->undecidedLayers($path);
                 // The existence of a template instance can hang on another class of the case.
                 $hangsOnOthers = array_any($possible, static fn(?string $layer): bool => isset($registry->provisionalLayers[$layer ?? '']));
                 $answers[$view->name()][$class] = $this->answer($registry->resolveLayer($path), [...$undecided, ...$possible], match (true) {
-                    $undecided !== [] => $itsOwn,
                     $hangsOnOthers => $anywhere,
+                    $undecided !== [] => $itsOwn,
                     default => [],
                 });
             }

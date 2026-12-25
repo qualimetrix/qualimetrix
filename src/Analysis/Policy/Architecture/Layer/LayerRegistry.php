@@ -77,7 +77,7 @@ final class LayerRegistry
     /**
      * @var list<LayerDefinition>
      */
-    public readonly array $layers;
+    private array $layers;
 
     private ClassContextFactory $contextFactory;
 
