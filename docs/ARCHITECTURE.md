@@ -176,7 +176,7 @@ not-compared entries. A measured breach promotes to Error; present incomparable
 findings keep accepted caps and their normal severity. The project-level
 baseline.unused-entry audit follows the ceiling and survives Git projection.
 See [ADR 0098](adr/0098-baseline-entry-comparability.md) and
-[Baseline](../src/Analysis/Policy/Baseline/README.md).
+[Baseline](../src/Analysis/Policy/Baseline/DECISIONS.md).
 
 
 

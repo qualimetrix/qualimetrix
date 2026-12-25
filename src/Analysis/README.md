@@ -26,7 +26,7 @@ boundaries.
 | [`Evidence/Size`](Evidence/Size/README.md)                             | size evidence and rules                                                   | LOC and member-count collection and thresholds          |
 | [`Finding`](Finding/README.md)                                         | rule language, execution, finding values, and filtering primitives        | public contracts and runtime-state ownership            |
 | [`Policy/Architecture`](Policy/Architecture/README.md)                 | declared-layer policy, preparation and assignment evidence                | contracts and internal-zone topology                    |
-| [`Policy/Baseline`](Policy/Baseline/README.md)                         | accepted-finding ceiling lifecycle                                        | file contract and fail-safe application                 |
+| [`Policy/Baseline`](Policy/Baseline/AGENTS.md)                         | accepted-finding ceiling lifecycle                                        | file contract and fail-safe application                 |
 | [`Policy/Inline`](Policy/Inline/README.md)                             | source annotation extraction and suppression controls                     | extraction and suppression contracts                    |
 | [`Run`](Run/README.md)                                                 | discovery, collection, phase ordering, coverage, and run results          | Pipeline and FileSet inspection contracts               |
 | [`Snapshot`](Snapshot/README.md)                                       | analysis observations, history, queries, comparison and public export     | capture, current selection and fixed reads              |

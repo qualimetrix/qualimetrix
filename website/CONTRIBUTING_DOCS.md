@@ -273,7 +273,7 @@ title (`""`) is allowed when the admonition needs no visible heading.
 | DI registration mechanism changed      | [Symfony DI](../CLAUDE.md#7-symfony-di-automatic-service-registration) + `docs/ARCHITECTURE.md` (link to CLAUDE)                                                            |
 | Formatter added/changed                | `src/Reporting/README.md`                                                                                                                                                   |
 | Configuration pipeline stage added     | `src/Analysis/Configuration/README.md`                                                                                                                                      |
-| Baseline/suppression mechanism changed | [`src/Analysis/Policy/Baseline/README.md`](../src/Analysis/Policy/Baseline/README.md) and [`src/Analysis/Policy/Inline/README.md`](../src/Analysis/Policy/Inline/README.md) |
+| Baseline/suppression mechanism changed | [`src/Analysis/Policy/Baseline/AGENTS.md`](../src/Analysis/Policy/Baseline/AGENTS.md) and [`src/Analysis/Policy/Inline/README.md`](../src/Analysis/Policy/Inline/README.md) |
 
 **Note:** `DocumentationRuleSurfaceTest` automatically validates rule names in `reference/default-thresholds.md`,
 CLI aliases in `src/Analysis/Configuration/README.md`, and YAML examples in `README.md` against source code.

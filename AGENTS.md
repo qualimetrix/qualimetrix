@@ -11,8 +11,9 @@ The repository language is **English**. All commits, documentation, code comment
 ## Required Reading
 
 Before work, read [Architecture](docs/ARCHITECTURE.md) and the affected
-`src/` directory's README, including its Definition of Done. Before implementing
-a component, check related interfaces in [Core](src/Core/README.md).
+`src/` directory's README, including its Definition of Done; a module with its
+own `AGENTS.md` uses that and the decisions file beside it instead. Before
+implementing a component, check related interfaces in [Core](src/Core/README.md).
 
 - Planning a feature: [Product vision](docs/internal/PRODUCT_VISION.md).
 - Adding CLI commands or options: [CLI conventions](docs/internal/CLI_CONVENTIONS.md).
@@ -289,7 +290,9 @@ composer benchmark:update      # Recalibrate baseline ranges after formula chang
 
 ## Workflow
 
-- Update the affected `src/` README's structure, classes and contracts.
+- Update the affected `src/` README's structure, classes and contracts. In a
+  module with its own `AGENTS.md`, update that map only when a boundary, a change
+  path or a trap moves, and the decisions file when a decision does.
   Document non-obvious design decisions using the [ADR guide](docs/adr/README.md).
   Keep commits focused on one logical change.
 - For `html-report/` run `composer test:js` and `composer build:js`.
