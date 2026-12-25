@@ -20,8 +20,6 @@ use LogicException;
  * - **File publication** — {@see published()} retains the named final segment
  *   under a canonical containing directory.
  *
- * See ADR 0015.
- *
  * @qmx-threshold coupling.cbo 23 -- Offline snapshot selection and live arguments share absolute and project-relative path rules.
  */
 final class PathFactory
