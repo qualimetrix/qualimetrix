@@ -125,6 +125,7 @@ the visitor evaluates the chain once, at its head.
 - `BooleanArgument/BooleanArgumentSmells.php` — boolean-argument and promoted-property policy
 - `UnusedPrivate/UsageTrackingTrait.php` — records private member references while visiting a class or trait
 - `UnusedPrivate/MemberReference/OwnClassReference.php` — reads the class position and the member name of a reference
+- `UnusedPrivate/ForeignAttribute.php` — recognises a member marked with an attribute that is not PHP's own
 - `UnusedPrivate/UnusedPrivateFacts.php` — the rows one file publishes about a class or a trait
 - `UnusedPrivate/UnusedPrivateCompositionCollector.php` — joins class and trait facts of the whole run and publishes the metrics
 - `UnusedPrivate/ReadTraits.php` — resolves the traits of a class among the read ones and removes the members they use
@@ -170,6 +171,12 @@ Measured on two applications and three vendor corpora, the name rule removed sev
 all false, and no true one. A pair `[$value, 'method']` still needs a proven own object,
 because a two-item array is usually data. Cohesion keeps the proven receivers of Core's
 `OwnObjectVariables`: there an extra reference changes a metric.
+
+A member marked with an attribute that is not PHP's own is not a candidate, because
+a library uses it by reflection ([decisions](DECISIONS.md)). `ForeignAttribute` compares the resolved
+name with Core's `PhpBuiltinClassRegistry`. What the marked member uses is still
+recorded, and a marked magic method still opens the class. The price is that a dead
+member with such an attribute is not reported.
 
 ## Rule option key declarations
 

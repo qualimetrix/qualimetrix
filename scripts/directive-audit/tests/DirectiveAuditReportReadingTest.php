@@ -249,7 +249,7 @@ final class DirectiveAuditReportReadingTest extends TestCase
     #[Test]
     public function itAcceptsAPopulationCarryingEveryVerdictAndEveryRefusal(): void
     {
-        self::assertSame([], HeterogeneityFloor::shortfalls(self::heterogeneousReport(), 3));
+        self::assertSame([], HeterogeneityFloor::shortfalls(self::heterogeneousReport(), 4));
     }
 
     /**
@@ -266,6 +266,7 @@ final class DirectiveAuditReportReadingTest extends TestCase
         self::assertSame(
             [
                 'no @qmx-threshold was judged "overrun".',
+                'no @qmx-threshold was judged "guard".',
                 'no @qmx-threshold was judged "inert".',
                 'no @qmx-threshold was judged "unmeasured".',
                 'no @qmx-threshold was judged "refused".',
@@ -286,10 +287,10 @@ final class DirectiveAuditReportReadingTest extends TestCase
     {
         self::assertSame(
             [
-                'measured threshold verdicts: 3, and --min-measured asks for 4. Only these can move when'
+                'measured threshold verdicts: 4, and --min-measured asks for 5. Only these can move when'
                     . ' the sweep width changes, so a population short of them agrees for free.',
             ],
-            HeterogeneityFloor::shortfalls(self::heterogeneousReport(), 4),
+            HeterogeneityFloor::shortfalls(self::heterogeneousReport(), 5),
         );
     }
 
@@ -297,9 +298,9 @@ final class DirectiveAuditReportReadingTest extends TestCase
     public function itPrintsWhatThePopulationCarriesWhetherOrNotTheFloorIsMet(): void
     {
         self::assertSame(
-            "  threshold verdicts: effective=1 overrun=1 inert=1 unmeasured=2 refused=1\n"
+            "  threshold verdicts: effective=1 overrun=1 guard=1 inert=1 unmeasured=2 refused=1\n"
                 . "  reasons (both halves): producer-disabled=1 masked=1\n"
-                . "  measured threshold verdicts: 3\n",
+                . "  measured threshold verdicts: 4\n",
             HeterogeneityFloor::describe(self::heterogeneousReport()),
         );
     }
@@ -318,6 +319,7 @@ final class DirectiveAuditReportReadingTest extends TestCase
         $report = VerdictReport::fromJson(self::reportJson([
             self::verdict('src/A.php', 10, 'threshold', 'code-smell.long-parameter-list', 'effective'),
             self::verdict('src/B.php', 10, 'threshold', 'code-smell.long-parameter-list', 'overrun'),
+            self::verdict('src/B.php', 30, 'threshold', 'complexity.ccn', 'guard'),
             self::verdict('src/C.php', 8, 'threshold', 'code-smell.long-parameter-list', 'unmeasured', 'masked'),
             self::verdict('src/D.php', 7, 'symbol', '*', 'inert'),
             self::verdict('src/D.php', 20, 'threshold', 'no.such-channel', 'refused'),
@@ -338,6 +340,7 @@ final class DirectiveAuditReportReadingTest extends TestCase
             self::verdict('src/A.php', 10, 'threshold', 'code-smell.long-parameter-list', 'effective'),
             self::verdict('src/A.php', 12, 'threshold', 'complexity.ccn', 'inert'),
             self::verdict('src/B.php', 10, 'threshold', 'code-smell.long-parameter-list', 'overrun'),
+            self::verdict('src/B.php', 30, 'threshold', 'complexity.ccn', 'guard'),
             self::verdict('src/C.php', 8, 'threshold', 'code-smell.long-parameter-list', 'unmeasured', 'masked'),
             self::verdict('src/D.php', 7, 'symbol', '*', 'inert'),
             self::verdict('src/D.php', 20, 'threshold', 'no.such-channel', 'refused'),

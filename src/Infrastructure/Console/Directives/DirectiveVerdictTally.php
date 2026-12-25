@@ -12,7 +12,7 @@ use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveVerdict;
  *
  * One counter and two renderings of it, because the pair has to answer for the
  * same vocabulary: the tally is built over `DirectiveEffect::cases()`, while
- * both summaries used to name four keys by hand beside it. A fifth verdict
+ * both summaries used to name keys by hand beside it. A new verdict
  * would have been counted and then published nowhere — in the machine summary
  * and in the printed line at once, and silently in both.
  *
@@ -70,6 +70,7 @@ final readonly class DirectiveVerdictTally
         return match ($effect) {
             DirectiveEffect::Effective => 'effective',
             DirectiveEffect::Overrun => 'applied-boundary-only',
+            DirectiveEffect::Guard => 'guard',
             DirectiveEffect::Inert => 'inert',
             DirectiveEffect::Unmeasured => 'unmeasured',
             DirectiveEffect::Refused => 'refused',

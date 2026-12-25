@@ -9,7 +9,6 @@ use Qualimetrix\Analysis\Evidence\Duplication\Index\HashIndexBuildResult;
 use Qualimetrix\Analysis\Evidence\Duplication\Index\PackedPosition;
 use Qualimetrix\Analysis\Evidence\Duplication\Normalization\DataDeclarationTagger;
 use Qualimetrix\Analysis\Evidence\Duplication\Token\TokenStream;
-use Qualimetrix\Core\Path\RelativePath;
 
 /**
  * Verifies hash-bucket matches, extends them into full duplicate blocks,
@@ -35,6 +34,8 @@ use Qualimetrix\Core\Path\RelativePath;
  * Retained covers must connect all copies before a candidate is dropped.
  * Balanced segments are admitted separately, with the whole match retained
  * when none passes; a second coverage reduction precedes block allocation.
+ * That reduction judges whole groups; {@see DuplicateBlockBuilder} then marks
+ * the single copies a longer block already holds.
  *
  * {@see find()} holds the current request/scratch state as instance
  * properties for the duration of one call so the nested helpers below
@@ -53,7 +54,6 @@ use Qualimetrix\Core\Path\RelativePath;
 final class DuplicateBlockFinder
 {
     private DuplicateSearchRequest $request;
-    private ContentHintExtractor $hintExtractor;
 
     private DuplicateMatchCandidates $candidates;
     private DataRuns $dataRuns;
@@ -66,7 +66,6 @@ final class DuplicateBlockFinder
     public function find(DuplicateSearchRequest $request): array
     {
         $this->request = $request;
-        $this->hintExtractor = new ContentHintExtractor();
         $this->dataRuns = new DataRuns($request->retokenized->streams);
         $this->prefixLengths = new AnchoredPrefixLengths($request->retokenized->streams);
         $this->work = 0;
@@ -97,13 +96,12 @@ final class DuplicateBlockFinder
 
             $merged = (new DuplicateContentMerger($request->retokenized->streams, $reportable))->merge($segments);
 
-            return array_map(
-                fn(array $match): DuplicateBlock => $this->buildBlock(...$match),
-                $merged->withoutSubsumed($this->coverSpan(...)),
-            );
+            $span = $this->coverSpan(...);
+
+            return (new DuplicateBlockBuilder($request, $merged->withoutSubsumed($span), $span))->build();
         } finally {
             // Exceptions must also release the dataset held by this long-lived instance.
-            unset($this->request, $this->hintExtractor, $this->candidates, $this->dataRuns, $this->prefixLengths);
+            unset($this->request, $this->candidates, $this->dataRuns, $this->prefixLengths);
         }
     }
 
@@ -288,36 +286,6 @@ final class DuplicateBlockFinder
         }
 
         return $longest >= $this->request->minLines;
-    }
-
-    /**
-     * @param list<int> $copies
-     */
-    private function buildBlock(int $length, array $copies): DuplicateBlock
-    {
-        $locations = [];
-        foreach ($copies as $copy) {
-            $fileIndex = PackedPosition::fileIndex($copy);
-            $offset = PackedPosition::offset($copy);
-            $tokens = $this->tokensAt($copy);
-            $last = $offset + $length - 1;
-            $source = $this->request->retokenized->sources[$fileIndex] ?? null;
-            $locations[] = new DuplicateLocation(
-                file: RelativePath::fromString($this->request->filePaths[$fileIndex]),
-                startLine: $tokens->startLine($offset),
-                endLine: $tokens->endLine($last),
-                codeLines: $tokens->coveredLines($offset, $length),
-                hint: $source !== null ? $this->hintExtractor->extract($source, $tokens->startByte($offset), $tokens->endByte($last)) : null,
-            );
-        }
-
-        $first = $copies[0];
-
-        return new DuplicateBlock(
-            locations: $locations,
-            tokens: $length,
-            contentHash: DuplicateContentMerger::contentHash($this->tokensAt($first), PackedPosition::offset($first), $length),
-        );
     }
 
     /**

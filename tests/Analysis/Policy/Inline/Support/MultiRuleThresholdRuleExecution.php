@@ -12,6 +12,7 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\RuleExclusionStats;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult;
+use Qualimetrix\Analysis\Finding\Contract\Threshold\LimitWatch;
 
 /**
  * Several rules, each honestly narrowing itself, run together.
@@ -30,13 +31,13 @@ final class MultiRuleThresholdRuleExecution implements RuleExecutionInterface
     /** @param array<string, ScriptedThresholdRuleExecution> $byRule rule name => the rule that answers for it */
     public function __construct(private readonly array $byRule) {}
 
-    public function execute(AnalysisContext $context, ?string $restrictToProducer = null): RuleExecutionResult
+    public function execute(AnalysisContext $context, ?string $restrictToProducer = null, ?LimitWatch $watch = null): RuleExecutionResult
     {
         $produced = [];
         $published = [];
 
         foreach ($this->byRule as $rule) {
-            $result = $rule->execute($context, $restrictToProducer);
+            $result = $rule->execute($context, $restrictToProducer, $watch);
             $produced = [...$produced, ...$result->produced];
             $published = [...$published, ...$result->published];
         }

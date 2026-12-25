@@ -70,9 +70,8 @@ use Throwable;
  * - the options are not {@see ThresholdAwareOptionsInterface} at all, which is
  *   every occurrence detector: severity there comes from "more than zero
  *   occurrences", a comparison no configuration moves;
- * - `duplication.clone` reports every copy of an admitted block, and its
- *   configured `error` changes severity rather than whether the channel
- *   reports, so it declares no configured warning boundary;
+ * - `duplication.clone` admits a block by its size, and its configured
+ *   `error` changes severity rather than whether the channel reports, so it declares no configured warning boundary;
  * - the class answers
  *   {@see \Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\NoConfiguredBoundary::MoreThanOneBoundary},
  *   holding two and unable to tell which was applied. **A wrong number is

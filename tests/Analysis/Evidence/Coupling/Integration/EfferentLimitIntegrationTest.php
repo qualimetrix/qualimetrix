@@ -169,9 +169,9 @@ final class EfferentLimitIntegrationTest extends TestCase
         self::assertStringContainsString('level namespace of "coupling.ce" is inactive by default', $error);
     }
 
-    /** A cap below the configured limit guards the class, and the audit cannot see that until it is reached. */
+    /** A cap below the configured limit guards the class, and the audit says so. */
     #[Test]
-    public function itLeavesAnUnreachedInlineCapToTheAuditUnlessTheRuleIsLeftOut(): void
+    public function itCallsAStricterInlineCapAGuardUnlessTheRuleIsLeftOut(): void
     {
         $this->write('qmx.yaml', "rules:\n  coupling.ce: { class: { threshold: 20 } }\n");
         $this->guard(5, "/**\n * @qmx-threshold coupling.ce 6 -- it must stay a leaf\n */\n");
@@ -180,7 +180,7 @@ final class EfferentLimitIntegrationTest extends TestCase
             'effect',
         );
 
-        self::assertSame(['inert'], $audit([], 2));
+        self::assertSame(['guard'], $audit([], 0));
         self::assertSame(['unmeasured'], $audit(['--disable-rule' => ['coupling.ce']], 0));
     }
 

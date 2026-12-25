@@ -65,7 +65,7 @@ final class NamespaceToProjectAggregator implements AggregationPhaseInterface
             $projectDefinitions,
             SymbolLevel::Project,
         );
-        // Collect namespace-collected metrics (e.g., distance) from namespace bags.
+        // Fold namespace-collected metrics that declare a project aggregation.
         // These are stored directly on namespace SymbolPaths, not on class/file symbols.
         $namespaceCollectedDefs = array_values(array_filter(
             $projectDefinitions,

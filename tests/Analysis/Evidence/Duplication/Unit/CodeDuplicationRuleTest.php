@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit;
 
 use PHPUnit\Framework\Attributes\CoversClass;
-
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
@@ -62,7 +62,9 @@ final class CodeDuplicationRuleTest extends TestCase
             foreach ($block->locations as $location) {
                 $where = $location->file->value() . ':' . $location->startLine;
                 $copies[] = $where;
-                $expectedValues[$where] = $location->codeLines;
+                if (!$location->covered) {
+                    $expectedValues[$where] = $location->codeLines;
+                }
             }
         }
         sort($copies);
@@ -81,6 +83,7 @@ final class CodeDuplicationRuleTest extends TestCase
             $where = $finding->location->pathString() . ':' . $finding->location->line();
             $reportedValues[$where][] = $finding->metricValue;
         }
+        self::assertSame(['src/F04.php:20', 'src/F04.php:86', 'src/F05.php:72', 'src/F10.php:60'], array_keys($expectedValues));
         foreach ($expectedValues as $where => $value) {
             self::assertContains($value, $reportedValues[$where] ?? [], $where);
         }
@@ -411,6 +414,79 @@ final class CodeDuplicationRuleTest extends TestCase
             'a copy names the same ten others as related locations as in its message',
         );
         self::assertSame($findings[0]->relatedLocations[4], $findings[99]->relatedLocations[5], 'the copies share their locations');
+    }
+
+    #[Test]
+    public function itReportsNoFindingForACoveredCopyAndKeepsTheKeysOfTheOthers(): void
+    {
+        $copies = static fn(bool $covered): array => [
+            new DuplicateLocation(RelativePath::fromString('src/A.php'), 10, 20, 11, null, covered: $covered),
+            new DuplicateLocation(RelativePath::fromString('src/A.php'), 60, 70, 11, null),
+            new DuplicateLocation(RelativePath::fromString('src/B.php'), 30, 40, 11, null, covered: $covered),
+            new DuplicateLocation(RelativePath::fromString('src/C.php'), 5, 15, 11, null),
+        ];
+
+        $all = $this->fingerprintsByCopy(new DuplicateBlock($copies(false), 80, self::CONTENT_HASH));
+        $left = $this->fingerprintsByCopy(new DuplicateBlock($copies(true), 80, self::CONTENT_HASH));
+
+        self::assertSame(['src/A.php:60', 'src/C.php:5'], array_keys($left));
+        self::assertSame(array_intersect_key($all, $left), $left);
+
+        [$onA] = $this->createRule()->analyze(new AnalysisContext(self::createStub(MetricRepositoryInterface::class)));
+        self::assertStringEndsWith('4 occurrences) — also at src/A.php:10-20, src/B.php:30-40, src/C.php:5-15', $onA->message);
+        self::assertSame(['src/A.php:10', 'src/B.php:30', 'src/C.php:5'], self::related($onA));
+    }
+
+    #[Test]
+    public function itNamesThePlacesHoldingPartOfTheBlockAfterItsCopies(): void
+    {
+        $finding = $this->findingWithPlaces(others: 1, partial: 2);
+
+        self::assertStringEndsWith('2 occurrences) — also at c01.php:1-30; part of it also at p00.php:1-10, p01.php:1-10', $finding->message);
+        self::assertSame(['c01.php:1', 'p00.php:1', 'p01.php:1'], self::related($finding));
+    }
+
+    /**
+     * @param non-empty-string $tail
+     * @param list<string> $related
+     */
+    #[Test]
+    #[DataProvider('providePlacesAroundTheLimit')]
+    public function itSharesTheTenNamedPlacesBetweenCopiesAndPartialPlaces(int $others, int $partial, string $tail, array $related): void
+    {
+        $finding = $this->findingWithPlaces($others, $partial);
+
+        self::assertStringEndsWith($tail, $finding->message);
+        self::assertCount(10, $finding->relatedLocations);
+        self::assertSame($related, \array_slice(self::related($finding), 10 - \count($related)));
+    }
+
+    /** @return iterable<string, array{int, int, non-empty-string, list<string>}> */
+    public static function providePlacesAroundTheLimit(): iterable
+    {
+        yield 'exactly ten places' => [8, 2, 'c08.php:1-30; part of it also at p00.php:1-10, p01.php:1-10', ['c08.php:1', 'p00.php:1', 'p01.php:1']];
+        yield 'partial places over the limit' => [8, 5, 'c08.php:1-30; part of it also at p00.php:1-10, p01.php:1-10 and more', ['c08.php:1', 'p00.php:1', 'p01.php:1']];
+        yield 'copies take every place' => [10, 3, 'c10.php:1-30; part of it also elsewhere', ['c10.php:1']];
+        yield 'both over the limit' => [12, 3, 'c10.php:1-30 and 2 more; part of it also elsewhere', ['c10.php:1']];
+    }
+
+    private function findingWithPlaces(int $others, int $partial): \Qualimetrix\Analysis\Finding\Contract\Finding
+    {
+        $location = static fn(string $file, int $lines): DuplicateLocation => new DuplicateLocation(RelativePath::fromString($file), 1, $lines, $lines, null);
+        $room = max(0, DuplicateBlock::NAMED_PLACE_LIMIT - $others);
+        $places = [];
+        for ($place = 0; $place < $partial; $place++) {
+            $places[] = $location(\sprintf('p%02d.php', $place), 10);
+        }
+        $copies = [$location('c00.php', 30)->withPartialCopies(['first' => \array_slice($places, 0, $room), 'more' => $partial > $room])];
+        for ($copy = 1; $copy <= $others; $copy++) {
+            $copies[] = $location(\sprintf('c%02d.php', $copy), 30);
+        }
+
+        return $this->createRule()->analyze($this->contextWithBlocks(
+            self::createStub(MetricRepositoryInterface::class),
+            [new DuplicateBlock($copies, 80, self::CONTENT_HASH)],
+        ))[0];
     }
 
     /**

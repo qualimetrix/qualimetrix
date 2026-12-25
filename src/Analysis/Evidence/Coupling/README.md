@@ -143,7 +143,9 @@ a type the run analysed)
 > own. The far side is named by its declaring namespace and never truncated, so
 > the number depends on how finely the code outside is split into namespaces:
 > dividing a directory into sub-namespaces raises the CBO of its neighbours
-> while their Ca and Ce stay put. The namespace thresholds are the same numbers
+> while their Ca and Ce stay put. This is kept on purpose: a count of
+> namespaces cannot ignore the split without counting classes, which `coupling.ce`
+> already limits. The namespace thresholds are the same numbers
 > as the class ones but measure this different quantity; they were not
 > calibrated separately.
 

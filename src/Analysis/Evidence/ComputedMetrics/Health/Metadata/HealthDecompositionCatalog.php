@@ -308,6 +308,10 @@ final class HealthDecompositionCatalog
     }
 
     /**
+     * The inputs that took part in the score. A builtin formula scores the inputs it has, so an
+     * absent one does not take part; when none is present, all of them are returned, because
+     * then the whole evidence is what is missing.
+     *
      * @param callable(string): (int|float|null) $readMetric
      *
      * @return list<array{key: string, sources: list<string>, label: string, direction: string, coverage: array{count: string, unit: CoverageUnit}|null}>
@@ -321,13 +325,10 @@ final class HealthDecompositionCatalog
 
             return array_values(array_filter($inputs, static fn(array $input): bool => \in_array($input['key'], $keys, true) || array_diff($input['sources'], $keys) === []));
         }
-        if ($dimension === 'health.cohesion') {
-            $participating = array_values(array_filter($inputs, static fn(array $input): bool => $readMetric($input['key']) !== null));
 
-            return $participating !== [] ? $participating : $inputs;
-        }
+        $participating = array_values(array_filter($inputs, static fn(array $input): bool => $readMetric($input['key']) !== null));
 
-        return $inputs;
+        return $participating !== [] ? $participating : $inputs;
     }
 
     /**

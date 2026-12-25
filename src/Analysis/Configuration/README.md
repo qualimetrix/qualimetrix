@@ -106,7 +106,6 @@ Configuration/
 │   ├── CommandLineSyntax.php
 │   ├── CommandLineValue.php
 │   ├── ConfigLoaderInterface.php
-│   ├── DocumentKeyNormalizer.php
 │   ├── ImportChain.php
 │   ├── ImportEntries.php
 │   ├── ImportLinearization.php
@@ -115,8 +114,6 @@ Configuration/
 │   ├── ImportTarget.php
 │   ├── LoadedDocument.php
 │   ├── ResolvedImportEntry.php
-│   ├── RootContainerShapes.php
-│   ├── SectionNormalizationPolicy.php
 │   └── YamlConfigLoader.php
 ├── Pipeline/
 │   ├── Stage/
@@ -139,7 +136,7 @@ Configuration/
 ```
 
 `Document/` owns written nodes, layer identity and positioned reading
-context. Both document composition and name binding consume these facts; authored
+context. Both document composition and name recognition consume these facts; authored
 facts depend on neither operation.
 
 ## Resolution model
@@ -329,8 +326,9 @@ importer chain, and JSON publishes it, nested, under `source[].imported_by`.
 
 ## Document engine
 
-`Document/NameBinding` owns authored key/name recognition and pending names.
-`DocumentComposer` retains composition and its ordered phases.
+`Document/KeyRecognition` recognises authored dictionary keys.
+`Document/WrittenNames` judges the names of a `namedMap` in their layer and holds
+those only the merge can judge as `PendingName`s for `Document/NameRecognition`.
 
 `Document/DocumentComposer` composes the layers, lowest precedence first, into
 `Contract/Document/ResolvedDocument` in four fixed phases: (1) each layer alone
@@ -717,6 +715,6 @@ merge semantics. The known dictionary alone cannot enroll an undeclared section.
 
 This README is part of the subject boundary: keep its production code, tests, fixtures, support, and documentation with the named owner. External consumers use declared contracts only; mutable runtime state has one owner, reset point, and typed readers. Composition-only access to a private declaration requires a reviewed exact binding, not a generic qmx permission.
 
-Authored tree values, name binding and reading context share the Document
-operation: binding reads the same authored nodes and provenance as layer
+Authored tree values, name recognition and reading context share the Document
+operation: recognition reads the same authored nodes and provenance as layer
 composition. They do not declare separate module lifecycles.

@@ -252,7 +252,7 @@ final class YamlNormalizationCharacterizationTest extends TestCase
             ['architecture' => ['coverage' => 'ignore']],
         ];
 
-        yield 'architecture.max_expanded_layers (scalar leaf preserved under PRESERVE_SUBTREE)' => [
+        yield 'architecture.max_expanded_layers (scalar leaf)' => [
             'Canonical document value; original refused forms retain a separate literal oracle',
             "architecture:\n  max_expanded_layers: 256\n",
             ['architecture' => ['max_expanded_layers' => 256]],

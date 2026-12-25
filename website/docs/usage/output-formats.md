@@ -1214,14 +1214,14 @@ bin/qmx check src/ --format=suppressed --no-progress > suppressed.json
 `selection`, `sweep`, `directives`, `summary` and `exit_code`.
 Each directive carries `file`, tag `line`, `form`, `target`, `effect`,
 `reason`, `masked_by`, `boundary_observable` and required `refusals`.
-Effects are `effective`, `overrun`, `inert`, `unmeasured` and `refused`;
+Effects are `effective`, `overrun`, `guard`, `inert`, `unmeasured` and `refused`;
 `reason` is for Unmeasured (disabled producer or masked threshold).
 A refused site has a nonempty `[{channel, message}]` list; every other effect
 has `[]`. Internal physical position and addressed producer are not published.
 Two identical comments on one line may therefore yield two equal public rows.
 Same-rule same-line threshold overrides still coalesce.
 
-`summary` counts all five effects, including `refused`. A refusal remains
+`summary` holds `total` and one count per effect, `guard` and `refused` included. A refusal remains
 visible even when selection prevents its channel from moving `exit_code`.
 Incomplete analysis returns 4 before any refusal/inert decision; otherwise a
 publishable refusal or observable inert directive returns 2, and the remainder
@@ -1599,7 +1599,7 @@ projection. The rule's remediation estimate is 5 minutes. Audit findings never
 enter the measured set, capture or accept-new; authored path/namespace
 suppression and Git projection cannot hide them. When unselected, stderr reports
 counts only. Uncompared entries likewise produce count diagnostics, not path dumps.
-Nine finding formats publish the audit; Metrics, Health and Suppressed retain
-their own subjects. All twelve preserve the ordinary failure policy: an isolated
+Eight finding formats publish the audit; Metrics, Health and Suppressed retain
+their own subjects. All eleven preserve the ordinary failure policy: an isolated
 audit warning exits 0 by default, with `--fail-on=error` or `none`, and 1 with
 `--fail-on=warning`. Incomplete analysis has priority and exits 4.

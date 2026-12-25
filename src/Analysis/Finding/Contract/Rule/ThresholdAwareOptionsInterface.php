@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Finding\Contract\Rule;
 
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\NoConfiguredBoundary;
 
+use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdBoundary;
 use Qualimetrix\Analysis\Finding\Contract\Rule\Override\OverrideValidatorInterface;
 
 /**
@@ -51,6 +52,18 @@ interface ThresholdAwareOptionsInterface
      * is never the answer.
      */
     public function warningBoundary(): int|float|NoConfiguredBoundary;
+
+    /**
+     * Every boundary {@see self::withOverride()} moves, as this object holds
+     * it right now, with the direction in which it gets worse.
+     *
+     * Unlike {@see self::warningBoundary()} this names all of them, so a
+     * reader can tell whether an override made the rule stricter. A boundary
+     * the rule does not apply is left out.
+     *
+     * @return list<ThresholdBoundary>
+     */
+    public function boundaries(): array;
 
     /**
      * Returns the per-rule validation strategy for `@qmx-threshold` overrides.

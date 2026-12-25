@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\Finding\Contract\Control\ControlScope;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
+use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdBoundary;
 use Qualimetrix\Analysis\Finding\Contract\Rule\Override\OverrideValidatorInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface;
@@ -107,6 +108,11 @@ final readonly class SubjectControlOptions implements RuleOptionsInterface, Thre
     public function warningBoundary(): int
     {
         return $this->warning;
+    }
+
+    public function boundaries(): array
+    {
+        return ThresholdBoundary::whereHigherIsWorse($this->warning, $this->error);
     }
 
     public static function acceptedOptionKeys(): RuleOptionKeySet

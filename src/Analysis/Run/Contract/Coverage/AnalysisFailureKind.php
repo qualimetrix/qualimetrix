@@ -7,8 +7,10 @@ namespace Qualimetrix\Analysis\Run\Contract\Coverage;
 /**
  * A terminal failure category for one discovered file.
  *
- * The last three are reached before a file is ever read: they say that an
- * entry the run was pointed at yielded no measurements and why. They are
+ * {@see self::Parse} and {@see self::Processing} are failures on content that
+ * was read. Every other kind says why the run could not read or did not follow
+ * an entry it was pointed at. {@see self::UnreadableFile} also covers a file
+ * that was measured and could not be read again unchanged later. All of them are
  * failures rather than a separate bucket because the consequence is the same
  * one every reader already knows how to act on — the run does not cover
  * everything it was asked to cover.

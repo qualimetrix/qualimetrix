@@ -35,16 +35,11 @@ use Throwable;
  * One case per position where a rule option key could go unrecognised, and one
  * per position where it must keep working.
  *
- * **Every case goes in through the configuration file, not through
- * {@see RuleOptionsRegistry::setConfigFileOptions()} directly.** The two are
- * not the same door: a direct write leaves a depth-2 key spelled the way the
- * test typed it, while `rules` is `PRESERVE_IMMEDIATE_CHILDREN`, so
- * the real loader folds every key below the rule slug before the factory
- * exists. A refusal assembled over a direct write therefore prints
- * `max_warnign` where the product prints `maxWarnign`, and a test built that
- * way would pin a door no user has. The one place a direct write is used here
- * is the universal off-switch, whose subject is a *rule-level scalar* the
- * loader passes through untouched.
+ * **Cases about a key's position go in through a configuration file**, the door
+ * a user has: the document engine recognises the key and refuses it with its
+ * position and the file's name. Two cases compose the same engine's layer from
+ * plain values instead: a retired key at the rule level, and the universal
+ * off-switch, a rule-level scalar.
  *
  * The negative half is not decoration. A file that only asserts refusals passes
  * just as well against a factory that refuses everything, so each refusal here
@@ -66,9 +61,7 @@ final class UnknownRuleOptionKeyRefusalTest extends TestCase
      * depth 2, where its replacement is not valid either, so the generic
      * sentence is the whole answer.
      *
-     * The printed key is asserted verbatim: it is the folded spelling, which is
-     * the stated limit of this seam, and an accidental improvement to it should
-     * redden here rather than pass unnoticed.
+     * The refusal is asserted verbatim: it prints the key as its author wrote it.
      */
     #[Test]
     #[DataProvider('provideKeysNoLevelSlotAnswersFor')]
@@ -630,8 +623,7 @@ final class UnknownRuleOptionKeyRefusalTest extends TestCase
      * is why the subject is the container's registry rather than a written
      * list: a rule added tomorrow is in this test the day it is registered.
      *
-     * The scalar goes in through the registry because that is what the loader
-     * hands over untouched for a rule configured with a bare `false`.
+     * The scalar goes in as a composed layer, without a YAML file per rule.
      */
     #[Test]
     public function itLeavesTheUniversalOffSwitchWorkingForEveryRegisteredRule(): void

@@ -228,6 +228,7 @@ Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionRefusalWordi
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape	Analysis.Finding	44	12
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionSurface	Analysis.Finding	18	9
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionWordSet	Analysis.Finding	8	4
+Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdBoundary	Analysis.Finding	3	2
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdPair	Analysis.Finding	14	7
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdParser	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Rule\Override\IndependentAxisValidator	Analysis.Finding	1	1
@@ -253,8 +254,9 @@ Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdOptionQueries	Analysis.Findi
 Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdOverrideSupportReader	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Selection\SelectionRecord	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Selection\StatedEnablement	Analysis.Finding	1	1
-Qualimetrix\Analysis\Finding\Contract\Severity	Analysis.Finding	98	18
+Qualimetrix\Analysis\Finding\Contract\Severity	Analysis.Finding	97	18
 Qualimetrix\Analysis\Finding\Contract\ThresholdCrossing	Analysis.Finding	14	6
+Qualimetrix\Analysis\Finding\Contract\Threshold\LimitWatch	Analysis.Finding	3	1
 Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride	Analysis.Finding	9	4
 Qualimetrix\Analysis\Finding\Contract\ValueReach	Analysis.Finding	6	3
 Qualimetrix\Analysis\Finding\RuleConfiguration\RuleOptionsParser	Analysis.Finding	2	1
@@ -335,6 +337,8 @@ Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveSweepScope	Analys
 Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveUnmeasurableReason	Analysis.Policy.Inline	1	1
 Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveVerdict	Analysis.Policy.Inline	4	2
 Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveVerdictRefusal	Analysis.Policy.Inline	2	1
+Qualimetrix\Analysis\Policy\Inline\Contract\Directive\InertLimit	Analysis.Policy.Inline	1	1
+Qualimetrix\Analysis\Policy\Inline\Contract\Directive\InertLimitChange	Analysis.Policy.Inline	1	1
 Qualimetrix\Analysis\Policy\Inline\Contract\Directive\InlineDirectivePolicyInterface	Analysis.Policy.Inline	4	2
 Qualimetrix\Analysis\Policy\Inline\Contract\Directive\ThresholdDirectiveAuditInput	Analysis.Policy.Inline	1	1
 Qualimetrix\Analysis\Policy\Inline\Contract\Directive\ThresholdDirectiveAuditInterface	Analysis.Policy.Inline	3	2
@@ -424,7 +428,7 @@ Qualimetrix\Core\Ast\OwnCallable	Core.Neutral	3	2
 Qualimetrix\Core\Ast\OwnClass	Core.Neutral	3	2
 Qualimetrix\Core\Ast\OwnObjectVariables	Core.Neutral	3	2
 Qualimetrix\Core\Ast\ParseException	Core.Neutral	2	2
-Qualimetrix\Core\Ast\ResolvedName	Core.Neutral	9	7
+Qualimetrix\Core\Ast\ResolvedName	Core.Neutral	10	7
 Qualimetrix\Core\Ast\SuperglobalRead	Core.Neutral	2	2
 Qualimetrix\Core\Environment\EnvironmentFailureInterface	Core.Environment	15	6
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	31	6
@@ -444,7 +448,7 @@ Qualimetrix\Core\FileTarget\TargetKind	Core.FileTarget	8	3
 Qualimetrix\Core\FileTarget\TemporarySibling	Core.FileTarget	3	1
 Qualimetrix\Core\Graph\ShortestCycle	Core.Neutral	2	2
 Qualimetrix\Core\Graph\StronglyConnectedComponents	Core.Neutral	3	3
-Qualimetrix\Core\Observation\WorseDirection	Core.Neutral	10	8
+Qualimetrix\Core\Observation\WorseDirection	Core.Neutral	11	8
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	128	14
 Qualimetrix\Core\Path\PathFactory	Core.Path	19	7
 Qualimetrix\Core\Path\RelativePath	Core.Path	126	25
@@ -465,11 +469,11 @@ Qualimetrix\Core\Symbol\DeclarationOrdinal	Core.Symbol	6	3
 Qualimetrix\Core\Symbol\DeclarationPath	Core.Symbol	15	7
 Qualimetrix\Core\Symbol\FileDeclarationIndex	Core.Symbol	12	2
 Qualimetrix\Core\Symbol\LogicalClassPath	Core.Symbol	14	7
-Qualimetrix\Core\Symbol\MetricSubject	Core.Symbol	92	20
+Qualimetrix\Core\Symbol\MetricSubject	Core.Symbol	93	20
 Qualimetrix\Core\Symbol\MetricSubjectCodec	Core.Symbol	8	3
 Qualimetrix\Core\Symbol\MixedSpelling	Core.Symbol	3	2
 Qualimetrix\Core\Symbol\PhpBuiltinClassHierarchy	Core.Symbol	6	2
-Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry	Core.Symbol	10	3
+Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry	Core.Symbol	11	4
 Qualimetrix\Core\Symbol\SymbolInfo	Core.Symbol	34	13
 Qualimetrix\Core\Symbol\SymbolLevel	Core.Symbol	177	22
 Qualimetrix\Core\Symbol\SymbolLevelProjection	Core.Symbol	6	4
