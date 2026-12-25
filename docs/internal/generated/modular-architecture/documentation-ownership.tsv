@@ -190,6 +190,7 @@ src/Analysis/Evidence/Measurement/README.md	Analysis.Evidence.Measurement	"Move 
 src/Analysis/Evidence/Prioritization/README.md	Analysis.Evidence.Prioritization	"Move or update atomically with the named subject owner."
 src/Analysis/Evidence/Security/README.md	Analysis.Evidence.Security	"Move or update atomically with the named subject owner."
 src/Analysis/Evidence/Size/README.md	Analysis.Evidence.Size	"Move or update atomically with the named subject owner."
+src/Analysis/Finding/DECISIONS.md	Analysis.Finding	"Move or update atomically with the named subject owner."
 src/Analysis/Finding/README.md	Analysis.Finding	"Move or update atomically with the named subject owner."
 src/Analysis/Policy/Architecture/AGENTS.md	Analysis.Policy.Architecture	"Move or update atomically with the named subject owner."
 src/Analysis/Policy/Architecture/CLAUDE.md	Analysis.Policy.Architecture	"Move or update atomically with the named subject owner."
