@@ -424,7 +424,7 @@ rules:
     отклоняет конфигурацию при загрузке (код выхода **3**). Поэтому здесь нельзя указать
     `cohesion.lcom`, `code-smell.*`, `security.*` или `architecture.layer-violation`.
 
-    То же касается шести диагностик правила `architecture.layer-declaration` на уровне проекта:
+    То же ограничение действует для шести ошибок конфигурации, о которых `architecture.layer-declaration` сообщает на уровне проекта:
     `architecture.coverage-gap`, `architecture.unreachable-layer`, `architecture.potential-shadow`,
     `architecture.view-refinement`, `architecture.empty-template` и `architecture.pending-layer-matched`.
 

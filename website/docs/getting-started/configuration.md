@@ -419,7 +419,7 @@ writing when the key should say out loud which half of a two-level channel it is
     configuration at load time (exit code **3**). This rules out `cohesion.lcom`,
     `code-smell.*`, `security.*` and `architecture.layer-violation`.
 
-    The same applies to the six project-level diagnostics of `architecture.layer-declaration`:
+    The same restriction applies to the six configuration errors that `architecture.layer-declaration` reports at project level:
     `architecture.coverage-gap`, `architecture.unreachable-layer`, `architecture.potential-shadow`,
     `architecture.view-refinement`, `architecture.empty-template` and `architecture.pending-layer-matched`.
 
