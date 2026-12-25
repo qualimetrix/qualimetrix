@@ -18,15 +18,15 @@ use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
- * Selection and suppression doors for all nine configuration diagnostics.
+ * Selection and suppression doors for every configuration diagnostic.
  * Switching a channel or its producer off silences any of them; no suppression
- * option does. The six layer-declaration channels are also exempt from
+ * option does. The layer-declaration channels are also exempt from
  * `only_rules`, while the inline diagnostics keep their selectable role.
  * The registry census prevents a diagnostic from escaping this enumeration.
  */
 final class ConfigurationValidatorSilencingPathsTest extends TestCase
 {
-    /** The six that report on the layer declaration; none carries a file. */
+    /** The ones that report on the layer declaration; none carries a file. */
     private const array LAYER_DIAGNOSTICS = [
         ArchitectureChannels::COVERAGE_DIAGNOSTIC_NAME,
         ArchitectureChannels::UNREACHABLE_LAYER_DIAGNOSTIC_NAME,
@@ -36,7 +36,7 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
         ArchitectureChannels::VIEW_REFINEMENT,
     ];
 
-    /** The three that report on an inline directive; each carries its file. */
+    /** The ones that report on an inline directive; each carries its file. */
     private const array DIRECTIVE_DIAGNOSTICS = [
         InlineDirectivePolicyInterface::UNRESOLVED_DIRECTIVE_NAME,
         InlineDirectivePolicyInterface::UNSUPPORTED_THRESHOLD_NAME,
@@ -157,7 +157,7 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
      * otherwise be silently untested.
      */
     #[Test]
-    public function itVerifiesTheEnumeratedNineAreExactlyTheConfigurationErrorChannels(): void
+    public function itVerifiesTheEnumeratedChannelsAreExactlyTheConfigurationErrorChannels(): void
     {
         $registry = (new ContainerFactory())->create()->get(ChannelDeclarationRegistryInterface::class);
         self::assertInstanceOf(ChannelDeclarationRegistryInterface::class, $registry);
@@ -179,7 +179,7 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
     /**
      * The binding itself, read off the assembled universe.
      *
-     * Every one of the nine resolves to the producer that owns it, and that
+     * Every one of them resolves to the producer that owns it, and that
      * one answer is what `--disable-rule`, the channel description, the
      * documentation page and the remediation estimate are all looked up
      * through. A validator that named a different producer would move them
@@ -208,7 +208,7 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
 
     /**
      * Path 1: the diagnostic's own name. It is a channel selector, so it
-     * reaches exactly one of the nine.
+     * reaches exactly one of them.
      */
     #[Test]
     #[DataProvider('provideDiagnostics')]
@@ -262,7 +262,7 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
         self::assertSame(
             \in_array($diagnostic, self::LAYER_DIAGNOSTICS, true) ? self::LAYER_DIAGNOSTICS : [...self::LAYER_DIAGNOSTICS, $diagnostic],
             $this->diagnosticsFrom(['--only-rule' => [$diagnostic]]),
-            'A diagnostic filter cannot narrow the six filter-exempt layer channels.',
+            'A diagnostic filter cannot narrow the filter-exempt layer channels.',
         );
     }
 

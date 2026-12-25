@@ -42,7 +42,7 @@ A class named by a string literal is a dependency on that class: `new ('Ns\T')()
 
 **At namespace level CBO counts namespaces, not classes.** A namespace's CBO is the number of distinct namespaces holding a class on the other side of a dependency that crosses the namespace's boundary, in either direction. The boundary is the namespace's whole subtree -- the same region its `coupling.ca` and `coupling.ce` are counted over -- so a parent namespace is coupled to what lies outside it, never to its own sub-namespaces. `coupling.ca` and `coupling.ce` on a namespace still count classes, which is why a namespace's CBO is usually smaller than either, and why the finding message spells it `CBO: N namespaces`.
 
-The other side is named by the namespace that declares the class, so the number depends on how finely the code around the namespace is split: dividing a neighbouring directory into sub-namespaces raises this namespace's CBO while its Ca and Ce stay the same. A parent namespace near the root of a project is coupled to many such namespaces and usually has the highest CBO of all. The namespace thresholds below reuse the class-level numbers; they were not calibrated for this quantity separately.
+The other side is named by the namespace that declares the class, so the number depends on how finely the code around the namespace is split: dividing a neighbouring directory into sub-namespaces raises this namespace's CBO while its Ca and Ce stay the same. Moving one of the namespace's own classes into a sub-namespace raises `coupling.cbo-own` in the same way, because the sub-namespace is outside. If a limit must not react to how neighbours are divided, use [`coupling.ce`](#ce) at namespace level: it counts classes. It does react to a class moved into an own sub-namespace, and it ignores consumers. A parent namespace near the root of a project is coupled to many such namespaces and usually has the highest CBO of all. The namespace thresholds below reuse the class-level numbers; they were not calibrated for this quantity separately.
 
 **A namespace is judged on its own classes.** The rule reads `coupling.cbo-own`: the same count taken over the classes declared directly in the namespace, where a sub-namespace is a namespace like any other. A namespace without sub-namespaces has one scope, so the two keys are equal there. On a parent they differ, and the subtree value is not judged: it grows with the subtree, and its region depends on which sub-namespaces the run holds, so a narrowed run and a whole one would disagree about which code is judged. The own scope's boundary does not move with that, so which namespaces are judged does not depend on the run's paths. The value does, as it does for every coupling measure (`coupling.ca`, `coupling.instability`, `coupling.class-rank`): a dependency is read from the class it starts at, so a class the run did not analyse — a sub-namespace's included — is not counted, and a narrowed run (`projectScope.state: narrowed` in the JSON report) can judge a namespace on a lower value than a whole one. The finding's inbound and outbound counts are the own scope's too (`coupling.ca-own`, `coupling.ce-own`). A namespace that declares no type of its own publishes no `coupling.cbo-own` and is not judged; the subtree `coupling.cbo` is published on every namespace (`--format=metrics`).
 
@@ -319,15 +319,7 @@ A class whose Ce is over the limit gets two findings, one from each rule. If tha
  */
 ```
 
-The annotation works only while the class level is on; with the level off `qmx directives` reports it as `unmeasured`. Until the class reaches such a cap, `qmx directives` calls the annotation `inert`: removing it would change nothing **today**. That does not prove the cap is useless, but the command exits with code 2 for it.
-
-If `qmx directives` is a required CI step, such a cap fails the step until the class reaches it. Choose one:
-
-- audit the other rules and skip this one: `bin/qmx directives src/ --disable-rule=coupling.ce`. The step then exits 0, and annotations on `coupling.ce` are reported as `unmeasured`, so raised limits go unaudited too;
-- use the configured `coupling.ce` limits and write no stricter annotation;
-- run `qmx directives` as a report that does not block the merge.
-
-See [the verdicts](../usage/cli-options.md#directives).
+The annotation works only while the class level is on; with the level off `qmx directives` reports it as `unmeasured`. While removing such a cap would change no finding, `qmx directives` calls the annotation a `guard` and does not fail, provided that neither boundary is looser than the limit in force without it. See [the verdicts](../usage/cli-options.md#directives).
 
 ### Configuration
 

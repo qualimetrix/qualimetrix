@@ -68,13 +68,14 @@ final class OverrideMapKeyNormalizationTest extends TestCase
 
         foreach ($overrides as $key => $bindings) {
             \assert(\is_string($key));
-            $first = $bindings[0];
+            $first = $bindings[0] ?? self::fail('a file without directives has a key');
             $authored = array_values(array_filter(
                 $bindings,
                 static fn(ThresholdOverride $binding): bool => $binding->line === $first->line
                     && $binding->rulePattern === $first->rulePattern,
             ));
 
+            self::assertNotSame([], $authored);
             $group = AuthoredDirectiveGroup::of($key, $first->line, $first->rulePattern, $authored);
 
             self::assertArrayHasKey($group->file->value(), $overrides);

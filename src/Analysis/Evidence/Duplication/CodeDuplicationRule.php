@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Duplication;
 
 use Qualimetrix\Analysis\Evidence\Duplication\Matching\DuplicateBlock;
-
 use Qualimetrix\Analysis\Evidence\Duplication\Matching\DuplicateLocation;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape;
@@ -27,7 +26,9 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  * Detects duplicated code blocks across files.
  *
  * Generates one finding per copy of a duplicated block, located on that copy
- * and naming the other copies as its related locations. Each copy has an
+ * and naming the other copies as its related locations. A copy lying whole
+ * inside a copy of a longer block in the same file has no finding: the longer
+ * copy's finding names the other places of that part. Each copy has an
  * identity of its own — see {@see copyOccurrenceKey()} — so a new copy of a
  * block the detector still finds is a new finding to a baseline, to a
  * fingerprint-matching consumer and to a git scope alike, and the copies
@@ -50,16 +51,6 @@ final class CodeDuplicationRule extends AbstractRule
     public const int REMEDIATION_MINUTES = 15;
 
     public const ChannelShape SHAPE = ChannelShape::Magnitude;
-
-    /**
-     * How many other copies one copy's finding names, in its message and as
-     * its related locations; the message counts the rest. Every copy is
-     * reported by a finding of its own, so a bound here drops no copy from the
-     * report — without it a block copied N times would carry N² related
-     * locations, which a thousand copies turn into a SARIF report that
-     * exhausts memory.
-     */
-    private const int NAMED_COPY_LIMIT = 10;
 
     public function __construct(
         RuleOptionsInterface $options,
@@ -94,8 +85,9 @@ final class CodeDuplicationRule extends AbstractRule
      * `duplication.clone` reports the code lines one copy covers as its
      * `metricValue`, judged worse the higher it goes. Its `error` option
      * selects Error at and above the boundary and Warning below it. Admission
-     * is separate: every copy of an admitted block is reported, including a
-     * shorter copy below `min_lines`.
+     * is separate: the longest copy admits a block, and its other copies are
+     * reported even below `min_lines`, unless a copy of a longer block in the
+     * same file covers them.
      *
      * @return array<string, ChannelDeclaration>
      */
@@ -112,8 +104,10 @@ final class CodeDuplicationRule extends AbstractRule
      * shares them rather than building its own.
      *
      * Each copy supplies its own covered code lines and source hint.
-     * Every copy of an admitted block is reported, including a copy below
-     * min_lines; the longest copy admits the block, not each finding.
+     * A copy below min_lines is reported too; the longest copy admits the
+     * block, not each finding. A covered copy is counted in the ordinal and
+     * the judged population but gets no finding: the keys of the copies left
+     * do not move, and a baseline sees its entry's absence as measured.
      *
      * @param array<string, MetricSubject> $fileSubjects
      *
@@ -121,10 +115,7 @@ final class CodeDuplicationRule extends AbstractRule
      */
     private function copyFindings(DuplicateBlock $block, array &$fileSubjects, AnalysisContext $context, int $blockOrdinal, ChannelDeclaration $declaration): array
     {
-        $locations = array_map(
-            static fn(DuplicateLocation $copy): Location => new Location($copy->file, $copy->startLine, precise: true),
-            $block->locations,
-        );
+        $locations = array_map(self::locationOf(...), $block->locations);
 
         $findings = [];
         $copiesInFile = [];
@@ -135,9 +126,12 @@ final class CodeDuplicationRule extends AbstractRule
             $subject = $fileSubjects[$file] ??= MetricSubject::aggregate(SymbolPath::forFile($copy->file));
             $filePath = $subject->toSymbolPath();
             $lines = $copy->codeLines;
-            $hintPart = $copy->hint !== null ? \sprintf(': "%s"', $copy->hint) : '';
             $copyInFile = $copiesInFile[$file] = ($copiesInFile[$file] ?? -1) + 1;
             $context->admit(self::NAME, new FindingChannel(self::NAME), SymbolLevel::File, PopulationIdentity::occurrence(json_encode([$blockOrdinal, $block->contentHash, $subject->toCanonical(), $copyInFile], \JSON_THROW_ON_ERROR), $index, 'copy-occurrence'), $declaration, []);
+            if ($copy->covered) {
+                continue;
+            }
+
             $named = self::namedOthers($block->occurrences(), $index);
             $unnamed = $block->occurrences() - 1 - \count($named);
 
@@ -148,16 +142,20 @@ final class CodeDuplicationRule extends AbstractRule
                 ruleName: $this->getName(),
                 code: $this->getName(),
                 message: \sprintf(
-                    'Duplicated code block (%d code lines, %d occurrences)%s — also at %s%s',
+                    'Duplicated code block (%d code lines, %d occurrences)%s — also at %s%s%s',
                     $lines,
                     $block->occurrences(),
-                    $hintPart,
-                    implode(', ', array_map(static fn(int $other): string => $block->locations[$other]->toString(), $named)),
+                    $copy->hint !== null ? \sprintf(': "%s"', $copy->hint) : '',
+                    self::placeList(array_map(static fn(int $other): DuplicateLocation => $block->locations[$other], $named)),
                     $unnamed > 0 ? \sprintf(' and %d more', $unnamed) : '',
+                    self::partialPlaces($copy),
                 ),
                 severity: $this->options->getSeverity($lines) ?? Severity::Warning,
                 metricValue: $lines,
-                relatedLocations: array_map(static fn(int $other): Location => $locations[$other], $named),
+                relatedLocations: [
+                    ...array_map(static fn(int $other): Location => $locations[$other], $named),
+                    ...array_map(self::locationOf(...), $copy->partialCopies['first']),
+                ],
                 recommendation: 'Extract duplicated code into a shared method or class.',
                 occurrenceKey: self::copyOccurrenceKey($block->contentHash, $copyInFile),
             );
@@ -177,8 +175,8 @@ final class CodeDuplicationRule extends AbstractRule
      * match takes in whatever context the copies share around the copied
      * code. A copy that agrees with only part of the block, an edit inside
      * one copy, or code inserted between a copy and that shared context
-     * changes the blocks the detector finds: each copy of a new block is a
-     * new finding, in untouched files too, and an entry whose block is gone
+     * changes the blocks the detector finds: each copy of a new block that no
+     * longer block covers is a new finding, in untouched files too, and an entry whose block is gone
      * goes stale.
      *
      * A copy moved to another file, or a file renamed, is a new copy and
@@ -195,16 +193,38 @@ final class CodeDuplicationRule extends AbstractRule
     }
 
     /**
-     * The first {@see NAMED_COPY_LIMIT} copies other than `$index`, in the
+     * The first {@see DuplicateBlock::NAMED_PLACE_LIMIT} copies other than `$index`, in the
      * block's order.
      *
      * @return list<int>
      */
     private static function namedOthers(int $copies, int $index): array
     {
-        $candidates = range(0, min($copies, self::NAMED_COPY_LIMIT + 1) - 1);
+        $candidates = range(0, min($copies, DuplicateBlock::NAMED_PLACE_LIMIT + 1) - 1);
 
-        return \array_slice(array_values(array_diff($candidates, [$index])), 0, self::NAMED_COPY_LIMIT);
+        return \array_slice(array_values(array_diff($candidates, [$index])), 0, DuplicateBlock::NAMED_PLACE_LIMIT);
+    }
+
+    private static function locationOf(DuplicateLocation $place): Location
+    {
+        return new Location($place->file, $place->startLine, precise: true);
+    }
+
+    /** The places have no count: finding them all would cost every longer block a pass over each core it holds. */
+    private static function partialPlaces(DuplicateLocation $copy): string
+    {
+        ['first' => $first, 'more' => $more] = $copy->partialCopies;
+        if ($first === []) {
+            return $more ? '; part of it also elsewhere' : '';
+        }
+
+        return '; part of it also at ' . self::placeList($first) . ($more ? ' and more' : '');
+    }
+
+    /** @param list<DuplicateLocation> $places */
+    private static function placeList(array $places): string
+    {
+        return implode(', ', array_map(static fn(DuplicateLocation $place): string => $place->toString(), $places));
     }
 
     /**

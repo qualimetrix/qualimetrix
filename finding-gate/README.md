@@ -7,13 +7,26 @@ an outcome change, a surface change or an exact measured diff.
 A declaration is evidence of what changed; it does not prove the new behaviour
 is correct. Product tests make that separate claim.
 
-Run `composer gate -- --reference=<commit>`. A complete comparison exits 0
-only when all checks agree under the declarations.
+A complete comparison exits 0 only when all checks agree under the declarations.
 
 A change to the comparator proves its new check bites once, in that change:
 plant the defect the check exists for, see the check go red, and keep the
 planted input as the check's test in `scripts/finding-gate/tests/`. Nothing
 re-proves it afterwards.
+
+## When to run and what to declare
+
+Run `composer gate -- --reference=<the commit before the change>` when changing
+a channel, rule, metric key, finding field or publication. The gate compares
+an external corpus, complete physical finding authority and ranking values,
+all captured formats, exits, stderr, file outputs, baseline lifecycle and
+named debug invocations.
+
+Add each new channel with its own independent case (see
+[Case definition and coverage](#case-definition-and-coverage)). Inspect derived
+declarations, supply reasons and rerun the ordinary comparison. Never hide a
+semantic change with an exclusion. `PARTIAL` is insufficient. Use the preceding
+product revision and test newly declared values independently.
 
 ## Layout
 

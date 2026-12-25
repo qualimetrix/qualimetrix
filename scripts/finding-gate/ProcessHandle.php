@@ -25,6 +25,19 @@ final class ProcessHandle
      */
     private const GROUP_ISOLATION_DEADLINE_MICROSECONDS = 5_000_000;
 
+    /**
+     * How long a refused signal may settle before it counts as a refusal.
+     *
+     * macOS answers EPERM, not ESRCH, for a group holding only zombies. That
+     * lasts from the last member's exit until it is reaped: a few
+     * milliseconds for a descendant, and until this process reads the status
+     * for the leader.
+     */
+    private const GROUP_REFUSAL_SETTLE_MICROSECONDS = 1_000_000;
+
+    private const EPERM = 1;
+    private const ESRCH = 3;
+
     private static bool $supervisionChecked = false;
 
     /** @var array<int, resource> */
@@ -180,10 +193,10 @@ final class ProcessHandle
             return;
         }
 
-        self::signalProcessGroup($this->processGroup, \defined('SIGTERM') ? \SIGTERM : 15);
+        $this->signalProcessGroup(\defined('SIGTERM') ? \SIGTERM : 15);
 
         $this->waitForExit(self::TERMINATION_GRACE_MICROSECONDS);
-        self::signalProcessGroup($this->processGroup, \defined('SIGKILL') ? \SIGKILL : 9);
+        $this->signalProcessGroup(\defined('SIGKILL') ? \SIGKILL : 9);
         $this->waitForExit(self::TERMINATION_GRACE_MICROSECONDS);
         self::waitForProcessGroupExit($this->processGroup, self::TERMINATION_GRACE_MICROSECONDS);
 
@@ -266,15 +279,21 @@ final class ProcessHandle
         throw new GateError(\sprintf('Cannot isolate the process group for %s.', implode(' ', $command)));
     }
 
-    private static function signalProcessGroup(int $processGroup, int $signal): void
+    private function signalProcessGroup(int $signal): void
     {
-        if (@posix_kill(-$processGroup, $signal)) {
-            return;
-        }
+        $deadline = (hrtime(true) / 1_000_000_000) + (self::GROUP_REFUSAL_SETTLE_MICROSECONDS / 1_000_000);
 
-        $error = posix_get_last_error();
-        if ($error !== 3) {
-            throw new GateError(\sprintf('Cannot signal process group %d: %s.', $processGroup, posix_strerror($error)));
+        while (!@posix_kill(-$this->processGroup, $signal)) {
+            $error = posix_get_last_error();
+            if ($error === self::ESRCH) {
+                return;
+            }
+            if ($error !== self::EPERM || (hrtime(true) / 1_000_000_000) >= $deadline) {
+                throw new GateError(\sprintf('Cannot signal process group %d: %s.', $this->processGroup, posix_strerror($error)));
+            }
+
+            $this->drain();
+            usleep(1_000);
         }
     }
 
@@ -283,7 +302,7 @@ final class ProcessHandle
         $deadline = (hrtime(true) / 1_000_000_000) + ($microseconds / 1_000_000);
 
         do {
-            if (!@posix_kill(-$processGroup, 0) && posix_get_last_error() !== 1) {
+            if (!@posix_kill(-$processGroup, 0) && posix_get_last_error() !== self::EPERM) {
                 return;
             }
 

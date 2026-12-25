@@ -80,10 +80,9 @@ final readonly class CoverageReader
      * An absent count means no input was measured: the
      * aggregator publishes no key at all when nothing contributed
      * (`AggregationHelper::applyAggregations()` skips an empty value
-     * list), the formula then read the aggregate through `?? 0` and
-     * scored the subject anyway. That is the case worth publishing
-     * loudest — a project of bare enums declares namespaces and gets no
-     * distance from any of them.
+     * list). It is reported as 0/N for that input on its own line; a
+     * dimension's coverage meets it only when none of the dimension's inputs
+     * was measured, because the caller passes the inputs that took part.
      *
      * It also means a mistyped key is indistinguishable from it here,
      * which is why the key is not typed: it is derived from the line's

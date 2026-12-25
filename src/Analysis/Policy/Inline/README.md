@@ -27,6 +27,8 @@ Inline/
 │   │   ├── DirectiveUnmeasurableReason.php
 │   │   ├── DirectiveVerdict.php
 │   │   ├── DirectiveVerdictRefusal.php
+│   │   ├── InertLimit.php
+│   │   ├── InertLimitChange.php
 │   │   ├── InlineDirectivePolicyInterface.php
 │   │   ├── ThresholdDirectiveAuditInput.php
 │   │   └── ThresholdDirectiveAuditInterface.php
@@ -51,6 +53,7 @@ Inline/
 │   │   ├── DirectiveUsage.php
 │   │   ├── DirectiveUsagePopulation.php
 │   │   ├── ExecutionFingerprint.php
+│   │   ├── LimitComparison.php
 │   │   ├── MaskingOutcome.php
 │   │   ├── StaleDirectiveFinding.php
 │   │   ├── ThresholdDirectiveAudit.php
@@ -249,7 +252,7 @@ from hits, producer activity and evidence gaps. Name hints omit events.
 Both threshold sweeps exclude events from the original and repeated results,
 so a comparison available only in the original run cannot change a verdict.
 
-There are five effects: Effective, Overrun, Inert, Unmeasured and Refused.
+There are six effects: Effective, Overrun, Guard, Inert, Unmeasured and Refused.
 Disabled producers, incomplete subject coverage and masked thresholds can
 leave sites unmeasured. An unmeasured suppression prevents a smaller unused
 count from being inferred for its file, including on filtered runs.
@@ -351,12 +354,11 @@ For a structured cycle recommendation, `ExecutionFingerprint` compares
 the explanation's bounded comparison key in the boundary fields. Keeping
 full reverse paths in the audit tally would retain quadratic text on a ring.
 
-A `@qmx-threshold` publishes nothing about itself. No rule reports the boundary
-it decided with, and the rule layer has no single notion of a boundary to ask
-about, so the only observable a threshold directive has is **the difference it
-makes**. `ThresholdDirectiveAudit` removes one authored directive at a time and
-executes the rules again over the context the run already prepared, comparing
-what the two executions produced.
+A `@qmx-threshold` publishes nothing about itself, so it is judged by **the
+difference it makes**. `ThresholdDirectiveAudit` removes one authored directive
+at a time and executes the rules again over the context the run already
+prepared, comparing what the two executions produced and, where they produced
+the same, the limits they applied.
 
 **The counterfactual executes one rule, not the whole layer, by default.** A
 `@qmx-threshold` addresses exactly one rule by exact name, so only that rule's
@@ -377,8 +379,8 @@ silenced by its own directive; and over `src/`, the real population. `src/`
 alone would not do: every verdict in it is `Effective`, so an agreement there
 reddens for a defect that kills verdicts and stays silent for one that revives
 them, which is the direction it watches as normal. Measured: collapsing the
-narrowed baseline onto the full one flips four of the fixture's eight verdicts
-and none of `src/`'s.
+narrowed baseline onto the full one flips verdicts of the fixture and none of
+`src/`'s.
 
 `Silenced/` is a second window on the same fixture rather than a second fixture,
 and it exists because the floor and the discrimination pull apart. The floor
@@ -407,15 +409,34 @@ each field is moved on its own in a test: a field added later cannot become a
 difference the audit silently ignores.
 
 `Overrun` names the common case rather than every one. A directive that
-*tightens* a boundary produces the same shape of difference, and the rule layer
-has no notion of which direction is stricter — instability is worse when higher,
-cohesion when lower — so what the verdict states exactly is "applied, and
-nothing moved except the boundary it printed".
+*tightens* a boundary produces the same shape of difference, and the verdict
+does not say which happened: it states exactly "applied, and nothing moved
+except the boundary it printed".
+
+**Where the outcomes agree, the limits are compared.** Outcome alone cannot tell
+a stricter limit from a leftover. Both executions report the boundaries they
+judged the directive's subjects against to a `LimitWatch`, and `LimitComparison`
+reads the two. A directive that only tightens is a `Guard`, whether or not its
+rule publishes a boundary. One that loosens a boundary or changes none is
+`Inert`, with `DirectiveVerdict::$limit` saying whether the limit is unchanged,
+looser or mixed. A subject the rule did not admit takes no part; one judged in a
+single run counts as stricter or looser. A full sweep takes the reference limits
+from its first control execution, a narrow one from the reference execution of
+the rule, so no execution is added.
+
+`Guard` says nothing about measured values: published ones are rounded, and a
+rule with several conditions is silent about one that holds alone. Where there
+is a finding, it shows the value.
+
+`Masked` is decided before that, by outcome only. A directive that repeats a
+neighbour's limit is `Inert`, and `InertLimit::$repeatedBy` names the neighbour. The
+report proposes no edit: a more specific directive replaces its neighbour whole,
+so neither a shorter spelling nor removing the neighbour is safe to promise.
 
 **Where no boundary is published, the question cannot be asked.** Some rules accept overrides without publishing a boundary in their findings.
-On those, a boundary the measured value had already passed
-leaves the fingerprint unchanged, so the verdict is `Inert` and
-`DirectiveVerdict::$boundaryObservable` is false — read off the run's own
+On those, raising a boundary the measured value had already passed leaves the
+fingerprint unchanged. The verdict is then `Inert` as for a directive that does
+nothing, and `DirectiveVerdict::$boundaryObservable` is false — read off the run's own
 findings rather than off a list of rule names, which would drift from the tree
 in silence.
 
@@ -432,7 +453,8 @@ What the neighbours do cancels between the two sides, which is what keeps a dead
 annotation beside a live one from being classified as masked on the live one's
 account. Where
 the rule reports on that subject under no directive at all, both sides agree and
-every directive there is inert for real.
+no directive there is masked; the comparison of limits decides between `Inert`
+and `Guard`.
 
 The neighbour the verdict names is measured too, one at a time: put back on its
 own, the one that still makes this directive's removal invisible is the one

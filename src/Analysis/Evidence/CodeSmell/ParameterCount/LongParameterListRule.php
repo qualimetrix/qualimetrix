@@ -61,12 +61,10 @@ final class LongParameterListRule extends AbstractRule
      * (the VO-constructor branch and the regular branch — see
      * {@see checkSymbol()}) that resolve to the same literal channel key and
      * report the same magnitude (`$parameterCountValue`), differing only in
-     * which threshold pair gates them. Both are `higher`-is-worse:
-     * {@see LongParameterListOptions::getVoSeverity()}'s `$value >=
-     * $this->voError` / `$value >= $this->voWarning`
-     * for the VO branch, and {@see LongParameterListOptions::getSeverity()}'s
-     * `$value >= $this->error` / `$value >= $this->warning`
-     * for the regular branch. One declaration covers both.
+     * which threshold pair gates them. Both go through
+     * {@see LongParameterListOptions::getSeverity()}, the VO branch on the
+     * options {@see LongParameterListOptions::forValueObjectConstructor()}
+     * returns, and both are `higher`-is-worse. One declaration covers both.
      *
      * @return array<string, ChannelDeclaration>
      */
@@ -161,15 +159,12 @@ final class LongParameterListRule extends AbstractRule
         AnalysisContext $context,
         LongParameterListOptions $options,
     ): ?Finding {
-        $override = $context->getThresholdOverride($this->getName(), $subject);
-        $effectiveOptions = $override === null
-            ? $options
-            : $options->withVoOverride($override->warning, $override->error);
+        $effectiveOptions = $this->getEffectiveOptions($context, $options->forValueObjectConstructor(), $subject);
         return $this->thresholdFinding(
             $symbolInfo,
             $parameterCount,
-            $effectiveOptions->getVoSeverity($parameterCount),
-            ['warning' => $effectiveOptions->voWarning, 'error' => $effectiveOptions->voError],
+            $effectiveOptions->getSeverity($parameterCount),
+            ['warning' => $effectiveOptions->warning, 'error' => $effectiveOptions->error],
             static fn(int|float $threshold, ThresholdCrossing $crossing): array => [
                 \sprintf('VO constructor has %d promoted parameters, %s threshold of %d. Consider splitting the value object', $parameterCount, $crossing->value, $threshold),
                 \sprintf('Parameters: %d (VO threshold: %d) — consider splitting the value object', $parameterCount, $threshold),

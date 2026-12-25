@@ -3,6 +3,34 @@
 This is the Symfony composition root. References to private declarations are
 recorded as exact manifest composition bindings and do not widen public APIs.
 
+## Registering components
+
+Follow [Extending the system](../../../docs/ARCHITECTURE.md#extending-the-system).
+Use Symfony autoconfiguration, autowiring and compiler passes for collectors,
+formatters and stages. Keep abstract types, interfaces, visitors and helper
+objects out of service scans.
+
+- **Collectors:** implement `MetricCollectorInterface`, `DerivedCollectorInterface`
+  or `GlobalContextCollectorInterface` within the owning capability.
+  Extend only that capability's exact collector and rule roots.
+- **Adding a new formatter:** implement `FormatterInterface` in
+  `src/Reporting/Formatter/*Formatter.php` for automatic registration.
+  Check `MachineReadableFormats` classification.
+- **Stages:** implement `ConfigurationStageInterface` under
+  `src/Analysis/Configuration/Pipeline/Stage/`.
+- **YAML keys:** add a `ConfigSchema` constant and `ENTRIES` row (source
+  path, result key, root type). Use the constant in consumers and handle
+  the value in its owning resolver or adapter. Keep cross-owner runtime
+  fields out of Configuration.
+- **Rules:** name each concrete rule file `*Rule.php`; discovery and the
+  registration drift check both filter by this suffix. Keep the rule and
+  its `RuleOptionsInterface` implementation in the owning capability.
+  Implement the executable rule contract or extend `AbstractRule`. Register
+  rules lazily without autowiring in the owning configurator. Keep executable
+  construction and registries internal to Finding and Infrastructure.
+  Cross-owner class-string consumers may use only `RuleDefinitionInterface`
+  metadata for the options class; never expose instances or factories.
+
 ## Subject composition
 
 `ProjectManifest/ProjectManifestConfigurator` composes the analysed Composer

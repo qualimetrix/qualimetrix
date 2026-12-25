@@ -49,6 +49,21 @@ the check on, unless `enabled` says otherwise; needing a second switch would
 silently ignore a written policy. Built-in presets therefore set only the class
 limit.
 
+**Namespace CBO depends on how the code around it is divided, on purpose.** A split
+neighbour or a class moved into an own sub-namespace raises it. A count of namespaces
+that ignores the division depends only on the classes used, and that count exists as Ca
+and Ce. Rejected:
+
+- leaving out own sub-namespaces: hiding a heavily coupled class one level down would
+  lower the number;
+- counting the branch below the common ancestor: a whole vendor becomes one unit, and
+  splitting one branch into two beside each other still counts twice;
+- names cut to a fixed depth: the depth differs per project, and a split above it
+  still counts.
+
+For a limit that a split neighbour must not move, use `coupling.ce`. A class moved into
+an own sub-namespace moves that one too.
+
 **Outgoing dependencies have their own rule, `coupling.ce`.** CBO grows with every
 new consumer, so a class meant to be popular fails because of code its author does
 not control. Accepting its CBO also hides new outgoing dependencies. Options inside

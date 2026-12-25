@@ -16,6 +16,16 @@ use InvalidArgumentException;
  */
 final readonly class DuplicateBlock
 {
+    /**
+     * How many places one copy's finding names, in its message and as its
+     * related locations: the other copies first, then the places sharing
+     * part of the block. The message counts the other copies left out and only
+     * says whether partial places are. Without a bound a block
+     * copied N times would carry N² related locations, which a thousand
+     * copies turn into a SARIF report that exhausts memory.
+     */
+    public const int NAMED_PLACE_LIMIT = 10;
+
     /** @var list<DuplicateLocation> */
     public array $locations;
 
@@ -41,8 +51,14 @@ final readonly class DuplicateBlock
 
         // Sorted so the order of the copies' findings, and the copies each
         // names, do not depend on file discovery order
-        usort($locations, static fn(DuplicateLocation $a, DuplicateLocation $b) => ($a->pathString() <=> $b->pathString()) !== 0 ? ($a->pathString() <=> $b->pathString()) : ($a->startLine <=> $b->startLine));
+        usort($locations, self::compare(...));
         $this->locations = $locations;
+    }
+
+    /** The order in which a block lists its copies. */
+    public static function compare(DuplicateLocation $a, DuplicateLocation $b): int
+    {
+        return [$a->pathString(), $a->startLine] <=> [$b->pathString(), $b->startLine];
     }
 
     /**

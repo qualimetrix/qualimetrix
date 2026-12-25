@@ -124,13 +124,12 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
      * a declared channel name is either an emitting name verbatim, or such a
      * name with one `.suffix` appended.
      *
-     * An "emitting name" is a real rule's `NAME` constant, one of the five
-     * `*_DIAGNOSTIC_NAME` constants {@see LayerDeclarationValidator} emits
-     * under, the three ordinary diagnostic names in {@see ArchitectureChannels}, one of the
-     * three {@see UnboundSuppressionOptions} channel constants, the LCOM
-     * method-exclusion diagnostic, or one of the four inline-directive
-     * diagnostic names — these producers all emit under names other
-     * than their own `NAME`. A
+     * An "emitting name" is a real rule's `NAME` constant, a
+     * `*_DIAGNOSTIC_NAME` constant {@see LayerDeclarationValidator} emits
+     * under, an ordinary diagnostic name in {@see ArchitectureChannels}, an
+     * {@see UnboundSuppressionOptions} channel constant, the LCOM
+     * method-exclusion diagnostic, or an inline-directive diagnostic name —
+     * these producers all emit under names other than their own `NAME`. A
      * declared name that is neither addresses a channel no producer can ever
      * emit, and the drift guard above cannot see it: that one only compares
      * declarations against the fixture, so a typo consistent between the two
@@ -179,12 +178,11 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
     /**
      * The reclassification itself, pinned as a closed list.
      *
-     * Eight channels — and only eight — report a configuration mistake rather
-     * than code debt: the five layer-policy diagnostics and the three
-     * inline-directive diagnostics. The count is load-bearing in both
-     * directions: a ninth would mean something acquired an
-     * unacceptable-as-debt status without the argument for it, and a missing
-     * one would mean a diagnostic drifted back to being ratchetable.
+     * Only the layer-policy and the inline-directive diagnostics listed below
+     * report a configuration mistake rather than code debt. The list is
+     * load-bearing in both directions: one more would mean something acquired
+     * an unacceptable-as-debt status without the argument for it, and a
+     * missing one would mean a diagnostic drifted back to being ratchetable.
      *
      * The two negative assertions name the sibling channels of the very same
      * two rules, because those are the ones a future edit is most likely to

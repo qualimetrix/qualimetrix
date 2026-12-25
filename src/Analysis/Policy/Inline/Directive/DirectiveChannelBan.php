@@ -20,8 +20,8 @@ use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
  * arrangement is not debt an author may accept in place: the directive is
  * refused where it is written.
  *
- * `duplication.clone` reports one finding on each copy of a duplicate block,
- * with its file as the subject and the block content and copy position as
+ * `duplication.clone` reports a finding on a copy of a duplicate block, with
+ * its file as the subject and the block content and copy position as
  * its occurrence identity
  * ({@see \Qualimetrix\Analysis\Evidence\Duplication\CodeDuplicationRule::channelDeclarations()}
  * declares {@see \Qualimetrix\Core\Symbol\SymbolLevel::File}). A symbol
@@ -47,7 +47,8 @@ use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
  * pipeline, and neither channel is one. A file aggregate has no namespace
  * for `suppress_namespaces` to match. Suppression written under
  * `annotation.directive` runs inside rule execution, before
- * `annotation.unused-directive` is assembled, so it is refused at load. The working path for `duplication.clone` is
+ * `annotation.unused-directive` is assembled, so it is refused at
+ * load. The working path for `duplication.clone` is
  * channel-level: `disabled_rules: [duplication.clone]` /
  * `--disable-rule=duplication.clone`, or accepting the block — all of
  * its copies — in the baseline.
@@ -85,7 +86,7 @@ final readonly class DirectiveChannelBan
      * expansion knows. It reads {@see ChannelIdentityInterface::expand()} and
      * does not narrow it — the configuration family asks the same object the
      * same question, and a narrowed expansion would silently shrink the
-     * `annotation.*` spelling of an `exclude_*_channels` key.
+     * `annotation.*` spelling of a `suppress_namespace_channels` key.
      */
     public function problemWith(string $raw, NameSelector $selector): ?string
     {

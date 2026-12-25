@@ -229,7 +229,6 @@ function nonScannedTestDirectories(): array
 
 /** @var list<string> Exact Run test classes; future siblings require an ownership decision. */
 const P3_TEST_PATHS = [
-    'tests/Analysis/Configuration/Unit/ConfigSchemaCoverageTest.php',
     'tests/Analysis/Configuration/Integration/ConfigurationPipelineIntegrationTest.php',
     'tests/Analysis/Policy/Architecture/Integration/ArchitectureConfigurationWarningIntegrationTest.php',
     'tests/Analysis/Configuration/Integration/FullPipelineIntegrationTest.php',
@@ -518,7 +517,7 @@ if ($classificationProbeArguments !== []) {
     // `tools/phpstan/tests/Unit/`, with a `*Test.php` basename) would fall to classifyKind(), whose
     // support branch excludes `*Test.php` by name, and be refused as an
     // unclassified kind. Those are the probes the unregistered-group claim in
-    // AGENTS.md is checked with.
+    // docs/internal/TEST_ROOTS.md is checked with.
     $kind = str_ends_with($path, 'Test.php') ? 'phpunit-test-class' : classifyKind($path, []);
     $targetSuite = $kind === 'phpunit-test-class'
         ? ($currentSuite === 'Infrastructure'
@@ -1619,7 +1618,7 @@ function assertEveryTestDirectoryIsScanned(string $projectRoot): void
         }
         $problems[] = $candidate
             . ' holds files git reports and nothing scans it: register it in TOOLING_TEST_ROOT_OWNERS (and in every'
-            . ' other address AGENTS.md lists for a new test root), or name it in NON_SCANNED_TEST_DIRECTORIES with'
+            . ' other address docs/internal/TEST_ROOTS.md lists for a new test root), or name it in NON_SCANNED_TEST_DIRECTORIES with'
             . ' the reason it is not this repository\'s to scan';
     }
 

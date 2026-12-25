@@ -9,12 +9,10 @@ use LogicException;
 /**
  * What each authored `@qmx-threshold` did in one run.
  *
- * A threshold directive has nothing observable to say for itself: no rule
- * reports the boundary it decided with, and the rule layer has no single
- * notion of a boundary to ask about. Only the **difference in outcome** is
- * observable, so the answer is produced by re-executing the rules with the
- * directive removed and comparing what they produced. One execution per
- * authored directive, on the context the run already prepared.
+ * A threshold directive has nothing to say for itself, so the answer is
+ * produced by re-executing the rules with the directive removed and comparing
+ * what they produced and, where that is the same, the limits they applied. One
+ * execution per authored directive, on the context the run already prepared.
  *
  * **What this does not measure.** The directive's effect on the parsing of
  * itself. `InlineDirectiveValidator` reads the policy's own copy of the

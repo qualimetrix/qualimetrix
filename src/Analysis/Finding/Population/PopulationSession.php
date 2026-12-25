@@ -11,6 +11,7 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
 use Qualimetrix\Analysis\Finding\Contract\Population\PopulationGate;
 use Qualimetrix\Analysis\Finding\Contract\Population\PopulationIdentity;
+use Qualimetrix\Analysis\Finding\Contract\Threshold\LimitWatch;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 
 final class PopulationSession
@@ -20,10 +21,20 @@ final class PopulationSession
     /** @var array<string, bool> */
     private array $published = [];
 
+    public private(set) ?LimitWatch $limitWatch = null;
+
     /** @param Closure(string, FindingChannel, SymbolLevel, ?string): bool $publishes */
-    public function __construct(private readonly Closure $publishes, private readonly ?string $addressedProducer = null)
-    {
+    public function __construct(
+        private readonly Closure $publishes,
+        private readonly ?string $addressedProducer = null,
+    ) {
         $this->trace = new PopulationTrace();
+    }
+
+    /** Set before the first rule runs; without it this execution reports no limits. */
+    public function watchLimits(?LimitWatch $watch): void
+    {
+        $this->limitWatch = $watch;
     }
 
     public function requiresEvidence(string $producer, FindingChannel $channel, SymbolLevel $level): bool

@@ -47,7 +47,8 @@ without findings would look complete. An absent depth is not zero.
 score.** A second calculation in JavaScript drifts from the analyser. It may order
 its lists and add up line and violation counts to draw the "Other" box, which
 carries no metrics. One
-leftover breaks this rule: the Martin diagram computes a missing distance itself.
+leftover breaks this rule: the Martin diagram computes a missing distance itself,
+which happens for a namespace without coupling edges.
 
 **`metrics` names its counts `violations` and `errors`, its `outOfScope` block
 `violationCount` and `errorCount`.** The block has the same shape in every JSON

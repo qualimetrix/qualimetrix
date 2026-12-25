@@ -96,6 +96,12 @@ final class DirectivesCommand extends Command
                 '<info>@qmx-threshold</info> is judged by removing it and executing the rules again over',
                 "the run's own measurements, which costs one execution per directive.",
                 '',
+                'Where removing a <info>@qmx-threshold</info> changes no finding, it is a <info>guard</info>',
+                'if it only tightens the limit in force without it, and does not fail the',
+                'command. If it loosens a boundary or repeats that limit, it is <info>inert</info>.',
+                'Directives that hide one another are <info>unmeasured</info>: neither changes a finding',
+                'alone, and removing them together does.',
+                '',
                 'A verdict is relative to the analysed scope, which the report prints. A',
                 'threshold on a metric computed over the analysed subgraph — coupling above',
                 'all — can be alive over the whole project and dead over one directory of',
@@ -189,8 +195,9 @@ final class DirectivesCommand extends Command
     }
 
     /**
-     * `Overrun` and `Unmeasured` are printed and move nothing: the first is a
-     * promise a human has to judge, the second is the absence of an answer.
+     * `Overrun`, `Guard` and `Unmeasured` are printed and move nothing: the
+     * first is a promise a human has to judge, the second is a stricter
+     * limit the author keeps, the third is the absence of an answer.
      *
      * **An `Inert` verdict moves it only where the answer was observable.**
      * Where the addressed rule published no boundary with its finding, an inert

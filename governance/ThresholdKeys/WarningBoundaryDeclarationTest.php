@@ -19,6 +19,7 @@ use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Infrastructure\Rule\RuleRegistryInterface;
 use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
+use ReflectionMethod;
 use ReflectionObject;
 use ReflectionProperty;
 use Throwable;
@@ -177,8 +178,9 @@ final class WarningBoundaryDeclarationTest extends TestCase
     }
 
     /**
-     * `MoreThanOneBoundary` claims a second decision exists. The witness is the
-     * second deciding METHOD, not a second member with a promising name:
+     * `MoreThanOneBoundary` claims a second decision exists. The witness is a
+     * second set of options the object hands out for another branch of its rule
+     * and that DECIDES differently, not a second member with a promising name:
      * counting `…Warning` properties would restore, inside the test, the very
      * heuristic the reader dropped.
      */
@@ -196,14 +198,8 @@ final class WarningBoundaryDeclarationTest extends TestCase
                 continue;
             }
 
-            $deciders = array_filter(
-                get_class_methods($options),
-                static fn(string $method): bool => preg_match('/^get\w*Severity$/', $method) === 1,
-            );
-
-            self::assertGreaterThan(
-                1,
-                \count($deciders),
+            self::assertTrue(
+                self::handsOutADifferentDecision($options),
                 $label . ' claims more than one boundary but exposes a single severity decision.',
             );
 
@@ -360,6 +356,27 @@ final class WarningBoundaryDeclarationTest extends TestCase
 
             yield $name => $snapshot->for($name);
         }
+    }
+
+    private static function handsOutADifferentDecision(RuleOptionsInterface|LevelOptionsInterface $options): bool
+    {
+        foreach ((new ReflectionObject($options))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+            // PHP names a `self` return type by the keyword up to 8.4 and by
+            // the class after it, so the answer is judged rather than the type.
+            $branch = $method->isStatic() || $method->isConstructor() || $method->getNumberOfParameters() > 0
+                ? null
+                : $method->invoke($options);
+            if (!$branch instanceof $options) {
+                continue;
+            }
+            foreach (range(0, 100) as $value) {
+                if (self::severity($branch, $value) !== self::severity($options, $value)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private static function isWarningSwitchPoint(RuleOptionsInterface|LevelOptionsInterface $options, int|float $value): bool

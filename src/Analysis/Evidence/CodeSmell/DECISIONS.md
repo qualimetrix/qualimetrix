@@ -49,3 +49,19 @@ empty `catch` exempt; a bare `continue` in an `if` directly in the `try` does
 not when more work follows.** `break` more often means "found". Telling the two
 apart fully needs data flow, so some successful `continue` branches are
 reported. This is accepted.
+
+## Unused private members
+
+**A private member with an attribute that is not PHP's own counts as used.** An ORM,
+a message bus or a validator finds the member by its attribute and uses it by
+reflection; removing it drops a column or a handler. The rule names no library. An
+attribute on the class proves nothing about its members. Rejected:
+
+- counting any attribute: `#[SensitiveParameter]` instructs only the engine, and dead
+  promoted properties that carry it would no longer be reported;
+- an option listing attributes: every project with an ORM would need it to stop
+  harmful advice.
+
+**Accepted errors:** a dead member with such an attribute is not reported, also when
+the attribute was meant for the constructor parameter. A member mapped in XML or in a
+docblock still is.

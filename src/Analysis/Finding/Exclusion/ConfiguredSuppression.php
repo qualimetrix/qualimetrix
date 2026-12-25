@@ -131,9 +131,8 @@ final readonly class ConfiguredSuppression
     }
 
     /**
-     * The camelCase spelling the configuration pipeline's normalization
-     * produces, and the snake_case spelling an author writes in `qmx.yaml` —
-     * both derived from the one canonical name.
+     * The folded camelCase spelling and the snake_case spelling, both derived
+     * from the one canonical name.
      *
      * @return array{string, string}
      */

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Inline\Directive\Audit;
 
+use Qualimetrix\Analysis\Finding\Contract\Threshold\LimitWatch;
 use Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveSite;
 use Qualimetrix\Core\Path\RelativePath;
@@ -44,7 +45,7 @@ final readonly class AuthoredDirectiveGroup
     private const string FORM = 'threshold';
 
     /**
-     * @param list<ThresholdOverride> $bindings
+     * @param non-empty-list<ThresholdOverride> $bindings
      * @param list<MetricSubject> $subjects the subjects this group covers; settled at
      *                                      construction because they are a fixed fact about an
      *                                      immutable group, and because the overlap test asks each
@@ -61,7 +62,7 @@ final readonly class AuthoredDirectiveGroup
 
     /**
      * @param string $fileKey the run's per-file override-map key, normalized by its producer
-     * @param list<ThresholdOverride> $bindings
+     * @param non-empty-list<ThresholdOverride> $bindings
      */
     public static function of(string $fileKey, int $line, string $rule, array $bindings): self
     {
@@ -87,6 +88,23 @@ final readonly class AuthoredDirectiveGroup
                 position: null,
             ),
         );
+    }
+
+    /**
+     * A watch for one execution over every subject these groups cover.
+     *
+     * @param list<self> $groups
+     */
+    public static function watchOver(array $groups): LimitWatch
+    {
+        $subjects = [];
+        foreach ($groups as $group) {
+            foreach ($group->subjects as $subject) {
+                $subjects[$group->rule][] = $subject;
+            }
+        }
+
+        return new LimitWatch($subjects);
     }
 
     public function covers(MetricSubject $subject): bool
@@ -120,6 +138,19 @@ final readonly class AuthoredDirectiveGroup
         }
 
         return false;
+    }
+
+    /** Whether the other group writes the same limit on a subject this one covers. */
+    public function repeats(self $other): bool
+    {
+        return $this->overlaps($other)
+            && self::sameValue($this->bindings[0]->warning, $other->bindings[0]->warning)
+            && self::sameValue($this->bindings[0]->error, $other->bindings[0]->error);
+    }
+
+    private static function sameValue(int|float|null $left, int|float|null $right): bool
+    {
+        return $left === null || $right === null ? $left === $right : ($left <=> $right) === 0;
     }
 
     /**
