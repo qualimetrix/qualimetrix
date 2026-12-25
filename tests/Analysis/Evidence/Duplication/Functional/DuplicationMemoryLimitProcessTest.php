@@ -129,8 +129,12 @@ YAML);
      * another at every offset, and the matches stop agreeing at every run's
      * end. Twenty files of ten runs retain 364 blocks with 3 617 copies after
      * connected coverage and balanced segmentation. Holding every match as
-     * a block until the longer ones were known exhausted a 64M limit; all
-     * retained copies and their JSON output must complete within it.
+     * a block until the longer ones were known exhausted this limit as well;
+     * all retained copies and their JSON output must complete within it.
+     *
+     * The limit covers the whole process. The optimized autoloader CI installs
+     * keeps the map of every class in memory, and that fixed cost grows with
+     * the code: at 64M it had used up the headroom by itself.
      */
     #[Test]
     public function itReportsRunsOfARepeatedStatementUnderALowMemoryLimit(): void
@@ -139,7 +143,7 @@ YAML);
         $configPath = $this->tmpDir . '/qmx.yaml';
         file_put_contents($configPath, "onlyRules: ['duplication.clone']\nfailOn: none\n");
 
-        [$exitCode, $stdout, $stderr] = $this->runQmx($configPath, '64M');
+        [$exitCode, $stdout, $stderr] = $this->runQmx($configPath, '72M');
 
         self::assertSame(0, $exitCode, $stderr . "\n" . $stdout);
 

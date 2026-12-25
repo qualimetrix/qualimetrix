@@ -139,7 +139,7 @@ with `vendor/bin/phpunit --no-coverage --group=benchmark --filter=itCompletesThe
 > **Limitation:** the ordinary suite has no 128M full-lifecycle guarantee. A
 > 40-file/128M trial passed but exceeded the five-second ordinary-test budget;
 > `itCompletesTheDuplicationLifetimePipelineUnder136M` therefore remains the
-> 60-file manual benchmark. The ordinary memory guard uses 20 files at 64M.
+> 60-file manual benchmark. The ordinary memory guard uses 20 files at 72M.
 
 It is the reason the module has a Functional level at all. `DuplicationGitScopeProcessTest`
 runs `--report=git:staged` over a git repository in which only a new copy is

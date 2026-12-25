@@ -135,7 +135,7 @@ development machine. It catches pipeline lifetime allocation that the cheaper
 retained-coordinate and retained-candidate unit guards cannot observe. It adds
 no default aggregate execution. A 40-file/128M trial passed but cost more than
 the five-second ordinary-test budget; the ordinary suite therefore retains its
-20-file/64M guard and makes no full-lifecycle 128M promise. The 100-file capacity
+20-file/72M guard and makes no full-lifecycle 128M promise. The 100-file capacity
 run remains a one-off acceptance measurement.
 
 Property hooks, multi-property statements and ambiguous bare-static property
