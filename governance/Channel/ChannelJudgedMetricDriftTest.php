@@ -19,7 +19,7 @@ use RuntimeException;
  * findings are *observed* publishing, over the external corpus in
  * `finding-gate/cases/`.
  *
- * The third of the three checks ADR 0046 puts on
+ * The third of the three checks on
  * {@see ChannelDeclaration::judging()}, and the only one a build cannot make.
  * Registry assembly already refuses a key the catalog does not publish, and
  * refuses any key at all from an `occurrence` producer — both are properties
@@ -80,15 +80,15 @@ use RuntimeException;
  *    criteria matched).
  * 5. `coupling.class-rank` — the one this guard is silent over while a live
  *    catalog value is exactly what it publishes: it is deliberately
- *    `occurrence` (ADR 0017 point 5), so it declares no judged metric and
- *    nothing here compares its number.
+ *    `occurrence` (its value is normalized across the project), so it
+ *    declares no judged metric and nothing here compares its number.
  * 6. every channel of the computed-metric family — its vocabulary comes from
  *    a user's own configuration, so there is no declaration authored in the
  *    tree to disagree with.
  *
  * The first four and the sixth are outside by construction: they publish no
  * catalog metric, or none this repository declares. Only the fifth is a
- * standing trade, and it is recorded in ADR 0017 rather than overlooked.
+ * standing trade, accepted rather than overlooked.
  */
 #[CoversClass(ChannelDeclaration::class)]
 final class ChannelJudgedMetricDriftTest extends TestCase

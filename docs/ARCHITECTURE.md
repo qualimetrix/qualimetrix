@@ -21,7 +21,7 @@
 ### 1. Capability Boundaries and Current Dependency Graph
 
 The current architecture is a capability-oriented modular monolith
-([ADR 0022](adr/0022-capability-oriented-modular-monolith.md)). Leaf capabilities
+([module boundaries](DECISIONS.md#module-boundaries)). Leaf capabilities
 own behaviour, configuration, state, tests and documentation. They expose
 `Contract` only to named external owner-consumers. Ports are subject-specific:
 Run owns FileSet inspection, DependencyModel owns traversal, and Architecture
@@ -38,8 +38,7 @@ Configuration, Finding, Run, Architecture, Baseline, and Inline each retain
 their named policy or orchestration subject. Reporting owns GraphProjection and
 FindingProjection; Infrastructure owns Console, Git, DI, workers, and other
 delivery/composition adapters. Context and runtime state stay with their named
-owners as specified by
-[ADR 0023](adr/0023-p8-context-locality-and-composition-bindings.md). The current
+owners. The current
 layout has no universal invocation context, generic runtime store, or generic
 collector configuration carrier.
 
@@ -59,16 +58,17 @@ an uncovered project class fail even when it has no dependency edges.
 Every test, support file, and fixture directory is governed by the same
 manifest; `test-topology.tsv` in the generated directory reports how many of
 each. Self-analysis runs against the versioned v15 root baseline, whose
-residual rows accept warnings only. Class and method model
-limitations use finite symbol-local thresholds; intentional public readership
-uses exact signal exceptions. Each quality warning has a named closure owner.
+residual rows are for warnings only; error rows still there are open debt. Class
+and method model limitations use finite symbol-local thresholds; intentional
+public readership uses exact signal exceptions. Who owns an accepted warning and
+when it closes is in the [repository decisions](DECISIONS.md#self-analysis).
 
 The manifest checker is the exact owner/visibility/import authority. It runs as
 `composer architecture:check` before selfcheck and rejects unlisted imports even
 when a coarse qmx owner edge would allow them. The generated inventories are
 review projections, not the manifest or a runtime/DI registry. A direct
 `bin/qmx check` executes product analysis and the coarse qmx rule only; use
-`composer check` for complete repository governance. [Architecture views](adr/0148-architecture-views.md) share graph traversal. By default exact declared allow
+`composer check` for complete repository governance. [Architecture views](../src/Analysis/Policy/Architecture/DECISIONS.md#views-and-permissions) share graph traversal. By default exact declared allow
 cycles fail configuration loading, while `architecture.circular-dependency`
 checks cycles in actual class dependencies.
 
@@ -96,7 +96,8 @@ missing PHP. Pure narrowing retains captured evidence without another IO read.
 The opt-in ProjectTree query supplies full regular-PHP metadata without source
 reads; ordinary analysis does not request this extra snapshot.
 Console's command profiles restrict consumers without hiding context-free
-document invalidity. See [ADR 0089](adr/0089-composer-manifest-facts-and-project-scope-reasons.md).
+document invalidity. See the decisions of [Project manifest](../src/Analysis/ProjectManifest/DECISIONS.md)
+and [Run](../src/Analysis/Run/DECISIONS.md).
 
 ### 2. Five-Phase Pipeline
 
@@ -120,8 +121,7 @@ Run's outward `AnalysisResult` composes a Run-owned `MeasuredRunResult`, an
 Inline-owned `DirectiveObservations`, rule execution and late publication.
 Measurement and source observations retain their owners. Execution publication
 is stored once; late Inline and authored-exclude findings remain separate, and
-`findings()` preserves original run order through merge. See
-[ADR 0094](adr/0094-analysis-results-publish-subject-owned-values.md).
+`findings()` preserves original run order through merge.
 
 ### 3. Collector/Rule Separation
 
@@ -174,8 +174,7 @@ RunCoverage and one CeilingOutcome distinguish stale, unmeasured, outside and
 not-compared entries. A measured breach promotes to Error; present incomparable
 findings keep accepted caps and their normal severity. The project-level
 baseline.unused-entry audit follows the ceiling and survives Git projection.
-See [ADR 0098](adr/0098-baseline-entry-comparability.md) and
-[Baseline](../src/Analysis/Policy/Baseline/README.md).
+See [Baseline](../src/Analysis/Policy/Baseline/DECISIONS.md).
 
 
 
@@ -191,10 +190,9 @@ retain diagnostic output with exit 4; baseline lifecycle commands and
 `snapshot:export` refuse incomplete input before publishing an authoritative
 artifact. A snapshot can still preserve failures for inspection by ID.
 A complete intentionally excluded empty set succeeds with a measured explanation,
-including empty baseline generation. See
-[ADR 0018](adr/0018-analysis-coverage-verdict-and-output-projection.md),
-[ADR 0078](adr/0078-an-entry-the-run-did-not-read-makes-it-incomplete.md), and
-[ADR 0093](adr/0093-measured-run-scope-and-project-tree-queries.md).
+including empty baseline generation. See the decisions of
+[Run](../src/Analysis/Run/DECISIONS.md) and
+[Console](../src/Infrastructure/Console/DECISIONS.md).
 
 ## Architectural Invariants
 
@@ -205,7 +203,7 @@ including empty baseline generation. See
 3. **Collectors are stateful per-file** — they reset between files via `reset()`
 4. **Atomic cache writes** — via tmp + rename (race condition protection)
 5. **Anonymous classes are ignored** — only named classes are counted
-6. **One way to run a child process** — `Qualimetrix\Subprocess\ChildProcess` at `scripts/subprocess/ChildProcess.php` drains every stream concurrently; any other spawn must be declared and justified in `governance/SubprocessDrain/` (see [ADR 0070](adr/0070-subprocess-read-discipline.md))
+6. **One way to run a child process** — `Qualimetrix\Subprocess\ChildProcess` at `scripts/subprocess/ChildProcess.php` drains every stream concurrently; any other spawn must be declared and justified in `governance/SubprocessDrain/` (see [its decisions](../scripts/subprocess/DECISIONS.md))
 
 ### Verification
 
@@ -260,4 +258,4 @@ Current capability examples include Architecture,
 3. Add handling in the owning resolver or adapter; do not add a mixed runtime
    carrier to Configuration.
 
-**Details** — in the README.md of the corresponding directory.
+**Details** — in the `README.md` or `AGENTS.md` of the corresponding directory.

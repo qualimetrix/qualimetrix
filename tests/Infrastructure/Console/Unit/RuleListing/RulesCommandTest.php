@@ -344,7 +344,7 @@ final class RulesCommandTest extends TestCase
     /**
      * Thirty of the fifty-two declared channels judge no catalog metric —
      * `architecture.circular-dependency` reports a cycle's member count, and
-     * `coupling.class-rank` stays an occurrence by ADR 0017 — so the listing
+     * `coupling.class-rank` is declared an occurrence — so the listing
      * must stay silent about them rather than invent a metric from the
      * channel's own spelling.
      */

@@ -48,9 +48,8 @@ use Qualimetrix\Analysis\Policy\Inline\Directive\RefusedDirectives;
  * rule moving a finding of another: a narrowed sweep never executes the other
  * rule, so no comparison here contains it. `Full` compares the two scopes
  * verdict for verdict, not finding for finding, and is silent exactly where a
- * moved finding does not cross a verdict's own category — see
- * `docs/adr/0040-narrow-directive-sweep.md` for what that bound does and does
- * not cover. What holds the claim up is structural, not measured: **a rule
+ * moved finding does not cross a verdict's own category. What
+ * holds the claim up is structural, not measured: **a rule
  * cannot read another rule's directive.** Inside the rule layer,
  * {@see AnalysisContext::getThresholdOverride()} is the only accessor a rule
  * calls, and every call site passes the calling rule's own name — held by

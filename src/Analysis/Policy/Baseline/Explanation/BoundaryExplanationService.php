@@ -17,8 +17,8 @@ use Qualimetrix\Analysis\Policy\Baseline\RunCoverage\RunRuleCoverage;
 use Qualimetrix\Core\SourceText\SourceBytes;
 
 /**
- * Builds a {@see BoundaryExplanation} for `bin/qmx baseline:explain`, as
- * specified by ADR 0017: the effective boundary for a symbol, and where
+ * Builds a {@see BoundaryExplanation} for `bin/qmx baseline:explain`:
+ * the effective boundary for a symbol, and where
  * every part of it comes from.
  *
  * Annotation ownership is resolved by exact typed subject. A current

@@ -386,7 +386,7 @@ final class CheckFindingProjectionTest extends TestCase
     /**
      * Stale entries produce Warning findings without changing sibling acceptance.
      *
-     * The premise relies on ADR 0017's per-identity key — the
+     * The premise relies on the per-identity key — the
      * stale entry shares its symbol with an entry that still fires — because
      * that is the case whose behaviour changed. A stale entry on some other
      * symbol was already stale under v5 and proves nothing about the change.

@@ -18,10 +18,8 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer;
  * unanswerable: see {@see CriteriaEvaluation::outcome()}, which is the single
  * place either rule is applied.
  *
- * The same rules hold for a template layer. An earlier docblock here said the
- * opposite — that non-capturing criteria always act as AND-filters whatever the
- * mode — and cited ADR 0059, which carries no statement about criterion
- * combination at all; the implementation has been mode-aware since 0.18. What
+ * The same rules hold for a template layer: non-capturing criteria follow the
+ * mode too, rather than always acting as AND-filters. What
  * a template adds is a refusal rather than an exception:
  * {@see \Qualimetrix\Analysis\Policy\Architecture\Configuration\LayersValidator}
  * rejects a non-pattern criterion under {@see Any} on a template, because only

@@ -189,8 +189,7 @@ to return), `$exclusions` (`RuleExclusionStats`, unchanged), and
 `SuppressionCompositionBuilder` reads `$produced` and `$exclusions` to publish
 `--format=suppressed`. Run's outward `AnalysisResult::findings()` composes
 execution `$published` with late Inline usage and unmatched-exclude findings;
-those late findings never enlarge execution publication or its audit ledger. See
-`docs/adr/0037-suppressed-format-and-produced-findings.md`.
+those late findings never enlarge execution publication or its audit ledger.
 
 The ledger half of the `$produced`/`$published` difference is in `$exclusions`.
 The selection half is in `$selection`: retained produced findings removed by
@@ -267,7 +266,7 @@ verdict vocabulary. Its closed factory derives source/hidden-directory outcomes
 from measured facts; nonempty distinct origin lists are required, and duplicates
 are refused. Run supplies facts, and readers ask their own question.
 Settled `Removed` and named inaccessible evidence survive withheld selector
-completeness. See [ADR 0093](../../../docs/adr/0093-measured-run-scope-and-project-tree-queries.md).
+completeness. See [Finding decisions](DECISIONS.md).
 
 `AnalysisContext::$collectionComplete` records whether the selected inputs
 were collected successfully. A deliberately narrow scope can be complete.
@@ -330,8 +329,7 @@ name the warning boundary of the channel they configure, returning the number or
 nothing in the question says which applied. Options that hold no boundary at all
 express that by not implementing the interface. `baseline:explain` reads it
 instead of guessing property names; `getSeverity()` witnesses the declaration
-only for rules that delegate to it. See
-`docs/adr/0038-an-options-class-names-its-own-warning-boundary.md`. Duplication
+only for rules that delegate to it. Duplication
 is a concrete exception to the common pattern: `duplication.clone` declares
 only the File channel, publishes one finding per copy that no longer copy covers, with
 that copy's covered `codeLines`, and has no configured warning boundary. Its
@@ -398,7 +396,7 @@ shape. CLI and Inline receive `RuleOptionDocumentFormsInterface` for
 projects the same declaration facts into `NodeSchema`.
 `RuleOptionKeySet` combines recognition and metadata without duplicating either.
 Root and level schema projection retain their distinct meaning.
-See [ADR 0099](../../../docs/adr/0099-rule-option-shape-is-a-declaration.md).
+See [Finding decisions](DECISIONS.md).
 
 `RuleOptionsInterface::acceptedOptionKeys()` and each hierarchical
 `levelOptionsClasses()` are the owner declarations. `RuleOptionSurface` combines
@@ -518,7 +516,7 @@ producer's text published under its name would describe the wrong finding.
 `ChannelDeclarationCompilerPass` refuses the container build on either
 violation, for rules and validators alike.
 
-`ChannelShape` (ADR 0031) is a producer property, not a channel one:
+`ChannelShape` is a producer property, not a channel one:
 `RuleInterface::shape()` and `ConfigurationValidatorInterface::shape()` answer
 it once per producer, read by a plain static call the same way
 `getOptionsClass()` already is. The computed-metric family is why direction

@@ -8,7 +8,7 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\InertBaselineEntry;
 
 /**
  * What `bin/qmx baseline:explain <symbol>` prints, before printing: every
- * boundary bearing on the symbol, one per identity the file or the run names (ADR 0017). This type carries data only — formatting it is
+ * boundary bearing on the symbol, one per identity the file or the run names. This type carries data only — formatting it is
  * the command's job, not {@see BoundaryExplanationService}'s.
  */
 final readonly class BoundaryExplanation

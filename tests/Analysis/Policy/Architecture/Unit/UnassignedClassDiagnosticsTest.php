@@ -278,8 +278,8 @@ final class UnassignedClassDiagnosticsTest extends TestCase
     /**
      * The only magnitude channel of this rule, and the only one a project may
      * accept into a baseline — both are deliberate, so both are pinned.
-     * {@see UnassignedClassRule::SHAPE} is the producer-level declaration
-     * (ADR 0031); this pins that its one channel agrees with it.
+     * {@see UnassignedClassRule::SHAPE} is the producer-level declaration;
+     * this pins that its one channel agrees with it.
      */
     #[Test]
     public function itDeclaresTheChannelAsAMagnitudeThatIsNotAConfigurationError(): void

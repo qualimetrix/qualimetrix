@@ -190,7 +190,7 @@ final class BaselineWriterTest extends TestCase
     }
 
     /**
-     * ADR 0017 normalisation earns its zero tolerance only if the written text
+     * Magnitude normalisation earns its zero tolerance only if the written text
      * is the same at any `serialize_precision`. A single-value test runs
      * under the developer's own ini and proves nothing for users.
      */
@@ -973,7 +973,7 @@ final class BaselineWriterTest extends TestCase
     }
 
     /**
-     * Three entries covering the shapes ADR 0017 names: a single magnitude, a
+     * Three entries covering the entry shapes: a single magnitude, a
      * multi-element magnitude list, and an edge-bearing occurrence entry.
      */
     private function baseline(bool $reversed = false): Baseline

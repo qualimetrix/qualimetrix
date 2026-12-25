@@ -13,7 +13,7 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\InertBaselineEntry;
  * Everything {@see BaselineCeilingStage::judgeAll()} learns from one pass
  * over one list of findings: the filtered/promoted result, the entries
  * whose identity was absent from that same list, and the entries the loader could
- * not apply at all, as ADR 0017 requires.
+ * not apply at all.
  *
  * **Why this exists instead of a second method call.** Staleness is "absent
  * from the set the ceiling measured", and the set the ceiling measured is
@@ -35,10 +35,10 @@ final readonly class CeilingOutcome
 {
     /**
      * @param list<BaselineEntry> $staleEntries entries whose identity did not appear in the
-     *                                          measured list (ADR 0017); reported, never acted on
+     *                                          measured list; reported, never acted on
      * @param list<InertBaselineEntry> $inertEntries every entry the loader read but could not
      *                                               apply, unconditional on what was measured —
-     *                                               `check` names them so a user can act (ADR 0017)
+     *                                               `check` names them so a user can act
      * @param list<BaselineEntry> $unmeasuredEntries
      * @param list<BaselineEntry> $outsideCoverageEntries
      * @param list<BaselineEntry> $notComparedEntries

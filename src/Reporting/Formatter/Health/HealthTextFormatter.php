@@ -174,7 +174,7 @@ final class HealthTextFormatter implements FormatterInterface, FormatOptionKeysI
         }
 
         // Header. Coverage is a column rather than a line below the table
-        // because ADR 0062 publishes it beside the score, and a row is where
+        // because coverage is published beside the score, and a row is where
         // this format puts what belongs to a score.
         $header = \sprintf(
             '  %-' . $nameWidth . 's  %7s   %-12s  %8s  %s',

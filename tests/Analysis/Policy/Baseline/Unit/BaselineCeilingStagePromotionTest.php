@@ -21,7 +21,7 @@ use Qualimetrix\Tests\Analysis\Policy\Baseline\Fixtures\CeilingStageFixtures;
 use Qualimetrix\Tests\Analysis\Policy\Baseline\Support\FindingFactory;
 
 /**
- * ADR 0017 — a *measured* breach is reported at Error, carries the level it was
+ * A *measured* breach is reported at Error, carries the level it was
  * accepted at, and reports every member of its group.
  *
  * The fail-safe half of the same rule lives in
@@ -87,7 +87,7 @@ final class BaselineCeilingStagePromotionTest extends TestCase
     }
 
     /**
-     * ADR 0017: the design cannot tell which member is new, so a breach reports
+     * The design cannot tell which member is new, so a breach reports
      * the whole group. Loud on occurrence channels, and pinned so it is not
      * silently "fixed" into reporting one.
      */
@@ -167,7 +167,7 @@ final class BaselineCeilingStagePromotionTest extends TestCase
     }
 
     /**
-     * ADR 0017 zero tolerance is only sound if both sides pass through the
+     * Zero tolerance is only sound if both sides pass through the
      * same normalisation. The stored side is rounded by
      * {@see BaselineEntry}'s constructor; this pins that the recomputed side
      * is rounded too.

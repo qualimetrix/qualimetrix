@@ -91,7 +91,7 @@ final class DirectiveAddressabilityTest extends TestCase
      *
      * A fixture using `complexity.ccn` would not keep the needed distinction:
      * the channel and metric it judges both have that name, so the metric
-     * key was not itself a rule name. ADR 0060 records the rename to
+     * key was not itself a rule name. The rule was later renamed to
      * `complexity.ccn` too, which made the metric key **and** the rule name
      * identical — the premise this test exists to check disappeared, and
      * `problemWithThreshold()` started returning `null` because the name now

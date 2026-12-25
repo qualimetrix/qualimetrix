@@ -143,7 +143,7 @@ a type the run analysed)
 > own. The far side is named by its declaring namespace and never truncated, so
 > the number depends on how finely the code outside is split into namespaces:
 > dividing a directory into sub-namespaces raises the CBO of its neighbours
-> while their Ca and Ce stay put. ADR 0178 keeps this definition: a count of
+> while their Ca and Ce stay put. This is kept on purpose: a count of
 > namespaces cannot ignore the split without counting classes, which `coupling.ce`
 > already limits. The namespace thresholds are the same numbers
 > as the class ones but measure this different quantity; they were not
@@ -159,7 +159,7 @@ a type the run analysed)
 > the run did not analyse is not counted, and a narrowed run can judge a lower
 > value. It is published only on a
 > namespace declaring a type the run analysed, which is the population of the
-> project fold (ADR 0080), and `min_class_count` counts that namespace's own
+> project fold, and `min_class_count` counts that namespace's own
 > classes. The finding's direction reads `coupling.ca-own`/`coupling.ce-own`.
 > The subtree `coupling.cbo` is still published on every namespace.
 > `CboRule` decides whether there is a finding; `CboFindingText` words it —
@@ -654,7 +654,7 @@ activate the namespace. Root `enabled: false` disables both levels.
 The namespace fallback is 14/20 with at least three own classes. `strict`
 and `legacy` set only class CBO bands. Both boundaries are validated even
 when disabled. Selection and inline overrides cannot activate an inactive
-level. See [ADR 0149](../../../../docs/adr/0149-namespace-cbo-opt-in.md).
+level. See [Coupling decisions](DECISIONS.md).
 
 `EfferentRule` (`coupling.ce`) limits outgoing dependencies alone and is off
 until a level gets a limit or a switch. Rule-level `enabled: true` reaches both
@@ -662,7 +662,7 @@ levels, a level's own `enabled: false` wins, and a limit never switches
 anything off. The rule takes no rule-level band: a class and a whole namespace
 share no sensible number. The defaults are 14/20 and 40/60; the namespace level
 has no class-count floor, because Ce is a count and not a ratio. See
-[ADR 0171](../../../../docs/adr/0171-outgoing-dependency-limits.md).
+[Coupling decisions](DECISIONS.md).
 
 CBO and instability declare their class/namespace forms and bands. A top-level
 band shorthand spreads to both levels in its own layer before winners are chosen;

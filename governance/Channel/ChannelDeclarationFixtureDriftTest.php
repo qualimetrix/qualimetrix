@@ -29,9 +29,8 @@ use RuntimeException;
  * The fixture is the oracle, not this test's own expectations and not the
  * integration suite's coverage: a channel a rule declares but the fixture
  * doesn't list fails, and a fixture line naming a channel no rule declares
- * any more also fails. Both directions are real drift — see
- * ADR 0017 for why a suite-only guard
- * would silently narrow to whatever tests happen to exercise.
+ * any more also fails. Both directions are real drift. A suite-only
+ * guard would silently narrow to whatever tests happen to exercise.
  *
  * Deliberately scoped to {@see ChannelDeclarationRegistryInterface::staticDeclarations()},
  * never to {@see ChannelDeclarationRegistryInterface::declarationFor()}: with
@@ -411,7 +410,7 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
     }
 
     /**
-     * ADR 0031: shape moved off the channel onto the producer, so this file
+     * Shape belongs to the producer, not to the channel, so this file
      * — and this parser — knows only direction now. `-` means the channel
      * carries none (its producer's declared {@see ChannelShape} is
      * `occurrence`); `higher`/`lower` builds a `magnitude` declaration the
@@ -432,7 +431,7 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
     }
 
     /**
-     * The optional `judges:<key>[,<key>…]` token (ADR 0046): the catalog
+     * The optional `judges:<key>[,<key>…]` token: the catalog
      * metrics the channel's magnitude may be read from, in the order the
      * producer considers them.
      *

@@ -18,7 +18,7 @@ use PHPStan\Rules\RuleErrorBuilder;
  * `Stmt\Property`-only rule misses them entirely. Both rules share
  * {@see PathPropertyMatcher} so the two AST shapes stay aligned.
  *
- * Skeleton commit per ADR 0015 Phase 0 — wired in Phase 6.
+ * Registered in phpstan.neon.
  *
  * @implements Rule<Param>
  *

@@ -41,7 +41,7 @@ final readonly class DuplicateLocation
     }
 
     /**
-     * Wire-surface string of the file path (ADR 0015 bridge for comparator/array-key sites).
+     * Wire-surface string of the file path, for comparator and array-key sites.
      */
     public function pathString(): string
     {

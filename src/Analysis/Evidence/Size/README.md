@@ -16,8 +16,8 @@ their own symbol and are excluded from the enclosing callable. Arrow functions
 own one synthetic statement. Declarations, empty statements, comments, and blank
 lines are excluded, so the metric is independent of formatting.
 
-Maintainability Index uses this metric as its method-size input. See
-[ADR 0020](../../../../docs/adr/0020-method-size-and-npath-semantics.md).
+Maintainability Index uses this metric as its method-size input; see
+[Size decisions](DECISIONS.md).
 
 ---
 

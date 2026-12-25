@@ -121,7 +121,7 @@ final class CheckstyleFormatter implements FormatterInterface
      *
      * Checkstyle XML has no field for the accepted level (the schema is
      * fixed to `line`/`severity`/`message`/`source`), so a measured breach
-     * (ADR 0017) carries it appended to `message` — the only free-text
+     * carries it appended to `message` — the only free-text
      * attribute Checkstyle consumers already surface.
      */
     private function writeError(XMLWriter $xml, Finding $finding, int &$repairs): void

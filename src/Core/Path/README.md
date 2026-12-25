@@ -5,8 +5,8 @@ factory `PathFactory`. They replace untyped `string` file paths across the analy
 pipeline so PHPStan rejects mismatched mixes (absolute vs. relative vs. git-relative)
 at compile time.
 
-See [ADR 0015](../../../docs/adr/0015-relative-path-vo.md) for the migration plan,
-the bug class this closes, and the locked design decisions.
+See [Core decisions](../DECISIONS.md) for the bug class this closes and the design
+decisions.
 
 ## Locality
 

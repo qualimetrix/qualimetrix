@@ -174,7 +174,7 @@ final readonly class BaselineEntryTightening
      *
      * The comparison itself is the same one on every entry — a suppressed
      * entry is *not* exempt from it, or `update` would become a way to widen
-     * an acceptance (ADR 0017). What differs is what the refusal means to a user:
+     * an acceptance. What differs is what the refusal means to a user:
      * on a `mode: suppress` entry the ceiling never compares these numbers at
      * `check` time, so nothing observable worsened and the word "worsened"
      * would send the user looking for a red build that is not there.

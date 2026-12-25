@@ -224,8 +224,6 @@ final class ConfigSchema
      * coverage-invariant test asserts exact equality between
      * {@see self::allowedRootKeys()} and the keys of this map.
      *
-     * See [ADR 0009](docs/adr/0009-yaml-loader-normalization-model.md).
-     *
      * @return array<string, SectionNormalizationPolicy>
      */
     public static function sectionPolicies(): array
@@ -258,7 +256,7 @@ final class ConfigSchema
             self::RULES => SectionNormalizationPolicy::PRESERVE_IMMEDIATE_CHILDREN,
             self::COMPUTED_METRICS => SectionNormalizationPolicy::PRESERVE_IMMEDIATE_CHILDREN,
 
-            // Architecture — PRESERVE_SUBTREE since Phase 3.5 (ADR 0009).
+            // Architecture — PRESERVE_SUBTREE.
             // Closes the C1 max_expanded_layers scalar-leaf bug: the entire
             // descendant tree is preserved verbatim, so snake_case keys at
             // every depth (user-defined layer names, long-form target keys,
@@ -285,7 +283,7 @@ final class ConfigSchema
      * at all.
      *
      * Declared here rather than decided in the loader's traversal for the
-     * reason ADR 0009 gives for the section policies themselves: which keys are
+     * same reason as the section policies themselves: which keys are
      * identifiers is a property of the schema, not of a walk.
      *
      * @return list<string> normalized (camelCase) option spellings, matched
@@ -311,7 +309,7 @@ final class ConfigSchema
             throw new LogicException(\sprintf(
                 'No SectionNormalizationPolicy registered for root key "%s". '
                 . 'Add an entry to ConfigSchema::sectionPolicies() — every key in allowedRootKeys() '
-                . 'must declare its normalization policy (ADR 0009).',
+                . 'must declare its normalization policy.',
                 $rootKey,
             ));
         }
