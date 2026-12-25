@@ -11,8 +11,9 @@ module that owns the rule: see [module documentation](../internal/MODULE_DOCS.md
 A record is deleted once its valid part has moved to the module. Architecture and
 Baseline are converted, and their remaining records await removal. Until then:
 
-- where a module has a decisions file, that file is in force and the record is
-  only history;
+- for a converted module its decisions file is in force and its records are only
+  history. In a module that still has a README, the decisions file wins only on the
+  subjects it covers; the other records remain in force;
 - where a record and the code disagree, the code is right;
 - a record can be outdated without saying so, in particular when a later one
   covers the same subject;

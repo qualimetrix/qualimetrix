@@ -62,9 +62,10 @@ normally touches neither.
 - One module: its decisions file. A module that still has a README may get this
   file before it is converted.
 - Several modules: the module that owns the rule; the others need no copy.
-- A tool or control outside `src/` (`finding-gate/`, `html-report/`, a directory
-  under `scripts/` or `governance/`): a decisions file in its directory.
-- The whole repository, or no directory of its own: `docs/DECISIONS.md`.
+- A tool outside `src/` (`finding-gate/`, `html-report/`, a directory under
+  `scripts/`): a decisions file in its directory.
+- The whole repository, a control under `governance/`, or a tool without its own
+  directory: `docs/DECISIONS.md`.
 
 Do not create new records in `docs/adr`. If a change alters a decision recorded
 there, write the current rule in the owner's decisions file and mark the record as
