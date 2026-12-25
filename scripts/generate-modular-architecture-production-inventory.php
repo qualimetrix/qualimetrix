@@ -2559,6 +2559,7 @@ function documentationDisposition(string $path): array
         'src/Analysis/Evidence/Security/README.md' => 'Analysis.Evidence.Security',
         'src/Analysis/Evidence/Size/README.md' => 'Analysis.Evidence.Size',
         'src/Analysis/Finding/README.md' => 'Analysis.Finding',
+        'src/Analysis/Policy/Inline/DECISIONS.md' => 'Analysis.Policy.Inline',
         'src/Analysis/Policy/Inline/README.md' => 'Analysis.Policy.Inline',
         'src/Analysis/Run/README.md' => 'Analysis.Run',
         'src/Analysis/Snapshot/README.md' => 'Analysis.Snapshot',
