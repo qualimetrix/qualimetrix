@@ -575,7 +575,8 @@ final class PlanningRecordIsolationTest extends TestCase
         if (!\is_array($document)) {
             throw new LogicException('The site configuration must be a mapping.');
         }
-        $directory = $document['docs_dir'] ?? 'docs';
+        // A key left empty, or emptied with its tag, is not a missing key.
+        $directory = \array_key_exists('docs_dir', $document) ? $document['docs_dir'] : 'docs';
         if (!\is_string($directory) || $directory === '') {
             throw new LogicException('Only a literal scalar docs_dir is supported.');
         }
