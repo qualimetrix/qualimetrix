@@ -109,13 +109,12 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
      * a declared channel name is either an emitting name verbatim, or such a
      * name with one `.suffix` appended.
      *
-     * An "emitting name" is a real rule's `NAME` constant, one of the five
-     * `*_DIAGNOSTIC_NAME` constants {@see LayerDeclarationValidator} emits
-     * under, the three ordinary diagnostic names in {@see ArchitectureChannels}, one of the
-     * three {@see UnboundSuppressionOptions} channel constants, the LCOM
-     * method-exclusion diagnostic, or one of the four inline-directive
-     * diagnostic names — these producers all emit under names other
-     * than their own `NAME`. A
+     * An "emitting name" is a real rule's `NAME` constant, a
+     * `*_DIAGNOSTIC_NAME` constant {@see LayerDeclarationValidator} emits
+     * under, an ordinary diagnostic name in {@see ArchitectureChannels}, an
+     * {@see UnboundSuppressionOptions} channel constant, the LCOM
+     * method-exclusion diagnostic, or an inline-directive diagnostic name —
+     * these producers all emit under names other than their own `NAME`. A
      * declared name that is neither addresses a channel no producer can ever
      * emit, and the drift guard above cannot see it: that one only compares
      * declarations against the fixture, so a typo consistent between the two

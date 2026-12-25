@@ -201,7 +201,7 @@ final class ScopeConditionedChannelGuardTest extends TestCase
     }
 
     /**
-     * The speaking half: on a run that can judge, every one of the seven fires —
+     * The speaking half: on a run that can judge, every one of them fires —
      * whichever autoload mechanism the manifest used to declare what the run
      * covered.
      *
