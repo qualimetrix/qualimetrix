@@ -230,8 +230,6 @@ schemas refuse. Scalar vocabularies use `words(SchemaWordSet::of(...))` or
 `words(SchemaWordSet::foldingCase(...))`; non-empty vocabularies may include a
 blank word, preserving the former document declaration's domain. The separate
 `nonEmpty()` constraint decides whether authored blank text is accepted.
-The public migration is recorded in
-[ADR 0092](../../../docs/adr/0092-typed-document-declarations-and-option-judgement.md).
 
 ## Configuration-file discovery
 
@@ -272,7 +270,7 @@ in the C3 order of the import graph, the root last. Each layer's origin is
 `importedThrough()` the file that named it. Refusals and `-v`
 (`appliedSources()`, one entry per file) therefore name every file with its
 importer chain, and JSON publishes it, nested, under `source[].imported_by`.
-ADR 0139 records the flat chain and ADR 0140 the three extensions below.
+[DECISIONS.md](DECISIONS.md) records why the order is a C3 linearization.
 
 - **Entries.** `Loader/ImportEntries` turns one list into
   `ResolvedImportEntry` values, each a position and the `ImportTarget`s it
@@ -284,7 +282,7 @@ ADR 0139 records the flat chain and ADR 0140 the three extensions below.
   through the file, and its applied-source name is the bare name, distinct from
   the `preset:<name>` of `--preset`.
 - **Selectors.** A `subtree` or `regex` entry is decoded by
-  `SelectorYamlDecoder::decodePath()` (ADR 0077; `exact` is refused, a file is
+  `SelectorYamlDecoder::decodePath()` (`exact` is refused, a file is
   a string) and walked by `Loader/ImportSelection` over the `.yaml`/`.yml`
   files below the importing file's real directory, matched by the selector's
   full-path match on the path from that directory. The walk is ours because
@@ -358,8 +356,8 @@ is judged below a refused key or name. The others travel on the first
 `ConfigurationRefusal` as a flat `further()` list. An owner's judgement of one
 node, the loader, the import graph and post-merge owners still stop at their
 first refusal, except the loops of Finding named in its README and the
-compilation of the root selector sets by Run and Reporting. See
-[ADR 0174](../../../docs/adr/0174-one-refusal-names-every-independent-mistake.md).
+compilation of the root selector sets by Run and Reporting.
+[DECISIONS.md](DECISIONS.md) records why.
 
 - An owner declares its root through
   `Contract/Document/Schema/DocumentSectionSchemaInterface` — `declaration()` returns one immutable
@@ -448,7 +446,7 @@ twin by `scripts/generate-configuration-merge-table.php`
 (`composer configuration:merge-table`). `configuration:merge-table:check`, in
 `check:artifacts`, fails when a declaration changed and the page did not. The
 decision and what it leaves unexpressible are recorded in
-[ADR 0086](../../../docs/adr/0086-one-configuration-document-merged-by-declared-policy.md).
+[DECISIONS.md](DECISIONS.md).
 
 The engine runs in every resolution. Cache, Coupling, Console, Parallel, Run,
 Reporting, FindingProjection and Finding read their declared resolved values.
@@ -534,7 +532,7 @@ three spellings, scalar forms, word sets, minimums, shorthand conflicts,
 Owner judges, merged-context constraints and opaque nodes stay outside it.
 Where a form is expressible only approximately, the schema is wider, never
 stricter. The decisions are recorded in
-[ADR 0132](../../../docs/adr/0132-editor-schema-of-the-configuration-document.md).
+[DECISIONS.md](DECISIONS.md).
 
 - `tests/Analysis/Configuration/Integration/EditorSchema/` holds the promise
   case by case: each case is read by the product's YAML loader and judged by
@@ -718,9 +716,6 @@ merge semantics. The known dictionary alone cannot enroll an undeclared section.
 ## Locality
 
 This README is part of the subject boundary: keep its production code, tests, fixtures, support, and documentation with the named owner. External consumers use declared contracts only; mutable runtime state has one owner, reset point, and typed readers. Composition-only access to a private declaration requires a reviewed exact binding, not a generic qmx permission.
-
-The atomic declaration and shared Reporting format vocabulary are described in
-[ADR 0088](../../../docs/adr/0088-atomic-section-declarations-and-format-vocabulary.md).
 
 Authored tree values, name binding and reading context share the Document
 operation: binding reads the same authored nodes and provenance as layer

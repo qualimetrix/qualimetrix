@@ -28,7 +28,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * `baseline:explain` — prints the boundary in force for one metric subject and where
- * each part of it comes from (ADR 0017).
+ * each part of it comes from.
  *
  * Three sources answer the same question and a user cannot see which is
  * deciding: the baseline accepted a level, `qmx.yaml` configured a threshold,
@@ -40,7 +40,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  * On a channel whose scale can drift — `coupling.cbo` changes meaning with its
  * `scope` option, a computed metric's formula can be rewritten — the stored
  * number and the number being compared against it today are printed side by
- * side (ADR 0017). The divergence cannot be detected without storing the
+ * side. The divergence cannot be detected without storing the
  * configuration that produced the magnitude, so the least this command can do
  * is show both numbers where a user would look for them.
  *

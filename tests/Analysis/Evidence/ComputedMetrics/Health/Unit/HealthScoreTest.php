@@ -16,7 +16,7 @@ use ReflectionClass;
 final class HealthScoreTest extends TestCase
 {
     /**
-     * ADR 0062: a score that says nothing about what it covers is the state
+     * A score that says nothing about what it covers is the state
      * the coverage field exists to end, and a default on that parameter is how
      * it would come back — silently, on the next producer to forget it.
      */

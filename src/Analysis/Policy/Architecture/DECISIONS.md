@@ -13,16 +13,16 @@ two ordered lists destroys the order.
 **A criterion can be undecidable, and doubt never removes a match.** When the
 run cannot read an ancestor, "no match" would be a guess. If doubt withdrew the
 class from its layer, nothing would judge its edges and real violations would
-vanish. The match stands and `architecture.doubted-assignment` reports the doubt
-as information. Raising it as a coverage gap was rejected: it failed fully
-covered projects because of vendor classes.
+vanish. `architecture.doubted-assignment` reports the doubt as information.
+Raising a coverage gap instead was rejected: vendor classes made fully covered
+projects fail.
 
 **Verdicts of absence need the whole project.** Unreachable layers, empty
 templates, idle excludes and unmet types are not reported on a narrowed run: the
 missing class may lie outside it. Positive evidence stays valid on any run.
 
 **PHP's own types come from a static table, never from reflection.** Otherwise
-the result would depend on the PHP version and extensions of the machine.
+the result would depend on the local PHP version and extensions.
 
 ## Templates
 
@@ -31,9 +31,9 @@ belong to earlier layers becomes no layer. Classes in doubt still create one.
 This check ignores the other instances of the same template, whose order is
 alphabetical, not the author's; an overlap still goes to the first of them.
 
-**A partly absorbed template is silent.** It looks the same as an intended
-shared layer, so a finding would fire on correct configurations.
-`snapshot:views:explain` shows the absorbed bindings.
+**A partly absorbed template is silent.** A finding would fire on correct
+configurations, where the shared layer is intended. `snapshot:views:explain`
+shows the absorbed bindings.
 
 **An exact name may point at an instance, and must exist after a full run.**
 Silence, as for a pattern, would let a typo switch off a ban.
@@ -58,10 +58,12 @@ for the whole channel. Findings are per site: a total per component would let a
 new pair replace an old one unnoticed.
 
 **`allow_cycle` exempts one named direction.** It needs exact names and applies
-to the edges that permission admits, not to the pair of layers. Patterns were
-rejected because they exempt directions nobody named; naming a whole cycle was
-rejected because each new dependency would outdate it. The promise is that the
-unmarked directions form an order, not that no cycle exists.
+to the edges that permission admits, not to the pair of layers. Rejected:
+patterns, which exempt directions nobody named, and naming a whole cycle, which
+each new dependency would outdate. Unmarked directions form an order; a cycle
+through a marked one can exist. A mark without an unmarked way back is refused
+when loading, except in a view with templates: its layers are unknown then, and
+later one uncertain class could hide the way back.
 
 ## Indirect reach
 
@@ -80,9 +82,9 @@ reachable from a possible entry point is uncertain and is not reported.
 
 **The previous side is rebuilt inside the current checkout.** Changed files are
 replaced by their old versions, and today's policy and packages apply to both
-sides. A second checkout would answer another question at the price of a second
-full collection. All pairs are compared, not only changed files: a changed
-ancestor or template moves untouched classes.
+sides. A second checkout would answer another question and cost a second full
+collection. All pairs are compared, not only changed files: a changed ancestor
+or template moves untouched classes.
 
 **A rename is accepted only when each file declares one class of the same
 kind.** Any other pairing is a guess. Duplicate names make the comparison
@@ -100,22 +102,25 @@ an edit of the code would change what the policy test says. Package classes are
 read, as `check` does. "Undecided" means that `check` would know more on real
 code, not that `check` doubts too.
 
+**Expectations live in their own files.** Under a configuration key, editing a
+test would make the current snapshot stale.
+
 ## Saved assignments
 
 **The snapshot stores an independent recalculation, not the live state.** Live
 lookups happen in an order the file cannot repeat. The recalculation must agree
-with the accepted run, or no snapshot is written. Its work is budgeted; ordinary
-checks are not.
+with the accepted run, or no snapshot is written.
 
 ## What is reported, and how
 
-**Mistakes in the declaration are configuration errors.** They cannot go into a
-baseline or be hidden by a rule filter, and they fail the run: the policy does
-not mean what its author thinks. Ordinary findings, which a baseline may accept:
-everything about code, plus idle excludes, unmet types, overlap and doubt.
+**Mistakes in the declaration are configuration errors.** They fail the run and
+cannot go into a baseline or be hidden by `only_rules`, because the policy does
+not mean what its author thinks. Only disabling `architecture.layer-declaration`
+removes them. Findings a baseline may accept: everything about code,
+plus idle excludes, unmet types, overlap and doubt.
 
-**Each producer is switched on its own.** One evidence walk serves all of them,
-but the options of one never gate another.
+**Each producer is switched on its own.** One evidence walk serves all, but the
+options of one never gate another.
 
 **Do not merge the pattern languages.** Layer patterns capture parts of class
 names, `allow` selectors match layer names, and the public selectors (`exact`,

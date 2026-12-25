@@ -221,7 +221,7 @@ final readonly class ChannelLevelAddressing
      * What is wrong with text that addresses a **rule** and was written as a
      * pair — the `@qmx-threshold` mistake.
      *
-     * A threshold does not distinguish levels (ADR 0024), so the pair is
+     * A threshold does not distinguish levels, so the pair is
      * always refused; the order the four refusals are tried in is the point.
      * Answering "addresses a channel at a level" first told an author who
      * mistyped the level, or the rule, to go and write a `--rule-opt` key

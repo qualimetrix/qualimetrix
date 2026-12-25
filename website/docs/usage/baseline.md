@@ -612,7 +612,7 @@ Duplication is an explicit exception: `@qmx-threshold duplication.clone` is refu
 
 ```text
 @qmx-threshold "complexity.ccn:callable" addresses a rule at a level, and a threshold addresses the
-producing rule by its own name: it does not distinguish levels (ADR 0024). Retune the whole rule
+producing rule by its own name: it does not distinguish levels. Retune the whole rule
 "complexity.ccn", or set the level alone with --rule-opt complexity.ccn:callable.<option>=<value>.
 ```
 

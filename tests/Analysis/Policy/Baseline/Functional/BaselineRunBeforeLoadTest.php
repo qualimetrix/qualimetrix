@@ -51,8 +51,8 @@ use Symfony\Component\Console\Tester\CommandTester;
 /**
  * Every measured baseline command resolves configuration before entry semantics.
  *
- * The order is not housekeeping. ADR 0017 leaves one channel family — `computed.*`
- * and `health.*` — undeclarable at compile time, because a user defines those
+ * The order is not housekeeping. One channel family — `computed.*`
+ * and `health.*` — is undeclarable at compile time, because a user defines those
  * metrics in `qmx.yaml` and both facts the ceiling needs (shape, direction)
  * exist only once configuration has resolved the definition. The declaration
  * registry answers such a lookup from

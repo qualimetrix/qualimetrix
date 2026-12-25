@@ -20,6 +20,12 @@ magnitude passes; a survivor may grow into a repaired member's slot; a breach
 cannot name the member that got worse. Do not "fix" these by tracking members:
 that needs an identity findings do not have.
 
+**The ceiling sees only the magnitude a finding reports.** A rule that combines
+several criteria can get worse on one of them while its number stays the same.
+Judging each criterion here was rejected: it would repeat the inside of the rule.
+An entry also does not know the formula behind its number, so after a formula
+change the old ceiling may accept too much.
+
 **An entry that cannot be applied suppresses nothing and does not fail the
 load.** One bad line must not punish the whole run, and a guess would hide
 findings. An unknown key is different: it refuses the file, because a misspelled
@@ -27,6 +33,10 @@ key would otherwise look accepted.
 
 **Configuration errors, change events and the baseline's own audit cannot be
 accepted.** They describe the setup or one comparison, not debt in the code.
+
+**A ceiling can break without an edit to its subject.** Coupling and other values
+that depend on several files move when another file changes. This is accepted: the
+value did get worse.
 
 ## When absence means something
 

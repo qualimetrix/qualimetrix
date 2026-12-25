@@ -17,7 +17,7 @@ Repository-wide decisions are in [`docs/DECISIONS.md`](docs/DECISIONS.md). Befor
 implementing a component, check related interfaces in [Core](src/Core/README.md).
 
 - Writing module documents or recording a decision:
-  [Module documentation](docs/internal/MODULE_DOCS.md). Do not create new ADRs.
+  [Module documentation](docs/internal/MODULE_DOCS.md). Do not create numbered records.
 - Planning a feature: [Product vision](docs/internal/PRODUCT_VISION.md).
 - Adding CLI commands or options: [CLI conventions](docs/internal/CLI_CONVENTIONS.md).
 - Editing the website: [Documentation guide](website/CONTRIBUTING_DOCS.md).
@@ -30,8 +30,8 @@ implementing a component, check related interfaces in [Core](src/Core/README.md)
 
 ### Decision framework for new capabilities
 
-Group code by subject and lifecycle ([ADR 0016](docs/adr/0016-subject-cohesion.md),
-[ADR 0022](docs/adr/0022-capability-oriented-modular-monolith.md)).
+Group code by subject and lifecycle; the reasons and rejected layouts are in
+[Repository decisions](docs/DECISIONS.md#layout).
 Name a directory for its subject. If the only common trait is a role, interface
 or base class, split it by subject. Check co-change in history: a subject
 change should touch its directory and adapters. Share across subjects only
@@ -44,9 +44,9 @@ what would otherwise need copying into each. Avoid empty role skeletons.
   types needed by named external consumers in `Contract/`. Leave private
   leaves private. A port belongs to its consumer. Only neutral primitives
   with no natural owner belong in Core, regardless of import count.
-- Follow [ADR 0023](docs/adr/0023-p8-context-locality-and-composition-bindings.md)
-  for context and composition; keep declared layers separate from repository
-  governance ([ADR 0059](docs/adr/0059-declared-layer-policy-and-architecture-governance.md)).
+- Keep run state with its capability, record each private container reference as
+  an exact composition binding, and keep declared layers separate from repository
+  governance ([module boundaries](docs/DECISIONS.md#module-boundaries)).
 - Group product tests by owning subject, then level, fixtures and support.
   Keep tool tests with their tool under `scripts/` or `tools/`; register each
   directory separately in PHPUnit's `Tooling` suite.
@@ -183,7 +183,8 @@ Resolve with `TargetPath`, publish replacements atomically via `FileReplacement`
 (null mode preserves existing permissions), stream reports with `HeldTarget`
 and use its `append()` for logs. Keep identity-checked native hook removal
 and backup restoration. Use the Cache codec and Core lifecycle for AST entries
-without serializer exceptions. See ADR 0096 for races and platform limits.
+without serializer exceptions. Races and platform limits accepted on purpose are
+in the [file target decisions](src/Core/FileTarget/DECISIONS.md).
 
 ### 6. Anonymous Classes — Ignore
 
@@ -281,7 +282,7 @@ composer directives:audit                        # bin/qmx directives over src/,
 composer directives:narrow-control                # 0 agreed, 1 disagreed, 2 population too uniform,
                                                   # 3 a run that cannot be compared, 7 an unreadable report
 
-# Standalone archive (ADR 0066)
+# Standalone archive
 composer phar           # Build build/qmx.phar; needs the GitHub CLI, which fetches the pinned box
 
 # Benchmarks (metric calibration against real projects)
@@ -296,7 +297,7 @@ composer benchmark:update      # Recalibrate baseline ranges after formula chang
 - Update the affected `src/` README's structure, classes and contracts. In a
   module with its own `AGENTS.md`, update that map only when a boundary, a change
   path or a trap moves, and the decisions file when a decision does.
-  Record non-obvious design decisions with their module, not in a new ADR.
+  Record non-obvious design decisions with their module.
   Keep commits focused on one logical change.
 - For `html-report/` run `composer test:js` and `composer build:js`.
 - For `scripts/finding-gate*` or `finding-gate/` run `composer check:gate`.
@@ -421,8 +422,8 @@ Run `bin/qmx check src/` after modifying metric collection or aggregation logic 
 ### Dogfooding: Finding Management Strategy
 
 We analyze `src/` with `qmx.yaml` and the versioned root
-`qmx-baseline.json`. The ratchet snapshot holds residual, currently accepted warnings only.
-The only temporary exception is the exact namespace-CBO list in ADR 0126.
+`qmx-baseline.json`. The ratchet snapshot is for residual, currently accepted warnings only;
+error entries still in it are [open debt](docs/DECISIONS.md#self-analysis).
 Class and method model limitations use finite `@qmx-threshold` ceilings;
 intentional contract popularity uses exact signal exceptions, never ratchet entries. `composer selfcheck` first checks the exact manifest and generated
 architecture projection, then runs the ratchet with `--fail-on=warning`. A direct

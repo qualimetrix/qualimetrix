@@ -38,7 +38,7 @@ use Qualimetrix\Tests\Analysis\Policy\Baseline\Support\StubRuleCoverage;
 use SplFileInfo;
 
 /**
- * ADR 0017 at the collector, rule and ceiling seams.
+ * The baseline ceiling at the collector, rule and ceiling seams.
  *
  * The two sources differ by one exponentially multiplying branch, yet both
  * emitted findings carry the visitor's hard saturation value. The ceiling can

@@ -25,7 +25,7 @@ namespace Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Score;
  * `DeclaringNamespaces` carries a gap of the same kind, and it is permanent by
  * construction. A namespace declaring nothing but bare enums has an abstractness
  * of its own that is undefined — a bare enum is deliberately outside that
- * denominator (ADR 0062) — so no distance is published for it, while the
+ * denominator — so no distance is published for it, while the
  * population counts it because it declares a type. Measured on this repository,
  * 2026-09-23: 166 of 168, printed as 99%, the two being
  * `Qualimetrix\Analysis\Finding\Contract\Control` and

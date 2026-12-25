@@ -9,7 +9,7 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\InertEntryReason;
 use Qualimetrix\Analysis\Policy\Baseline\RunCoverage\RunRuleCoverage;
 
 /**
- * Why `baseline:cleanup` lists an entry as a removal candidate under ADR 0017.
+ * Why `baseline:cleanup` lists an entry as a removal candidate.
  *
  * None of these reasons is acted on by itself — `cleanup` never removes an
  * entry on its own. A candidate is only ever a

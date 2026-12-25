@@ -20,8 +20,6 @@ use PHPUnit\Framework\TestCase;
  * execute it. A control that walked history instead would be green for the
  * wrong reason: the PHP matrix checks out at depth 1, so the walk would judge
  * one commit, and an assertion over an empty set passes.
- *
- * @see docs/adr/0072-commit-subject-authority.md
  */
 final class CommitSubjectAuthorityTest extends TestCase
 {

@@ -17,7 +17,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 /**
- * Pins the CLI-input contract introduced in ADR 0015 Phase 2:
+ * Pins the CLI-input contract for paths:
  * raw `paths` arguments flow through {@see \Qualimetrix\Core\Path\PathFactory::fromCliArgument()},
  * so absolute / relative / `./`-prefixed / symlinked forms that point at the
  * same canonical location produce equivalent analyses, and nonexistent paths

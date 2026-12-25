@@ -172,9 +172,9 @@ final class ClassRankResolverTest extends TestCase
     #[Test]
     public function itSkipsClassesWithoutAFileWhenBuildingTheFileIndex(): void
     {
-        // ADR 0015 Phase 1c regression pin: pre-migration, CouplingCollector added
+        // Regression pin: before paths became value objects, CouplingCollector added
         // class symbols with file='', which produced spurious $fileIndex[''] entries
-        // matched by findings with empty file path. After Phase 1c, the file is null
+        // matched by findings with empty file path. Now the file is null
         // (no inherent owning file for graph-derived metrics) and is skipped during
         // index building. Lookups for a file path that's not in the index now return null.
         $metrics = self::createStub(MetricRepositoryInterface::class);

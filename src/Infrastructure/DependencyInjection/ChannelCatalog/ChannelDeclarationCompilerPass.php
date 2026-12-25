@@ -83,12 +83,12 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  * a function at all — without it, a "did you mean" answer would depend on
  * service iteration order.
  *
- * **Two more properties guard {@see ChannelShape} (ADR 0031), which moved off
- * {@see ChannelDeclaration} onto the producer.** First: a producer's declared
+ * **Two more properties guard {@see ChannelShape}, which belongs to the
+ * producer, not to {@see ChannelDeclaration}.** First: a producer's declared
  * shape must agree with whether its independent channels carry a
  * {@see \Qualimetrix\Core\Observation\WorseDirection} — `magnitude` channels
  * have one, `occurrence` channels do not. Aggregate sites require a primary
- * project magnitude and a distinct name (ADR 0151). Second: a
+ * project magnitude and a distinct name. Second: a
  * validator borrows its producer rule's name (see
  * {@see collectValidatorChannels()}), so two distinct classes — the rule and
  * its validator — answer `shape()` under one producer name, and a
@@ -96,7 +96,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  * even inspected. Both checks read `$shapeByRule`, built alongside
  * `$minutesByRule` in the same first pass over every rule.
  *
- * **A third pair guards the judged metric a channel declares (ADR 0046).**
+ * **A third pair guards the judged metric a channel declares.**
  * A key a channel names must exist in the metric catalog, and only a
  * `magnitude` producer may name one at all — see
  * {@see JudgedMetricDeclarationGuard::assertDeclarable()}, which also names the
@@ -117,7 +117,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  * capability internals.
  *
  * **Accepted, not fixed: this file's own `RuleShapeReader::read()` call
- * (ADR 0031) pushed `ns:Infrastructure\DependencyInjection\CompilerPass`'s
+ * pushed `ns:Infrastructure\DependencyInjection\CompilerPass`'s
  * instability from under warning to Ca=3, Ce=28 (I=0.903226), recorded in
  * `qmx-baseline.json`.** Namespace-scoped channels have no `@qmx-threshold`
  * anchor — {@see \Qualimetrix\Analysis\Finding\Contract\Control\ControlScope}
@@ -625,7 +625,7 @@ final class ChannelDeclarationCompilerPass implements CompilerPassInterface, Con
     }
 
     /**
-     * Exactly one description reaches a channel's display text (ADR 0081).
+     * Exactly one description reaches a channel's display text.
      *
      * The channel named after its producer is described by the producer's own
      * `getDescription()`, so it may not declare a second text beside it. Every

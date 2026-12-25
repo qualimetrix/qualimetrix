@@ -11,7 +11,7 @@ use Qualimetrix\Analysis\Finding\Rule\AbstractRule;
 use ReflectionClass;
 
 /**
- * Reads a rule's declared {@see ChannelShape} (ADR 0031) — `$ruleClass::shape()`,
+ * Reads a rule's declared {@see ChannelShape} — `$ruleClass::shape()`,
  * guarded against the one way that call can lie.
  *
  * {@see AbstractRule::shape()} answers every concrete rule's `shape()` through

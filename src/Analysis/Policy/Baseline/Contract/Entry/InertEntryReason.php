@@ -7,7 +7,7 @@ namespace Qualimetrix\Analysis\Policy\Baseline\Contract\Entry;
 /**
  * Why an entry could not be applied.
  *
- * The governing invariant of ADR 0017 is that *an entry the mechanism cannot
+ * The governing invariant is that *an entry the mechanism cannot
  * apply does not suppress*. This enum enumerates the ways that can happen at
  * load time, so a report can tell a user what is wrong with a line instead
  * of dropping it silently — and so that none of these paths is mistaken for
@@ -16,7 +16,7 @@ namespace Qualimetrix\Analysis\Policy\Baseline\Contract\Entry;
  */
 enum InertEntryReason: string
 {
-    /** The entry's structure or field types are not what ADR 0017 describes. */
+    /** The entry's structure or field types are not what the file format allows. */
     case Malformed = 'malformed';
 
     /** No rule declares this channel, so nothing knows how to compare it. */

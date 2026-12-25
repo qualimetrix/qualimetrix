@@ -11,7 +11,7 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\RunScope;
 use Qualimetrix\Core\Path\AbsolutePath;
 
 /**
- * ADR 0017 scope guard and the portable form it compares: a run narrower than
+ * The scope guard and the portable form it compares: a run narrower than
  * the baseline's recorded scope is refused, a wider or equal one is allowed,
  * and the widest run of all — the project root — is recorded as `.` rather
  * than as the machine path it happens to sit at.

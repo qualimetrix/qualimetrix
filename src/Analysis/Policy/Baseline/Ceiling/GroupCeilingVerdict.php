@@ -15,14 +15,13 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\AcceptedLevel;
  * - **accepted** — the group is within what an applicable entry accepted, so
  *   every member is removed from the output;
  * - **measured breach** — the group was compared against an applicable entry
- *   and exceeded it, so every member is reported and promoted to Error
- *   (ADR 0017);
+ *   and exceeded it, so every member is reported and promoted to Error;
  * - **not compared** — an entry exists, but this invocation did not establish
  *   a complete comparable group. The original severity and recorded level
  *   reach reporting with the reason;
  * - **reported** — nothing bounded this group: there is no entry for it, or
  *   the entry could not be applied. Every member is reported at the severity
- *   its own rule gave it. This is *not* a breach; ADR 0017 governing invariant
+ *   its own rule gave it. This is *not* a breach: the governing invariant
  *   is that an entry the mechanism cannot apply says nothing about the debt,
  *   and failing a build on it would punish a user for a stale file rather
  *   than for worsening code.

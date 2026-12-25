@@ -13,8 +13,8 @@ use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
  *
  * `check` only ever needed the findings — {@see MeasuredFindingSet::forPaths()}
  * still returns exactly that. `baseline:explain` needs more from the same
- * run: the `@qmx-threshold` overrides `AnalysisResult` now carries (per the
- * ADR 0017) are a second source of boundary information, and
+ * run: the `@qmx-threshold` overrides `AnalysisResult` now carries
+ * are a second source of boundary information, and
  * they come from nowhere but the run that produced the measured set — a
  * second, independent analysis would not be guaranteed to agree with the
  * first. Bundling the two here is what lets a caller read both without
@@ -24,7 +24,7 @@ use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
 final readonly class MeasuredAnalysisRun
 {
     /**
-     * @param list<Finding> $findings the measured set ADR 0017 defines — the same list
+     * @param list<Finding> $findings the measured set — the same list
      *                                {@see MeasuredFindingSet::forPaths()} returns
      */
     public function __construct(

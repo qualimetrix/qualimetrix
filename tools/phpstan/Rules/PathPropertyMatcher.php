@@ -23,7 +23,7 @@ use PhpParser\Node\UnionType;
  * The rule pair (Property + PromotedProperty) shares this so the two AST shapes
  * stay in lock-step.
  *
- * Skeleton commit per ADR 0015 Phase 0 — not wired into phpstan.neon until Phase 6.
+ * Registered in phpstan.neon together with both rules.
  *
  * @internal
  */

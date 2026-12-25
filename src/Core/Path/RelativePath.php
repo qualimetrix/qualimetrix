@@ -11,7 +11,7 @@ use Stringable;
 /**
  * Project-relative path value object.
  *
- * Companion to {@see AbsolutePath}; see ADR 0015 for the migration rationale.
+ * Companion to {@see AbsolutePath}.
  *
  * Invariants enforced at construction:
  * - non-empty, not pure "."

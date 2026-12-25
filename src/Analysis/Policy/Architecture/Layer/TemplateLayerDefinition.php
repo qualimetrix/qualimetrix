@@ -22,11 +22,8 @@ use InvalidArgumentException;
  * {@see MembershipSpec::$mode} governs cross-kind combination, and
  * {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\CriteriaEvaluation::outcome()}
  * is the one place that applies it — for template observation and for runtime
- * membership alike. An earlier docblock here claimed an invariant in the
- * opposite direction, that non-capturing criteria always AND regardless of
- * mode, and attributed it to ADR 0059; the ADR says nothing about criterion
- * combination, the implementation has been mode-aware since 0.18, and the
- * website documents the mode-aware behaviour as the change it was.
+ * membership alike. Non-capturing criteria do not always AND: they follow the
+ * mode, as the website documents.
  *
  * What IS specific to a template: only {@see MembershipSpec::$patterns} carries
  * capture variables, so only patterns can be bound to a produced instance. A

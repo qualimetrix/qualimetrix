@@ -41,7 +41,8 @@ With both options off it starts no supplementary process.
 For literal `HEAD`, `Comparison/WorkingIndex` supplies one private index
 to the listing and its supplementary reads. The copy expires before
 `GitClient` returns. Direct low-level observations require their caller to
-supply the same environment. See ADR 0152 for the split-index limitation.
+supply the same environment. See [Git decisions](DECISIONS.md) for the
+split-index limitation.
 `Comparison/DiffEndpoints` pins revisions. `ChangedPaths` compares repository
 paths before project translation. `DiffObservation` streams raw records,
 metadata and line evidence in separate processes.
@@ -84,7 +85,7 @@ names under `--literal-pathspecs`. Only when the original path operands
 alone exceed 64 KiB does `ChangedPaths` request a global patch. Both budgets count a NUL
 and a pointer per argument. Either fallback can read unrelated subtrees.
 Selection happens before launching the patch process; a failure never
-triggers a second patch. See [ADR 0152](../../../docs/adr/0152-git-changed-lines.md).
+triggers a second patch. See [Git decisions](DECISIONS.md).
 `BlobVersion` checks a requested Git blob against the exact analysis bytes.
 `ReportingGitScopeQuery` reads namespaces from the working files under the
 explicit project root using the captured path list. It never reruns Git.

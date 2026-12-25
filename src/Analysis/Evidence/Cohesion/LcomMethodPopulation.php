@@ -16,16 +16,16 @@ use Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitMethodSource;
  * instance state to later code (a property touched inside a closure, bound by reference, or
  * a generator body) registers behaviour instead and is never a candidate. Every method that
  * is neither lifecycle nor a candidate keeps what it calls, and so do the closures and first-class
- * callables that lifecycle bodies and candidates create: every such callable is treated as
- * deferred, including one invoked during construction. Any other syntactic reference to an
- * own method (a callable array or string, a reflection, a call through the own class name)
- * keeps its target too, without becoming an edge. Reachability uses effective names after
- * trait composition and never passes through a lifecycle body.
+ * callables that lifecycle bodies and candidates create: a closure is deferred even when it is
+ * invoked at once, a first-class callable only when nobody calls it at once. Any other
+ * syntactic reference to an own method (a callable array or string, a reflection, a call on
+ * another object of the class or an alias of `$this`) keeps its target too, without
+ * becoming an edge. Reachability uses effective names after trait composition and never passes
+ * through a lifecycle body.
  *
  * No method leaves when the call map may be incomplete: a used trait was not read, or an
- * own method is named only dynamically ({@see self::ANY_METHOD}). Calls on another
- * instance or an alias of `$this`, nullsafe calls and `parent::` calls are not recorded,
- * so a helper used only through them is treated as an initialization helper.
+ * own method is named only dynamically ({@see self::ANY_METHOD}). `parent::` calls are not
+ * recorded, so a helper used only through them is treated as an initialization helper.
  */
 final class LcomMethodPopulation
 {

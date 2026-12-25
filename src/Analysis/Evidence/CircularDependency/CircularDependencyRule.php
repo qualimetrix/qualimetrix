@@ -121,8 +121,8 @@ final class CircularDependencyRule extends AbstractRule
     /**
      * `architecture.circular-dependency` reports the cycle's class count
      * (`$size` — see the emission above) as `metricValue`. Declared
-     * `magnitude` / `higher` is a **decision, not a derivation**
-     * (ADR 0017): {@see CircularDependencyOptions::getSeverity()}
+     * `magnitude` / `higher` is a **decision, not a derivation**:
+     * {@see CircularDependencyOptions::getSeverity()}
      * is not monotone in `$size` — a direct two-class cycle is `Error` while a
      * twelve-class cycle is only `Warning`. The declared population ceiling
      * excludes larger cycles before severity is evaluated. Declaring `higher`

@@ -17,7 +17,7 @@ use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureViolation
 use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
 
 /**
- * Pins the Phase-1-shape (post-ADR 0006) YAML schema against every
+ * Pins the Phase-1-shape YAML schema against every
  * Stage 2 step of Phase 2: patterns-only layer entries, bare-string allow
  * targets, no templates, no `match:` flag.
  *
@@ -31,7 +31,7 @@ use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
  * Regenerate the snapshot with {@code QMX_GOLDEN_UPDATE=1} after an
  * intentional behaviour change.
  *
- * ADR 0059 keeps the original configuration shape supported; a failure here
+ * The original configuration shape stays supported; a failure here
  * signals an unintended compatibility regression.
  */
 #[Group('integration')]
@@ -86,7 +86,7 @@ final class Phase1ConfigCompatibilityTest extends TestCase
 
         if (getenv('QMX_GOLDEN_UPDATE') === '1') {
             $payload = [
-                '_comment' => 'Golden fixture for Phase1ConfigCompatibilityTest. Pins the Phase-1-shape (post-ADR 0006) YAML schema across Phase 2 steps. Stored fields: rule, severity, source, target, type. Sorted by (rule, source, target, type). Regenerate via QMX_GOLDEN_UPDATE=1.',
+                '_comment' => 'Golden fixture for Phase1ConfigCompatibilityTest. Pins the Phase-1-shape YAML schema across Phase 2 steps. Stored fields: rule, severity, source, target, type. Sorted by (rule, source, target, type). Regenerate via QMX_GOLDEN_UPDATE=1.',
                 'violations' => $actual,
             ];
             file_put_contents($goldenPath, json_encode($payload, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES) . "\n");
@@ -110,7 +110,7 @@ final class Phase1ConfigCompatibilityTest extends TestCase
 
     /**
      * Phase-1-shape config that mirrors what a real user would write under
-     * v0.17 (post-ADR 0006, pre-Phase 2). Deliberately exercises multiple
+     * v0.17 (pre-Phase 2). Deliberately exercises multiple
      * pattern shapes — literal prefix, glob with double-star, trailing
      * backslash, and a multi-pattern layer — so each Stage 2 step exercises
      * the full Phase-1 surface, not just the textbook single-prefix form.

@@ -12,7 +12,7 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineIdentity;
 /**
  * The effective boundary for one identity, and where each part of it comes
  * from — `baseline:explain`'s "`ccn` ≤ 25 from baseline; `qmx.yaml` says 10;
- * annotation raises it to 40" (ADR 0017).
+ * annotation raises it to 40".
  *
  * Each source is independently nullable, and absence is never conflated
  * with a zero-valued source: a symbol with no baseline entry for this

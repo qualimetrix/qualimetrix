@@ -103,7 +103,7 @@ final readonly class FormatterContext
     /**
      * Renders a RelativePath as its wire-surface string; returns '' for null.
      *
-     * Since Location::$file is already project-relative by construction (ADR 0015),
+     * Since Location::$file is already project-relative by construction,
      * formatters call this only to handle the null case (architectural findings
      * with no associated file) without scattering null-checks at every print site.
      * The basePath field is retained for SARIF's `%SRCROOT%` URI builder.
