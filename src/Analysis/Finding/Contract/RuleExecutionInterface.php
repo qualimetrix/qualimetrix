@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Finding\Contract;
 
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
+use Qualimetrix\Analysis\Finding\Contract\Threshold\LimitWatch;
 
 /**
  * Executes analysis rules with runtime filtering.
@@ -54,8 +55,12 @@ interface RuleExecutionInterface
      * currently has no reader either. Both stay defined and tested because
      * the contract narrows **execution**, not visibility, and either fact
      * changes the moment a second caller narrows for a different reason.
+     *
+     * `$watch` collects the boundaries the watched subjects were judged
+     * against. It changes no finding, and it belongs to this one execution: a
+     * watch passed twice would mix two runs.
      */
-    public function execute(AnalysisContext $context, ?string $restrictToProducer = null): RuleExecutionResult;
+    public function execute(AnalysisContext $context, ?string $restrictToProducer = null, ?LimitWatch $watch = null): RuleExecutionResult;
 
     /**
      * Every registered producer, each carrying whether the resolved selection

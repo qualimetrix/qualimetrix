@@ -7,7 +7,7 @@ namespace Qualimetrix\Analysis\Policy\Inline\Contract\Directive;
 /**
  * What an authored inline directive did in one run.
  *
- * Three effects are measurements; Refused is a rejected request, and `Unmeasured` is the absence of one, and
+ * Four effects are measurements; Refused is a rejected request, and `Unmeasured` is the absence of one, and
  * keeping it distinct from `Inert` is the whole reason this is an enum rather
  * than a boolean. A directive addressing a rule that never ran did not fail to
  * do anything — nobody asked it.
@@ -44,11 +44,8 @@ enum DirectiveEffect: string
      * produces the same shape of difference, and this verdict does not tell
      * the two apart.
      *
-     * **Not because the direction is unknown.** Every magnitude channel
-     * declares which way is worse — `WorseDirection` is a required argument of
-     * `ChannelDeclaration::magnitude()`, so a relaxed boundary and a tightened
-     * one are distinguishable from the declaration alone. What is missing is
-     * an occasion: sweeping this tree yields 43 directives, 43 of them
+     * **Not because the direction is unknown.** The audit compares limits to
+     * recognize a {@see self::Guard}. What is missing is an occasion: sweeping this tree yields 43 directives, 43 of them
      * effective and none of them applied-boundary-only, so a split verdict
      * would sort a population nobody has observed. Re-measure with
      * `bin/qmx directives src/` before building it.
@@ -61,7 +58,18 @@ enum DirectiveEffect: string
      */
     case Overrun = 'overrun';
 
-    /** It addressed something real and did nothing at all. */
+    /**
+     * It is stricter than the limit in force without it, and nothing has
+     * reached it yet. Removing it moves no finding and still drops a promise
+     * the author made. Produced by the threshold half only.
+     */
+    case Guard = 'guard';
+
+    /**
+     * Removing it moves nothing, and it is not a guard: it silences no
+     * finding, or its limit is looser than the one in force without it, looser
+     * on one boundary, or equal to it.
+     */
     case Inert = 'inert';
 
     /** No answer is available; {@see DirectiveUnmeasurableReason} says why. */

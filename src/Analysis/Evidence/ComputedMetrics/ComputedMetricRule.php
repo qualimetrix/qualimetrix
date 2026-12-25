@@ -132,6 +132,10 @@ final class ComputedMetricRule extends AbstractRule
                 continue;
             }
             $value = $metrics->get($definition->name);
+            $override = self::takesOverride($definition, $level)
+                ? $context->getThresholdOverride(ComputedMetricChannelFamily::producerFor($definition->name), $subject)
+                : null;
+            $context->limitWatch()?->recordJointLimit($producer, $subject, $this->findingBuilder->boundaries($definition, $override));
 
             $finding = $this->findingBuilder->build(
                 $definition,
@@ -139,15 +143,19 @@ final class ComputedMetricRule extends AbstractRule
                 $subject,
                 $symbolPath,
                 $location,
-                $definition->producerRuleName(),
-                $level === SymbolLevel::Class_ && \in_array($definition->name, ComputedMetricChannelFamily::HEALTH_PRODUCER_RULE_NAMES, true)
-                    ? $context->getThresholdOverride(ComputedMetricChannelFamily::producerFor($definition->name), $subject)
-                    : null,
+                $producer,
+                $override,
             );
             if ($finding !== null) {
                 $findings[] = $finding;
             }
         }
+    }
+
+    private static function takesOverride(ComputedMetricDefinition $definition, SymbolLevel $level): bool
+    {
+        return $level === SymbolLevel::Class_
+            && \in_array($definition->name, ComputedMetricChannelFamily::HEALTH_PRODUCER_RULE_NAMES, true);
     }
 
     /**

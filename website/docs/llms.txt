@@ -81,7 +81,7 @@ vendor/bin/qmx baseline:update <baseline> [paths]  # tighten an existing baselin
 vendor/bin/qmx baseline:cleanup <baseline> [paths]  # list/remove baseline entries nothing reports any more
 vendor/bin/qmx baseline:explain <subject> [paths] [--baseline=FILE]  # show a metric subject's effective boundary and its source
 vendor/bin/qmx baseline:rename-channels <baseline> <map>  # rewrite baseline channel names along a declared rename map
-vendor/bin/qmx directives [paths]  # audit inline @qmx-* directives for stale/inert ones
+vendor/bin/qmx directives [paths]  # audit inline @qmx-* directives: exit 2 for a leftover (inert), 0 for a stricter limit not reached yet (guard)
 vendor/bin/qmx hook:install  # install git pre-commit hook
 vendor/bin/qmx hook:uninstall  # uninstall git pre-commit hook
 vendor/bin/qmx hook:status  # show git pre-commit hook status

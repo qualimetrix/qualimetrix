@@ -8,6 +8,7 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOption
 
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape;
+use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdBoundary;
 use Qualimetrix\Analysis\Finding\Contract\Rule\Override\OverrideValidatorInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\Override\WarningOnlyValidator;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
@@ -33,17 +34,15 @@ use Qualimetrix\Analysis\Finding\Contract\Severity;
  * `tcc_threshold`, `class_loc_threshold` config keys to tune per-criterion
  * thresholds.
  *
- * @qmx-threshold coupling.instability 0.800001 -- The eighth efferent edge is
- * `RuleOptionShape`, required so an options class can declare the value form of each key it
- * accepts. Ca=2, Ce=8 puts this at exactly 0.800 against an inclusive 0.800 ceiling, so
- * it is reported for reaching the limit rather than passing it. A rule options class is efferent
- * by construction: it names the option vocabulary it accepts and almost nothing names it back. The
- * sibling options classes that carry the same shape with a single afferent edge compute higher
- * still -- Ca=1 with this Ce is 0.889 -- and are not judged at all, because `min_afferent: 2`
- * filters them out; this class is judged only because one extra consumer names it, which makes the
- * ranking the wrong way round and is the metric mis-modelling the shape rather than a defect to
- * refactor. 0.81 silences today's 0.800 and still reports the next efferent edge, which takes Ce
- * to 9 and instability to 0.818.
+ * @qmx-threshold coupling.instability 0.818182 -- The ninth efferent edge is `ThresholdBoundary`,
+ * required so an options class can name every limit it applies; the eighth, `RuleOptionShape`,
+ * declares the value form of each key it accepts. Ca=2, Ce=9 puts this at 0.8182. A rule options
+ * class is efferent by construction: it names the option vocabulary it accepts and almost nothing
+ * names it back. The sibling options classes with a single afferent edge compute higher still and
+ * are not judged at all, because `min_afferent: 2` filters them out; this class is judged only
+ * because one extra consumer names it, which makes the ranking the wrong way round and is the
+ * metric mis-modelling the shape rather than a defect to refactor. The next efferent edge is still
+ * reported: it takes Ce to 10 and instability to 0.833.
  */
 final readonly class GodClassOptions implements RuleOptionsInterface, ThresholdAwareOptionsInterface
 {
@@ -119,6 +118,12 @@ final readonly class GodClassOptions implements RuleOptionsInterface, ThresholdA
     public function warningBoundary(): int
     {
         return $this->minCriteria;
+    }
+
+    /** @return list<ThresholdBoundary> */
+    public function boundaries(): array
+    {
+        return ThresholdBoundary::whereHigherIsWorse($this->minCriteria);
     }
 
     public static function acceptedOptionKeys(): RuleOptionKeySet

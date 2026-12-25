@@ -1,7 +1,7 @@
 # 0039. The Directive Audit Is a Separate Contract, and Its Verdicts Are Four
 
 **Date:** 2026-09-01
-**Status:** Accepted; Decision 4 is partially superseded by [ADR 0041](0041-no-directive-may-silence-the-unused-directive-channel.md), and exclusion vocabulary by [ADR 0047](0047-suppression-is-not-exclusion.md)
+**Status:** Accepted; amended 2026-12-25 by Decision 7; Decision 4 is partially superseded by [ADR 0041](0041-no-directive-may-silence-the-unused-directive-channel.md), and exclusion vocabulary by [ADR 0047](0047-suppression-is-not-exclusion.md)
 
 ## Context
 
@@ -71,6 +71,10 @@ states exactly what it supports — applied, and nothing moved except the printe
 boundary — and the text projection prints that sentence while the machine
 projection keeps `overrun` as a stable key. Splitting the verdict in two is
 possible only after the rule layer acquires a notion of direction.
+
+*Amended 2026-12-25:* options now state their boundaries with a direction, and
+Decision 7 uses that for unreached directives. `Overrun` keeps its wording:
+nobody has needed the split yet.
 
 ## Decision 3 — a coalition of directives is not inertness
 
@@ -156,6 +160,38 @@ channel is therefore called live by `qmx directives` and stale by `check`. The
 command is the correct one of the two — it did silence the neighbour's finding
 — and closing the gap means making the channel's accounting two-pass, which
 changes a published channel and belongs to the package that owns it.
+
+## Decision 7 — an unreached limit that only tightens is a guard
+
+*Added 2026-12-25.* A project allows 10 and one class promises to stay below 9.
+Until the code reaches 9, removing the directive changes no finding, so the
+outcome alone cannot tell this promise from a leftover. Calling both `Inert`
+with exit 2 advised deleting the promise.
+
+Where the outcomes agree and no neighbour masks the directive, the audit
+compares the **limits** each covered subject was judged against, with and
+without the directive. `Guard`, exit 0: no boundary is looser anywhere and at
+least one is stricter. Everything else stays `Inert`, including a directive
+that is stricter on one boundary and looser on another: it also loosens, and
+finding that is the purpose of the audit. The author keeps the guard by writing
+only the stricter boundary.
+
+- **The limits come from the executions the audit already makes.** The rule
+  executor takes an optional `LimitWatch` naming the subjects of interest, and
+  rules report the boundaries they apply. No execution is added, and a run
+  without a watch pays one null check. Deriving the limits from configuration
+  instead would repeat how each rule picks its options.
+- **A subject the rule did not admit takes no part**, because no limit was
+  applied to it. A subject admitted in only one of the two runs counts as
+  stricter or looser: `design.god-class` moves its own population gate.
+- **An exception to Decision 3.** There, a neighbour that hides a difference in
+  outcome withholds the verdict. A neighbour that hides a difference in *limits*
+  does not: a method directive that repeats its class directive, where the class
+  covers nothing else, gives two `Inert` verdicts. Each names the other and says
+  that one of them should go, which is true; after that the remaining one is a
+  guard.
+- **`boundaryObservable = false` still wins.** "Not reached" was never observed
+  there, so the verdict stays `Inert` with its note and moves no exit code.
 
 ## Consequences
 

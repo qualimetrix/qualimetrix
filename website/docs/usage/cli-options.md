@@ -1198,22 +1198,36 @@ selection does not publish. A measured scope note appears in text and JSON
 `scope.note`. JSON also publishes the measured project scope at
 `scope.project_scope`, including state, unjudged channels and source reasons.
 
-There are five verdicts:
+There are six verdicts:
 
-| Verdict               | What it states                                                                                  |
-| --------------------- | ----------------------------------------------------------------------------------------------- |
-| effective             | It silenced a produced finding or its removal changes the threshold result.                     |
-| applied-boundary-only | It applied; only the boundary printed by the finding moved (JSON: `overrun`).                   |
-| inert                 | It silenced nothing or its removal changes nothing; exit 2 only if the boundary is observable.  |
-| unmeasured            | Its producer did not run, its subject was not covered, or another threshold directive masks it. |
-| refused               | It could not be admitted or applied, with a nonempty list of refusal details.                   |
+| Verdict               | What it states                                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| effective             | It silenced a produced finding or its removal changes the threshold result.                                            |
+| applied-boundary-only | It applied; only the boundary printed by the finding moved (JSON: `overrun`).                                          |
+| guard                 | A `@qmx-threshold` stricter than the limit in force without it, and not reached; exit 0.                               |
+| inert                 | It silenced nothing, or removing it moves no finding and it is not a guard; exit 2 only if the boundary is observable. |
+| unmeasured            | Its producer did not run, its subject was not covered, or another threshold directive masks it.                        |
+| refused               | It could not be admitted or applied, with a nonempty list of refusal details.                                          |
 
-`inert` describes this run, not the author's intent. A `@qmx-threshold` stricter than
-the configured limit changes nothing until the code reaches it, so a cap that guards
-a class today reads as `inert` too, and the command exits 2. The verdict does not prove
-such a cap unnecessary. To keep a required CI step green, leave that rule out of the
-audit with `--disable-rule=NAME`: its directives become `unmeasured`, raised limits
-included. See [an example](../rules/coupling.md#accept-popularity).
+**Guard or leftover.** When removing a `@qmx-threshold` moves no finding, the audit compares
+the limits the rule applied with the directive and without it. With `warning: 10, error: 20`
+in the configuration:
+
+| Directive                    | Verdict | Why                                         |
+| ---------------------------- | ------- | ------------------------------------------- |
+| `9`, `warning=9`, `error=15` | `guard` | stricter on one boundary, looser on none    |
+| `25`, `warning=15`           | `inert` | looser, and no finding needs it             |
+| `warning=10`                 | `inert` | the limit in force is the same without it   |
+| `15`, `warning=5 error=30`   | `inert` | stricter on one boundary, looser on another |
+
+One number sets both boundaries, so a number between them loosens one. The report names the
+values that would keep the stricter boundary, for example `Write only error=15`. Health
+scores accept only one number for both boundaries, so there is no such advice for them.
+
+"Without it" includes the other directives. A method limit of 9 inside a class limited to 8 is
+looser, hence `inert`; inside a class limited to 30 it is a `guard`. When a method repeats the
+limit of its class and that is all the class directive covers, both are `inert` and each names
+the other: remove one, and the remaining one is a `guard`.
 
 Every read tag has one site, independent of its declaration bindings.
 An otherwise inert suppression stays unmeasured when the run cannot judge its
@@ -1246,9 +1260,9 @@ Neither refusal JSON nor site JSON publishes the internal addressed producer.
     directives remain effective/inert over other findings and cannot silence
     either banned channel.
 
-The `applied-boundary-only` verdict deliberately makes no claim about direction. The rule layer has no notion of which way is stricter — `coupling.instability` is worse when higher, `cohesion.tcc` when lower — so a directive that tightens a boundary and one that raises a boundary the measured value had already passed are the same observable. In `--format=json` this verdict keeps the stable key `overrun`.
+The `applied-boundary-only` verdict makes no claim about direction: it covers a directive that tightens a boundary the measured value had already passed as well as one that raises it. In `--format=json` this verdict keeps the stable key `overrun`.
 
-Where a rule publishes no boundary alongside its finding, an `inert` verdict carries a note saying so, and **does not fail the build**: a boundary the value had already passed would have looked identical, so demanding the directive be deleted would report an unasked question as proven debt. `--format=json` reports it as `"boundary_observable": false`.
+Where a rule publishes no boundary alongside its finding, an unreached directive is `inert` even if it is stricter. The verdict carries a note saying so, and **does not fail the build**: a boundary the value had already passed would have looked identical, so demanding the directive be deleted would report an unasked question as proven debt. `--format=json` reports it as `"boundary_observable": false`.
 
 On error, `--format=json` prints `{"error": "...", "exit_code": N, "position": ..., "source": ..., "further_errors": [...]}` to stdout instead of the human `<error>` line.
 

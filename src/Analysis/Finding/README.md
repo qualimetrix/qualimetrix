@@ -85,6 +85,7 @@ Finding/
 │   │   │   ├── RuleOptionSurface.php
 │   │   │   ├── RuleOptionValueForm.php
 │   │   │   ├── RuleOptionWordSet.php
+│   │   │   ├── ThresholdBoundary.php # one applied boundary, its axis and worse direction
 │   │   │   ├── ThresholdPair.php # typed parsing result and severity comparison
 │   │   │   └── ThresholdParser.php
 │   │   ├── ChannelLevel/
@@ -96,7 +97,7 @@ Finding/
 │   │       ├── ThresholdOverrideRequest.php # values, syntax and written axes
 │   │       ├── OverrideAxis.php # warning or error
 │   │       └── OverrideSyntax.php # shorthand or explicit axes
-│   └── Threshold/        # threshold override value
+│   └── Threshold/        # threshold override value and the per-execution LimitWatch
 ├── Exclusion/            # Private namespace and path exclusion stores, plus the one reader of a producer's configured suppression options
 ├── Rule/                 # Executable producer and channel implementations
 │   ├── AbstractRule.php # exact named rule-authoring extension; metadata readers use RuleDefinitionInterface
@@ -771,3 +772,14 @@ class-maximum field spelling without copying parsing. `ThresholdOptionQueries` s
 `EnablementOptionsTrait` shares the resolved enabled-only value, and
 `HierarchicalOptionsQueries` queries exact declared level slots. Metric-owned
 Options retain their constructor defaults, field names and key/shape declarations.
+
+`ThresholdAwareOptionsInterface::boundaries()` names every boundary an override
+moves, each as a `ThresholdBoundary` with its axis and worse direction. A caller
+of `RuleExecutionInterface::execute()` that needs the limits actually applied
+passes a fresh `LimitWatch` over the producers and subjects it asks about.
+`PopulationSession` holds it for that execution, `AbstractRule::getEffectiveOptions()`
+and the computed-metric rule report to it through `AnalysisContext::limitWatch()`,
+and `AnalysisContext::admit()` reports refusals before the publication check. A
+rule may read its options before its gate, so a refused subject has no limit
+whatever the order. Call `limitWatch()` with `?->`: an ordinary run then builds
+no boundaries.

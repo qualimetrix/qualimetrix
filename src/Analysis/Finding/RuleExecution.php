@@ -11,6 +11,7 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleExecutionIdentity;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult;
+use Qualimetrix\Analysis\Finding\Contract\Threshold\LimitWatch;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
 
 /**
@@ -27,7 +28,7 @@ final class RuleExecution implements RuleExecutionInterface
         private readonly FindingPublication $publication,
     ) {}
 
-    public function execute(AnalysisContext $context, ?string $restrictToProducer = null): RuleExecutionResult
+    public function execute(AnalysisContext $context, ?string $restrictToProducer = null, ?LimitWatch $watch = null): RuleExecutionResult
     {
         $this->publication->prepareSnapshot();
         $produced = [];
@@ -38,6 +39,7 @@ final class RuleExecution implements RuleExecutionInterface
 
         $enablement = $this->publication->readyEnablement();
         $population = $this->publication->populationSession($enablement, $restrictToProducer);
+        $population->watchLimits($watch);
         $identity = new RuleExecutionIdentity();
         $context = $context->withPopulationTrace($population, $identity);
         $removed = [];

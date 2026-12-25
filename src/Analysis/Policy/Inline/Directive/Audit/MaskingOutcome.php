@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Policy\Inline\Directive\Audit;
 
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveEffect;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveUnmeasurableReason;
+use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\InertLimit;
 
 /**
  * What the sweep decided about one authored group, before it is reported.
@@ -26,5 +27,6 @@ final readonly class MaskingOutcome
         public DirectiveEffect $effect,
         public ?DirectiveUnmeasurableReason $reason,
         public ?AuthoredDirectiveGroup $maskedBy,
+        public ?InertLimit $limit = null,
     ) {}
 }

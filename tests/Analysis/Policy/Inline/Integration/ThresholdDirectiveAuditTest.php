@@ -473,6 +473,25 @@ final class ThresholdDirectiveAuditTest extends TestCase
     }
 
     /**
+     * The same silence with a stricter limit: "not reached" was never
+     * observed, so the directive is not promised to be a guard.
+     */
+    #[Test]
+    public function itDoesNotCallAStricterLimitAGuardWhereTheBoundaryIsUnobservable(): void
+    {
+        $subject = self::subject('Widget', 'render');
+        $observable = self::executor([['subject' => $subject, 'value' => 5]]);
+        $silent = self::executor([['subject' => $subject, 'value' => 100]], publishesBoundary: false);
+        $stricter = [self::override(10, $subject, warning: 10, error: 30)];
+
+        self::assertSame(DirectiveEffect::Guard, self::audit($observable, $stricter)[0]->effect);
+        $verdict = self::audit($silent, $stricter)[0];
+        self::assertSame(DirectiveEffect::Inert, $verdict->effect);
+        self::assertFalse($verdict->boundaryObservable);
+        self::assertNull($verdict->limit);
+    }
+
+    /**
      * The same rule, and a directive that does change the outcome elsewhere:
      * the verdict is what the outcome says, and the flag still reports the
      * limitation rather than hiding it behind an answer.

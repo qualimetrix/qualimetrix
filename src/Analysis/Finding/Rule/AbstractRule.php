@@ -114,9 +114,13 @@ abstract class AbstractRule implements RuleInterface
     ): RuleOptionsInterface|LevelOptionsInterface {
         $override = $context->getThresholdOverride($this->getName(), $subject);
 
-        if ($override !== null && $options instanceof ThresholdAwareOptionsInterface) {
-            return $options->withOverride($override->warning, $override->error);
+        if (!$options instanceof ThresholdAwareOptionsInterface) {
+            return $options;
         }
+        if ($override !== null) {
+            $options = $options->withOverride($override->warning, $override->error);
+        }
+        $context->limitWatch()?->recordLimit($this->getName(), $subject, $options->boundaries());
 
         return $options;
     }

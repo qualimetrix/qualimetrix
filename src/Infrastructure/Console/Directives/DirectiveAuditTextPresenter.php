@@ -10,6 +10,8 @@ use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveSweepScope;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveUnmeasurableReason;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveVerdict;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveVerdictRefusal;
+use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\InertLimit;
+use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\InertLimitChange;
 use Qualimetrix\Analysis\Run\Contract\DirectiveAudit\DirectiveAuditReport;
 
 final readonly class DirectiveAuditTextPresenter
@@ -144,9 +146,12 @@ final readonly class DirectiveAuditTextPresenter
             DirectiveEffect::Effective => ['effective: removing it changes what the rules produce.'],
             DirectiveEffect::Overrun => [
                 'applied; nothing moved except the boundary it prints.',
-                'Whether that is a promise unkept or a boundary deliberately tightened is not',
-                'observable here — the rule layer has no notion of stricter.',
+                'Either the promise is not kept or the boundary was tightened on purpose; the',
+                'verdict does not say which.',
             ],
+            DirectiveEffect::Guard => $this->report->coverage->isComplete()
+                ? ['guard: stricter than the limit in force without it, and not reached.']
+                : ['guard in what this run managed to read; the rest of the tree was not measured.'],
             DirectiveEffect::Inert => $this->inertStatement($verdict),
             DirectiveEffect::Unmeasured => self::unmeasuredStatement($verdict),
             DirectiveEffect::Refused => array_map(
@@ -164,7 +169,7 @@ final readonly class DirectiveAuditTextPresenter
         // that still reads "removing it changes nothing" would be the sentence
         // the header just withdrew.
         $sentences = $this->report->coverage->isComplete()
-            ? ['inert: removing it changes nothing.']
+            ? self::inertSentences($verdict->limit)
             : ['inert in what this run managed to read; the rest of the tree was not measured.'];
 
         if (!$verdict->boundaryObservable) {
@@ -173,6 +178,32 @@ final readonly class DirectiveAuditTextPresenter
         }
 
         return $sentences;
+    }
+
+    /**
+     * "Nothing" is claimed only where the limit stays too: a directive that
+     * moves its limit and no finding is told what it does to the limit.
+     *
+     * @return list<string>
+     */
+    private static function inertSentences(?InertLimit $limit): array
+    {
+        return match ($limit?->change) {
+            null => ['inert: removing it changes nothing.'],
+            InertLimitChange::Unchanged => $limit->repeatedBy === null
+                ? ['inert: the limit in force is the same without it.']
+                : [\sprintf(
+                    'inert: %s:%d sets the same limit on the same subject. One of the two should go.',
+                    $limit->repeatedBy->file->value(),
+                    $limit->repeatedBy->line,
+                )],
+            InertLimitChange::Looser => ['inert: looser than the limit in force without it, and no finding needs it.'],
+            InertLimitChange::Mixed => [
+                'inert: stricter than the limit in force without it on one boundary and looser on another;',
+                'no finding moved.',
+                ...($limit->guardForm === null ? [] : [\sprintf('Write only %s to keep the stricter boundary as a guard.', $limit->guardForm)]),
+            ],
+        };
     }
 
     /** @return list<string> */

@@ -12,6 +12,7 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Population\GateInput;
 use Qualimetrix\Analysis\Finding\Contract\Population\PopulationIdentity;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
+use Qualimetrix\Analysis\Finding\Contract\Threshold\LimitWatch;
 use Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride;
 use Qualimetrix\Analysis\Finding\Population\PopulationSession;
 use Qualimetrix\Analysis\Run\Collection\FileProcessor;
@@ -70,8 +71,21 @@ final readonly class AnalysisContext
     public function admit(string $producer, FindingChannel $channel, SymbolLevel $level, PopulationIdentity $identity, ChannelDeclaration $declaration, iterable $inputs): bool
     {
         $failed = $declaration->populationFailure($channel, $level, $identity, $inputs);
+        if ($failed !== null) {
+            $this->limitWatch()?->recordNotAdmitted($producer, $identity);
+        }
         $this->populationSession?->record($producer, $channel, $level, $identity, $declaration, $failed['gate'] ?? null, $failed['reason'] ?? null, $failed['dataGap'] ?? true);
         return $failed === null;
+    }
+
+    /**
+     * Where a rule reports the boundaries it judges a subject against, or null
+     * when this execution is not watched. Call it with `?->`, so that an
+     * ordinary run does not build the boundaries at all.
+     */
+    public function limitWatch(): ?LimitWatch
+    {
+        return $this->populationSession?->limitWatch;
     }
 
     /**

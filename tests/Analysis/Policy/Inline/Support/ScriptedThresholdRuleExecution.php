@@ -10,10 +10,12 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\LevelActivity;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
+use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdBoundary;
 use Qualimetrix\Analysis\Finding\Contract\RuleExclusionStats;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
+use Qualimetrix\Analysis\Finding\Contract\Threshold\LimitWatch;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolLevel;
@@ -76,7 +78,7 @@ final class ScriptedThresholdRuleExecution implements RuleExecutionInterface
         private readonly bool $switchedOffByItsOptions = false,
     ) {}
 
-    public function execute(AnalysisContext $context, ?string $restrictToProducer = null): RuleExecutionResult
+    public function execute(AnalysisContext $context, ?string $restrictToProducer = null, ?LimitWatch $watch = null): RuleExecutionResult
     {
         $this->collectionStates[] = $context->collectionComplete;
         // Honoured rather than ignored, and the count is not incremented when
@@ -95,6 +97,7 @@ final class ScriptedThresholdRuleExecution implements RuleExecutionInterface
             $override = $context->getThresholdOverride($this->rule, $measurement['subject']);
             $warning = $override->warning ?? $this->warning;
             $error = $override->error ?? $this->error;
+            $watch?->recordLimit($this->rule, $measurement['subject'], ThresholdBoundary::whereHigherIsWorse($warning, $error));
 
             $severity = match (true) {
                 $measurement['value'] >= $error => Severity::Error,

@@ -154,7 +154,7 @@
         ],
         "directives:narrow-control": [
             "Composer\\Config::disableProcessTimeout",
-            "php scripts/directive-narrow-control.php --target=tests/Analysis/Policy/Inline/Fixtures/NarrowControl --config=tests/Analysis/Policy/Inline/Fixtures/NarrowControl/qmx.yaml --require-heterogeneity --min-measured=3",
+            "php scripts/directive-narrow-control.php --target=tests/Analysis/Policy/Inline/Fixtures/NarrowControl --config=tests/Analysis/Policy/Inline/Fixtures/NarrowControl/qmx.yaml --require-heterogeneity --min-measured=4",
             "php scripts/directive-narrow-control.php --target=tests/Analysis/Policy/Inline/Fixtures/NarrowControl/Silenced --config=tests/Analysis/Policy/Inline/Fixtures/NarrowControl/qmx.yaml",
             "php scripts/directive-narrow-control.php --target=src/ --config=qmx.yaml"
         ],

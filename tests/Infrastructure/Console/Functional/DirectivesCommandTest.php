@@ -240,7 +240,7 @@ final class DirectivesCommandTest extends TestCase
         $tester = $this->audit(['paths' => [$this->tempDir . '/src']]);
 
         self::assertSame(2, $tester->getStatusCode());
-        self::assertStringContainsString('inert: removing it changes nothing.', $tester->getDisplay());
+        self::assertStringContainsString('inert: looser than the limit in force without it, and no finding needs it.', $tester->getDisplay());
     }
 
     /**
@@ -258,7 +258,7 @@ final class DirectivesCommandTest extends TestCase
 
         $display = $tester->getDisplay();
         self::assertStringContainsString('applied; nothing moved except the boundary it prints.', $display);
-        self::assertStringContainsString('the rule layer has no notion of stricter', $display);
+        self::assertStringContainsString('the boundary was tightened on purpose', $display);
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
     }
 
@@ -1423,7 +1423,7 @@ final class DirectivesCommandTest extends TestCase
         self::assertSame(2, $json['summary']['total']);
         self::assertSame(1, $json['summary']['effective']);
         self::assertSame(1, $json['summary']['inert']);
-        self::assertStringContainsString('2 directive(s): 1 effective, 0 applied-boundary-only, 1 inert, 0 unmeasured, 0 refused', $text);
+        self::assertStringContainsString('2 directive(s): 1 effective, 0 applied-boundary-only, 0 guard, 1 inert, 0 unmeasured, 0 refused', $text);
         foreach ($json['directives'] as $directive) {
             self::assertStringContainsString(
                 \sprintf('%s:%d', $directive['file'], $directive['line']),

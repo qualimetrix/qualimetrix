@@ -56,11 +56,10 @@ which neither of those expresses. `coupling.ca` stays free for that channel.
   once is no longer reported.
 - No limit can name one namespace. Namespaces have no docblock to annotate, and
   no other rule offers it.
-- An inline cap stricter than the configured limit reads as `inert` in the
-  directive audit until the class reaches it. The audit
-  ([ADR 0039](0039-directive-audit-command-and-contract.md)) is unchanged, so
-  the command exits 2 for such a cap. A project that gates on the audit has to
-  leave `coupling.ce` out of it, keep to the configured limits, or stop
-  blocking on it. The documentation says so.
+- An inline cap stricter than the configured limit used to read as `inert` in
+  the directive audit until the class reached it, and the command exited 2 for
+  it. Amended 2026-12-25: the audit calls such a cap a `guard` and exits 0
+  ([ADR 0039](0039-directive-audit-command-and-contract.md), Decision 7), so a
+  project that gates on the audit can keep it.
 - Framework classes count. An application-only variant would need a metric of
   its own.

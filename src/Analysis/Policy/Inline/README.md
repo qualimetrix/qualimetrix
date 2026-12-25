@@ -27,6 +27,8 @@ Inline/
 │   │   ├── DirectiveUnmeasurableReason.php
 │   │   ├── DirectiveVerdict.php
 │   │   ├── DirectiveVerdictRefusal.php
+│   │   ├── InertLimit.php
+│   │   ├── InertLimitChange.php
 │   │   ├── InlineDirectivePolicyInterface.php
 │   │   ├── ThresholdDirectiveAuditInput.php
 │   │   └── ThresholdDirectiveAuditInterface.php
@@ -51,6 +53,7 @@ Inline/
 │   │   ├── DirectiveUsage.php
 │   │   ├── DirectiveUsagePopulation.php
 │   │   ├── ExecutionFingerprint.php
+│   │   ├── LimitComparison.php
 │   │   ├── MaskingOutcome.php
 │   │   ├── StaleDirectiveFinding.php
 │   │   ├── ThresholdDirectiveAudit.php
@@ -248,7 +251,7 @@ from hits, producer activity and evidence gaps. Name hints omit events.
 Both threshold sweeps exclude events from the original and repeated results,
 so a comparison available only in the original run cannot change a verdict.
 
-There are five effects: Effective, Overrun, Inert, Unmeasured and Refused.
+There are six effects: Effective, Overrun, Guard, Inert, Unmeasured and Refused.
 Disabled producers, incomplete subject coverage and masked thresholds can
 leave sites unmeasured. An unmeasured suppression prevents a smaller unused
 count from being inferred for its file, including on filtered runs.
@@ -350,12 +353,11 @@ For a structured cycle recommendation, `ExecutionFingerprint` compares
 the explanation's bounded comparison key in the boundary fields. Keeping
 full reverse paths in the audit tally would retain quadratic text on a ring.
 
-A `@qmx-threshold` publishes nothing about itself. No rule reports the boundary
-it decided with, and the rule layer has no single notion of a boundary to ask
-about, so the only observable a threshold directive has is **the difference it
-makes**. `ThresholdDirectiveAudit` removes one authored directive at a time and
-executes the rules again over the context the run already prepared, comparing
-what the two executions produced.
+A `@qmx-threshold` publishes nothing about itself, so it is judged by **the
+difference it makes**. `ThresholdDirectiveAudit` removes one authored directive
+at a time and executes the rules again over the context the run already
+prepared, comparing what the two executions produced and, where they produced
+the same, the limits they applied.
 
 **The counterfactual executes one rule, not the whole layer, by default.** A
 `@qmx-threshold` addresses exactly one rule by exact name, so only that rule's
@@ -406,17 +408,32 @@ each field is moved on its own in a test: a field added later cannot become a
 difference the audit silently ignores.
 
 `Overrun` names the common case rather than every one. A directive that
-*tightens* a boundary produces the same shape of difference, and the rule layer
-has no notion of which direction is stricter — instability is worse when higher,
-cohesion when lower — so what the verdict states exactly is "applied, and
+*tightens* a boundary the value had already passed produces the same shape of
+difference, and the verdict does not say which happened: it states "applied, and
 nothing moved except the boundary it printed".
+
+**Where the outcomes agree, the limits are compared.** A limit nothing has
+reached and a limit nothing needs leave the same outcome. Both executions report
+the boundaries they judged the directive's subjects against to a `LimitWatch`,
+and `LimitComparison` reads the two. The verdict is `Guard` when no boundary is
+looser anywhere and at least one is stricter; otherwise `Inert`, with
+`DirectiveVerdict::$limit` saying whether the limit is unchanged, looser or
+mixed. A subject the rule did not admit takes no part; one judged in a single
+run counts as stricter or looser. A full sweep takes the reference limits from
+its first control execution, a narrow one from the reference execution of the
+rule, so no execution is added.
+
+`Masked` is decided before that, by outcome only. A directive that repeats a
+neighbour's limit is `Inert`, and `InertLimit::$repeatedBy` names the neighbour.
+Health limits are reported with `recordJointLimit()`, because one number sets
+both boundaries: a mixed health directive gets no advice to write only one.
 
 **Where no boundary is published, the question cannot be asked.** Some rules accept overrides without publishing a boundary in their findings.
 On those, a boundary the measured value had already passed
 leaves the fingerprint unchanged, so the verdict is `Inert` and
 `DirectiveVerdict::$boundaryObservable` is false — read off the run's own
 findings rather than off a list of rule names, which would drift from the tree
-in silence.
+in silence. A directive that only tightens is not called a guard there either.
 
 **Coalitions withhold a measurement.** `DirectiveMaskingCoalition` answers
 which directives of one leave-one-out sweep hide one another; `ThresholdDirectiveAudit`
