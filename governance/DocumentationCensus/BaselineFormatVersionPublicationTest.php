@@ -12,10 +12,10 @@ use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineFormatVersion;
  * A version bump can leave the baseline's published instructions on an older
  * format. Product regressions cannot reach those independent claims.
  *
- * These declarations cover the current baseline contract, migration guidance
- * and format history in the owning README, architecture and bilingual usage
- * pages. New publication locations must be declared here; unrelated prose and
- * numbers outside these declarations are deliberately outside the control.
+ * These declarations cover the current baseline contract and migration
+ * guidance in the architecture and bilingual usage pages. New publication
+ * locations must be declared here; unrelated prose and numbers outside these
+ * declarations are deliberately outside the control.
  */
 final class BaselineFormatVersionPublicationTest extends TestCase
 {
@@ -23,11 +23,6 @@ final class BaselineFormatVersionPublicationTest extends TestCase
     private const array PUBLICATIONS = [
         ['path' => 'docs/ARCHITECTURE.md', 'pattern' => '~versioned v(\d+) root baseline~'],
         ['path' => 'docs/ARCHITECTURE.md', 'pattern' => '~The version (\d+) baseline compares~'],
-        ['path' => 'src/Analysis/Policy/Baseline/README.md', 'pattern' => '~^Version (\d+) is current, and version \d+ still loads~m'],
-        ['path' => 'src/Analysis/Policy/Baseline/README.md', 'pattern' => '~time, change version to (\d+) and explicitly add~', 'oldest' => true],
-        ['path' => 'src/Analysis/Policy/Baseline/README.md', 'pattern' => '~^## File Contract \(version (\d+)\)~m'],
-        ['path' => 'src/Analysis/Policy/Baseline/README.md', 'pattern' => '~^  "version": (\d+),~m'],
-        ['path' => 'src/Analysis/Policy/Baseline/README.md', 'pattern' => '~\| `version` +\| Exactly `(\d+)`~'],
         ['path' => 'website/docs/usage/baseline.md', 'pattern' => '~A version (\d+) baseline records~'],
         ['path' => 'website/docs/usage/baseline.md', 'pattern' => '~v(\d+) is current and v\d+ still loads~'],
         ['path' => 'website/docs/usage/baseline.md', 'pattern' => '~version to (\d+) and explicitly add~', 'oldest' => true],
@@ -35,8 +30,6 @@ final class BaselineFormatVersionPublicationTest extends TestCase
         ['path' => 'website/docs/usage/baseline.ru.md', 'pattern' => '~Текущая версия v(\d+), v\d+ тоже загружается~u'],
         ['path' => 'website/docs/usage/baseline.ru.md', 'pattern' => '~на (\d+) и явно добавь~u', 'oldest' => true],
     ];
-
-    private const string HISTORY_PATH = 'src/Analysis/Policy/Baseline/README.md';
 
     #[Test]
     public function itBindsEveryCurrentVersionStatementToItsPublication(): void
@@ -64,12 +57,6 @@ final class BaselineFormatVersionPublicationTest extends TestCase
             if ((int) $version !== $expected) {
                 $problems[] = \sprintf('%s: publication states %s; expected %d.', $path, $version, $expected);
             }
-        }
-        $history = $content[self::HISTORY_PATH] ?? '';
-        preg_match_all('~^- \*\*Version (\d+)\*\*:~m', $history, $entries, \PREG_OFFSET_CAPTURE);
-        $last = $entries[1] === [] ? null : $entries[1][array_key_last($entries[1])];
-        if ($last === null || (int) $last[0] !== BaselineFormatVersion::CURRENT) {
-            $problems[] = self::HISTORY_PATH . ': the last version-history entry must name the current version.';
         }
         self::assertSame([], $problems, implode("\n", $problems));
     }

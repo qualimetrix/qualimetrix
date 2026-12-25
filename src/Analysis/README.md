@@ -25,8 +25,8 @@ boundaries.
 | [`Evidence/Security`](Evidence/Security/README.md)                     | security evidence and rules                                               | pattern detectors, findings, options, and visitors      |
 | [`Evidence/Size`](Evidence/Size/README.md)                             | size evidence and rules                                                   | LOC and member-count collection and thresholds          |
 | [`Finding`](Finding/README.md)                                         | rule language, execution, finding values, and filtering primitives        | public contracts and runtime-state ownership            |
-| [`Policy/Architecture`](Policy/Architecture/README.md)                 | declared-layer policy, preparation and assignment evidence                | contracts and internal-zone topology                    |
-| [`Policy/Baseline`](Policy/Baseline/README.md)                         | accepted-finding ceiling lifecycle                                        | file contract and fail-safe application                 |
+| [`Policy/Architecture`](Policy/Architecture/AGENTS.md)                 | declared-layer policy, preparation and assignment evidence                | contracts and internal-zone topology                    |
+| [`Policy/Baseline`](Policy/Baseline/AGENTS.md)                         | accepted-finding ceiling lifecycle                                        | file contract and fail-safe application                 |
 | [`Policy/Inline`](Policy/Inline/README.md)                             | source annotation extraction and suppression controls                     | extraction and suppression contracts                    |
 | [`Run`](Run/README.md)                                                 | discovery, collection, phase ordering, coverage, and run results          | Pipeline and FileSet inspection contracts               |
 | [`Snapshot`](Snapshot/README.md)                                       | analysis observations, history, queries, comparison and public export     | capture, current selection and fixed reads              |
@@ -61,7 +61,8 @@ observations never supply the verdict of a subsequent analysis.
 
 ## Reading and test conventions
 
-Read the leaf README before changing a type beneath it. Tests follow the same
+Read the leaf's documents (`AGENTS.md` and the decisions file, or its README)
+before changing a type beneath it. Tests follow the same
 subject-first layout under `tests/Analysis/`; a moved production capability moves
 its owned tests, fixtures, and support with it. External tests remain with their
 semantic owner when imports change.
@@ -73,7 +74,7 @@ semantic owner when imports change.
 - Cross-leaf imports use a declared contract; a taxonomy namespace is never an
   allow-list target.
 - A phase change documents its input, output, state owner, and direct tests in
-  the owning leaf README.
+  the owning leaf's documents.
 
 
 ## Locality

@@ -10,10 +10,14 @@ The repository language is **English**. All commits, documentation, code comment
 
 ## Required Reading
 
-Before work, read [Architecture](docs/ARCHITECTURE.md) and the affected
-`src/` directory's README, including its Definition of Done. Before implementing
-a component, check related interfaces in [Core](src/Core/README.md).
+Before work, read [Architecture](docs/ARCHITECTURE.md) and the documents of the
+affected `src/` directory: its `AGENTS.md`, or its README with the Definition of
+Done if it still has one, and its decisions file whenever there is one.
+Repository-wide decisions are in [`docs/DECISIONS.md`](docs/DECISIONS.md). Before
+implementing a component, check related interfaces in [Core](src/Core/README.md).
 
+- Writing module documents or recording a decision:
+  [Module documentation](docs/internal/MODULE_DOCS.md). Do not create new ADRs.
 - Planning a feature: [Product vision](docs/internal/PRODUCT_VISION.md).
 - Adding CLI commands or options: [CLI conventions](docs/internal/CLI_CONVENTIONS.md).
 - Editing the website: [Documentation guide](website/CONTRIBUTING_DOCS.md).
@@ -107,7 +111,7 @@ when a cleaner design warrants it. Avoid speculative shims, aliases and
 deprecation layers. Preserve internal invariants and test changes.
 For each breaking change, name old and new surfaces in `CHANGELOG.md`
 under `Breaking`, explain why and give consumer migration steps.
-Record non-obvious decisions in an ADR.
+Record non-obvious decisions as [Module documentation](docs/internal/MODULE_DOCS.md) says.
 
 ## Metrics Policy
 
@@ -124,7 +128,7 @@ Base metrics must faithfully implement the original academic algorithm.
 - Undocumented deviations
 
 When documenting deviations: use `!!! info "Deviation from original spec"` blocks on the website,
-`> **Note:**` blocks in component READMEs, and accurate phrasing in docblocks
+`> **Note:**` blocks in component READMEs that still exist, and accurate phrasing in docblocks
 (e.g., "semantic interpretation of" instead of "follows the original").
 
 ## Critical Rules
@@ -289,8 +293,10 @@ composer benchmark:update      # Recalibrate baseline ranges after formula chang
 
 ## Workflow
 
-- Update the affected `src/` README's structure, classes and contracts.
-  Document non-obvious design decisions using the [ADR guide](docs/adr/README.md).
+- Update the affected `src/` README's structure, classes and contracts. In a
+  module with its own `AGENTS.md`, update that map only when a boundary, a change
+  path or a trap moves, and the decisions file when a decision does.
+  Record non-obvious design decisions with their module, not in a new ADR.
   Keep commits focused on one logical change.
 - For `html-report/` run `composer test:js` and `composer build:js`.
 - For `scripts/finding-gate*` or `finding-gate/` run `composer check:gate`.
@@ -359,7 +365,7 @@ builds a repository only when the defect lives in that wiring.
 Anything beyond a regression test — a governance test, a gate form, a
 stand, a generated artifact with a freshness check, a CI job — is added only
 when it catches a harm no regression test can. Name that harm, its runtime
-cost and its false-red modes in the change's ADR or review material; if you
+cost and its false-red modes in the owner's decisions file or review material; if you
 cannot name the harm, do not add the check.
 
 Do not add a permanent check whose subject is another check. Prove that a new
@@ -481,7 +487,7 @@ Deprecated, Removed, Breaking. Skip internal-only changes.
 
 For user-facing changes update both EN and RU pages together using the
 documentation guide. Keep metric Implementation notes current. When defaults
-change, update the capability README, `website/docs/rules/{group}.md` and
+change, update the capability README if it still has one, `website/docs/rules/{group}.md` and
 `website/docs/reference/default-thresholds.md` with their translations.
 
 After documentation changes verify `composer docs:check` (strict MkDocs,
