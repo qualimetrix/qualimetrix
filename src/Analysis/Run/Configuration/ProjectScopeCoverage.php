@@ -30,13 +30,13 @@ final readonly class ProjectScopeCoverage
     {
         $manifestFacts = $this->composerReader->read($projectRoot);
         $evidence = new ManifestScopeEvidence($manifestFacts, $autoloadDev);
-        [$universe, $reachable] = self::universe($projectRoot, $analyzedPaths, $authorship, $evidence);
+        [$universe] = self::universe($projectRoot, $analyzedPaths, $authorship, $evidence);
         $uncovered = $universe->uncoveredBy($analyzedPaths);
 
         return new ProjectScopeMeasurement(
             $universe,
             $analyzedPaths,
-            $evidence->initialState($universe, $analyzedPaths, $reachable),
+            $evidence->initialState($universe, $analyzedPaths),
             $uncovered,
             installedConfigurationSources: $document === null ? [] : InstalledConfigurationSources::of($document, $manifestFacts),
         );
