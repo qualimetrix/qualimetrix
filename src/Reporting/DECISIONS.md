@@ -12,9 +12,10 @@ confuse experts and newcomers alike. Use the known abbreviation with an
 explanation.
 
 **Select and rank first, cut last.** A list with a limit is chosen from the full
-set: findings by severity and then impact, worst classes and namespaces by score
-or density. Grouping comes after the cut. Cutting earlier hid valid entries of a
-namespace or class that did not reach the global top.
+set: findings by severity and then impact, top issues by impact alone, worst
+classes and namespaces by score or density. Grouping comes after the cut.
+Cutting earlier hid valid entries of a namespace or class that did not reach the
+global top.
 
 **`--namespace` includes file findings, `suppress_namespaces` does not remove
 them.** A file can open several namespaces. Showing its finding under each of them
@@ -38,14 +39,15 @@ selection by namespace or class is refused, because a partial list would look li
 the whole result.
 
 **An incomplete inheritance depth is a fact about the measurement, not a
-finding.** Formats with a place for it publish it even if its rule is off. Leaving
-it to the rule's warning was rejected: a report without findings would look
-complete. An absent depth is not zero.
+finding.** JSON, HTML, SARIF and the text formats publish it even if its rule is
+off; `github` does not. Leaving it to the rule's warning was rejected: a report
+without findings would look complete. An absent depth is not zero.
 
 **The HTML viewer shows published values and calculates no metric or health
 score.** A second calculation in JavaScript drifts from the analyser. It may order
 its lists and add up line and violation counts to draw the "Other" box, which
-carries no metrics.
+carries no metrics. One
+leftover breaks this rule: the Martin diagram computes a missing distance itself.
 
 **`metrics` names its counts `violations` and `errors`, its `outOfScope` block
 `violationCount` and `errorCount`.** The block has the same shape in every JSON

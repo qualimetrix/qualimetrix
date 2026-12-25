@@ -11,15 +11,15 @@ tests keep their own loops: the first supervises whole process groups, the secon
 reads a terminal, which signals its end differently from a pipe. Give supervision
 a home of its own when another caller needs it; do not add it here.
 
-**Symfony Process was rejected.** It reads both streams correctly, but several
+**Symfony Process was rejected for the scripts.** It reads both streams correctly, but several
 scripts run without `vendor/`, and one way to start a process must work for them
 too.
 
 **Production code does not use this module.** It lives outside `src/` and is not
-shipped. A process started from `src/` avoids the deadlock by itself: only one
-output stream is a pipe, it is read to the end, and the other descriptors go to a
-file. "One pipe is safe" is not the rule: a single pipe into the process can block
-as well.
+shipped. Production code reads through Symfony
+Process or amphp, which drain both streams. A direct `proc_open` in `src/` keeps one
+output pipe, reads it to the end and sends the other descriptors to a file. "One
+pipe is safe" is not the rule: a single pipe into the process can block as well.
 
 **Tests and the finding gate switch off Git's automatic maintenance through the
 environment.** Git can start it in the background after a commit, where it still

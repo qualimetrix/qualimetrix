@@ -13,11 +13,14 @@ time. The PHPStan rule against string paths covers properties with a few known
 names in selected namespaces, not parameters or array shapes, so review still has
 to look at those.
 
-**There is no third type for Git-relative paths.** Git output becomes
-project-relative where it is read, and a changed file outside the project is
-dropped there. A third type would pass through many callers and protect only that
-one place. Separate types for the project root and the Git root were rejected too:
-both are ordinary absolute paths.
+**There is no third type for Git-relative paths.** The list of changed files
+becomes project-relative where Git output is read, and a file outside the
+project is dropped there. A third type would pass through many callers and
+protect only that one place. The line and rename comparison inside
+`Infrastructure/Git` keeps repository names as strings, because translation
+would lose one side of a rename across the project border. Separate types for
+the project root and the Git root were rejected too: both are ordinary absolute
+paths.
 
 **Path values are normalized as text and prove nothing about safety.** `..` is
 resolved without touching the disk, which differs from the real path when a

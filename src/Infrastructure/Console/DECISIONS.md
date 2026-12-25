@@ -25,21 +25,22 @@ failed.** Making `-q` mean "exit code only" was rejected: code 3 does not say
 which key is wrong, so a quiet CI job would have to be run again. `--silent` acts
 as `-q`. Whoever wants the code alone redirects the output.
 
-**An incomplete analysis still gives a report, but no artifact.** `check` and
-`directives` print what they have in the chosen format, mark it incomplete and
-exit 4 before any verdict on findings. Measuring baseline commands and
-`snapshot:export` write nothing, and `--force` does not change that: a file made
-from partial evidence is later read as the whole truth.
+**An incomplete analysis still gives a report, but no baseline and no export.**
+`check` and `directives` print what they have in the chosen format, mark it
+incomplete and exit 4 before any verdict on findings. Measuring baseline
+commands and `snapshot:export` write nothing, and `--force` does not change
+that: a file made from partial evidence is later read as the whole truth. A
+snapshot records what is missing and is saved.
 
 ## One answer per stream
 
 **A structured answer stays alone on its stream.** For a JSON format the error
 replaces the answer on stdout, but only while nothing was written there. A later
 failure may go to stderr only. If both streams lead to the same file or pipe,
-`check`, `directives` and the snapshot commands hold back diagnostics around a
-structured answer, because a mixed document cannot be parsed. The price is that a
-late failure can leave nothing but its exit code. A terminal receives both, since
-a person can tell them apart.
+`check`, `directives`, `architecture:test` and the snapshot commands hold back
+diagnostics around a structured answer, because a mixed document cannot be
+parsed. The price is that a late failure can leave nothing but its exit code. A
+terminal receives both, since a person can tell them apart.
 
 **A stream that leads to an input file is not written.** Input and stream are
 compared by device and inode, because a shell redirection has no name to compare.
@@ -61,11 +62,12 @@ interface for each reader would hide that they need the same object. The couplin
 registered, and a shutdown function of other code can replace the error first.
 Files already published are not taken back.
 
-**A report, profile, log or baseline is never written over a file the run reads.**
-Targets are compared with the configuration files, `composer.json` and the selected
-sources by file identity, before a target is opened for writing. Comparing paths
-was rejected: a link leads to the same file under another name. Accepted limit: a
-file without a usable identity is not guarded.
+**A report, profile, log or baseline is never written over a file the run
+reads.** Targets are compared with the configuration files, `composer.json` and
+the selected sources by file identity, before a target is opened for writing.
+Comparing paths was rejected: a link leads to the same file under another name.
+Accepted limit: a file without a usable identity is not guarded. The baseline
+commands may replace only the baseline they were given.
 
 **Interrupt cleanup is installed only when nobody else handles the signals.** An
 existing SIGINT or SIGTERM handler, or any signal callback in the event loop, keeps

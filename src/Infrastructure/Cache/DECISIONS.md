@@ -12,9 +12,9 @@ inside the checkout cannot keep this one. With `/` as the project root the check
 is skipped, because everything would be inside.
 
 **An entry is untrusted input.** Only known parser classes are decoded, and a
-defective entry costs one new parse, never a failed run. `igbinary` was dropped
-because its reader cannot restrict classes. Older formats are not converted;
-parsing again is cheap.
+defective entry costs one new parse, never a failed run. Do not return to
+`igbinary`: its reader takes no list of allowed classes. Older formats are not
+converted; parsing again is cheap.
 
 **Trust is checked on the cache directory, not on its parents.** On POSIX systems
 it must belong to the current user and give no write permission to group or
@@ -26,10 +26,11 @@ sixteenth of it, so that no run pays for a full sweep. Until all parts had their
 turn the cache can be larger, and the newest entry of a part stays even if it is
 too large alone.
 
-**`--clear-cache` removes the syntax tree entries of every project that shares the
-directory.** Entries are keyed by content and do not know their project. Files qmx
-does not own are kept. If one of them holds a cache directory in place, the
-command reports a failure, since "cleared" would be untrue.
+**`--clear-cache` removes the syntax tree entries and the unpinned snapshots of
+every project that shares the directory.** Syntax tree entries are keyed by
+content and do not know their project. Files qmx does not own are kept. If one
+of them holds a cache directory in place, the command reports a failure, since
+"cleared" would be untrue.
 
 ## Snapshots
 
