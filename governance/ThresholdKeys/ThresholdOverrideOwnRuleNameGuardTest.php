@@ -34,7 +34,7 @@ use RuntimeException;
  * `AnalysisContext::getThresholdOverride()` call site passes `$this->getName()`
  * for the rule name, which
  * {@see \Qualimetrix\Analysis\Finding\RuleExecution::isEnabled()} narrows by
- * exact producer name (see `docs/adr/0040-narrow-directive-sweep.md`). A third
+ * exact producer name. A third
  * call site passing a literal, a foreign variable, or another rule's name
  * would let a counterfactual for rule A read rule B's directive while A alone
  * is executing — silently, since the narrow and full sweeps would then

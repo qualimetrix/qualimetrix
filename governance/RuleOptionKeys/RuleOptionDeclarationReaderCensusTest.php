@@ -20,7 +20,7 @@ use SplFileInfo;
  * and `bin/qmx rules` that advertises it. They answered from different places —
  * the refusal from the declarations, the listing from CLI aliases — so they
  * disagreed by construction, and 54 of 132 real options were named nowhere a
- * reader looks. ADR 0063 gave the question one owner; this keeps it one.
+ * reader looks. `RuleOptionSurface` is the question's one owner; this keeps it one.
  *
  * **Why a census and not an allow-list.** The population is already exactly one
  * file: both remaining calls are inside `RuleOptionSurface` itself. A guard

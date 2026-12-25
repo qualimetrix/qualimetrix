@@ -23,7 +23,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  *
  * **The population is read from the product, not typed here.** Every channel
  * whose declared name contains `unmatched` is scope-conditioned; that is the
- * naming convention ADR 0061 fixes and this file guards, and
+ * naming convention this file guards, and
  * {@see itDeclaresTheScopeConditionedPopulation} fails when the product's set
  * and the list below drift apart in either direction — a new channel not
  * listed, or a listed channel gone.
@@ -42,7 +42,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  * `psr-4`, `classmap` or `files` alike — the product can judge and every one
  * of the eight channels speaks, and so does every one but the namespace-valued
  * suppression channel under a manifest declaring no production autoload at
- * all, when the caller selects the whole root (ADR 0089);
+ * all, when the caller selects the whole root;
  * on the same tree and the same configuration under a manifest declaring a
  * production target the run never looked at, the six project-wide or
  * unlocated channels must be silent while the two path-valued channels can
@@ -288,7 +288,7 @@ final class ScopeConditionedChannelGuardTest extends TestCase
     /**
      * The speaking half, second shape: the manifest declares no production
      * autoload this product can read. Explicitly selecting the whole root
-     * permits judgement despite that unknown universe (ADR 0089) — all but
+     * permits judgement despite that unknown universe — all but
      * namespace-valued suppressions when no accepted PSR-4 map locates them.
      * Accepted development PSR-4 facts can locate a namespace independently
      * of the production scope state; without a map the report names the silence.

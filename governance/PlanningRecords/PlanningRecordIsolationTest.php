@@ -18,8 +18,7 @@ require_once \dirname(__DIR__, 2) . '/scripts/subprocess/ChildProcess.php';
  * Product regressions cannot reach a new planning dependency in another source.
  *
  * The population is the Git index minus vendored directory segments,
- * symbolic links and this control. Documentation is included; ADRs
- * are historical for paths and section signs, but not external record ids.
+ * symbolic links and this control. Documentation is included.
  * Path tokens are prose-only: Markdown, native PHP comments, the existing
  * shell/Python/JavaScript comment extraction and leading hash lines elsewhere.
  * Chronology is confined to known comment syntax. Other ids and section signs
@@ -56,6 +55,7 @@ final class PlanningRecordIsolationTest extends TestCase
         ['rule' => 'md', 'file' => 'website/CONTRIBUTING_DOCS.md', 'line' => '- Russian: `page.ru.md`', 'token' => 'page.ru.md', 'reason' => 'Page-name metavariable.'],
         ['rule' => 'md', 'file' => 'website/CONTRIBUTING_DOCS.md', 'line' => 'Compact list for agents. See [Default Thresholds](../reference/default-thresholds.md) for values.', 'token' => '../reference/default-thresholds.md', 'reason' => 'The example is written from a rule page, not this contributor guide.'],
         ['rule' => 'section', 'file' => 'CHANGELOG.md', 'line' => '- `@qmx-threshold` refuses a `channel:level` pair instead of retuning the whole rule. A threshold addresses the producing rule and does not distinguish levels (ADR 0024 §2); the pair is captured by the directive grammar so that it can be named and refused, where before the pattern stopped at the `:` and quietly applied the left half to every level. Set a per-level boundary with the nested configuration key or `--rule-opt RULE:level.option=value`. The same widening applies to the three `@qmx-ignore` forms, where a pair used to be truncated to the bare channel — a suppression silently broader than the one that was written.', 'token' => '§2', 'reason' => 'A released changelog entry preserves its historical citation.'],
+        ['rule' => 'md', 'file' => 'CHANGELOG.md', 'line' => '`docs/adr/0041-no-directive-may-silence-the-unused-directive-channel.md`.', 'token' => 'docs/adr/0041-no-directive-may-silence-the-unused-directive-channel.md', 'reason' => 'A released entry names a record that existed at that release.'],
         ['rule' => 'record-id', 'file' => 'tests/Core/Unit/SourceText/SourceBytesTest.php', 'line' => 'yield \'three-byte boundaries\' => ["\\u{800}\\u{D7FF}\\u{E000}\\u{FFFF}"];', 'token' => 'E000', 'reason' => 'The Unicode escape names a valid code-point boundary in source-byte test data.'],
     ];
 
@@ -455,47 +455,45 @@ final class PlanningRecordIsolationTest extends TestCase
                 $rows[] = ['rule' => $rule, 'file' => $file, 'line' => substr_count(substr($content, 0, $offset), "\n") + 1,
                     'token' => $token, 'line_text' => $line, 'occurrence' => $seen[$key]];
             };
-            if (!str_starts_with($file, 'docs/adr/')) {
-                $targets = [];
-                $labels = [];
-                if ($markdown) {
-                    preg_match_all('~\[([^\]\n]*)\]\(\s*<?([^)\s>#]+\.md)(?:#[^)\s]*)?>?\s*(?:"[^"]*")?\)|^\s*\[[^\]]+\]:\s*<?([^\s>#]+\.md)~m', $content, $links, \PREG_OFFSET_CAPTURE);
-                    foreach ($links[1] as [$text, $offset]) {
-                        if ($offset >= 0) {
-                            $labels[] = [$offset, $offset + \strlen($text)];
+            $targets = [];
+            $labels = [];
+            if ($markdown) {
+                preg_match_all('~\[([^\]\n]*)\]\(\s*<?([^)\s>#]+\.md)(?:#[^)\s]*)?>?\s*(?:"[^"]*")?\)|^\s*\[[^\]]+\]:\s*<?([^\s>#]+\.md)~m', $content, $links, \PREG_OFFSET_CAPTURE);
+                foreach ($links[1] as [$text, $offset]) {
+                    if ($offset >= 0) {
+                        $labels[] = [$offset, $offset + \strlen($text)];
+                    }
+                }
+                foreach ([2, 3] as $group) {
+                    foreach ($links[$group] as [$text, $offset]) {
+                        if ($offset >= 0 && $text !== '') {
+                            $targets[$offset] = true;
                         }
                     }
-                    foreach ([2, 3] as $group) {
-                        foreach ($links[$group] as [$text, $offset]) {
-                            if ($offset >= 0 && $text !== '') {
-                                $targets[$offset] = true;
-                            }
-                        }
-                    }
                 }
-                preg_match_all('~(?:https?|ftp)://\S+~', $content, $urls, \PREG_OFFSET_CAPTURE);
-                $urlSpans = array_map(static fn(array $hit): array => [$hit[1], $hit[1] + \strlen($hit[0])], $urls[0]);
-                preg_match_all(self::MD_PATTERN, $content, $paths, \PREG_OFFSET_CAPTURE);
-                foreach ($paths[1] as [$token, $offset]) {
-                    if (!self::inSpans($offset, $prose) || self::inSpans($offset, $urlSpans)
-                        || str_starts_with(basename($token), '.')
-                        || ($markdown && !isset($targets[$offset]) && self::inSpans($offset, $labels))) {
-                        continue;
-                    }
-                    if (!self::referenceResolves($file, $token, isset($targets[$offset]), $tracked, $published, $site)) {
-                        $add('md', $token, $offset);
-                    }
+            }
+            preg_match_all('~(?:https?|ftp)://\S+~', $content, $urls, \PREG_OFFSET_CAPTURE);
+            $urlSpans = array_map(static fn(array $hit): array => [$hit[1], $hit[1] + \strlen($hit[0])], $urls[0]);
+            preg_match_all(self::MD_PATTERN, $content, $paths, \PREG_OFFSET_CAPTURE);
+            foreach ($paths[1] as [$token, $offset]) {
+                if (!self::inSpans($offset, $prose) || self::inSpans($offset, $urlSpans)
+                    || str_starts_with(basename($token), '.')
+                    || ($markdown && !isset($targets[$offset]) && self::inSpans($offset, $labels))) {
+                    continue;
                 }
-                preg_match_all('~§~', $content, $sections, \PREG_OFFSET_CAPTURE);
-                foreach ($sections[0] as [, $offset]) {
-                    preg_match('~^§\s?(?:"[^"\n]{1,60}"|[A-Za-z]?\d+(?:\.\d+)*[a-z]?|[A-Z][A-Za-z]+(?:\s[A-Z][A-Za-z]+)*)?~u', mb_scrub(substr($content, $offset, 80), 'UTF-8'), $item);
-                    $add('section', $item[0] ?? '§', $offset);
+                if (!self::referenceResolves($file, $token, isset($targets[$offset]), $tracked, $published, $site)) {
+                    $add('md', $token, $offset);
                 }
-                preg_match_all('~docs/internal/plans/[A-Za-z0-9._/-]*~', $content, $concrete, \PREG_OFFSET_CAPTURE);
-                foreach ($concrete[0] as [$token, $offset]) {
-                    if (!self::inSpans($offset, $prose)) {
-                        $add('plan-path', $token, $offset);
-                    }
+            }
+            preg_match_all('~§~', $content, $sections, \PREG_OFFSET_CAPTURE);
+            foreach ($sections[0] as [, $offset]) {
+                preg_match('~^§\s?(?:"[^"\n]{1,60}"|[A-Za-z]?\d+(?:\.\d+)*[a-z]?|[A-Z][A-Za-z]+(?:\s[A-Z][A-Za-z]+)*)?~u', mb_scrub(substr($content, $offset, 80), 'UTF-8'), $item);
+                $add('section', $item[0] ?? '§', $offset);
+            }
+            preg_match_all('~docs/internal/plans/[A-Za-z0-9._/-]*~', $content, $concrete, \PREG_OFFSET_CAPTURE);
+            foreach ($concrete[0] as [$token, $offset]) {
+                if (!self::inSpans($offset, $prose)) {
+                    $add('plan-path', $token, $offset);
                 }
             }
             foreach (self::RECORD_ID_FORMS as $form) {

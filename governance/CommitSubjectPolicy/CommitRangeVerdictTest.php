@@ -15,8 +15,6 @@ use Qualimetrix\Subprocess\ChildProcess;
  * uninstalled hook, and the clean path of `git revert` and `git cherry-pick`.
  * Its two dangerous answers are both green ones: a range it silently declines
  * to resolve, and an empty range reported as if everything conformed.
- *
- * @see docs/adr/0072-commit-subject-authority.md
  */
 final class CommitRangeVerdictTest extends TestCase
 {
