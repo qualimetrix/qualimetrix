@@ -11,6 +11,30 @@ see [CHANGELOG.md](../../CHANGELOG.md) for the release timeline, [README.md](../
 
 ---
 
+## Selecting Work
+
+The [product vision](PRODUCT_VISION.md) decides when this roadmap disagrees with it.
+
+- **For exploration:** which question does the feature answer that is expensive or unreliable to answer today? How can
+  the user check the answer, and what does an incomplete one cost?
+- **For control:** which breach or worsening does it catch, and how reliably? What does a false positive cost? How could
+  an agent game or silence it, and who would notice?
+- **For both:** does it keep the promises and boundaries of the vision? Is it needed on the author's own projects more
+  than the work it delays?
+
+A feature without a good answer about its own direction is not planned. A conflict with the vision requires changing the
+vision first. Replacing another tool, or a user who does not exist yet, is not a justification. Among features that pass,
+a trustworthy single result comes before comparisons, and a correct analysis before a new way to show it.
+
+### Promised by the vision, not built yet
+
+- One consistent comparison with the accepted state (new, worsened, unchanged, resolved, not comparable) in all outputs.
+- Changes to limits, suppressions, boundaries and accepted state shown together, apart from code findings.
+- Free questions that combine metrics and dependencies. First collect real questions the current commands could not
+  answer, then choose between new commands, scripts over the saved analysis and a query language.
+
+---
+
 ## Strategic Positioning
 
 **Current niche:** Deep OOP metrics + actionable thresholds + fast CI integration.
