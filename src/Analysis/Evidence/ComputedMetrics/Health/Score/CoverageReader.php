@@ -80,10 +80,11 @@ final readonly class CoverageReader
      * An absent count means no input was measured: the
      * aggregator publishes no key at all when nothing contributed
      * (`AggregationHelper::applyAggregations()` skips an empty value
-     * list), the formula then read the aggregate through `?? 0` and
-     * scored the subject anyway. That is the case worth publishing
-     * loudest — a project of bare enums declares namespaces and gets no
-     * distance from any of them.
+     * list). The score may exist all the same: the coupling formula reads
+     * an absent aggregate as `?? 0`, and the cohesion formula scores the
+     * term it has without the one it lacks. That is the case worth
+     * publishing loudest — a project of bare enums declares namespaces and
+     * gets no distance from any of them.
      *
      * It also means a mistyped key is indistinguishable from it here,
      * which is why the key is not typed: it is derived from the line's

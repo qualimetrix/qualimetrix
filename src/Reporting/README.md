@@ -696,7 +696,7 @@ file selection cannot make the logical class exact.
 final measured judgement, rather than this enum alone, answers declaration
 absence and selector/path completeness separately. Missing observed PHP, authored
 PHP removal, generated removal and uncertain denominator are named causes.
-All nine project-scoped channels use these measured questions.
+All ten project-scoped channels use these measured questions.
 
 Each published skipped value has `{channel, option, pattern}`.
 `unjudgedChannels` lists channels with no judged value; a partially judged channel
@@ -854,7 +854,7 @@ analysis failures keep their real paths.
 | -------------------- | --------------- |
 | Error                | `critical`      |
 | Warning              | `major`         |
-| Info                 | `minor`         |
+| Info                 | `info`          |
 
 ### GitLab CI Integration
 

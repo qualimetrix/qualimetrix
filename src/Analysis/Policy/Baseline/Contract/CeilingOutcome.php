@@ -23,11 +23,12 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\InertBaselineEntry;
  * accident. Bundling the answer into the one call that does the judging
  * makes the two disagreeing impossible rather than merely undocumented.
  *
- * **Why it lives in `Baseline` rather than `Core`.** `staleEntries` and
+ * **Why the stage contract does not carry it.** `staleEntries` and
  * `inertEntries` are `list<BaselineEntry>` and `list<InertBaselineEntry>`,
- * and `Core` may not depend on `Baseline` — the same constraint that makes
- * {@see FindingFilterStageInterface} reach this type through a downcast
- * rather than carrying it directly.
+ * and Finding, which owns
+ * {@see \Qualimetrix\Analysis\Finding\Contract\Filter\FindingFilterStageInterface},
+ * may not depend on Baseline. A caller that needs them calls
+ * {@see BaselineCeilingStage::judgeAll()} on the concrete type.
  *
  * @qmx-threshold health.cohesion 40.0 -- Independent immutable observations or stateless declaration operations intentionally have no shared instance-field graph; this finite class boundary keeps a further cohesion loss visible.
  */

@@ -57,9 +57,9 @@ final readonly class AnswerDelivery
             // decides the stream from {@see MachineReadableFormats}, not from
             // whether this command itself supports the value, so an unknown
             // `--format` still lands on stdout as a JSON envelope when it
-            // names one of the five JSON-document formats (e.g.
-            // `--format=sarif`, which this command does not support) and
-            // falls through to stderr for the other seven.
+            // names a JSON-document format (e.g. `--format=sarif`, which
+            // this command does not support) and falls through to stderr for
+            // any other value.
             return $this->refusalPresenter->refusal($output, $format, $refusal);
         } catch (InvalidArgumentException $failure) {
             // Named secondary signal for code 3: an

@@ -10,8 +10,8 @@ namespace Qualimetrix\Analysis\Evidence\Cohesion;
  * Encapsulates the two later phases of the LCOM4 algorithm — graph construction
  * (shared-property edges + method-call edges, with optional redirection of
  * stateless methods into a single virtual node) and component counting via BFS.
- * {@see LcomClassData} owns the first phase (classifying methods as stateful or
- * stateless) and delegates here for the graph work.
+ * {@see LcomMethodPopulation} owns the first phase (selecting methods and
+ * classifying them as stateful or stateless).
  */
 final class LcomGraphCalculator
 {

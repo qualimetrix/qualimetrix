@@ -40,9 +40,9 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
  *
  * Packages should ideally be close to the main sequence.
  *
- * Besides the published `coupling.distance` value, also reads
- * `coupling.abstractness` and `coupling.instability` to explain the finding
- * in its message/recommendation.
+ * Judges `coupling.distance-own`, the distance over the types a namespace
+ * declares itself, and reads `coupling.abstractness-own` and
+ * `coupling.instability-own` to explain the finding in its message.
  *
  * Namespace filtering:
  * - By default, uses ProjectNamespaceResolver to auto-detect project namespaces from composer.json

@@ -282,9 +282,8 @@ final class LcomClassData
      * - Stateless constant methods are merged into a single virtual node to reduce
      *   false positives from interface-mandated metadata methods (e.g., getName())
      *
-     * Delegates the graph-construction and component-counting phases to
-     * {@see LcomGraphCalculator}; this method owns only method filtering and the
-     * stateful/stateless classification phase.
+     * {@see LcomMethodPopulation} selects the vertices and separates the stateless
+     * ones; {@see LcomGraphCalculator} builds the edges and counts the components.
      *
      * @param list<string> $excludeMethods Method names to exclude from the LCOM graph
      * @param int $unreadTraitCount Used traits whose bodies were not read; any keeps every helper
@@ -305,10 +304,8 @@ final class LcomClassData
             return 1;
         }
 
-        // Classify methods: stateless constant methods that have no property access
-        // AND no instance method calls are merged into a virtual node.
-        // Note: only methods already marked by the visitor AND confirmed to have no
-        // property access / method calls in the collected data are treated as stateless.
+        // A method is stateless here when the visitor marked it, the collected data
+        // holds no property access or call of its own, and no method in the graph calls it.
         [$statefulMethods, $statelessInGraph] = $population->partitionByStatelessness($methods);
 
         $graph = $population->graph();
