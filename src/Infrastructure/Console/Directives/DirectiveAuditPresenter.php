@@ -24,11 +24,9 @@ use Qualimetrix\Reporting\Publication\PublishedUtf8;
  *
  * **The text projection prints the claim; the machine projection prints the
  * key.** They are not the same thing on purpose. `Overrun` is the case that
- * forces it: the rule layer has no notion of which direction of a boundary is
- * stricter — `coupling.instability` is worse when higher, `cohesion.tcc` when
- * lower — so a directive that *tightens* a boundary and one that raises a
- * boundary the value had already passed produce the same observable. The word
- * "overrun" names the common half of that and would misinform the author of the
+ * forces it: that verdict covers a directive that *tightens* a boundary the
+ * value had already passed as well as one that raises it, and does not say
+ * which. The word "overrun" names the common half of that and would misinform the author of the
  * other half, so a human reads the sentence the verdict actually supports and a
  * script reads the enum value, whose stability is what it needs.
  */

@@ -15,6 +15,7 @@ require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 final class DuplicationMemoryLimitProcessTest extends TestCase
 {
     private const string MEMORY_LIMIT = '24M';
+    private const int MEBIBYTE = 1024 * 1024;
 
     private string $tmpDir;
 
@@ -128,47 +129,41 @@ YAML);
      * Runs of one repeated statement, each of its own length, match one
      * another at every offset, and the matches stop agreeing at every run's
      * end. Twenty files of ten runs retain 364 blocks with 3 617 copies after
-     * connected coverage and balanced segmentation. Holding every match as
-     * a block until the longer ones were known exhausted this limit as well;
-     * all retained copies and their JSON output must complete within it.
-     *
-     * The limit covers the whole process. The optimized autoloader CI installs
-     * keeps the map of every class in memory, and that fixed cost grows with
-     * the code: at 64M it had used up the headroom by itself.
+     * connected coverage and balanced segmentation, and 362 of the copies lie
+     * in no longer one. Holding every match as a block until the longer ones
+     * were known added 60 MiB to the peak of the same command over a trivial
+     * project; the retained copies and their JSON output add 10 to 14.
      */
     #[Test]
-    public function itReportsRunsOfARepeatedStatementUnderALowMemoryLimit(): void
+    public function itAddsBoundedMemoryForRunsOfARepeatedStatement(): void
     {
         $this->createRepeatedRuns(20);
         $configPath = $this->tmpDir . '/qmx.yaml';
         file_put_contents($configPath, "onlyRules: ['duplication.clone']\nfailOn: none\n");
 
-        [$exitCode, $stdout, $stderr] = $this->runQmx($configPath, '72M');
-
-        self::assertSame(0, $exitCode, $stderr . "\n" . $stdout);
+        [$stdout, $addedPeak] = $this->runMeasuredAgainstATrivialProject($configPath, 'json');
 
         /** @var array{coverage?: array{complete?: bool}, violations?: list<array{rule?: string}>} $report */
         $report = json_decode($stdout, true, flags: \JSON_THROW_ON_ERROR);
         self::assertTrue($report['coverage']['complete'] ?? false, $stdout);
-        self::assertCount(3617, $report['violations'] ?? []);
+        self::assertCount(362, $report['violations'] ?? []);
+        self::assertLessThanOrEqual(32 * self::MEBIBYTE, $addedPeak);
     }
 
     #[Test]
     #[Group('benchmark')]
-    public function itCompletesTheDuplicationLifetimePipelineUnder136M(): void
+    public function itCompletesTheDuplicationLifetimePipelineWithinABoundedAddedPeak(): void
     {
-        // 128M left this run about 2 MB of real-peak headroom, which the
-        // fixed cost of symfony/expression-language 8.2 alone consumed.
-        // A lifetime-allocation regression is orders of magnitude larger.
+        // The run adds 86 MiB. A lifetime-allocation regression is orders of
+        // magnitude larger.
         $this->createRepeatedRuns(60);
         $configPath = $this->tmpDir . '/qmx.yaml';
         file_put_contents($configPath, "onlyRules: ['duplication.clone']\nfailOn: none\nrules:\n  duplication.clone:\n    min_tokens: 70\n    min_lines: 5\n    error: 50\n");
-        [$exitCode, $stdout, $stderr] = $this->runQmx($configPath, '136M', 'summary');
-
-        self::assertSame(0, $exitCode, $stderr . "\n" . $stdout);
+        [$stdout, $addedPeak] = $this->runMeasuredAgainstATrivialProject($configPath, 'summary');
         self::assertStringContainsString('Analysis complete: 60 analyzed, 0 generated file(s) excluded.', $stdout);
-        self::assertStringNotContainsString('failed', strtolower($stderr . $stdout));
-        self::assertMatchesRegularExpression('/\b34657 violations \(/', $stdout);
+        self::assertStringNotContainsString('failed', strtolower($stdout));
+        self::assertMatchesRegularExpression('/\b1122 violations \(/', $stdout);
+        self::assertLessThanOrEqual(104 * self::MEBIBYTE, $addedPeak);
     }
 
     private function createRepeatedRuns(int $files): void
@@ -284,10 +279,59 @@ PHP;
     }
 
     /**
+     * What the project under test adds to the peak of the same command over
+     * one trivial class. The classes, the autoloader's map and the checkout
+     * path cost both runs the same, so growth of the program does not count
+     * against the detector.
+     *
+     * @return array{string, int} the report and the added peak in bytes
+     */
+    private function runMeasuredAgainstATrivialProject(string $configPath, string $format): array
+    {
+        mkdir($this->tmpDir . '/trivial');
+        file_put_contents($this->tmpDir . '/trivial/Trivial.php', "<?php\n\nfinal class Trivial {}\n");
+
+        [, $fixedPeak] = $this->runMeasured($configPath, $format, 'trivial');
+        [$stdout, $peak] = $this->runMeasured($configPath, $format, 'src');
+
+        return [$stdout, $peak - $fixedPeak];
+    }
+
+    /**
+     * @return array{string, int}
+     */
+    private function runMeasured(string $configPath, string $format, string $directory): array
+    {
+        $peakPath = $this->tmpDir . '/peak-' . $directory;
+        $probePath = $this->tmpDir . '/peak-probe-' . $directory . '.php';
+        file_put_contents($probePath, \sprintf(
+            "<?php\nregister_shutdown_function(static function (): void {\n    file_put_contents(%s, (string) memory_get_peak_usage(true));\n});\n",
+            var_export($peakPath, true),
+        ));
+
+        [$exitCode, $stdout, $stderr] = $this->runQmx($configPath, '512M', $format, $directory, ['-d', 'auto_prepend_file=' . $probePath]);
+
+        self::assertSame(0, $exitCode, $stderr . "\n" . $stdout);
+        self::assertStringNotContainsString('failed', strtolower($stderr));
+        self::assertFileExists($peakPath);
+        $peak = (int) file_get_contents($peakPath);
+        self::assertGreaterThan(0, $peak);
+
+        return [$stdout, $peak];
+    }
+
+    /**
+     * @param list<string> $phpOptions
+     *
      * @return array{int, string, string}
      */
-    private function runQmx(string $configPath, string $memoryLimit = '128M', string $format = 'json'): array
-    {
+    private function runQmx(
+        string $configPath,
+        string $memoryLimit = '128M',
+        string $format = 'json',
+        string $directory = 'src',
+        array $phpOptions = [],
+    ): array {
         $projectRoot = $this->projectRoot();
 
         return $this->runProcess([
@@ -296,9 +340,10 @@ PHP;
             'memory_limit=' . $memoryLimit,
             '-d',
             'xdebug.mode=off',
+            ...$phpOptions,
             $projectRoot . '/bin/qmx',
             'check',
-            $this->tmpDir . '/src',
+            $this->tmpDir . '/' . $directory,
             '--config=' . $configPath,
             '--format=' . $format,
             '--no-progress',

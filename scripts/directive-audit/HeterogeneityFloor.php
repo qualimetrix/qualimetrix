@@ -29,8 +29,8 @@ namespace QmxDirectiveAudit;
  *   counting it towards this axis lets a population satisfy the floor with a
  *   verdict the sweep width cannot touch. Review built exactly that — the sole
  *   `inert` rewritten as a `@qmx-ignore` — and it passed. Restricting the axis
- *   to `threshold` is the whole of the fix: `effective`, `overrun` and `inert`
- *   are measured outcomes by definition, so demanding measuredness on top would
+ *   to `threshold` is the whole of the fix: `effective`, `overrun`, `guard` and
+ *   `inert` are measured outcomes by definition, so demanding measuredness on top would
  *   add no name to the requirement.
  * - **every reason exercised by this sweep, counted over both halves.** This
  *   axis is coverage of this population, not discrimination. ProducerDisabled
@@ -49,7 +49,7 @@ namespace QmxDirectiveAudit;
 final class HeterogeneityFloor
 {
     /** @var list<string> every `DirectiveEffect` a population must contain */
-    public const array REQUIRED_EFFECTS = ['effective', 'overrun', 'inert', 'unmeasured', 'refused'];
+    public const array REQUIRED_EFFECTS = ['effective', 'overrun', 'guard', 'inert', 'unmeasured', 'refused'];
 
     /** @var list<string> every reason this sweep's population must contain */
     public const array REQUIRED_REASONS = [

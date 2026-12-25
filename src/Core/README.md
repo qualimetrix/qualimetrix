@@ -458,6 +458,7 @@ Note that whether a rule *supports* an override is no longer read off this inter
 
 **Methods:**
 - `withOverride(int|float|null $warning, int|float|null $error): static` — returns a copy with overridden thresholds (null keeps original)
+- `boundaries(): list<ThresholdBoundary>` — every boundary the override moves, as this object holds it, with its worse direction
 
 ### RuleOptionKeySet
 

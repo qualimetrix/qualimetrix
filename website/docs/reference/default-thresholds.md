@@ -196,7 +196,7 @@ Rules that detect duplicated code.
 | ---------------- | ------------------- | -------------- | --------------- | ----- |
 | Code Duplication | `duplication.clone` | <50 code lines | >=50 code lines | File  |
 
-**Code Duplication** detects duplicate code blocks. Positive defaults are `min_lines: 5`, `min_tokens: 70`, and `error: 50`. The first two admit a matching block by its greatest covered-code-line count and token count. Every admitted copy is reported with its own covered `codeLines`; that copy is Warning below `error` and Error at or above it. `warning`, `threshold`, and local `@qmx-threshold` are not supported.
+**Code Duplication** detects duplicate code blocks. Positive defaults are `min_lines: 5`, `min_tokens: 70`, and `error: 50`. The first two admit a matching block by its greatest covered-code-line count and token count. Every admitted copy is reported with its own covered `codeLines`, unless a longer copy in the same file covers it; that copy is Warning below `error` and Error at or above it. `warning`, `threshold`, and local `@qmx-threshold` are not supported.
 
 ## Security Rules
 

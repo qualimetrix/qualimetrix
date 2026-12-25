@@ -125,33 +125,69 @@ final class HealthScoreCoverageTest extends TestCase
         self::assertSame(0.75, $coupling->ratio);
     }
 
+    /**
+     * One namespace without edges to another has no distance, and the formula
+     * scores the inputs that remain. The coverage is theirs; the absent one
+     * stays visible in the decomposition.
+     */
     #[Test]
-    public function itPublishesAMeasuredZeroWhenTheAggregateNeverReachedTheProject(): void
+    public function itCoversTheParticipatingCouplingInputsWhenDistanceIsAbsent(): void
     {
-        // A project every one of whose namespaces declares only bare enums:
-        // each has an abstractness of its own that is undefined, so none
-        // publishes a distance, and the aggregator writes no key at all rather
-        // than a zero. The formula still read the absent aggregate through
-        // `?? 0` and scored the project anyway. Zero coverage is the whole
-        // point of publishing it, so it must not be quietly turned into "not
-        // applicable" — and it is why an absent `.count` cannot be refused
-        // here, the way an absent population is.
         $coupling = $this->build(
             [
                 'health.coupling' => 100.0,
                 'coupling.ce-packages.avg' => 1.0,
-                'coupling.ce-packages.count' => 140,
+                'coupling.ce-packages.count' => 139,
                 'coupling.ce.avg' => 1.69,
                 'coupling.ce.count' => 140,
                 'size.symbol-class-count' => 140,
                 'size.symbol-declaring-namespace-count' => 1,
             ],
+        )['coupling'];
+
+        self::assertSame('measured', $coupling->coverage->state);
+        self::assertSame(139, $coupling->coverage->measured);
+        self::assertSame(140, $coupling->coverage->eligible);
+        self::assertSame('coupling.ce-packages.count', $coupling->coverage->basis);
+        self::assertSame('coupling.distance-own.avg', $coupling->decomposition[0]->metricKey);
+        self::assertSame('not-measured', $coupling->decomposition[0]->coverage->state);
+    }
+
+    #[Test]
+    public function itKeepsADistanceMeasuredForFewNamespacesTheNarrowestInput(): void
+    {
+        $coupling = $this->build(
+            [
+                'health.coupling' => 90.0,
+                'coupling.distance-own.avg' => 0.0,
+                'coupling.distance-own.count' => 1,
+                'coupling.ce-packages.avg' => 1.0,
+                'coupling.ce-packages.count' => 140,
+                'coupling.ce.avg' => 1.69,
+                'coupling.ce.count' => 140,
+                'size.symbol-class-count' => 140,
+                'size.symbol-declaring-namespace-count' => 20,
+            ],
         )['coupling']->coverage;
 
-        self::assertTrue($coupling->applicable);
+        self::assertSame(0.05, $coupling->ratio);
+        self::assertSame('coupling.distance-own.count', $coupling->basis);
+    }
+
+    #[Test]
+    public function itReportsZeroCoverageWhenNoInputOfADimensionWasMeasured(): void
+    {
+        $coupling = $this->build(
+            [
+                'health.coupling' => 100.0,
+                'size.symbol-class-count' => 140,
+                'size.symbol-declaring-namespace-count' => 1,
+            ],
+        )['coupling']->coverage;
+
+        self::assertSame('not-measured', $coupling->state);
         self::assertSame(0, $coupling->measured);
         self::assertSame(1, $coupling->eligible);
-        self::assertSame(0.0, $coupling->ratio);
         self::assertSame('coupling.distance-own.count', $coupling->basis);
     }
 

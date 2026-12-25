@@ -78,6 +78,22 @@ final class ProcessTest extends TestCase
         }
     }
 
+    /** On macOS a group whose only member is an unreaped leader refuses signals with EPERM. */
+    #[Test]
+    public function itTerminatesAGroupLeftWithOnlyItsUnreapedLeader(): void
+    {
+        $child = ProcessHandle::start([\PHP_BINARY, '-r', 'exit(0);'], __DIR__);
+        foreach ($child->openStreams() as $stream) {
+            stream_set_blocking($stream, true);
+            self::assertSame('', stream_get_contents($stream));
+        }
+        usleep(100_000);
+
+        $child->terminate();
+
+        self::assertTrue($child->settled());
+    }
+
     #[Test]
     public function itMeasuresChildAgeInSecondsWhenWallTimeMovesBackwards(): void
     {

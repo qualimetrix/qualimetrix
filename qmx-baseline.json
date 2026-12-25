@@ -30,12 +30,6 @@
         "magnitudes": [
           10
         ]
-      },
-      {
-        "channel": "complexity.cognitive",
-        "magnitudes": [
-          15
-        ]
       }
     ],
     "declaration:callable:Qualimetrix\\Analysis\\Evidence\\ComputedMetrics\\Finding\\ComputedMetricFindingBuilder::severity@src/Analysis/Evidence/ComputedMetrics/Finding/ComputedMetricFindingBuilder.php": [
@@ -687,7 +681,7 @@
       {
         "channel": "health.coupling",
         "magnitudes": [
-          49.1
+          49.0
         ]
       }
     ],
@@ -911,7 +905,7 @@
       {
         "channel": "coupling.instability",
         "magnitudes": [
-          0.9512195121951219
+          0.953488
         ]
       }
     ],

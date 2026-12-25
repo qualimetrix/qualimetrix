@@ -16,6 +16,12 @@ neutral substitute was rejected: it looks like a measurement and hides how littl
 the score has seen. The `??` defaults inside other formulas only fill a term. They
 do not publish a metric and do not count as coverage.
 
+**Coverage describes the inputs that took part in the score.** It is the narrowest of
+them; an absent input is shown in the decomposition. Counting the absent input was
+rejected: a score computed from three measured inputs read as measured nowhere. Accepted
+jump: distance measured for one namespace of twenty gives 5%, for none of them the coverage
+of the other inputs.
+
 **A built-in formula that applies must give a value; a formula from the
 configuration may give none for some symbols.** A built-in one without a value
 refuses the run, since a partial report would look complete. An absent value of a

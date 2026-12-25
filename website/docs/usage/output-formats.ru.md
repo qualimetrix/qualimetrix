@@ -1224,7 +1224,7 @@ bin/qmx check src/ --format=suppressed --no-progress > suppressed.json
 `selection`, `sweep`, `directives`, `summary` и `exit_code`.
 У директивы есть `file`, строка тега `line`, `form`, `target`,
 `effect`, `reason`, `masked_by`, `boundary_observable` и обязательный
-`refusals`. Исходы — `effective`, `overrun`, `inert`, `unmeasured`
+`refusals`. Исходы — `effective`, `overrun`, `guard`, `inert`, `unmeasured`
 и `refused`; `reason` описывает Unmeasured (выключенный producer или
 перекрытый threshold). Место отказа несёт непустой список
 `[{channel, message}]`; остальные исходы — `[]`. Внутренние физическая
@@ -1232,7 +1232,7 @@ bin/qmx check src/ --format=suppressed --no-progress > suppressed.json
 строке могут поэтому дать две одинаковые публичные записи.
 Threshold overrides одного правила на одной строке пока сливаются.
 
-`summary` считает все пять исходов, включая `refused`. Отказ виден и тогда,
+`summary` содержит `total` и счётчик каждого исхода, включая `guard` и `refused`. Отказ виден и тогда,
 когда селекция не позволяет его каналу изменить `exit_code`.
 Неполный анализ возвращает 4 раньше решения по отказам/inert; иначе публикуемый
 отказ или наблюдаемый inert даёт 2, оставшиеся случаи — 0.

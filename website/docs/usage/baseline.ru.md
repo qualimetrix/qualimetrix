@@ -591,6 +591,8 @@ final class ComplexStateMachine
 @qmx-threshold <rule> warning=<number> [error=<number>] [-- <reason>]
 ```
 
+Предел может быть и строже настроенного: так фиксируют обещание, которое символ должен держать. [`qmx directives`](cli-options.ru.md#directives) называет такой предел `guard`, пока его снятие не меняет находок, а ненужный более мягкий — `inert`.
+
 Duplication — отдельное исключение: `@qmx-threshold duplication.clone` отклоняется с `annotation.unsupported-threshold`, поскольку правило не поддерживает локальные переопределения.
 
 `@qmx-threshold` адресует **правило** по точному имени — никогда канал и никогда уровень. Порог принадлежит единственному объекту опций правила, а не отдельному уровню, поэтому `@qmx-threshold complexity.ccn:callable` — ошибка, даже несмотря на то, что `complexity.ccn` сообщает на двух уровнях; используй имя правила `complexity.ccn`, а для настройки только одного уровня — `--rule-opt`:

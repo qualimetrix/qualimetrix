@@ -354,7 +354,7 @@ final class LongParameterListRuleTest extends TestCase
     {
         $options = new LongParameterListOptions(voWarning: 8, voError: 12);
 
-        self::assertNull($options->getVoSeverity(7));
+        self::assertNull($options->forValueObjectConstructor()->getSeverity(7));
     }
 
     #[Test]
@@ -362,7 +362,7 @@ final class LongParameterListRuleTest extends TestCase
     {
         $options = new LongParameterListOptions(voWarning: 8, voError: 12);
 
-        self::assertSame(Severity::Warning, $options->getVoSeverity(8));
+        self::assertSame(Severity::Warning, $options->forValueObjectConstructor()->getSeverity(8));
     }
 
     #[Test]
@@ -370,7 +370,7 @@ final class LongParameterListRuleTest extends TestCase
     {
         $options = new LongParameterListOptions(voWarning: 8, voError: 12);
 
-        self::assertSame(Severity::Warning, $options->getVoSeverity(10));
+        self::assertSame(Severity::Warning, $options->forValueObjectConstructor()->getSeverity(10));
     }
 
     #[Test]
@@ -378,7 +378,7 @@ final class LongParameterListRuleTest extends TestCase
     {
         $options = new LongParameterListOptions(voWarning: 8, voError: 12);
 
-        self::assertSame(Severity::Error, $options->getVoSeverity(12));
+        self::assertSame(Severity::Error, $options->forValueObjectConstructor()->getSeverity(12));
     }
 
     #[Test]
