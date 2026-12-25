@@ -5764,29 +5764,8 @@
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Analysis\\Evidence\\Duplication\\Nesting\\NestedCopies": {
-      "path": "src/Analysis/Evidence/Duplication/Nesting/NestedCopies.php",
-      "kind": "class",
-      "owner": "Analysis.Evidence.Duplication",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Analysis\\Evidence\\Duplication\\Nesting\\NestedMatchPlaces": {
-      "path": "src/Analysis/Evidence/Duplication/Nesting/NestedMatchPlaces.php",
-      "kind": "class",
-      "owner": "Analysis.Evidence.Duplication",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Analysis\\Evidence\\Duplication\\Nesting\\PartialPlaces": {
-      "path": "src/Analysis/Evidence/Duplication/Nesting/PartialPlaces.php",
-      "kind": "class",
-      "owner": "Analysis.Evidence.Duplication",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Analysis\\Evidence\\Duplication\\Nesting\\RankedIntervals": {
-      "path": "src/Analysis/Evidence/Duplication/Nesting/RankedIntervals.php",
+    "Qualimetrix\\Analysis\\Evidence\\Duplication\\Matching\\NestedCopies": {
+      "path": "src/Analysis/Evidence/Duplication/Matching/NestedCopies.php",
       "kind": "class",
       "owner": "Analysis.Evidence.Duplication",
       "visibility": "internal",

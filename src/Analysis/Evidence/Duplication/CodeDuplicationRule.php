@@ -133,7 +133,7 @@ final class CodeDuplicationRule extends AbstractRule
             }
 
             $named = self::namedOthers($block->occurrences(), $index);
-            $partial = \array_slice($copy->partialCopies['first'], 0, DuplicateBlock::NAMED_PLACE_LIMIT - \count($named));
+            $unnamed = $block->occurrences() - 1 - \count($named);
 
             $findings[] = new Finding(
                 location: $location,
@@ -142,18 +142,19 @@ final class CodeDuplicationRule extends AbstractRule
                 ruleName: $this->getName(),
                 code: $this->getName(),
                 message: \sprintf(
-                    'Duplicated code block (%d code lines, %d occurrences)%s — also at %s%s',
+                    'Duplicated code block (%d code lines, %d occurrences)%s — also at %s%s%s',
                     $lines,
                     $block->occurrences(),
                     $copy->hint !== null ? \sprintf(': "%s"', $copy->hint) : '',
-                    self::placeList(array_map(static fn(int $other): DuplicateLocation => $block->locations[$other], $named), $block->occurrences() - 1),
-                    $copy->partialCopies['count'] > 0 ? '; part of it also at ' . self::placeList($partial, $copy->partialCopies['count']) : '',
+                    self::placeList(array_map(static fn(int $other): DuplicateLocation => $block->locations[$other], $named)),
+                    $unnamed > 0 ? \sprintf(' and %d more', $unnamed) : '',
+                    self::partialPlaces($copy),
                 ),
                 severity: $this->options->getSeverity($lines) ?? Severity::Warning,
                 metricValue: $lines,
                 relatedLocations: [
                     ...array_map(static fn(int $other): Location => $locations[$other], $named),
-                    ...array_map(self::locationOf(...), $partial),
+                    ...array_map(self::locationOf(...), $copy->partialCopies['first']),
                 ],
                 recommendation: 'Extract duplicated code into a shared method or class.',
                 occurrenceKey: self::copyOccurrenceKey($block->contentHash, $copyInFile),
@@ -174,8 +175,8 @@ final class CodeDuplicationRule extends AbstractRule
      * match takes in whatever context the copies share around the copied
      * code. A copy that agrees with only part of the block, an edit inside
      * one copy, or code inserted between a copy and that shared context
-     * changes the blocks the detector finds: each copy of a new block is a
-     * new finding, in untouched files too, and an entry whose block is gone
+     * changes the blocks the detector finds: each copy of a new block that no
+     * longer block covers is a new finding, in untouched files too, and an entry whose block is gone
      * goes stale.
      *
      * A copy moved to another file, or a file renamed, is a new copy and
@@ -209,15 +210,21 @@ final class CodeDuplicationRule extends AbstractRule
         return new Location($place->file, $place->startLine, precise: true);
     }
 
-    /** @param list<DuplicateLocation> $named */
-    private static function placeList(array $named, int $total): string
+    /** The places have no count: finding them all would cost every longer block a pass over each core it holds. */
+    private static function partialPlaces(DuplicateLocation $copy): string
     {
-        $unnamed = $total - \count($named);
+        ['first' => $first, 'more' => $more] = $copy->partialCopies;
+        if ($first === []) {
+            return $more ? '; part of it also elsewhere' : '';
+        }
 
-        return implode(' and ', array_filter([
-            implode(', ', array_map(static fn(DuplicateLocation $place): string => $place->toString(), $named)),
-            $unnamed > 0 ? \sprintf('%d more', $unnamed) : '',
-        ], static fn(string $part): bool => $part !== ''));
+        return '; part of it also at ' . self::placeList($first) . ($more ? ' and more' : '');
+    }
+
+    /** @param list<DuplicateLocation> $places */
+    private static function placeList(array $places): string
+    {
+        return implode(', ', array_map(static fn(DuplicateLocation $place): string => $place->toString(), $places));
     }
 
     /**

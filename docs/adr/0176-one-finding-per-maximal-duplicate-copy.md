@@ -37,11 +37,14 @@ of the affected groups every copy is covered, by different longer blocks;
 without the note nothing would link those files, which is the link ADR 0097
 keeps the group for.
 
-- Only the widest places are named. A partial place inside a place already
-  named, a full copy or a wider partial one, is dropped and not counted.
+- Partial places are named block by block, from the longest nested block down,
+  and by path and line within a block. A place inside a place already named, a
+  full copy or a wider partial one, is left out.
 - The limit of ten named places is shared: full copies first, then partial
-  places from the longest down. The message counts the rest of each kind, and
-  the related locations are exactly the places the message names.
+  places. The message counts the full copies it leaves out. For partial places
+  it only says that there are more, "and more", or "part of it also elsewhere"
+  when the full copies take the whole limit. The related locations are exactly
+  the places the message names.
 - An uncovered copy of the shorter block keeps its whole occurrence count and
   names every other copy, covered ones included.
 
@@ -69,19 +72,13 @@ as stale and removed by `baseline:update --remove-stale`.
   run therefore still reports one finding per period length.
 - In a periodic run a partial place can overlap the finding's own copy: it is
   inside no copy of the block, so it is named.
-- Detection cost, before and after, as processor time and peak memory of the
-  detector: 8 278 vendor files 30 s in both, 382 MB against 398 MB; a run of
-  2 000 array elements 0.42 s and 30 MB, unchanged; 60 files of repeated
-  statements 49 s and 100 MB, unchanged.
-- A widespread core is the shape that could make the note expensive: one core
-  in N files where every pair of files goes on its own way nests the core in
-  N/2 longer blocks. Naming the places by listing the core for each of them
-  grows with the square of N. A copy therefore keeps only the places it names
-  and their number, and the core's order is shared. A whole `check` over that
-  shape, before and after: 2 000 files 22.1 s and 199 MB against 21.3 s and
-  199 MB; 4 000 files 43.6 s and 360 MB against 43.1 s and 360 MB. The saving
-  is per set of nested blocks: two widespread cores nested together with a
-  third block that differs from set to set still cost the smaller core per set.
+- Detection costs what it did. Processor time and peak memory of the detector
+  before and after: 8 278 vendor files 28.7 s and 382 MB against 28.4 s and
+  386 MB; 4 000 files where one core is nested in 2 000 longer blocks 3.5 s
+  and 160 MB in both; 3 200 files where two cores and a block of four files
+  are nested together 2.8 s and 200 MB against 202 MB. Nothing is kept per
+  longer block or per set of nested blocks, so the note costs no more than the
+  nestings and ten places a finding.
 
 ## Rejected alternatives
 
@@ -91,5 +88,12 @@ as stale and removed by `baseline:update --remove-stale`.
   so the debt and the finding count would stay doubled.
 - **Dropping the shorter group in the matcher.** Its uncovered copies would
   lose their finding, and the connectivity ADR 0097 requires would be broken.
+- **An exact number of the partial places left out.** It is the one part of
+  the note that needs every place rather than the first ten. Listing a core
+  for each longer block, or for each set of blocks nested together, grows with
+  the square of the files: 1 600 files sharing two cores beside a third that
+  differs per four files took 142 MB and ran out of a 128 MB limit, against
+  81 MB before this decision. "And more" is enough to know that the ten
+  places are not all of them.
 - **Counting the ordinal over the published copies only.** Hiding one copy
   would re-key the next one in its file.

@@ -13,10 +13,11 @@ final readonly class DuplicateLocation
 {
     /**
      * @param bool $covered whether a copy of a longer block in the same file holds this copy whole
-     * @param array{first: list<self>, count: int} $partialCopies places outside the block that hold part of
-     *                                                            this copy: the first of them, at most
-     *                                                            {@see DuplicateBlock::NAMED_PLACE_LIMIT}, and
-     *                                                            how many there are
+     * @param array{first: list<self>, more: bool} $partialCopies places outside the block that hold part of
+     *                                                            this copy: those that fit in the
+     *                                                            {@see DuplicateBlock::NAMED_PLACE_LIMIT} beside
+     *                                                            the block's other copies, and whether there
+     *                                                            are more
      */
     public function __construct(
         public RelativePath $file,
@@ -25,13 +26,13 @@ final readonly class DuplicateLocation
         public int $codeLines,
         public ?string $hint,
         public bool $covered = false,
-        public array $partialCopies = ['first' => [], 'count' => 0],
+        public array $partialCopies = ['first' => [], 'more' => false],
     ) {}
 
-    /** @param list<self> $first */
-    public function withPartialCopies(array $first, int $count): self
+    /** @param array{first: list<self>, more: bool} $partialCopies */
+    public function withPartialCopies(array $partialCopies): self
     {
-        return new self($this->file, $this->startLine, $this->endLine, $this->codeLines, $this->hint, $this->covered, ['first' => $first, 'count' => $count]);
+        return new self($this->file, $this->startLine, $this->endLine, $this->codeLines, $this->hint, $this->covered, $partialCopies);
     }
 
     public function lineCount(): int

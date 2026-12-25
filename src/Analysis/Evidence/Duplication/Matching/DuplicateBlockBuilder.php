@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Duplication\Matching;
 
 use Closure;
-use Qualimetrix\Analysis\Evidence\Duplication\Nesting\NestedCopies;
-use Qualimetrix\Analysis\Evidence\Duplication\Nesting\PartialPlaces;
 use Qualimetrix\Core\Path\RelativePath;
 
 /**
@@ -39,12 +37,11 @@ final readonly class DuplicateBlockBuilder
             $locations[] = array_map(fn(int $copy): DuplicateLocation => $this->location($match, $copy), array_keys($copies));
         }
 
-        $places = new PartialPlaces($this->matches, $locations);
         $blocks = [];
         foreach ($this->matches as $match => [$length, $copies]) {
             [$fileIndex, $start] = ($this->span)($copies[0], $length);
             $blocks[] = new DuplicateBlock(
-                locations: $this->withPartialCopies($match, $locations[$match], $places),
+                locations: $this->withPartialCopies($match, $locations),
                 tokens: $length,
                 contentHash: DuplicateContentMerger::contentHash($this->request->retokenized->streams[$fileIndex], $start, $length),
             );
@@ -71,18 +68,18 @@ final readonly class DuplicateBlockBuilder
     }
 
     /**
-     * @param list<DuplicateLocation> $locations
+     * @param list<list<DuplicateLocation>> $locations by match and copy
      *
      * @return list<DuplicateLocation>
      */
-    private function withPartialCopies(int $match, array $locations, PartialPlaces $places): array
+    private function withPartialCopies(int $match, array $locations): array
     {
-        $own = [];
-        foreach ($locations as $copy => $location) {
-            [$first, $count] = $places->of($match, $this->nested->nestedIn($match, $copy));
-            $own[] = $count === 0 ? $location : $location->withPartialCopies($first, $count);
-        }
-
-        return $own;
+        return array_map(
+            static fn(DuplicateLocation $location, array $note): DuplicateLocation => $note['first'] === [] && !$note['more']
+                ? $location
+                : $location->withPartialCopies($note),
+            $locations[$match],
+            $this->nested->partialCopies($match, $locations),
+        );
     }
 }

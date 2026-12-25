@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Nesting;
+namespace Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -10,10 +10,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\Duplication\Index\PackedPosition;
 use Qualimetrix\Analysis\Evidence\Duplication\Matching\DuplicateLocation;
-use Qualimetrix\Analysis\Evidence\Duplication\Nesting\NestedCopies;
-use Qualimetrix\Analysis\Evidence\Duplication\Nesting\NestedMatchPlaces;
-use Qualimetrix\Analysis\Evidence\Duplication\Nesting\PartialPlaces;
-use Qualimetrix\Analysis\Evidence\Duplication\Nesting\RankedIntervals;
+use Qualimetrix\Analysis\Evidence\Duplication\Matching\NestedCopies;
 use Qualimetrix\Core\Path\RelativePath;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -23,9 +20,6 @@ use Random\Randomizer;
  * by file. A copy reads as `file:start-end` in tokens, its end exclusive.
  */
 #[CoversClass(NestedCopies::class)]
-#[CoversClass(NestedMatchPlaces::class)]
-#[CoversClass(PartialPlaces::class)]
-#[CoversClass(RankedIntervals::class)]
 #[CoversClass(DuplicateLocation::class)]
 final class NestedCopiesTest extends TestCase
 {
@@ -116,8 +110,8 @@ final class NestedCopiesTest extends TestCase
     }
 
     /**
-     * The places are found from lists shared between longer matches; this
-     * derives them for each copy on its own, straight from the definition.
+     * The places are read in order and only as far as the limit; this takes
+     * the widest of all places outside the block and cuts them afterwards.
      */
     #[Test]
     public function itAgreesWithThePlacesDerivedFromTheirDefinition(): void
@@ -137,15 +131,20 @@ final class NestedCopiesTest extends TestCase
     private static function randomMatches(Randomizer $random): array
     {
         $matches = [];
-        foreach ([14, 11, 9, 7, 5, 4, 3, 2] as $length) {
+        $taken = [];
+        foreach ([14, 11, 11, 9, 7, 7, 5, 4, 3, 3, 2] as $length) {
             $files = [];
             for ($file = 0; $file < 5; $file++) {
                 $offsets = [];
                 for ($offset = $random->getInt(0, 6); $offset < 26; $offset += $length + $random->getInt(0, 9)) {
-                    $offsets[] = $offset;
+                    // Blocks of one length never share an interval
+                    if (!isset($taken[$length][$file][$offset])) {
+                        $offsets[] = $offset;
+                    }
                 }
-                if ($random->getInt(0, 2) > 0) {
+                if ($offsets !== [] && $random->getInt(0, 2) > 0) {
                     $files[$file] = $offsets;
+                    $taken[$length][$file] = ($taken[$length][$file] ?? []) + array_fill_keys($offsets, true);
                 }
             }
             if ($files !== []) {
@@ -157,7 +156,7 @@ final class NestedCopiesTest extends TestCase
     }
 
     /**
-     * @param list<array{int, array<int, list<int>>}> $matches each length once, longest first
+     * @param list<array{int, array<int, list<int>>}> $matches longest first
      *
      * @return array<string, list<string>>
      */
@@ -176,6 +175,7 @@ final class NestedCopiesTest extends TestCase
         $uncovered = [];
         foreach ($copies as $copy) {
             $covers = array_values(array_filter($copies, static fn(array $other): bool => $holds($other, $copy)));
+            usort($covers, static fn(array $a, array $b): int => [$b[2] - $b[1], $a[1]] <=> [$a[2] - $a[1], $b[1]]);
             if ($covers === []) {
                 $uncovered[] = $copy;
             } else {
@@ -185,12 +185,14 @@ final class NestedCopiesTest extends TestCase
 
         $published = [];
         foreach ($uncovered as $copy) {
+            $own = \count(array_filter($copies, static fn(array $other): bool => $other[3] === $copy[3]));
+            $room = max(0, 11 - $own);
             $candidates = array_filter($copies, static fn(array $place): bool => \in_array($place[3], $nested[implode(':', $copy)] ?? [], true)
                 && !array_any($copies, static fn(array $own): bool => $own[3] === $copy[3] && $holds($own, $place)));
             $places = array_values(array_filter($candidates, static fn(array $place): bool => !array_any($candidates, static fn(array $wider): bool => $holds($wider, $place))));
             $names = array_map(static fn(array $place): string => \sprintf('%d:%d-%d', $place[0], $place[1], $place[2]), $places);
-            $published[\sprintf('%d:%d-%d', $copy[0], $copy[1], $copy[2])] = \count($names) > 10
-                ? [...\array_slice($names, 0, 10), \sprintf('%d in all', \count($names))]
+            $published[\sprintf('%d:%d-%d', $copy[0], $copy[1], $copy[2])] = \count($names) > $room
+                ? [...\array_slice($names, 0, $room), 'more']
                 : $names;
         }
 
@@ -226,14 +228,13 @@ final class NestedCopiesTest extends TestCase
         $locations = array_values($locations);
 
         $nested = new NestedCopies($packed);
-        $partial = new PartialPlaces($packed, $locations);
         $published = [];
         foreach ($locations as $match => $copies) {
+            $notes = $nested->partialCopies($match, $locations);
             foreach ($copies as $copy => $location) {
-                [$first, $count] = $partial->of($match, $nested->nestedIn($match, $copy));
-                $places = array_map(self::describe(...), $first);
-                if ($count > \count($places)) {
-                    $places[] = \sprintf('%d in all', $count);
+                $places = array_map(self::describe(...), $notes[$copy]['first']);
+                if ($notes[$copy]['more']) {
+                    $places[] = 'more';
                 }
                 if ($nested->isCovered($match, $copy)) {
                     self::assertSame([], $places, 'a covered copy carries no note');

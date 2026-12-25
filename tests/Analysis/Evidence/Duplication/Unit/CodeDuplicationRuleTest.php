@@ -465,19 +465,20 @@ final class CodeDuplicationRuleTest extends TestCase
     public static function providePlacesAroundTheLimit(): iterable
     {
         yield 'exactly ten places' => [8, 2, 'c08.php:1-30; part of it also at p00.php:1-10, p01.php:1-10', ['c08.php:1', 'p00.php:1', 'p01.php:1']];
-        yield 'partial places over the limit' => [8, 5, 'c08.php:1-30; part of it also at p00.php:1-10, p01.php:1-10 and 3 more', ['c08.php:1', 'p00.php:1', 'p01.php:1']];
-        yield 'copies take every place' => [10, 3, 'c10.php:1-30; part of it also at 3 more', ['c10.php:1']];
-        yield 'both over the limit' => [12, 3, 'c10.php:1-30 and 2 more; part of it also at 3 more', ['c10.php:1']];
+        yield 'partial places over the limit' => [8, 5, 'c08.php:1-30; part of it also at p00.php:1-10, p01.php:1-10 and more', ['c08.php:1', 'p00.php:1', 'p01.php:1']];
+        yield 'copies take every place' => [10, 3, 'c10.php:1-30; part of it also elsewhere', ['c10.php:1']];
+        yield 'both over the limit' => [12, 3, 'c10.php:1-30 and 2 more; part of it also elsewhere', ['c10.php:1']];
     }
 
     private function findingWithPlaces(int $others, int $partial): \Qualimetrix\Analysis\Finding\Contract\Finding
     {
         $location = static fn(string $file, int $lines): DuplicateLocation => new DuplicateLocation(RelativePath::fromString($file), 1, $lines, $lines, null);
+        $room = max(0, DuplicateBlock::NAMED_PLACE_LIMIT - $others);
         $places = [];
         for ($place = 0; $place < $partial; $place++) {
             $places[] = $location(\sprintf('p%02d.php', $place), 10);
         }
-        $copies = [$location('c00.php', 30)->withPartialCopies(\array_slice($places, 0, DuplicateBlock::NAMED_PLACE_LIMIT), $partial)];
+        $copies = [$location('c00.php', 30)->withPartialCopies(['first' => \array_slice($places, 0, $room), 'more' => $partial > $room])];
         for ($copy = 1; $copy <= $others; $copy++) {
             $copies[] = $location(\sprintf('c%02d.php', $copy), 30);
         }

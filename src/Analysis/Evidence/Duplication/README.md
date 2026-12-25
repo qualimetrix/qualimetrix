@@ -41,12 +41,8 @@ Duplication/
 │   ├── DuplicateContentMerger.php
 │   ├── DuplicateLocation.php
 │   ├── DuplicateMatchCandidates.php
-│   └── DuplicateSearchRequest.php
-├── Nesting/
-│   ├── NestedCopies.php
-│   ├── NestedMatchPlaces.php
-│   ├── PartialPlaces.php
-│   └── RankedIntervals.php
+│   ├── DuplicateSearchRequest.php
+│   └── NestedCopies.php
 ├── Normalization/
 │   ├── DataDeclarationTagger.php
 │   └── TokenNormalizer.php
@@ -113,13 +109,13 @@ the body does. Unit tests live below `Unit/`, where the owning test root is
 `Duplication`; subject folders group the classes within that root. `Unit/Index/`
 contains `PackedPositionTest` and `SaturatingCandidateFilterTest`.
 `Unit/Matching/` owns anchored prefix lengths, balanced segments, data runs,
-display hints, connected coverage, block finding and building, candidate storage
-and copy identity. `Unit/Nesting/` owns copies nested in longer ones, checked
-against places derived from their definition on random matches. `DuplicateBlockFinderTest` bounds the extension work of one long
+display hints, connected coverage, block finding and building, candidate storage,
+copy identity and copies nested in longer ones, checked against places derived
+from their definition on random matches. `DuplicateBlockFinderTest` bounds the extension work of one long
 literal, as a data table and as executable code, by a multiple of its token
 count; the bound is an operation count, not a time. `DuplicateBlockBuilderTest`
-bounds the memory added when 1200 longer blocks nest one core of 2400 copies. `Unit/Normalization/` owns
-data tagging and normalization. `Unit/Token/` owns packed coordinate alignment.
+bounds the memory added when 1200 longer blocks nest one or two cores of 2400
+copies. `Unit/Normalization/` owns data tagging and normalization. `Unit/Token/` owns packed coordinate alignment.
 `CodeDuplicationRuleTest` stays directly under `Unit/` because the rule stays
 in the root. These tests run in memory.
 
@@ -213,8 +209,8 @@ lines, and collapses whitespace. It is limited to 80 Unicode codepoints;
 invalid UTF-8 uses a byte-safe fallback.
 
 Each finding names at most ten places in its message and related locations,
-the other copies first and then the places holding part of it, and counts the
-rest of each kind. `DuplicateBlockFinder` keeps candidate lengths
+the other copies first and then the places holding part of it. It counts the
+copies left out and only says whether more partial places exist. `DuplicateBlockFinder` keeps candidate lengths
 and packed positions until non-reportable contained witnesses are removed,
 then constructs blocks from the retained connected evidence.
 `DuplicateContentMerger` groups verified segments by complete token content,
@@ -281,11 +277,11 @@ blocks.
 A copy whose token interval lies inside a copy of a longer block in the same
 file is covered: it stays in its block, is named by the block's other copies,
 is counted in the ordinal and admitted to the judged population, but has no
-finding. `NestedCopies` decides this over the final matches; `PartialPlaces`
-gives the longest cover, or the first of equally long ones, the places it has to
-name instead: the copies of the blocks nested in it that its own block does not
-hold, without those lying inside a wider place, longest first. ADR 0176 records
-the unit and its costs.
+finding. `NestedCopies` decides this over the final matches and gives the
+longest cover, or the first of equally long ones, the places it has to name
+instead: the copies of the blocks nested in it that its own block does not
+hold, block by block from the longest down, without those lying inside a place
+already named. ADR 0176 records the unit and its costs.
 
 > **Limitation:** staggered copies, each with lines of its own, stay separate
 > findings, and so does a copy covered only by several longer copies together.
@@ -293,14 +289,12 @@ the unit and its costs.
 > finding, in untouched files too.
 
 One sort and one sweep find the covers; finding the longest walks the uncovered
-copies that hold the interval. A copy keeps only the places it names, at most
-`DuplicateBlock::NAMED_PLACE_LIMIT`, and their number. A core shared by N files
-is nested in up to N/2 longer blocks, so its copies are ordered once and shared:
-`NestedMatchPlaces` adds to them what one set of nested blocks changes, and each
-longer block only subtracts the copies it holds itself. Among the blocks of a
-set only the one with the most copies is shared; the others are laid out per
-distinct set, so two widespread cores nested together with a third block that
-differs from set to set still cost the smaller core per set.
+copies that hold the interval. Naming stops at
+`DuplicateBlock::NAMED_PLACE_LIMIT` and only notes that there are more places,
+so it reads a nested block no further than the named copies and those the longer
+block holds itself. The one list kept is each nested block's copies in reporting
+order. Never keep a list per longer block or per set of nested blocks: a core
+shared by N files is nested in up to N/2 of them.
 
 `CodeDuplicationRule` is a `qmx.rule` implementation. Registration is delegated
 to the infrastructure `DuplicationConfigurator`; compiler passes inject its

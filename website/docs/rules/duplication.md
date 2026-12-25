@@ -170,8 +170,7 @@ The rule declares only the File channel and has no public Duplication contract.
 !!! info "One finding per copied region"
     Each copy that no longer copy in its file covers has a finding of its own,
     with its own subject, covered-code-line value and severity. The message
-    names up to ten places and counts the rest; related locations are exactly
-    the places it names. A block's matching group may change when the shared
+    names up to ten places; related locations are exactly the places it names. A block's matching group may change when the shared
     token sequence or its copies change, so an edit can re-key findings in
     untouched files.
 
@@ -185,8 +184,11 @@ The rule declares only the File channel and has no public Duplication contract.
     ```
 
     The fourth file reports the shorter block with all four occurrences. Full
-    copies come first in the shared limit of ten places. A place inside
-    another named place is not repeated.
+    copies come first in the shared limit of ten places, and the message counts
+    the ones left out. Places of a part follow from the longest part down; a
+    place inside another named place is not repeated. If they do not all fit,
+    the message ends with "and more", or says "part of it also elsewhere" when
+    full copies take the whole limit.
 
     Two limits remain. Copies that overlap while each has lines of its own are
     separate findings, and so is a copy covered only by several longer copies
@@ -195,7 +197,7 @@ The rule declares only the File channel and has no public Duplication contract.
     you did not touch.
 
 !!! info "Copies within one file"
-    Overlapping token intervals in one file are one repetitive structure matching itself at a shifted position, so only the first is kept. Adjacent, non-overlapping token intervals are distinct copies and are reported, even when they share a physical line.
+    Overlapping copies of **one block** in one file are one repetitive structure matching itself at a shifted position, so only the first is kept. Adjacent, non-overlapping copies of a block are distinct and are reported, even when they share a physical line. Copies of **different blocks** can overlap: they stay separate findings unless one lies inside the other.
 
 !!! tip "IDE integration"
     When using SARIF output (`--format=sarif`), duplicate copies are linked via `relatedLocations`. This means duplicate copies appear as **clickable cross-references** in VS Code (SARIF Viewer extension) and JetBrains IDEs, making it easy to navigate from each copy to the others it names.

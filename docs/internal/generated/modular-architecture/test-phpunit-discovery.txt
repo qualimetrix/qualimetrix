@@ -6779,7 +6779,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\ContentHintExtractorTest::itTruncatesAtTheLastWordBoundaryInsideTheUnicodeLimit
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\CopyCoverIndexTest::itFindsOnlyWholeTokenCoversInTheRequestedFile
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\DataRunsTest::itEndsEachPositionAtItsFirstFollowingCodeToken
- - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\DuplicateBlockBuilderTest::itKeepsNoListOfAWidespreadCorePerLongerMatch
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\DuplicateBlockBuilderTest::itKeepsNoListOfAWidespreadCorePerLongerMatch"one core"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\DuplicateBlockBuilderTest::itKeepsNoListOfAWidespreadCorePerLongerMatch"two cores and a block of four files"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\DuplicateBlockBuilderTest::itKeepsNoListOfAWidespreadCorePerLongerMatch"two cores in every set"
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\DuplicateBlockFinderTest::itCountsARepeatedPositionOnce
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\DuplicateBlockFinderTest::itExtendsALongLiteralRunInLinearWork"data table"
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\DuplicateBlockFinderTest::itExtendsALongLiteralRunInLinearWork"executable literal"
@@ -6801,18 +6803,18 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\DuplicateMatchCandidatesTest::itKeepsRetainedCandidatesWithinTheAllocationBudget
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\DuplicateMatchCandidatesTest::itPreservesCopyOrderAcrossStorageSegmentsAndTheIntegerRange
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\DuplicateMatchCandidatesTest::itResetsConnectivityAfterAnUncoveredCopyKeepsACandidate
- - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Nesting\NestedCopiesTest::itAgreesWithThePlacesDerivedFromTheirDefinition
- - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Nesting\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"a copy covered only by two copies together stays"
- - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Nesting\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"a core repeated inside its cover is held by the cover"
- - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Nesting\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"a core shared by one more file than its extension"
- - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Nesting\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"a periodic run keeps the copies no longer copy holds"
- - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Nesting\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"an interval of another file covers nothing"
- - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Nesting\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"every copy of a core covered by different longer matches"
- - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Nesting\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"staggered copies cover each other nowhere"
- - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Nesting\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"the first of equally long covers takes the note"
- - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Nesting\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"the longest of several covers takes the note"
- - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Nesting\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"three nested levels name each place once, at its widest"
- - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Nesting\NestedCopiesTest::itOrdersPlacesByLengthThenPath
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itAgreesWithThePlacesDerivedFromTheirDefinition
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"a copy covered only by two copies together stays"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"a core repeated inside its cover is held by the cover"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"a core shared by one more file than its extension"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"a periodic run keeps the copies no longer copy holds"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"an interval of another file covers nothing"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"every copy of a core covered by different longer matches"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"staggered copies cover each other nowhere"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"the first of equally long covers takes the note"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"the longest of several covers takes the note"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"three nested levels name each place once, at its widest"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itOrdersPlacesByLengthThenPath
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Normalization\DataDeclarationTaggerTest::itDoesNotTagAMultiPropertyDeclarationAtAll
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Normalization\DataDeclarationTaggerTest::itDoesNotTagBareStaticLocalVariableAsData
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Normalization\DataDeclarationTaggerTest::itDoesNotTagConstructorPromotedPropertyArrayDefaultAsData
