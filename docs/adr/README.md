@@ -224,6 +224,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0172 — Marked return directions](0172-marked-return-directions.md) — exempt one named direction from the group cycle check and keep the order of the rest.
 - [0174 — One refusal names every independent mistake](0174-one-refusal-names-every-independent-mistake.md) — collect refusals around the judgements, never judge what a refused value left behind.
 - [0175 — Policy expectations are judged by the real rules](0175-policy-expectations.md) — `architecture:test` runs the layer policy over hypothetical classes; an expected refusal names its rule and counts only when it would fail `check`.
+- [0177 — An attribute marks a private member as used](0177-an-attribute-marks-a-private-member-as-used.md) — `code-smell.unused-private` does not judge a member marked with an attribute that is not PHP's own.
 - [0178 — Namespace CBO Keeps Counting Namespaces](0178-namespace-cbo-keeps-counting-namespaces.md) — no count of namespaces is invariant to splitting without becoming a count of classes, which `coupling.ce` already limits; answers ADR 0126.
 
 ## Superseded history

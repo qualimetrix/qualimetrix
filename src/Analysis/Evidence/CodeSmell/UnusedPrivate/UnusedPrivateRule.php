@@ -24,10 +24,12 @@ use Qualimetrix\Core\Symbol\SymbolType;
  * Detects unused private methods, properties, and constants.
  *
  * Private members that are declared but never referenced within the same class
- * are dead code and should be removed.
+ * are dead code and should be removed. A member marked with an attribute that is
+ * not PHP's own is used from outside, by reflection, and is not reported.
  *
  * Limitations:
  * - Dynamic access ($this->$name) is not detected
+ * - A dead member with such an attribute is not reported; a member mapped in XML or a docblock still is
  * - Traits are not analyzed; a class using a trait that was not read is not judged when a member is left over
  * - If __get/__set exist, private properties are not flagged
  * - If __call/__callStatic exist, private methods are not flagged
