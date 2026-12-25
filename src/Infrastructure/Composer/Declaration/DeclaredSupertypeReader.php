@@ -24,11 +24,19 @@ use WeakReference;
  *
  * During movement, both readers share exact placement and declaration answers.
  * Ordinary lookups use the current map directly.
+ *
+ * `packagesOnly` leaves out every file that does not lie in an installed package.
+ * The name cannot tell: PSR-4 looks for a class its package lacks under the
+ * shorter prefix of the project.
  */
 final class DeclaredSupertypeReader implements ObservedDeclarationReaderInterface
 {
     private readonly DeclaredSupertypeParser $parser;
     private readonly DeclarationObservation $observation;
+
+    /** @var array<string, ExternalSupertypes> what packages declare, kept for one install */
+    private array $packages = [];
+    private ?object $anchor = null;
 
     private function __clone() {}
 
@@ -38,6 +46,7 @@ final class DeclaredSupertypeReader implements ObservedDeclarationReaderInterfac
         ?Parser $parser = null,
         private readonly ?ComparedInstall $comparison = null,
         private readonly ?Closure $additionalParserFactory = null,
+        private readonly bool $packagesOnly = false,
     ) {
         $this->parser = new DeclaredSupertypeParser($parser);
         $this->observation = new DeclarationObservation(new DeclarationOrigin($this, $map, $comparison));
@@ -72,6 +81,9 @@ final class DeclaredSupertypeReader implements ObservedDeclarationReaderInterfac
 
     private function lookup(string $fqcn, bool $isGraph): ExternalSupertypes
     {
+        if ($this->packagesOnly) {
+            return $this->inPackages($fqcn);
+        }
         // Keep the journal off argument lists: retained exception traces can own their arguments.
         try {
             $this->observation->enter();
@@ -87,6 +99,17 @@ final class DeclaredSupertypeReader implements ObservedDeclarationReaderInterfac
         } finally {
             $this->observation->leave();
         }
+    }
+
+    /** Thousands of small projects ask about the same few classes. */
+    private function inPackages(string $fqcn): ExternalSupertypes
+    {
+        if ($this->anchor !== $this->map->anchor) {
+            $this->anchor = $this->map->anchor;
+            $this->packages = [];
+        }
+
+        return $this->packages[$fqcn] ??= $this->read($this->map->packageFileFor($fqcn), $fqcn);
     }
 
     private function read(?string $file, string $fqcn, bool $isGraph = false): ExternalSupertypes

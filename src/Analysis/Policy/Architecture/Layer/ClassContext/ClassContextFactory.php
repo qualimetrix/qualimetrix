@@ -47,7 +47,12 @@ final class ClassContextFactory
 
     private ?ExternalSupertypeSourceInterface $externalSupertypes = null;
 
-    public function __construct(public readonly ?AssignmentWork $work = null)
+    /**
+     * @param array<string, true>|null $stated the declared classes whose headers are whole in the graph, when that
+     *                                         is not every analysed one. The header of any other declared class is
+     *                                         unknown, and no source is asked about it.
+     */
+    public function __construct(public readonly ?AssignmentWork $work = null, private readonly ?array $stated = null)
     {
         $this->analysed = AnalysedDeclarations::unknown();
     }
@@ -229,8 +234,8 @@ final class ClassContextFactory
 
         $source = $this->externalSupertypes;
         $lookup = static fn(string $name) => $source?->isConfigured() === true ? $source->supertypesOf($name) : null;
-        $relations = new DeclarationRelations($graph, $spellings, $lookup, $this->work);
-        $ancestry = new Ancestry($relations, $this->analysed, $this->work);
+        $relations = new DeclarationRelations($graph, $spellings, $lookup, $this->work, $this->stated);
+        $ancestry = new Ancestry($relations, $this->analysed->orStated($this->stated), $this->work);
         $stringability = new ImplicitStringability($relations, $ancestry, $this->work);
         $stringability->applyToDeclarations();
         $this->relations = $relations;

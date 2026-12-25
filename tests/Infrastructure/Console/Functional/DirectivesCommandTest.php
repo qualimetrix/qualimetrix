@@ -21,6 +21,7 @@ use Qualimetrix\Analysis\Run\Contract\DirectiveAudit\DirectiveAuditInterface;
 use Qualimetrix\Analysis\Run\Contract\DirectiveAudit\DirectiveAuditReport;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\ProductIdentity;
+use Qualimetrix\Infrastructure\Console\Answer\AnswerDelivery;
 use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\Console\Directives\DirectiveAuditPresenter;
@@ -1269,7 +1270,7 @@ final class DirectivesCommandTest extends TestCase
         $presenter = $container->get(RefusalPresenter::class);
         self::assertInstanceOf(RefusalPresenter::class, $presenter);
 
-        return new DirectivesCommand($audit, $preflight, $presenter);
+        return new DirectivesCommand($audit, $preflight, new AnswerDelivery($presenter));
     }
 
     #[Test]

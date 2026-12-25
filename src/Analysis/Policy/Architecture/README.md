@@ -122,6 +122,7 @@ Architecture/
 │   ├── LongFormAllowEntryNormalizer.php
 │   ├── ReachValidator.php
 │   └── SectionSpot.php
+├── Expectation/            # policy tests: entry reading, substitution, case building, layer answers, comparison
 ├── Contract/
 │   ├── ArchitectureChannels.php
 │   ├── ArchitectureConfigurationWarning.php
@@ -133,6 +134,7 @@ Architecture/
 │   ├── LayerAssignmentInspectorInterface.php
 │   ├── LayerPolicyPreparationInterface.php
 │   ├── ResolvedArchitecturePolicyInterface.php
+│   ├── Expectation/            # HypotheticalProject, ExpectationCase, LayerAnswer, Objection, Mismatch and their three ports
 │   ├── Movement/               # MovementPreparationInterface, MovementSelection, MovementStatus
 │   ├── Observation/            # AssignmentCaptureInterface, AssignmentEvidence, AssignmentRecordsInterface, EntryReach, ExternalAnswerUnavailable
 │   └── UnassignedClassLayerRequirementInterface.php
@@ -320,6 +322,28 @@ selected assertions contribute assignment gaps. A missing winner differs
 from an uncertain one: the former can establish a move into or out of a
 layer, while the latter leaves the comparison partial. A proven new
 declaration can still be published with unknown membership.
+
+## Policy expectations
+
+`Expectation/` owns the language of `architecture:test`
+([ADR 0175](../../../../docs/adr/0175-policy-expectations.md)). `PolicyExpectations::read()`
+judges every entry, then yields one `ExpectationCase` per row of `with` and per
+dependency kind. The kinds of one edge that state no fact share a project when
+nothing else in it could close a route or a cycle (`CaseLinks::together()`). A case carries a whole `HypotheticalProject`; Run judges it with
+the ordinary rules, Console weighs the findings, and `CaseComparison` compares
+them. The number of a link stands in the line of its location, so an objection
+belongs to an exact link and never to a rule name alone.
+
+`HypotheticalPolicy` prepares the policy with the list of classes whose facts are
+stated. The header of any other declared class is unknown: `Ancestry` records it as
+a cut wherever it meets it, for any order of the walk. Other names are looked up in
+a source that answers for installed packages alone, by the place of the file.
+
+The rules read that policy as `check` would. `LayerAnswer` is open only for doubts
+`check` does not share: a project class without stated facts or an unread package class
+on the way up, while some layer has no answer. That can ask for a fact the layer does
+not need, and `{}` settles it; guessing which doubt is which let a wrong answer through. `given` cannot name a package class; every other class is one of the
+project, an interface when `given` says so. `PackageTypes` answers for PHP and packages.
 
 ## Configuration and lifecycle
 

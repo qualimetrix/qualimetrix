@@ -23,6 +23,7 @@ Management commands for specific subsystems or artifacts.
 Grouped by the noun — the object being managed.
 
 ```
+bin/qmx architecture:test # expectation files → what the layer policy answers
 bin/qmx snapshot:export  # export a saved or current analysis
 bin/qmx baseline:cleanup # baseline file management
 bin/qmx hook:install     # git hook management

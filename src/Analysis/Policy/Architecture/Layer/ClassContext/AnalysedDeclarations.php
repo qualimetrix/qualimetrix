@@ -56,6 +56,12 @@ final readonly class AnalysedDeclarations
         return new self($index);
     }
 
+    /** @param array<string, true>|null $stated the names whose headers can be relied on, when they are not the analysed ones */
+    public function orStated(?array $stated): self
+    {
+        return $stated === null ? $this : new self($stated);
+    }
+
     public function contains(string $fqn): bool
     {
         return $this->fqns === null || isset($this->fqns[$fqn]);

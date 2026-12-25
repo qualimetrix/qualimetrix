@@ -979,6 +979,7 @@ Available tests:
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itNormalizesEachRootKeyExactlyAsTheCurrentSnapshot"rules: nested option subtree normalizes recursively"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itNormalizesEachRootKeyExactlyAsTheCurrentSnapshot"suppress_namespaces → suppressNamespaces"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itNormalizesEachRootKeyExactlyAsTheCurrentSnapshot"suppress_paths → suppressPaths"
+ - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"architecture:test"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"baseline:cleanup"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"baseline:explain"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"baseline:generate"
@@ -1012,6 +1013,7 @@ Available tests:
  - Qualimetrix\Governance\ConsoleComposition\ErrorStreamContainerIdentityTest::itSharesProductApplicationDiagnosticsWithItsContainer
  - Qualimetrix\Governance\ConsoleComposition\ErrorStreamSoleOwnerTest::itFindsNoSecondWriterIntoTheErrorStream
  - Qualimetrix\Governance\ConsoleComposition\ErrorStreamSoleOwnerTest::itKeepsEveryAllowedExceptionReal
+ - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"architecture:test"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"baseline:cleanup"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"baseline:explain"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"baseline:generate"
@@ -10291,6 +10293,73 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itThrowsOnAnEmptyStringEntry"patterns"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itThrowsOnAnEmptyStringEntry"suffix"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itThrowsWhenEveryCriterionListIsEmpty
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"a class no view knows"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"a package nobody read"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"allowed everywhere"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"an objection to a stated fact does not answer the question"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"an open layer is no permission"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"an open layer is no refusal"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"another rule refuses"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"another view refuses too"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"class in another layer"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"class in its layer"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"direct refusal of a step"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"expected lack of a layer"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"expected refusal is gone"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"forbidden route through a stated fact"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"forbidden route"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"harmless objection in an unnamed view"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"harmless objection is no permission"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"harmless objection is no refusal"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"named permission needs both layers"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"nobody minds the missing layer"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"one view without a layer is silent"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"only a witness lacks a layer"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"open middle of a route"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"refused as expected"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"refused for want of a layer"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"refused in an unnamed view"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"refused where nothing was expected"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"route allowed over a class without a layer"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"the words of a report are no answer"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\CaseComparisonTest::itComparesTheExactAnswer"unassigned whatever the rule says"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itAcceptsARuleWithoutAViewWhenThereIsOnlyOne
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itJudgesAnAnswerAfterItsPlaceholdersAreFilled
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itJudgesEveryKindUnlessTheEntryNamesSome
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itMarksWhatAnInterfaceExtends
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itMultipliesListsAndAddsUpMaps
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"allowed class"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"both questions"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"dangling arrow"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"direct refusal of a route"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"edge rule for a class"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"empty value list"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"empty with"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"fact with an empty list"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"fact without a type"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"given as a list"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"given without facts"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"kind of a class"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"missing value in one row"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"missing value"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"neither question"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"no expectation"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"no kinds"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"not a map"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"one class in an edge"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"placeholder without with"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"refused class"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"refused in a map"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"refused"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"route rule for a pair"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"rule without a view"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"substituted answer of another question"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"text of a report as an answer"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"unknown fact"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"unknown key"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"unknown kind"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"unknown view"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Expectation\EntryReaderTest::itRefusesAnEntryAndNamesThePlace"unused value"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\GroupGraphTest::itBuildsOneLongReturnPathWithoutRecursiveTraversal
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\GroupGraphTest::itCountsPairsOnceAndSelectsANumericLineRegardlessOfInsertionOrder
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\GroupGraphTest::itReturnsSimplePathsMadeOfActualTransitionsInEveryFourNodeGraph
@@ -10641,6 +10710,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itSubstitutesVariablesWhilePreservingGlobs
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itTreatsABareFqnAsAnInclusiveBoundaryAwareSubtree
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\CapturePatternTest::itTreatsEveryBackslashAsALiteralSeparator
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\ClassContext\UnknownHeaderTest::itAsksNoSourceAboutADeclaredClassWithoutStatedFacts#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\ClassContext\UnknownHeaderTest::itAsksNoSourceAboutADeclaredClassWithoutStatedFacts#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"any non-empty segment at any depth covers the same subtree"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"any segment at any depth equals the catch-all"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itComparesAWildcardPatternWithAWiderSubtree"any-depth glob over any segment covers the same subtree"
@@ -12379,6 +12450,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\RosterFreshnessTest::itRefusesAnIndeterminateHeaderInsteadOfReportingADeletion
  - Qualimetrix\Tests\Analysis\Run\Integration\RosterFreshnessTest::itRejectsChangedRootOrderAndChangedTargetsOfWinningLinks
  - Qualimetrix\Tests\Analysis\Run\Integration\RosterFreshnessTest::itWithholdsAnExampleWhenThePublishedNameExceedsTheByteLimit
+ - Qualimetrix\Tests\Analysis\Run\Unit\ArchitectureJudgement\ArchitectureJudgementTest::itLeavesNoPreparedPolicyBehindAFailure
+ - Qualimetrix\Tests\Analysis\Run\Unit\ArchitectureJudgement\ArchitectureJudgementTest::itLeavesOutOtherChannelsOfTheRulesItRuns
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionObservationTest::itRechecksWorkerProofAfterDeserialization
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionObservationTest::itRejectsAnEntireRosterOnAnyMissingOrForeignResult
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionObservationTest::itSeparatesEmptyRostersFromAmbiguousInputsAndRefusesReuse
@@ -14584,6 +14657,23 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ManifestAdmissionTest::itStopsBeforeTheFirstUnadmittedClassmapInsertion#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ManifestAdmissionTest::itStopsBeforeTheFirstUnadmittedClassmapInsertion#2
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ManifestAdmissionTest::itWritesOnlyNewDirectoryListingsInTheIsolatedLookup
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksTheLongestPrefix#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksTheLongestPrefix#1
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksTheLongestPrefix#2
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksTheLongestPrefix#3
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksTheLongestPrefix#4
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksTheLongestPrefix#5
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksTheNearestPackage#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksTheNearestPackage#1
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksWhereAClassWithoutAPrefixLies#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksWhereAClassWithoutAPrefixLies#1
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksWhereTheFileLies"a tie, and only the package has it"
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksWhereTheFileLies"an analysed package"
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksWhereTheFileLies"an analysed path that holds vendor"
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itAsksWhereTheFileLies"fallback into the project"
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itSaysWhenNoPackageCouldBeConsulted
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itTakesEveryNameNoPackageOwnsWhenTheProjectDeclaresNoPrefix
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\PackageClassNamesTest::itTellsALinkedPackageFromAnAnalysedOne
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itCannotIssueANewSourceWhileTheParserIsReading
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itCannotIssueAReferenceWithoutAnInterval
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itCannotReuseAnAnswerWithNoBudgetLeft#0
@@ -15639,6 +15729,122 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConsumerGraphTest::itPreservesTheThreeC4bRoutesAndBothDtosAtControllerLevel
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyIdentityTest::itRefusesASecondResolutionBetweenConfigurationAndPreparation#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyIdentityTest::itRefusesASecondResolutionBetweenConfigurationAndPreparation#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestAgainstCheckTest::itAnswersNothingWrongAboutUnstatedClasses
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestAgainstCheckTest::itJudgesARandomProjectAsCheckDoes
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAcceptsAFileNamedByANumber
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAcceptsOneSpellingOfAClass#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAcceptsOneSpellingOfAClass#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAcceptsOneSpellingOfAClass#2
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAcceptsOneSpellingOfAClass#3
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAnswersAsCheckDoes
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAnswersForAKindTheSameInCompanyAndAlone"objections that fail nothing"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAnswersForAKindTheSameInCompanyAndAlone"refusals"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAnswersForAKindTheSameInCompanyAndAlone"root suppression"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAnswersForAKindTheSameInCompanyAndAlone"suppression of the rule"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAppliesNamespaceSuppressionsAndNoPathOnes"everything"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAppliesNamespaceSuppressionsAndNoPathOnes"nothing suppressed"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAppliesNamespaceSuppressionsAndNoPathOnes"root namespace"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAppliesNamespaceSuppressionsAndNoPathOnes"root path"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAppliesNamespaceSuppressionsAndNoPathOnes"rule namespace"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAppliesNamespaceSuppressionsAndNoPathOnes"rule path"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itAsksAboutAnyLink
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#2
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#3
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#4
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#5
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCountsOnlyARefusalThatFailsCheck#6
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itCreatesNoTemplateInstanceForALinkedPackage
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itDoesNotChargeOneCaseForAnother
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itDoubtsAPackageClassBuiltOnAProjectTrait
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itDoubtsEveryClassALayerCannotAnswerFor
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itDoubtsTheEndsOfStatedLinks
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itFindsPackagesWithoutPrefixes
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itFollowsAMarkedReturnDirection
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itIgnoresAttributesOfAPackageAsCheckDoes#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itIgnoresAttributesOfAPackageAsCheckDoes#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itIgnoresAttributesOfAPackageAsCheckDoes#2
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itIgnoresAttributesOfAPackageAsCheckDoes#3
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKeepsEntriesApart
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKeepsThePackageInterfaceThatExtendsOneOfTheProject
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKeepsWhatTheRuleSaidAboutEachKind
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsOnlyWhatPackagesDeclareAndTheFileStates"nobody, attribute"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsOnlyWhatPackagesDeclareAndTheFileStates"nobody, extends"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsOnlyWhatPackagesDeclareAndTheFileStates"nobody, implements"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsOnlyWhatPackagesDeclareAndTheFileStates"nobody, trait"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsOnlyWhatPackagesDeclareAndTheFileStates"package prefix falling back into the project, attribute"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsOnlyWhatPackagesDeclareAndTheFileStates"package prefix falling back into the project, extends"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsOnlyWhatPackagesDeclareAndTheFileStates"package prefix falling back into the project, implements"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsOnlyWhatPackagesDeclareAndTheFileStates"package prefix falling back into the project, trait"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsOnlyWhatPackagesDeclareAndTheFileStates"package, attribute"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsOnlyWhatPackagesDeclareAndTheFileStates"package, extends"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsOnlyWhatPackagesDeclareAndTheFileStates"package, implements"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsOnlyWhatPackagesDeclareAndTheFileStates"package, trait"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsOnlyWhatPackagesDeclareAndTheFileStates"project, attribute"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsOnlyWhatPackagesDeclareAndTheFileStates"project, extends"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsOnlyWhatPackagesDeclareAndTheFileStates"project, implements"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsOnlyWhatPackagesDeclareAndTheFileStates"project, trait"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsTheClassesOfPhp#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsTheClassesOfPhp#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsTheClassesOfPhp#2
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsTheClassesOfPhp#3
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itKnowsTheClassesOfPhp#4
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itLeavesALayerOpenWhileTheFactsAreUnstated
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itLetsAWitnessChangeTheOwner
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itNamesWhatThePolicyAnswersInstead"misspelled class"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itNamesWhatThePolicyAnswersInstead"permission of one kind"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itNamesWhatThePolicyAnswersInstead"refusal of a stated fact"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itNamesWhatThePolicyAnswersInstead"refused step of a route"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itOpensNoFileOutsidePackages
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itPrintsKindsWithOneAnswerTogether
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itPutsAnExhaustedLimitAboveUnmetExpectations#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itPutsAnExhaustedLimitAboveUnmetExpectations#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itReadsAPackageClassOnce
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itReadsNoClassOfTheProjectBehindAPackage"interface"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itReadsNoClassOfTheProjectBehindAPackage"parent"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itReadsNoClassOfTheProjectBehindAPackage"trait"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itReadsNoPackageLinkedFromTheProject
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesALayerNamedLikeAnAnswer
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesATemplateThatNamesALayerLikeAnAnswer
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#10
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#11
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#12
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#13
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#2
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#3
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#4
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#5
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#6
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#7
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#8
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRefusesFactsThatFitNoDeclaration#9
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itRepeatsWhatTheRuleSaid
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itReportsEveryUnreadableEntryAtOnce
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itSaysThatARuleIsOffEvenWhenEverythingHolds
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itSaysWhatItCouldNotKnow
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itStaysOpenWhateverSettlesStringable"Stringable first"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itStaysOpenWhateverSettlesStringable"Stringable last"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itStaysOpenWhateverSettlesStringable"Stringable parent"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesAnInterfaceAtItsWord"interface of PHP"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesAnInterfaceAtItsWord"interface of a package"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesAnInterfaceAtItsWord"interface of the project"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesAnInterfaceAtItsWord"interface with a parent"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"ancestor two links away"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"attribute"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"interface of a package"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"member attribute"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"missing ancestor"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"missing interface"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"no facts"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"project ancestor with none"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTakesFactsFromTheFileAlone"project ancestor without facts"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTellsAMissingLayerFromARefusalOfIt#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTellsAMissingLayerFromARefusalOfIt#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTellsAMissingLayerFromARefusalOfIt#2
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyTestCommandTest::itTreatsAPackageClassAsCheckDoes
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itChargesAnInvocationGapEvenWhenNoDeclarationCanBeReported
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itDoesNotChargeRuleWorkForSnapshotOnlyEntryCriteria
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ReachAnalysisTest::itKeepsRuleDemandIndependentOfUnavailableSnapshotStorage#0

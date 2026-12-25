@@ -21,6 +21,9 @@ final class AutoloadMappings
 
     private bool $loaded = false;
 
+    /** @var array{project: list<string>, packages: list<string>, directories: array<string, bool>}|null */
+    private ?array $claims = null;
+
     public function __construct(
         private readonly GeneratedClassmap $generatedClassmap,
         private readonly LoggerInterface $logger,
@@ -49,6 +52,49 @@ final class AutoloadMappings
         }
 
         return $this->psr4->place($normalized, $lookup, $inputs);
+    }
+
+    /**
+     * What the manifests claim, whether or not a directory answers to it.
+     *
+     * @param list<string> $roots
+     *
+     * @return array{project: list<string>, packages: list<string>, directories: array<string, bool>}
+     */
+    public function declaredClaims(ComposerManifestReaderInterface $reader, array $roots): array
+    {
+        return $this->claims ??= $this->readClaims($reader, $roots);
+    }
+
+    /**
+     * @param list<string> $roots
+     *
+     * @return array{project: list<string>, packages: list<string>, directories: array<string, bool>}
+     */
+    private function readClaims(ComposerManifestReaderInterface $reader, array $roots): array
+    {
+        $project = $packages = $directories = [];
+        // Loading the map reads the same files and reports what is wrong with them.
+        $installed = new InstalledPackages(new NullLogger());
+        foreach ($roots as $root) {
+            $manifest = $reader->read(AbsolutePath::fromString($root));
+            $project += $manifest->psr4Roots();
+            $vendor = str_starts_with($manifest->vendorDirectory, '/') ? $manifest->vendorDirectory : $root . '/' . $manifest->vendorDirectory;
+            $installedIn = realpath($vendor) . '/';
+            foreach ($installed->mappings($vendor, null) as [$prefixes, $directory]) {
+                $packages += \is_array($prefixes) ? $prefixes : [];
+                $directory = realpath($directory) . '/';
+                if ($directory !== $installedIn && !str_starts_with($root . '/', $directory)) {
+                    $directories[$directory] = str_starts_with($directory, $installedIn);
+                }
+            }
+        }
+
+        return [
+            'project' => array_map(strval(...), array_keys($project)),
+            'packages' => array_map(strval(...), array_keys($packages)),
+            'directories' => $directories,
+        ];
     }
 
     public function load(ComposerManifestReaderInterface $reader, ComposerClassPathLookup $lookup, ?InstallInputs $inputs): void

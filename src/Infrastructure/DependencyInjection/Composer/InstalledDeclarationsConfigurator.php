@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\DependencyInjection\Composer;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\ClassOriginInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Run\Contract\Movement\ComparisonInstallInterface;
 use Qualimetrix\Infrastructure\Composer\Comparison\ComparedInstall;
 use Qualimetrix\Infrastructure\Composer\Comparison\PreviousSupertypes;
 use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeReader;
 use Qualimetrix\Infrastructure\Composer\Declaration\InstalledExternalClassSpelling;
+use Qualimetrix\Infrastructure\Composer\Origin\PackageClassNames;
 use Symfony\Component\DependencyInjection\Argument\ServiceClosureArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
@@ -45,7 +47,16 @@ final class InstalledDeclarationsConfigurator
         $container->register(DeclaredSupertypeReader::class)->setAutowired(true);
         $container->setAlias(ExternalSupertypeSourceInterface::class, DeclaredSupertypeReader::class)
             ->setPublic(true);
-
+        $container->register(ClassOriginInterface::class, PackageClassNames::class)->setAutowired(true);
+        $container->register('policy_test.package_declarations', DeclaredSupertypeReader::class)
+            ->setAutowired(true)
+            ->setArgument('$packagesOnly', true);
+        $container->register('policy_test.package_spelling', InstalledExternalClassSpelling::class)
+            ->setArgument('$declarations', new Reference('policy_test.package_declarations'));
+        $container->register(
+            'policy_test.graph_builder',
+            'Qualimetrix\\Analysis\\Evidence\\DependencyModel\\DependencyGraphBuilder',
+        )->setArgument('$externalClassSpelling', new Reference('policy_test.package_spelling'));
     }
 
     private function registerPreviousReader(ContainerBuilder $container): void

@@ -25,7 +25,11 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 use stdClass;
 use WeakReference;
 
-/** Instance-owned declared-layer policy configuration and prepared state. */
+/**
+ * Instance-owned declared-layer policy configuration and prepared state.
+ *
+ * @qmx-threshold coupling.instability 0.85 -- External readers use the contracts this service implements, so only the owning capability counts as incoming.
+ */
 final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterface, LayerPolicyPreparationInterface, LayerAssignmentInspectorInterface, AssignmentCaptureInterface
 {
     private ?ViewSet $configured = null;
@@ -53,6 +57,11 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         return $this->configured !== null && $this->configured->all() !== [];
     }
 
+    public function configuredViews(): ViewSet
+    {
+        return $this->configured ?? throw new LogicException('ArchitecturePolicy::configuredViews() requires replace() to have been called.');
+    }
+
     public function resolve(ConfigurationDocument $document): ResolvedArchitecturePolicyInterface
     {
         return $this->factory->fromResolved($document->resolved());
@@ -67,9 +76,24 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
     /** @phpstan-impure */
     public function prepare(DependencyGraphInterface $graph, iterable $classUniverse): object
     {
-        $this->prepareClasses($graph, $classUniverse);
+        $this->prepareClasses($graph, $classUniverse, $this->install);
 
         return $this->binding = new stdClass();
+    }
+
+    /**
+     * The same preparation for classes that exist by name.
+     *
+     * @param list<SymbolPath> $classUniverse
+     * @param array<string, true> $stated the classes whose parents, interfaces and attributes the graph holds whole
+     */
+    public function prepareHypothetical(
+        DependencyGraphInterface $graph,
+        array $classUniverse,
+        array $stated,
+        ExternalSupertypeSourceInterface $packages,
+    ): ViewSet {
+        return $this->prepareClasses($graph, $classUniverse, $packages, $stated);
     }
 
     public function isConfigured(): bool
@@ -159,13 +183,14 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
 
     /**
      * @param iterable<SymbolPath> $classUniverse
+     * @param array<string, true>|null $stated
      */
-    private function prepareClasses(DependencyGraphInterface $graph, iterable $classUniverse): void
+    private function prepareClasses(DependencyGraphInterface $graph, iterable $classUniverse, ?ExternalSupertypeSourceInterface $source, ?array $stated = null): ViewSet
     {
         $this->reset();
         $configured = $this->configured
             ?? throw new LogicException('ArchitecturePolicy::prepare() requires replace() to have been called.');
-        $assignments = AssignmentBinding::prepare($configured, $graph, $classUniverse, $this->install);
+        $assignments = AssignmentBinding::prepare($configured, $graph, $classUniverse, $source, $stated);
         $views = $assignments->accepted;
         \assert($views !== null);
         if ($this->hasDeclaredLayers()) {
@@ -174,6 +199,8 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         $this->prepared = $views;
         $this->preparedGraph = WeakReference::create($graph);
         $this->provisional = $assignments->provisional;
+
+        return $views;
     }
 
     public function getPreparedConfiguration(): ?ViewSet

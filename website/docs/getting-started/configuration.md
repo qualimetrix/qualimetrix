@@ -2106,7 +2106,7 @@ Some mistakes show only after others are fixed:
   judged together after that, and then the options of all rules, such as a
   `warning` above its `error`, one mistake per rule;
 - the selectors of a `fail_on` map, judged together after that and only by
-  `check`; a wrong word in the map is named with the values of a wrong form;
+  `check` and `architecture:test`; a wrong word in the map is named with the values of a wrong form;
 - the remaining checks, which stop at their first mistake: a file that cannot
   be read or parsed, an invalid `--rule-opt`, and relations between accepted
   values, such as an unknown layer in the targets of `architecture.allow`.

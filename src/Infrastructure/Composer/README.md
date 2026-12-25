@@ -48,6 +48,20 @@ cannot prove complete discovery and always requires refresh. Inspection
 uses the existing per-pass budgets and filesystem race limitations in the
 [observation lifecycle](../README.md#composer-declaration-observations).
 
+## Who owns a class name
+
+`Origin\PackageClassNames` tells project classes from package classes by where the
+file really lies (`ComposerAutoloadMap::placeOf()`): the analysed paths make it one of
+the project, the install directory of a package one of the package, and the nearer of
+the two decides. Without a file the longest declared PSR-4 prefix does, project first
+on a tie, so the answer covers classes nobody wrote yet. No file is opened.
+
+For `architecture:test` a second `DeclaredSupertypeReader` runs with `packagesOnly`
+and reads the declarations of installed packages and of nobody else. The real path of the file decides: it has to
+lie in the install directory of a package below `vendor`. A name does not suffice,
+because PSR-4 looks for a class its package lacks under a shorter prefix of the
+project. A package linked from outside `vendor` counts as code that is edited.
+
 ## Verification
 
 Run `vendor/bin/phpunit tests/Infrastructure/Composer`. Keep both capture

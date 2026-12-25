@@ -22,6 +22,7 @@ use Qualimetrix\Analysis\Run\Contract\Coverage\IncompleteAnalysisException;
 use Qualimetrix\Analysis\Run\Contract\DirectiveAudit\DirectiveAuditInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
 use Qualimetrix\Infrastructure\Cache\Contract\CacheConfigurationResolverInterface;
+use Qualimetrix\Infrastructure\Console\Answer\AnswerDelivery;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\ChannelRename\BaselineRenameChannelsCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Explanation\BaselineExplainCommand;
@@ -304,7 +305,7 @@ final class ConfigurationRefusalRoutingTest extends TestCase
         $command = new DirectivesCommand(
             $this->inert(DirectiveAuditInterface::class),
             $this->realAnalysisPreflight(),
-            $this->freshPresenter(),
+            new AnswerDelivery($this->freshPresenter()),
         );
 
         $tester = new CommandTester($command);

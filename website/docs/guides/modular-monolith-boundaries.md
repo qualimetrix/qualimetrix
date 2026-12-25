@@ -281,5 +281,6 @@ The same command reports a genuinely new Orders class once with its assignments.
 By default additions are silent. Check the [comparison status](../usage/git-integration.md#movement)
 before interpreting silence. Neither event decides business ownership.
 
+Keep the boundary itself from loosening with [policy tests](../rules/architecture/policy-tests.md).
 See [Architecture rules](../rules/architecture/index.md) for the layer grammar and
 [Investigating architecture](architecture-investigation.md) for graph and metric commands.

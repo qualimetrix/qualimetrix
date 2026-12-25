@@ -24,7 +24,7 @@ rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Core\
 rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Core\Pattern	error	1
 rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Core\Symbol	error	1
 rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Reporting\Contract\Report	error	1
-rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Reporting\FindingProjection\Contract	warning	1
+rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Reporting\FindingProjection\Contract	error	1
 rule-namespace-suppression	coupling.distance	coupling.distance	(no file)	Qualimetrix\Analysis\Configuration\Contract\Document\Schema	error	1
 rule-namespace-suppression	coupling.distance	coupling.distance	(no file)	Qualimetrix\Analysis\Configuration\Contract\Refusal	error	1
 rule-namespace-suppression	coupling.distance	coupling.distance	(no file)	Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Offender	warning	1
@@ -109,7 +109,7 @@ rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Evidence/Complexity
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Evidence/Complexity/Cyclomatic/CyclomaticComplexityVisitor.php	Qualimetrix\Analysis\Evidence\Complexity\Cyclomatic\CyclomaticComplexityVisitor	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Evidence/Complexity/Npath/NpathComplexityVisitor.php	Qualimetrix\Analysis\Evidence\Complexity\Npath\NpathComplexityVisitor	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Evidence/DependencyModel/Contract/DependencyGraphInterface.php	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface	error	1
-rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Evidence/DependencyModel/Contract/DependencyType.php	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType	warning	1
+rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Evidence/DependencyModel/Contract/DependencyType.php	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Evidence/Maintainability/Halstead/HalsteadVisitor.php	Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadVisitor	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Evidence/Measurement/Contract/AbstractCollector.php	Qualimetrix\Analysis\Evidence\Measurement\Contract\AbstractCollector	warning	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Evidence/Measurement/Contract/AggregationStrategy.php	Qualimetrix\Analysis\Evidence\Measurement\Contract\AggregationStrategy	error	1
@@ -140,9 +140,9 @@ rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Ru
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Rule/OptionLanguage/RuleOptionSurface.php	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionSurface	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Rule/RuleOptionsInterface.php	Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Rule/ThresholdAwareOptionsInterface.php	Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface	error	1
-rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/RuleConfigurationInterface.php	Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface	warning	1
+rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/RuleConfigurationInterface.php	Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Severity.php	Qualimetrix\Analysis\Finding\Contract\Severity	error	1
-rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Policy/Architecture/Contract/ArchitectureChannels.php	Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels	warning	1
+rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Policy/Architecture/Contract/ArchitectureChannels.php	Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Policy/Baseline/Contract/Entry/Baseline.php	Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\Baseline	warning	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Run/Contract/Configuration/RunConfiguration.php	Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/FileTarget/FileIdentity.php	Qualimetrix\Core\FileTarget\FileIdentity	error	1
@@ -154,7 +154,7 @@ rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Path/AbsolutePath.php	Q
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Path/RelativePath.php	Qualimetrix\Core\Path\RelativePath	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Pattern/NamespacePattern.php	Qualimetrix\Core\Pattern\NamespacePattern	warning	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Pattern/PathPattern.php	Qualimetrix\Core\Pattern\PathPattern	warning	1
-rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/ProductIdentity.php	Qualimetrix\Core\ProductIdentity	warning	1
+rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/ProductIdentity.php	Qualimetrix\Core\ProductIdentity	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Profiler/Contract/ProfilerInterface.php	Qualimetrix\Core\Profiler\Contract\ProfilerInterface	warning	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Symbol/ClassNameSpelling.php	Qualimetrix\Core\Symbol\ClassNameSpelling	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Symbol/MetricSubject.php	Qualimetrix\Core\Symbol\MetricSubject	error	1
@@ -166,7 +166,7 @@ rule-path-suppression	coupling.cbo	coupling.cbo	src/Reporting/Contract/Formattin
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Reporting/Contract/Report/Report.php	Qualimetrix\Reporting\Contract\Report\Report	error	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Configuration/Contract/Document/Provenance.php	Qualimetrix\Analysis\Configuration\Contract\Document\Provenance	warning	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Configuration/Contract/Document/Schema/NodeSchema.php	Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeSchema	warning	1
-rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Configuration/Contract/Refusal/ConfigurationOrigin.php	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin	warning	1
+rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Configuration/Contract/Refusal/ConfigurationOrigin.php	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin	error	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Configuration/Contract/Refusal/ConfigurationRefusal.php	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	error	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Configuration/Contract/Refusal/RefusedPosition.php	Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition	error	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Evidence/Measurement/Contract/MetricBag.php	Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag	error	1

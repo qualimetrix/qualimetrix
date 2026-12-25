@@ -20,6 +20,7 @@ and emits the generic
 ```text
 Run/
 ├── Contract/
+│   ├── ArchitectureJudgement/  # ArchitectureJudgementInterface and JudgedArchitecture: layer policy over a hypothetical project
 │   ├── Collection/             # collection inputs and wire-safe outputs
 │   │   ├── CollectionMode.php  # full measurement or declaration evidence
 │   │   ├── SourceRequest.php   # per-file version and observation slot
@@ -33,6 +34,7 @@ Run/
 │   ├── Observation/            # observed analysis, declaration attempts, request, transfer, evidence and roster
 │   ├── Pipeline/               # main analysis entry point and measured/final results
 │   └── FileSetInspectionParticipantInterface.php
+├── ArchitectureJudgement/      # graph, policy preparation and the five policy rules without discovery or collection
 ├── Collection/                 # per-file processing, DeclarationTraversal, MatchedSourceVersion and private SourceReader;
 │                               # SequentialProcessor resolves requests for both strategies;
 │                               # CollectionPhaseFold and CollectionObservation validate results

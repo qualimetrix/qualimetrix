@@ -44,6 +44,20 @@ final class ArchitectureChannels
         self::NEW_DECLARATION,
     ];
 
+    /**
+     * What a policy expectation can name: verdicts about links and classes.
+     * The other producers judge declarations against a whole project.
+     *
+     * @var list<string>
+     */
+    public const array EXPECTATION_PRODUCERS = [
+        self::PRODUCER_RULE_NAME,
+        self::INTERNAL_ACCESS,
+        self::GROUP_CYCLE,
+        self::FORBIDDEN_REACH,
+        self::UNASSIGNED_CLASS_DIAGNOSTIC_NAME,
+    ];
+
     /** Producers whose findings need only graph, declaration and source-control evidence. */
     public const array GRAPH_ONLY_PRODUCERS = self::PRODUCERS;
 

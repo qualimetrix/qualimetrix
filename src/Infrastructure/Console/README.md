@@ -95,6 +95,7 @@ Console/
 │   ├── ProjectScopePresenter.php
 │   ├── ResolvedCheckScope.php
 │   └── ScopeWarningChecker.php
+├── Answer/                     # AnswerDelivery: format check, refusals and output of a text-or-JSON command
 ├── Directives/
 │   ├── DirectiveAuditPresenter.php
 │   ├── DirectiveAuditTextPresenter.php
@@ -130,6 +131,8 @@ Console/
 │   │   └── RuleOptionArgv.php
 │   ├── CliSelectorDecoder.php
 │   └── CommandLineSpelling.php
+├── PolicyTest/                 # architecture:test: PolicyTestCommand, PolicyTestRun, ObjectionWeight (root suppressions
+│                               # and fail_on per finding), PolicyNotices, PolicyTestReport, PolicyTestPresenter
 ├── Profile/
 │   ├── ProfilePresenter.php
 │   └── ProfileSummaryRenderer.php

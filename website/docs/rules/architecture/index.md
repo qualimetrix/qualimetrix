@@ -38,6 +38,7 @@ Now a class in `App\Billing` that uses `App\Orders` gives an `architecture.layer
 | [Which classes belong to no layer?](coverage.md#unassigned-class){ #unassigned-class }                  | `mode: warn` or `coverage: warn`                   | `architecture.unassigned-class`, `architecture.coverage-gap`                   |
 | [Did a move change a class's layer?](git-changes.md#membership-change){ #membership-change }            | `--report=git:…`                                   | `architecture.membership-change`                                               |
 | [Where did a new class land?](git-changes.md#new-declaration){ #new-declaration }                       | `--report=git:…`, `report_new: true`               | `architecture.new-declaration`                                                 |
+| [Would the policy refuse what it was written for?](policy-tests.md)                                     | a file of expectations                             | `architecture:test`                                                            |
 | [Do subjects stay inside one module?](views.md#view-refinement){ #view-refinement }                     | `refines` on a view                                | `architecture.view-refinement`                                                 |
 | [Is the layer declaration itself wrong?](coverage.md#layer-declaration){ #layer-declaration }           | nothing                                            | `architecture.layer-declaration`                                               |
 | [Why does this class belong to that layer?](coverage.md#snapshot-assignment){ #snapshot-assignment }    | `layers`                                           | `snapshot:views:assignment`, `snapshot:views:explain`                          |
@@ -52,5 +53,6 @@ Now a class in `App\Billing` that uses `App\Orders` gives an `architecture.layer
 - [Reachability](reachability.md): indirect routes and declarations outside all entry paths.
 - [Coverage and diagnostics](coverage.md): [coverage modes](coverage.md#coverage-modes){ #coverage-modes }, [uncertain assignments](coverage.md#doubted-assignment){ #doubted-assignment }, [unreachable layers](coverage.md#unreachable-layer-diagnostic){ #unreachable-layer-diagnostic }, [misspelled types](coverage.md#unmatched-type){ #unmatched-type }.
 - [Changes in Git](git-changes.md): moved and new declarations in a Git report.
+- [Policy tests](policy-tests.md): what the configuration allows and refuses, stated for classes that need not exist.
 
 Every configuration key is listed under [Configuration](../../getting-started/configuration.md#architecture). For complete worked examples see [Modular monolith boundaries](../../guides/modular-monolith-boundaries.md); for saved analyses and graph queries see [Snapshots and queries](../../usage/snapshots.md).
