@@ -95,7 +95,7 @@ LCOM 3.5 and scores 60.36. A parent score above its children is therefore not an
 
 !!! info "Measured calibration"
     The selected tuple uses LCOM span five, project distance weight six and
-    breadth weight four. Several of the 27 combinations tried kept
+    breadth weight four. Of the 27 combinations tried, 24 kept
     the expected order of the benchmark projects equally well, and the first of them was taken. These weights are therefore a
     reasonable choice, not the only one the data supports.
     Review dependent limits against the changed measured populations.

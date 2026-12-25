@@ -352,7 +352,7 @@ alone never leads to siblings; naming the parent in a type hint, a constant or a
 static call does. A subtype's own `@param Base` is given up with it, because
 the graph does not record the tag. Roots name themselves only. A supertype
 outside the project, a trait and an edge describing an anonymous class lead
-nowhere. Policy bans use the plain index ([why](DECISIONS.md)).
+nowhere. Policy bans use the plain index ([why](../../Policy/Architecture/DECISIONS.md#indirect-reach)).
 
 A demanded type with subtypes has a second vertex whose neighbours include
 them. It replaces the plain vertex among the neighbours of any one source,

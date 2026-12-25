@@ -149,7 +149,7 @@ final readonly class Baseline
     /**
      * Entries whose identity did not appear in the run.
      *
-     * Keyed on the complete identity (symbol, channel and edge), not on the symbol: under the
+     * Keyed on the complete identity (subject, channel, occurrence and edge), not on the symbol: under the
      * finer identity a repaired finding strands its own entry and leaves its
      * neighbours under the same symbol untouched, which is the whole point
      * of the change. What the caller does with the answer differs by
