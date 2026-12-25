@@ -4,13 +4,16 @@ Where a plan lives and how it moves from draft to closure.
 
 ## Choose the home
 
-- One delivery with no stages: keep the plan in the conversation and put its
-  goal, decisions and checks in the pull request description.
-- Several separately delivered stages, or work that outlives the session:
-  publish the approved plan as GitHub issues.
-- An existing issue already tracks the problem: put the plan in its body. Do
-  not open a second issue for the same mechanism.
-- Never commit plans, drafts, review reports or measurement logs.
+Take the first case that applies:
+
+1. An issue already tracks the problem: put the plan in its body. For staged
+   work it becomes the parent. Do not open a second issue for the same mechanism.
+2. Several separately delivered stages, or work that outlives the session:
+   publish the approved plan as GitHub issues.
+3. Otherwise keep the plan in the conversation and put its goal, decisions and
+   checks in the pull request description.
+
+Never commit plans, drafts, review reports or one-off measurement logs.
 
 ## Draft and review
 
@@ -21,9 +24,12 @@ Where a plan lives and how it moves from draft to closure.
 
 ## Publish
 
-Issues are public. Apply rule 10 of the [agent guide](../../AGENTS.md) to every
-body and comment: describe private corpora generically. The leak scan does not
-read issues, so check the text by hand before publishing.
+Issues, comments and pull request descriptions are public. Apply rule 10 of the
+[agent guide](../../AGENTS.md) to each: describe private corpora generically.
+Before publishing, run `bash scripts/check-private-leaks.sh --message <file>` on
+every text. It checks private names only, and passes with a notice when no term
+list is configured. Check home paths and project inventories by hand, and names
+too when it reports the name check as skipped.
 
 - **Parent issue:** goal, scope, base commit, decisions shared by the stages,
   stage order with dependencies, common definition of done.
@@ -36,6 +42,7 @@ read issues, so check the text by hand before publishing.
 
 Link each stage to the parent as a native sub-issue, not only as text:
 `gh issue create --parent <parent>` or `gh issue edit <stage> --parent <parent>`.
+Index the parent under "Open Work" in the [roadmap](PRODUCT_ROADMAP.md).
 
 ## Execute and revise
 
@@ -45,11 +52,13 @@ Link each stage to the parent as a native sub-issue, not only as text:
   the issue body and search the other stages for the replaced statement. Use
   comments for progress and evidence only; a plan change left in a comment is
   not part of the plan.
-- Close a stage from its pull request with `Closes #<stage>`.
+- Close a stage with `Closes #<stage>` in the pull request that targets `main`.
+  GitHub ignores the keyword elsewhere, so for stages merged into an integration
+  branch list them in the integration pull request, repeating the keyword before
+  every number.
 
 ## Close
 
 1. Move non-obvious decisions to an ADR using the [ADR guide](../adr/README.md).
-2. Open a separate issue for each remaining obligation and index it under
-   "Open Work" in the [roadmap](PRODUCT_ROADMAP.md).
-3. Close the parent issue.
+2. Open a separate issue for each remaining obligation and index it in the roadmap.
+3. Close the parent issue and drop its roadmap line.

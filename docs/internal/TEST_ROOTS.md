@@ -4,8 +4,6 @@ Group `governance/` controls by the subject they guard. Register each flat
 group separately in `phpunit.xml.dist` (`Governance`) and `testSuitePrefixTable()`
 in `scripts/generate-modular-architecture-test-inventory.php`. For fixtures
 add the `.gitignore` negation and `phpstan.neon` exclusion explicitly.
-Check `\dirname(__DIR__, 2)` resolves to the repository: a wrong depth
-can silently pass an assertion over an empty population.
 
 When adding or moving a test root, recheck this list against the tree.
 Search by path, name, hardcoded artifact counts and literal commands.

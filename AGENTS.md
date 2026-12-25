@@ -61,7 +61,9 @@ outside PSR-4; check `box.json` separately for PHAR contents.
 Group `governance/` controls by the subject they guard. Before adding, moving
 or renaming a test root, a `governance/` group or a fixture directory, read
 [Test roots](docs/internal/TEST_ROOTS.md): a missed registration passes locally
-and silently drops the tests or ships their files.
+and silently drops the tests or ships their files. In every governance test check
+that `\dirname(__DIR__, 2)` resolves to the repository: a wrong depth can
+silently pass an assertion over an empty population.
 
 ## Key Features
 
@@ -92,8 +94,8 @@ Record non-obvious decisions in an ADR.
 
 Base metrics must faithfully implement the original academic algorithm. Before
 adding a metric, changing a formula or its scope, or describing its algorithm in
-docs, read [Metrics policy](docs/internal/METRICS_POLICY.md). Only listed kinds of
-deviation are acceptable, each documented in code and on the website; a changed
+docblocks or docs, read [Metrics policy](docs/internal/METRICS_POLICY.md). Only
+listed kinds of deviation are acceptable, each documented in code and on the website; a changed
 fundamental formula needs a new metric name.
 
 ## Critical Rules
@@ -164,7 +166,8 @@ Before changing services or adding a collector, rule, formatter, configuration
 stage or YAML key, read
 [Registering components](src/Infrastructure/DependencyInjection/README.md#registering-components)
 and [Extending the system](docs/ARCHITECTURE.md#extending-the-system). Use Symfony
-autoconfiguration, autowiring and compiler passes; never enroll a capability by
+autoconfiguration, autowiring and compiler passes for collectors, formatters and
+stages. Register rules lazily, without autowiring. Never enroll a capability by
 wildcard.
 
 ### 8. Quote `@qmx-*` Tags in Documentation
@@ -286,16 +289,19 @@ redirected stdout is never evidence of success.
 ### Adding checks
 
 Every confirmed defect gets a regression test, at the cheapest level that
-reproduces it. Before adding any other check (governance test, gate form, stand,
+reproduces it: a unit or stage-level test, and a test that spawns processes or
+builds a repository only when the defect lives in that wiring.
+
+Before adding any other check (governance test, gate form, stand,
 freshness-checked artifact, CI job), widening one, or slowing `composer check`, read
 [Adding checks](docs/internal/ADDING_CHECKS.md).
 
 ### Proving a rename changed nothing else
 
-Before changing a channel, rule, metric key, finding field or publication, or the
-gate itself, read the [gate guide](finding-gate/README.md) and compare with
-`composer gate -- --reference=<the commit before the change>`. `PARTIAL` is
-insufficient.
+Before changing a channel, rule, metric key, finding field or publication, or
+running or changing the gate, read the [gate guide](finding-gate/README.md). After
+such a product change, run `composer gate -- --reference=<the commit before the
+change>`. `PARTIAL` is insufficient.
 
 ### Self-Analysis
 
@@ -314,7 +320,7 @@ Group related changes in one concise line from the user's perspective.
 Use only applicable categories: Changed (including additions), Fixed,
 Deprecated, Removed, Breaking. Skip internal-only changes.
 
-Before tagging a version, read [Releasing](docs/internal/RELEASING.md).
+Before preparing or tagging a release, read [Releasing](docs/internal/RELEASING.md).
 
 ## Website Documentation
 

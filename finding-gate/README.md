@@ -7,8 +7,7 @@ an outcome change, a surface change or an exact measured diff.
 A declaration is evidence of what changed; it does not prove the new behaviour
 is correct. Product tests make that separate claim.
 
-Run `composer gate -- --reference=<commit>`. A complete comparison exits 0
-only when all checks agree under the declarations.
+A complete comparison exits 0 only when all checks agree under the declarations.
 
 A change to the comparator proves its new check bites once, in that change:
 plant the defect the check exists for, see the check go red, and keep the
@@ -23,14 +22,11 @@ an external corpus, complete physical finding authority and ranking values,
 all captured formats, exits, stderr, file outputs, baseline lifecycle and
 named debug invocations.
 
-Add each new channel with its own independent case,
-exact `channel@level` coverage and one authoritative owner. Keep fixtures
-and translated inputs inside their case; never share product source as input.
-Inspect derived declarations, supply reasons and rerun
-the ordinary comparison. Never hide a semantic change with an exclusion.
-`PARTIAL` is insufficient. Use the preceding product revision and test
-newly declared values independently. Prove comparator changes with a planted
-defect once.
+Add each new channel with its own independent case (see
+[Case definition and coverage](#case-definition-and-coverage)). Inspect derived
+declarations, supply reasons and rerun the ordinary comparison. Never hide a
+semantic change with an exclusion. `PARTIAL` is insufficient. Use the preceding
+product revision and test newly declared values independently.
 
 ## Layout
 

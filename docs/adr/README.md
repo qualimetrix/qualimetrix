@@ -6,9 +6,10 @@ capture durable design choices and the reasons behind them.
 ## When to create an ADR
 
 Create an ADR after a feature introduces a non-obvious decision that cannot be
-recovered reliably from code and tests. Audits, inventories, execution plans,
-measurement protocols, and implementation diaries belong with the subject or
-tool that owns them, not in this index.
+recovered reliably from code and tests. Audits, inventories and measurement
+protocols that a tool or check still uses belong with the subject or tool that
+owns them, not in this index. Execution plans, implementation diaries and one-off
+measurements follow the [planning guide](../internal/PLANNING.md).
 
 ## Format
 
