@@ -461,8 +461,7 @@ const RETIRED_PATH_ASSERTIONS = [
  *
  * HtmlReport is not here. It used to be, prescribing an unresolved move into
  * `tests/HtmlReport/Tests/` — a target `assertTestOwnersAreManifestOwners()`
- * would happily count rows against, but which the accepted ADR for the
- * viewer's relocation rejects outright: `tests/` carries `export-ignore`, so
+ * would happily count rows against, but which is ruled out: `tests/` carries `export-ignore`, so
  * landing shipped assets there breaks `--format=html` for every consumer.
  * Registering html-report/tests/, html-report/package.json and
  * html-report/vite.config.js in TOOLING_TEST_ROOT_OWNERS instead retains them

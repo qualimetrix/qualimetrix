@@ -249,7 +249,6 @@ array. Revalidate only; no streaming or no-materialization implementation is
 approved, and the old goal alone does not prove a current performance defect.
 **Replan when:** Current workloads make baseline size or peak memory a
 constraint; confirm callers and result lifetime before choosing a contract.
-**ADR:** ADRs 0017 and 0026 define identity context, not materialization.
 
 #### Conditional Duplicate-FQN Semantics
 
@@ -263,8 +262,9 @@ declaration. Whether conditional variants represent one semantic symbol or
 independent alternatives is not decided; disagreement with a tool that retains
 duplicates is not by itself a defect. **Replan when:** A representative PHP use
 case makes the distinction material; freeze fixtures and decide the product
-contract before changing aggregation or graph semantics. **ADR:** ADR 0021
-leaves this semantic question open; ADR 0026 governs declaration keys only.
+contract before changing aggregation or graph semantics. The
+[symbol identity decisions](../../src/Core/Symbol/DECISIONS.md) fix the keys and
+leave this question open.
 
 ---
 
@@ -296,9 +296,8 @@ Items surfaced during expert evaluation that don't fit existing phases but deser
 Goal: Qualimetrix replaces **phpmd + phpmetrics + phpcpd + deptrac** and offers capabilities no PHP tool has.
 
 **Where we stand:** the deptrac leg of that claim is settled — architecture layer rules shipped in v0.18 and the project
-removed `deptrac/deptrac` from its own dev-dependencies on 2026-05-17 ([ADR 0014](../adr/0014-deptrac-retirement.md);
-current design in [ADR 0059](../adr/0059-declared-layer-policy-and-architecture-governance.md), with declaration order detailed in
-[ADR 0006](../adr/0006-architecture-rules-declaration-order.md)). The remaining differentiator on this list is quality gates
+removed `deptrac/deptrac` from its own dev-dependencies on 2026-05-17 (current design in the
+[architecture decisions](../../src/Analysis/Policy/Architecture/DECISIONS.md)). The remaining differentiator on this list is quality gates
 (Tier 1 #1); everything else is depth, not positioning.
 
 **Target value proposition:** "One tool. 40x faster. Deeper metrics. Quality gates. Replaces five tools."
