@@ -69,13 +69,15 @@ final readonly class ManifestScopeEvidence
     }
 
     /**
+     * Missing targets are already absent from the denominator. When none is left,
+     * a part of the project has nothing to be compared with, so it covers nothing.
+     *
      * @param list<AbsolutePath> $paths
-     * @param list<string> $reachable
      */
-    public function initialState(ProjectScopeUniverse $universe, array $paths, array $reachable): ProjectScopeState
+    public function initialState(ProjectScopeUniverse $universe, array $paths): ProjectScopeState
     {
         $damaged = $this->damaged();
-        if ($damaged || $reachable === []) {
+        if ($damaged || $universe->denominator === []) {
             if ($universe->containsProjectRoot($paths) && (!$damaged || $universe->pathsAuthored)) {
                 return ProjectScopeState::Unknown;
             }

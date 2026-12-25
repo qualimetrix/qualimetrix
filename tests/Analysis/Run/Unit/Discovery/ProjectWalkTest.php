@@ -16,9 +16,11 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorOutcome;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\RemovedCodeNamespaces;
+use Qualimetrix\Analysis\Run\Configuration\ProjectScopeCoverage;
 use Qualimetrix\Analysis\Run\Contract\Configuration\AuthoredExclude;
 use Qualimetrix\Analysis\Run\Contract\Configuration\AutoloadDevPolicy;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
+use Qualimetrix\Analysis\Run\Contract\Configuration\PathsAuthorship;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeState;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeUniverse;
@@ -238,6 +240,42 @@ final class ProjectWalkTest extends TestCase
 
         self::assertSame(ExcludeSelectorOutcome::CoveredBySameSource, $walked->verdicts[0]->outcome);
         self::assertSame('subtree:src/Legacy', $walked->verdicts[0]->coveredBy);
+    }
+
+    /** The walk and the scope measurement must agree on whether the project's extent is known. */
+    #[Test]
+    #[DataProvider('provideRunsBesideAnAutoloadOfMissingDirectories')]
+    public function itJudgesAnExcludeBesideAnAutoloadOfMissingDirectoriesOnlyOverTheProjectRoot(string $path, ProjectScopeState $state, ExcludeSelectorOutcome $outcome): void
+    {
+        file_put_contents($this->root . '/composer.json', '{"autoload":{"psr-4":{"App\\\\":"gone/"}}}');
+        $root = AbsolutePath::fromString($this->root);
+        $selector = $this->selector(SelectorKind::Exact, 'src/Missing', ConfigurationSource::ConfigFile);
+        $configuration = new RunConfiguration(
+            pathExcludes: [$selector->pattern],
+            projectRoot: $root,
+            generatedFilePolicy: GeneratedFilePolicy::Exclude,
+            projectScope: (new ProjectScopeCoverage(new \Qualimetrix\Infrastructure\Composer\ComposerManifestReader()))->measure(
+                $root,
+                [AbsolutePath::fromString($this->root . $path)],
+                AutoloadDevPolicy::Exclude,
+                PathsAuthorship::Authored,
+            ),
+            authoredPathExcludes: [$selector],
+            autoloadDevPolicy: AutoloadDevPolicy::Exclude,
+        );
+        $files = (new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter()))->discover($configuration);
+
+        $measured = $configuration->projectScope->withDiscoveredFiles($files);
+
+        self::assertSame($state, $measured->state());
+        self::assertSame($outcome, $measured->judgement()->excludeSelectors()[0]->outcome);
+    }
+
+    /** @return iterable<string, array{string, ProjectScopeState, ExcludeSelectorOutcome}> */
+    public static function provideRunsBesideAnAutoloadOfMissingDirectories(): iterable
+    {
+        yield 'a part of the project cannot prove absence' => ['/src', ProjectScopeState::Unmeasured, ExcludeSelectorOutcome::NotJudged];
+        yield 'the project root can' => ['', ProjectScopeState::Unknown, ExcludeSelectorOutcome::Unmatched];
     }
 
     #[Test]
