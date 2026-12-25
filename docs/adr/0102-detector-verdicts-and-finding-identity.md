@@ -78,3 +78,22 @@ the same `try` (for example `if ($conn->isValid()) { continue; } $conn->close();
 is now reported. A bare `continue` that skips later work cannot be told apart
 from an early guard without data-flow analysis; `break` stays exempt because it
 more often expresses "found".
+
+## Amendment, 2026-12-25: the credential value filter stays as it is
+
+The two gaps named under Consequences were measured over 57,000 PHP files,
+open-source packages and applications together. Seven lowercase dotted values
+sit under a credential name, and all seven are identifiers.
+
+- Judging every such value adds seven false reports, and judging those with a
+  hyphenated segment adds one. Judging those with a digit adds none only because no such value
+  occurs: of 5,106 distinct dotted literals in the corpus, 460 contain a digit
+  and 684 a hyphen, so neither marks a secret.
+- One alias map in ordinary code is reported for naming a PHP function. Asking
+  the running PHP for its functions would make the verdict depend on the host's
+  version and extensions. A fixed list, or any snake-case word, would also free
+  `system`, `mail` and `super_secret_123`.
+
+The missed phrase and the reported alias are therefore documented limits. The
+corpus shows what the alternatives cost, not that such secrets do not exist;
+reconsider when a project reports a missed one.

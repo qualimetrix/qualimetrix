@@ -137,6 +137,7 @@ final class CredentialLiteralsTest extends TestCase
         yield 'SendGrid dotted token' => ['apiSecret1', 'SG.abcdefghijklmnop.qrstuvwxyzABCDEFGH', true];
         yield 'capitalized dotted password' => ['password2', 'Admin.Pass123', true];
         yield 'lowercase dotted passphrase' => ['password3', 'correct-horse.battery-staple', false];
+        yield 'lowercase dotted password with a digit' => ['password3', 'admin.pass123', false];
         yield 'hyphen and digit password' => ['password4', 'Summer-2024.x', true];
         yield 'lowercase translation key' => ['password5', 'auth.password.reset', false];
         yield 'lowercase hyphenated key' => ['password6', 'auth.password-reset', false];
@@ -146,6 +147,7 @@ final class CredentialLiteralsTest extends TestCase
         yield 'redacted placeholder' => ['password', '<redacted>', false];
         yield 'short vendor password' => ['password', 'pa$s', true];
         yield 'vendor type string' => ['password', 'bool', false];
+        yield 'name of a PHP function' => ['password', 'password_hash', true];
         yield 'vendor accessor string' => ['openssl_get_privatekey', 'openssl_pkey_get_private', true];
     }
 
