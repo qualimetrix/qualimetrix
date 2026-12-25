@@ -24,7 +24,7 @@ use Traversable;
  *
  * Lives under {@code Qualimetrix\Analysis\Policy\Architecture\Layer} next to the other layer
  * primitives, because the subject it belongs to is layer membership rather
- * than the run that supplies the class set (ADR 0016).
+ * than the run that supplies the class set.
  *
  * **No internal caching.** Repeated {@see contextFor()} calls delegate
  * straight to the factory, which already memoises per-FQN contexts. The

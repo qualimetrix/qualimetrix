@@ -97,7 +97,7 @@ final class FindingProjectorTest extends TestCase
     // -- The stage sequence --
 
     /**
-     * The order is a behavioural contract (ADR 0017), so the assertion reads the
+     * The order is a behavioural contract, so the assertion reads the
      * pipeline's own stage list. Counters cannot stand in for it: they do not
      * distinguish "the baseline ran fourth" from "the baseline removed
      * nothing".
@@ -147,7 +147,7 @@ final class FindingProjectorTest extends TestCase
         );
     }
 
-    // -- The measured set (ADR 0017) --
+    // -- The measured set --
 
     /**
      * The witness for the stage's move to the end of the pipeline: with the
@@ -248,7 +248,7 @@ final class FindingProjectorTest extends TestCase
 
     /**
      * Git scope is presentation only, so it runs after the measured set is
-     * taken and cannot make an identity look absent under ADR 0017's pipeline order. This holds under
+     * taken and cannot make an identity look absent. This holds under
      * the old order too — it is a regression guard, not evidence of the move.
      */
     #[Test]
@@ -296,7 +296,7 @@ final class FindingProjectorTest extends TestCase
     /**
      * A measured breach reaches the report promoted to Error, carrying what
      * was accepted — end to end through the pipeline, not only through the
-     * stage (ADR 0017).
+     * stage.
      */
     #[Test]
     public function itReportsAMeasuredBreachAtErrorWithEveryMemberOfTheGroup(): void
@@ -335,8 +335,8 @@ final class FindingProjectorTest extends TestCase
 
     /**
      * An entry the mechanism cannot apply says nothing about the debt: the
-     * findings keep the severity their own rule gave them (ADR 0017 governing
-     * invariant, observed through the pipeline).
+     * findings keep the severity their own rule gave them: only a measured
+     * breach is promoted, observed here through the pipeline.
      */
     #[Test]
     public function itKeepsTheConfiguredSeverityWhenTheEntryCannotBeApplied(): void
@@ -388,10 +388,10 @@ final class FindingProjectorTest extends TestCase
         self::assertSame(0, $result->removedCountBy(FindingFilterStage::Baseline));
     }
 
-    // -- Inert entries and baseline scope (ADR 0017) --
+    // -- Inert entries and baseline scope --
 
     /**
-     * ADR 0017 requires `check` to be able to name an entry it could not apply —
+     * `check` must be able to name an entry it could not apply —
      * symbol, channel and selector. The pipeline's job is only to deliver
      * the loader's own inert entries unconditionally; it does not filter or
      * interpret them.
@@ -426,7 +426,7 @@ final class FindingProjectorTest extends TestCase
 
     /**
      * `baselineScope` is what a future scope-guard command compares its own
-     * run against (ADR 0017) — the pipeline only has to carry the file's own
+     * run against — the pipeline only has to carry the file's own
      * `scope` field through unchanged.
      */
     #[Test]
@@ -479,10 +479,10 @@ final class FindingProjectorTest extends TestCase
     }
 
     /**
-     * The case enabled by ADR 0017's per-identity key, and the one v5's
+     * The case enabled by the baseline's per-identity key, and the one v5's
      * symbol-level predicate could not produce: one channel of a symbol is
      * repaired while another still fires. The repaired entry goes stale, and
-     * its neighbour under the same symbol must keep applying (ADR 0017).
+     * its neighbour under the same symbol must keep applying.
      */
     #[Test]
     public function itKeepsApplyingSiblingEntriesWhenOneChannelOfASymbolIsRepaired(): void
@@ -575,7 +575,7 @@ final class FindingProjectorTest extends TestCase
     }
 
     /**
-     * The invariant of ADR 0017 stated as an equality: a flag may narrow the
+     * The measured-set invariant stated as an equality: a flag may narrow the
      * report, but the set the ceiling measures is the same either way.
      */
     #[Test]

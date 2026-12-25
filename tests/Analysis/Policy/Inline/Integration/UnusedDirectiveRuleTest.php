@@ -385,7 +385,7 @@ final class UnusedDirectiveRuleTest extends TestCase
     }
 
     /**
-     * A threshold takes no level (ADR 0024, section 2). The pair is captured by the
+     * A threshold takes no level: it addresses the producing rule. The pair is captured by the
      * grammar so that it is *refused*: truncated to its left half it would
      * silently retune the whole rule, which is worse than either outcome.
      */

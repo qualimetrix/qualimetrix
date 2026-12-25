@@ -215,10 +215,10 @@ final class SarifFormatter implements FormatterInterface
             function (Finding $v) use ($context, $ruleIndexMap, &$repairs): array {
                 // 'level' derives from Finding::severity, which a measured
                 // breach already promoted to Error via reportedAsBreach()
-                // (ADR 0017) — no extra mapping needed here for promotion to
+                // — no extra mapping needed here for promotion to
                 // propagate. The accepted level itself has no dedicated SARIF
                 // field, so it rides along in the free-text message, same as
-                // checkstyle/gitlab/github (ADR 0017).
+                // checkstyle/gitlab/github.
                 $result = [
                     'ruleId' => $v->code,
                     'ruleIndex' => $ruleIndexMap[$v->code] ?? 0,
@@ -334,7 +334,7 @@ final class SarifFormatter implements FormatterInterface
     /**
      * Converts an absolute filesystem path to a file:/// URI (RFC 8089).
      *
-     * Path separator handling is POSIX-only per ADR 0015; Windows paths must
+     * Path separator handling is POSIX-only; Windows paths must
      * already be POSIX-normalized at the boundary that produced $context->basePath.
      */
     private static function pathToFileUri(string $path, int &$repairs): string

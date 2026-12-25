@@ -201,11 +201,11 @@ final class BaselineLoaderTest extends TestCase
     }
 
     /**
-     * ADR 0017 says ISO 8601, and `new DateTimeImmutable($s)` accepts far more than
+     * `generated` is ISO 8601, and `new DateTimeImmutable($s)` accepts far more than
      * that: a relative expression parses into a perfectly valid timestamp
      * that has nothing to do with when the file was written.
      *
-     * @param string $generated a spelling ADR 0017 does not allow
+     * @param string $generated a spelling the loader must refuse
      */
     #[Test]
     #[TestWith(['tomorrow'])]
@@ -226,7 +226,7 @@ final class BaselineLoaderTest extends TestCase
     }
 
     /**
-     * @param string $generated a spelling ADR 0017 does allow
+     * @param string $generated a spelling the loader must accept
      * @param string $expectedUtc the instant it names, in UTC
      */
     #[Test]
@@ -247,7 +247,7 @@ final class BaselineLoaderTest extends TestCase
     }
 
     /**
-     * ADR 0017 calls the scope normalised, so a hand-written one becomes normalised
+     * The recorded scope is normalised, so a hand-written one becomes normalised
      * on the way in rather than being carried into a comparison as spelled.
      */
     #[Test]

@@ -13,7 +13,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 
 /**
  * Parses and validates the optional {@code exclude:} block inside a single
- * {@code architecture.layers[*]} entry (see ADR 0059).
+ * {@code architecture.layers[*]} entry.
  *
  * Mirrors {@see LayersValidator}'s positive-criteria validator: each
  * criterion list goes through the same per-kind shape and FQN/suffix

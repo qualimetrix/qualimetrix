@@ -27,7 +27,7 @@ use Qualimetrix\Tests\Analysis\Policy\Baseline\Fixtures\CeilingStageFixtures;
 use Qualimetrix\Tests\Analysis\Policy\Baseline\Support\FindingFactory;
 
 /**
- * ADR 0017 governing invariant, asserted one ambiguity at a time: *an entry
+ * The ceiling's governing invariant, asserted one ambiguity at a time: *an entry
  * that cannot be applied does not suppress* — and does not
  * promote either.
  *
@@ -86,10 +86,10 @@ final class BaselineCeilingStageFailSafeTest extends TestCase
 
     /**
      * **`mode: suppress` is not a way out of the invariant.** It waives the
-     * comparison of magnitudes and count (ADR 0017); it does not answer the
+     * comparison of magnitudes and count; it does not answer the
      * prior question of whether the entry bounds this channel at all, and
-     * neither ADR 0017's "a channel that declares neither … its entries do not
-     * suppress" nor ADR 0017 "an entry that addresses an undeclared channel does
+     * neither the rule "a channel that declares neither … its entries do not
+     * suppress" nor "an entry that addresses an undeclared channel does
      * not suppress" carries a `mode` exception.
      *
      * The loader refuses such an entry before the stage sees it, whatever
@@ -245,7 +245,7 @@ final class BaselineCeilingStageFailSafeTest extends TestCase
     }
 
     /**
-     * ADR 0017: a rename produces a fresh finding and strands the old entry.
+     * A rename produces a fresh finding and strands the old entry.
      * Noisy rather than silent, and in particular not a breach — the entry
      * measured nothing.
      */

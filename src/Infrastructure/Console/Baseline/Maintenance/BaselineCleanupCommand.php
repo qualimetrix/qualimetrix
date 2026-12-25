@@ -30,7 +30,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * `baseline:cleanup` — lists the entries nothing reports any more, and
- * removes exactly the ones a user names (ADR 0017).
+ * removes exactly the ones a user names.
  *
  * **Absence is not proof.** A loosened threshold, a changed `min_lines`, a
  * rewritten computed formula or an edited layer topology all silence a
@@ -39,8 +39,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  * with no `--remove` this command reports and writes nothing at all — not the
  * file, not its timestamp. This command has no bulk form: its list mixes stale
  * entries with ones the run did not measure or could not read. Stale entries
- * alone can be removed together, by `baseline:update --remove-stale`
- * (ADR 0170).
+ * alone can be removed together, by `baseline:update --remove-stale`.
  *
  * Each candidate is printed with its **selector** — a digest of the complete
  * identity, edge included — because two forbidden edges out of one class on

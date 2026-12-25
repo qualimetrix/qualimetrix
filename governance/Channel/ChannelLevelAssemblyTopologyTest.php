@@ -131,8 +131,8 @@ final class ChannelLevelAssemblyTopologyTest extends TestCase
     /**
      * The {@see SymbolLevel} a channel name carries as its last segment, or
      * `null` when it carries none. A last segment that is not a level (an
-     * aspect, as `design.type-coverage.param` used to name before ADR 0030
-     * split it into three rules) is not this guard's business.
+     * aspect, as `design.type-coverage.param` used to name before it was
+     * split into three rules) is not this guard's business.
      *
      * Read off the name itself rather than off what the name is prefixed by: a
      * channel is one name now, so there is no rule half to subtract from it.

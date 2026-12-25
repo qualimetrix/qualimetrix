@@ -1016,8 +1016,10 @@ placed once — the diamond below is the usual case:
 | `F: [A, D]`, `A: [D]`                       | refused              |
 
 The order is the C3 linearization (the method resolution order of Python), so
-a file means the same whichever file imports it (a selector written in an imported
-file can break that; see ADR 0140). Two refusals follow from it:
+a file means the same whichever file imports it. A selector written in an imported
+file can break that: whoever imports that file sees the order chosen for the
+selector's matches as fixed, so an order that depends on those matches can be
+refused there. Two refusals follow from it:
 
 - **A cycle** is refused at the entry that closes it, naming the files:
   `… closes an import cycle: "cfg/a.yaml" imports "cfg/b.yaml" imports

@@ -91,7 +91,7 @@ Quick reference for key concepts:
 - **Testing:** PHPUnit ^13.0
 - **Static Analysis:** PHPStan ^2.0 (level 8)
 - **Code Style:** PHP-CS-Fixer ^3.0 (PER-CS 2.0)
-- **Architecture:** enforced by Qualimetrix itself (`architecture.layer-violation` + the generated `qmx.architecture.yaml` that `qmx.yaml` imports) — deptrac was dropped in [ADR 0014](adr/0014-deptrac-retirement.md)
+- **Architecture:** enforced by Qualimetrix itself (`architecture.layer-violation` + the generated `qmx.architecture.yaml` that `qmx.yaml` imports); [why not deptrac](DECISIONS.md#module-boundaries)
 
 ---
 

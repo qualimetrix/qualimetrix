@@ -13,7 +13,7 @@ use Stringable;
  * POSIX absolute path value object.
  *
  * Companion to {@see RelativePath}; together they replace untyped `string` file paths
- * across the analysis pipeline. See ADR 0015.
+ * across the analysis pipeline.
  *
  * Construction is lexical: `..` segments are resolved without touching the filesystem,
  * so `/a/b/../c` becomes `/a/c`. Use {@see canonicalize()} when symlink-aware resolution

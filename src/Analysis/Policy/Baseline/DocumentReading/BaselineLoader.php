@@ -123,7 +123,7 @@ final readonly class BaselineLoader
     }
 
     /**
-     * ADR 0017 spells `entries` as an object, and an empty JSON *list* is accepted
+     * The file format spells `entries` as an object, and an empty JSON *list* is accepted
      * for it deliberately. `json_decode(..., true)` renders `{}` and `[]`
      * identically as an empty PHP array, so no check can tell them apart, and
      * both mean the same thing: no entries. A non-empty list is a different
@@ -175,8 +175,8 @@ final readonly class BaselineLoader
      * Demotes every entry of a repeated identity, not just the repeats.
      *
      * With nothing in the file to say which of two entries for one identity
-     * was meant, keeping either is a guess, and the guess suppresses. ADR 0017
-     * calls duplicate identities invalid; this is what invalid has to mean
+     * was meant, keeping either is a guess, and the guess suppresses. Duplicate
+     * identities are invalid; this is what invalid has to mean
      * for the fail-safe direction to hold.
      *
      * An entry that is already inert still *claims* its identity, so it

@@ -25,7 +25,7 @@ use Qualimetrix\Core\Time\ClockInterface;
  * @qmx-threshold coupling.cbo 21 -- BaselineUpdateInvocation adds a third reader; the update lifecycle retains Ce 17
  *
  * `baseline:update`: ordinary tightening plus explicit acceptance and
- * exclusion recapture against a fresh measured run (ADR 0017).
+ * exclusion recapture against a fresh measured run.
  *
  * `acceptNew` preserves existing acceptance and captures only unoccupied,
  * comparable identities of the named channels. `recordExclusions` recaptures
@@ -36,7 +36,7 @@ use Qualimetrix\Core\Time\ClockInterface;
  *
  * Three rules, applied per entry, none of them a comparison this class
  * re-derives — {@see GroupAcceptance} already states the acceptance test for
- * the ceiling, and ADR 0017 requires `update` to call the identical primitive
+ * the ceiling, and `update` must call the identical primitive
  * rather than write a second definition of "not more permissive":
  *
  * - **An identity absent from the measured set is left untouched.** A
@@ -56,11 +56,10 @@ use Qualimetrix\Core\Time\ClockInterface;
  * **Why a magnitude channel needs no separate count-only check.**
  * {@see GroupAcceptance::magnitudesWithin()}, evaluated at the current
  * group's own least-bad magnitude, already covers the whole current group
- * (ADR 0017's proof of the cumulative rule): a current group larger than the
+ * (the cumulative rule implies the count condition): a current group larger than the
  * stored one fails the comparison before any position-by-position
  * difference is even considered. A bug class once existed here by treating
- * "count may only shrink" as a second, `higher`-only rule (ADR 0017 names it as
- * the defect 10.1 was written to fix); calling one primitive for both
+ * "count may only shrink" as a second, `higher`-only rule; calling one primitive for both
  * magnitudes and their implied count makes that recurrence impossible.
  * {@see \Qualimetrix\Tests\Analysis\Policy\Baseline\Unit\BaselineUpdaterTest} still pins a
  * `lower`-channel count-widening case directly, because a proof is only as
@@ -68,13 +67,13 @@ use Qualimetrix\Core\Time\ClockInterface;
  *
  * `mode` is preserved verbatim on every written entry. `update` does not
  * read it to decide whether to tighten: `mode: suppress`'s "accept this
- * identity regardless of magnitude and count" (ADR 0017) is the *ceiling*'s
+ * identity regardless of magnitude and count" is the *ceiling*'s
  * reading of an entry at `check` time, not a license for `update` to
  * overwrite a suppressed entry's recorded numbers with something worse than
  * what is already on file. Inert entries are carried forward exactly as
  * loaded — `update` does not read {@see Baseline::$inertEntries} at all, and
  * must not lose a line an unrelated defect put there; `cleanup` is the only
- * command with an opinion about them (ADR 0017).
+ * command with an opinion about them.
   * @qmx-threshold coupling.instability 0.850001 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
  */
 final readonly class BaselineUpdater
@@ -97,8 +96,8 @@ final readonly class BaselineUpdater
 
     /**
      * Ordinary tightening, minus the entries `check` reports as stale. Absence
-     * does not prove a repair, so this runs only on the user's explicit word
-     * (ADR 0170); entries that were not compared or cannot be applied stay.
+     * does not prove a repair, so this runs only on the user's explicit word;
+     * entries that were not compared or cannot be applied stay.
      *
      * @param list<Finding> $measured
      * @param array<string, RunCoverageGap> $ruleGaps

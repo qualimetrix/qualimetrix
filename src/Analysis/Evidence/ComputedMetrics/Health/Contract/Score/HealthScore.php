@@ -12,7 +12,7 @@ namespace Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Score;
  *
  * `$coverage` has no default on purpose: a default would let a new producer
  * publish a score that silently says nothing about what it covers, which is the
- * state ADR 0062 set out to end.
+ * state the coverage field exists to end.
  */
 final readonly class HealthScore
 {

@@ -24,7 +24,7 @@ use Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter;
  *
  * The loader's verdict on a line depends on what this build *declares* — an
  * undeclared channel, a configuration-error channel, a shape that disagrees
- * with the channel's direction (ADR 0017) — which makes it the wrong reader
+ * with the channel's direction — which makes it the wrong reader
  * for a carry: a file written for another build would come back reshaped by
  * today's opinions. What this type reads instead is the part of the same
  * verdict the *document* decides on its own: whether an identity can be

@@ -21,7 +21,7 @@ use Symfony\Component\Process\Process;
 /**
  * T10 regression: project root may be a strict subdirectory of the git top-level.
  *
- * Before ADR 0015 Phase 1b, GitClient::$repoRoot was misnamed (it was actually
+ * Before git paths were typed, GitClient::$repoRoot was misnamed (it was actually
  * the project root); raw git output (toplevel-relative) was used directly as if
  * project-relative, silently mis-attributing or skipping findings.
  *

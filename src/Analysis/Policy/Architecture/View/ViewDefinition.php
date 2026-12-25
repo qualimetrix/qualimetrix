@@ -77,8 +77,8 @@ final readonly class ViewDefinition
      * Builds an empty configuration (no layers, no policy, coverage = Ignore).
      *
      * Used by call sites that need to satisfy the ArchitecturePolicy
-     * lifecycle ({@code bind()} is mandatory before {@code prepare()} per
-     * ADR 0008, section 3) when the user did not supply an `architecture:` YAML
+     * lifecycle ({@code bind()} is mandatory before {@code prepare()})
+     * when the user did not supply an `architecture:` YAML
      * section. The rule layer's {@code isEmpty()} short-circuit ensures no
      * downstream work happens.
      */

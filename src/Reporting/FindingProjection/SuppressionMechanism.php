@@ -28,7 +28,8 @@ use Qualimetrix\Analysis\Finding\Contract\Filter\FindingFilterStage;
  *
  * The mapping there is deliberately not name-for-name. This enum publishes
  * what the report says happened to a finding, so it speaks the suppression
- * vocabulary of ADR 0047; {@see FindingFilterStage} names the pipeline stage
+ * vocabulary (`suppress_*` drops a finding after a rule
+ * produced it); {@see FindingFilterStage} names the pipeline stage
  * that did it and keeps its own `*Exclusion` spelling, which is why the two
  * enums have cases of the same standing under different names.
  */
@@ -43,7 +44,7 @@ enum SuppressionMechanism: string
     /** Global `suppress_namespaces` (config or `--suppress-namespace`). */
     case NamespaceSuppression = 'namespace-suppression';
 
-    /** The accepted-level ceiling (ADR 0017). */
+    /** The accepted-level ceiling. */
     case Baseline = 'baseline';
 
     /** `--report=git:*` narrowing. */

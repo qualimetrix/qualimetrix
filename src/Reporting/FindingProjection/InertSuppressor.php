@@ -20,7 +20,7 @@ namespace Qualimetrix\Reporting\FindingProjection;
  * enumerates independently of whether it fired. A `@qmx-ignore` directive
  * that silenced nothing is a different question (`annotation.unused-directive`);
  * a baseline entry nothing measured is already reported as a
- * stale entry (ADR 0017) with its own remediation story.
+ * stale entry with its own remediation story.
  */
 final readonly class InertSuppressor
 {

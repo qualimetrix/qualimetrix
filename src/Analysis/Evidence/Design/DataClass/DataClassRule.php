@@ -149,7 +149,7 @@ final class DataClassRule extends AbstractRule
      * interface carries behaviour, with the WMC gate still satisfied, the
      * stronger the Data Class signal. WMC's own gate is unaffected by this
      * declaration: it is not reported and therefore not baselineable on its
-     * own terms (ADR 0017 — a compound rule is
+     * own terms (a compound rule is
      * baselined only on the axis it actually reports).
      *
      * @return array<string, ChannelDeclaration>

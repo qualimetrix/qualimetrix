@@ -23,7 +23,7 @@ use Qualimetrix\Core\Time\ClockInterface;
 
 /**
  * `baseline:cleanup`'s two halves: listing removal candidates, and removing
- * exactly the ones a user named (ADR 0017).
+ * exactly the ones a user named.
  *
  * **`cleanup` never removes on its own.** {@see candidates()} only reports;
  * calling it changes nothing. Only {@see remove()}, given an explicit,
@@ -32,7 +32,7 @@ use Qualimetrix\Core\Time\ClockInterface;
  * method, because the list {@see candidates()} returns mixes stale entries
  * with ones that were not measured or cannot be read, and only the first kind
  * has been compared with the code. Removing every stale entry at once is
- * {@see BaselineUpdater::updateRemovingStale()} (ADR 0170).
+ * {@see BaselineUpdater::updateRemovingStale()}.
  *
   * @qmx-threshold coupling.instability 0.88889 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
  */
@@ -49,7 +49,7 @@ final readonly class BaselineCleaner
      * when its channel is no longer declared, or when its channel reports a
      * configuration error and may never be accepted. Every inert entry
      * is offered too, since it already has a selector and the user is
-     * entitled to delete an unreadable line (ADR 0017).
+     * entitled to delete an unreadable line.
      *
      * A valid entry whose channel is no longer declared is reported as
      * {@see BaselineCleanupReason::ChannelNotDeclared} rather than
@@ -58,7 +58,7 @@ final readonly class BaselineCleaner
      * measured finding. The two reasons are not independent for that entry,
      * and the more specific, more permanent cause is the more useful answer.
      *
-     * @param list<Finding> $measured the run's measured set (ADR 0017)
+     * @param list<Finding> $measured the run's measured set
      * @param array<string, RunCoverageGap> $coverageGaps identities this run
      *                                                    could not publish, as {@see RunRuleCoverage} answers them
      *
@@ -129,10 +129,10 @@ final readonly class BaselineCleaner
     /**
      * Removes exactly the named entries — valid or inert — and reports which
      * selectors matched one removable identity, which matched none, and which
-     * matched unrelated entries and were therefore left alone (ADR 0017). An empty
+     * matched unrelated entries and were therefore left alone. An empty
      * `$selectors` list changes nothing but still stamps a fresh `generated`
      * — callers implementing "no `--remove` given" as "report and change
-     * nothing" (ADR 0017) do so by not calling this method at all, not by calling
+     * nothing" do so by not calling this method at all, not by calling
      * it with an empty list.
      *
      * @param list<EntrySelector> $selectors

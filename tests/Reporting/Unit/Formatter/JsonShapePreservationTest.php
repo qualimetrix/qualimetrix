@@ -36,7 +36,7 @@ use Qualimetrix\Tests\Analysis\Finding\Support\StubChannelDeclarationRegistry;
 use Qualimetrix\Tests\Reporting\Support\StubChannelPresentation;
 
 /**
- * ADR 0015 Phase 4 contract pin: after the RelativePath VO migration the
+ * Contract pin: after the RelativePath VO migration the
  * JSON-shaped formatters must keep emitting the same wire-surface keys and
  * value types as before the migration. The test does not commit a literal
  * golden file (the rest of the report contains volatile fields like

@@ -9,7 +9,7 @@ use Qualimetrix\Analysis\Finding\Contract\Finding;
 
 /**
  * Renders the "accepted at 25, now 31" fragment a measured breach carries
- * (ADR 0017) — what makes a breach distinguishable
+ * — what makes a breach distinguishable
  * from a fresh finding without running `explain`.
  *
  * Shared by every formatter that decided to carry the accepted level in its

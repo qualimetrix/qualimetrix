@@ -15,8 +15,8 @@ use Stringable;
  * **Why an entry needs one at all.** The obvious spelling
  * `<symbol>#<channel>` cannot address an entry: `#` already separates
  * `ruleName` from `code` inside a channel key, and two forbidden
- * edges out of one class on one channel agree on every other component
- * (ADR 0017). The selector is therefore a digest of the *complete* identity —
+ * edges out of one class on one channel agree on every other component.
+ * The selector is therefore a digest of the *complete* identity —
  * symbol, channel and edge — so that whatever the identity distinguishes,
  * the selector distinguishes too.
  *

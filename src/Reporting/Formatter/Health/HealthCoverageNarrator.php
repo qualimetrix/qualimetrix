@@ -40,7 +40,7 @@ final readonly class HealthCoverageNarrator
      * The same statement without the indent or the basis, for the line a score
      * is printed on rather than a decomposition block below it.
      *
-     * ADR 0062 publishes coverage beside the score; a surface that shows the
+     * Coverage is published beside the score; a surface that shows the
      * score and not this is a score over an unstated share of the subject.
      */
     public static function summarize(HealthCoverage $coverage): string

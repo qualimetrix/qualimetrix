@@ -11,7 +11,7 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineIdentity;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\EntrySelector;
 
 /**
- * What happened to one entry during a `baseline:update` run (ADR 0017).
+ * What happened to one entry during a `baseline:update` run.
  */
 final readonly class BaselineEntryUpdateOutcome
 {
