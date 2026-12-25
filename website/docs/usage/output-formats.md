@@ -1438,9 +1438,10 @@ excluded directory outside selection hides unseen descendants: named
 `incomplete-universe` evidence withholds both questions without listing or PHP
 search there. Assets and special entries are not inferred missing PHP. PHP in an
 `autoload` target outside the project root (`"App\\": "../lib"`) can never be
-analysed from this project: every run, `check .` included, is then `narrowed`,
-names the target in `uncoveredAutoloadTargets` and withholds the first question
-only. To judge those claims, run from the common parent directory. The
+analysed from this project, so no run covers it, `check .` included: the run is
+`narrowed` and names the target in `uncoveredAutoloadTargets`. The first question
+is withheld, and so are unused directives and stale baseline entries that need the
+whole project; the second question is still answered. To judge the withheld claims, run from the common parent directory. The
 whole root can establish completeness without usable declared autoload code;
 an arbitrary subset cannot.
 

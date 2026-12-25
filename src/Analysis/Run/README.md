@@ -301,7 +301,9 @@ has unseen descendants: a named `IncompleteUniverse` cause withholds both
 questions without listing it. An asset or non-regular entry is not inferred
 missing PHP. An `autoload` target outside the project root cannot be selected, so
 regular PHP seen there narrows every run, the one over the project root included.
-It closes only the first question: an `exclude` or a suppressed path names project
+It closes the first question and the claims that need the whole selected universe,
+such as a stale namespace entry of the baseline or an unused directive. The second
+question stays open: an `exclude` or a suppressed path names project
 paths, so such code cannot hide its match. Closing both was rejected, because it
 would silence the exclude audit in that layout for good. The walk counts those
 files in `BeyondRoot`, since they have no project-relative path.

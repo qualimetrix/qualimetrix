@@ -12816,6 +12816,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectTreeTest::itListsPhpBelowAuthoredExcludedDirectoriesOnDemand
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectTreeTest::itReportsInaccessibleMetadataAsIncompleteAndUnknown
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itBindsAllSelectorsAtTheSameDirectoryBeforePruning
+ - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itBindsAnExcludeToAVendorLinkThatLeavesTheProject"a part of the project"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itBindsAnExcludeToAVendorLinkThatLeavesTheProject"the project root"
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itCapturesTheAliasTargetBeforeGeneratedPolicyRuns
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itCollectsEveryNamespaceOfARemovedDirectory
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itCollectsNamespacesOfEveryEntryASingleSelectorRemoves
@@ -12856,6 +12858,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itMeasuresDeclaredCodeOutsideTheProjectRoot"a directory without PHP"
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itMeasuresDeclaredCodeOutsideTheProjectRoot"a part of the project"
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itMeasuresDeclaredCodeOutsideTheProjectRoot"beside a covered target"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itMeasuresDeclaredCodeOutsideTheProjectRoot"the parent of the project root"
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itMeasuresDeclaredCodeOutsideTheProjectRoot"the project root"
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itPrefersASelectedRegularTargetOverANamedFileLinkRegardlessOfOrder
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itPrefersOtherSourceForPossibleHiddenRegexMatch

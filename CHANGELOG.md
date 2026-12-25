@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- A run is no longer called `covered` when `autoload` in `composer.json` declares PHP code outside the project root, such as `"App\\": "../lib"`. That code cannot be analysed from the project, so every run, `check .` included, is `narrowed`, names the target in `uncoveredAutoloadTargets` and does not report layers, namespaces or classes that match nothing. Unused `exclude` entries are still reported.
+- A run is no longer called `covered` when `autoload` in `composer.json` declares PHP code outside the project root, such as `"App\\": "../lib"`. That code cannot be analysed from the project, so no run, `check .` included, covers the project: it is `narrowed` and names the target in `uncoveredAutoloadTargets`. Such a run does not report layers, namespaces or classes that match nothing, and it does not call an inline directive unused or a baseline entry stale when that needs the whole project. Unused `exclude` entries are still reported.
 
 ## [0.35.0] - 2026-12-25
 

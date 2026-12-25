@@ -214,6 +214,18 @@ final class RosterRecordsTest extends TestCase
         self::assertSame(2, $view['selection']['missingBeyondRoot']);
         self::assertSame(['paths', 'generated'], $view['scope']['withheldBy']);
         self::assertSame([], $view['scope']['selectorDoors']);
+
+        $selection['hiddenOutsideDirectories'] = [RelativePath::fromString('hidden')];
+        $scope = new ProjectScopeJudgement(
+            [ProjectScopeDoor::UnknownUniverse, ProjectScopeDoor::Paths, ProjectScopeDoor::Generated],
+            [ProjectScopeDoor::UnknownUniverse],
+            [$selection['selectorVerdicts'][0]->withoutSelectorJudgement()],
+            $selection['removedCode'],
+        );
+        $roster = new SourceRoster($base->declarationLines, $base->evidence, $base->coverage, $selection, $scope);
+        $view = RosterRecords::decode(RosterRecords::encode($roster), $base->evidence['outcomes'], 1000, 100000);
+
+        self::assertSame(['unknown-universe', 'paths', 'generated'], $view['scope']['withheldBy']);
     }
 
     #[Test]

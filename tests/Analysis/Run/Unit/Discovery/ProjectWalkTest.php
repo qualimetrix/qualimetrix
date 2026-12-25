@@ -242,6 +242,43 @@ final class ProjectWalkTest extends TestCase
         self::assertSame('subtree:src/Legacy', $walked->verdicts[0]->coveredBy);
     }
 
+    #[Test]
+    #[DataProvider('provideRunsBesideALinkedVendor')]
+    public function itBindsAnExcludeToAVendorLinkThatLeavesTheProject(string $path): void
+    {
+        mkdir($this->root . '/app/src', 0777, true);
+        mkdir($this->root . '/shared');
+        file_put_contents($this->root . '/app/src/A.php', '<?php');
+        symlink($this->root . '/shared', $this->root . '/app/vendor');
+        $root = AbsolutePath::fromString($this->root . '/app');
+        file_put_contents($root->value() . '/composer.json', '{"autoload":{"psr-4":{"App\\\\":"src"}}}');
+        $selector = $this->selector(SelectorKind::Exact, 'vendor', ConfigurationSource::ConfigFile);
+        $configuration = new RunConfiguration(
+            pathExcludes: [$selector->pattern],
+            projectRoot: $root,
+            generatedFilePolicy: GeneratedFilePolicy::Exclude,
+            projectScope: (new ProjectScopeCoverage(new \Qualimetrix\Infrastructure\Composer\ComposerManifestReader()))->measure(
+                $root,
+                [AbsolutePath::fromString($root->value() . $path)],
+                AutoloadDevPolicy::Exclude,
+                PathsAuthorship::Authored,
+            ),
+            authoredPathExcludes: [$selector],
+            autoloadDevPolicy: AutoloadDevPolicy::Exclude,
+        );
+
+        $walked = (new ProjectWalk(new EntryInspector()))->walk(new WalkRequest($configuration));
+
+        self::assertSame(ExcludeSelectorOutcome::Removed, $walked->verdicts[0]->outcome);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function provideRunsBesideALinkedVendor(): iterable
+    {
+        yield 'the project root' => [''];
+        yield 'a part of the project' => ['/src'];
+    }
+
     /**
      * A project path cannot reach such code, so every run leaves it out, the one over the project root included.
      *
@@ -296,6 +333,7 @@ final class ProjectWalkTest extends TestCase
         yield 'the project root' => ['', $directory, ['B.php'], ProjectScopeState::Narrowed, ['../lib']];
         yield 'beside a covered target' => ['/src', '{"autoload":{"psr-4":{"App\\\\":["src","../lib"]}}}', ['B.php'], ProjectScopeState::Narrowed, ['../lib']];
         yield 'a declared file' => ['', '{"autoload":{"files":["../lib/boot.php"]}}', ['boot.php'], ProjectScopeState::Narrowed, ['../lib/boot.php']];
+        yield 'the parent of the project root' => ['', '{"autoload":{"psr-4":{"App\\\\":"../"}}}', ['B.php'], ProjectScopeState::Narrowed, ['..']];
         yield 'a directory without PHP' => ['', $directory, ['notes.txt'], ProjectScopeState::Covered, []];
         yield 'PHP only among its installed packages' => ['', $directory, ['vendor/acme/P.php'], ProjectScopeState::Covered, []];
     }
