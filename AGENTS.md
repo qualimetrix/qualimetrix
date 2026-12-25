@@ -250,6 +250,18 @@ composer benchmark:update      # Recalibrate baseline ranges after formula chang
 - For `scripts/finding-gate*` or `finding-gate/` run `composer check:gate`.
   It runs separately on every PR and push to `main`.
 
+### GitHub publication
+
+Before publishing any issue, comment or PR, follow the
+[publication checks](docs/internal/PLANNING.md#publish).
+
+Report critical or security-sensitive findings privately to the user immediately;
+do not publish them. For any other confirmed bug outside the task, immediately search GitHub
+issues for the same defect. Add new evidence to an existing report or open one
+if none exists. Include the affected revision and environment, minimal steps to
+reproduce, expected and actual results, impact and sanitized evidence. Share
+the issue link with the user and keep the fix out of the current change.
+
 ### Test working directories
 
 Run focused PHPUnit commands with paths relative to the launch directory. Keep
@@ -273,20 +285,30 @@ provider that touches files, the working directory, the environment or Git, read
    `check:self`. Neither `check:self` alone nor direct `bin/qmx check` verifies
    the manifest. Keep the separate reference comparison below when required:
    Gate captures and PHAR parity against HEAD cannot compare product revisions.
-3. Start review after focused checks pass and run full CI in parallel.
+3. Start review after focused checks pass.
    Report scope and gaps. After fixes rerun invalidated checks and affected
    integration tests. Cover CI gaps locally, including platform-specific
    behavior and the private-term scan when configured. Run `composer check`
    locally for validation harness changes, unresolved uncertainty about
    impact or failures requiring the aggregate. Time it when the change
    could affect the eight-minute budget; measure `check:gate` separately.
-4. Before merging into `main`, verify that CI tested the final PR head
+4. Once review passes and any fixes are verified, automatically open or update
+   the task's GitHub PR against `main` unless the user specifies otherwise.
+   If the task uses an integration branch, target it with each stage PR.
+   Open the integration PR into `main` once all stages have merged.
+5. Before merging into `main`, verify that CI tested the final PR head
    merged with the current base. Require successful `composer check` and
    Action smoke tests across the full PHP matrix, commit message checks,
    Docker, PHAR, Gate captures, benchmark and any additional required jobs.
    Check workflow triggers: a branch push or a PR targeting a feature branch
    can omit the matrix. Track deferred checks through the integration PR.
    Missing required CI blocks the merge even if local checks pass.
+6. Once required reviews and checks for the agreed target branch pass,
+   merge the verified PR into that branch at the checked head SHA
+   without waiting for another prompt unless the user asked to stop earlier.
+   Never bypass branch protections. Watch CI through completion on both the PR
+   and the merge commit. Investigate failures, repeat affected checks and review
+   after fixes, and report the PR link, CI outcome and any unresolved blockers.
 
 Subagents own focused package gates; the root orchestrator owns full aggregate
 gates. For every long-running or redirected command, persist its output under
