@@ -124,7 +124,6 @@ final class ThresholdOverrideOwnRuleNameGuardTest extends TestCase
      * @var array<string, list<string>> relative path => enclosing method names
      */
     private const array KNOWN_CALL_SITES = [
-        'src/Analysis/Evidence/CodeSmell/ParameterCount/LongParameterListRule.php' => ['checkVoConstructor'],
         'src/Analysis/Evidence/ComputedMetrics/ComputedMetricRule.php' => ['checkLevel'],
         'src/Analysis/Finding/Rule/AbstractRule.php' => ['getEffectiveOptions'],
     ];
