@@ -246,7 +246,7 @@ fi
 # ShippedCodeRunsOnlyOnDeclaredExtensionsTest refuses that call by name and
 # `composer check` is red on an unmodified tree. The CI workflow installs it
 # through setup-php's `extensions:` key; this is the same address for the web
-# workspace, and CLAUDE.md lists this file as one that fails silently when a
+# workspace, and docs/internal/TEST_ROOTS.md lists this file as one that fails silently when a
 # provisioning step is missed.
 if ! php -m 2>/dev/null | grep -q "^igbinary$"; then
     log_info "Installing igbinary..."
