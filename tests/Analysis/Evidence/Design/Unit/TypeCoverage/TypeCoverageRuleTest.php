@@ -405,7 +405,7 @@ final class TypeCoverageRuleTest extends TestCase
 
     /**
      * Two declarations of one logical class are two subjects, and each gets
-     * its own finding — the projection ADR 0026 settled.
+     * its own finding.
      */
     #[Test]
     public function itProjectsDuplicateLogicalClassScoresToIndependentExactDeclarations(): void

@@ -197,7 +197,7 @@ Enriching one of those subjects with a single computed value is
 It exists so that a global collector writing one number per declaration does
 not have to build a `MetricBag` to do it: that would make every such collector
 a dependent of a class this repository already keeps on a point CBO threshold,
-and the first one to try it turned the threshold red (ADR 0073). Like
+and the first one to try it turned the threshold red. Like
 `addScalar()`, it enriches an existing subject. Exportable class keys require
 owning definitions: `ClassKeyScope` distinguishes `Declaration` from
 `LogicalName`, including the definition's published suffixes. Undeclared or

@@ -16,7 +16,7 @@ use Qualimetrix\Analysis\Finding\Contract\Finding;
  * `PathExclusionFilter` reason about lists. But a predicate cannot express
  * *rewriting* a finding it keeps, and the baseline ceiling has to: a group
  * measured against an entry it exceeds is reported at Error carrying the
- * level it was accepted at (ADR 0017), and
+ * level it was accepted at, and
  * {@see Finding} is `final readonly` with no `with*` helper. Nor can a
  * predicate see a *group*: the ceiling's decision is about every finding
  * sharing one identity at once, which no per-finding callback can observe.
@@ -27,7 +27,7 @@ use Qualimetrix\Analysis\Finding\Contract\Finding;
  *
  * **Why the pipeline downcasts to reach the baseline's stale entries, and
  * why that is not an oversight.** Besides filtering, the ceiling reports the
- * entries whose identity never appeared (ADR 0017); that report is a
+ * entries whose identity never appeared; that report is a
  * `list<BaselineEntry>`, a type owned by the `Baseline` component. This
  * interface and {@see FindingFilterStageResult} live in `Core`, which
  * `qmx.yaml` forbids from depending on `Baseline`, so the list cannot travel

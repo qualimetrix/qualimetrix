@@ -8,7 +8,7 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\Baseline;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\EntrySelector;
 
 /**
- * What one `baseline:cleanup --remove` run produced (ADR 0017).
+ * What one `baseline:cleanup --remove` run produced.
  *
  * Selectors are normalized by value before classification, preserving their
  * first occurrence. Three buckets rather than one, because a selector can

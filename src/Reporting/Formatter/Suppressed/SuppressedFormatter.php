@@ -21,7 +21,7 @@ use Qualimetrix\Reporting\Publication\PublishedUtf8;
 /**
  * The machine-readable composition of what a run suppressed — a separate
  * format rather than a section of `json`, so an ordinary `check` payload
- * never moves for a feature it did not ask for (ADR 0037).
+ * never moves for a feature it did not ask for.
  *
  * Not registered as a `--show-suppressed`-only view: selecting this format
  * is itself the request, and {@see \Qualimetrix\Infrastructure\Console\RunSetup\RuntimeConfigurator}

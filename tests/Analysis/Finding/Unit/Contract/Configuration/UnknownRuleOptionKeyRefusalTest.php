@@ -38,7 +38,7 @@ use Throwable;
  * **Every case goes in through the configuration file, not through
  * {@see RuleOptionsRegistry::setConfigFileOptions()} directly.** The two are
  * not the same door: a direct write leaves a depth-2 key spelled the way the
- * test typed it, while `rules` is `PRESERVE_IMMEDIATE_CHILDREN` (ADR 0009), so
+ * test typed it, while `rules` is `PRESERVE_IMMEDIATE_CHILDREN`, so
  * the real loader folds every key below the rule slug before the factory
  * exists. A refusal assembled over a direct write therefore prints
  * `max_warnign` where the product prints `maxWarnign`, and a test built that

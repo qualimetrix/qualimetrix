@@ -52,7 +52,7 @@ diagnostic. Health cohesion accepts any nonempty measured LCOM graph rather
 than inheriting the LCOM rule's configurable minimum: one vertex necessarily
 gives the LCOM contribution 100 (the whole score is 100 when TCC is absent), and two disconnected vertices without purity adjustment score 40.
 These are graph-shape scores, not evidence of enough methods to judge a class's
-responsibility split. ADR 0116 records the small-graph corpus proportions.
+responsibility split.
 
 Project coupling retains Form B's breadth term, but that term was zero on all
 17 calibration projects. Its weight four was a grid-order tie-break, not an
@@ -90,7 +90,7 @@ exact set `NamespaceToProjectAggregator` visits — so a namespace the walk
 dropped left both sides of the ratio and the line read 100%. Where no input is
 an aggregate over symbols — `health.overall`, `health.typing`, a class score, a
 namespace-filtered subtree — the coverage is an explicit "not applicable" with
-a reason, never a zero. Scores are never damped by coverage (ADR 0062).
+a reason, never a zero. Scores are never damped by coverage.
 
 An input line declares only the population; the `.count` is derived from the
 line's own key, because it is the sample size of the very aggregate the line
@@ -302,7 +302,8 @@ metric references, cycles and reference-level compatibility depend on the
 merged definitions and are judged there.
 The owner reads the merged result. The policy of every key is published in the
 generated table of `website/docs/getting-started/configuration.md`; the
-decision is [ADR 0086](../../../../docs/adr/0086-one-configuration-document-merged-by-declared-policy.md).
+merge rules and their reasons are in
+[Configuration decisions](../../Configuration/DECISIONS.md).
 
 - `computed_metrics` merges by metric name, and each metric key by key: a
   layer changes only the keys it writes. `threshold` stands for `warning` plus
@@ -394,9 +395,8 @@ The built-in project cohesion score inherits the namespace formula and evaluates
 project aggregate inputs directly. Correctly pooled inputs can score above every child even with the
 same formula and contributor population: complementary TCC/LCOM inputs and the
 concave square root give child scores 50/50 and a parent score 60.355339.
-[ADR 0116](../../../../docs/adr/0116-measured-health-score-recalibration.md#why-c1-is-diagnostic)
-records the native counterexample, full diagnostic parent/child comparisons and
-the retained checks for actual input loss.
+Such a parent score is not an error by itself; see
+[Computed metric decisions](DECISIONS.md).
 
 Project Form B uses this exact selected expression:
 
@@ -408,9 +408,7 @@ Applicability requires at least one finite measured input among
 `coupling.distance-own.avg`, `coupling.ce-packages.avg`, `coupling.ce.avg` and
 `coupling.ce.max`. The decomposition uses those same inputs. An absent distance
 remains absent in metrics and coverage; missing-term expression fallbacks do
-not publish measured zero. [ADR 0116](../../../../docs/adr/0116-measured-health-score-recalibration.md)
-records the selected tuple, all 27 objectives, complete 17-project before/after
-evidence and the separate pending stage acceptance checks.
+not publish measured zero.
 
 ## Formula reach for baseline comparison
 
@@ -449,7 +447,7 @@ second ranking; a later report captures the newly resolved catalog again.
 Reporting selects the full offender population, ranks by `RankBy::Score` or
 `Density`, then applies a display limit. The separate class health heading
 requires a unique declaration: JSON/summary `--class` refuse duplicate logical
-names with exit 3; namespace selection retains their exact offender records. See ADR 0110.
+names with exit 3; namespace selection retains their exact offender records.
 
 ## Exact class health boundaries
 

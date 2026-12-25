@@ -58,7 +58,7 @@ final readonly class Location implements DependencyLocationInterface
      * Wire-surface string of the file path; empty string for {@see none()}.
      *
      * Used by formatters, comparators, and array-key writes that need the legacy
-     * string-shape semantics during the gradual VO migration (ADR 0015).
+     * string-shape semantics during the gradual VO migration.
      */
     public function pathString(): string
     {

@@ -10,7 +10,7 @@ use InvalidArgumentException;
  * Immutable specification of the criteria a class must satisfy to belong to
  * a layer.
  *
- * Six criterion kinds (see ADR 0059):
+ * Six criterion kinds:
  *
  * | Field        | Semantics                                                                                |
  * | ------------ | ---------------------------------------------------------------------------------------- |

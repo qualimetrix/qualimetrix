@@ -429,7 +429,7 @@ final class HtmlFindingPartitionerTest extends TestCase
             recommendation: 'Split the method',
         );
 
-        // ADR 0015 Phase 4: basePath no longer participates in path
+        // basePath no longer participates in path
         // rendering; FormatterContext::relativizePath emits Location::$file
         // verbatim (the VO is already project-relative).
         $this->partitioner->attach(

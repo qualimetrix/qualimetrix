@@ -15,8 +15,8 @@
 ## Finding management
 
 We analyze `src/` with `qmx.yaml` and the versioned root
-`qmx-baseline.json`. The ratchet snapshot holds residual, currently accepted warnings only.
-The only temporary exception is the exact namespace-CBO list in ADR 0126.
+`qmx-baseline.json`. The ratchet snapshot is for residual, currently accepted warnings only;
+error entries still in it are [open debt](../DECISIONS.md#self-analysis).
 Class and method model limitations use finite `@qmx-threshold` ceilings;
 intentional contract popularity uses exact signal exceptions, never ratchet entries. `composer selfcheck` first checks the exact manifest and generated
 architecture projection, then runs the ratchet with `--fail-on=warning`. A direct

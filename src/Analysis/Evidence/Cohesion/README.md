@@ -113,7 +113,7 @@ vertex open.
 
 `cohesion.lcom` is the stable rule ID — its `cohesion` family, and so the
 heading `qmx rules` lists it under, is now read off that name rather than
-declared beside it (renamed from Design, see ADR). It carries warning/error
+declared beside it. It carries warning/error
 defaults of 3/5, readonly and
 minimum-method eligibility checks, CLI aliases, and threshold-override
 behaviour. `LcomOptions::excludeMethods`

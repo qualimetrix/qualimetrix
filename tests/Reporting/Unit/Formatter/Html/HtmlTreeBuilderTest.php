@@ -387,7 +387,7 @@ final class HtmlTreeBuilderTest extends TestCase
             ->addFinding($finding)
             ->build();
 
-        // ADR 0015 Phase 4: Location::$file is already project-relative, so
+        // Location::$file is already project-relative, so
         // FormatterContext::relativizePath no longer strips basePath. The
         // formatter prints the path verbatim.
         $context = new FormatterContext();
@@ -612,7 +612,7 @@ final class HtmlTreeBuilderTest extends TestCase
     /**
      * The viewer's payload used to carry the bare `health.*` values, so a score
      * arrived with nothing saying what share of the subject it was computed
-     * over — the same publication ADR 0062 requires of the other formats.
+     * over — the same publication the other formats give.
      */
     #[Test]
     public function itIncludesHealthCoverageInSummary(): void

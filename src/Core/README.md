@@ -512,7 +512,7 @@ optional level — and the name half of it is this type: the three inline
 suppression directives, the `suppress_namespace_channels` keys, and rule selection
 (`only_rules` / `disabled_rules` / `--only-rule` / `--disable-rule`), which also
 matches a producer name. `@qmx-threshold` addresses a rule rather than a channel,
-takes no level (ADR 0024, section 2), and reads this grammar for rule names.
+takes no level, and reads this grammar for rule names.
 
 ### ChannelLevelSelector
 
@@ -998,12 +998,12 @@ Core contains no computed-metric holder or capability-specific value type.
 
 Carries the two comparison operators, so consumers do not each re-derive their own sign handling:
 
-- `morePermissive(int|float $a, int|float $b): int|float` — the primitive behind `baseline:update` (ADR 0017): a boundary may move only toward stricter, never toward more permissive
-- `isWorse(int|float $current, int|float $allowance, float $epsilon = 0.0): bool` — the comparison behind an entry's group-acceptance decision (ADR 0017)
+- `morePermissive(int|float $a, int|float $b): int|float` — the primitive behind `baseline:update`: a boundary may move only toward stricter, never toward more permissive
+- `isWorse(int|float $current, int|float $allowance, float $epsilon = 0.0): bool` — the comparison behind an entry's group-acceptance decision
 
 Epsilon is a tolerance band around the allowance, never a shift of it: inside the band a value is not worse.
 
-`morePermissive()`'s result type does not depend on argument order, even when the two boundaries are numerically equal but differ in `int`/`float` type: the result is written to the baseline file (ADR 0017), whose byte-stability contract leaves no room for `morePermissive(10, 10.0)` and `morePermissive(10.0, 10)` to disagree. A tie normalizes to `int` only when both inputs are `int`, and to `float` the moment either one is.
+`morePermissive()`'s result type does not depend on argument order, even when the two boundaries are numerically equal but differ in `int`/`float` type: the result is written to the baseline file, whose byte-stability contract leaves no room for `morePermissive(10, 10.0)` and `morePermissive(10.0, 10)` to disagree. A tie normalizes to `int` only when both inputs are `int`, and to `float` the moment either one is.
 
 ---
 
@@ -1143,7 +1143,7 @@ descriptor and stream handles use blocking writes to complete delivery to a slow
 reader. Path-held handles opened with `e` are close-on-exec. Mode-bit judgement does not
 cover ACLs, authorized hard-link placement or all component-swap races. A
 same-uid swap before FIFO `we` can truncate a replacement before identity
-refusal. [ADR 0096](../../docs/adr/0096-file-target-claims.md) records these limits.
+refusal. [File target decisions](FileTarget/DECISIONS.md) record the accepted limits.
 
 ## File publication
 

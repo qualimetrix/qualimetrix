@@ -33,7 +33,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
  *
  * Under declaration-order resolution ({@see LayerRegistry}), layer entries are
  * scanned in declared order and the first matching entry decides the class's
- * layer (ADR 0006). Within each criterion list, entries are scanned in their
+ * layer. Within each criterion list, entries are scanned in their
  * declared order and the first matching entry is recorded.
  *
  * Criterion-walking and per-pattern FQN matching are delegated to

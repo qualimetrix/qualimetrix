@@ -19,8 +19,7 @@ use PHPStan\Rules\RuleErrorBuilder;
  * constructor properties, which appear as `Node\Param` and would otherwise
  * be invisible to a `Stmt\Property`-only rule.
  *
- * Skeleton commit per ADR 0015 Phase 0 — wiring into phpstan.neon is deferred
- * to Phase 6 after all migration steps land.
+ * Registered in phpstan.neon.
  *
  * @implements Rule<Property>
  *

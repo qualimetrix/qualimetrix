@@ -20,8 +20,6 @@ namespace Qualimetrix\Analysis\Configuration\Loader;
  * {@see \Qualimetrix\Analysis\Configuration\ConfigSchema::allowedRootKeys()} must have
  * an explicit policy entry; a missing entry throws {@see \LogicException}
  * (fail-fast wiring guarantee).
- *
- * See [ADR 0009](docs/adr/0009-yaml-loader-normalization-model.md).
  */
 enum SectionNormalizationPolicy
 {

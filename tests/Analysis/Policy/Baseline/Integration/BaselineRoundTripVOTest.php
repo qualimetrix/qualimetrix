@@ -21,7 +21,7 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Tests\Analysis\Finding\Support\StubChannelDeclarationRegistry;
 
 /**
- * ADR 0015 Phase 4 regression pin: BaselineWriter relies on
+ * Regression pin: BaselineWriter relies on
  * PathFactory::tryProjectRelative() for canonical key relativization. This
  * test asserts the writer→loader contract still round-trips identically:
  * the same canonical keys are restored, and out-of-tree absolute file: keys

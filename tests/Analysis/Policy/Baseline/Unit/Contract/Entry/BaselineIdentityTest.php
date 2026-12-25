@@ -203,7 +203,7 @@ final class BaselineIdentityTest extends TestCase
     }
 
     /**
-     * ADR 0017 also records the aggregation-level consequence: the namespace strategy
+     * There is also an aggregation-level consequence: the namespace strategy
      * and the aggregation prefixes both change which namespace a symbol is
      * reported under with no code change — but both act before the key is
      * formed, so a namespace-level entry stays unambiguous, and a parent

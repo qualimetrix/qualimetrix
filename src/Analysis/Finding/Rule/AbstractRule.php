@@ -36,7 +36,7 @@ abstract class AbstractRule implements RuleInterface
     use RulePopulationDeclarations;
     /**
      * Never the real answer for any concrete rule — every subclass reachable
-     * from a container declares its own `SHAPE` (ADR 0031), directly or
+     * from a container declares its own `SHAPE`, directly or
      * through one of the three shared abstract bases
      * ({@see \Qualimetrix\Analysis\Evidence\CodeSmell\AbstractCodeSmellRule},
      * {@see \Qualimetrix\Analysis\Evidence\Security\DirectSinks\AbstractSecurityPatternRule},

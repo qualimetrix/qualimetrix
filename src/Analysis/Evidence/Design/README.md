@@ -7,7 +7,7 @@ type declaration coverage, inheritance depth (DIT), number of direct children
 (NOC), data-class detection, and god-class detection. Its one public surface is
 `Inheritance/Contract/`, promised to the composer adapter in
 `Infrastructure\Composer` so that a chain leaving the analysed path can be
-followed by reading (ADR 0074). Nothing else here is published.
+followed by reading. Nothing else here is published.
 
 Collectors consume Measurement's existing collection and repository contracts.
 `DitGlobalCollector` and `NocCollector` also consume DependencyModel's public
@@ -76,7 +76,7 @@ aggregate sample counts can differ.
 `Inheritance/Contract/` is the one public surface here. Following a chain out
 of the analysed path requires a file placed and read, which is delivery: the
 port is promised to the composer adapter in `Infrastructure\Composer`, and
-this capability imports neither a composer type nor a parser (ADR 0074).
+this capability imports neither a composer type nor a parser.
 
 `InheritanceResolution` represents a private complete answer with
 `InheritanceOutcome`: nullable depth, `Exact`/`Floor`/`Loop`, and explicit
@@ -151,7 +151,7 @@ unknown exception status when duplicate parent declarations disagree.
   `describesNestedAnonymousClass`: an anonymous class's own `extends` edge is
   recorded with the enclosing named class as source (it has no declaration
   identity of its own to attach to), so counting it would give the enclosing
-  class a parent, and the parent a child, neither has (ADR 0071).
+  class a parent, and the parent a child, neither has.
 - `ParamTypeCoverageRule`, `ReturnTypeCoverageRule` and
   `PropertyTypeCoverageRule` judge one dimension each, one channel each, and
   share `AbstractTypeCoverageRule` for the walk and the emission plus one

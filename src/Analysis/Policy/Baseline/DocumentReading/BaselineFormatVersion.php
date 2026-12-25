@@ -8,8 +8,7 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\Baseline;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\InertEntryReason;
 
 /**
- * The version numbers of the baseline file format this build reads and writes
- * (ADR 0017).
+ * The version numbers of the baseline file format this build reads and writes.
  *
  * A property of the *format*, not of any loaded snapshot: a {@see Baseline}
  * is always written as {@see CURRENT}, so it carries no version of its own.
@@ -26,7 +25,7 @@ final class BaselineFormatVersion
 
     /**
      * The first version whose closure keys name the closure's enclosing
-     * declaration (ADR 0138). An older closure key is spelled in the same
+     * declaration. An older closure key is spelled in the same
      * grammar but meant a file-wide rank, and a file-level closure can hold
      * that spelling today, so such an entry is loaded as
      * {@see InertEntryReason::RetiredClosureIdentity} instead of binding to it.

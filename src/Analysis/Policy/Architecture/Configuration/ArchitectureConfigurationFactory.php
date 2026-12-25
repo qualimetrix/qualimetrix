@@ -42,7 +42,7 @@ use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
  * `layers` is an **ordered list**; the first layer whose patterns match a class
  * FQN owns that class. There is no specificity scoring and no collision
  * detection — order is the user's tool to express intent. See
- * {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry} and ADR 0006.
+ * {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry}.
  *
  * Responsibilities are delegated to focused validators living in
  * {@see \Qualimetrix\Analysis\Policy\Architecture\Configuration}; this class is a

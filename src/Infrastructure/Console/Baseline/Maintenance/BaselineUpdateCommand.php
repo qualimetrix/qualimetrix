@@ -27,7 +27,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * `baseline:update` tightens acceptance by default (ADR 0017). Its explicit
+ * `baseline:update` tightens acceptance by default. Its explicit
  * options remove stale entries, add new identities or record a changed
  * exclusion population.
  *
@@ -43,7 +43,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  * permissive" has one definition in the codebase rather than two that have to
  * be kept in agreement.
  *
- * **Nothing is written when nothing moved.** ADR 0017 requires a no-op command to
+ * **Nothing is written when nothing moved.** A no-op command must
  * preserve the file's bytes, and `generated` alone changing would make every
  * scheduled `update` look like a change in version control.
  */

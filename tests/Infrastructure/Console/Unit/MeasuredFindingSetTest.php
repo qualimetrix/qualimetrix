@@ -45,7 +45,8 @@ use Qualimetrix\Reporting\FindingProjection\FindingProjector;
 use Qualimetrix\Tests\Analysis\Finding\Support\StubChannelDeclarationRegistry;
 
 /**
- * The seam of ADR 0017: paths in, the set a baseline measures out, with no
+ * The seam the baseline commands measure through: paths in, the set a baseline
+ * measures out, with no
  * `InputInterface` anywhere — which is what lets a command that does not
  * declare `check`'s options measure exactly what `check` measures.
  */
@@ -94,7 +95,7 @@ final class MeasuredFindingSetTest extends TestCase
      * The set is what configuration and the source say, and nothing else.
      * A narrowing that exists only as a `check` flag is not part of it —
      * otherwise every baseline command would have to replicate `check`'s
-     * option surface to agree with it, and the four ADR 0017 commands accept none
+     * option surface to agree with it, and the four baseline commands accept none
      * of those flags.
      */
     #[Test]

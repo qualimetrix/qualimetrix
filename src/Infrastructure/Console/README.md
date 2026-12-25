@@ -843,8 +843,7 @@ transaction retains removal and restoration. Both share `HookEntryAccess` for
 guarded reads, identity checks and one set of directory-exposure warnings.
 
 The hook's contents are generated rather than shipped: `/scripts/` is excluded
-from the composer distribution, so a script living there reaches no consumer
-([ADR 0068](../../../docs/adr/0068-the-pre-commit-hook-is-generated-not-shipped.md)).
+from the composer distribution, so a script living there reaches no consumer.
 All three commands test `is_link` before `file_exists`, because a hook
 installed by an earlier release is now a symlink leading nowhere, and
 `file_exists` follows the link and calls it absent.

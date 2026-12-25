@@ -522,7 +522,7 @@ final class HealthBarRendererTest extends TestCase
     }
 
     /**
-     * ADR 0062: coverage is published alongside the score. The default format
+     * Coverage is published alongside the score. The default format
      * showed the bar, the number and the label, and nothing about the share —
      * a score over a tenth of the classes was indistinguishable from one over
      * all of them on the surface most readers see.

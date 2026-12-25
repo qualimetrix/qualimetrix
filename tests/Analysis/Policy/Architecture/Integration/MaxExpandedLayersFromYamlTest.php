@@ -24,7 +24,7 @@ use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
 
 /**
- * Consumer-expectation test for the ADR 0009, section 5 two-layer test discipline.
+ * Consumer-expectation half of a two-layer check: loader output and consumer value.
  *
  * The characterization test
  * ({@see \Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest})
@@ -36,8 +36,8 @@ use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
  * (loader, pipeline merge, factory) trips a row here even if the
  * characterization snapshot is silently updated.
  *
- * Pinned bug class: C1 (ADR 0009) — pre-Phase 3.5 the scalar leaf under the
- * MIXED {@code architecture} root was silently camelCased to
+ * Pinned bug: the scalar leaf under the
+ * {@code architecture} root was once silently camelCased to
  * {@code maxExpandedLayers}, the factory's snake_case lookup fell back to
  * {@see ViewSet::DEFAULT_MAX_EXPANDED_LAYERS}, and the
  * user's value was lost without warning.
@@ -87,7 +87,7 @@ final class MaxExpandedLayersFromYamlTest extends TestCase
             17,
             $architecture->maxExpandedLayers,
             'architecture.max_expanded_layers must round-trip through YAML → loader → pipeline → factory '
-            . 'and reach ViewSet::$maxExpandedLayers verbatim (ADR 0009 C1 closure).',
+            . 'and reach ViewSet::$maxExpandedLayers verbatim.',
         );
     }
 

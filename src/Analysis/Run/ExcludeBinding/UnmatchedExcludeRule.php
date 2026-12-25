@@ -27,8 +27,8 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
  *
  * **The rule emits nothing itself, and cannot.** What a pattern bound to is a
  * fact about file discovery, which happens before rules run and is not part of
- * {@see AnalysisContext} — nor may it become part of it, since ADR 0022
- * forbids a new port into rule execution for it. So the finding is assembled
+ * {@see AnalysisContext} — nor may it become part of it, since rule
+ * execution takes no new port for it. So the finding is assembled
  * by {@see UnmatchedExcludeAudit} on Run's own side of the pipeline and passed
  * through `RulePublicationInterface::publishable()`, exactly as
  * `annotation.unused-directive` is. This class is what makes that assembled

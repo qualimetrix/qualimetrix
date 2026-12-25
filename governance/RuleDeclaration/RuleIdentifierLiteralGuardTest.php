@@ -42,7 +42,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  * {@see RuleNameReader}) sits under its owning capability root by the
  * project's own PSR-4 mapping (`Qualimetrix\` -> `src/`), so the capability
  * root of a rule class and of a production file are computed by the same
- * path-segment rule (ADR 0022: `src/Analysis/{Evidence,Policy}/{Capability}`,
+ * path-segment rule (`src/Analysis/{Evidence,Policy}/{Capability}`,
  * else the first one or two `src/` segments). A channel's owner is its
  * producing rule's owner, read via
  * {@see ChannelUniverseInterface::producerOf()} — never its own `ruleName`
@@ -492,7 +492,7 @@ final class RuleIdentifierLiteralGuardTest extends TestCase
 
     /**
      * The capability root a class or a `src/`-relative path belongs to,
-     * under ADR 0022's physical layout: `Analysis/{Evidence,Policy}/{X}` is
+     * under the capability-oriented physical layout: `Analysis/{Evidence,Policy}/{X}` is
      * rooted three segments deep, every other `Analysis/{X}` two segments
      * deep (`Finding`, `Configuration`, `Run`), and `Core`/`Reporting`/
      * `Infrastructure` one segment deep. Shared so a rule class's owner and a

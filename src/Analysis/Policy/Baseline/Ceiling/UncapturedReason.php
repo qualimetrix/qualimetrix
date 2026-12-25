@@ -7,7 +7,7 @@ namespace Qualimetrix\Analysis\Policy\Baseline\Ceiling;
 /**
  * Why a group of findings did not become an entry.
  *
- * A refusal must be visible at capture time (ADR 0017).
+ * A refusal must be visible at capture time.
  */
 enum UncapturedReason: string
 {
@@ -27,7 +27,7 @@ enum UncapturedReason: string
 
     /**
      * The channel stores magnitudes and some member of the group reported no
-     * finite number. ADR 0017 requires exactly one per member, and inventing one
+     * finite number. An entry needs exactly one per member, and inventing one
      * would fabricate the very boundary the entry exists to state.
      */
     case MagnitudeUnavailable = 'magnitude-unavailable';

@@ -5,13 +5,13 @@
 #   <channel> <direction> <levels> [judges:<keys>] [<acceptability>] [no-warning-boundary] [follows-addressed-rule]
 #     direction     := higher | lower | -   ('-' means the channel carries
 #                      none, i.e. its producer's declared ChannelShape is
-#                      `occurrence`; see ADR 0031 -- shape itself is a
+#                      `occurrence`; shape itself is a
 #                      producer property now, not a channel one, so this file
 #                      no longer names it)
 #     levels        := comma-separated SymbolLevel values, in enum case order,
 #                      never empty -- the levels the channel reports at
 #     judges        := judges:<metric key>[,<metric key>...]  (omitted = the
-#                      channel names no catalog metric; see ADR 0046). The
+#                      channel names no catalog metric). The
 #                      keys are the exact published spellings, aggregate
 #                      strategy included, in the order the producer considers
 #                      them -- more than one means the rule body chooses
@@ -26,8 +26,8 @@
 # magnitude that publishes a number of its own making
 # (architecture.circular-dependency, architecture.unassigned-class,
 # duplication.clone, design.god-class, cohesion.unmatched-exclude-method).
-# coupling.class-rank does read a catalog metric and stays occurrence anyway
-# by ADR 0017 point 5.
+# coupling.class-rank does read a catalog metric and stays occurrence anyway,
+# because its value is normalized across the project.
 #
 # `config-error` marks a channel whose findings report a mistake in the
 # *configuration* rather than debt in the code: it can never be accepted by
@@ -62,7 +62,7 @@
 # fixture line could enumerate it.
 #
 # The fixture covers every static declaration except the two threshold
-# configuration diagnostics below. Those are excluded by ADR 0017 and listed
+# configuration diagnostics below. Those are excluded and listed
 # in excluded.txt because they describe invalid configuration, not findings
 # that can be assigned a magnitude.
 #

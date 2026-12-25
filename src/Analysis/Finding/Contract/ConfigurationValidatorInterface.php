@@ -46,7 +46,7 @@ interface ConfigurationValidatorInterface
 
     /**
      * What every channel this validator declares means for baseline purposes
-     * (ADR 0031 / {@see ChannelShape}) — one answer for the whole validator,
+     * ({@see ChannelShape}) — one answer for the whole validator,
      * not per channel. Registry assembly refuses a value that disagrees with
      * {@see producerRuleName()}'s own rule, and refuses a channel here whose
      * direction disagrees with it.
