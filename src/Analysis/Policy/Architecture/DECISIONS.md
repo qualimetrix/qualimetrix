@@ -1,0 +1,122 @@
+# Architecture decisions
+
+Rules in force, each with its reason and the alternatives already rejected.
+Rewrite an entry in place when the decision changes; history is in Git.
+
+## Which layer owns a class
+
+**The first matching layer wins, in written order.** The author states intent by
+order. Scoring by specificity was rejected: it needs special cases and still
+surprises. A later configuration file replaces the whole list, because merging
+two ordered lists destroys the order.
+
+**A criterion can be undecidable, and doubt never removes a match.** When the
+run cannot read an ancestor, "no match" would be a guess. If doubt withdrew the
+class from its layer, nothing would judge its edges and real violations would
+vanish. The match stands and `architecture.doubted-assignment` reports the doubt
+as information. Raising it as a coverage gap was rejected: it failed fully
+covered projects because of vendor classes.
+
+**Verdicts of absence need the whole project.** Unreachable layers, empty
+templates, idle excludes and unmet types are not reported on a narrowed run: the
+missing class may lie outside it. Positive evidence stays valid on any run.
+
+**PHP's own types come from a static table, never from reflection.** Otherwise
+the result would depend on the PHP version and extensions of the machine.
+
+## Templates
+
+**An instance exists only if it can own a class.** A binding whose classes all
+belong to earlier layers becomes no layer. Classes in doubt still create one.
+This check ignores the other instances of the same template, whose order is
+alphabetical, not the author's; an overlap still goes to the first of them.
+
+**A partly absorbed template is silent.** It looks the same as an intended
+shared layer, so a finding would fire on correct configurations.
+`snapshot:views:explain` shows the absorbed bindings.
+
+**An exact name may point at an instance, and must exist after a full run.**
+Silence, as for a pattern, would let a typo switch off a ban.
+
+**With `match: any`, only `patterns` may stand in a template.** Another
+criterion would be copied into every instance as one net over the whole project.
+
+## Views and permissions
+
+**Views are independent partitions.** Each has its own assignments, permissions
+and findings; the graph and class facts are shared. `refines` checks containment
+and passes on no permission.
+
+**`allow` decides direction, `exposes` decides the visible surface, in that
+order.** A use of a closed class of an allowed layer is internal access, not a
+layer violation, so one edge gets one owner.
+
+**Group cycles are judged on permitted, certain edges.** A view with exact
+permissions is proven when loading and is not checked again at run time. One
+uncertain edge can hide a way back anywhere, so it blocks conclusions of absence
+for the whole channel. Findings are per site: a total per component would let a
+new pair replace an old one unnoticed.
+
+**`allow_cycle` exempts one named direction.** It needs exact names and applies
+to the edges that permission admits, not to the pair of layers. Patterns were
+rejected because they exempt directions nobody named; naming a whole cycle was
+rejected because each new dependency would outdate it. The promise is that the
+unmarked directions form an order, not that no cycle exists.
+
+## Indirect reach
+
+**`forbid_reach` follows recorded dependencies only.** Entry reach also
+continues from a requested type to its implementations. The ban does not:
+handing an implementation to a port is how a boundary is meant to be crossed.
+
+**A route is identified by its first and last edge.** Changes inside the route
+keep the accepted finding; a new exit or entry is a new one.
+
+**Unreached classes are reported only from proven entry points and a complete
+collection.** A narrowed run still reports them, about what it read. Anything
+reachable from a possible entry point is uncertain and is not reported.
+
+## Comparison with a Git revision
+
+**The previous side is rebuilt inside the current checkout.** Changed files are
+replaced by their old versions, and today's policy and packages apply to both
+sides. A second checkout would answer another question at the price of a second
+full collection. All pairs are compared, not only changed files: a changed
+ancestor or template moves untouched classes.
+
+**A rename is accepted only when each file declares one class of the same
+kind.** Any other pairing is a guess. Duplicate names make the comparison
+unavailable.
+
+## `architecture:test`
+
+**It runs the rules of `check` and has no second reading of the policy.** An own
+interpreter would drift. Each case is a separate project, because its facts
+could change a layer or close a cycle in another. Only dependency kinds that
+state no fact and cannot interact share one.
+
+**Project classes are never read; a fact nobody stated is unknown.** Otherwise
+an edit of the code would change what the policy test says. Package classes are
+read, as `check` does. "Undecided" means that `check` would know more on real
+code, not that `check` doubts too.
+
+## Saved assignments
+
+**The snapshot stores an independent recalculation, not the live state.** Live
+lookups happen in an order the file cannot repeat. The recalculation must agree
+with the accepted run, or no snapshot is written. Its work is budgeted; ordinary
+checks are not.
+
+## What is reported, and how
+
+**Mistakes in the declaration are configuration errors.** They cannot go into a
+baseline or be hidden by a rule filter, and they fail the run: the policy does
+not mean what its author thinks. Ordinary findings, which a baseline may accept:
+everything about code, plus idle excludes, unmet types, overlap and doubt.
+
+**Each producer is switched on its own.** One evidence walk serves all of them,
+but the options of one never gate another.
+
+**Do not merge the pattern languages.** Layer patterns capture parts of class
+names, `allow` selectors match layer names, and the public selectors (`exact`,
+`subtree`, `regex`) choose from an open set. Each refuses the others' forms.
