@@ -2601,6 +2601,7 @@ function documentationDisposition(string $path): array
         'src/Infrastructure/Console/README.md' => 'Architecture.Governance',
         'src/Infrastructure/README.md' => 'Architecture.Governance',
         'src/Reporting/GraphProjection/README.md' => 'Reporting.GraphProjection',
+        'src/Reporting/DECISIONS.md' => 'Reporting',
         'src/Reporting/README.md' => 'Architecture.Governance',
         'website/docs/getting-started/configuration.md' => 'Analysis.Run',
         'website/docs/getting-started/configuration.ru.md' => 'Analysis.Run',
