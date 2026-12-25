@@ -164,12 +164,11 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
     /**
      * The reclassification itself, pinned as a closed list.
      *
-     * Eight channels — and only eight — report a configuration mistake rather
-     * than code debt: the five layer-policy diagnostics and the three
-     * inline-directive diagnostics. The count is load-bearing in both
-     * directions: a ninth would mean something acquired an
-     * unacceptable-as-debt status without the argument for it, and a missing
-     * one would mean a diagnostic drifted back to being ratchetable.
+     * Only the layer-policy and the inline-directive diagnostics listed below
+     * report a configuration mistake rather than code debt. The list is
+     * load-bearing in both directions: one more would mean something acquired
+     * an unacceptable-as-debt status without the argument for it, and a
+     * missing one would mean a diagnostic drifted back to being ratchetable.
      *
      * The two negative assertions name the sibling channels of the very same
      * two rules, because those are the ones a future edit is most likely to

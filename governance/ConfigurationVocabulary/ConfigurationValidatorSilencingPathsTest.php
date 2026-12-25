@@ -18,15 +18,15 @@ use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
- * Selection and suppression doors for all nine configuration diagnostics.
- * The six layer-declaration channels are filter-exempt; explicit disabled
+ * Selection and suppression doors for every configuration diagnostic.
+ * The layer-declaration channels are filter-exempt; explicit disabled
  * selectors and their producer's enabled gate still switch them off. Inline
  * diagnostics retain their selectable role and file suppression semantics.
  * The registry census prevents a diagnostic from escaping this enumeration.
  */
 final class ConfigurationValidatorSilencingPathsTest extends TestCase
 {
-    /** The six that report on the layer declaration; none carries a file. */
+    /** The ones that report on the layer declaration; none carries a file. */
     private const array LAYER_DIAGNOSTICS = [
         ArchitectureChannels::COVERAGE_DIAGNOSTIC_NAME,
         ArchitectureChannels::UNREACHABLE_LAYER_DIAGNOSTIC_NAME,

@@ -110,7 +110,7 @@ final class ChannelJudgedMetricDriftTest extends TestCase
      *
      * The tolerance is one number for channels whose scales are not one, and
      * that asymmetry is the price. For an unbounded metric — CCN, CBO, NPath,
-     * LOC — 0.05 is nothing. For the six judging channels whose metric lives
+     * LOC — 0.05 is nothing. For the judging channels whose metric lives
      * in [0, 1] — `coupling.distance`, `coupling.instability`,
      * `design.data-class` (judging `design.woc`) and the three
      * `design.type-coverage.*` — it is five percent of the whole scale, so a
