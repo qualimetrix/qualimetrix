@@ -9,7 +9,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Finding\Contract\Control\ControlScope;
+use Qualimetrix\Analysis\Finding\Contract\Finding;
+use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdBoundary;
+use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Finding\Contract\Threshold\LimitWatch;
 use Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride;
 use Qualimetrix\Analysis\Policy\Inline\Directive\Audit\AuthoredDirectiveGroup;
@@ -30,11 +33,11 @@ final class LimitComparisonTest extends TestCase
     /**
      * @param array{int|null, int|null} $with
      * @param array{int|null, int|null} $without
-     * @param list<string> $guardAxes
+     * @param list<string> $looserAxes
      */
     #[Test]
     #[DataProvider('provideBoundaryChanges')]
-    public function itComparesBoundaryByBoundaryInBothDirections(array $with, array $without, bool $tightens, bool $loosens, array $guardAxes): void
+    public function itComparesBoundaryByBoundaryInBothDirections(array $with, array $without, bool $tightens, bool $loosens, array $looserAxes): void
     {
         $subject = self::subject('render');
         $higher = LimitComparison::of(
@@ -51,7 +54,8 @@ final class LimitComparisonTest extends TestCase
 
         foreach ([$higher, $lower] as $comparison) {
             self::assertNotNull($comparison);
-            self::assertSame([$tightens, $loosens, $guardAxes], [$comparison->tightens, $comparison->loosens, $comparison->guardAxes]);
+            self::assertSame([$tightens, $loosens], [$comparison->tightens, $comparison->loosens]);
+            self::assertSame($looserAxes, $comparison->explain([])->looserAxes);
         }
     }
 
@@ -59,15 +63,15 @@ final class LimitComparisonTest extends TestCase
     public static function provideBoundaryChanges(): iterable
     {
         $base = [10, 20];
-        yield 'both stricter' => [[9, 9], $base, true, false, ['warning', 'error']];
-        yield 'warning stricter, error equal' => [[9, 20], $base, true, false, ['warning']];
-        yield 'warning equal, error stricter' => [[10, 15], $base, true, false, ['error']];
+        yield 'both stricter' => [[9, 9], $base, true, false, []];
+        yield 'warning stricter, error equal' => [[9, 20], $base, true, false, []];
+        yield 'warning equal, error stricter' => [[10, 15], $base, true, false, []];
         yield 'equal' => [$base, $base, false, false, []];
         yield 'both looser' => [[30, 30], $base, false, true, []];
         yield 'warning looser, error equal' => [[15, 20], $base, false, true, []];
-        yield 'warning looser, error stricter' => [[15, 15], $base, true, true, ['error']];
-        yield 'warning stricter, error looser' => [[5, 30], $base, true, true, ['warning']];
-        yield 'a boundary only the directive gives' => [[10, 20], [10, null], true, false, ['error']];
+        yield 'warning looser, error stricter' => [[15, 15], $base, true, true, ['warning']];
+        yield 'warning stricter, error looser' => [[5, 30], $base, true, true, ['error']];
+        yield 'a boundary only the directive gives' => [[10, 20], [10, null], true, false, []];
         yield 'a boundary the directive removes' => [[10, null], [10, 20], false, true, []];
     }
 
@@ -86,21 +90,24 @@ final class LimitComparisonTest extends TestCase
         self::assertNull(LimitComparison::of($group, $silent, $silent));
     }
 
+    /** Findings publish a rounded value: 49.96 prints 50 and has passed 50. */
     #[Test]
-    public function itNamesNoGuardAxisForBoundariesThatMoveTogether(): void
+    public function itTrustsTheNamedBoundaryOverARoundedValue(): void
     {
         $subject = self::subject('render');
-        $with = new LimitWatch([self::RULE => [$subject]]);
-        $with->recordJointLimit(self::RULE, $subject, ThresholdBoundary::whereHigherIsWorse(15, 15));
-
-        $comparison = LimitComparison::of(self::group([$subject]), $with, self::watch([$subject], ThresholdBoundary::whereHigherIsWorse(10, 20)));
-
+        $comparison = LimitComparison::of(
+            self::group([$subject]),
+            self::watch([$subject], ThresholdBoundary::whereLowerIsWorse(50, 50)),
+            self::watch([$subject], ThresholdBoundary::whereLowerIsWorse(30, 50)),
+        );
         self::assertNotNull($comparison);
-        self::assertSame([true, true, []], [$comparison->tightens, $comparison->loosens, $comparison->guardAxes]);
+
+        self::assertTrue($comparison->isPassedIn([self::finding($subject, self::RULE)]));
+        self::assertFalse($comparison->isPassedIn([self::finding($subject, 'coupling.ce'), self::finding(self::subject('mount'), self::RULE)]));
     }
 
     #[Test]
-    public function itNamesNoGuardAxisThatIsLooserOnAnotherSubject(): void
+    public function itNamesABoundaryThatIsLooserOnOneSubjectOnly(): void
     {
         $class = self::subject('render');
         $method = self::subject('mount');
@@ -112,7 +119,7 @@ final class LimitComparisonTest extends TestCase
         $comparison = LimitComparison::of(self::group([$class, $method]), $with, $without);
 
         self::assertNotNull($comparison);
-        self::assertSame([true, true, []], [$comparison->tightens, $comparison->loosens, $comparison->guardAxes]);
+        self::assertSame([true, true, ['warning']], [$comparison->tightens, $comparison->loosens, $comparison->explain([])->looserAxes]);
     }
 
     /**
@@ -127,6 +134,21 @@ final class LimitComparisonTest extends TestCase
         }
 
         return $watch;
+    }
+
+    private static function finding(MetricSubject $subject, string $rule): Finding
+    {
+        return new Finding(
+            location: new Location(RelativePath::fromString(self::FILE), 1),
+            subject: $subject,
+            symbolPath: $subject->toSymbolPath(),
+            ruleName: $rule,
+            code: $rule,
+            message: 'below 50',
+            severity: Severity::Error,
+            metricValue: 50.0,
+            threshold: 50,
+        );
     }
 
     /** @param non-empty-list<MetricSubject> $subjects */

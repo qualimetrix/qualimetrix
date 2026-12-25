@@ -781,5 +781,5 @@ passes a fresh `LimitWatch` over the producers and subjects it asks about.
 and the computed-metric rule report to it through `AnalysisContext::limitWatch()`,
 and `AnalysisContext::admit()` reports refusals before the publication check. A
 rule may read its options before its gate, so a refused subject has no limit
-whatever the order. Call `limitWatch()` with `?->`: an ordinary run then builds
+whatever the order. Call `limitWatch()` with `?->`: an ordinary run then collects
 no boundaries.

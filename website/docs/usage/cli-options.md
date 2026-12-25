@@ -1203,7 +1203,7 @@ There are six verdicts:
 | Verdict               | What it states                                                                                                         |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | effective             | It silenced a produced finding or its removal changes the threshold result.                                            |
-| applied-boundary-only | It applied; only the boundary printed by the finding moved (JSON: `overrun`).                                          |
+| applied-boundary-only | The value has passed a boundary it sets, and removing it changes at most the printed boundary (JSON: `overrun`).       |
 | guard                 | A `@qmx-threshold` stricter than the limit in force without it, and not reached; exit 0.                               |
 | inert                 | It silenced nothing, or removing it moves no finding and it is not a guard; exit 2 only if the boundary is observable. |
 | unmeasured            | Its producer did not run, its subject was not covered, or another threshold directive masks it.                        |
@@ -1221,13 +1221,17 @@ in the configuration:
 | `15`, `warning=5 error=30`   | `inert` | stricter on one boundary, looser on another |
 
 One number sets both boundaries, so a number between them loosens one. The report names the
-values that would keep the stricter boundary, for example `Write only error=15`. Health
-scores accept only one number for both boundaries, so there is no such advice for them.
+looser boundary.
+
+A stricter boundary is a `guard` only while no value has passed it. If a method already has 25
+paths, it is an error with `warning=9` and without it, and the finding prints 20 both times. The
+promise is broken all the same, so the verdict is `applied-boundary-only`.
 
 "Without it" includes the other directives. A method limit of 9 inside a class limited to 8 is
-looser, hence `inert`; inside a class limited to 30 it is a `guard`. When a method repeats the
-limit of its class and that is all the class directive covers, both are `inert` and each names
-the other: remove one, and the remaining one is a `guard`.
+looser, hence `inert`; inside a class limited to 30 it is a `guard`. A directive that repeats the
+limit of another one is `inert`, and the report names that other directive. The other one may
+still be needed, for example for the remaining methods of the class. If both are `inert`, remove
+one and run the audit again.
 
 Every read tag has one site, independent of its declaration bindings.
 An otherwise inert suppression stays unmeasured when the run cannot judge its
@@ -1260,7 +1264,7 @@ Neither refusal JSON nor site JSON publishes the internal addressed producer.
     directives remain effective/inert over other findings and cannot silence
     either banned channel.
 
-The `applied-boundary-only` verdict makes no claim about direction: it covers a directive that tightens a boundary the measured value had already passed as well as one that raises it. In `--format=json` this verdict keeps the stable key `overrun`.
+The `applied-boundary-only` verdict makes no claim about direction: it covers a directive that tightens a boundary the measured value had already passed, even if the finding does not print that boundary, as well as one that raises it. In `--format=json` this verdict keeps the stable key `overrun`.
 
 Where a rule publishes no boundary alongside its finding, an unreached directive is `inert` even if it is stricter. The verdict carries a note saying so, and **does not fail the build**: a boundary the value had already passed would have looked identical, so demanding the directive be deleted would report an unasked question as proven debt. `--format=json` reports it as `"boundary_observable": false`.
 

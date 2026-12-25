@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Inline\Directive\Audit;
 
+use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdBoundary;
 use Qualimetrix\Analysis\Finding\Contract\Threshold\LimitWatch;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\InertLimit;
@@ -17,11 +18,16 @@ final readonly class LimitComparison
     /** Stands beside the axes for a subject only one of the runs judged. */
     private const string POPULATION = 'population';
 
-    /** @param list<string> $guardAxes boundaries that would make a guard if the directive wrote only them */
+    /**
+     * @param array<string, list<ThresholdBoundary>> $tightened the stricter boundaries of each subject
+     * @param list<string> $looserAxes
+     */
     private function __construct(
+        private AuthoredDirectiveGroup $group,
         public bool $tightens,
         public bool $loosens,
-        public array $guardAxes,
+        private array $tightened,
+        private array $looserAxes,
     ) {}
 
     /** Null when the rule judged none of the directive's subjects in either run. */
@@ -30,22 +36,21 @@ final readonly class LimitComparison
         $judged = false;
         $stricter = [];
         $looser = [];
+        $tightened = [];
 
         foreach ($group->subjects as $subject) {
-            $changes = self::changes($with->limitOf($group->rule, $subject), $without->limitOf($group->rule, $subject));
+            $own = $with->limitOf($group->rule, $subject);
+            $changes = self::changes($own, $without->limitOf($group->rule, $subject));
             $judged = $judged || $changes !== null;
-            $stricter += array_filter($changes ?? [], static fn(int $change): bool => $change < 0);
+            $tighter = array_filter($changes ?? [], static fn(int $change): bool => $change < 0);
+            $stricter += $tighter;
             $looser += array_filter($changes ?? [], static fn(int $change): bool => $change > 0);
-        }
-        if (!$judged) {
-            return null;
+            $tightened[$subject->toCanonical()] = array_values(array_intersect_key($own ?? [], $tighter));
         }
 
-        $guardAxes = isset($looser[self::POPULATION]) || $with->movesJointly($group->rule)
-            ? []
-            : array_diff_key($stricter, $looser, [self::POPULATION => true]);
-
-        return new self($stricter !== [], $looser !== [], array_keys($guardAxes));
+        return $judged
+            ? new self($group, $stricter !== [], $looser !== [], $tightened, array_keys(array_diff_key($looser, [self::POPULATION => true])))
+            : null;
     }
 
     /** No boundary got looser and at least one got stricter. */
@@ -55,23 +60,51 @@ final readonly class LimitComparison
     }
 
     /**
-     * What to tell the author of a directive that moved nothing and is not a
-     * guard.
+     * Whether a value already passes a boundary the directive made stricter.
+     *
+     * A finding names only the boundary of its own severity, so one reported
+     * as an error looks the same however far below it the warning moves. The
+     * value has passed the boundary the finding names, hence every boundary no
+     * looser than it; that holds where the published value is rounded. The
+     * value itself decides the rest, a warning looser than the error.
+     *
+     * @param list<Finding> $produced the run with the directive in force
+     */
+    public function isPassedIn(array $produced): bool
+    {
+        foreach ($produced as $finding) {
+            if ($finding->ruleName !== $this->group->rule || $finding->threshold === null) {
+                continue;
+            }
+            $value = $finding->metricValue ?? $finding->threshold;
+            foreach ($this->tightened[$finding->subject->toCanonical()] ?? [] as $boundary) {
+                if ($boundary->isNoLooserThan($finding->threshold) || $boundary->isPassedBy($value)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * What to tell the author of a directive that moved nothing and does not
+     * only tighten.
      *
      * @param list<AuthoredDirectiveGroup> $measurable
      */
-    public function explain(AuthoredDirectiveGroup $group, array $measurable): InertLimit
+    public function explain(array $measurable): InertLimit
     {
         if (!$this->loosens) {
             $repeated = array_find(
                 $measurable,
-                static fn(AuthoredDirectiveGroup $other): bool => $other !== $group && $group->repeats($other),
+                fn(AuthoredDirectiveGroup $other): bool => $other !== $this->group && $this->group->repeats($other),
             );
 
             return InertLimit::unchanged($repeated?->site());
         }
 
-        return $this->tightens ? InertLimit::mixed($group->formOf($this->guardAxes)) : InertLimit::looser();
+        return $this->tightens ? InertLimit::mixed($this->looserAxes) : InertLimit::looser();
     }
 
     /**

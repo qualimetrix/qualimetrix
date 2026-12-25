@@ -257,7 +257,7 @@ final class DirectivesCommandTest extends TestCase
         $tester = $this->audit(['paths' => [$this->tempDir . '/src']]);
 
         $display = $tester->getDisplay();
-        self::assertStringContainsString('applied; nothing moved except the boundary it prints.', $display);
+        self::assertStringContainsString('applied: a measured value has passed a boundary it sets', $display);
         self::assertStringContainsString('the boundary was tightened on purpose', $display);
         self::assertSame(Command::SUCCESS, $tester->getStatusCode());
     }

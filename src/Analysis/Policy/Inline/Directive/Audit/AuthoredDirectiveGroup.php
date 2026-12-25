@@ -154,20 +154,6 @@ final readonly class AuthoredDirectiveGroup
     }
 
     /**
-     * The authored values reduced to these axes, as an author types them.
-     *
-     * @param list<string> $axes
-     */
-    public function formOf(array $axes): ?string
-    {
-        $authored = ['warning' => $this->bindings[0]->warning, 'error' => $this->bindings[0]->error];
-
-        return $axes === []
-            ? null
-            : implode(' ', array_map(static fn(string $axis): string => $axis . '=' . ($authored[$axis] ?? ''), $axes));
-    }
-
-    /**
      * The directive's identity, as one object for the group's whole life.
      *
      * **Built once and returned by identity, deliberately.**

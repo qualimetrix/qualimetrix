@@ -145,7 +145,8 @@ final readonly class DirectiveAuditTextPresenter
         return match ($verdict->effect) {
             DirectiveEffect::Effective => ['effective: removing it changes what the rules produce.'],
             DirectiveEffect::Overrun => [
-                'applied; nothing moved except the boundary it prints.',
+                'applied: a measured value has passed a boundary it sets, and no finding appears,',
+                'disappears or changes severity without it.',
                 'Either the promise is not kept or the boundary was tightened on purpose; the',
                 'verdict does not say which.',
             ],
@@ -193,16 +194,16 @@ final readonly class DirectiveAuditTextPresenter
             InertLimitChange::Unchanged => $limit->repeatedBy === null
                 ? ['inert: the limit in force is the same without it.']
                 : [\sprintf(
-                    'inert: %s:%d sets the same limit on the same subject. One of the two should go.',
+                    'inert: it repeats the limit from %s:%d and adds nothing here. If both are inert,'
+                        . ' remove one and run the audit again.',
                     $limit->repeatedBy->file->value(),
                     $limit->repeatedBy->line,
                 )],
             InertLimitChange::Looser => ['inert: looser than the limit in force without it, and no finding needs it.'],
-            InertLimitChange::Mixed => [
-                'inert: stricter than the limit in force without it on one boundary and looser on another;',
-                'no finding moved.',
-                ...($limit->guardForm === null ? [] : [\sprintf('Write only %s to keep the stricter boundary as a guard.', $limit->guardForm)]),
-            ],
+            InertLimitChange::Mixed => [\sprintf(
+                'inert: stricter than the limit in force without it, but looser on %s; no finding moved.',
+                $limit->looserAxes === [] ? 'some subjects' : 'the ' . implode(' and ', $limit->looserAxes) . ' boundary',
+            )],
         };
     }
 

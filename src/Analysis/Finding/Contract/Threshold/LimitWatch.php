@@ -27,9 +27,6 @@ final class LimitWatch
     /** @var array<string, array<string, true>> */
     private array $notAdmitted = [];
 
-    /** @var array<string, true> */
-    private array $joint = [];
-
     /** @param array<string, list<MetricSubject>> $subjectsByProducer */
     public function __construct(array $subjectsByProducer)
     {
@@ -51,27 +48,11 @@ final class LimitWatch
         }
     }
 
-    /**
-     * A limit whose boundaries an override can only move together.
-     *
-     * @param list<ThresholdBoundary> $boundaries
-     */
-    public function recordJointLimit(string $producer, MetricSubject $subject, array $boundaries): void
-    {
-        $this->joint[$producer] = true;
-        $this->recordLimit($producer, $subject, $boundaries);
-    }
-
     public function recordNotAdmitted(string $producer, PopulationIdentity $identity): void
     {
         if (isset($this->watched[$producer][$identity->canonical])) {
             $this->notAdmitted[$producer][$identity->canonical] = true;
         }
-    }
-
-    public function movesJointly(string $producer): bool
-    {
-        return isset($this->joint[$producer]);
     }
 
     /**

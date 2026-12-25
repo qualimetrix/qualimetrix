@@ -11934,9 +11934,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\LimitComparisonTest::itComparesBoundaryByBoundaryInBothDirections"warning looser, error stricter"
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\LimitComparisonTest::itComparesBoundaryByBoundaryInBothDirections"warning stricter, error equal"
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\LimitComparisonTest::itComparesBoundaryByBoundaryInBothDirections"warning stricter, error looser"
- - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\LimitComparisonTest::itNamesNoGuardAxisForBoundariesThatMoveTogether
- - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\LimitComparisonTest::itNamesNoGuardAxisThatIsLooserOnAnotherSubject
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\LimitComparisonTest::itNamesABoundaryThatIsLooserOnOneSubjectOnly
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\LimitComparisonTest::itReadsASubjectJudgedInOneRunOnly
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\LimitComparisonTest::itTrustsTheNamedBoundaryOverARoundedValue
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\RefusedDirectivesTest::itClassifiesUnresolvedUnsupportedAndInvalidDirectivesOnce
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\RefusedDirectivesTest::itProjectsTheSameRefusalsIntoFindingsAndVerdicts
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\RefusedDirectivesTest::itRequiresRefusalsExactlyForTheRefusedVerdict
@@ -15083,6 +15083,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAnotherNameOfTheDiscoveredConfiguration"hard link"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAnotherNameOfTheDiscoveredConfiguration"symlink"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itWritesAReportBesideTheConfigurationFiles
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"a boundary printed in the message only"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"a method above a stricter class limit"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"a method below a looser class limit"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"a method repeating its class"
@@ -15090,10 +15091,26 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"a subject the rule does not admit, options read inside the gate"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"data class, two boundaries of different meaning"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"equal to the setting"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"falling, error, both"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"falling, error, error"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"falling, error, warning the finding does not name"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"falling, no finding, error"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"falling, no finding, warning"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"falling, warning, error not reached"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"falling, warning, error reached"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"falling, warning, warning"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"god class judged only with the directive"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"god class no longer judged because of the directive"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"looser"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"one number between the boundaries"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"rising, error, both"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"rising, error, error"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"rising, error, warning the finding does not name"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"rising, no finding, error"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"rising, no finding, warning"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"rising, warning, error not reached"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"rising, warning, error reached"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"rising, warning, warning"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"stricter error alone"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"stricter than the setting on both boundaries"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"stricter warning alone"
@@ -15103,6 +15120,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"type coverage, where smaller is worse"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"value-object constructor, looser"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"value-object constructor, stricter than its own pair and looser than the ordinary one"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"warning above error, not reached"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itSeparatesGuardsFromLeftoversInBothSweeps"warning above error, reached"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itStatesFactsAboutADirectiveBesideItsNeighbour
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectiveGuardVerdictTest::itTellsTheAuthorWhyALimitIsNotAGuard
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectivesCommandTest::itAcceptsAnExplicitFullSweep
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectivesCommandTest::itAnalysesTheSameFilesAsCheckUnderTheSameExcludes

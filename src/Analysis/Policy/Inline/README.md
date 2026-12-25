@@ -408,25 +408,27 @@ each field is moved on its own in a test: a field added later cannot become a
 difference the audit silently ignores.
 
 `Overrun` names the common case rather than every one. A directive that
-*tightens* a boundary the value had already passed produces the same shape of
-difference, and the verdict does not say which happened: it states "applied, and
-nothing moved except the boundary it printed".
+*tightens* a boundary the value had already passed gets the same verdict, which
+does not say which happened: it states that the directive applied, a boundary it
+sets is passed, and no finding appeared, disappeared or changed severity.
 
 **Where the outcomes agree, the limits are compared.** A limit nothing has
 reached and a limit nothing needs leave the same outcome. Both executions report
 the boundaries they judged the directive's subjects against to a `LimitWatch`,
-and `LimitComparison` reads the two. The verdict is `Guard` when no boundary is
-looser anywhere and at least one is stricter; otherwise `Inert`, with
-`DirectiveVerdict::$limit` saying whether the limit is unchanged, looser or
-mixed. A subject the rule did not admit takes no part; one judged in a single
+and `LimitComparison` reads the two. A directive that
+loosens a boundary or changes none is `Inert`, with `DirectiveVerdict::$limit`
+saying whether the limit is unchanged, looser or mixed. One that only tightens
+is `Overrun` when a finding's value has passed a tightened boundary, and `Guard`
+otherwise. Equal outcomes do not answer that: a finding names the boundary of
+its own severity, so an error looks the same however low the warning moves. A subject the rule did not admit takes no part; one judged in a single
 run counts as stricter or looser. A full sweep takes the reference limits from
 its first control execution, a narrow one from the reference execution of the
 rule, so no execution is added.
 
 `Masked` is decided before that, by outcome only. A directive that repeats a
-neighbour's limit is `Inert`, and `InertLimit::$repeatedBy` names the neighbour.
-Health limits are reported with `recordJointLimit()`, because one number sets
-both boundaries: a mixed health directive gets no advice to write only one.
+neighbour's limit is `Inert`, and `InertLimit::$repeatedBy` names the neighbour. The
+report proposes no edit: a more specific directive replaces its neighbour whole,
+so neither a shorter spelling nor removing the neighbour is safe to promise.
 
 **Where no boundary is published, the question cannot be asked.** Some rules accept overrides without publishing a boundary in their findings.
 On those, a boundary the measured value had already passed

@@ -26,8 +26,7 @@ use Qualimetrix\Reporting\Publication\PublishedUtf8;
  * key.** They are not the same thing on purpose. `Overrun` is the case that
  * forces it: that verdict covers a directive that *tightens* a boundary the
  * value had already passed as well as one that raises it, and does not say
- * which. The word
- * "overrun" names the common half of that and would misinform the author of the
+ * which. The word "overrun" names the common half of that and would misinform the author of the
  * other half, so a human reads the sentence the verdict actually supports and a
  * script reads the enum value, whose stability is what it needs.
  */

@@ -135,7 +135,7 @@ final class ComputedMetricRule extends AbstractRule
             $override = self::takesOverride($definition, $level)
                 ? $context->getThresholdOverride(ComputedMetricChannelFamily::producerFor($definition->name), $subject)
                 : null;
-            $context->limitWatch()?->recordJointLimit($producer, $subject, $this->findingBuilder->boundaries($definition, $override));
+            $context->limitWatch()?->recordLimit($producer, $subject, $this->findingBuilder->boundaries($definition, $override));
 
             $finding = $this->findingBuilder->build(
                 $definition,

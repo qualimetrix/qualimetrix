@@ -62,18 +62,12 @@ use Qualimetrix\Analysis\Policy\Inline\Directive\RefusedDirectives;
  * exercised, not stated — the guard sees this read and reddens on it the moment
  * the name is removed from its list.
  *
- * **This is the one caller that makes
- * {@see \Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface::execute()}'s
- * narrowing parameter safe by construction, not merely by contract.** Every
- * name this class passes as `$restrictToProducer` comes from an authored
- * `@qmx-threshold`'s own rule name ({@see narrowedTo()}), and a classless
- * producer of the computed-metric family can never own one —
- * `ComputedMetricChannelFamily::SUPPORTS_THRESHOLD_OVERRIDE` is `false` for
- * all seven, refused earlier by {@see RefusedDirectives::threshold()}
- * before a name ever reaches `execute()`. The execution publication
- * projection's own half of the narrowed result — the per-channel filter — is
- * likewise never read here: {@see without()} reads only `->produced`. A second caller
- * narrowing for a different reason would need to revisit both assumptions.
+ * **This is the one caller that narrows an execution.** Every name it passes
+ * comes from an authored `@qmx-threshold`'s own rule name ({@see narrowedTo()}).
+ * A health producer has no rule class and is a valid address: naming it runs
+ * the host class, whose other producers are executed on both sides and cancel.
+ * The per-channel filter over the narrowed result is never read here:
+ * {@see without()} reads only `->produced`.
  */
 final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditInterface
 {
@@ -217,17 +211,18 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
         array $produced,
     ): MaskingOutcome {
         if (!$comparison->onlyTightens()) {
-            return new MaskingOutcome($group, DirectiveEffect::Inert, null, null, $comparison->explain($group, $measurable));
+            return new MaskingOutcome($group, DirectiveEffect::Inert, null, null, $comparison->explain($measurable));
         }
 
-        // Where the rule publishes no boundary, "not reached" cannot be told
-        // from "already passed", so the promise is not confirmed.
-        return new MaskingOutcome(
-            $group,
-            self::boundaryObservable($group, $produced) ? DirectiveEffect::Guard : DirectiveEffect::Inert,
-            null,
-            null,
-        );
+        $effect = match (true) {
+            // Where the rule publishes no boundary, "not reached" cannot be
+            // told from "already passed".
+            !self::boundaryObservable($group, $produced) => DirectiveEffect::Inert,
+            $comparison->isPassedIn($produced) => DirectiveEffect::Overrun,
+            default => DirectiveEffect::Guard,
+        };
+
+        return new MaskingOutcome($group, $effect, null, null);
     }
 
     /**
@@ -556,11 +551,16 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
         foreach ($byFile as $file => $overrides) {
             foreach ($overrides as $override) {
                 $key = $file . "\0" . $override->line . "\0" . $override->rulePattern;
+                if (isset($gathered[$key])) {
+                    $gathered[$key]['bindings'][] = $override;
+
+                    continue;
+                }
                 $gathered[$key] = [
                     'file' => $file,
                     'line' => $override->line,
                     'rule' => $override->rulePattern,
-                    'bindings' => [...$gathered[$key]['bindings'] ?? [], $override],
+                    'bindings' => [$override],
                 ];
             }
         }

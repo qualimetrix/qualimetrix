@@ -35,32 +35,33 @@ enum DirectiveEffect: string
     case Effective = 'effective';
 
     /**
-     * It applied and changed nothing but the boundary the finding names: the
-     * measured value had already passed the boundary the directive raised, so
-     * the finding fired anyway. Produced by the threshold half only.
+     * It applied and moved no finding, and the measured value has already
+     * passed a boundary it sets. Either the boundary the finding names moved,
+     * or the directive tightened one the finding does not name: a finding
+     * names the boundary of its own severity only. Produced by the threshold
+     * half only.
      *
-     * The name describes the common case rather than every one. A directive
-     * that *tightens* a boundary and still leaves the finding standing
-     * produces the same shape of difference, and this verdict does not tell
-     * the two apart.
+     * The name describes the common case, a raised boundary the value passes
+     * anyway, rather than every one. This verdict does not tell a raised
+     * boundary from a tightened one.
      *
      * **Not because the direction is unknown.** The audit compares limits to
-     * recognize a {@see self::Guard}. What is missing is an occasion: sweeping this tree yields 43 directives, 43 of them
-     * effective and none of them applied-boundary-only, so a split verdict
-     * would sort a population nobody has observed. Re-measure with
+     * recognize a {@see self::Guard}. What is missing is an occasion: sweeping
+     * this tree yields only effective directives, so a split verdict would sort
+     * a population nobody has observed. Re-measure with
      * `bin/qmx directives src/` before building it.
      *
      * That measurement is one tree, and no mechanism is known that would keep
      * the outcome away from another one — it is a reason not to build the
      * split now, not evidence that the split is unnecessary. What the verdict
-     * states exactly is: applied, and nothing moved except the boundary it
-     * printed.
+     * states exactly is: applied, a boundary it sets is passed, and no finding
+     * appeared, disappeared or changed severity.
      */
     case Overrun = 'overrun';
 
     /**
-     * It is stricter than the limit in force without it, and nothing has
-     * reached it yet. Removing it moves no finding and still drops a promise
+     * It is stricter than the limit in force without it, and no measured value
+     * has reached a boundary it made stricter. Removing it moves no finding and still drops a promise
      * the author made. Produced by the threshold half only.
      */
     case Guard = 'guard';

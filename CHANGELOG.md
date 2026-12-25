@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `qmx directives` no longer fails on an inline limit that is stricter than the one in force without it and not reached yet. The verdict is `guard`, with exit 0 and a `summary.guard` count in JSON; allow the new `effect` value if you match against a fixed list. A limit that is looser, looser on one boundary only, or equal to the limit in force stays `inert` with exit 2, and the text report says which of these it is.
+- `qmx directives` no longer fails on an inline limit that is stricter than the one in force without it and not reached yet. The verdict is `guard`, with exit 0 and a `summary.guard` count in JSON; allow the new `effect` value if you match against a fixed list. If a value has already passed the stricter boundary, the verdict is `applied-boundary-only`. A limit that is looser, looser on one boundary only, or equal to the limit in force stays `inert` with exit 2, and the text report says which of these it is.
 
 ### Fixed
 

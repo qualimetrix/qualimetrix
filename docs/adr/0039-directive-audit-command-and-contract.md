@@ -73,8 +73,12 @@ projection keeps `overrun` as a stable key. Splitting the verdict in two is
 possible only after the rule layer acquires a notion of direction.
 
 *Amended 2026-12-25:* options now state their boundaries with a direction, and
-Decision 7 uses that for unreached directives. `Overrun` keeps its wording:
-nobody has needed the split yet.
+Decision 7 uses that where the outcomes agree. `Overrun` is no longer read off
+the printed boundary alone: it also covers a tightened boundary that the value
+has passed and the finding does not name. It states that the directive applied,
+a boundary it sets is passed, and no finding appeared, disappeared or changed
+severity. It still does not say whether the boundary was raised or tightened:
+nobody has needed that split yet.
 
 ## Decision 3 — a coalition of directives is not inertness
 
@@ -170,26 +174,38 @@ with exit 2 advised deleting the promise.
 
 Where the outcomes agree and no neighbour masks the directive, the audit
 compares the **limits** each covered subject was judged against, with and
-without the directive. `Guard`, exit 0: no boundary is looser anywhere and at
-least one is stricter. Everything else stays `Inert`, including a directive
-that is stricter on one boundary and looser on another: it also loosens, and
-finding that is the purpose of the audit. The author keeps the guard by writing
-only the stricter boundary.
+without the directive. `Guard`, exit 0: no boundary is looser anywhere, at
+least one is stricter, and no measured value has passed a boundary that became
+stricter. A directive that loosens anything stays `Inert`, even if it tightens
+another boundary: finding that is the purpose of the audit.
+
+- **Equal outcomes do not prove that the boundary was not reached.** A finding
+  names the boundary of its own severity only. Six parameters under `4/6` are an
+  error with `warning=3` and without it, and the finding prints 6 both times. So
+  the audit compares the values of the rule's findings with the tightened
+  boundaries. A passed one makes the verdict `Overrun`, the same broken promise
+  that one number for both boundaries already gives. `error=15` under `10/20`
+  with a value of 12 has not been reached and is a `Guard`.
 
 - **The limits come from the executions the audit already makes.** The rule
   executor takes an optional `LimitWatch` naming the subjects of interest, and
   rules report the boundaries they apply. No execution is added, and a run
-  without a watch pays one null check. Deriving the limits from configuration
+  without a watch does not collect boundaries: each report is one skipped call.
+  Deriving the limits from configuration
   instead would repeat how each rule picks its options.
 - **A subject the rule did not admit takes no part**, because no limit was
   applied to it. A subject admitted in only one of the two runs counts as
   stricter or looser: `design.god-class` moves its own population gate.
 - **An exception to Decision 3.** There, a neighbour that hides a difference in
   outcome withholds the verdict. A neighbour that hides a difference in *limits*
-  does not: a method directive that repeats its class directive, where the class
-  covers nothing else, gives two `Inert` verdicts. Each names the other and says
-  that one of them should go, which is true; after that the remaining one is a
-  guard.
+  does not: a directive that repeats the limit its neighbour already applies is
+  `Inert`, and both are when neither covers anything else.
+- **The report states facts about this directive and proposes no edit.** It
+  names the looser boundary, or the neighbour whose limit is repeated. A
+  suggested spelling is not safe: a more specific directive replaces its
+  neighbour whole, so an axis it leaves out comes from the configuration and not
+  from the neighbour. Nor is "one of the two should go": the class directive may
+  be what holds another method. If both are inert, remove one and audit again.
 - **`boundaryObservable = false` still wins.** "Not reached" was never observed
   there, so the verdict stays `Inert` with its note and moves no exit code.
 

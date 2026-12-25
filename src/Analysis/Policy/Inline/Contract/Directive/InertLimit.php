@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Inline\Contract\Directive;
 
-/** Why an inert threshold is not a guard, for the author who has to decide what to do with it. */
+/** Why an inert threshold is not a guard. States what was measured and advises nothing. */
 final readonly class InertLimit
 {
+    /** @param list<string> $looserAxes */
     private function __construct(
         public InertLimitChange $change,
         public ?DirectiveSite $repeatedBy = null,
-        public ?string $guardForm = null,
+        public array $looserAxes = [],
     ) {}
 
-    /** @param ?DirectiveSite $repeatedBy the directive that writes the same limit on the same subject */
+    /** @param ?DirectiveSite $repeatedBy a directive that writes the same limit on a shared subject */
     public static function unchanged(?DirectiveSite $repeatedBy): self
     {
         return new self(InertLimitChange::Unchanged, repeatedBy: $repeatedBy);
@@ -24,12 +25,9 @@ final readonly class InertLimit
         return new self(InertLimitChange::Looser);
     }
 
-    /**
-     * @param ?string $guardForm the values that would keep only the stricter boundary, as an
-     *                           author types them; null when no such form exists for this rule
-     */
-    public static function mixed(?string $guardForm): self
+    /** @param list<string> $looserAxes the boundaries that are looser on some subject */
+    public static function mixed(array $looserAxes): self
     {
-        return new self(InertLimitChange::Mixed, guardForm: $guardForm);
+        return new self(InertLimitChange::Mixed, looserAxes: $looserAxes);
     }
 }
