@@ -190,4 +190,4 @@ architectural allow edge must be removed or pointed in the dependency direction.
 - [ADR 0010 — Architecture as Vertical Slice](0010-architecture-vertical-slice.md)
 - [ADR 0016 — Subject Cohesion](0016-subject-cohesion.md)
 - [ADR 0059 — Declared-Layer Policy and Architecture Governance](0059-declared-layer-policy-and-architecture-governance.md)
-- [Module README template](../internal/MODULE_README_TEMPLATE.md)
+- [Module documentation](../internal/MODULE_DOCS.md)

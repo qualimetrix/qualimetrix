@@ -261,4 +261,4 @@ Current capability examples include Architecture,
 3. Add handling in the owning resolver or adapter; do not add a mixed runtime
    carrier to Configuration.
 
-**Details** — in the README.md of the corresponding directory.
+**Details** — in the `README.md` or `AGENTS.md` of the corresponding directory.

@@ -2398,7 +2398,8 @@ function documentationDisposition(string $path): array
     $governance = [
         'CLAUDE.md',
         'docs/adr/README.md',
-        'docs/internal/MODULE_README_TEMPLATE.md',
+        'docs/DECISIONS.md',
+        'docs/internal/MODULE_DOCS.md',
         'website/docs/reference/default-thresholds.md',
         'website/docs/reference/default-thresholds.ru.md',
     ];

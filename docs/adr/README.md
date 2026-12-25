@@ -3,46 +3,19 @@
 This directory contains Architecture Decision Records: concise documents that
 capture durable design choices and the reasons behind them.
 
-## When to create an ADR
+## This series is closed
 
-Create an ADR after a feature introduces a non-obvious decision that cannot be
-recovered reliably from code and tests. Audits, inventories, execution plans,
-measurement protocols, and implementation diaries belong with the subject or
-tool that owns them, not in this index.
+Do not add records here. New decisions, and changes to the ones below, go to the
+module that owns the rule: see [module documentation](../internal/MODULE_DOCS.md).
 
-## Format
+A record stays until its module is converted; then its valid part moves and the
+record is deleted. Until that happens:
 
-Each ADR is a Markdown file named `NNNN-short-title.md`.
-
-```markdown
-# NNNN. Short Title
-
-**Date:** YYYY-MM-DD
-**Status:** Proposed | Accepted | Superseded by NNNN
-
-## Context
-
-What problem or question prompted this decision?
-
-## Decision
-
-What was decided and why? Include alternatives considered.
-
-## Consequences
-
-What follows from the decision: trade-offs, constraints, and implications.
-```
-
-## Guidelines
-
-- Keep the record concise and separate durable decisions from implementation
-  evidence.
-- Keep one coherent subject per ADR; use links when another accepted decision
-  owns part of the contract.
-- An accepted ADR is historical evidence. When its decision changes, create a
-  new ADR and mark the old record as superseded.
-- Current implementation details belong in the owning component README.
-- A current ADR must be self-contained and must not depend on an execution plan.
+- where a record and the code disagree, the code is right;
+- a record can be outdated without saying so, in particular when a later one
+  covers the same subject;
+- when a change makes a record wrong, mark its status as superseded by the file
+  that now holds the rule.
 
 ## Current decisions
 
