@@ -36,7 +36,7 @@ final class RosterSelection
     {
         yield [
             'selection', $selection['policy'], $selection['problem'], $selection['addresses'] !== null,
-            $selection['namedFilesOnly'], $selection['generatedExcluded'], $selection['unlistableOutsideRoot'],
+            $selection['namedFilesOnly'], $selection['generatedExcluded'], $selection['unlistableOutsideRoot'], $selection['missingBeyondRoot'],
         ];
         yield from self::encodeRoots($selection);
         yield from RosterCandidates::encode($selection);
@@ -98,8 +98,9 @@ final class RosterSelection
     /** @return array<string, mixed> */
     private function decode(RosterStream $stream, CollectionEvidence $collection): array
     {
-        [, $policy, $problem, $routes, $namedFilesOnly, $generatedExcluded, $unlistableOutsideRoot] = $stream->take('selection', 7);
+        [, $policy, $problem, $routes, $namedFilesOnly, $generatedExcluded, $unlistableOutsideRoot, $missingBeyondRoot] = $stream->take('selection', 8);
         self::checkPolicy($policy, $problem, $routes, $unlistableOutsideRoot);
+        RosterStream::count($missingBeyondRoot);
         $roots = self::roots($stream, $namedFilesOnly);
         [$addresses, $links] = $routes ? self::routes($stream, $roots) : [null, null];
         $walk = new RosterCandidates($collection, $policy, $problem);
@@ -114,7 +115,7 @@ final class RosterSelection
             ...compact('policy', 'problem', 'roots', 'addresses', 'links', 'skips', 'skippedEntries'),
             'candidates' => $walk->candidates,
             'winnerLinks' => $walk->winnerLinks,
-            ...compact('namedFilesOnly', 'generatedExcluded', 'unlistableOutsideRoot'),
+            ...compact('namedFilesOnly', 'generatedExcluded', 'unlistableOutsideRoot', 'missingBeyondRoot'),
             ...$this->exclusions($stream),
         ];
     }

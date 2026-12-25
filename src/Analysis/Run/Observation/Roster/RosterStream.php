@@ -72,6 +72,13 @@ final class RosterStream
         return $path;
     }
 
+    public static function count(mixed $count): void
+    {
+        if (!\is_int($count) || $count < 0) {
+            throw new UnexpectedValueException('Invalid count.');
+        }
+    }
+
     public static function entryKind(string $kind): string
     {
         if (!\in_array($kind, array_column(EntryKind::cases(), 'name'), true)) {

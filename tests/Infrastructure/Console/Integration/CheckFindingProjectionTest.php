@@ -144,7 +144,7 @@ final class CheckFindingProjectionTest extends TestCase
                 [],
                 [],
                 [],
-                new \Qualimetrix\Analysis\Run\Discovery\ScopeFacts([RelativePath::fromString('src/A.php')], [], [], false),
+                new \Qualimetrix\Analysis\Run\Discovery\Scope\ScopeFacts([RelativePath::fromString('src/A.php')], [], [], false),
                 \Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection::unavailable(0),
             ));
             $report = (new \Qualimetrix\Infrastructure\Console\CheckScope\ProjectScopePresenter(self::silentSuppressionAudit(), new \Qualimetrix\Infrastructure\Console\CheckScope\Composer\ObservedProjectScopeReasons($reader, $anchor)))->project($this->createAnalysisResult(projectScope: $measured), new FindingProjectionOptions());

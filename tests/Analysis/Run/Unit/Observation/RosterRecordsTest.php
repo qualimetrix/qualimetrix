@@ -115,6 +115,8 @@ final class RosterRecordsTest extends TestCase
     #[TestWith(['origin', 2, '/different'])]
     #[TestWith(['installed', 1, 'another installed source'])]
     #[TestWith(['selection', 6, '/unlistable'])]
+    #[TestWith(['selection', 7, 1])]
+    #[TestWith(['selection', 7, -1])]
     #[TestWith(['withheld', 1, 'exclude'])]
     #[TestWith(['selector', 2, 'removed'])]
     #[TestWith(['origin', 1, 'unknown'])]
@@ -191,6 +193,39 @@ final class RosterRecordsTest extends TestCase
                 self::assertNull($error->getPrevious());
             }
         }
+    }
+
+    #[Test]
+    public function itRestoresCodeMissingBeyondTheRootThatLeavesSelectorsJudged(): void
+    {
+        $base = self::roster();
+        $selection = $base->selection;
+        $selection['missingBeyondRoot'] = 2;
+        $scope = new ProjectScopeJudgement(
+            [ProjectScopeDoor::Paths, ProjectScopeDoor::Generated],
+            [],
+            $base->scope->excludeSelectors(),
+            $selection['removedCode'],
+            $base->scope->installedConfigurationSources(),
+        );
+        $roster = new SourceRoster($base->declarationLines, $base->evidence, $base->coverage, $selection, $scope);
+        $view = RosterRecords::decode(RosterRecords::encode($roster), $base->evidence['outcomes'], 1000, 100000);
+
+        self::assertSame(2, $view['selection']['missingBeyondRoot']);
+        self::assertSame(['paths', 'generated'], $view['scope']['withheldBy']);
+        self::assertSame([], $view['scope']['selectorDoors']);
+
+        $selection['hiddenOutsideDirectories'] = [RelativePath::fromString('hidden')];
+        $scope = new ProjectScopeJudgement(
+            [ProjectScopeDoor::UnknownUniverse, ProjectScopeDoor::Paths, ProjectScopeDoor::Generated],
+            [ProjectScopeDoor::UnknownUniverse],
+            [$selection['selectorVerdicts'][0]->withoutSelectorJudgement()],
+            $selection['removedCode'],
+        );
+        $roster = new SourceRoster($base->declarationLines, $base->evidence, $base->coverage, $selection, $scope);
+        $view = RosterRecords::decode(RosterRecords::encode($roster), $base->evidence['outcomes'], 1000, 100000);
+
+        self::assertSame(['unknown-universe', 'paths', 'generated'], $view['scope']['withheldBy']);
     }
 
     #[Test]
@@ -322,7 +357,7 @@ final class RosterRecordsTest extends TestCase
                 'skips' => [['123', 'DirectoryLink', true, '/elsewhere']], 'skippedEntries' => [['/private/123', 'directory-symlink']],
                 'namedExcluded' => [RelativePath::fromString('001')], 'selectorVerdicts' => [$selector],
                 'missingByPaths' => [], 'unlistableOutside' => [], 'hiddenOutsideDirectories' => [],
-                'namedFilesOnly' => false, 'generatedExcluded' => 1, 'unlistableOutsideRoot' => null, 'removedCode' => $removed,
+                'namedFilesOnly' => false, 'generatedExcluded' => 1, 'unlistableOutsideRoot' => null, 'missingBeyondRoot' => 0, 'removedCode' => $removed,
             ],
             new ProjectScopeJudgement([ProjectScopeDoor::Generated], [], [$selector->withInstalledWriter()], $removed, [$origin->describe()]),
         );

@@ -21,8 +21,8 @@ namespace Qualimetrix\Infrastructure\Console\CheckScope;
 final class ScopeWarningChecker
 {
     /**
-     * The two lines are independent: a whole-project run covers every counted
-     * target and can still have dropped declared ones from the count.
+     * The two lines are independent: a run over the project root covers every
+     * counted target inside it and can still have dropped declared ones from the count.
      *
      * @param list<string> $uncoveredAutoloadRoots Production autoload targets (roots, classmap and files entries) no analyzed path contains
      * @param list<array{target: string, directory: string}> $prunedTargets Declared targets under a directory discovery never enters, and that directory

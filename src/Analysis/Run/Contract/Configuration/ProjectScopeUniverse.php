@@ -33,6 +33,8 @@ final readonly class ProjectScopeUniverse
     }
 
     /**
+     * The project root covers no target that lies outside it.
+     *
      * @param list<AbsolutePath> $paths
      *
      * @return list<string>
@@ -40,10 +42,6 @@ final readonly class ProjectScopeUniverse
     public function uncoveredBy(array $paths): array
     {
         $resolved = array_map($this->resolveCaptured(...), $paths);
-        if ($this->containsResolvedRoot($resolved)) {
-            return [];
-        }
-
         $uncovered = [];
         foreach ($this->denominator as $target) {
             if (!$this->containsTarget($resolved, $target['path'])) {
@@ -57,7 +55,13 @@ final readonly class ProjectScopeUniverse
     /** @param list<AbsolutePath> $paths */
     public function containsProjectRoot(array $paths): bool
     {
-        return $this->containsResolvedRoot(array_map($this->resolveCaptured(...), $paths));
+        foreach ($paths as $path) {
+            if ($this->resolveCaptured($path)->equals($this->projectRoot)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function resolveCaptured(AbsolutePath $path): AbsolutePath
@@ -73,18 +77,6 @@ final readonly class ProjectScopeUniverse
         }
 
         return $path;
-    }
-
-    /** @param list<AbsolutePath> $paths */
-    private function containsResolvedRoot(array $paths): bool
-    {
-        foreach ($paths as $path) {
-            if ($path->equals($this->projectRoot)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /** @param list<AbsolutePath> $paths */

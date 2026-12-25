@@ -90,21 +90,18 @@ final readonly class ProjectScopeMeasurement
         $facts = $files->scopeFacts;
         $pathsMissing = $facts->pathsNarrowed();
         $unknownDenominator = $facts->denominatorUnknown();
-        $state = $this->measuredState($pathsMissing, $unknownDenominator);
-        $selectorDoors = self::selectorDoorsFor($pathsMissing, $unknownDenominator, $state);
-        $namespaceDoors = $selectorDoors;
-        if ($facts->generatedExcluded > 0) {
-            $namespaceDoors[] = ProjectScopeDoor::Generated;
-        }
+        $codeMissing = $facts->missingFiles() > 0;
+        $state = $this->measuredState($codeMissing, $unknownDenominator);
+        $selectorDoors = self::selectorDoorsFor($pathsMissing, $unknownDenominator, $this->measuredState($pathsMissing, $unknownDenominator));
         [$selectors, $selectorReasons, $excludeDoors] = self::selectorMeasurements($files, $selectorDoors, $this->installedConfigurationSources);
-        $namespaceDoors = [...$namespaceDoors, ...$excludeDoors];
-        $reasons = [...$selectorReasons, ...$this->selectionReasons($files, $pathsMissing, $unknownDenominator)];
+        $namespaceDoors = [...$selectorDoors, ...$facts->absentCodeDoors(), ...$excludeDoors];
+        $reasons = [...$selectorReasons, ...$this->selectionReasons($files, $codeMissing, $unknownDenominator)];
 
         return new self(
             $this->universe,
             $this->paths,
             $state,
-            $pathsMissing ? $this->universe->uncoveredBy($this->paths) : [],
+            $codeMissing ? $this->universe->uncoveredBy($this->paths) : [],
             new ProjectScopeJudgement(self::uniqueDoors($namespaceDoors), self::uniqueDoors($selectorDoors), $selectors, $facts->removedCode, $this->installedConfigurationSources),
             $reasons,
             $this->installedConfigurationSources,
@@ -215,7 +212,7 @@ final readonly class ProjectScopeMeasurement
         if ($facts->namedFilesOnly && $hasMissingPaths) {
             $reasons[] = new ProjectScopeReason(ProjectScopeReasonKind::ExplicitFiles, [
                 'namedFiles' => \count($this->paths),
-                'missingFiles' => \count($facts->missingByPaths),
+                'missingFiles' => $facts->missingFiles(),
             ]);
         }
         if ($hasUnknownDenominator) {

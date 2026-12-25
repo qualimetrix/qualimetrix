@@ -38,7 +38,8 @@ final class CurrentCoverage
         $walk = $facts->scopeFacts;
 
         return $walk->namedFilesOnly === $saved['namedFilesOnly'] && $walk->generatedExcluded === $saved['generatedExcluded']
-            && $walk->unlistableOutsideRoot?->value() === $saved['unlistableOutsideRoot']
+            && $walk->beyondRoot->unlistable?->value() === $saved['unlistableOutsideRoot']
+            && $walk->beyondRoot->missingFiles === $saved['missingBeyondRoot']
             && self::names($walk->missingByPaths) === $saved['missingByPaths']
             && self::names($walk->unlistableOutside) === $saved['unlistableOutside']
             && self::names($walk->hiddenOutsideDirectories) === $saved['hiddenOutsideDirectories'];
