@@ -2542,6 +2542,7 @@ function documentationDisposition(string $path): array
         'docs/adr/0175-policy-expectations.md' => 'Analysis.Policy.Architecture',
         'docs/adr/0172-marked-return-directions.md' => 'Analysis.Policy.Architecture',
         'src/Analysis/README.md' => 'Analysis.Run',
+        'src/Analysis/Configuration/DECISIONS.md' => 'Analysis.Configuration',
         'src/Analysis/Configuration/README.md' => 'Analysis.Configuration',
         'src/Analysis/ProjectManifest/README.md' => 'Analysis.ProjectManifest',
         'src/Analysis/Evidence/CircularDependency/README.md' => 'Analysis.Evidence.CircularDependency',
