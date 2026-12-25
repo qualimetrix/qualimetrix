@@ -189,7 +189,7 @@ writing `architecture.layers` in your own file replaces the base's list whole.
 | ---------------------------------------------------------------- | -------------------------------------------- | ------------------------------------- |
 | Disable `architecture.layer-violation`                           | Still enabled by declaration producer        | Still enabled by declaration producer |
 | Select only a foreign rule                                       | FilterExempt: still published                | Not published                         |
-| Disable a diagnostic channel or its project level                | FilterExempt: still published                | Not published                         |
+| Disable a diagnostic channel or its project level                | Not published                                | Not published                         |
 | Disable `architecture.*`                                         | Declaration producer disabled: not published | Not published                         |
 | Disable `architecture.layer-declaration` or its `enabled` option | Not published                                | Not published                         |
 

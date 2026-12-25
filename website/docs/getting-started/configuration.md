@@ -433,6 +433,8 @@ unchanged and stays producer-wide across class and namespace findings.
     Global exclusions apply to source-owned layer violations. The per-rule form explicitly
     names the producer whose findings should be suppressed. See the architecture rule's
     [Suppression section](../rules/architecture/dependencies.md#suppression) for the reasoning.
+    The exception is [configuration errors](#fail-on-errors): no suppression hides them, so
+    `suppress_paths` and `suppress_namespaces` under `annotation.directive` remove nothing.
 
 #### Producers with project-scoped findings only {#per-rule-project-scoped-producers}
 
@@ -639,9 +641,10 @@ baseline workflow see [One-run ratchet](../usage/baseline.md#ratchet).
     `architecture.view-refinement`, `architecture.empty-template`) and the three inline-directive
     diagnostics (`annotation.unresolved-directive`, `annotation.unsupported-threshold`,
     `annotation.invalid-threshold`). These never take part in the `fail_on` comparison at all:
-    they end the run with a non-zero exit code even under `fail_on: none`, and no baseline entry
-    or `@qmx-ignore` can accept them. The tool is not judging your code there — it is saying it
-    cannot do what you asked.
+    they end the run with a non-zero exit code even under `fail_on: none`. No baseline entry,
+    `@qmx-ignore`, `suppress_paths` or `suppress_namespaces` can hide them, at the root or under
+    a rule. The tool is not judging your code there — it is saying it cannot do what you asked.
+    Fix the cause, or switch the check off with `disabled_rules`.
 
 ### Exclude Health
 

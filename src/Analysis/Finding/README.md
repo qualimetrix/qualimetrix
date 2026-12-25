@@ -567,10 +567,11 @@ evidence named `view` alongside its digest. `Finding` derives the published
 name from that key so it cannot contradict the accepted occurrence.
 
 A validator is not free-standing: `producerRuleName()` names the rule it belongs
-to, and that name is what registers its channels, what `--disable-rule`,
-`only_rules`, `suppress_paths` and `suppress_namespaces` address, what resolves its
-documentation page and remediation estimate, and whose options —
-`enabled` included — it answers to. `RuleExecution` runs it in that rule's slot,
+to, and that name is what registers its channels, what `--disable-rule` and
+`only_rules` address, what resolves its documentation page and remediation
+estimate, and whose `enabled` option it answers to. Only rule selection silences
+its findings: `FindingPublication` passes them by the per-rule
+exclusion ledger, and `FindingProjector` by every later filter. `RuleExecution` runs it in that rule's slot,
 so its findings keep their position in every report that does not sort, and
 refuses a finding on a channel the validator does not declare.
 

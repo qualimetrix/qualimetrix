@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+
+- `suppress_paths` under `rules.annotation.directive` no longer hides `annotation.unresolved-directive`, `annotation.unsupported-threshold` and `annotation.invalid-threshold`. They are configuration errors, which nothing is meant to filter; the option used to turn exit code 2 into 0. The option now removes nothing under this rule: delete it and fix the reported directives. To stop checking directives, disable the channel or the whole rule, for example `disabled_rules: [annotation.unresolved-directive]`.
+
 ## [0.35.0] - 2026-12-25
 
 ### Breaking

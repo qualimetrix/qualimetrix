@@ -104,6 +104,29 @@ final class CheckCommandConfigurationErrorGateTest extends TestCase
         self::assertStringContainsString(self::UNRESOLVED_CHANNEL, $tester->getDisplay());
     }
 
+    /**
+     * The same option written under the rule that owns the diagnostic. It is
+     * applied while rules run, before the report projection that holds
+     * configuration errors out of every other filter.
+     */
+    #[Test]
+    public function itFailsAndReportsThroughAPathExclusionOfTheOwningRule(): void
+    {
+        $this->writeSource(<<<'PHP_SOURCE'
+            /**
+             * @qmx-threshold complexity.* 5
+             */
+            PHP_SOURCE);
+
+        $tester = $this->runCheck([
+            '--fail-on' => 'none',
+            '--rule-opt' => ['annotation.directive:suppress_paths=regex:(?:.*/)?Subject\\.php'],
+        ]);
+
+        self::assertSame(self::EXIT_ERROR, $tester->getStatusCode());
+        self::assertStringContainsString(self::UNRESOLVED_CHANNEL, $tester->getDisplay());
+    }
+
     private function writeSource(string $docblock): void
     {
         file_put_contents($this->tempDir . '/src/Subject.php', <<<PHP_SOURCE

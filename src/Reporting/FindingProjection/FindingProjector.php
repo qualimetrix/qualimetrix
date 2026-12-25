@@ -129,7 +129,9 @@ final readonly class FindingProjector
      * not a judgement about the code, so it is not something a user is
      * entitled to filter out — and the promise is that *nothing* filters it:
      * not `@qmx-ignore`, not `suppress_paths` or `suppress_namespaces`, not a
-     * baseline, not a report narrowed to a git range.
+     * baseline, not a report narrowed to a git range. The same options written
+     * under a rule run earlier, inside rule execution, which exempts these
+     * findings itself. Rule selection, also applied there, can remove one.
      *
      * Holding errors out until the final report keeps every stage from
      * hiding the cause of a failed check or measuring an inert baseline entry.

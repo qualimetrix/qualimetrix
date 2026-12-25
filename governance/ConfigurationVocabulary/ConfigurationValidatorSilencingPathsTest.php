@@ -19,9 +19,9 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * Selection and suppression doors for all nine configuration diagnostics.
- * The six layer-declaration channels are filter-exempt; explicit disabled
- * selectors and their producer's enabled gate still switch them off. Inline
- * diagnostics retain their selectable role and file suppression semantics.
+ * Switching a channel or its producer off silences any of them; no suppression
+ * option does. The six layer-declaration channels are also exempt from
+ * `only_rules`, while the inline diagnostics keep their selectable role.
  * The registry census prevents a diagnostic from escaping this enumeration.
  */
 final class ConfigurationValidatorSilencingPathsTest extends TestCase
@@ -180,10 +180,10 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
      * The binding itself, read off the assembled universe.
      *
      * Every one of the nine resolves to the producer that owns it, and that
-     * one answer is what `--disable-rule`, `suppress_paths`, the channel
-     * description, the documentation page and the remediation estimate are
-     * all looked up through. A validator that named a different producer
-     * would move all six at once, silently.
+     * one answer is what `--disable-rule`, the channel description, the
+     * documentation page and the remediation estimate are all looked up
+     * through. A validator that named a different producer would move them
+     * all at once, silently.
      */
     /**
      * @param list<string> $owned
@@ -286,18 +286,19 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
     }
 
     /**
-     * Path 3: `suppress_paths` keyed by the producer. Live for the three
-     * directive diagnostics, which carry the file the annotation is written
-     * in; refused at load for the layer producer, every channel of which is
-     * project-scoped and has no file for a path to name.
+     * Path 3: `suppress_paths` keyed by the producer. The three directive
+     * diagnostics carry the file the annotation is written in, so the pattern
+     * matches it and must still remove nothing. The option is refused at load
+     * for the layer producer, every channel of which is project-scoped and
+     * has no file for a path to name.
      */
     #[Test]
-    public function itAppliesPathExclusionToTheDirectiveDiagnosticsButNotTheLayerOnes(): void
+    public function itDoesNotLetPathExclusionReachAnyOfTheNine(): void
     {
         self::assertSame(
-            self::LAYER_DIAGNOSTICS,
+            self::allDiagnostics(),
             $this->diagnosticsFrom(['--rule-opt' => [self::DIRECTIVE_PRODUCER . ':suppress_paths=regex:.*']]),
-            'A directive diagnostic carries its file, so a path exclusion keyed by its producer reaches it.',
+            'A configuration error must survive a path exclusion that matches its file.',
         );
 
         $refusal = $this->refusalFrom(['--rule-opt' => [self::LAYER_PRODUCER . ':suppress_paths=regex:.*']]);

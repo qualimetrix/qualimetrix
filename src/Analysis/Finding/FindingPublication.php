@@ -87,7 +87,10 @@ final readonly class FindingPublication implements RulePublicationInterface
             $producer = $this->producerOf($finding, $ruleName);
             $this->assertAddressedProducer($finding);
 
-            if (!$this->exclusions->keeps($producer, $finding)) {
+            // A configuration error says the tool cannot do what was asked, so
+            // no suppression removes it, only the selection below. The report
+            // projection holds the same promise for every filter that runs later.
+            if (!$this->isConfigurationError($finding) && !$this->exclusions->keeps($producer, $finding)) {
                 continue;
             }
 
@@ -159,6 +162,11 @@ final readonly class FindingPublication implements RulePublicationInterface
     private function producerOf(Finding $finding, string $ruleName): string
     {
         return $this->ruleConfiguration->channelUniverse()->producerOf($finding->channel()->code) ?? $ruleName;
+    }
+
+    private function isConfigurationError(Finding $finding): bool
+    {
+        return $this->ruleConfiguration->channelUniverse()->declarationFor($finding->channel())?->isConfigurationError() === true;
     }
 
     private function assertAddressedProducer(Finding $finding): void

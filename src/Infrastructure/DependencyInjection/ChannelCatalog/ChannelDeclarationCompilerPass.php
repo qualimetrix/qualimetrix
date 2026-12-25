@@ -542,9 +542,9 @@ final class ChannelDeclarationCompilerPass implements CompilerPassInterface, Con
      *
      * The channels are registered under the *producer rule's* name, not under
      * some identity of the validator's own, because that name is what
-     * `--disable-rule`, `only_rules`, `suppress_paths`, the channel
-     * description, the documentation page and the remediation estimate all
-     * resolve through today. The producer's own metadata is read in a first
+     * `--disable-rule`, `only_rules`, the channel description, the
+     * documentation page and the remediation estimate all resolve through
+     * today. The producer's own metadata is read in a first
      * pass over every rule, so a validator may be registered before the rule
      * whose name it borrows.
      *

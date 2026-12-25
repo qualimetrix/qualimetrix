@@ -438,6 +438,8 @@ Namespace. Нарушения уровня класса `health.cohesion` в т�
     `architecture.layer-violation`. Глобальные исключения применяются к source-owned
     нарушениям слоёв. Форма на уровне правила явно называет producer, чьи находки нужно подавить. См. раздел [«Подавление нарушений»](../rules/architecture/dependencies.ru.md#подавление-нарушений)
     архитектурного правила — там объяснена логика.
+    Исключение — [ошибки конфигурации](#fail-on-errors): их не скрывает никакое подавление,
+    поэтому `suppress_paths` и `suppress_namespaces` под `annotation.directive` ничего не убирают.
 
 #### Producer только с project-scoped находками {#per-rule-project-scoped-producers}
 
@@ -645,9 +647,10 @@ fail_on:
     `architecture.view-refinement`, `architecture.empty-template`) и три диагностики инлайн-директив
     (`annotation.unresolved-directive`, `annotation.unsupported-threshold`,
     `annotation.invalid-threshold`). Они вообще не участвуют в сравнении с `fail_on`: прогон
-    завершается ненулевым кодом даже при `fail_on: none`, и принять их не может ни запись в
-    baseline, ни `@qmx-ignore`. Это не суждение о качестве кода, а сообщение «я не могу сделать
-    то, что ты просишь».
+    завершается ненулевым кодом даже при `fail_on: none`. Скрыть их не может ни запись в
+    baseline, ни `@qmx-ignore`, ни `suppress_paths` или `suppress_namespaces` — ни в корне, ни
+    под правилом. Это не суждение о качестве кода, а сообщение «я не могу сделать то, что ты
+    просишь». Исправь причину или отключи проверку через `disabled_rules`.
 
 ### Исключение измерений здоровья (exclude_health)
 
