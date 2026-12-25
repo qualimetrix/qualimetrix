@@ -24,8 +24,8 @@ use Qualimetrix\Infrastructure\Rule\ChannelUniverse;
 use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
 
 /**
- * A per-rule `suppress_namespaces` / `suppress_paths` list on a producer none of
- * whose findings it can remove is refused at load.
+ * A per-rule `suppress_namespaces` / `suppress_paths` list on a producer whose
+ * every channel is out of its reach is refused at load.
  */
 #[CoversClass(RuleEnablementResolver::class)]
 final class UnsuppressibleProducerRefusalTest extends TestCase

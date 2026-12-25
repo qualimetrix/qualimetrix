@@ -14,12 +14,12 @@ use DateTimeImmutable;
  * a written artefact whose bytes are asserted (the baseline file's
  * `generated` field) cannot be byte-stable while its only clock is the wall
  * clock. Injecting the reading makes the whole file deterministic for one
- * analysis, which is the property ADR 0017 commits to.
+ * analysis, which is what a byte-stable baseline file needs.
  *
  * Why it lives in `Core\Time` rather than in the one package that needs it
  * today: the subject is "the current time", and every subject that stamps an
  * artefact would otherwise carry its own copy — the duplication test for a
- * legitimate cross-cutting primitive (ADR 0016). It sits beside
+ * legitimate cross-cutting primitive. It sits beside
  * {@see \Qualimetrix\Core\Path}, `Core\Progress` and `Core\Profiler`, which
  * are primitives of exactly this granularity.
  *

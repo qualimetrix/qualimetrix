@@ -40,7 +40,7 @@ parameters:
     treatPhpDocTypesAsCertain: false
 
 services:
-    # ADR 0015 Phase 6: regression guard against re-introducing string-typed
+    # Regression guard against re-introducing string-typed
     # properties that should travel through the Path VOs.
     -
         class: Qualimetrix\PhpStan\Rules\PathPropertyMatcher

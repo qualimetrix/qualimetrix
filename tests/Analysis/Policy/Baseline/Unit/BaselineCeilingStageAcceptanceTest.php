@@ -31,7 +31,7 @@ use Qualimetrix\Tests\Analysis\Policy\Baseline\Fixtures\CeilingStageFixtures;
 use Qualimetrix\Tests\Analysis\Policy\Baseline\Support\FindingFactory;
 
 /**
- * ADR 0017 acceptance rule, per shape and worked by hand over multi-member
+ * The ceiling's acceptance rule, per shape and worked by hand over multi-member
  * groups.
  *
  * The multi-member cases are the reason the rule counts members per severity
@@ -97,7 +97,7 @@ final class BaselineCeilingStageAcceptanceTest extends TestCase
     }
 
     /**
-     * The second `lower` family ADR 0017 names, kept as its own case because a
+     * A second `lower` family, kept as its own case because a
      * reader generalising from `maintainability.mi` alone would be
      * generalising from one channel.
      */
@@ -178,7 +178,8 @@ final class BaselineCeilingStageAcceptanceTest extends TestCase
     }
 
     /**
-     * ADR 0017 distinguishes a channel's shape from its numeric value: the 15 `marker` channels report a fixed
+     * A channel's shape is distinct from its numeric value: the 15 `marker`
+     * channels report a fixed
      * `1.0`, and reading it as a magnitude would bound them by a constant
      * that never changes. The shape decides, so the group is bounded by its
      * count — and the entry, which carries no magnitudes, is applied rather
@@ -201,7 +202,7 @@ final class BaselineCeilingStageAcceptanceTest extends TestCase
 
     /**
      * `coupling.class-rank` reports a real number that is nevertheless not a
-     * boundary in any later run's units, so ADR 0017 declares it `occurrence`.
+     * boundary in any later run's units, so it is declared `occurrence`.
      * The number must be ignored outright: a rank three times worse than the
      * one at capture is still one finding, and one finding is what was
      * accepted.
@@ -257,7 +258,7 @@ final class BaselineCeilingStageAcceptanceTest extends TestCase
     }
 
     /**
-     * ADR 0017 mirror. The survivor grew into the slot the repair vacated
+     * The mirror case. The survivor grew into the slot the repair vacated
      * and stopped short of the worst magnitude already accepted: at
      * `t = 95` there is one current member and two stored ones. Accepted,
      * and recorded as a limitation rather than hidden.
@@ -271,7 +272,7 @@ final class BaselineCeilingStageAcceptanceTest extends TestCase
     }
 
     /**
-     * The other side of ADR 0017: past the worst magnitude ever accepted, at
+     * The other side of that limitation: past the worst magnitude ever accepted, at
      * `t = 101` there is one current member and no stored one.
      */
     #[Test]
@@ -325,8 +326,8 @@ final class BaselineCeilingStageAcceptanceTest extends TestCase
     }
 
     /**
-     * **The case that pins the fold.** ADR 0017 states acceptance as one bullet
-     * rather than two because the cumulative rule *subsumes* the count
+     * **The case that pins the fold.** Acceptance is a single
+     * condition rather than two because the cumulative rule *subsumes* the count
      * condition; nothing proves the fold is actually present unless a group
      * grows in size while staying below the worst magnitude ever accepted.
      *
@@ -349,7 +350,7 @@ final class BaselineCeilingStageAcceptanceTest extends TestCase
     }
 
     /**
-     * ADR 0017: which member changed is not tracked, so one copy removed and
+     * Which member changed is not tracked, so one copy removed and
      * another added at the same magnitude reads as unchanged. Stated as a
      * limitation, pinned here so it is not mistaken for a bug later.
      */
@@ -366,7 +367,7 @@ final class BaselineCeilingStageAcceptanceTest extends TestCase
     }
 
     /**
-     * ADR 0017: the actual God Class rule reports only its matched-criteria
+     * The actual God Class rule reports only its matched-criteria
      * tally. A worsening criterion can therefore change the emitted message
      * without changing the value which the ceiling compares.
      */
@@ -398,7 +399,7 @@ final class BaselineCeilingStageAcceptanceTest extends TestCase
     }
 
     /**
-     * ADR 0017: the three project-keyed architecture diagnostics share one
+     * The three project-keyed architecture diagnostics share one
      * symbol, so two findings of one channel form a single group bounded by
      * count alone.
      */
@@ -423,7 +424,7 @@ final class BaselineCeilingStageAcceptanceTest extends TestCase
     // ------------------------------------- multi-member, lower is worse
 
     /*
-     * ADR 0017 warns that the cumulative rule "reads backwards" on a
+     * The cumulative rule "reads backwards" on a
      * `lower` channel, and every multi-member case above is `higher`. The
      * three below are the mirror images, worked by hand the same way, with
      * "at least as bad as `t`" reading `<= t`.

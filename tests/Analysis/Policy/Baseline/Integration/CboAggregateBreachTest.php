@@ -11,7 +11,7 @@ use Qualimetrix\Tests\Analysis\Policy\Baseline\Fixtures\BaselineCliFixture;
 use Symfony\Component\Console\Command\Command;
 
 /**
- * ADR 0017 at the analysis-to-baseline seam.
+ * The baseline ceiling at the analysis-to-baseline seam.
  *
  * CBO includes afferent couplings. Editing Other.php to depend on Subject
  * therefore changes the value attached to the existing Subject entry although

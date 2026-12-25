@@ -1,5 +1,5 @@
 # Channels verified at their emission point to deliberately declare no
-# baseline support (ADR 0017). Their absence from
+# baseline support. Their absence from
 # declared.txt is not drift — a channel that declares nothing is legitimately
 # "not baselineable", not an oversight.
 #

@@ -29,7 +29,7 @@ use RuntimeException;
  *
  * **It carries the raw document, not a loaded `Baseline`.** The loader does
  * not refuse an entry it cannot apply; it demotes it to an
- * {@see InertBaselineEntry} (ADR 0017). A load-rewrite-save cycle is
+ * {@see InertBaselineEntry}. A load-rewrite-save cycle is
  * therefore lossy in exactly the case that matters: the loader of *today's*
  * build meeting a file written for another one. Reading raw keeps every line
  * the user accepted, including the ones this build has no opinion about, and
@@ -147,7 +147,7 @@ final readonly class BaselineChannelRenamer
     /**
      * A subject whose block is not a JSON array holds no entry lines to
      * enumerate, and it is carried rather than refused: the loader demotes
-     * exactly this block to a single inert line (ADR 0017) and the writer
+     * exactly this block to a single inert line and the writer
      * puts that line back as a one-element list, so refusing would make the
      * carry the only member of the family with an opinion — and would let one
      * hand-edited block, possibly under a subject the map never touches,

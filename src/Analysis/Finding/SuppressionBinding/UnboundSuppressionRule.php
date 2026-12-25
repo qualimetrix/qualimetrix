@@ -36,8 +36,8 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
  * and which namespaces it declared are facts about the whole run, known only
  * after every rule has finished; `suppress_*` does not enter rule execution at
  * all, and {@see AnalysisContext} carries neither the run's file list nor its
- * configuration — nor may it, since ADR 0022 forbids a new port into rule
- * execution for it. So the findings are assembled by
+ * configuration — nor may it, since no new port into rule execution is
+ * opened for it. So the findings are assembled by
  * {@see UnboundSuppressionAudit} at the one seam where the configured values
  * and the run's universes meet, and passed through
  * `RulePublicationInterface::publishable()`, exactly as

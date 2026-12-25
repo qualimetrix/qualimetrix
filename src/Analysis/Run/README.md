@@ -101,7 +101,7 @@ without adding another repository or coverage carrier. Measurements contain
 repository, coverage, namespace tree, final project scope and duration. `findings()` reads canonical execution publication and late
 findings; private counts preserve each original run's publication order through
 merge, including null execution. The old upper fields and count aliases are
-removed; see [ADR 0094](../../../docs/adr/0094-analysis-results-publish-subject-owned-values.md).
+removed.
 
 Private `ManifestScopeEvidence` interprets the already captured Composer facts
 and autoload-development policy. `ProjectScopeCoverage` retains the one reader,
@@ -155,7 +155,7 @@ generated filter itself reads a header only). The result is one
 `RemovedCodeNamespaces` in the scope facts (`null` = unknown), carried to
 `ProjectScopeJudgement`. This reads removed source beyond the generated-file
 header; see
-[ADR 0133](../../../docs/adr/0133-removed-code-namespaces-narrow-the-suppression-namespace-audit.md).
+[DECISIONS.md](DECISIONS.md).
 These types share the same inspector and ledger, without another classifier or walk.
 
 `Movement/MovementComparison` owns the install window. It retains the raw
@@ -207,7 +207,7 @@ Bounded observation declines both scope reconstructions under `open_basedir`.
 The initial refusal selects ordinary discovery once; a later refusal drops
 the proof. A failed physical recheck cannot establish that a path is not a link.
 A null `problem` means these observations agree; parser bytes, configuration
-and later filesystem changes require separate checks (ADR 0159).
+and later filesystem changes require separate checks.
 
 `DeclarationSites` charges each declaration, dependency source and measured
 site before constructing its canonical key. The allowance includes both
@@ -404,7 +404,7 @@ duration negative.
   A recoverable trait failure rotates the interval before the next collection.
   Any exception after a successful start aborts observation. On success the
   caller must finish or abort after the final reference reads. A retry prevents
-  current reuse even when the last interval is consistent (ADR 0161).
+  current reuse even when the last interval is consistent.
 - `AnalysisPipelineInterface::analyze(RunConfiguration, MetricRequirement $requirement = MetricRequirement::Required)`
   collects full metrics by default. Implementations and wrappers must accept
   and forward the optional argument. Passing `MetricRequirement::Optional` lets Run decide whether
@@ -508,8 +508,6 @@ with Measurement's logical-class and namespace evidence, deduplicates identities
 by their folded name and emits one warning per identity. The graph builder and
 metric repository only return typed facts.
 
-The declaration warning boundary and its withheld-scope semantics are recorded
-in [ADR 0103](../../../docs/adr/0103-layer-policy-declaration-evidence-and-selection.md).
 Full directive reproducibility executes the producer set before and after its
 sweep; narrow reference and counterfactual runs add no declaration execution.
 
@@ -536,7 +534,7 @@ statement about one run — a threshold retuning a metric computed over the
 analysed subgraph is live over one tree and dead over a subdirectory of it, and
 neither answer is wrong. The rule selection is deliberately not carried: it is
 Finding's internal type, and the caller that prints it resolved those selectors
-itself. See ADR 0039.
+itself.
 
 Both entry points share computed preparation and effective-source runtime
 refusals. Only normal analysis forwards nonfailure computed absence summaries to
@@ -656,7 +654,7 @@ discovery order, the trait removal order and inspection failure paths before
 coverage folding. Slot ordinals are local to each attempt. A parse failure may
 have complete byte evidence. Any retry, missing proof or inspection failure
 prevents certification. Discovery stability and external inputs are separate
-checks. These private paths and bindings must stay out of reports. See ADR 0158.
+checks. These private paths and bindings must stay out of reports.
 
 On observed runs, `ObservationRequest::$onOutcomes` optionally receives the
 same ordered `SourceOutcome` objects used by `RosterCapture`, synchronously
@@ -737,7 +735,7 @@ and replaces admitted candidates with indices into the same collection
 only on complete agreement. `GeneratedFilePolicy::accepts()` judges the
 parser header and both Git sides. Keep the final scope measurement returned
 by the same preparation alongside the raw selector decisions. The agreement
-does not establish freshness or permit reuse on its own (ADR 0160).
+does not establish freshness or permit reuse on its own.
 
 ### Observation admission
 
@@ -805,7 +803,7 @@ process-local binding key, producer preparation decision, actual early query
 and class paths in evaluation order. Null means unavailable. Disabled producers
 and a prepared empty view set both have null paths; `prepared` distinguishes
 them. A completed walk over no classes has an empty list. Validate the key
-again before using these facts. See [ADR 0164](../../../docs/adr/0164-accepted-assignment-schedule.md).
+again before using these facts.
 `CollectionAttempts` checks eligibility immediately after recording the same
 output. An empty roster qualifies; an inconsistent one requires ordinary
 construction. A graph exception propagates without a second build. Recollection

@@ -24,7 +24,7 @@ use stdClass;
 
 /**
  * Turns a {@see Baseline} into the bytes of a baseline file and puts them in
- * place (ADR 0017).
+ * place.
  *
  * The two halves it needs are owned elsewhere and shared with the channel
  * carry, which renders the same document without ever building a `Baseline`:
@@ -37,7 +37,7 @@ use stdClass;
  * When the baseline being written was loaded from the same file,
  * {@see Baseline::$sourceContentHash} carries what was read and becomes the
  * compare-and-swap token. The hash is a property of the guard, never of the
- * file: nothing written here is described by it, and ADR 0017 lists no such
+ * file: nothing written here is described by it, and the format has no such
  * field.
  */
 final readonly class BaselineWriter
@@ -152,7 +152,7 @@ final readonly class BaselineWriter
 
     /**
      * An empty entry set stays an empty array here and becomes `{}` in
-     * {@see BaselineDocumentLayout}: ADR 0017 spells `entries` as an object, and the layout
+     * {@see BaselineDocumentLayout}: the format spells `entries` as an object, and the layout
      * is the one place that decides how a value is spelled.
      *
      * @return array{

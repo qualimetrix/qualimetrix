@@ -18,7 +18,7 @@ use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
- * `annotation.unused-directive` is the one channel a run assembles **after**
+ * `annotation.unused-directive` is a channel a run assembles **after**
  * rule execution, and this file is the whole grid of what may name it.
  *
  * Being assembled late used to mean being assembled past the filter every

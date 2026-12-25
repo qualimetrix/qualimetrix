@@ -145,7 +145,7 @@ final readonly class SuppressionCompositionBuilder
      *
      * Must stay byte-for-byte what `describe()` produces: the two occurrence
      * and edge components are what actually distinguishes a baseline entry
-     * from its neighbours (ADR 0026), so dropping them here does not shorten
+     * from its neighbours, so dropping them here does not shorten
      * the answer, it publishes the wrong entry as the suppressor.
      */
     private function baselineSuppressor(Finding $finding): string

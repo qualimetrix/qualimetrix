@@ -8,7 +8,7 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\Baseline;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\InertEntryReason;
 
 /**
- * Why `baseline:update` refused to tighten a measured entry (ADR 0017).
+ * Why `baseline:update` refused to tighten a measured entry.
  *
  * The first two mirror {@see InertEntryReason}'s fail-safe direction: an
  * entry `update` cannot compare is left exactly as it was, never widened and
@@ -43,7 +43,7 @@ enum BaselineUpdateRefusalReason: string
     /** A member of the measured group reports no finite magnitude. */
     case CurrentMagnitudeUnavailable = 'current-magnitude-unavailable';
 
-    /** The measured group is not accepted against the stored one (ADR 0017) — it is worse, not better. */
+    /** The measured group is not accepted against the stored one — it is worse, not better. */
     case Worsened = 'worsened';
 
     /**
@@ -51,9 +51,9 @@ enum BaselineUpdateRefusalReason: string
      *
      * A suppressed entry is tested exactly like any other — `update` must not
      * write a worse group into it, or `update` would become a way to widen an
-     * acceptance (ADR 0017). But the *consequence* is not the same, and "worsened"
+     * acceptance. But the *consequence* is not the same, and "worsened"
      * describes it wrongly: `mode: suppress` accepts this identity regardless
-     * of magnitude and count (ADR 0017), so `check` never compares the numbers
+     * of magnitude and count, so `check` never compares the numbers
      * this refusal is about and the build does not go red. Telling a user
      * "worsened" where nothing they can observe worsened sends them looking
      * for a failure that is not there.

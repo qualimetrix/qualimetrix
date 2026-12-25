@@ -180,7 +180,8 @@ do not suppress them. Migrate intended namespace suppression to
     Inline directives and baselines still apply to layer violations, but not
     to the six configuration validators. Their separate controls are described
     under [Architecture rules](../rules/architecture/coverage.md#layer-declaration).
-    Per-rule exclusions remain available independently of global channel scope.
+    Per-rule exclusions remain available independently of global channel scope, except
+    under the [rules that refuse them](#per-rule-project-scoped-producers).
 
 ### Suppress Namespaces
 
@@ -201,7 +202,7 @@ Also available as a CLI option: `--suppress-namespace` (merged with YAML config)
     `suppress_namespaces` does not suppress `architecture.circular-dependency` summaries or
     declared project-scoped diagnostics. Exemption is declared per channel;
     the `architecture.` prefix alone grants none. A non-empty per-rule list is
-    refused only if it could remove no finding of the rule. For `architecture.circular-dependency`
+    refused only if [every channel of the rule is out of its reach](#per-rule-project-scoped-producers). For `architecture.circular-dependency`
     it filters outgoing cycle edges and leaves the summary visible. See
     [Works for every rule](#per-rule-project-scoped-producers).
 
@@ -214,7 +215,8 @@ Also available as a CLI option: `--suppress-namespace` (merged with YAML config)
     Inline directives and baselines still apply to layer violations, but not
     to the six configuration validators. Their separate controls are described
     under [Architecture rules](../rules/architecture/coverage.md#layer-declaration).
-    Per-rule exclusions remain available independently of global channel scope.
+    Per-rule exclusions remain available independently of global channel scope, except
+    under the [rules that refuse them](#per-rule-project-scoped-producers).
 
 ### Rules
 
@@ -438,19 +440,20 @@ unchanged and stays producer-wide across class and namespace findings.
 #### Rules that refuse per-rule suppression {#per-rule-project-scoped-producers}
 
 A non-empty per-rule `suppress_namespaces` or `suppress_paths` is refused at load
-(exit 3) for a producer none of whose findings it could remove. For most of them
+(exit 3) for a producer whose every channel is out of its reach. For most of them
 every channel is project-scoped: the findings are about the project, so no path or
 namespace can address them. These producers are `architecture.layer-declaration`,
 `architecture.unassigned-class`, `baseline.unused-entry`,
 `coupling.unmatched-framework-namespace`, `discovery.unmatched-exclude` and
-`suppression.configuration`. The other one is `annotation.directive`: its findings are
-[configuration errors](#fail-on-errors), which no suppression hides, except that
-`annotation.unused-directive` is assembled after per-rule suppression has run; drop
-that one with the root `suppress_paths`. An empty list or `null` is accepted. The same refusal
+`suppression.configuration`. The other one is `annotation.directive`. It reports
+[configuration errors](#fail-on-errors), which no suppression hides, and one ordinary
+finding, `annotation.unused-directive`, which is assembled after per-rule suppression
+has run; drop that one with the root `suppress_paths`. An empty list or `null` is accepted. The same refusal
 applies when the option is written with `--rule-opt`. Producers with at least one
 channel the option can reach (for example `cohesion.lcom`) and computed metrics are not
 affected, even when a computed metric is configured to report only at the project
-level.
+level. The level of findings is not checked: `suppress_paths` under a rule that reports
+only on namespaces, such as `coupling.distance`, is accepted and removes nothing.
 
 The refusal happens in every command that resolves rule options: `check`,
 `directives`, `snapshot:create`, live snapshot queries and exports,
@@ -1021,8 +1024,10 @@ placed once — the diamond below is the usual case:
 | `F: [A, D]`, `A: [D]`                       | refused              |
 
 The order is the C3 linearization (the method resolution order of Python), so
-a file means the same whichever file imports it (a selector written in an imported
-file can break that; see ADR 0140). Two refusals follow from it:
+a file means the same whichever file imports it. A selector written in an imported
+file can break that: whoever imports that file sees the order chosen for the
+selector's matches as fixed, so an order that depends on those matches can be
+refused there. Two refusals follow from it:
 
 - **A cycle** is refused at the entry that closes it, naming the files:
   `… closes an import cycle: "cfg/a.yaml" imports "cfg/b.yaml" imports

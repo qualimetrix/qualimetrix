@@ -37,8 +37,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * Runs the analysis a baseline command measures against.
  *
- * **The set comes from configuration, never from this command's flags**
- * (ADR 0017). None of the five commands declares
+ * **The set comes from configuration, never from this command's flags.**
+ * None of the five commands declares
  * `--suppress-path`, `--suppress-namespace` or `--no-suppression-annotations`,
  * so there is nothing here to read them from: exclusions arrive through
  * `qmx.yaml` and suppression through the source's own annotations, which is

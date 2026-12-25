@@ -11,7 +11,7 @@ use LogicException;
  *
  * A score whose narrowest input saw a third of the classes is a statement about
  * that third, and publishing it as a statement about the project is the defect
- * this type exists to close (ADR 0062). Three states, and the inapplicable one carries
+ * this type exists to close. Three states, and the inapplicable one carries
  * a reason: zero and "no field" are different claims, and a coverage that is
  * undefined must say so rather than render as 0.
  *

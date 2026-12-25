@@ -14,8 +14,8 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\BaselineAuditChannels;
  * The one place that knows **which capabilities declare project-scoped
  * channels**, assembled into the {@see ChannelFileScope} that the exclusion
  * filters and the configuration load consult: the latter refuses a per-rule
- * `suppress_paths` / `suppress_namespaces` on a producer none of whose
- * findings it can remove, and a channel declared here is one such reason.
+ * `suppress_paths` / `suppress_namespaces` on a producer whose every
+ * channel is out of its reach, and a channel declared here is one such reason.
  *
  * Each capability owns the fact itself: the channel keys live on the contract
  * that already publishes that capability's producer rule name, and nothing

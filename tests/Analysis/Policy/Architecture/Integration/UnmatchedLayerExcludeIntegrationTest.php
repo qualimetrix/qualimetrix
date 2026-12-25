@@ -345,7 +345,7 @@ final class UnmatchedLayerExcludeIntegrationTest extends TestCase
     }
 
     /**
-     * The precondition ADR 0061 states for every channel of this row, which
+     * The precondition of every diagnostic that reports a missing match, which
      * this one shipped without: on a run narrowed below the project's
      * production autoload roots the layer's positive criteria can match inside
      * the slice while the classes the clause was written for sit outside it.

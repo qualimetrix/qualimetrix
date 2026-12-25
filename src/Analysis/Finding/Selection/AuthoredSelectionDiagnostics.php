@@ -22,7 +22,7 @@ use Qualimetrix\Core\ProductIdentity;
 final class AuthoredSelectionDiagnostics
 {
     /**
-     * @param array<string, ?string> $unsuppressibleProducerDocsPages producer none of whose findings a per-rule suppression can remove => its docs page
+     * @param array<string, ?string> $unsuppressibleProducerDocsPages producer whose every channel is out of reach of a per-rule suppression => its docs page
      *
      * @return list<ConfigurationDiagnostic>
      */
@@ -128,7 +128,7 @@ final class AuthoredSelectionDiagnostics
     }
 
     /**
-     * A per-rule selector on a producer none of whose findings it can remove
+     * A per-rule selector on a producer whose every channel is out of its reach
      * would be accepted and then do nothing.
      *
      * @param array<string, ?string> $unsuppressibleProducerDocsPages

@@ -234,7 +234,7 @@ abstract class BaselineCommand extends Command
     }
 
     /**
-     * The precondition both writing commands share (ADR 0017): a run narrower
+     * The precondition both writing commands share: a run narrower
      * than the file's recorded scope makes every identity outside it look
      * absent, so `cleanup` would offer the rest of the file for removal and
      * `update` would leave it silently untouched. A wider run measures more
@@ -272,7 +272,7 @@ abstract class BaselineCommand extends Command
     }
 
     /**
-     * The preamble `baseline:cleanup` and `baseline:update` share (ADR 0017):
+     * The preamble `baseline:cleanup` and `baseline:update` share:
      * preflight grammar, then measure before loading semantic entries — a `computed.*` / `health.*` declaration only
      * exists once the run has resolved configuration, so loading the file
      * first would leave every such entry inert, and each command would

@@ -364,9 +364,9 @@ final class ChannelPublicationConsistencyTest extends TestCase
 
     /**
      * Documentation trees the sweep for unregistered statements covers.
-     * `website/docs/changelog.md` is a symlink to the root changelog, and
-     * `docs/adr/` holds immutable decision records: both state what was true
-     * when they were written, so neither is drift when the code moves on.
+     * `website/docs/changelog.md` is a symlink to the root changelog,
+     * which states what was true when it was written, so it is not drift when
+     * the code moves on.
      *
      * @var list<string>
      */
@@ -375,7 +375,6 @@ final class ChannelPublicationConsistencyTest extends TestCase
     /** @var list<string> */
     private const SWEEP_EXCLUDED_PREFIXES = [
         'website/docs/changelog.md',
-        'docs/adr/',
         'docs/internal/generated/',
     ];
 

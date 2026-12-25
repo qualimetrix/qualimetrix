@@ -67,16 +67,15 @@ normally touches neither.
 - The whole repository, a control under `governance/`, or a tool without its own
   directory: `docs/DECISIONS.md`.
 
-Do not create new records in `docs/adr`. If a change alters a decision recorded
-there, write the current rule in the owner's decisions file and mark the record as
-superseded by that file.
+Do not start a series of numbered records: they were replaced by these files.
 
 ## Converting a module
 
 Convert when work in the module is under way anyway; there is no separate campaign.
 
 1. Write the files that have something to say, from the code, the README and the
-   records about the module. Where a record and the code disagree, the code is right.
+   decisions file the module already has. Where a text and the code disagree, the
+   code is right.
 2. Remove the README and correct the links to it. Search `governance/` and `tests/`
    for its path: a test may read it, as `DocumentationRuleSurfaceTest` reads the
    CLI alias table of Configuration. Move such content and the test together. In
@@ -84,12 +83,4 @@ Convert when work in the module is under way anyway; there is no separate campai
    replace the README with the new files, `CLAUDE.md` included, and run
    `composer architecture:generate`. The package and the phar already leave these
    file names out.
-3. For each record that concerns only this module, move what is still true and not
-   in the code, replace the references to it, then delete it with its line in
-   `docs/adr/README.md` and in the ownership map. Search for the file name and for
-   `ADR NNNN` in code, tests, `governance/`, `scripts/`, other records and both
-   languages of the website: checks notice only file paths outside `docs/adr`, so
-   numbers and GitHub links break without an error. Leave released changelog
-   entries alone. Keep a record while another module still relies on it. Records
-   left from an earlier conversion go the same way when next touched.
-4. Have the result reviewed as described above.
+3. Have the result reviewed as described above.

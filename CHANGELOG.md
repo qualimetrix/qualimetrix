@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `suppress_paths` and `suppress_namespaces` under `rules.annotation.directive` are refused with exit code 3, unless the list is empty. `suppress_paths` there hid configuration errors such as `annotation.unresolved-directive`, which nothing is meant to filter, and turned exit code 2 into 0. Delete the option and fix the reported directives. To stop checking directives, disable the channel or the whole rule, for example `disabled_rules: [annotation.unresolved-directive]`; to drop `annotation.unused-directive` by path, use the root `suppress_paths`.
 
+### Fixed
+
+- The refusal of a `channel:level` pair in `@qmx-threshold` no longer cites an internal design record.
+
 ## [0.35.0] - 2026-12-25
 
 ### Breaking
@@ -133,7 +137,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `code-smell.error-suppression` `allowed_functions` now matches the function a suppressed call invokes, by its resolved lower-case name, and the finding names it the same way: `@vd($x)` after `use function var_dump as vd` is `var_dump`, `@Foo\bar()` in namespace `App` is `app\foo\bar`, `@namespace\unlink()` is `app\unlink`, not `unlink`. Migration: list a namespaced function by its fully qualified name, and the target instead of an alias.
 - An `@` whose branches call different functions now records all of them (`code-smell.error-suppression` entry `rmdir,unlink`, message `on rmdir(), unlink()`); the entry is part of the finding identity, so the baseline entry and the SARIF and GitLab fingerprints of such a finding change. Migration: regenerate the baseline entries for these findings, or allow every function they name.
-- `cohesion.lcom`, `cohesion.tcc` and `cohesion.lcc` count a non-static call through the own class name or `$this::` (`Own::m()`, `$this::m()`) as the same call edge as `self::m()`; a call on another object of the class (`(new self)->m()`, a `self`-typed parameter, `$self = $this`) now keeps an initialization helper in the LCOM graph instead of letting it leave. Values move on few classes (3 of 3843 on the benchmark corpus); thresholds are unchanged. See [ADR 0145](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0145-another-own-object-is-a-reference-and-own-name-calls-are-edges.md).
+- `cohesion.lcom`, `cohesion.tcc` and `cohesion.lcc` count a non-static call through the own class name or `$this::` (`Own::m()`, `$this::m()`) as the same call edge as `self::m()`; a call on another object of the class (`(new self)->m()`, a `self`-typed parameter, `$self = $this`) now keeps an initialization helper in the LCOM graph instead of letting it leave. Values move on few classes (3 of 3843 on the benchmark corpus); thresholds are unchanged. See [ADR 0145](https://github.com/qualimetrix/qualimetrix/blob/v0.35.0/docs/adr/0145-another-own-object-is-a-reference-and-own-name-calls-are-edges.md).
 
 ### Changed
 
@@ -177,7 +181,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `imports:` entries may name a built-in preset: `imports: [strict]` applies it from the configuration file, so the pre-commit hook and the GitHub Action, which pass no `--preset`, judge by the same preset as a local `--preset=strict`. A bare name that is not built-in is refused with the list of presets.
 - `imports:` entries may be `{subtree: dir}` or `{regex: fragment}` selectors over the `.yaml` / `.yml` files below the importing file's directory (same shape as `suppress_paths`; no glob): the matches are imported in byte order unless their own imports demand another, a selector that matches nothing is accepted, and a directory that cannot be listed or entered is refused.
-- Imported files may import in turn, ordered by C3 linearization; a cycle and contradictory precedence are refused naming the files, while a file given to `--preset` still cannot import. See [ADR 0140](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0140-built-in-preset-glob-and-nested-imports.md).
+- Imported files may import in turn, ordered by C3 linearization; a cycle and contradictory precedence are refused naming the files, while a file given to `--preset` still cannot import. See [ADR 0140](https://github.com/qualimetrix/qualimetrix/blob/v0.35.0/docs/adr/0140-built-in-preset-glob-and-nested-imports.md).
 - Automatic discovery reads a committed `qmx.dist.yaml` or `qmx.dist.yml` when the working directory has no `qmx.yaml`/`qmx.yml`; a local `qmx.yaml` wins and builds on it only through `imports: [qmx.dist.yaml]`, and a run warns when an auto-discovered local file does not import the dist file beside it. Both dist names together are refused (exit 3), as both `qmx.yaml` and `qmx.yml` are, also beside a local file. `--config` help names the discovered files.
 - A finding that a configured value matches nothing — `discovery.unmatched-exclude`, `suppression.*`, `coupling.unmatched-framework-namespace`, `cohesion.unmatched-exclude-method`, `architecture.unmatched-exclude`, `architecture.unreachable-layer`, `architecture.empty-template` — ends by naming the configuration that wrote the value (`Written by configuration file "vendor/acme/std/qmx.yaml" (imported by configuration file "qmx.yaml").`); finding identities and baseline keys do not change.
 
@@ -263,13 +267,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
-- Path and PHP-name selectors no longer accept bare strings or implicit globs. Use `{exact: value}`, `{subtree: value}` or `{regex: fragment}` in YAML and `exact:value`, `subtree:value` or `regex:fragment` in CLI options; regex fragments match the whole canonical path/name. This covers exclusions, suppressions, framework namespaces, Distance namespace inclusion, report namespaces and graph filters. Translate old globs by intent; rule/channel `X.*` selectors and Architecture patterns have separate grammars. See [ADR 0077](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0077-open-universe-selectors-are-explicit.md).
+- Path and PHP-name selectors no longer accept bare strings or implicit globs. Use `{exact: value}`, `{subtree: value}` or `{regex: fragment}` in YAML and `exact:value`, `subtree:value` or `regex:fragment` in CLI options; regex fragments match the whole canonical path/name. This covers exclusions, suppressions, framework namespaces, Distance namespace inclusion, report namespaces and graph filters. Translate old globs by intent; rule/channel `X.*` selectors and Architecture patterns have separate grammars. See [ADR 0077](https://github.com/qualimetrix/qualimetrix/blob/v0.35.0/docs/adr/0077-open-universe-selectors-are-explicit.md).
 
 - Configuration accepts declared snake_case, kebab-case and camelCase spellings only, at every documented depth. Previously folded variants such as `Fail_On` now refuse, as do two spellings of one key in one map. Use the documented spelling and keep one write per canonical key.
 
 - Every authored layer is validated before discovery, including invalid values later overridden or belonging to disabled rules. Previously ignored unknown keys, malformed shapes, negative rule counts, invalid selectors, invalid formulas and conflicting same-layer writes now exit 3. Correct the named source rather than relying on an overlay to hide it.
 
-- Configuration maps now merge by declared leaves, while replacement lists replace whole lists. Empty maps and null bodies preserve lower values instead of resetting defaults; a rule written `true` changes only `enabled`. `computed_metrics` merges metric by metric and field by field, and an inherited `enabled: false` survives formula/threshold overrides. Write desired defaults explicitly, or `enabled: true` to restore a disabled metric. See [ADR 0086](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0086-one-configuration-document-merged-by-declared-policy.md).
+- Configuration maps now merge by declared leaves, while replacement lists replace whole lists. Empty maps and null bodies preserve lower values instead of resetting defaults; a rule written `true` changes only `enabled`. `computed_metrics` merges metric by metric and field by field, and an inherited `enabled: false` survives formula/threshold overrides. Write desired defaults explicitly, or `enabled: true` to restore a disabled metric. See [ADR 0086](https://github.com/qualimetrix/qualimetrix/blob/v0.35.0/docs/adr/0086-one-configuration-document-merged-by-declared-policy.md).
 
 - Threshold shorthand expands within each layer before merging. Flat CBO/Instability bands no longer discard nested class/namespace settings: overlapping shorthand and explicit leaves in one layer refuse, while later layers replace only their written leaves. Use separate layers or explicit bands; unrelated level settings survive.
 
@@ -335,7 +339,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Coordinator/duplication memory exhaustion now exits 4 with memory-limit guidance instead of raw fatal exit 255. JSON formats retain an error envelope. Treat the run as incomplete and adjust the limit; shutdown does not publish a new profile or leave newly claimed final output names empty.
 
-- Regular report, profile, graph and baseline outputs now publish atomically after analysis instead of exposing a new empty final file or partial replacement. Successful writes replace the inode and preserve existing mode; reopen the final pathname. Parents must already exist and permit a sibling; absent-name publication requires hard-link support, so precreate a destination where unavailable. See [ADR 0096](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0096-file-target-claims.md).
+- Regular report, profile, graph and baseline outputs now publish atomically after analysis instead of exposing a new empty final file or partial replacement. Successful writes replace the inode and preserve existing mode; reopen the final pathname. Parents must already exist and permit a sibling; absent-name publication requires hard-link support, so precreate a destination where unavailable. See [ADR 0096](https://github.com/qualimetrix/qualimetrix/blob/v0.35.0/docs/adr/0096-file-target-claims.md).
 
 - Output symlinks require a parent controlled by the invoking user/root or a proven private primary group. Replaceable FIFO/device targets, `/dev/stdin`, unsupported URI schemes, and distinct report/profile/log names resolving to one recipient now refuse. Use separate destinations and ordinary paths, `file://` or supported stdout/stderr/fd descriptors; shell `2>&1` and descriptor append remain supported.
 
@@ -443,9 +447,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Git reports filter physical findings by changed source file; non-strict mode also retains relevant aggregates, while declared project-scoped diagnostics survive both modes. Empty range endpoints mean HEAD, POSIX backslashes remain literal, and Git ≥2.28 is required. Update Git installations and path/exit consumers.
 
-- Finding's executable selection services move from `Qualimetrix\Analysis\Finding\Contract\Selection\` to `Qualimetrix\Analysis\Finding\RuleConfiguration\Selection\`: update consumer imports for `RuleEnablementResolver` and `RuleNameJudge`. Run contracts move out of `Qualimetrix\Analysis\Run\Contract\Pipeline\`: `AnalysisCoverage`, `AnalysisFailure`, `AnalysisFailureKind` and `IncompleteAnalysisException` move to `Qualimetrix\Analysis\Run\Contract\Coverage\`; `DependencyGraphAnalysisResult` and `DependencyGraphAnalyzerInterface` move to `Qualimetrix\Analysis\Run\Contract\DependencyGraph\`; `DirectiveAuditInterface` and `DirectiveAuditReport` move to `Qualimetrix\Analysis\Run\Contract\DirectiveAudit\`. The old namespaces have no aliases; replace imports directly. See [ADR 0126](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0126-warning-only-ratchet-and-exact-signal-decisions.md).
+- Finding's executable selection services move from `Qualimetrix\Analysis\Finding\Contract\Selection\` to `Qualimetrix\Analysis\Finding\RuleConfiguration\Selection\`: update consumer imports for `RuleEnablementResolver` and `RuleNameJudge`. Run contracts move out of `Qualimetrix\Analysis\Run\Contract\Pipeline\`: `AnalysisCoverage`, `AnalysisFailure`, `AnalysisFailureKind` and `IncompleteAnalysisException` move to `Qualimetrix\Analysis\Run\Contract\Coverage\`; `DependencyGraphAnalysisResult` and `DependencyGraphAnalyzerInterface` move to `Qualimetrix\Analysis\Run\Contract\DependencyGraph\`; `DirectiveAuditInterface` and `DirectiveAuditReport` move to `Qualimetrix\Analysis\Run\Contract\DirectiveAudit\`. The old namespaces have no aliases; replace imports directly. See [ADR 0126](https://github.com/qualimetrix/qualimetrix/blob/v0.35.0/docs/adr/0126-warning-only-ratchet-and-exact-signal-decisions.md).
 
-- PHP integrations move to subject-owned contracts and exact declaration identities; retired facades/concrete construction surfaces have no aliases. Update imports, service composition and copied result metadata using the migration sections in [ADR 0022](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0022-capability-oriented-modular-monolith.md), [ADR 0092](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0092-typed-document-declarations-and-option-judgement.md), [ADR 0093](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0093-measured-run-scope-and-project-tree-queries.md), [ADR 0094](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0094-analysis-results-publish-subject-owned-values.md), [ADR 0099](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0099-rule-option-shape-is-a-declaration.md), [ADR 0106](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0106-declaration-metric-records-and-declared-publication.md), [ADR 0108](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0108-health-score-applicability-and-evaluation.md), [ADR 0124](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0124-finding-publication-and-rule-execution-contracts.md), [ADR 0125](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0125-subject-boundaries-and-explicit-composition.md), [ADR 0128](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0128-subject-boundaries-with-one-way-operations.md) and [ADR 0129](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0129-public-report-and-baseline-values-with-subject-owned-delivery.md), rather than retaining intermediate APIs.
+- PHP integrations move to subject-owned contracts and exact declaration identities; retired facades/concrete construction surfaces have no aliases. Update imports, service composition and copied result metadata using the migration sections in [ADR 0022](https://github.com/qualimetrix/qualimetrix/blob/v0.35.0/docs/adr/0022-capability-oriented-modular-monolith.md), [ADR 0092](https://github.com/qualimetrix/qualimetrix/blob/v0.35.0/docs/adr/0092-typed-document-declarations-and-option-judgement.md), [ADR 0093](https://github.com/qualimetrix/qualimetrix/blob/v0.35.0/docs/adr/0093-measured-run-scope-and-project-tree-queries.md), [ADR 0094](https://github.com/qualimetrix/qualimetrix/blob/v0.35.0/docs/adr/0094-analysis-results-publish-subject-owned-values.md), [ADR 0099](https://github.com/qualimetrix/qualimetrix/blob/v0.35.0/docs/adr/0099-rule-option-shape-is-a-declaration.md), [ADR 0106](https://github.com/qualimetrix/qualimetrix/blob/v0.35.0/docs/adr/0106-declaration-metric-records-and-declared-publication.md), [ADR 0108](https://github.com/qualimetrix/qualimetrix/blob/v0.35.0/docs/adr/0108-health-score-applicability-and-evaluation.md), [ADR 0124](https://github.com/qualimetrix/qualimetrix/blob/v0.35.0/docs/adr/0124-finding-publication-and-rule-execution-contracts.md), [ADR 0125](https://github.com/qualimetrix/qualimetrix/blob/v0.35.0/docs/adr/0125-subject-boundaries-and-explicit-composition.md), [ADR 0128](https://github.com/qualimetrix/qualimetrix/blob/v0.35.0/docs/adr/0128-subject-boundaries-with-one-way-operations.md) and [ADR 0129](https://github.com/qualimetrix/qualimetrix/blob/v0.35.0/docs/adr/0129-public-report-and-baseline-values-with-subject-owned-delivery.md), rather than retaining intermediate APIs.
 
 ### Changed
 
@@ -640,7 +644,7 @@ inside a slot it adds that other levels of the same rule take different options.
 The set it compares against is now declared by the class that reads the keys, so
 a key that works is never called unknown and a key that does nothing is never
 called valid. See
-[ADR 0049](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0049-rule-option-key-recognition.md)
+[ADR 0049](https://github.com/qualimetrix/qualimetrix/blob/v0.35.0/docs/adr/0049-rule-option-key-recognition.md)
 for the full migration table.
 
 **Seven legacy option aliases are removed.** Each had a declared spelling doing
@@ -768,7 +772,7 @@ After this round the same measurement counts 147: thirty-one sites moved onto
 the carrier, and the rest — `src/Infrastructure/Rule` and
 `src/Infrastructure/Git` among them — stay on the fallback by decision and are
 counted rather than converted. See
-[ADR 0051](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0051-refusal-is-not-routed-by-command.md)
+[ADR 0051](https://github.com/qualimetrix/qualimetrix/blob/v0.35.0/docs/adr/0051-refusal-is-not-routed-by-command.md)
 for why the exit code no longer depends on which command caught the failure,
 and why `-q` no longer hides which key or file was refused.
 
@@ -793,7 +797,7 @@ they are text by construction and are converted before the shape is judged, so
 `--rule-opt="size.method-count:threshold=25"` and
 `--rule-opt="complexity.ccn:enabled=false"` work exactly as before. Only YAML
 distinguishes `15` from `"15"`. See
-[ADR 0055](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0055-a-rule-option-declares-the-shape-of-its-value.md).
+[ADR 0055](https://github.com/qualimetrix/qualimetrix/blob/v0.35.0/docs/adr/0055-a-rule-option-declares-the-shape-of-its-value.md).
 
 **A configuration root written in the wrong container now refuses instead of
 being dropped.** A section written as a list (`cache: [dir]`, `parallel: [3]`,

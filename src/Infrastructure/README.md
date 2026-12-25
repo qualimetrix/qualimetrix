@@ -17,8 +17,7 @@ Infrastructure contains external adapters and entry points:
 
 Infrastructure sub-packages are `infrastructure-*` owner layers, generated from the internal
 manifest into `qmx.architecture.yaml` (imported by the project's `qmx.yaml`), to prevent
-circular dependencies (see
-[ADR 0014](../../docs/adr/0014-deptrac-retirement.md)):
+circular dependencies:
 
 - **Leaf** (no Infrastructure siblings): Cache, Logging, Profiler, Rule, Git, Composer
 - **Mid** (depends on specific siblings): Ast -> Cache, Parallel -> Ast + Cache
@@ -249,7 +248,7 @@ remain independent because configuration is keyed by producer rule name.
 - **The one place a channel becomes a configuration error.** It applies
   `ChannelDeclaration::asConfigurationError()` to everything a validator declares and
   to nothing else, registering it under the validator's producer rule name so
-  selection, exclusion, description, docs page and remediation minutes all resolve as
+  selection, description, docs page and remediation minutes all resolve as
   before. `ConfigurationErrorClassificationTopologyTest` counts the call sites
 
 **ConfigurationValidatorCompilerPass:**
@@ -472,8 +471,8 @@ after reading external facts. Keep the protocol together while it serves
 one reader. Control and reference access use weak links. The caller must
 keep the reader alive and use it exclusively throughout preparation.
 An occupied interval or active lookup is a lifecycle error even with a
-zero budget. Before activation, verify reader identity across the controller,
-installed spelling and Architecture as required by ADR 0161.
+zero budget. Before activation, verify that the controller, the installed
+spelling and Architecture all hold the same reader.
 Ordinary calls still resolve and parse every placement. `DeclarationJournal`
 records configuration questions and `DeclarationRead` results in order, preserving
 the exact request, typed answer, private resolved path and digest and length of

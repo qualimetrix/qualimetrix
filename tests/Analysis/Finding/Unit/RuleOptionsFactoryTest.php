@@ -1758,8 +1758,8 @@ final class RuleOptionsFactoryTest extends TestCase
      * inverse transformation to it. Through every real door that spelling is
      * the folded one — the YAML loader and the `--rule-opt` parser both fold
      * separators before the factory exists — so a mistyped `max_warnign`
-     * arrives, and is answered, as `maxWarnign`. That is ADR 0044's limit at
-     * this seam; the letters, which is what a typo gets wrong, survive it.
+     * arrives, and is answered, as `maxWarnign`. That is the limit of answering
+     * in the received spelling; the letters, which is what a typo gets wrong, survive it.
      *
      * The registry is written to directly here, which is the one door that
      * folds nothing, so the folded spelling is written out rather than

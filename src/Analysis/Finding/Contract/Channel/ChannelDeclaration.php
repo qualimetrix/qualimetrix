@@ -35,11 +35,13 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
  * number may be read from, declared through {@see judging()}. It is here
  * rather than beside the shape because it is a per-channel fact, not a
  * per-producer one, and because nothing else in the tree said which metric a
- * channel judged — the relation was spelled three ways and checked none. The
- * exception is argued in ADR 0046, which also names the six channels the
- * resulting check does not cover.
+ * channel judged — the relation was spelled three ways and checked none. A
+ * channel name does not tell it: two channels may share a metric, and a
+ * verdict may be wider than one number. The channels the resulting check does
+ * not cover are named at
+ * {@see \Qualimetrix\Infrastructure\DependencyInjection\ChannelCatalog\JudgedMetricDeclarationGuard}.
  *
- * **The channel's own description belongs here too (ADR 0081)**, through
+ * **The channel's own description belongs here too**, through
  * {@see describedAs()}. A producer's `getDescription()` describes the
  * producer, which is the right text for the one channel named after it and
  * the wrong text for every other: `architecture.doubted-assignment` is not a
@@ -157,7 +159,7 @@ final readonly class ChannelDeclaration
      *
      * The shape is unchanged: a channel declared here is `magnitude` exactly
      * as one declared by {@see magnitude()} is, and no new
-     * {@see ChannelShape} case exists — ADR 0031 keeps the shape a property of
+     * {@see ChannelShape} case exists — the shape stays a property of
      * the producer, and this factory adds a per-channel fact, not a third kind
      * of channel. The difference between the two factories is whether the
      * producer's magnitude comes out of the metric catalog at all:

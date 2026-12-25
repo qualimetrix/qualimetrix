@@ -308,7 +308,7 @@ final class HtmlTreeBuilder
                     'coverage' => HealthCoverageNarrator::record($item->coverage),
                 ], $score->decomposition), array_values($report->healthScores)),
             ),
-            // ADR 0062 publishes coverage alongside the score, and this
+            // Coverage is published alongside the score, and this
             // surface used to carry the bare values alone: a score over a tenth
             // of the classes arrived indistinguishable from one over all of
             // them. Keyed by the same `health.*` name as the score beside it.

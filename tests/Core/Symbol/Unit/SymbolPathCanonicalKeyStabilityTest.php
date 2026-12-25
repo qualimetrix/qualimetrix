@@ -11,16 +11,15 @@ use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 /**
- * Pins the SymbolPath canonical-key string format across the ADR 0015 migration.
+ * Pins the SymbolPath canonical-key string format.
  *
  * Baselines persist canonical-key strings to disk. This test pins their
- * spelling with hard-coded `assertSame` pairs (round-2 reviewer note F8:
- * avoid golden-file complexity for a small fixed-shape surface). A literal
- * POSIX backslash remains distinct from a path separator.
+ * spelling with hard-coded `assertSame` pairs, which spares a golden file for
+ * a small fixed-shape surface. A literal POSIX backslash remains distinct from
+ * a path separator.
  *
- * `forFile()` is the migration target — its argument changed from `string` to
- * `RelativePath` in Phase 1c. The canonical-key format `"file:" . $path->value()`
- * retains the slash-delimited pre-migration `"file:" . $stringPath` output.
+ * `forFile()` takes a `RelativePath`; the canonical-key format
+ * `"file:" . $path->value()` stays slash-delimited.
  */
 #[CoversClass(SymbolPath::class)]
 final class SymbolPathCanonicalKeyStabilityTest extends TestCase

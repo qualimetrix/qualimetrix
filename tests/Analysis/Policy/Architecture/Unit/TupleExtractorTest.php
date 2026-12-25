@@ -30,9 +30,8 @@ use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGrap
 
 /**
  * Pins the behavior of {@see TupleExtractor} extracted from
- * {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage} during
- * Phase 4.1 of the remediation (ADR 0008). The {@code LayerExpansionStageTest}
- * still covers the end-to-end orchestration; this test focuses on the helper
+ * {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage}.
+ * The {@code LayerExpansionStageTest} still covers the end-to-end orchestration; this test focuses on the helper
  * surface in isolation.
  */
 #[CoversClass(TupleExtractor::class)]

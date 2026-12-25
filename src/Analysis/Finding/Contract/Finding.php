@@ -81,7 +81,7 @@ final readonly class Finding
     /**
      * The same finding, reported as a measured breach of what a baseline
      * accepted: severity raised to Error, carrying the level it was accepted
-     * at, as specified by ADR 0017.
+     * at.
      *
      * Promotion is what makes a breach fail a build at all — the default
      * `fail_on` is `error`, so without it a channel whose findings are

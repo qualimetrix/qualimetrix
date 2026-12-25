@@ -36,7 +36,7 @@
 # The same reasoning at one layer up: GitHub's merge and squash buttons write
 # subjects server-side, where no local hook exists. Those subjects are the
 # repository's separate, deliberate convention (a prose PR title) and are not
-# judged here either. See docs/adr/0072-commit-subject-authority.md.
+# judged here either.
 #
 # Usage:
 #   check-commit-subject.sh --message FILE   judge a commit message (commit-msg hook)

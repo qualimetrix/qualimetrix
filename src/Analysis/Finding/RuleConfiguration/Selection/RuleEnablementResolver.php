@@ -45,7 +45,7 @@ final readonly class RuleEnablementResolver
     /**
      * Per run, not per instance: the channel universe differs between runs.
      *
-     * @return array<string, ?string> producer none of whose findings a per-rule suppression can remove => its docs page
+     * @return array<string, ?string> producer whose every channel is out of reach of a per-rule suppression => its docs page
      */
     private function unsuppressibleProducerDocsPages(ChannelUniverseInterface $channels): array
     {

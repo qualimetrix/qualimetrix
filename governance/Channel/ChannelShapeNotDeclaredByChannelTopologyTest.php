@@ -24,9 +24,9 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
 /**
- * ADR 0031: {@see ChannelShape} moved off
- * {@see ChannelDeclaration} onto the producer. This guard is the durability
- * of that move — it does not re-check that `ChannelDeclaration` has no
+ * {@see ChannelShape} belongs to the producer, not to
+ * {@see ChannelDeclaration}. This guard is the durability
+ * of that placement — it does not re-check that `ChannelDeclaration` has no
  * `$shape` property (a constructor signature already makes that unstatable,
  * per {@see \Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Channel\ChannelDeclarationTest}),
  * it checks that a channel-declaring call site never independently computes
@@ -88,7 +88,7 @@ final class ChannelShapeNotDeclaredByChannelTopologyTest extends TestCase
             [],
             $offenders,
             'A method that builds one channel\'s declaration also references ' . ChannelShape::class . '.'
-            . ' Shape is a producer-level fact (its own shape() method / SHAPE constant) since ADR 0031 — a'
+            . ' Shape is a producer-level fact (its own shape() method / SHAPE constant) — a'
             . ' channel-building method has no reason to compute one.',
         );
     }

@@ -25,7 +25,7 @@ final class GitScopeResolver
      */
     public function resolve(?string $report, RunConfiguration $configuration, GitReportOptions $options = new GitReportOptions(), ?MovementSelection $selection = null): GitScopeResolution
     {
-        // ADR 0015 Phase 2: convert raw CLI `paths` strings into AbsolutePath VOs
+        // Convert raw CLI `paths` strings into AbsolutePath VOs
         // at the boundary, against the current working directory captured here.
         // `Application::doRun()` has already applied `--working-dir`, so this
         // matches the `getcwd()` value used by `CheckCommand::resolveConfiguration()`.

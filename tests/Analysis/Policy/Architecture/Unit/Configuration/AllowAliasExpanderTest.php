@@ -120,7 +120,7 @@ final class AllowAliasExpanderTest extends TestCase
     #[Test]
     public function itDedupesAcrossOverlappingAliasMembers(): void
     {
-        // Aliases do not overlap under ADR 0059, but the expander must
+        // The current aliases do not overlap, but the expander must
         // remain correct if a future alias accidentally shares a member.
         // Simulate that with two known aliases plus the shared `attribute`
         // direct value to pin the dedup invariant explicitly.

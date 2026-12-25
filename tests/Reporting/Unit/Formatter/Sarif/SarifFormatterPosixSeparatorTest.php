@@ -19,7 +19,7 @@ use Qualimetrix\Reporting\ReportBuilder;
 use Qualimetrix\Tests\Reporting\Support\StubChannelPresentation;
 
 /**
- * ADR 0015 Phase 4 regression pin: SARIF output uses POSIX separators
+ * Regression pin: SARIF output uses POSIX separators
  * regardless of input platform, because RelativePath VOs are POSIX-only and
  * SarifFormatter no longer performs its own backslash-to-slash conversion.
  */
