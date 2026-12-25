@@ -340,6 +340,21 @@ final class ChannelDeclarationTest extends TestCase
     }
 
     #[Test]
+    public function itPreservesARunAuditAcrossCopiesAndRefusesValidatorClassification(): void
+    {
+        $audit = ChannelDeclaration::runAudit(SymbolLevel::File)->readingRunEvidence()->describedAs('Idle control.')->withGates();
+
+        self::assertFalse($audit->reachedByRuleSuppression);
+        self::assertFalse($audit->isConfigurationError());
+        self::assertSame([SymbolLevel::File], $audit->levels);
+        self::assertTrue(ChannelDeclaration::occurrence(SymbolLevel::File)->reachedByRuleSuppression);
+        self::assertFalse(ChannelDeclaration::occurrence(SymbolLevel::File)->asConfigurationError()->reachedByRuleSuppression);
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('cannot declare a run audit');
+        $audit->asConfigurationError();
+    }
+
+    #[Test]
     public function itPreservesChangeEventsAcrossCopiesAndRefusesValidatorClassification(): void
     {
         $event = ChannelDeclaration::changeEvent();

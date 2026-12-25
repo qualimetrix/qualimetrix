@@ -24,11 +24,11 @@ use Qualimetrix\Infrastructure\Rule\ChannelUniverse;
 use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
 
 /**
- * A per-rule `suppress_namespaces` / `suppress_paths` list on a producer whose
- * every channel is project-scoped can never match; it is refused at load.
+ * A per-rule `suppress_namespaces` / `suppress_paths` list on a producer none of
+ * whose findings it can remove is refused at load.
  */
 #[CoversClass(RuleEnablementResolver::class)]
-final class ProjectScopedSuppressionRefusalTest extends TestCase
+final class UnsuppressibleProducerRefusalTest extends TestCase
 {
     /** @return iterable<string, array{string}> */
     public static function suppressionOptions(): iterable
@@ -46,7 +46,7 @@ final class ProjectScopedSuppressionRefusalTest extends TestCase
             self::fail('The option was accepted.');
         } catch (ConfigurationRefusal $refusal) {
             self::assertStringContainsString(\sprintf('Option "%s" for rule "demo.cycle"', $option), $refusal->summary());
-            self::assertStringContainsString('findings of this rule are project-level and cannot be addressed by path or namespace', $refusal->summary());
+            self::assertStringContainsString('no finding of this rule can be removed by a path or namespace written under it', $refusal->summary());
             self::assertStringNotContainsString('baseline', $refusal->summary());
             self::assertStringContainsString('See https://qualimetrix.dev/rules/demo/.', $refusal->summary());
             self::assertSame(['rules', 'demo.cycle', $option], $refusal->position()?->segments);
@@ -79,6 +79,25 @@ final class ProjectScopedSuppressionRefusalTest extends TestCase
     public function itAcceptsAProducerWithAFileScopedChannel(string $option): void
     {
         self::assertSame([], self::decide('demo.mixed', [$option => [['subtree' => 'App']]])->diagnostics());
+    }
+
+    /** File-level channels, none of which these options reach: configuration errors and a run audit. */
+    #[Test]
+    #[DataProvider('suppressionOptions')]
+    public function itRefusesAListOnAProducerOfConfigurationErrorsAndARunAudit(string $option): void
+    {
+        $this->expectException(ConfigurationRefusal::class);
+        $this->expectExceptionMessage(\sprintf('Option "%s" for rule "demo.controls" can never apply', $option));
+
+        self::decide('demo.controls', [$option => [['subtree' => 'App']]]);
+    }
+
+    /** One ordinary file-level channel beside a configuration error keeps the option meaningful. */
+    #[Test]
+    #[DataProvider('suppressionOptions')]
+    public function itAcceptsAProducerWithAnOrdinaryChannelBesideAConfigurationError(string $option): void
+    {
+        self::assertSame([], self::decide('demo.partial', [$option => [['subtree' => 'App']]])->diagnostics());
     }
 
     /** A configured computed metric reduced to the project level is file-scoped by default. */
@@ -155,7 +174,7 @@ final class ProjectScopedSuppressionRefusalTest extends TestCase
     {
         return array_map(
             static fn(string $name): RuleMetadata => new RuleMetadata($name, CodeSmellOptions::class, '', [], false),
-            ['demo.cycle', 'demo.mixed', 'demo.metric', 'demo.empty'],
+            ['demo.cycle', 'demo.mixed', 'demo.metric', 'demo.empty', 'demo.controls', 'demo.partial'],
         );
     }
 
@@ -167,14 +186,20 @@ final class ProjectScopedSuppressionRefusalTest extends TestCase
                 'demo.mixed-class' => ChannelDeclaration::occurrence(SymbolLevel::Class_),
                 'demo.mixed-project' => ChannelDeclaration::occurrence(SymbolLevel::Project),
                 'demo.metric' => ChannelDeclaration::occurrence(SymbolLevel::Project),
+                'demo.broken-control' => ChannelDeclaration::occurrence(SymbolLevel::File)->asConfigurationError(),
+                'demo.idle-control' => ChannelDeclaration::runAudit(SymbolLevel::File),
+                'demo.partial-error' => ChannelDeclaration::occurrence(SymbolLevel::File)->asConfigurationError(),
+                'demo.partial-debt' => ChannelDeclaration::occurrence(SymbolLevel::File),
             ],
             [
                 'demo.cycle' => ['demo.cycle'],
                 'demo.mixed' => ['demo.mixed-class', 'demo.mixed-project'],
                 'demo.metric' => ['demo.metric'],
                 'demo.empty' => [],
+                'demo.controls' => ['demo.broken-control', 'demo.idle-control'],
+                'demo.partial' => ['demo.partial-error', 'demo.partial-debt'],
             ],
-            ['demo.cycle' => false, 'demo.mixed' => false, 'demo.metric' => false, 'demo.empty' => false],
+            ['demo.cycle' => false, 'demo.mixed' => false, 'demo.metric' => false, 'demo.empty' => false, 'demo.controls' => false, 'demo.partial' => false],
             new ResolvedComputedMetricDefinitions([]),
             ...ResolvedOptionsFixture::unusedReachPorts(),
         );

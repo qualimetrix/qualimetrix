@@ -27,7 +27,7 @@ final class DirectiveUsagePopulation
     public static function declaration(): ChannelDeclaration
     {
         $name = InlineDirectivePolicyInterface::UNUSED_DIRECTIVE_NAME;
-        return ChannelDeclaration::occurrence(SymbolLevel::File)->readingRunEvidence()
+        return ChannelDeclaration::runAudit(SymbolLevel::File)->readingRunEvidence()
             ->describedAs('Reports a valid inline directive that suppressed or overrode nothing in this run.')
             ->withGates(new PopulationGate('directive-scope', new FindingChannel($name), SymbolLevel::File, 'directive-site', new ContextGuard('directiveScopeMeasured'), 'The addressed directive population was not measured.'));
     }

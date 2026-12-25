@@ -502,7 +502,7 @@ final class ChannelDeclarationCompilerPass implements CompilerPassInterface, Con
             JudgedMetricDeclarationGuard::assertDeclarable($key, $class, $producerRuleName, $shapeByRule[$producerRuleName], $declaration);
             if ($declaration->isAggregateSite()) {
                 $primary = $owned[$producerRuleName] ?? null;
-                $shapeByRule[$producerRuleName]->assertSite($key, $producerRuleName, $primary?->isProjectMagnitude() ?? false, isset($shapeByRule[$key]));
+                $shapeByRule[$producerRuleName]->assertSite($key, $producerRuleName, $primary->isProjectMagnitude ?? false, isset($shapeByRule[$key]));
             } else {
                 $shapeByRule[$producerRuleName]->assertIndependent($key, $class, $producerRuleName, $declaration->direction !== null);
             }

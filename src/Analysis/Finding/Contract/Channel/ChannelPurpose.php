@@ -11,4 +11,6 @@ enum ChannelPurpose
     case AggregateSite;
     case ChangeEvent;
     case ConfigurationError;
+    /** Judges the run's own controls once every rule has run. */
+    case RunAudit;
 }

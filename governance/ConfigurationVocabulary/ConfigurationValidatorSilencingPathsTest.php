@@ -286,46 +286,29 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
     }
 
     /**
-     * Path 3: `suppress_paths` keyed by the producer. The three directive
-     * diagnostics carry the file the annotation is written in, so the pattern
-     * matches it and must still remove nothing. The option is refused at load
-     * for the layer producer, every channel of which is project-scoped and
-     * has no file for a path to name.
+     * Paths 3 and 4: `suppress_paths` and `suppress_namespaces` keyed by the
+     * producer. Neither producer has a finding they could remove, so both are
+     * refused at load rather than accepted and inert.
      */
     #[Test]
-    public function itDoesNotLetPathExclusionReachAnyOfTheNine(): void
+    #[DataProvider('provideProducerSuppressions')]
+    public function itRefusesPerRuleSuppressionOnEitherProducer(string $producer, string $option, string $value): void
     {
-        self::assertSame(
-            self::allDiagnostics(),
-            $this->diagnosticsFrom(['--rule-opt' => [self::DIRECTIVE_PRODUCER . ':suppress_paths=regex:.*']]),
-            'A configuration error must survive a path exclusion that matches its file.',
-        );
-
-        $refusal = $this->refusalFrom(['--rule-opt' => [self::LAYER_PRODUCER . ':suppress_paths=regex:.*']]);
         self::assertStringContainsString(
-            'Option "suppress_paths" for rule "' . self::LAYER_PRODUCER . '"',
-            $refusal,
-            'A layer diagnostic has no file, so a path exclusion keyed by its producer is refused rather than accepted and inert.',
+            \sprintf('Option "%s" for rule "%s" can never apply', $option, $producer),
+            $this->refusalFrom(['--rule-opt' => [\sprintf('%s:%s=%s', $producer, $option, $value)]]),
         );
     }
 
     /**
-     * Path 4: `suppress_namespaces` keyed by the producer — refused at load
-     * for the layer producer, and inert for the directive producer, whose
-     * file-level subject carries no namespace for the filter to compare.
+     * @return iterable<string, array{string, string, string}>
      */
-    #[Test]
-    public function itDoesNotLetNamespaceExclusionReachAnyOfTheNine(): void
+    public static function provideProducerSuppressions(): iterable
     {
-        self::assertSame(
-            self::allDiagnostics(),
-            $this->diagnosticsFrom(['--rule-opt' => [self::DIRECTIVE_PRODUCER . ':suppress_namespaces=subtree:Silencing']]),
-        );
-
-        self::assertStringContainsString(
-            'Option "suppress_namespaces" for rule "' . self::LAYER_PRODUCER . '"',
-            $this->refusalFrom(['--rule-opt' => [self::LAYER_PRODUCER . ':suppress_namespaces=subtree:Silencing']]),
-        );
+        foreach ([self::LAYER_PRODUCER, self::DIRECTIVE_PRODUCER] as $producer) {
+            yield $producer . ' paths' => [$producer, 'suppress_paths', 'regex:.*'];
+            yield $producer . ' namespaces' => [$producer, 'suppress_namespaces', 'subtree:Silencing'];
+        }
     }
 
     /**

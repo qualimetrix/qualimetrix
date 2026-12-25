@@ -10,7 +10,7 @@ Finding/
 │   ├── Channel/          # channel identity, declaration, publication and presentation
 │   │   ├── AcceptedLevel.php
 │   │   ├── ChannelDeclaration.php
-│   │   ├── ChannelPurpose.php # Independent finding, aggregate site, change event or configuration error
+│   │   ├── ChannelPurpose.php # Independent finding, aggregate site, change event, configuration error or run audit
 │   │   ├── ChannelDeclarationRegistryInterface.php
 │   │   ├── ChannelIdentityInterface.php
 │   │   ├── ChannelPresentation.php
@@ -427,7 +427,8 @@ not a constructor dependency exposed to consumers.
 `RuleEnablementResolver::decide()` reads every authored enabled/disabled writer
 and the effective only filter against the invocation's immutable channel universe.
 It also refuses a non-empty per-rule `suppress_namespaces` / `suppress_paths` on a
-producer whose every channel is project-scoped by `ChannelFileScope` (injected with
+producer none of whose findings it can remove: every channel is project-scoped by
+`ChannelFileScope`, a configuration error or a run audit (the scope is injected with
 `ChannelPresentationInterface`, which supplies the docs link in the refusal).
 Every unknown selector, unknown namespace channel and such suppression of the
 document is named in one refusal.

@@ -1821,6 +1821,90 @@ final class RuleExecutionTest extends TestCase
         self::assertSame($finding, $findings[0]);
     }
 
+    /**
+     * Both halves of the per-rule exclusion account pass a configuration error
+     * by, while an ordinary finding of the same producer is still removed.
+     */
+    #[Test]
+    public function itKeepsConfigurationErrorsThroughPathAndNamespaceExclusionsOfTheirRule(): void
+    {
+        $debt = $this->createFindingWithNamespace('demo.controls', 'App');
+        $error = $this->createFindingWithNamespace('demo.controls', 'App', 'demo.broken-control');
+        foreach ([[[$this->namespaceSubtree('App')], []], [[], [$this->pathSubtree('test')]]] as [$namespaces, $paths]) {
+            $result = $this->controlsExecution($debt, $error, $namespaces, $paths)->execute($this->createMinimalContext());
+
+            self::assertSame([$debt, $error], $result->produced);
+            self::assertSame([$error], $result->published);
+            self::assertSame(1, $result->exclusions->totalNamespaceExclusions() + $result->exclusions->totalPathExclusions());
+        }
+    }
+
+    /** The load refuses suppression by this declaration, so a finding emitted against it must not pass unnoticed. */
+    #[Test]
+    public function itRefusesARunAuditFindingEmittedDuringRuleExecution(): void
+    {
+        $audit = $this->createFinding('demo.controls', 'demo.idle-control');
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Channel "demo.idle-control" is declared as assembled after rule execution.');
+
+        $this->controlsExecution($audit, null)->execute($this->createMinimalContext());
+    }
+
+    /**
+     * One producer with an ordinary channel, a validator's configuration error and a run audit.
+     *
+     * @param list<NamespacePattern> $namespaces
+     * @param list<PathPattern> $paths
+     */
+    private function controlsExecution(
+        Finding $ruleFinding,
+        ?Finding $error,
+        array $namespaces = [],
+        array $paths = [],
+    ): RuleExecution {
+        $validator = new class ($error) implements ConfigurationValidatorInterface {
+            public function __construct(private readonly ?Finding $error) {}
+
+            public static function producerRuleName(): string
+            {
+                return 'demo.controls';
+            }
+
+            public static function shape(): ChannelShape
+            {
+                return ChannelShape::Occurrence;
+            }
+
+            public static function channelDeclarations(): array
+            {
+                return ['demo.broken-control' => ChannelDeclaration::occurrence(SymbolLevel::Namespace_)];
+            }
+
+            public function validate(AnalysisContext $context): array
+            {
+                return $this->error === null ? [] : [$this->error];
+            }
+        };
+        $lookups = [ResolvedOptionsFixture::lookup($this->createRule('demo.controls', [$ruleFinding]))];
+        $metadata = array_column($lookups, 'metadata');
+        $channels = new ChannelUniverse([
+            'demo.controls' => ChannelDeclaration::occurrence(SymbolLevel::Namespace_),
+            'demo.broken-control' => ChannelDeclaration::occurrence(SymbolLevel::Namespace_)->asConfigurationError(),
+            'demo.idle-control' => ChannelDeclaration::runAudit(SymbolLevel::File),
+        ], ['demo.controls' => ['demo.controls', 'demo.broken-control', 'demo.idle-control']], ['demo.controls' => false], new ResolvedComputedMetricDefinitions([]), ...self::unusedReachPorts());
+        $registry = new RuleOptionsRegistry();
+        $registry->replace(ResolvedOptionsFixture::ready(ResolvedOptionsFixture::authoredConfiguration([], $metadata), $metadata, channels: $channels));
+        if ($namespaces !== []) {
+            $registry->configureNamespaceExclusions('demo.controls', $namespaces);
+        }
+        if ($paths !== []) {
+            $registry->configurePathExclusions('demo.controls', $paths);
+        }
+
+        return ResolvedOptionsFixture::executionFromLookups($lookups, self::createStub(ProfilerInterface::class), $registry, [['producer' => $validator::producerRuleName(), 'create' => static fn() => $validator]]);
+    }
+
     private function createFindingWithFile(string $ruleName, string $file): Finding
     {
         $symbolPathFile = RelativePath::fromString($file !== '' ? $file : 'unknown');

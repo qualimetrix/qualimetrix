@@ -105,12 +105,11 @@ final class CheckCommandConfigurationErrorGateTest extends TestCase
     }
 
     /**
-     * The same option written under the rule that owns the diagnostic. It is
-     * applied while rules run, before the report projection that holds
-     * configuration errors out of every other filter.
+     * Written under the rule that owns the diagnostic, the option could remove
+     * nothing, so the run is refused instead of accepting it.
      */
     #[Test]
-    public function itFailsAndReportsThroughAPathExclusionOfTheOwningRule(): void
+    public function itRefusesAPathExclusionUnderTheOwningRule(): void
     {
         $this->writeSource(<<<'PHP_SOURCE'
             /**
@@ -123,8 +122,8 @@ final class CheckCommandConfigurationErrorGateTest extends TestCase
             '--rule-opt' => ['annotation.directive:suppress_paths=regex:(?:.*/)?Subject\\.php'],
         ]);
 
-        self::assertSame(self::EXIT_ERROR, $tester->getStatusCode());
-        self::assertStringContainsString(self::UNRESOLVED_CHANNEL, $tester->getDisplay());
+        self::assertSame(3, $tester->getStatusCode());
+        self::assertStringContainsString('Option \"suppress_paths\" for rule \"annotation.directive\" can never apply', $tester->getDisplay());
     }
 
     private function writeSource(string $docblock): void

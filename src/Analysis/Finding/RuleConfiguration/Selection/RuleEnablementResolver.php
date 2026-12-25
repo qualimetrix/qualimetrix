@@ -30,7 +30,7 @@ final readonly class RuleEnablementResolver
 
     public function decide(ResolvedDocument $document, ChannelUniverseInterface $channels): StatedEnablement
     {
-        $diagnostics = AuthoredSelection::diagnostics($document, $channels, $this->projectOnlyProducerDocsPages($channels));
+        $diagnostics = AuthoredSelection::diagnostics($document, $channels, $this->unsuppressibleProducerDocsPages($channels));
         $statements = AuthoredSelection::statements($document);
         $filter = AuthoredSelection::filter($document);
         $cells = [];
@@ -45,14 +45,14 @@ final readonly class RuleEnablementResolver
     /**
      * Per run, not per instance: the channel universe differs between runs.
      *
-     * @return array<string, ?string> producer whose every channel is project-scoped => its docs page
+     * @return array<string, ?string> producer none of whose findings a per-rule suppression can remove => its docs page
      */
-    private function projectOnlyProducerDocsPages(ChannelUniverseInterface $channels): array
+    private function unsuppressibleProducerDocsPages(ChannelUniverseInterface $channels): array
     {
         $pages = [];
         foreach ($channels->ruleNames() as $producer) {
             $produced = $channels->channelsProducedBy($producer);
-            if ($produced === [] || array_any($produced, $this->fileScope->isFileScoped(...))) {
+            if ($produced === [] || $this->isReachedByRuleSuppression($producer, $channels)) {
                 continue;
             }
             $pages[$producer] = null;
@@ -65,6 +65,17 @@ final readonly class RuleEnablementResolver
             }
         }
         return $pages;
+    }
+
+    private function isReachedByRuleSuppression(string $producer, ChannelUniverseInterface $channels): bool
+    {
+        foreach ($channels->channelsProducedBy($producer) as $channel) {
+            if ($this->fileScope->isFileScoped($channel) && $channels->declarationFor($channel)?->reachedByRuleSuppression !== false) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function conclude(StatedEnablement $stated, ResolvedRuleOptions $options): RuleEnablement

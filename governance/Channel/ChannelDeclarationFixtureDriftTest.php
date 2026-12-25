@@ -44,6 +44,16 @@ use RuntimeException;
 #[CoversClass(ChannelDeclarationRegistryInterface::class)]
 final class ChannelDeclarationFixtureDriftTest extends TestCase
 {
+    /** Channels assembled after rule execution, which suppression under a rule never sees. */
+    private const array RUN_AUDITS = [
+        'annotation.unused-directive',
+        'baseline.unused-entry',
+        'discovery.unmatched-exclude',
+        'suppression.unmatched-namespace',
+        'suppression.unmatched-path',
+        'suppression.unmatched-rule-ledger',
+    ];
+
     #[Test]
     public function itListsEveryStaticallyDeclaredChannelInTheFixture(): void
     {
@@ -75,6 +85,12 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
                 $declaration->isChangeEvent(),
                 $key,
             );
+            self::assertSame(
+                !$declaration->isConfigurationError() && !\in_array($key, self::RUN_AUDITS, true),
+                $declaration->reachedByRuleSuppression,
+                $key,
+            );
+            unset($expectedFields['reachedByRuleSuppression'], $actualFields['reachedByRuleSuppression']);
             // The six structural columns do not encode run-evidence reach or predicates.
             unset($expectedFields['readsRunEvidence'], $actualFields['readsRunEvidence'], $expectedFields['populationGates'], $actualFields['populationGates']);
             self::assertEquals(

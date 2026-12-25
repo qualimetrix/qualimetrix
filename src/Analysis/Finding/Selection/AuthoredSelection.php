@@ -119,15 +119,15 @@ final class AuthoredSelection
     }
 
     /**
-     * @param array<string, ?string> $projectOnlyProducerDocsPages
+     * @param array<string, ?string> $unsuppressibleProducerDocsPages
      *
      * @return list<ConfigurationDiagnostic>
      */
     public static function diagnostics(
         ResolvedDocument $document,
         ChannelUniverseInterface $channels,
-        array $projectOnlyProducerDocsPages,
+        array $unsuppressibleProducerDocsPages,
     ): array {
-        return AuthoredSelectionDiagnostics::forDocument($document, $channels, $projectOnlyProducerDocsPages);
+        return AuthoredSelectionDiagnostics::forDocument($document, $channels, $unsuppressibleProducerDocsPages);
     }
 }
