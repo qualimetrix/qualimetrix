@@ -421,13 +421,16 @@ rules:
 когда ключ должен прямо сказать, о какой из двух половин двухуровневого канала речь.
 
 !!! warning "Удаляются только агрегатные нарушения уровня Namespace"
-    Опция фильтрует нарушения, чей субъект — **неймспейс**. У правила, которое сообщает
-    поштучно (`code-smell.*`, `security.*`, `architecture.layer-violation`) или только на
-    уровне класса (`cohesion.lcom`), удалять ей нечего: ключ с таким каналом принимается и
-    ничего не делает. Шесть диагностик политики слоёв — `architecture.coverage-gap`,
-    `architecture.unreachable-layer`, `architecture.potential-shadow`,
-    `architecture.view-refinement`, `architecture.empty-template`, `architecture.pending-layer-matched` — сообщают о проекте целиком и тоже вне её досягаемости;
-    для них используйте блок `exclude:` внутри конфигурации архитектурных слоёв.
+    Даже без `:namespace` ключ `suppress_namespace_channels` должен выбирать канал,
+    по которому правило сообщает нарушения на уровне **неймспейса**. Иначе Qualimetrix
+    отклоняет конфигурацию при загрузке (код выхода **3**). Поэтому здесь нельзя указать
+    `cohesion.lcom`, `code-smell.*`, `security.*` или `architecture.layer-violation`.
+
+    Шесть диагностик политики слоёв —
+    `architecture.coverage-gap`, `architecture.unreachable-layer`, `architecture.potential-shadow`,
+    `architecture.view-refinement`, `architecture.empty-template` и `architecture.pending-layer-matched`
+    — сообщают о проекте целиком. Поэтому каналы этих ошибок конфигурации также нельзя
+    указывать в `suppress_namespace_channels` у правила `architecture.layer-declaration`.
 
 Удаляются только агрегатные нарушения уровня
 Namespace. Нарушения уровня класса `health.cohesion` в том же неймспейсе и соседние каналы

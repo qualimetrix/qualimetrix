@@ -416,14 +416,17 @@ Writing the level is optional: a level-free key already reaches only namespace a
 writing when the key should say out loud which half of a two-level channel it is about.
 
 !!! warning "Only namespace-aggregate findings are removed"
-    The option filters findings whose subject is a **namespace**. A rule that reports per
-    occurrence (`code-smell.*`, `security.*`, `architecture.layer-violation`) or only per class
-    (`cohesion.lcom`) has nothing for it to remove, and a key naming such a channel is accepted
-    and then does nothing. The six layer-policy diagnostics — `architecture.coverage-gap`,
-    `architecture.unreachable-layer`, `architecture.potential-shadow`,
-    `architecture.view-refinement`, `architecture.empty-template`, `architecture.pending-layer-matched` — report against the project as a whole and are likewise
-    outside its reach; use the `exclude:` block inside the architecture layer configuration
-    instead.
+    Even without `:namespace`, a `suppress_namespace_channels` key must match a channel
+    that the rule reports at the **namespace** level. Otherwise Qualimetrix rejects the
+    configuration at load time (exit code **3**). This rules out `cohesion.lcom`,
+    `code-smell.*`, `security.*` and `architecture.layer-violation`.
+
+    The six layer-policy diagnostics —
+    `architecture.coverage-gap`, `architecture.unreachable-layer`, `architecture.potential-shadow`,
+    `architecture.view-refinement`, `architecture.empty-template` and `architecture.pending-layer-matched`
+    — report against the project as a whole. Qualimetrix therefore also rejects these
+    configuration error channels as `suppress_namespace_channels` keys under `architecture.layer-declaration`.
+
 Only aggregate Namespace violations are removed. Class-level `health.cohesion` findings in
 the same namespace and sibling channels remain. The existing `suppress_namespaces` option is
 unchanged and stays producer-wide across class and namespace findings.

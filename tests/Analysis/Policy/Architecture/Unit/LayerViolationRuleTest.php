@@ -1397,6 +1397,9 @@ final class LayerViolationRuleTest extends TestCase
         self::assertCount(1, $emptyTemplate);
         self::assertSame(Severity::Error, $emptyTemplate[0]->severity);
         self::assertStringContainsString('domain-{module}', $emptyTemplate[0]->message);
+        self::assertStringNotContainsString('suppress_paths', $emptyTemplate[0]->message);
+        self::assertStringNotContainsString('suppress_namespaces', $emptyTemplate[0]->message);
+        self::assertStringNotContainsString('file discovery', $emptyTemplate[0]->message);
     }
 
     // -------------------------------------------------------------------------
