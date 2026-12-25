@@ -378,8 +378,8 @@ silenced by its own directive; and over `src/`, the real population. `src/`
 alone would not do: every verdict in it is `Effective`, so an agreement there
 reddens for a defect that kills verdicts and stays silent for one that revives
 them, which is the direction it watches as normal. Measured: collapsing the
-narrowed baseline onto the full one flips four of the fixture's eight verdicts
-and none of `src/`'s.
+narrowed baseline onto the full one flips verdicts of the fixture and none of
+`src/`'s.
 
 `Silenced/` is a second window on the same fixture rather than a second fixture,
 and it exists because the floor and the discrimination pull apart. The floor
@@ -433,9 +433,9 @@ report proposes no edit: a more specific directive replaces its neighbour whole,
 so neither a shorter spelling nor removing the neighbour is safe to promise.
 
 **Where no boundary is published, the question cannot be asked.** Some rules accept overrides without publishing a boundary in their findings.
-On those, a boundary the measured value had already passed
-leaves the fingerprint unchanged, so the verdict is `Inert` and
-`DirectiveVerdict::$boundaryObservable` is false — read off the run's own
+On those, raising a boundary the measured value had already passed leaves the
+fingerprint unchanged. The verdict is then `Inert` as for a directive that does
+nothing, and `DirectiveVerdict::$boundaryObservable` is false — read off the run's own
 findings rather than off a list of rule names, which would drift from the tree
 in silence.
 
@@ -452,7 +452,8 @@ What the neighbours do cancels between the two sides, which is what keeps a dead
 annotation beside a live one from being classified as masked on the live one's
 account. Where
 the rule reports on that subject under no directive at all, both sides agree and
-every directive there is inert for real.
+no directive there is masked; the comparison of limits decides between `Inert`
+and `Guard`.
 
 The neighbour the verdict names is measured too, one at a time: put back on its
 own, the one that still makes this directive's removal invisible is the one

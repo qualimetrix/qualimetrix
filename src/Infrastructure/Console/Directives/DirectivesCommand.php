@@ -99,6 +99,8 @@ final class DirectivesCommand extends Command
                 'Where removing a <info>@qmx-threshold</info> changes no finding, it is a <info>guard</info>',
                 'if it only tightens the limit in force without it, and does not fail the',
                 'command. If it loosens a boundary or repeats that limit, it is <info>inert</info>.',
+                'Directives that hide one another are <info>unmeasured</info>: neither changes a finding',
+                'alone, and removing them together does.',
                 '',
                 'A verdict is relative to the analysed scope, which the report prints. A',
                 'threshold on a metric computed over the analysed subgraph — coupling above',

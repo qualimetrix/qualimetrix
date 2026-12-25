@@ -1229,8 +1229,9 @@ error with `warning=9` and without it, and that finding shows the value.
 "Without it" includes the other directives. A method limit of 9 inside a class limited to 8 is
 looser, hence `inert`; inside a class limited to 30 it is a `guard`. A directive that repeats the
 limit of another one is `inert`: it adds nothing where it stands, and the report names that other
-directive. The other one can still hold a limit elsewhere, for example on the remaining methods
-of the class.
+directive if both write the same numbers. The other one can still hold a limit elsewhere, for example
+on the remaining methods of the class. If removing both would change a finding, the two mask each
+other and are `unmeasured` instead.
 
 Every read tag has one site, independent of its declaration bindings.
 An otherwise inert suppression stays unmeasured when the run cannot judge its
