@@ -2727,6 +2727,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\ForeignAttribute": {
+      "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/ForeignAttribute.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.CodeSmell",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\ReadTraits": {
       "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/ReadTraits.php",
       "kind": "class",
@@ -5715,6 +5722,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Analysis\\Evidence\\Duplication\\Matching\\DuplicateBlockBuilder": {
+      "path": "src/Analysis/Evidence/Duplication/Matching/DuplicateBlockBuilder.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.Duplication",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Evidence\\Duplication\\Matching\\DuplicateBlockFinder": {
       "path": "src/Analysis/Evidence/Duplication/Matching/DuplicateBlockFinder.php",
       "kind": "class",
@@ -5745,6 +5759,13 @@
     },
     "Qualimetrix\\Analysis\\Evidence\\Duplication\\Matching\\DuplicateSearchRequest": {
       "path": "src/Analysis/Evidence/Duplication/Matching/DuplicateSearchRequest.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.Duplication",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\Duplication\\Matching\\NestedCopies": {
+      "path": "src/Analysis/Evidence/Duplication/Matching/NestedCopies.php",
       "kind": "class",
       "owner": "Analysis.Evidence.Duplication",
       "visibility": "internal",
@@ -20920,6 +20941,10 @@
       "consumers": [
         {
           "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\ForeignAttribute"
+        },
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\TraitUsageResolver"
         },
         {
@@ -22570,7 +22595,7 @@
         },
         {
           "owner": "Analysis.Evidence.Duplication",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Duplication\\Matching\\DuplicateBlockFinder"
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Duplication\\Matching\\DuplicateBlockBuilder"
         },
         {
           "owner": "Analysis.Evidence.Duplication",
@@ -24718,6 +24743,10 @@
       "owner": "Core.Symbol",
       "visibility": "contract",
       "consumers": [
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\ForeignAttribute"
+        },
         {
           "owner": "Analysis.Evidence.DependencyModel",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\DependencyGraphBuilder"

@@ -130,10 +130,9 @@ YAML);
      * another at every offset, and the matches stop agreeing at every run's
      * end. Twenty files of ten runs retain 364 blocks with 3 617 copies after
      * connected coverage and balanced segmentation, and 362 of the copies lie
-     * in no longer one. Holding every match as
-     * a block until the longer ones were known added 60 MiB to the peak of
-     * the same command over a trivial project; the retained copies and their
-     * JSON output add 14.
+     * in no longer one. Holding every match as a block until the longer ones
+     * were known added 60 MiB to the peak of the same command over a trivial
+     * project; the retained copies and their JSON output add 10 to 14.
      */
     #[Test]
     public function itAddsBoundedMemoryForRunsOfARepeatedStatement(): void

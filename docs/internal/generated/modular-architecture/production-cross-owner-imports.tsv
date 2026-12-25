@@ -237,6 +237,8 @@ Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisitor	A
 Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisitor	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Ast\CaptureMarking	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisitor	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Ast\ConditionalValue	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisitor	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
+Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\ForeignAttribute	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Ast\ResolvedName	Core.Neutral	contract
+Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\ForeignAttribute	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry	Core.Symbol	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\MemberReference\LiteralCallableUse	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Ast\OwnCallable	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\MemberReference\OwnClassReference	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Ast\OwnClass	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\MemberReference\OwnMemberText	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Ast\CallTargetName	Core.Neutral	contract
@@ -1291,7 +1293,7 @@ Qualimetrix\Analysis\Evidence\Duplication\Index\HashIndexBuilder	Analysis.Eviden
 Qualimetrix\Analysis\Evidence\Duplication\Index\IndexedSource	Analysis.Evidence.Duplication	Qualimetrix\Analysis\Run\Contract\FileSetInspectionFailure	Analysis.Run	contract
 Qualimetrix\Analysis\Evidence\Duplication\Index\IndexedSource	Analysis.Evidence.Duplication	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Analysis\Evidence\Duplication\Index\IndexedSource	Analysis.Evidence.Duplication	Qualimetrix\Core\Path\PathFactory	Core.Path	contract
-Qualimetrix\Analysis\Evidence\Duplication\Matching\DuplicateBlockFinder	Analysis.Evidence.Duplication	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
+Qualimetrix\Analysis\Evidence\Duplication\Matching\DuplicateBlockBuilder	Analysis.Evidence.Duplication	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
 Qualimetrix\Analysis\Evidence\Duplication\Matching\DuplicateContentMerger	Analysis.Evidence.Duplication	Qualimetrix\Core\SourceText\SourceBytes	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Duplication\Matching\DuplicateLocation	Analysis.Evidence.Duplication	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
 Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadCall	Analysis.Evidence.Maintainability	Qualimetrix\Core\Ast\CallTargetName	Core.Neutral	contract

@@ -502,6 +502,7 @@ Available tests:
  - QmxFindingGate\Tests\ProcessTest::itRefusesReplacingAFixedChildEnvironmentKey"TMPDIR"
  - QmxFindingGate\Tests\ProcessTest::itRefusesReplacingAFixedChildEnvironmentKey"TZ"
  - QmxFindingGate\Tests\ProcessTest::itRefusesReplacingEveryInheritedGitConfigurationKey
+ - QmxFindingGate\Tests\ProcessTest::itTerminatesAGroupLeftWithOnlyItsUnreapedLeader
  - QmxFindingGate\Tests\ProcessTest::itTransportsGitConfigurationVerbatimAndLeavesValidationToGit
  - QmxFindingGate\Tests\ProductProbeTypesTest::itComparesTheOptionalInterfaceNameWithoutLoadingIt
  - QmxFindingGate\Tests\ProductProbeTypesTest::itRefusesWhenNeitherSupportedTypeExists
@@ -3652,6 +3653,31 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itReturnsEmptyDefinitionsForEmptyAst
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itSkipsAnonymousTraitNamesWhenCollecting
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\TraitUsageResolverTest::itSkipsTraitNotFoundInClassMap
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itCountsWhatAMarkedMemberUses
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itDoesNotReportAMemberMarkedWithAForeignAttribute"a namespaced class with the short name of a PHP attribute"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itDoesNotReportAMemberMarkedWithAForeignAttribute"an import that takes the short name of a PHP attribute"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itDoesNotReportAMemberMarkedWithAForeignAttribute"constant"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itDoesNotReportAMemberMarkedWithAForeignAttribute"every property of one declaration"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itDoesNotReportAMemberMarkedWithAForeignAttribute"fully qualified name"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itDoesNotReportAMemberMarkedWithAForeignAttribute"imported name"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itDoesNotReportAMemberMarkedWithAForeignAttribute"method"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itDoesNotReportAMemberMarkedWithAForeignAttribute"own attribute beside a PHP attribute in another group"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itDoesNotReportAMemberMarkedWithAForeignAttribute"own attribute beside a PHP attribute in one group"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itDoesNotReportAMemberMarkedWithAForeignAttribute"promoted property"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itDoesNotReportAMemberMarkedWithAForeignAttribute"property"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itDoesNotReportAMemberMarkedWithAForeignAttribute"relative name"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itDoesNotReportAMemberMarkedWithAForeignAttribute"static method"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itDoesNotReportAMemberMarkedWithAForeignAttribute"static property"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itFreesMarkedMembersOfAnEnum
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itJudgesTheMembersOfAMarkedClassAndTheNeighboursOfAMarkedMember
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itKeepsTheReachOfAMarkedMagicMethod
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itReadsAnUnqualifiedPhpAttributeInTheGlobalNamespace
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itReportsOnlyTheUnmappedPropertyOfAnEntity
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itStillReportsAMemberMarkedOnlyForPhp"another letter case"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itStillReportsAMemberMarkedOnlyForPhp"imported under another name"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itStillReportsAMemberMarkedOnlyForPhp"method"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itStillReportsAMemberMarkedOnlyForPhp"promoted property"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateAttributedMemberTest::itStillReportsAMemberMarkedOnlyForPhp"two PHP attributes"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itAnalyzesPrivateMembersOfEnums
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itClearsStateOnReset
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateCollectorTest::itContinuesCheckingConstantsWhenMagicMethodsPresent
@@ -4803,14 +4829,15 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itCountsCallablesForCallableAggregates
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itCountsDeclaringNamespacesForANamespaceCollectedAggregate
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itCoversOnlyPresentTermsOfAnAuthoredNullableMean
+ - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itCoversTheParticipatingCouplingInputsWhenDistanceIsAbsent
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itCoversTheParticipatingLcomTermWhileKeepingMissingTccVisible
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itDoesNotBorrowBuiltinCoverageForAnAuthoredLiteral
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itDoesNotCoverAnUnenteredAuthoredFormulaBranch
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itDoesNotInventHealthForAnUnaggregatedProject
+ - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itKeepsADistanceMeasuredForFewNamespacesTheNarrowestInput
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itKeepsAnAuthoredTypingAbsenceOutOfBuiltinHealthRecords
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itKeepsExpectedMissingDistanceAsNullWithAnExplicitZeroOfN
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itPreservesAnEnabledBuiltinNullableScoreAndItsExpectedInputs
- - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itPublishesAMeasuredZeroWhenTheAggregateNeverReachedTheProject
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itRefusesAPopulationMetricThisRunNeverPublished
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itRefusesAnImpossibleMeasuredPopulation
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itRefusesInvalidPublishedCoverageCounts"fractional"
@@ -4819,6 +4846,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itRefusesInvalidPublishedCoverageCounts"not a number"
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itRefusesToCallAnEmptyPopulationACoverageOfZero
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itReportsTheNarrowestInputRatherThanTheWidest
+ - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itReportsZeroCoverageWhenNoInputOfADimensionWasMeasured
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itShowsANamespaceTheAggregateNeverReachedAsAGap
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itStatesWhyADimensionHasNoCoverageInsteadOfReportingZero
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\HealthScoreCoverageTest::itUsesOnlyTheSelectedAuthoredInputAndItsPopulation
@@ -4905,6 +4933,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\WorstOffenderTest::itKeepsAbsentDensityAfterMeasuredZeroAndSortsScoresIndependently
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Health\Unit\WorstOffenderTest::itOrdersDuplicateDeclarationsByFileAndOrdinalForBothRankModes
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Integration\HealthCoverageAgreesWithCountsTest::itCountsGlobalFindingsAsAnIsolatedNamespace
+ - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Integration\HealthCoverageAgreesWithCountsTest::itCoversTheMeasuredInputsOfAProjectWithoutCrossNamespaceEdges
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Integration\HealthCoverageAgreesWithCountsTest::itFoldsMixedSpellingFindingsIntoOwnAndAncestorNamespaces
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Integration\HealthCoverageAgreesWithCountsTest::itPublishesTheCountTheSameRunMeasured
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Integration\HealthCoverageAgreesWithCountsTest::itRanksMeasuredNamespacesDeclaringOnlyInterfacesTraitsOrEnums
@@ -6585,6 +6614,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationCopyBaselineProcessTest::itDoesNotAdmitCopiesWhenACommentOnlyWidensTheirPhysicalSpan
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationCopyBaselineProcessTest::itKeepsBothFileCopiesUnderBroadNamespaceRegexes
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationCopyBaselineProcessTest::itKeepsTheAcceptedCopiesAcceptedWhenANewCopySpansMoreLines
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationCopyBaselineProcessTest::itProvesTheEntriesOfCoveredCopiesStaleAndRemovesThem
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationCopyBaselineProcessTest::itRefusesTheRetiredProjectSelectorAndDisablesTheFileProducer
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationCopyBaselineProcessTest::itReportsADenselyWrittenNewCopyOfAnAcceptedBlock
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationCopyBaselineProcessTest::itSuppressesOnlyTheDuplicateCopyInTheExcludedPath
@@ -6593,22 +6623,26 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationCopyFingerprintProcessTest::itGivesEachCopyItsOwnSarifPartialFingerprint
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationGitScopeProcessTest::itReportsADenselyWrittenNewCopyStagedAloneOnTheCopyItself
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationGitScopeProcessTest::itReportsANewCopyStagedAloneOnTheCopyItself
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationMemoryLimitProcessTest::itAddsBoundedMemoryForRunsOfARepeatedStatement
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationMemoryLimitProcessTest::itBuildsTheExactCandidateIndexWithinABoundedMemoryLimit
- - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationMemoryLimitProcessTest::itCompletesTheDuplicationLifetimePipelineUnder136M
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationMemoryLimitProcessTest::itCompletesTheDuplicationLifetimePipelineWithinABoundedAddedPeak
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationMemoryLimitProcessTest::itFindsADuplicateWithCompleteCoverageUnderTheMemoryLimit
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationMemoryLimitProcessTest::itReportsEveryCopyOfABlockUnderTheDefaultMemoryLimit"100 copies"
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationMemoryLimitProcessTest::itReportsEveryCopyOfABlockUnderTheDefaultMemoryLimit"101 copies"
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationMemoryLimitProcessTest::itReportsEveryCopyOfABlockUnderTheDefaultMemoryLimit"99 copies"
- - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationMemoryLimitProcessTest::itReportsRunsOfARepeatedStatementUnderALowMemoryLimit
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicateCopyIdentityTest::itCountsACoveredCopyInTheOrdinalOfTheNextOne
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicateCopyIdentityTest::itDoesNotAdmitABlockWhenOnlyACommentReachesMinLines
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicateCopyIdentityTest::itGivesEveryDetectorCopyAUniqueIdentityForSplitSameContentEvidence
- - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicateCopyIdentityTest::itGivesTheUntouchedCopiesNewFindingsWhenAPartialCopyAddsABlock
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicateCopyIdentityTest::itKeepsTheBlockAndEveryCopysIdentityWhenAnExactCopyIsAdded
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicateCopyIdentityTest::itKeepsTheBlockAndEveryCopysIdentityWhenCodeOutsideTheMatchIsAdded
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicateCopyIdentityTest::itLinksTheFilesOfACoreThatEveryCopyExtends
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicateCopyIdentityTest::itNamesEachPlaceOfAPeriodicRunOnce
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicateCopyIdentityTest::itRekeysOnlyTheCopyMovedToAnotherFile
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicateCopyIdentityTest::itRekeysTheUntouchedCopyWhenCodeIsInsertedNextToAnotherCopy
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicateCopyIdentityTest::itReportsEveryCopyOnceTheLongestCodeCoverageReachesMinLines
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicateCopyIdentityTest::itReportsNoCopyWhileNoCopyReachesMinLines
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicateCopyIdentityTest::itReportsOneFindingPerCopyOfTheLongestBlock
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicateCopyIdentityTest::itReportsOnlyThePartialCopyAsNewWhenItAddsABlock
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicateCopyIdentityTest::itStalesOnlyTheEditedCopyWhenTheOthersStillAgreeOnTheBlock
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicateCopyIdentityTest::itValuesEachCopyByItsCoveredCodeLines
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicationDetectorTest::itAppliesMinLinesFilter
@@ -6668,6 +6702,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\CodeDuplicationRuleTest::itKeysOccurrenceToTheFrozenChannelSpellingNotToName
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\CodeDuplicationRuleTest::itListsEveryOtherOccurrenceInTheMessage
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\CodeDuplicationRuleTest::itNamesTheFirstTenOtherOccurrencesAndCountsTheRestInTheMessage
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\CodeDuplicationRuleTest::itNamesThePlacesHoldingPartOfTheBlockAfterItsCopies
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\CodeDuplicationRuleTest::itOmitsTheHintSnippetFromTheMessageWhenNoHintIsGiven
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\CodeDuplicationRuleTest::itProducesAFindingOnEachCopyNamingTheOtherCopy
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\CodeDuplicationRuleTest::itProducesNoFindingsWhenDisabled
@@ -6678,8 +6713,13 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\CodeDuplicationRuleTest::itReportsACopyBelowTheErrorBoundaryAsAWarning
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\CodeDuplicationRuleTest::itReportsACopyShorterThanMinLinesAtItsOwnValue
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\CodeDuplicationRuleTest::itReportsEveryCopyWithUniqueIdentityAfterRealFinderEvidence
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\CodeDuplicationRuleTest::itReportsNoFindingForACoveredCopyAndKeepsTheKeysOfTheOthers
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\CodeDuplicationRuleTest::itRequiresPositiveAuthoredMinimumsAndErrorBoundary
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\CodeDuplicationRuleTest::itReusesFileSubjectsWithinOneInvocationWithoutSharingCopyOccurrences
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\CodeDuplicationRuleTest::itSharesTheTenNamedPlacesBetweenCopiesAndPartialPlaces"both over the limit"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\CodeDuplicationRuleTest::itSharesTheTenNamedPlacesBetweenCopiesAndPartialPlaces"copies take every place"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\CodeDuplicationRuleTest::itSharesTheTenNamedPlacesBetweenCopiesAndPartialPlaces"exactly ten places"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\CodeDuplicationRuleTest::itSharesTheTenNamedPlacesBetweenCopiesAndPartialPlaces"partial places over the limit"
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\CodeDuplicationRuleTest::itUsesEachCopysCoveredCodeLinesAndHintInItsFinding
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\CodeDuplicationRuleTest::itUsesPositiveResolvedOptionDefaults
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\CodeDuplicationRuleTest::itUsesTheFileSubjectAndAnOrdinalWithinThatFileForCopyIdentity
@@ -6760,6 +6800,17 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\DuplicateMatchCandidatesTest::itKeepsRetainedCandidatesWithinTheAllocationBudget
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\DuplicateMatchCandidatesTest::itPreservesCopyOrderAcrossStorageSegmentsAndTheIntegerRange
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\DuplicateMatchCandidatesTest::itResetsConnectivityAfterAnUncoveredCopyKeepsACandidate
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"a copy covered only by two copies together stays"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"a core repeated inside its cover is held by the cover"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"a core shared by one more file than its extension"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"a periodic run keeps the copies no longer copy holds"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"an interval of another file covers nothing"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"every copy of a core covered by different longer matches"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"staggered copies cover each other nowhere"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"the first of equally long covers takes the note"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"the longest of several covers takes the note"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itCoversNestedCopiesAndNamesTheirOtherPlacesOnTheLongestCover"three nested levels name each place once, at its widest"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Matching\NestedCopiesTest::itOrdersPlacesByLengthThenPath
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Normalization\DataDeclarationTaggerTest::itDoesNotTagAMultiPropertyDeclarationAtAll
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Normalization\DataDeclarationTaggerTest::itDoesNotTagBareStaticLocalVariableAsData
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Unit\Normalization\DataDeclarationTaggerTest::itDoesNotTagConstructorPromotedPropertyArrayDefaultAsData
@@ -7518,8 +7569,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesFixtureAndVendorValues"capitalized dotted password"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesFixtureAndVendorValues"hyphen and digit password"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesFixtureAndVendorValues"lowercase dotted passphrase"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesFixtureAndVendorValues"lowercase dotted password with a digit"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesFixtureAndVendorValues"lowercase hyphenated key"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesFixtureAndVendorValues"lowercase translation key"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesFixtureAndVendorValues"name of a PHP function"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesFixtureAndVendorValues"plain secret"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesFixtureAndVendorValues"redacted placeholder"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesFixtureAndVendorValues"short vendor password"
