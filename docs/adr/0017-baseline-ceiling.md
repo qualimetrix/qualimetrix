@@ -166,11 +166,12 @@ context they share around the copied code — so it is not fixed by the code
 that was copied. An edit inside one copy, or code inserted between a copy and
 the context the copies share, takes that copy out of the block: its entry goes
 stale, and so does an untouched copy's once no other copy agrees with it on the
-whole block, while what the copies still agree on reports fresh findings on
-every copy, untouched files included. A partial copy takes nothing out: the
-accepted block is still found, and a second block over the part the partial
-copy agrees with gives every copy, in untouched files too, a fresh finding
-beside its accepted entry, with no entry going stale. A comment or blank
+whole block, while what the copies still agree on reports a fresh finding on
+every copy that no longer block of its file holds, untouched files included. A
+partial copy takes nothing out: the accepted block is still found, and since
+[ADR 0176](0176-one-finding-per-maximal-duplicate-copy.md) the part it agrees
+with is a fresh finding on the partial copy alone, because the other copies
+hold that part inside their accepted block. A comment or blank
 line that moves the block's longest copy across `min_lines` adds or removes
 the block as a whole, in untouched files too. A copy moved to another
 file, or every copy in a renamed file, is a stale entry and a new finding, as

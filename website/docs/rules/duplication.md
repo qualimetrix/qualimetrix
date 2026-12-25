@@ -167,14 +167,14 @@ The rule declares only the File channel and has no public Duplication contract.
 !!! info "Constant and property arrays are always excluded"
     A group is excluded only when **every copy** lies entirely inside a `const` declaration or a static/instance property's array-literal initializer. A group matching data with executable code remains reportable. Rows of a lookup table (e.g. `'key' => ['a' => ..., 'b' => ...]` repeated with different values) normalize to identical token sequences, but "extract a shared method" is not actionable advice for a data table — repeating the same field shape across rows is the normal, correct form of that table. A block spanning both a data declaration and executable code (or lying entirely in a method body) is still reported. This suppression is unconditional and cannot be turned off.
 
-!!! info "Every copy has its own finding"
-    A copy is reported with its own subject, covered-code-line value and
-    severity. The message names up to ten places and counts the rest; related
-    locations are exactly the places it names. A block's matching group may
-    change when the shared token sequence or its copies change, so an edit can
-    re-key findings in untouched files.
-
 !!! info "One finding per copied region"
+    Each copy that no longer copy in its file covers has a finding of its own,
+    with its own subject, covered-code-line value and severity. The message
+    names up to ten places and counts the rest; related locations are exactly
+    the places it names. A block's matching group may change when the shared
+    token sequence or its copies change, so an edit can re-key findings in
+    untouched files.
+
     When four files share a block and three of them also share the lines after
     it, each of the three reports the longer block only. A copy lying inside a
     copy of a longer block in the same file has no finding of its own; the

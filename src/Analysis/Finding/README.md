@@ -333,8 +333,8 @@ instead of guessing property names; `getSeverity()` witnesses the declaration
 only for rules that delegate to it. See
 `docs/adr/0038-an-options-class-names-its-own-warning-boundary.md`. Duplication
 is a concrete exception to the common pattern: `duplication.clone` declares
-only the File channel, publishes one finding per copy with that copy's covered
-`codeLines`, and has no configured warning boundary. Its
+only the File channel, publishes one finding per copy that no longer copy covers, with
+that copy's covered `codeLines`, and has no configured warning boundary. Its
 `SUPPORTS_THRESHOLD_OVERRIDE` metadata is false; Finding rejects
 `@qmx-threshold duplication.clone` through the existing unsupported-threshold
 diagnostic. The subject and symbol identify the copy's project-relative file;

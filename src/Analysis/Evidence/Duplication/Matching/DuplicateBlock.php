@@ -16,6 +16,15 @@ use InvalidArgumentException;
  */
 final readonly class DuplicateBlock
 {
+    /**
+     * How many places one copy's finding names, in its message and as its
+     * related locations: the other copies first, then the places sharing
+     * part of the block. The message counts the rest. Without a bound a block
+     * copied N times would carry N² related locations, which a thousand
+     * copies turn into a SARIF report that exhausts memory.
+     */
+    public const int NAMED_PLACE_LIMIT = 10;
+
     /** @var list<DuplicateLocation> */
     public array $locations;
 

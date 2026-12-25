@@ -70,9 +70,18 @@ as stale and removed by `baseline:update --remove-stale`.
 - In a periodic run a partial place can overlap the finding's own copy: it is
   inside no copy of the block, so it is named.
 - Detection cost, before and after, as processor time and peak memory of the
-  detector: 8 278 vendor files 30.3 s and 382 MB against 29.7 s and 386 MB;
-  a run of 2 000 array elements 0.42 s and 30 MB, unchanged; 60 files of
-  repeated statements 49.8 s and 100 MB against 49.9 s and 100 MB.
+  detector: 8 278 vendor files 30 s in both, 382 MB against 398 MB; a run of
+  2 000 array elements 0.42 s and 30 MB, unchanged; 60 files of repeated
+  statements 49 s and 100 MB, unchanged.
+- A widespread core is the shape that could make the note expensive: one core
+  in N files where every pair of files goes on its own way nests the core in
+  N/2 longer blocks. Naming the places by listing the core for each of them
+  grows with the square of N. A copy therefore keeps only the places it names
+  and their number, and the core's order is shared. A whole `check` over that
+  shape, before and after: 2 000 files 22.1 s and 199 MB against 21.3 s and
+  199 MB; 4 000 files 43.6 s and 360 MB against 43.1 s and 360 MB. The saving
+  is per set of nested blocks: two widespread cores nested together with a
+  third block that differs from set to set still cost the smaller core per set.
 
 ## Rejected alternatives
 

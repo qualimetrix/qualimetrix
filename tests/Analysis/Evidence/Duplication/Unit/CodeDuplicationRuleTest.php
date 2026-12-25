@@ -477,7 +477,7 @@ final class CodeDuplicationRuleTest extends TestCase
         for ($place = 0; $place < $partial; $place++) {
             $places[] = $location(\sprintf('p%02d.php', $place), 10);
         }
-        $copies = [$location('c00.php', 30)->withPartialCopies($places)];
+        $copies = [$location('c00.php', 30)->withPartialCopies(\array_slice($places, 0, DuplicateBlock::NAMED_PLACE_LIMIT), $partial)];
         for ($copy = 1; $copy <= $others; $copy++) {
             $copies[] = $location(\sprintf('c%02d.php', $copy), 30);
         }

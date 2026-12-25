@@ -52,15 +52,6 @@ final class CodeDuplicationRule extends AbstractRule
 
     public const ChannelShape SHAPE = ChannelShape::Magnitude;
 
-    /**
-     * How many places one copy's finding names, in its message and as its
-     * related locations: the other copies first, then the places sharing
-     * part of the block. The message counts the rest. Without a bound a block
-     * copied N times would carry N² related locations, which a thousand
-     * copies turn into a SARIF report that exhausts memory.
-     */
-    private const int NAMED_PLACE_LIMIT = 10;
-
     public function __construct(
         RuleOptionsInterface $options,
         private readonly DuplicationResultProvider $resultProvider,
@@ -94,8 +85,9 @@ final class CodeDuplicationRule extends AbstractRule
      * `duplication.clone` reports the code lines one copy covers as its
      * `metricValue`, judged worse the higher it goes. Its `error` option
      * selects Error at and above the boundary and Warning below it. Admission
-     * is separate: every copy of an admitted block is reported, including a
-     * shorter copy below `min_lines`.
+     * is separate: the longest copy admits a block, and its other copies are
+     * reported even below `min_lines`, unless a copy of a longer block in the
+     * same file covers them.
      *
      * @return array<string, ChannelDeclaration>
      */
@@ -141,7 +133,7 @@ final class CodeDuplicationRule extends AbstractRule
             }
 
             $named = self::namedOthers($block->occurrences(), $index);
-            $partial = \array_slice($copy->partialCopies, 0, self::NAMED_PLACE_LIMIT - \count($named));
+            $partial = \array_slice($copy->partialCopies['first'], 0, DuplicateBlock::NAMED_PLACE_LIMIT - \count($named));
 
             $findings[] = new Finding(
                 location: $location,
@@ -155,7 +147,7 @@ final class CodeDuplicationRule extends AbstractRule
                     $block->occurrences(),
                     $copy->hint !== null ? \sprintf(': "%s"', $copy->hint) : '',
                     self::placeList(array_map(static fn(int $other): DuplicateLocation => $block->locations[$other], $named), $block->occurrences() - 1),
-                    $copy->partialCopies !== [] ? '; part of it also at ' . self::placeList($partial, \count($copy->partialCopies)) : '',
+                    $copy->partialCopies['count'] > 0 ? '; part of it also at ' . self::placeList($partial, $copy->partialCopies['count']) : '',
                 ),
                 severity: $this->options->getSeverity($lines) ?? Severity::Warning,
                 metricValue: $lines,
@@ -200,16 +192,16 @@ final class CodeDuplicationRule extends AbstractRule
     }
 
     /**
-     * The first {@see NAMED_PLACE_LIMIT} copies other than `$index`, in the
+     * The first {@see DuplicateBlock::NAMED_PLACE_LIMIT} copies other than `$index`, in the
      * block's order.
      *
      * @return list<int>
      */
     private static function namedOthers(int $copies, int $index): array
     {
-        $candidates = range(0, min($copies, self::NAMED_PLACE_LIMIT + 1) - 1);
+        $candidates = range(0, min($copies, DuplicateBlock::NAMED_PLACE_LIMIT + 1) - 1);
 
-        return \array_slice(array_values(array_diff($candidates, [$index])), 0, self::NAMED_PLACE_LIMIT);
+        return \array_slice(array_values(array_diff($candidates, [$index])), 0, DuplicateBlock::NAMED_PLACE_LIMIT);
     }
 
     private static function locationOf(DuplicateLocation $place): Location

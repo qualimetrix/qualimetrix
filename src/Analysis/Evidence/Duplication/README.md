@@ -41,8 +41,12 @@ Duplication/
 │   ├── DuplicateContentMerger.php
 │   ├── DuplicateLocation.php
 │   ├── DuplicateMatchCandidates.php
-│   ├── DuplicateSearchRequest.php
-│   └── NestedCopies.php
+│   └── DuplicateSearchRequest.php
+├── Nesting/
+│   ├── NestedCopies.php
+│   ├── NestedMatchPlaces.php
+│   ├── PartialPlaces.php
+│   └── RankedIntervals.php
 ├── Normalization/
 │   ├── DataDeclarationTagger.php
 │   └── TokenNormalizer.php
@@ -109,10 +113,12 @@ the body does. Unit tests live below `Unit/`, where the owning test root is
 `Duplication`; subject folders group the classes within that root. `Unit/Index/`
 contains `PackedPositionTest` and `SaturatingCandidateFilterTest`.
 `Unit/Matching/` owns anchored prefix lengths, balanced segments, data runs,
-display hints, connected coverage, copies nested in longer ones, block finding,
-candidate storage and copy identity. `DuplicateBlockFinderTest` bounds the extension work of one long
+display hints, connected coverage, block finding and building, candidate storage
+and copy identity. `Unit/Nesting/` owns copies nested in longer ones, checked
+against places derived from their definition on random matches. `DuplicateBlockFinderTest` bounds the extension work of one long
 literal, as a data table and as executable code, by a multiple of its token
-count; the bound is an operation count, not a time. `Unit/Normalization/` owns
+count; the bound is an operation count, not a time. `DuplicateBlockBuilderTest`
+bounds the memory added when 1200 longer blocks nest one core of 2400 copies. `Unit/Normalization/` owns
 data tagging and normalization. `Unit/Token/` owns packed coordinate alignment.
 `CodeDuplicationRuleTest` stays directly under `Unit/` because the rule stays
 in the root. These tests run in memory.
@@ -275,9 +281,9 @@ blocks.
 A copy whose token interval lies inside a copy of a longer block in the same
 file is covered: it stays in its block, is named by the block's other copies,
 is counted in the ordinal and admitted to the judged population, but has no
-finding. `NestedCopies` decides this over the final matches and gives the
-longest cover, or the first of equally long ones, the places it has to name
-instead: the copies of the blocks nested in it that its own block does not
+finding. `NestedCopies` decides this over the final matches; `PartialPlaces`
+gives the longest cover, or the first of equally long ones, the places it has to
+name instead: the copies of the blocks nested in it that its own block does not
 hold, without those lying inside a wider place, longest first. ADR 0176 records
 the unit and its costs.
 
@@ -286,9 +292,15 @@ the unit and its costs.
 > When a longer block disappears, the shorter one it covered appears as a new
 > finding, in untouched files too.
 
-One sort and one sweep find the covers. Finding the longest walks the uncovered
-copies that hold the interval, and copies of one block that nest the same
-blocks share one list of places.
+One sort and one sweep find the covers; finding the longest walks the uncovered
+copies that hold the interval. A copy keeps only the places it names, at most
+`DuplicateBlock::NAMED_PLACE_LIMIT`, and their number. A core shared by N files
+is nested in up to N/2 longer blocks, so its copies are ordered once and shared:
+`NestedMatchPlaces` adds to them what one set of nested blocks changes, and each
+longer block only subtracts the copies it holds itself. Among the blocks of a
+set only the one with the most copies is shared; the others are laid out per
+distinct set, so two widespread cores nested together with a third block that
+differs from set to set still cost the smaller core per set.
 
 `CodeDuplicationRule` is a `qmx.rule` implementation. Registration is delegated
 to the infrastructure `DuplicationConfigurator`; compiler passes inject its
