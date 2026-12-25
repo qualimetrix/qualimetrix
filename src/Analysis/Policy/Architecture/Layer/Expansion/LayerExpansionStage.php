@@ -40,8 +40,7 @@ use Qualimetrix\Analysis\Run\Collection\CollectionOrchestrator;
  *
  * **Declaration order applies here too.** A binding becomes a layer only when
  * at least one of its classes is not already taken by an earlier layer, so an
- * instance that could own nothing is never created
- * ([ADR 0168](../../../../../../docs/adr/0168-template-instances-own-a-class.md)).
+ * instance that could own nothing is never created.
  *
  * **Failure modes** surface as {@see ConfigurationRefusal} during ordinary
  * expansion. Private assignment bindings decline with {@see AssignmentLimit}
