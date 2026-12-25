@@ -38,40 +38,4 @@ final class ConfigSchemaTest extends TestCase
         self::assertContains('includeGenerated', $keys);
         self::assertContains(ConfigSchema::COUPLING, ConfigSchema::DOCUMENT_ROOTS);
     }
-
-    #[Test]
-    public function itIncludesDottedRootsAmongSectionKeys(): void
-    {
-        $sections = ConfigSchema::sectionKeys();
-
-        self::assertContains('cache', $sections);
-        self::assertNotContains('namespace', $sections);
-        self::assertNotContains('aggregation', $sections);
-        self::assertContains('coupling', $sections);
-        self::assertContains('parallel', $sections);
-
-        // These are NOT sections
-        self::assertNotContains('rules', $sections);
-        self::assertNotContains('paths', $sections);
-        self::assertNotContains('format', $sections);
-    }
-
-    #[Test]
-    public function itReturnsOnlyListTypeKeys(): void
-    {
-        $lists = ConfigSchema::listKeys();
-
-        self::assertContains('paths', $lists);
-        self::assertContains('exclude', $lists);
-        self::assertContains('disabledRules', $lists);
-        self::assertContains('onlyRules', $lists);
-        self::assertContains('suppressPaths', $lists);
-        self::assertContains('exclude_health', $lists);
-
-        // These are NOT lists
-        self::assertNotContains('rules', $lists);
-        self::assertNotContains('cache', $lists);
-        self::assertNotContains('format', $lists);
-    }
-
 }

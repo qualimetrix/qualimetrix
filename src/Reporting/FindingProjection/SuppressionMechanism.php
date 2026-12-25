@@ -10,8 +10,8 @@ use Qualimetrix\Analysis\Finding\Contract\Filter\FindingFilterStage;
  * Every way a finding can fail to reach the report, named once so the
  * `suppressed` format has a closed vocabulary to publish against.
  *
- * Seven values, and the enum cannot answer with fewer: the five
- * {@see FindingFilterStage} cases plus the two halves of the per-rule
+ * The values are the {@see FindingFilterStage} cases, {@see Selection} for a
+ * finding the invocation's selection left unpublished, and the two halves of the per-rule
  * exclusion ledger ({@see \Qualimetrix\Analysis\Finding\Contract\RuleExclusionStats}
  * — `suppress_namespaces`/`suppress_namespace_channels` and `suppress_paths`,
  * configured under `rules: {<rule-name>: {...}}`). The ledger halves are
@@ -22,7 +22,7 @@ use Qualimetrix\Analysis\Finding\Contract\Filter\FindingFilterStage;
  * would discard a distinction the product already measures separately.
  *
  * {@see fromStage()} is exhaustive over {@see FindingFilterStage}, so
- * PHPStan's match-exhaustiveness check fails the build the moment a sixth
+ * PHPStan's match-exhaustiveness check fails the build the moment a new
  * stage is declared without a matching case here — the enum cannot silently
  * fall behind the vocabulary it is derived from.
  *

@@ -2180,30 +2180,9 @@
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Analysis\\Configuration\\Loader\\DocumentKeyNormalizer": {
-      "path": "src/Analysis/Configuration/Loader/DocumentKeyNormalizer.php",
-      "kind": "class",
-      "owner": "Analysis.Configuration",
-      "visibility": "internal",
-      "consumers": []
-    },
     "Qualimetrix\\Analysis\\Configuration\\Loader\\LoadedDocument": {
       "path": "src/Analysis/Configuration/Loader/LoadedDocument.php",
       "kind": "class",
-      "owner": "Analysis.Configuration",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Analysis\\Configuration\\Loader\\RootContainerShapes": {
-      "path": "src/Analysis/Configuration/Loader/RootContainerShapes.php",
-      "kind": "class",
-      "owner": "Analysis.Configuration",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Analysis\\Configuration\\Loader\\SectionNormalizationPolicy": {
-      "path": "src/Analysis/Configuration/Loader/SectionNormalizationPolicy.php",
-      "kind": "enum",
       "owner": "Analysis.Configuration",
       "visibility": "internal",
       "consumers": []

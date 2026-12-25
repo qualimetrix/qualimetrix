@@ -26,11 +26,9 @@ final readonly class UnboundSuppressionOptions implements RuleOptionsInterface
     use EnablementOptionsTrait;
 
     /**
-     * The channel names live here rather than on the rule because both the
-     * rule and the audit need them, and constants on the rule would make the
-     * audit depend on the class that depends on it — the two-class cycle this
-     * project's own `architecture.circular-dependency` reports. Options is the
-     * one member of the trio neither of the other two can avoid naming.
+     * The channel names live here rather than on the rule because the rule
+     * declares them and the audit reports under them; the options class is the
+     * one both already share.
      */
     public const string UNMATCHED_PATH = 'suppression.unmatched-path';
 

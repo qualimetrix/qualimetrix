@@ -382,8 +382,8 @@ final class YamlKeyReachabilityTest extends TestCase
             'ignore',
         ];
 
-        yield 'architecture.max_expanded_layers (PRESERVE_SUBTREE — fixed in Phase 3.5)' => [
-            'architecture.max_expanded_layers (snake_case preserved verbatim by section policy)',
+        yield 'architecture.max_expanded_layers (scalar leaf)' => [
+            'architecture.max_expanded_layers (scalar leaf under its canonical key)',
             "architecture:\n  layers:\n    - name: a\n      patterns: ['A']\n  max_expanded_layers: 256\n",
             ['architecture', 'max_expanded_layers'],
             256,

@@ -27,34 +27,11 @@ use ReflectionNamedType;
  * The closure `ConfigSchema` promises over its own vocabulary: every
  * `ENTRIES` row has a constant, every public string constant has an
  * `ENTRIES` row or is marked internal, no constant is left unreferenced by a
- * consumer, section and list keys never overlap, and every typed key is a
- * root key the full config loader still accepts.
+ * consumer, and a document writing every row still loads.
  */
 #[CoversClass(ConfigSchema::class)]
 final class ConfigSchemaEntryClosureTest extends TestCase
 {
-    #[Test]
-    public function itKeepsSectionAndListKeysDisjoint(): void
-    {
-        $sections = ConfigSchema::sectionKeys();
-        $lists = ConfigSchema::listKeys();
-
-        self::assertSame([], array_intersect($sections, $lists));
-    }
-
-    #[Test]
-    public function itIncludesEveryTypedKeyInAllowedRootKeys(): void
-    {
-        $allowed = ConfigSchema::allowedRootKeys();
-
-        foreach (ConfigSchema::sectionKeys() as $section) {
-            self::assertContains($section, $allowed, "Section key '{$section}' not in allowed root keys");
-        }
-        foreach (ConfigSchema::listKeys() as $list) {
-            self::assertContains($list, $allowed, "List key '{$list}' not in allowed root keys");
-        }
-    }
-
     /**
      * Preserves the original full dummy document as a refusal, then accepts a lawful
      * companion covering every ENTRIES root and sub-key in canonical form.
@@ -133,8 +110,6 @@ final class ConfigSchemaEntryClosureTest extends TestCase
      */
     private function buildFullConfigYaml(): string
     {
-        $sections = array_flip(ConfigSchema::sectionKeys());
-        $lists = array_flip(ConfigSchema::listKeys());
         $lines = [];
         $handledRoots = [];
         $sectionSubKeys = [];
@@ -158,13 +133,13 @@ final class ConfigSchemaEntryClosureTest extends TestCase
             }
             $handledRoots[$root] = true;
 
-            if (isset($sections[$root])) {
+            if (isset($sectionSubKeys[$root])) {
                 $lines[] = "{$root}:";
                 // Use real sub-keys from ENTRIES instead of dummy values
-                foreach ($sectionSubKeys[$root] ?? [] as $subKey) {
+                foreach ($sectionSubKeys[$root] as $subKey) {
                     $lines[] = '  ' . $subKey . ': ' . self::dummyScalarValue($scalarTypes["{$root}.{$subKey}"] ?? null);
                 }
-            } elseif (isset($lists[$root])) {
+            } elseif ($type === 'list') {
                 $lines[] = "{$root}:";
                 $lines[] = '  - dummy';
             } elseif ($type === 'mixed') {
@@ -188,24 +163,6 @@ final class ConfigSchemaEntryClosureTest extends TestCase
             'integer' => '4',
             default => 'dummy',
         };
-    }
-
-    #[Test]
-    public function itReturnsTheCorrectSubKeysPerSection(): void
-    {
-        $subKeys = ConfigSchema::allowedSectionSubKeys();
-
-        self::assertSame(['dir', 'enabled'], $subKeys['cache']);
-        self::assertArrayNotHasKey('namespace', $subKeys);
-        self::assertArrayNotHasKey('aggregation', $subKeys);
-        self::assertSame(['workers'], $subKeys['parallel']);
-        self::assertSame(['frameworkNamespaces'], $subKeys['coupling']);
-
-        // All section roots should match sectionKeys()
-        self::assertEqualsCanonicalizing(
-            ConfigSchema::sectionKeys(),
-            array_keys($subKeys),
-        );
     }
 
     #[Test]

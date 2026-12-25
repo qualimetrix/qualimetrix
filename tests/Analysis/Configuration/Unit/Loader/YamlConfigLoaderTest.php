@@ -1161,7 +1161,6 @@ YAML);
         $path = $this->tempDir . '/config.yaml';
         file_put_contents($path, 'computed_metrics: not_a_map');
 
-        // Belongs to the same associativeRootKeys() family — verify symmetry with rules
         $this->assertDocumentRefusal($path, \sprintf('"computed_metrics" in configuration file "%s" must be a map, got string.', $path), ['computed_metrics'], 'computed_metrics');
     }
 
@@ -1215,9 +1214,8 @@ YAML);
 
         $config = array_map(static fn(\Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface $value): mixed => $value->plain(), WrittenFile::compose($path)->roots());
 
-        // Source layer name in `allow` is still a map key — preserved verbatim
-        // by the architecture section's PRESERVE_SUBTREE policy
-        // (ConfigSchema::sectionPolicies()).
+        // A source layer name in `allow` is a map key its author chose, so it
+        // is kept as written.
         self::assertArrayHasKey('app_core', $config['architecture']['allow']);
         // Target list values are scalars — unaffected by key normalization
         self::assertSame([['app_service']], $config['architecture']['allow']['app_core']);

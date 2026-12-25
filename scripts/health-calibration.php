@@ -26,10 +26,9 @@ declare(strict_types=1);
  *    would then pass tautologically.
  * 3. **The namespace-pooled aggregates are DERIVED from the captured
  *    children, not read.** `coupling.distance-own.avg` at project level is produced
- *    by
- *    {@see \Qualimetrix\Analysis\Evidence\Measurement\Aggregation\NamespaceToProjectAggregator}
+ *    by {@see \Qualimetrix\Analysis\Evidence\Coupling\Distance\DistanceCollector}
  *    before any expression runs, so it sits in the capture as a finished
- *    number. The project publisher weights eligible namespace distances by
+ *    number. The collector weights eligible namespace distances by
  *    their own eligible type counts. Reading that finished value would hide
  *    alternative membership and weighting schemes, and make the self-test
  *    agree with itself under any aggregation
@@ -67,7 +66,7 @@ declare(strict_types=1);
  *   --criteria              judge C2-C5; print descriptive C1 and C6 distributions
  *   --c2-max=N              optional diagnostic ceiling for subjects at 100
  *   --c4-tolerance=T        numeric identity precision for C4 (default 1e-6)
- *   --top=N                 rows per movers/violators table (default 10)
+ *   --top=N                 rows per violators/mismatch table (default 10)
  *
  * Exit codes:
  *   0 — ran, binding C2-C5 passed
@@ -136,30 +135,8 @@ const USAGE = <<<'TEXT'
     TEXT;
 
 /**
- * Metrics collected ON a namespace rather than aggregated up to it.
- *
- * Their project-level value cannot be recomputed from class symbols, because
- * no class carries them; it is an aggregate over namespaces, which is exactly
- * the aggregation this bench has to be able to vary. The list is the set of
- * `collectedAt: SymbolLevel::Namespace_` definitions —
- * {@see \Qualimetrix\Analysis\Evidence\Coupling\Distance\DistanceCollector},
- * {@see \Qualimetrix\Analysis\Evidence\Coupling\AbstractnessCollector} and the
- * namespace instability the latter's sibling writes.
- *
- * @var list<string>
- */
-const NAMESPACE_COLLECTED = [
-    'coupling.distance',
-    'coupling.abstractness',
-    'coupling.instability',
-    'coupling.distance-own',
-    'coupling.abstractness-own',
-    'coupling.instability-own',
-];
-
-/**
  * The only namespace-collected base pooled at project level is own-scope
- * distance. The project publisher weights eligible namespace distances by
+ * distance. Its collector weights eligible namespace distances by
  * their own classes, traits, interfaces and implementing enums; unmeasured
  * and zero-edge namespaces do not contribute.
  *
@@ -1645,7 +1622,7 @@ final class Criteria
      * declaring/type-weighted derivation from the captured namespaces.
      *
      * A dimension whose project formula reaches none of the re-derived
-     * aggregates ({@see PROJECT_DERIVED}) is reported as null, not as 0.0. Its
+     * aggregates ({@see PROJECT_DERIVED}) is reported as null, not as 0.0.
      * The report judges a zero drift only when a measured project score reaches
      * a derived input and a discriminating type-weighted pool is present.
      *
