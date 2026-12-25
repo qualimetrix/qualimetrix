@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The coverage of a health score describes the inputs the score was computed from. A project of one namespace read `Coupling 100%` beside `not measured 0/1 namespaces`, because no namespace had a distance; it now reports the coverage of the inputs that were measured, and the decomposition still lists the distance as not measured. Scores do not change.
 - `check src` no longer stops with an internal error (exit 5) when none of the paths declared in the `autoload` of `composer.json` exists and an `exclude` entry matches nothing. With such an `autoload`, no run is called `covered` any more, with or without an `exclude`: a run over a part of the project is `unmeasured` and does not report `exclude`, `suppress_*` or layer values that match nothing; a run over the project root is `unknown` and still reports them.
 - The refusal of a `channel:level` pair in `@qmx-threshold` no longer cites an internal design record.
+- A run is no longer called `covered` when `autoload` in `composer.json` declares PHP code outside the project root, such as `"App\\": "../lib"`. That code cannot be analysed from the project, so no run, `check .` included, covers the project: it is `narrowed` and names the target in `uncoveredAutoloadTargets`. Such a run does not report layers, namespaces or classes that match nothing, and it does not call an inline directive unused or a baseline entry stale when that needs the whole project. Unused `exclude` entries are still reported.
 
 ## [0.35.0] - 2026-12-25
 

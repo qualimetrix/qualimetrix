@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Run\Contract\Discovery;
 
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorVerdict;
-use Qualimetrix\Analysis\Run\Discovery\ScopeFacts;
+use Qualimetrix\Analysis\Run\Discovery\Scope\ScopeFacts;
 use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
 use Qualimetrix\Core\Path\RelativePath;
 use SplFileInfo;

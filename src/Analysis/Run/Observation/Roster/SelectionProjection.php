@@ -57,7 +57,8 @@ final class SelectionProjection
             'hiddenOutsideDirectories' => $walk->hiddenOutsideDirectories,
             'namedFilesOnly' => $walk->namedFilesOnly,
             'generatedExcluded' => $walk->generatedExcluded,
-            'unlistableOutsideRoot' => $walk->unlistableOutsideRoot?->value(),
+            'unlistableOutsideRoot' => $walk->beyondRoot->unlistable?->value(),
+            'missingBeyondRoot' => $walk->beyondRoot->missingFiles,
             'removedCode' => $walk->removedCode,
         ];
     }

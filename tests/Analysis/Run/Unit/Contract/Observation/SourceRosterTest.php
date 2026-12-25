@@ -33,7 +33,7 @@ final class SourceRosterTest extends TestCase
                 'roots' => [['/src', 'Directory']], 'addresses' => ['/src' => '/src'], 'links' => ['/src' => false],
                 'skips' => [], 'skippedEntries' => [], 'namedExcluded' => [], 'selectorVerdicts' => [],
                 'missingByPaths' => [], 'unlistableOutside' => [], 'hiddenOutsideDirectories' => [],
-                'namedFilesOnly' => false, 'generatedExcluded' => 0, 'unlistableOutsideRoot' => null, 'removedCode' => null,
+                'namedFilesOnly' => false, 'generatedExcluded' => 0, 'unlistableOutsideRoot' => null, 'missingBeyondRoot' => 0, 'removedCode' => null,
             ],
             new ProjectScopeJudgement(),
         );

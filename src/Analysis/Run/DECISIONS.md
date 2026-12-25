@@ -46,6 +46,13 @@ of the comparison.** One stale `autoload` line must not make every run over
 written paths partial. A run without written paths refuses it, because there the
 directory is an input.
 
+**Declared code outside the project root narrows every run, the one over the root
+included.** It was seen but cannot be selected, so claims about absent code are
+withheld. Unused `exclude` entries are still judged, because a selector names
+project paths and cannot match there. Calling the run `unknown` was rejected: what
+is missing is known. Closing both questions was rejected, because it would silence
+the exclude audit in that layout for good.
+
 **An excluded directory of the declared project outside the selected paths is
 not opened.** Whether it holds PHP stays unknown, so claims of absence are
 withheld, even if it is empty. Walking excluded trees only to become certain was
