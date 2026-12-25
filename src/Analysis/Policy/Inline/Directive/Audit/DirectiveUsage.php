@@ -48,11 +48,6 @@ use Qualimetrix\Core\Path\RelativePath;
  * the run state a store: the accounting needs the channel universe, the rule
  * selection and the finding vocabulary, and none of those has anything to do
  * with holding directives for the length of a run.
- *
- * `verdicts()` is public with no production caller yet: the operation that
- * carries verdicts across the owner boundary lands with its consumer. That is a
- * method on an internal class, invisible to the manifest — unlike a contract
- * operation, which the checker refuses without a consumer that exists.
  */
 final class DirectiveUsage
 {

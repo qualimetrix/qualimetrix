@@ -24,16 +24,14 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
  * Split from the rule because the answer is only knowable where rules do not
  * run: at the reporting seam, where the configured suppression values and the
  * run's own universes — the files it analysed and the namespaces it declared —
- * are both in hand. It does not name the rule class in return: the channel
- * names live on {@see UnboundSuppressionOptions}, so the two classes do not
- * form a cycle.
+ * are both in hand. It reads the rule's name and channel declarations; the rule
+ * depends on nothing here, so the two classes do not form a cycle.
  *
  * **Binding is measured against the universe, never against findings, and that
- * is the whole point of the channel.** A pattern is bound when the matcher the
- * suppression itself will use — {@see PathMatcher} for paths,
- * {@see NamespaceMatcher} for namespaces, the same two classes the global
- * filters and the per-rule ledger construct — accepts at least one analysed
- * file or one declared namespace. A suppressor that binds and removes nothing
+ * is the whole point of the channel.** A pattern is bound when it accepts at
+ * least one analysed file or one declared namespace, asked through the same
+ * {@see PathPattern::matches()} and {@see NamespacePattern::matches()} that the
+ * matchers of the global filters and of the per-rule ledger call. A suppressor that binds and removes nothing
  * is silent here and stays in `--format=suppressed`'s `neverMatched`, which
  * counts removals; a suppressor that binds to nothing is reported here and is
  * indistinguishable from the first in that list.

@@ -229,7 +229,6 @@ function nonScannedTestDirectories(): array
 
 /** @var list<string> Exact Run test classes; future siblings require an ownership decision. */
 const P3_TEST_PATHS = [
-    'tests/Analysis/Configuration/Unit/ConfigSchemaCoverageTest.php',
     'tests/Analysis/Configuration/Integration/ConfigurationPipelineIntegrationTest.php',
     'tests/Analysis/Policy/Architecture/Integration/ArchitectureConfigurationWarningIntegrationTest.php',
     'tests/Analysis/Configuration/Integration/FullPipelineIntegrationTest.php',

@@ -21,22 +21,17 @@ use Qualimetrix\Analysis\Finding\Contract\Finding;
  * predicate see a *group*: the ceiling's decision is about every finding
  * sharing one identity at once, which no per-finding callback can observe.
  *
- * A predicate reaches the pipeline through {@see PredicateFilterStage}, so
- * the pipeline runs one kind of thing in one loop and the ordered stage list
- * of {@see FindingFilterStage} is a single readable sequence.
+ * A predicate becomes a stage through {@see PredicateFilterStage}, so every
+ * stage answers with the same {@see FindingFilterStageResult} and names itself
+ * by one {@see FindingFilterStage}.
  *
- * **Why the pipeline downcasts to reach the baseline's stale entries, and
- * why that is not an oversight.** Besides filtering, the ceiling reports the
- * entries whose identity never appeared; that report is a
- * `list<BaselineEntry>`, a type owned by the `Baseline` component. This
- * interface and {@see FindingFilterStageResult} live in `Core`, which
- * `qmx.yaml` forbids from depending on `Baseline`, so the list cannot travel
- * through either of them. The two ways to avoid the downcast are both worse
- * than it: widening the result into an untyped diagnostics bag in `Core`
- * loses exactly the type that makes the report checkable, and moving the
- * stage contract out of `Core` puts it where `Baseline` cannot reach it. A
- * caller that wants the stale entries therefore asks the ceiling for them by
- * its own type; a caller that only wants filtering never learns it exists.
+ * **What a stage learns beyond the findings is not part of this contract.**
+ * The baseline ceiling also reports the entries whose identity never appeared,
+ * as a `list<BaselineEntry>`. That type belongs to Baseline, which depends on
+ * Finding, so carrying the list here would close a cycle, and an untyped
+ * diagnostics bag would lose the type that makes the report checkable. A caller
+ * that wants the entries holds the ceiling stage by its own type and asks it
+ * directly; a caller that only filters never learns they exist.
  */
 interface FindingFilterStageInterface
 {

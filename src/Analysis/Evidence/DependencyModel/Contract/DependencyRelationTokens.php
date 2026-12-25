@@ -9,8 +9,8 @@ namespace Qualimetrix\Analysis\Evidence\DependencyModel\Contract;
  * {@see DependencyType} value, plus four aliases that group related kinds.
  *
  * Direct values are matched reflectively through {@see DependencyType::tryFrom()},
- * so a new enum case is accepted without touching this class. `attribute`,
- * `attribute_argument` and `docblock` have no alias. In particular,
+ * so a new enum case is accepted without touching this class. `new`,
+ * `attribute`, `attribute_argument` and `docblock` have no alias. In particular,
  * `type_reference` selects native type positions only.
  */
 final class DependencyRelationTokens

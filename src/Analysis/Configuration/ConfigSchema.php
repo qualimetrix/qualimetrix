@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Configuration;
 
-use LogicException;
-use Qualimetrix\Analysis\Configuration\Loader\SectionNormalizationPolicy;
-
 /**
  * Vocabulary for current configuration keys and legacy ingress mappings.
  *
  * Constants name the keys still carried through the legacy flat projection.
- * ENTRIES maps YAML paths to those keys and preserves their ingress constraints.
+ * ENTRIES maps YAML paths to those keys.
  * Declared owner sections receive their form validation and merge policy from
  * the configuration document engine.
  *
@@ -25,7 +22,7 @@ use Qualimetrix\Analysis\Configuration\Loader\SectionNormalizationPolicy;
 final class ConfigSchema
 {
     // -------------------------------------------------------------------------
-    // Result keys (flat dot-notation, used after normalization)
+    // Result keys (flat dot-notation)
     // -------------------------------------------------------------------------
 
     public const string PATHS = 'paths';
@@ -62,9 +59,8 @@ final class ConfigSchema
     public const string DISCOVERED_AUTOLOAD_PATHS = 'discovered_autoload_paths';
     public const string DISCOVERED_AUTOLOAD_DEV_PATHS = 'discovered_autoload_dev_paths';
 
-    // The architecture root is transported as a preserve-subtree associative
-    // document. Its subject-owned syntax and merge semantics are not part of
-    // this neutral schema.
+    // The syntax and merge semantics of the architecture root belong to its
+    // owner and are not part of this neutral schema.
 
     /**
      * Keys that are intentionally internal (no YAML path in ENTRIES).
@@ -105,17 +101,18 @@ final class ConfigSchema
      * Source key paths retain the dictionary spelling; owner declarations
      * govern accepted spellings in authored documents:
      * - 'key'           — top-level key
-     * - 'section.key'   — nested key (dot = nesting level; root is auto-typed as section)
+     * - 'section.key'   — nested key (dot = nesting level)
      *
      * Root key type:
      * - 'list'    — must be a sequential array (paths, disabled_rules, etc.)
      * - 'scalar'  — string, int, bool (format, memory_limit, etc.)
      * - 'mixed'   — array with special structure (rules, computed_metrics), or a word standing for one (fail_on)
-     * - null      — sub-key of a section (root is auto-typed as section)
+     * - null      — sub-key of a section
      *
-     * Scalar type: no longer read. The form of a root's value is declared by
-     * {@see ConfigurationRoot} and judged by the document engine; the column
-     * stays until the rows themselves go.
+     * No product code reads the two type columns. The form of a root's value is
+     * declared by its owner — {@see ConfigurationRoot} for Configuration's own
+     * roots — and judged by the document engine; the columns stay until the rows
+     * themselves go.
      *
      * @var list<array{string, string, string|null, string|null}>
      */
@@ -131,13 +128,13 @@ final class ConfigSchema
         ['suppressNamespaces', self::SUPPRESS_NAMESPACES, self::LIST, null],
         ['failOn', self::FAIL_ON, self::MIXED, null],
 
-        // Section sub-keys (root type derived as 'section')
+        // Section sub-keys (no root type)
         ['cache.dir', self::CACHE_DIR, null, null],
         ['cache.enabled', self::CACHE_ENABLED, null, self::BOOLEAN],
         ['parallel.workers', self::PARALLEL_WORKERS, null, self::INTEGER],
         ['coupling.frameworkNamespaces', self::COUPLING_FRAMEWORK_NAMESPACES, null, null],
 
-        // Top-level camelCase keys (loader normalizes snake_case before these are resolved)
+        // Top-level scalars
         ['includeGenerated', self::INCLUDE_GENERATED, self::SCALAR, self::BOOLEAN],
         ['includeAutoloadDev', self::INCLUDE_AUTOLOAD_DEV, self::SCALAR, self::BOOLEAN],
         ['memoryLimit', self::MEMORY_LIMIT, self::SCALAR, self::STRING],
@@ -148,7 +145,9 @@ final class ConfigSchema
     ];
 
     /**
-     * Returns the set of allowed root-level keys (camelCase, post-normalization).
+     * Returns every root key in this dictionary's own spelling: camelCase for
+     * {@see self::ENTRIES}, snake_case for the declared document roots.
+     * {@see DocumentRoots::known()} returns the canonical spelling.
      *
      * @return list<string>
      */
@@ -162,216 +161,5 @@ final class ConfigSchema
         }
 
         return array_values(array_unique([...array_keys($keys), ...self::DOCUMENT_ROOTS, ...self::PER_FILE_ROOTS]));
-    }
-
-    /**
-     * Returns root keys that must be associative arrays.
-     *
-     * Includes both explicitly typed sections and roots derived from dotted sub-keys.
-     *
-     * @return list<string>
-     */
-    public static function sectionKeys(): array
-    {
-        $sections = [];
-
-        // Any entry with a dotted source path implies its root is a section
-        foreach (self::ENTRIES as [$sourcePath, , $type]) {
-            if ($type !== null) {
-                continue;
-            }
-
-            if (str_contains($sourcePath, '.')) {
-                $sections[explode('.', $sourcePath, 2)[0]] = true;
-            }
-        }
-
-        return array_keys($sections);
-    }
-
-    /**
-     * Returns allowed sub-keys for each section (camelCase, post-normalization).
-     *
-     * Derived from ENTRIES: entries with null type and dotted sourcePath are section sub-keys.
-     *
-     * @return array<string, list<string>> section => [subKey, ...]
-     */
-    public static function allowedSectionSubKeys(): array
-    {
-        $result = [];
-
-        foreach (self::ENTRIES as [$sourcePath, , $type]) {
-            if ($type !== null || !str_contains($sourcePath, '.')) {
-                continue;
-            }
-
-            [$section, $subKey] = explode('.', $sourcePath, 2);
-            $result[$section][] = $subKey;
-        }
-
-        return $result;
-    }
-
-    /**
-     * Returns the exhaustive normalization policy map: every root key in
-     * {@see self::allowedRootKeys()} has exactly one entry. The map is the
-     * single source of truth consulted by
-     * {@see \Qualimetrix\Analysis\Configuration\Loader\YamlConfigLoader} to decide
-     * whether (and how deeply) snake_case → camelCase normalization applies.
-     *
-     * Adding a new root key MUST add a row here; the
-     * {@see self::policyFor()} lookup throws on missing entries, and a
-     * coverage-invariant test asserts exact equality between
-     * {@see self::allowedRootKeys()} and the keys of this map.
-     *
-     * @return array<string, SectionNormalizationPolicy>
-     */
-    public static function sectionPolicies(): array
-    {
-        return [
-            // Top-level lists / scalars — leaf keys are typed; normalize.
-            // List items have integer keys (no normalization needed); the
-            // policy is consistent regardless.
-            self::PATHS => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
-            'exclude' => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
-            self::FORMAT => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
-            'disabledRules' => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
-            'onlyRules' => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
-            'suppressPaths' => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
-            'suppressNamespaces' => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
-            self::EXCLUDE_HEALTH => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
-            'includeGenerated' => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
-            'includeAutoloadDev' => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
-            'memoryLimit' => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
-            self::IMPORTS => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
-
-            // Typed sections — sub-keys are schema-known options.
-            'cache' => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
-            'parallel' => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
-            self::COUPLING => SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE,
-
-            // Identifier sections — level-1 keys are user-defined identifiers
-            // (rule slugs / channel selectors / metric names); level-2+ are typed option keys.
-            'failOn' => SectionNormalizationPolicy::PRESERVE_IMMEDIATE_CHILDREN,
-            self::RULES => SectionNormalizationPolicy::PRESERVE_IMMEDIATE_CHILDREN,
-            self::COMPUTED_METRICS => SectionNormalizationPolicy::PRESERVE_IMMEDIATE_CHILDREN,
-
-            // Architecture — PRESERVE_SUBTREE.
-            // Closes the C1 max_expanded_layers scalar-leaf bug: the entire
-            // descendant tree is preserved verbatim, so snake_case keys at
-            // every depth (user-defined layer names, long-form target keys,
-            // and the max_expanded_layers scalar leaf) reach downstream
-            // consumers under the spelling the user wrote.
-            self::ARCHITECTURE => SectionNormalizationPolicy::PRESERVE_SUBTREE,
-        ];
-    }
-
-    /**
-     * Option keys, at any depth below a section root, whose own keys are
-     * user-written identifiers rather than schema-known options. The children
-     * of such an option are preserved verbatim; anything deeper resumes
-     * {@see SectionNormalizationPolicy::NORMALIZE_TO_CAMEL_CASE}, exactly as
-     * {@see SectionNormalizationPolicy::PRESERVE_IMMEDIATE_CHILDREN} does one
-     * level higher.
-     *
-     * `suppress_namespace_channels` is keyed by channel names, and channel
-     * names are kebab. Sitting at level 3 of the `rules` section, its keys were
-     * camelCased into names addressing no channel — `code-smell.boolean-argument`
-     * reached the validator as `codeSmell.booleanArgument` and ended the run.
-     * The reach is wider than the static vocabulary: the computed-metric name
-     * validator *prescribes* kebab, so no computed metric could be named here
-     * at all.
-     *
-     * Declared here rather than decided in the loader's traversal for the
-     * same reason as the section policies themselves: which keys are
-     * identifiers is a property of the schema, not of a walk.
-     *
-     * @return list<string> normalized (camelCase) option spellings, matched
-     *                      against the normalized form of the key read, so
-     *                      both spellings an author may write are covered
-     */
-    public static function identifierKeyedOptions(): array
-    {
-        return ['suppressNamespaceChannels'];
-    }
-
-    /**
-     * Returns the policy for a single root key. Fails fast with
-     * {@see LogicException} when the key has no registered policy — the
-     * intended behavior for any new root added without updating
-     * {@see self::sectionPolicies()}.
-     */
-    public static function policyFor(string $rootKey): SectionNormalizationPolicy
-    {
-        $policies = self::sectionPolicies();
-
-        if (!isset($policies[$rootKey])) {
-            throw new LogicException(\sprintf(
-                'No SectionNormalizationPolicy registered for root key "%s". '
-                . 'Add an entry to ConfigSchema::sectionPolicies() — every key in allowedRootKeys() '
-                . 'must declare its normalization policy.',
-                $rootKey,
-            ));
-        }
-
-        return $policies[$rootKey];
-    }
-
-    /**
-     * Returns root keys that must be associative maps (not scalars, not lists).
-     *
-     * Includes:
-     * - Section keys (cache, parallel, coupling) — sub-keys
-     *   are a fixed schema validated by {@see allowedSectionSubKeys()}.
-     * - MIXED roots whose sub-keys are user-defined identifiers (rules,
-     *   computed_metrics, architecture).
-     *
-     * The YAML loader uses this list to reject scalars and sequential lists for
-     * these keys at load time, so downstream consumers always see well-typed input.
-     *
-     * @return list<string>
-     */
-    public static function associativeRootKeys(): array
-    {
-        $keys = [];
-
-        foreach (self::sectionKeys() as $section) {
-            $keys[$section] = true;
-        }
-
-        // MIXED roots are associative maps (sub-keys are user-defined identifiers).
-        foreach (self::ENTRIES as [$sourcePath, , $type]) {
-            if ($type !== self::MIXED) {
-                continue;
-            }
-
-            $root = str_contains($sourcePath, '.') ? explode('.', $sourcePath, 2)[0] : $sourcePath;
-            $keys[$root] = true;
-        }
-
-        $keys[self::COMPUTED_METRICS] = true;
-
-        return array_keys($keys);
-    }
-
-    /**
-     * Returns root keys that must be sequential arrays.
-     *
-     * @return list<string>
-     */
-    public static function listKeys(): array
-    {
-        $lists = [];
-
-        foreach (self::ENTRIES as [$sourcePath, , $type]) {
-            if ($type === self::LIST) {
-                $root = str_contains($sourcePath, '.') ? explode('.', $sourcePath, 2)[0] : $sourcePath;
-                $lists[$root] = true;
-            }
-        }
-
-        $lists[self::EXCLUDE_HEALTH] = true;
-
-        return array_keys($lists);
     }
 }

@@ -255,7 +255,9 @@ readings and publishes seconds, independently of adjustments to the system date.
 `NamespaceTree` holds the global namespace (the empty string) as an isolated
 leaf, so `NamespaceToProjectAggregator` reads its bag like any other one's.
 Code written entirely in the global namespace would otherwise publish no
-project aggregate for namespace-collected metrics such as `coupling.distance`.
+project aggregate for a namespace-collected metric that declares one. The
+project value of `coupling.distance-own` is not such a fold: `DistanceCollector`
+publishes it.
 
 The project fold admits **every** namespace carrying the key, parent as well as
 leaf, and the absence of a value decides membership. That is sound only while
@@ -302,13 +304,11 @@ not consult mutable global profiler state. The exact span order is initial
 `aggregation`, `global`, and optional `aggregation.global`, with the completion
 log between the first two spans.
 
-Intentional contract readership is governed by exact CBO path exclusions and
-an exact namespace-channel exclusion in `qmx.yaml`, alongside point thresholds.
-The remaining CBO point thresholds give one-edge headroom: `AbstractCollector`
-27, `AggregationStrategy` 38, and `ResettableVisitorInterface` 23. `MetricBag`
-also carries a rounded point ClassRank warning/error threshold of 0.035 for its
-intentional contract-hub role. Signal exclusions do not remove the underlying
-metric facts from publication.
+Intentional contract readership is governed by exact CBO and ClassRank path
+exclusions and an exact namespace-channel exclusion in `qmx.yaml`, `MetricBag`
+among them in both. The internal `DataBag` keeps a finite ClassRank ceiling and
+`VisitorMethodContext` a finite CBO ceiling, each as a directive at the class.
+Signal exclusions do not remove the underlying metric facts from publication.
 
 ## Test ownership and Definition of Done
 

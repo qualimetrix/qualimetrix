@@ -34,7 +34,7 @@ final readonly class Dependency
      *                               (`interface I extends J`): its target is an interface the source has, where an
      *                               unflagged `Extends` names a parent class. The graph carries no declaration kind
      *                               otherwise, and a reader asking what a declaration implements has to tell the two
-     *                               apart; DIT, NOC and coupling read both alike.
+     *                               apart: DIT and NOC skip a flagged edge, coupling reads both alike.
      *
       * @qmx-threshold code-smell.long-parameter-list 10 -- Source declaration, logical target, dependency kind and source shape identify one attributed graph edge.
      */
