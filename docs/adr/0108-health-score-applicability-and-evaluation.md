@@ -1,7 +1,7 @@
 # 0108. Health Score Applicability and Evaluation
 
 **Date:** 2026-10-09
-**Status:** Accepted
+**Status:** Accepted; amended 2026-12-25 (coverage of an absent input)
 
 ## Context
 
@@ -98,6 +98,21 @@ visible without a score; disabled dimensions are omitted. An absent selected
 class or namespace score never falls back to the project score.
 An unaggregated run with no project metrics has no health projection; absent
 populations are unknown rather than zero.
+
+**An absent input does not take part in the coverage of any built-in score**
+*(amended 2026-12-25)*. The rule was applied to cohesion alone. Coupling reported
+the coverage of a distance no namespace had, so a project of one namespace read
+`Coupling 100%` beside `not measured 0/1`, while three of its four inputs were
+measured. The coverage of a score is now the narrowest input present in every
+built-in dimension, and 0/N only when none is present. The decomposition names
+the absent input as not measured. The score itself does not change.
+
+This makes a jump: a distance measured for one of twenty namespaces gives a
+coverage of 5%, and one measured for none gives the coverage of the remaining
+inputs, often 100%. Both are true of the score they stand beside: in the first
+that one namespace moves it, in the second no distance does. Keeping 0/N was
+rejected because it denied the inputs the score was made of; withholding the
+score, because a project of one namespace has measurable coupling.
 
 PHP prepares project decomposition and coverage for the HTML payload. The
 viewer renders those values without another formula evaluator. Cohesion

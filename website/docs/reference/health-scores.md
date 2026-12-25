@@ -165,7 +165,10 @@ See [Output Formats](../usage/output-formats.md) for details.
 
 A score describes the part of the codebase its participating inputs cover. If
 TCC is absent and measured LCOM supplies cohesion, the score's coverage follows
-LCOM rather than the missing TCC half. Coverage and decomposition follow the
+LCOM rather than the missing TCC half. The same holds for every built-in
+dimension: in a project of one namespace no distance exists, and the coverage of
+coupling follows the measured outgoing dependencies. The decomposition still
+shows the absent input as not measured. Coverage and decomposition follow the
 selected effective formula, including the inputs an authored formula actually
 reads; a builtin name alone does not establish its evidence.
 
@@ -215,7 +218,10 @@ that declares nothing but bare enums has no abstractness
 of its own — a bare enum is deliberately outside that denominator (see
 [Distance from Main Sequence](../rules/coupling.md#distance-from-main-sequence))
 — so no own-scope distance is published for it, while the population counts it
-because it declares a type. The denominator is deliberately *not* narrowed to the
+because it declares a type. The gap shows in the coverage of the score when at
+least one namespace has a distance: one measured namespace of twenty gives 5%.
+When none has, distance takes no part in the score, so the gap shows only in its
+decomposition line, as `not measured 0/20`. The denominator is deliberately *not* narrowed to the
 namespaces the aggregate reached: a denominator that is the aggregate's own walk
 prints 100% by construction and cannot show what the walk did not reach, which is
 the whole point of the line.

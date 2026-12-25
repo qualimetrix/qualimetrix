@@ -1,7 +1,7 @@
 # 0062. Health Scores Measure What They Cover
 
 **Date:** 2026-09-14
-**Status:** Accepted. [ADR 0080](0080-a-project-fold-reads-a-partition-not-the-leaves.md) supersedes the leaf-only aggregation rule; every other decision here remains in force.
+**Status:** Accepted. [ADR 0080](0080-a-project-fold-reads-a-partition-not-the-leaves.md) supersedes the leaf-only aggregation rule; every other decision here remains in force. [ADR 0108](0108-health-score-applicability-and-evaluation.md) decides which inputs the published coverage speaks for.
 
 ## Context
 

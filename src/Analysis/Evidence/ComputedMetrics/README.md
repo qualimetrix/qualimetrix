@@ -75,8 +75,12 @@ Class finding counts and LOC density use that declaration's own findings and
 
 Every input line also declares what it covers: the `.count` its aggregate
 already publishes and the population that count is a share of. A score reports
-the *narrowest* participating input ratio. An absent TCC half dropped by the
-formula does not limit measured LCOM coverage. The class TCC purity term uses
+the *narrowest* participating input ratio. An input the run did not measure does
+not take part, in every built-in dimension: an absent TCC half does not limit
+measured LCOM coverage, nor an absent distance the coverage of measured Ce. The
+decomposition still shows the absent input as not measured. When no input is
+present, the coverage is 0/N. So a distance measured for one of twenty namespaces
+is 5%, and one measured for none leaves the coverage to the other inputs. The class TCC purity term uses
 `cohesion.tcc-method-count` as its denominator, matching the public-method
 population measured by TCC; `size.method-count` is not that denominator. Selected effective formulas
 determine which inputs participate; an authored constant cannot borrow builtin
@@ -107,8 +111,9 @@ Project `coupling.distance-own.avg` is the eligible-type-weighted mean over
 measured own namespaces; `.count` counts those namespace samples. A namespace
 without applicable distance contributes no sample. A ratio below 100% is not automatically a defect. `namespaces declaring a type`
 carries a permanent gap: a namespace of bare enums declares a type but has no
-abstractness of its own, so it is in the denominator and in no numerator. Two
-such namespaces leave a visible coverage gap. Narrowing the denominator to the
+abstractness of its own, so it is in the denominator and in no numerator. Beside
+measured namespaces it leaves a visible coverage gap in the score; where no
+namespace is measured, the gap shows in the decomposition line. Narrowing the denominator to the
 namespaces the aggregate reached would print 100% and hide that gap.
 
 Coverage is published on every surface that publishes a score: `json` and the
