@@ -15,7 +15,7 @@ nothing is refused with the exact form to write, not guessed.
 the key of the metric it judges, but not when two channels share a metric or when
 the verdict is wider than one number, as in `design.data-class`. So the metric is
 declared on the channel. Deriving it from the name was rejected: the names agree
-often enough to look right and then fail on the exceptions.
+often enough to look right.
 
 **What users tune separately is a separate rule.** Type coverage is three rules,
 not one with prefixed options, because `@qmx-threshold` and the `rules:` section
@@ -28,7 +28,7 @@ directive retunes the band that applies to its constructor.
 
 **An unknown option key or a value of the wrong form stops the run, at the rule
 and at every level below it.** A warning was rejected: the exit code stays zero,
-so a configuration that does not apply goes unnoticed in CI.
+so CI does not notice.
 
 **An options class declares its keys, and each key carries its form.** Reading
 the set from constructor parameters was rejected: they do not show what the
@@ -52,13 +52,18 @@ implementation and close a dependency cycle.
 ## Execution and publication
 
 **A finding assembled after rule execution obeys channel selection, but not its
-rule's own suppressions.** Unused directives, unmatched exclusions and
-suppressions and unused baseline entries need facts known only after all rules
-have run. By then the account of per-rule suppressions is closed, so applying
-them would drop a finding that no report could explain. Assembling these
-findings during execution was rejected because the facts do not exist yet.
-Refusing selectors that name such a channel was rejected: producer and group
-selectors already reach it, and selection can still be applied later.
+rule's own suppressions.** Its channel is declared a run audit: it rests on facts
+the rules are not given, so assembling it during execution was rejected. By then
+the account of per-rule suppressions is closed; applying them would drop a finding
+no report could explain. Refusing selectors that name such a channel was rejected:
+selection still applies.
+
+**No suppression removes a configuration error, only selection does.** Otherwise a
+broken setup passes as success.
+
+**`suppress_*` under a rule is refused when every channel is project-scoped, a
+configuration error or a run audit.** Accepting it silently was rejected: nobody
+notices. Accepted limit: an option useless only for the rule's level still loads.
 
 **Running rules and asking what a run publishes are two contracts.** Baseline
 and the late audits need only the second, and a single interface would tie them
@@ -85,15 +90,14 @@ by a run without the exclusion.
 
 **An unmatched value is not judged when only installed packages wrote it and the
 project cannot remove it.** A finding would only push the project to disable the
-channel. Rejected: skipping every imported value, which loses typo detection when a
-project splits its own configuration; a lower severity, which is still not
-actionable. Accepted limit: a shared configuration delivered other than through
+channel. Rejected: skipping every imported value, which loses typo
+detection in a split configuration; a lower severity, equally unactionable.
+Accepted limit: a shared configuration delivered other than through
 Composer is judged as the project's own.
 
 **Subjects a rule could not judge are reported apart from findings.** An empty list of
 findings can mean healthy code, a missing metric or a population left out by a
 condition of the rule. The JSON report therefore lists the unjudged ones under
 `abstentions`, with the reason and count. Reconstructing them from findings was
-rejected: healthy subjects and excluded ones leave no finding. Making them findings
-would give them a severity and a place in the baseline, although they state nothing
-bad about the code.
+rejected: healthy subjects and excluded ones leave no finding. As findings they
+would get a severity and a place in the baseline without stating anything bad.

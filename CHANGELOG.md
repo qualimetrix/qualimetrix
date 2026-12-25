@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
+- `suppress_paths` and `suppress_namespaces` under `rules.annotation.directive` are refused with exit code 3, unless the list is empty. `suppress_paths` there hid configuration errors such as `annotation.unresolved-directive`, which nothing is meant to filter, and turned exit code 2 into 0. Delete the option and fix the reported directives. To stop checking directives, disable the channel or the whole rule, for example `disabled_rules: [annotation.unresolved-directive]`; to drop `annotation.unused-directive` by path, use the root `suppress_paths`.
 - `duplication.clone` reports a region once: a copy lying inside a copy of a longer block in the same file is no longer a finding, and the longer copy's message adds "part of it also at …" with the other places of that part. Expect fewer findings and less debt. Keys of the remaining findings are unchanged; remove the stale baseline entries with `baseline:update --remove-stale` over the whole project.
 
 ### Changed

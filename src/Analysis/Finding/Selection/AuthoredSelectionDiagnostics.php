@@ -22,14 +22,14 @@ use Qualimetrix\Core\ProductIdentity;
 final class AuthoredSelectionDiagnostics
 {
     /**
-     * @param array<string, ?string> $projectOnlyProducerDocsPages producer whose every channel is project-scoped => its docs page
+     * @param array<string, ?string> $unsuppressibleProducerDocsPages producer whose every channel is out of reach of a per-rule suppression => its docs page
      *
      * @return list<ConfigurationDiagnostic>
      */
     public static function forDocument(
         ResolvedDocument $document,
         ChannelUniverseInterface $channels,
-        array $projectOnlyProducerDocsPages,
+        array $unsuppressibleProducerDocsPages,
     ): array {
         $judge = new RuleNameJudge($channels->ruleNames());
         [$diagnosticSources] = IndependentRefusals::each([
@@ -39,8 +39,8 @@ final class AuthoredSelectionDiagnostics
 
                 return [];
             },
-            static function () use ($document, $projectOnlyProducerDocsPages): array {
-                self::judgeProjectScopedSuppression($document, $projectOnlyProducerDocsPages);
+            static function () use ($document, $unsuppressibleProducerDocsPages): array {
+                self::judgeUnsuppressibleProducers($document, $unsuppressibleProducerDocsPages);
 
                 return [];
             },
@@ -128,30 +128,29 @@ final class AuthoredSelectionDiagnostics
     }
 
     /**
-     * The global filters already skip a project-scoped channel; a per-rule
-     * selector on a producer whose every channel is project-scoped would be
-     * accepted and then match nothing a finding could be addressed by.
+     * A per-rule selector on a producer whose every channel is out of its reach
+     * would be accepted and then do nothing.
      *
-     * @param array<string, ?string> $projectOnlyProducerDocsPages
+     * @param array<string, ?string> $unsuppressibleProducerDocsPages
      */
-    private static function judgeProjectScopedSuppression(ResolvedDocument $document, array $projectOnlyProducerDocsPages): void
+    private static function judgeUnsuppressibleProducers(ResolvedDocument $document, array $unsuppressibleProducerDocsPages): void
     {
         $rules = $document->get('rules');
         if (!$rules instanceof ResolvedMapInterface) {
             return;
         }
-        IndependentRefusals::each($rules->entries(), static function (ResolvedValueInterface $rule, string $producer) use ($projectOnlyProducerDocsPages): void {
-            if (!$rule instanceof ResolvedMapInterface || !\array_key_exists($producer, $projectOnlyProducerDocsPages)) {
+        IndependentRefusals::each($rules->entries(), static function (ResolvedValueInterface $rule, string $producer) use ($unsuppressibleProducerDocsPages): void {
+            if (!$rule instanceof ResolvedMapInterface || !\array_key_exists($producer, $unsuppressibleProducerDocsPages)) {
                 return;
             }
-            $page = $projectOnlyProducerDocsPages[$producer];
+            $page = $unsuppressibleProducerDocsPages[$producer];
             IndependentRefusals::each([FrameworkOptionKeys::NAMESPACES, FrameworkOptionKeys::PATHS], static function (string $key) use ($rule, $producer, $page): void {
                 $selectors = $rule->get($key);
                 if ($selectors === null || \in_array($selectors->plain(), [[], null], true)) {
                     return;
                 }
                 throw Provenance::refusalOf($selectors->contributors(), \sprintf(
-                    'Option "%s" for rule "%s" can never apply: findings of this rule are project-level and cannot be addressed by path or namespace.'
+                    'Option "%s" for rule "%s" can never apply: no finding of this rule can be removed by a path or namespace written under it.'
                     . ' Remove the option.%s',
                     str_replace('-', '_', $key),
                     $producer,

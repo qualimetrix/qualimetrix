@@ -87,7 +87,7 @@ final readonly class FindingPublication implements RulePublicationInterface
             $producer = $this->producerOf($finding, $ruleName);
             $this->assertAddressedProducer($finding);
 
-            if (!$this->exclusions->keeps($producer, $finding)) {
+            if (!$this->survivesRuleSuppression($producer, $finding)) {
                 continue;
             }
 
@@ -159,6 +159,24 @@ final readonly class FindingPublication implements RulePublicationInterface
     private function producerOf(Finding $finding, string $ruleName): string
     {
         return $this->ruleConfiguration->channelUniverse()->producerOf($finding->channel()->code) ?? $ruleName;
+    }
+
+    /**
+     * A configuration error says the tool cannot do what was asked, so no
+     * suppression removes it, only selection. The report projection holds the
+     * same promise for every filter that runs later.
+     */
+    private function survivesRuleSuppression(string $producer, Finding $finding): bool
+    {
+        $declaration = $this->ruleConfiguration->channelUniverse()->declarationFor($finding->channel());
+        if ($declaration?->reachedByRuleSuppression !== false) {
+            return $this->exclusions->keeps($producer, $finding);
+        }
+        if (!$declaration->isConfigurationError()) {
+            throw new LogicException(\sprintf('Channel "%s" is declared as assembled after rule execution.', $finding->channel()->code));
+        }
+
+        return true;
     }
 
     private function assertAddressedProducer(Finding $finding): void

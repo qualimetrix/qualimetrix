@@ -19,9 +19,9 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * Selection and suppression doors for every configuration diagnostic.
- * The layer-declaration channels are filter-exempt; explicit disabled
- * selectors and their producer's enabled gate still switch them off. Inline
- * diagnostics retain their selectable role and file suppression semantics.
+ * Switching a channel or its producer off silences any of them; no suppression
+ * option does. The layer-declaration channels are also exempt from
+ * `only_rules`, while the inline diagnostics keep their selectable role.
  * The registry census prevents a diagnostic from escaping this enumeration.
  */
 final class ConfigurationValidatorSilencingPathsTest extends TestCase
@@ -180,10 +180,10 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
      * The binding itself, read off the assembled universe.
      *
      * Every one of them resolves to the producer that owns it, and that
-     * one answer is what `--disable-rule`, `suppress_paths`, the channel
-     * description, the documentation page and the remediation estimate are
-     * all looked up through. A validator that named a different producer
-     * would move all of them at once, silently.
+     * one answer is what `--disable-rule`, the channel description, the
+     * documentation page and the remediation estimate are all looked up
+     * through. A validator that named a different producer would move them
+     * all at once, silently.
      */
     /**
      * @param list<string> $owned
@@ -286,45 +286,29 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
     }
 
     /**
-     * Path 3: `suppress_paths` keyed by the producer. Live for the three
-     * directive diagnostics, which carry the file the annotation is written
-     * in; refused at load for the layer producer, every channel of which is
-     * project-scoped and has no file for a path to name.
+     * Paths 3 and 4: `suppress_paths` and `suppress_namespaces` keyed by the
+     * producer. Neither producer has a finding they could remove, so both are
+     * refused at load rather than accepted and inert.
      */
     #[Test]
-    public function itAppliesPathExclusionToTheDirectiveDiagnosticsButNotTheLayerOnes(): void
+    #[DataProvider('provideProducerSuppressions')]
+    public function itRefusesPerRuleSuppressionOnEitherProducer(string $producer, string $option, string $value): void
     {
-        self::assertSame(
-            self::LAYER_DIAGNOSTICS,
-            $this->diagnosticsFrom(['--rule-opt' => [self::DIRECTIVE_PRODUCER . ':suppress_paths=regex:.*']]),
-            'A directive diagnostic carries its file, so a path exclusion keyed by its producer reaches it.',
-        );
-
-        $refusal = $this->refusalFrom(['--rule-opt' => [self::LAYER_PRODUCER . ':suppress_paths=regex:.*']]);
         self::assertStringContainsString(
-            'Option "suppress_paths" for rule "' . self::LAYER_PRODUCER . '"',
-            $refusal,
-            'A layer diagnostic has no file, so a path exclusion keyed by its producer is refused rather than accepted and inert.',
+            \sprintf('Option "%s" for rule "%s" can never apply', $option, $producer),
+            $this->refusalFrom(['--rule-opt' => [\sprintf('%s:%s=%s', $producer, $option, $value)]]),
         );
     }
 
     /**
-     * Path 4: `suppress_namespaces` keyed by the producer — refused at load
-     * for the layer producer, and inert for the directive producer, whose
-     * file-level subject carries no namespace for the filter to compare.
+     * @return iterable<string, array{string, string, string}>
      */
-    #[Test]
-    public function itDoesNotLetNamespaceExclusionReachAnyOfThem(): void
+    public static function provideProducerSuppressions(): iterable
     {
-        self::assertSame(
-            self::allDiagnostics(),
-            $this->diagnosticsFrom(['--rule-opt' => [self::DIRECTIVE_PRODUCER . ':suppress_namespaces=subtree:Silencing']]),
-        );
-
-        self::assertStringContainsString(
-            'Option "suppress_namespaces" for rule "' . self::LAYER_PRODUCER . '"',
-            $this->refusalFrom(['--rule-opt' => [self::LAYER_PRODUCER . ':suppress_namespaces=subtree:Silencing']]),
-        );
+        foreach ([self::LAYER_PRODUCER, self::DIRECTIVE_PRODUCER] as $producer) {
+            yield $producer . ' paths' => [$producer, 'suppress_paths', 'regex:.*'];
+            yield $producer . ' namespaces' => [$producer, 'suppress_namespaces', 'subtree:Silencing'];
+        }
     }
 
     /**

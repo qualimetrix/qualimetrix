@@ -45,9 +45,10 @@ use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
  * `suppress_paths`, inside a git scope like any other — and passes every stage
  * after suppression. Only the configuration errors are lifted out of the
  * pipeline, and neither channel is one. A file aggregate has no namespace
- * for `suppress_namespaces` to match. The producer's own `suppress_*` keys run
- * inside rule execution, while `annotation.unused-directive` is assembled
- * afterward. The working path for `duplication.clone` is
+ * for `suppress_namespaces` to match. Suppression written under
+ * `annotation.directive` runs inside rule execution, before
+ * `annotation.unused-directive` is assembled, so it is refused at
+ * load. The working path for `duplication.clone` is
  * channel-level: `disabled_rules: [duplication.clone]` /
  * `--disable-rule=duplication.clone`, or accepting the block — all of
  * its copies — in the baseline.

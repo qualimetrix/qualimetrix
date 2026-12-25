@@ -179,7 +179,8 @@ suppress_paths:
     Inline-директивы и baseline по-прежнему применимы к нарушениям слоёв,
     но не к шести configuration validators. Их отдельные способы настройки
     описаны в [правилах архитектуры](../rules/architecture/coverage.ru.md#layer-declaration).
-    Исключения на уровне правила остаются доступны независимо от глобального scope.
+    Исключения на уровне правила остаются доступны независимо от глобального scope, кроме
+    [правил, которые их отклоняют](#per-rule-project-scoped-producers).
 
 ### Подавление неймспейсов (suppress_namespaces)
 
@@ -200,7 +201,7 @@ suppress_namespaces:
     `suppress_namespaces` не подавляет сводки `architecture.circular-dependency` и объявленные
     project-scoped diagnostics. Исключение задаётся для каждого канала отдельно;
     префикс `architecture.` сам по себе его не даёт. Непустой список на уровне правила
-    отклоняется, только если все его каналы относятся ко всему проекту. Для
+    отклоняется, только если [не достаёт ни до одного канала правила](#per-rule-project-scoped-producers). Для
     `architecture.circular-dependency` он фильтрует исходящие рёбра цикла и сохраняет сводку. См.
     [«Работает для любого правила»](#per-rule-project-scoped-producers).
 
@@ -213,7 +214,8 @@ suppress_namespaces:
     Inline-директивы и baseline по-прежнему применимы к нарушениям слоёв,
     но не к шести configuration validators. Их отдельные способы настройки
     описаны в [правилах архитектуры](../rules/architecture/coverage.ru.md#layer-declaration).
-    Исключения на уровне правила остаются доступны независимо от глобального scope.
+    Исключения на уровне правила остаются доступны независимо от глобального scope, кроме
+    [правил, которые их отклоняют](#per-rule-project-scoped-producers).
 
 ### Правила (rules)
 
@@ -442,18 +444,25 @@ Namespace. Нарушения уровня класса `health.cohesion` в т�
     `architecture.layer-violation`. Глобальные исключения применяются к source-owned
     нарушениям слоёв. Форма на уровне правила явно называет producer, чьи находки нужно подавить. См. раздел [«Подавление нарушений»](../rules/architecture/dependencies.ru.md#подавление-нарушений)
     архитектурного правила — там объяснена логика.
+    Исключение — правила, находки которых эти опции убрать не могут; см. ниже.
 
-#### Producer только с project-scoped находками {#per-rule-project-scoped-producers}
+#### Правила, которые отклоняют подавление на уровне правила {#per-rule-project-scoped-producers}
 
 Непустой `suppress_namespaces` или `suppress_paths` на уровне правила отказывается при
-загрузке (exit 3) у producer, все каналы которого project-scoped: его находки относятся
-к проекту, и ни путь, ни неймспейс их не адресует. Это
+загрузке (exit 3) у producer, до каналов которого он вообще не достаёт. У большинства
+таких producer все каналы project-scoped: находки относятся к проекту, и ни путь, ни
+неймспейс их не адресует. Это
 `architecture.layer-declaration`, `architecture.unassigned-class`, `baseline.unused-entry`,
 `coupling.unmatched-framework-namespace`, `discovery.unmatched-exclude` и
-`suppression.configuration`. Пустой список и `null` принимаются. Тот же отказ действует,
-когда опция записана через `--rule-opt`. Producer хотя бы с одним file-scoped каналом
+`suppression.configuration`. Ещё один — `annotation.directive`. Он сообщает об
+[ошибках конфигурации](#fail-on-errors), которые не скрывает никакое подавление, и об одной
+обычной находке, `annotation.unused-directive`: она собирается уже после подавлений на уровне
+правила, и убирает её корневой `suppress_paths`. Пустой список и `null` принимаются. Тот же отказ действует,
+когда опция записана через `--rule-opt`. Producer хотя бы с одним каналом, до которого опция достаёт
 (например, `cohesion.lcom`) и вычисляемые метрики не затрагиваются, даже если вычисляемая
 метрика настроена отчитываться только на уровне проекта.
+Уровень находок не проверяется: `suppress_paths` под правилом, которое сообщает только о
+неймспейсах, например `coupling.distance`, принимается и ничего не убирает.
 
 Отказ происходит в каждой команде, разрешающей опции правил: `check`, `directives`,
 `snapshot:create`, запросы и экспорт текущего состояния без ID,
@@ -649,9 +658,10 @@ fail_on:
     `architecture.view-refinement`, `architecture.empty-template`) и три диагностики инлайн-директив
     (`annotation.unresolved-directive`, `annotation.unsupported-threshold`,
     `annotation.invalid-threshold`). Они вообще не участвуют в сравнении с `fail_on`: прогон
-    завершается ненулевым кодом даже при `fail_on: none`, и принять их не может ни запись в
-    baseline, ни `@qmx-ignore`. Это не суждение о качестве кода, а сообщение «я не могу сделать
-    то, что ты просишь».
+    завершается ненулевым кодом даже при `fail_on: none`. Скрыть их не может ни запись в
+    baseline, ни `@qmx-ignore`, ни `suppress_paths` или `suppress_namespaces` — ни в корне, ни
+    под правилом. Это не суждение о качестве кода, а сообщение «я не могу сделать то, что ты
+    просишь». Исправь причину или отключи проверку через `disabled_rules`.
 
 ### Исключение измерений здоровья (exclude_health)
 
@@ -1316,8 +1326,8 @@ Warning: "only_rules" is written empty in configuration file "qmx.yaml" and repl
 которого `layers` не объявляет.
 
 Таблица перечисляет `suppress-namespaces` и `suppress-paths` под каждым правилом, но у
-producer только с project-scoped находками они принимают лишь пустой список или
-`null`; см. [Producer только с project-scoped находками](#per-rule-project-scoped-producers).
+некоторых правил они принимают лишь пустой список или
+`null`; см. [Правила, которые отклоняют подавление на уровне правила](#per-rule-project-scoped-producers).
 То же верно для `suppress-namespace-channels`: его записи должны называть канал,
 который отчитывается на уровне неймспейса.
 

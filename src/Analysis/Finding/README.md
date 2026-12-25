@@ -10,7 +10,7 @@ Finding/
 │   ├── Channel/          # channel identity, declaration, publication and presentation
 │   │   ├── AcceptedLevel.php
 │   │   ├── ChannelDeclaration.php
-│   │   ├── ChannelPurpose.php # Independent finding, aggregate site, change event or configuration error
+│   │   ├── ChannelPurpose.php # Independent finding, aggregate site, change event, configuration error or run audit
 │   │   ├── ChannelDeclarationRegistryInterface.php
 │   │   ├── ChannelIdentityInterface.php
 │   │   ├── ChannelPresentation.php
@@ -426,7 +426,8 @@ not a constructor dependency exposed to consumers.
 `RuleEnablementResolver::decide()` reads every authored enabled/disabled writer
 and the effective only filter against the invocation's immutable channel universe.
 It also refuses a non-empty per-rule `suppress_namespaces` / `suppress_paths` on a
-producer whose every channel is project-scoped by `ChannelFileScope` (injected with
+producer whose every channel is out of its reach: project-scoped by
+`ChannelFileScope`, a configuration error or a run audit (the scope is injected with
 `ChannelPresentationInterface`, which supplies the docs link in the refusal).
 Every unknown selector, unknown namespace channel and such suppression of the
 document is named in one refusal.
@@ -566,10 +567,11 @@ evidence named `view` alongside its digest. `Finding` derives the published
 name from that key so it cannot contradict the accepted occurrence.
 
 A validator is not free-standing: `producerRuleName()` names the rule it belongs
-to, and that name is what registers its channels, what `--disable-rule`,
-`only_rules`, `suppress_paths` and `suppress_namespaces` address, what resolves its
-documentation page and remediation estimate, and whose options —
-`enabled` included — it answers to. `RuleExecution` runs it in that rule's slot,
+to, and that name is what registers its channels, what `--disable-rule` and
+`only_rules` address, what resolves its documentation page and remediation
+estimate, and whose `enabled` option it answers to. Only rule selection silences
+its findings: `FindingPublication` passes them by the per-rule
+exclusion ledger, and `FindingProjector` by every later filter. `RuleExecution` runs it in that rule's slot,
 so its findings keep their position in every report that does not sort, and
 refuses a finding on a channel the validator does not declare.
 

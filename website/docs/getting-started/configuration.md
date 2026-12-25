@@ -180,7 +180,8 @@ do not suppress them. Migrate intended namespace suppression to
     Inline directives and baselines still apply to layer violations, but not
     to the six configuration validators. Their separate controls are described
     under [Architecture rules](../rules/architecture/coverage.md#layer-declaration).
-    Per-rule exclusions remain available independently of global channel scope.
+    Per-rule exclusions remain available independently of global channel scope, except
+    under the [rules that refuse them](#per-rule-project-scoped-producers).
 
 ### Suppress Namespaces
 
@@ -201,7 +202,7 @@ Also available as a CLI option: `--suppress-namespace` (merged with YAML config)
     `suppress_namespaces` does not suppress `architecture.circular-dependency` summaries or
     declared project-scoped diagnostics. Exemption is declared per channel;
     the `architecture.` prefix alone grants none. A non-empty per-rule list is
-    refused only if every channel is project-scoped. For `architecture.circular-dependency`
+    refused only if [every channel of the rule is out of its reach](#per-rule-project-scoped-producers). For `architecture.circular-dependency`
     it filters outgoing cycle edges and leaves the summary visible. See
     [Works for every rule](#per-rule-project-scoped-producers).
 
@@ -214,7 +215,8 @@ Also available as a CLI option: `--suppress-namespace` (merged with YAML config)
     Inline directives and baselines still apply to layer violations, but not
     to the six configuration validators. Their separate controls are described
     under [Architecture rules](../rules/architecture/coverage.md#layer-declaration).
-    Per-rule exclusions remain available independently of global channel scope.
+    Per-rule exclusions remain available independently of global channel scope, except
+    under the [rules that refuse them](#per-rule-project-scoped-producers).
 
 ### Rules
 
@@ -436,20 +438,25 @@ unchanged and stays producer-wide across class and namespace findings.
     Global exclusions apply to source-owned layer violations. The per-rule form explicitly
     names the producer whose findings should be suppressed. See the architecture rule's
     [Suppression section](../rules/architecture/dependencies.md#suppression) for the reasoning.
+    The exception is rules whose findings these options cannot remove; see below.
 
-#### Producers with project-scoped findings only {#per-rule-project-scoped-producers}
+#### Rules that refuse per-rule suppression {#per-rule-project-scoped-producers}
 
 A non-empty per-rule `suppress_namespaces` or `suppress_paths` is refused at load
-(exit 3) for a producer whose every channel is project-scoped: its findings are
-about the project, so no path or namespace can address them. The producers are
-`architecture.layer-declaration`,
+(exit 3) for a producer whose every channel is out of its reach. For most of them
+every channel is project-scoped: the findings are about the project, so no path or
+namespace can address them. These producers are `architecture.layer-declaration`,
 `architecture.unassigned-class`, `baseline.unused-entry`,
 `coupling.unmatched-framework-namespace`, `discovery.unmatched-exclude` and
-`suppression.configuration`. An empty list or `null` is accepted. The same refusal
+`suppression.configuration`. The other one is `annotation.directive`. It reports
+[configuration errors](#fail-on-errors), which no suppression hides, and one ordinary
+finding, `annotation.unused-directive`, which is assembled after per-rule suppression
+has run; drop that one with the root `suppress_paths`. An empty list or `null` is accepted. The same refusal
 applies when the option is written with `--rule-opt`. Producers with at least one
-file-scoped channel (for example `cohesion.lcom`) and computed metrics are not
+channel the option can reach (for example `cohesion.lcom`) and computed metrics are not
 affected, even when a computed metric is configured to report only at the project
-level.
+level. The level of findings is not checked: `suppress_paths` under a rule that reports
+only on namespaces, such as `coupling.distance`, is accepted and removes nothing.
 
 The refusal happens in every command that resolves rule options: `check`,
 `directives`, `snapshot:create`, live snapshot queries and exports,
@@ -642,9 +649,10 @@ baseline workflow see [One-run ratchet](../usage/baseline.md#ratchet).
     `architecture.view-refinement`, `architecture.empty-template`) and the three inline-directive
     diagnostics (`annotation.unresolved-directive`, `annotation.unsupported-threshold`,
     `annotation.invalid-threshold`). These never take part in the `fail_on` comparison at all:
-    they end the run with a non-zero exit code even under `fail_on: none`, and no baseline entry
-    or `@qmx-ignore` can accept them. The tool is not judging your code there — it is saying it
-    cannot do what you asked.
+    they end the run with a non-zero exit code even under `fail_on: none`. No baseline entry,
+    `@qmx-ignore`, `suppress_paths` or `suppress_namespaces` can hide them, at the root or under
+    a rule. The tool is not judging your code there — it is saying it cannot do what you asked.
+    Fix the cause, or switch the check off with `disabled_rules`.
 
 ### Exclude Health
 
@@ -1299,8 +1307,8 @@ formula referencing an unknown computed metric, or a layer that allows a layer
 `layers` does not declare.
 
 The table lists `suppress-namespaces` and `suppress-paths` under every rule, but for
-producers with project-scoped findings only they accept just an empty list or
-`null`; see [Producers with project-scoped findings only](#per-rule-project-scoped-producers).
+some rules they accept just an empty list or
+`null`; see [Rules that refuse per-rule suppression](#per-rule-project-scoped-producers).
 The same holds for `suppress-namespace-channels`, whose entries must name a channel that
 reports at the namespace level.
 

@@ -233,7 +233,8 @@ Unmeasured. Explicit
 `unused-directive-severity: info` preserves Info.
 Top-level path suppression, baseline and git scope can narrow that debt;
 namespace suppression does not match its file subject, and the producer's
-closed exclusion ledger does not account for findings assembled afterwards.
+closed exclusion ledger does not account for findings assembled afterwards, so
+`suppress_*` under the producer is refused at load.
 
 `DirectiveChannelBan` still forbids addressing `annotation.unused-directive`
 or `duplication.clone`. Duplication also declares

@@ -104,6 +104,28 @@ final class CheckCommandConfigurationErrorGateTest extends TestCase
         self::assertStringContainsString(self::UNRESOLVED_CHANNEL, $tester->getDisplay());
     }
 
+    /**
+     * Written under the rule that owns the diagnostic, the option could remove
+     * nothing, so the run is refused instead of accepting it.
+     */
+    #[Test]
+    public function itRefusesAPathExclusionUnderTheOwningRule(): void
+    {
+        $this->writeSource(<<<'PHP_SOURCE'
+            /**
+             * @qmx-threshold complexity.* 5
+             */
+            PHP_SOURCE);
+
+        $tester = $this->runCheck([
+            '--fail-on' => 'none',
+            '--rule-opt' => ['annotation.directive:suppress_paths=regex:(?:.*/)?Subject\\.php'],
+        ]);
+
+        self::assertSame(3, $tester->getStatusCode());
+        self::assertStringContainsString('Option \"suppress_paths\" for rule \"annotation.directive\" can never apply', $tester->getDisplay());
+    }
+
     private function writeSource(string $docblock): void
     {
         file_put_contents($this->tempDir . '/src/Subject.php', <<<PHP_SOURCE

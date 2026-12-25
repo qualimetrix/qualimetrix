@@ -18,7 +18,7 @@ use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
- * `annotation.unused-directive` is the one channel a run assembles **after**
+ * `annotation.unused-directive` is a channel a run assembles **after**
  * rule execution, and this file is the whole grid of what may name it.
  *
  * Being assembled late used to mean being assembled past the filter every
@@ -230,17 +230,17 @@ final class LateChannelObeysSelectionTest extends TestCase
      * still said one `rule-path-exclusion`, naming only the early sibling. A
      * finding removed by nobody, according to the run's own books.
      *
-     * So the exclusion stays inert on this channel, exactly as it is today, and
-     * this row is what says the inertness is a decision rather than an
-     * oversight.
+     * The producer's other channels are configuration errors, which no
+     * suppression removes, so the option could never do anything here and is
+     * refused at load instead of being accepted and inert.
      */
     #[Test]
-    public function itKeepsThePathExclusionInertOnTheLateChannelWhileItStillReachesTheEarlySibling(): void
+    public function itRefusesAPathExclusionTheLateChannelWouldNeverSee(): void
     {
-        self::assertSame(
-            [self::LATE],
-            $this->channelsFrom(['--rule-opt' => [self::PRODUCER . ':suppress_paths=regex:.*']]),
-        );
+        $tester = $this->execute(['--rule-opt' => [self::PRODUCER . ':suppress_paths=regex:.*']]);
+
+        self::assertSame(3, $tester->getStatusCode());
+        self::assertStringContainsString('can never apply', $tester->getDisplay());
     }
 
     /**
