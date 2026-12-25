@@ -424,9 +424,11 @@ rules:
     отклоняет конфигурацию при загрузке (код выхода **3**). Поэтому здесь нельзя указать
     `cohesion.lcom`, `code-smell.*`, `security.*` или `architecture.layer-violation`.
 
-    То же ограничение действует для шести ошибок конфигурации, о которых `architecture.layer-declaration` сообщает на уровне проекта:
+    Шесть диагностик политики слоёв —
     `architecture.coverage-gap`, `architecture.unreachable-layer`, `architecture.potential-shadow`,
-    `architecture.view-refinement`, `architecture.empty-template` и `architecture.pending-layer-matched`.
+    `architecture.view-refinement`, `architecture.empty-template` и `architecture.pending-layer-matched`
+    — сообщают о проекте целиком. Поэтому каналы этих ошибок конфигурации также нельзя
+    указывать в `suppress_namespace_channels` у правила `architecture.layer-declaration`.
 
 Удаляются только агрегатные нарушения уровня
 Namespace. Нарушения уровня класса `health.cohesion` в том же неймспейсе и соседние каналы

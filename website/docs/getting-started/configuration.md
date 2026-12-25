@@ -419,9 +419,11 @@ writing when the key should say out loud which half of a two-level channel it is
     configuration at load time (exit code **3**). This rules out `cohesion.lcom`,
     `code-smell.*`, `security.*` and `architecture.layer-violation`.
 
-    The same restriction applies to the six configuration errors that `architecture.layer-declaration` reports at project level:
+    The six layer-policy diagnostics —
     `architecture.coverage-gap`, `architecture.unreachable-layer`, `architecture.potential-shadow`,
-    `architecture.view-refinement`, `architecture.empty-template` and `architecture.pending-layer-matched`.
+    `architecture.view-refinement`, `architecture.empty-template` and `architecture.pending-layer-matched`
+    — report against the project as a whole. Qualimetrix therefore also rejects these
+    configuration error channels as `suppress_namespace_channels` keys under `architecture.layer-declaration`.
 
 Only aggregate Namespace violations are removed. Class-level `health.cohesion` findings in
 the same namespace and sibling channels remain. The existing `suppress_namespaces` option is
