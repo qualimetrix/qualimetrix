@@ -69,10 +69,14 @@ final readonly class PageCopies
      */
     private static function indexProblems(string $index, array $pages): array
     {
-        preg_match_all('~\]\(' . preg_quote(ProductIdentity::docsUrl(), '~') . '/([^)\s#]*)(?:#[^)\s]*)?\)~', $index, $matches);
+        $site = preg_quote(ProductIdentity::docsUrl(), '~');
+        $link = '~\[[^\[\]]+\]\(' . $site . '/([^)\s#]*)(?:#[^)\s]*)?\)~';
+        preg_match_all($link, $index, $matches);
+        preg_match_all('~' . $site . '/[^)\s]*\.md~', (string) preg_replace($link, '', $index), $broken);
         $linked = array_unique($matches[1]);
 
         return [
+            ...self::each('llms.txt: %s is not written as a complete link', array_unique($broken[0])),
             ...self::each('llms.txt: no link to %s, so agents cannot find the page', array_diff($pages, $linked)),
             ...self::each('llms.txt: link to %s, which has no copy', array_diff($linked, $pages)),
         ];

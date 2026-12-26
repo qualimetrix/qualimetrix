@@ -112,15 +112,15 @@ final readonly class CompactRenderer
     private function renderLinks(RelativePath $page, string $line): string
     {
         $line = (string) preg_replace_callback(
-            '/\]\(([^)\s]+)\)/',
+            '/\]\(([^)\s]+)((?:\s+"[^"]*")?)\)/',
             function (array $match) use ($page): string {
                 $link = PageLink::tryFrom($match[1], $page);
 
-                return $link === null ? $match[0] : \sprintf('](%s)', $this->links->addressOf($link));
+                return $link === null ? $match[0] : \sprintf('](%s%s)', $this->links->addressOf($link), $match[2]);
             },
             $line,
         );
 
-        return (string) preg_replace('/(\]\([^)\s]+\))\{\s*#[^}]+\}/', '$1', $line);
+        return (string) preg_replace('/(\]\([^)]+\))\{\s*#[^}]+\}/', '$1', $line);
     }
 }

@@ -85,9 +85,14 @@ final class PageCopiesTest extends TestCase
             'llms.txt: link to rules/x.md, which has no copy',
         ];
         yield 'unfinished link in the index' => [
-            ['llms.txt' => '[all](https://qualimetrix.dev/rules/index.md) [size](https://qualimetrix.dev/rules/size.md'],
+            ['llms.txt' => self::FILES['llms.txt'] . ' [size](https://qualimetrix.dev/rules/size.md'],
             self::NAVIGATION,
-            'llms.txt: no link to rules/size.md, so agents cannot find the page',
+            'llms.txt: https://qualimetrix.dev/rules/size.md is not written as a complete link',
+        ];
+        yield 'link without an opening bracket in the index' => [
+            ['llms.txt' => self::FILES['llms.txt'] . ' size](https://qualimetrix.dev/rules/size.md)'],
+            self::NAVIGATION,
+            'llms.txt: https://qualimetrix.dev/rules/size.md is not written as a complete link',
         ];
         yield 'absolute link to nothing' => [
             ['rules/size.md' => '[x](https://qualimetrix.dev/rules/x.md)'],

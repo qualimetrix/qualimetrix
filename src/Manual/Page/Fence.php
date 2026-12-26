@@ -28,4 +28,9 @@ final class Fence
 
         return $isMarker;
     }
+
+    public function isOpen(): bool
+    {
+        return $this->marker !== null;
+    }
 }

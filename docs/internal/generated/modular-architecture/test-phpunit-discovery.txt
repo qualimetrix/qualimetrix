@@ -1837,6 +1837,7 @@ Available tests:
  - Qualimetrix\ManualPublication\Tests\PageCopiesTest::itNamesWhatIsInvisibleOnTheSite"index names a page without a copy"
  - Qualimetrix\ManualPublication\Tests\PageCopiesTest::itNamesWhatIsInvisibleOnTheSite"link out of the documentation"
  - Qualimetrix\ManualPublication\Tests\PageCopiesTest::itNamesWhatIsInvisibleOnTheSite"link to nothing"
+ - Qualimetrix\ManualPublication\Tests\PageCopiesTest::itNamesWhatIsInvisibleOnTheSite"link without an opening bracket in the index"
  - Qualimetrix\ManualPublication\Tests\PageCopiesTest::itNamesWhatIsInvisibleOnTheSite"navigation names a missing page"
  - Qualimetrix\ManualPublication\Tests\PageCopiesTest::itNamesWhatIsInvisibleOnTheSite"page missing from the index"
  - Qualimetrix\ManualPublication\Tests\PageCopiesTest::itNamesWhatIsInvisibleOnTheSite"page the site does not show"
@@ -17525,11 +17526,14 @@ Available tests:
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itLeavesOutASkipBlockThatBeginsInOneSectionAndEndsInAnother
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itNumbersRepeatedHeadingsOverTheWholePageIncludingSkippedOnes
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itReadsAnyLineEndings
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"code without an end"
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"compact text closed beside text"
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"compact text closed in code"
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"compact text without an end"
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"end without a beginning"
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"heading in compact text"
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"id in compact text"
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"id on a link in a heading"
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"marker beside text"
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"nested block"
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"nested compact text"
@@ -17547,6 +17551,7 @@ Available tests:
  - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itAddressesLinksBetweenPages"address of an HTML page is external"
  - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itAddressesLinksBetweenPages"compact id on a link"
  - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itAddressesLinksBetweenPages"id on a link"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itAddressesLinksBetweenPages"link with a title"
  - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itAddressesLinksBetweenPages"mail"
  - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itAddressesLinksBetweenPages"other site"
  - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itAddressesLinksBetweenPages"parent with an anchor"

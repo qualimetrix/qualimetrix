@@ -117,7 +117,10 @@ final class CompactPageTest extends TestCase
         yield 'compact text closed beside text' => ["<!-- llms-only\nb -->", 'line 2: a closing sequence beside text or in code inside the llms-only block opened at line 1'];
         yield 'compact text closed in code' => ["<!-- llms-only\n```\n-->\n```\n-->", 'line 3: a closing sequence beside text or in code'];
         yield 'nested compact text' => ["<!-- llms-only\n<!-- llms-only\na\n-->\n-->", 'line 2: a marker inside the llms-only block opened at line 1'];
-        yield 'heading in compact text' => ["<!-- llms-only\n## A\n-->", 'line 2: a heading, which the website does not have'];
+        yield 'heading in compact text' => ["<!-- llms-only\n## A\n-->", 'line 2: a heading or an id, which the website does not have'];
+        yield 'id in compact text' => ["<!-- llms-only\n[x](x.md){ #a }\n-->", 'line 2: a heading or an id, which the website does not have'];
+        yield 'id on a link in a heading' => ['## [A](x.md){ #a } b', 'line 1: an id on a link inside a heading'];
+        yield 'code without an end' => ["a\n````\n```\n<!-- llms:skip-begin -->", 'line 2: the code block opened here is never closed'];
     }
 
     /** @return list<string> */

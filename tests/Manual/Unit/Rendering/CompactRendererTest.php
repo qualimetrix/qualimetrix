@@ -63,6 +63,7 @@ final class CompactRendererTest extends TestCase
         yield 'address of an HTML page is external' => ['[a](https://qualimetrix.dev/usage/x/)', '[a](https://qualimetrix.dev/usage/x/)'];
         yield 'other site' => ['[a](https://example.com/x.md)', '[a](https://example.com/x.md)'];
         yield 'mail' => ['[a](mailto:a@example.com)', '[a](mailto:a@example.com)'];
+        yield 'link with a title' => ['[a](x.md#b "see it"){ #here }', '[a](rules/x.md|b "see it")'];
         yield 'compact id on a link' => ['[a](x.md){#here}', '[a](rules/x.md|)'];
         yield 'id on a link' => ['| [a](x.md){ #here } | b |', '| [a](rules/x.md|) | b |'];
     }

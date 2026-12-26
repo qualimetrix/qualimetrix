@@ -23,7 +23,7 @@ final readonly class CompactPage
     /** @param list<PageLine> $lines */
     private function __construct(public array $lines) {}
 
-    /** @throws MalformedPage when the markers do not pair up */
+    /** @throws MalformedPage when the markers or the fences of code do not pair up */
     public static function fromSource(string $source): self
     {
         $lines = self::annotated($source);
@@ -64,7 +64,7 @@ final readonly class CompactPage
 
     /**
      * On the website the block is an HTML comment: it ends at the first closing
-     * sequence, in code or not, and a heading inside it has no anchor.
+     * sequence, in code or not, and a heading or an id inside it has no anchor.
      *
      * @param list<PageLine> $lines
      */
@@ -78,7 +78,7 @@ final readonly class CompactPage
             $problem = match (true) {
                 $line->matches(self::ANY_MARKER) => 'a marker inside',
                 str_contains($line->text, '-->') => 'a closing sequence beside text or in code inside',
-                $line->heading !== null => 'a heading, which the website does not have, inside',
+                $line->heading !== null, self::linkIds($line->text) !== [] => 'a heading or an id, which the website does not have, inside',
                 default => null,
             };
             if ($problem !== null) {
@@ -93,13 +93,15 @@ final readonly class CompactPage
     private static function annotated(string $source): array
     {
         $texts = explode("\n", str_replace(["\r\n", "\r"], "\n", $source));
-        $fence = new Fence();
-        $inCode = array_map($fence->covers(...), $texts);
+        $inCode = self::codeLines($texts);
         $headings = [];
         $otherIds = [];
         foreach ($texts as $index => $text) {
             $heading = $inCode[$index] ? null : Heading::tryFromLine($text);
             if ($heading !== null) {
+                if (self::linkIds($text) !== []) {
+                    throw MalformedPage::at($index + 1, 'an id on a link inside a heading');
+                }
                 $headings[$index] = $heading;
             } elseif (!$inCode[$index]) {
                 $otherIds = [...$otherIds, ...self::linkIds($text)];
@@ -115,10 +117,30 @@ final readonly class CompactPage
         return $lines;
     }
 
+    /**
+     * @param list<string> $texts
+     *
+     * @return list<bool>
+     */
+    private static function codeLines(array $texts): array
+    {
+        $fence = new Fence();
+        $inCode = [];
+        $openedAt = 0;
+        foreach ($texts as $index => $text) {
+            $wasOpen = $fence->isOpen();
+            $inCode[] = $fence->covers($text);
+            $openedAt = $wasOpen ? $openedAt : $index;
+        }
+
+        // Everything below such a fence would pass as code, markers included.
+        return $fence->isOpen() ? throw MalformedPage::at($openedAt + 1, 'the code block opened here is never closed') : $inCode;
+    }
+
     /** @return list<string> */
     private static function linkIds(string $text): array
     {
-        preg_match_all('/\]\([^)\s]+\)\{\s*#([\w-]+)\s*\}/', $text, $matches);
+        preg_match_all('/\]\([^)]+\)\{\s*#([\w-]+)\s*\}/', $text, $matches);
 
         return $matches[1];
     }
