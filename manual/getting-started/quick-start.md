@@ -174,7 +174,7 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Run Qualimetrix
-        uses: qualimetrix/qualimetrix@v0.37.0
+        uses: qualimetrix/qualimetrix@v0.38.0
         with:
           paths: 'src/'
           baseline: 'baseline.json'
