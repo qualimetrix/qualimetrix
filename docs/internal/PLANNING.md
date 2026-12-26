@@ -5,7 +5,8 @@ How work is selected, where a plan lives and how it moves from draft to closure.
 ## Select
 
 Before proposing a feature, read the [vision](PRODUCT_VISION.md) and the ideas
-[already rejected](../DECISIONS.md#product), and answer in the issue:
+[already rejected](../DECISIONS.md#product), and answer in the issue, or in the
+plan when there is no issue:
 
 - **For exploration:** which question does it answer that is expensive or
   unreliable to answer today? How can the user check the answer, and what does an
@@ -17,9 +18,10 @@ Before proposing a feature, read the [vision](PRODUCT_VISION.md) and the ideas
   delays?
 
 If there is no good answer, do not plan the feature. If it conflicts with the
-vision, change the vision first. Do not justify a feature by replacing another tool
-or by a user who does not exist yet. Prefer a trustworthy single result to
-comparisons, and a correct analysis to a new way to show it.
+vision, stop: the owner decides whether the vision changes first. Do not justify
+a feature by replacing another tool or by a user who does not exist yet. Make a
+single result trustworthy before building comparisons on it, and correct an
+analysis before adding a new way to show it.
 
 Milestones hold the planned work; the milestone description gives the order. An
 issue without a milestone is not planned: state in its body when to take it up.
