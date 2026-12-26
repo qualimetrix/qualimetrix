@@ -15436,6 +15436,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"an option with a value in its heading"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"an option"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"an unknown key inside a view"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"an unknown key of a layer inside a view"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"an unknown key that begins like a known one"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"names of one article in a catalog"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"nothing"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"options of a command"

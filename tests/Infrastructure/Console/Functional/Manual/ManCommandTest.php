@@ -65,6 +65,8 @@ final class ManCommandTest extends TestCase
         yield 'an end of a key with an element' => ['layers[0].pending', ['is described under `architecture.layers.pending`:']];
         yield 'an end of a key with a name of the project' => ['views.contexts.refines', ['## Containment']];
         yield 'a key inside a view' => ['architecture.views.contexts.layers[0].pending', ['is described under `architecture.layers.pending`; it means the same inside a view:']];
+        yield 'an unknown key of a layer inside a view' => ['architecture.views.contexts.layers[0].bogus', ['`architecture.layers[0].bogus` has no entry of its own, and the manual cannot tell whether the key exists']];
+        yield 'an unknown key that begins like a known one' => ['architecture.views.contexts.coverage-gap', ['cannot tell whether the key exists. The nearest key above it is `architecture.views`:']];
         yield 'a key that a view does not take' => ['architecture.views.contexts.entry_points', ['above it is `architecture.views`:']];
         yield 'an unknown key inside a view' => ['architecture.views.contexts.zzz', ['above it is `architecture.views`:']];
         yield 'a key and the end of another' => ['exclude', ["Another key ends with `exclude`: `qmx man config architecture.layers.exclude`.\n\n### Exclude"]];

@@ -111,17 +111,15 @@ final readonly class CoveringEntry
     /** These keys mean the same inside a view as directly below `architecture`. */
     private static function ofViewKey(ManualIndex $index, ?Catalog $catalog, string $name): ?self
     {
-        if (!\in_array($catalog, [null, Catalog::Config], true) || preg_match('/^architecture\.views\.[^.]+\.((?:layers|allow|coverage|forbid_reach)\b.*)$/', $name, $path) !== 1) {
+        if (!\in_array($catalog, [null, Catalog::Config], true) || preg_match('/^architecture\.views\.[^.]+\.((?:layers|allow|coverage|forbid_reach)(?:[.\[].*)?)$/', $name, $path) !== 1) {
             return null;
         }
         $same = 'architecture.' . $path[1];
-        $entry = $index->find(Catalog::Config, $same)[0] ?? $index->enclosing(Catalog::Config, $same);
+        $entry = $index->find(Catalog::Config, $same)[0] ?? null;
 
-        return $entry === null ? null : new self($entry, \sprintf(
-            '`%s` is described under `%s`; it means the same inside a view:',
-            $name,
-            $entry->address->name,
-        ));
+        return $entry === null
+            ? self::ofEnclosingKey($index, Catalog::Config, $same)
+            : new self($entry, \sprintf('`%s` is described under `%s`; it means the same inside a view:', $name, $entry->address->name));
     }
 
     /**
