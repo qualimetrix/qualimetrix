@@ -1363,24 +1363,24 @@ Combining fixed IDs with live paths or freshness flags exits 3.
 namespace segments. `--view` filters only the query; `check` still evaluates
 all configured views for the selected rules.
 
-| Option                       | Description                                                                                                                                       |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--snapshot=ID`              | Read this snapshot instead of the current one; no analysis runs                                                                                   |
-| `--verify`                   | Hash every file when checking whether the snapshot is current                                                                                     |
-| `--no-refresh`               | Refuse with exit 3 when the snapshot is missing or stale, instead of building it                                                                  |
-| `--path=PATH`                | Analysis path of a live read, for `snapshot:export` and `snapshot:views:assignment` (repeatable)                                                  |
-| `--limit=N`                  | Entries per list, 50 by default                                                                                                                   |
-| `--pin=NAME`                 | `snapshot:create`: keep the snapshot under a label; pruning leaves it                                                                             |
-| `--depth=N`                  | `deps`, `dependents`: number of hops, 1 by default                                                                                                |
-| `--kind=KIND`                | `deps`, `dependents`: follow only this kind of dependency, such as `extends`, `new` or `type_hint`; an unknown kind is refused with the full list |
-| `--group-by=GROUPS`          | `deps`, `dependents`: `namespace:N` or `view:NAME`; `edges`: `namespace:N`                                                                        |
-| `--max-paths=N`              | `path`: number of shortest paths, 1 by default                                                                                                    |
-| `--from=GROUP`, `--to=GROUP` | `edges`: the two groups; without both, the matrix of all groups                                                                                   |
-| `--view=NAME`                | `edges`, `unreached`, `views:assignment`, `views:explain`: the architecture view                                                                  |
-| `--level=LEVEL`              | `cycles`: `class` (default), `view:NAME` or `namespace:N`                                                                                         |
-| `--by=KIND`                  | `consumers`: `entry-point` (default), `class` or `view:NAME`                                                                                      |
-| `--transitive`               | `consumers`: indirect consumers too, also through interfaces                                                                                      |
-| `--max-reach-work=N`         | `consumers`, `unreached`: work limit of this answer                                                                                               |
+| Option                       | Description                                                                                                                                               |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--snapshot=ID`              | Graph and view queries: read this snapshot instead of the current one; no analysis runs. `snapshot:show` and `snapshot:export` take the ID as an argument |
+| `--verify`                   | Hash every file when checking whether the snapshot is current                                                                                             |
+| `--no-refresh`               | Refuse with exit 3 when the snapshot is missing or stale, instead of building it                                                                          |
+| `--path=PATH`                | Analysis path of a live read, for `snapshot:export` and `snapshot:views:assignment` (repeatable)                                                          |
+| `--limit=N`                  | Entries per list, 50 by default                                                                                                                           |
+| `--pin=NAME`                 | `snapshot:create`: keep the snapshot under a label; pruning leaves it                                                                                     |
+| `--depth=N`                  | `deps`, `dependents`: number of hops, 1 by default                                                                                                        |
+| `--kind=KIND`                | `deps`, `dependents`: follow only this kind of dependency, such as `extends`, `new` or `type_hint`; an unknown kind is refused with the full list         |
+| `--group-by=GROUPS`          | `deps`, `dependents`: `namespace:N` or `view:NAME`; `edges`: `namespace:N`                                                                                |
+| `--max-paths=N`              | `path`: number of shortest paths, 1 by default                                                                                                            |
+| `--from=GROUP`, `--to=GROUP` | `edges`: the two groups; name both, or neither for the matrix of all groups. Needs `--view` or `--group-by`                                               |
+| `--view=NAME`                | `edges`, `unreached`, `views:assignment`, `views:explain` (required): the architecture view                                                               |
+| `--level=LEVEL`              | `cycles`: `class` (default), `view:NAME` or `namespace:N`                                                                                                 |
+| `--by=KIND`                  | `consumers`: `entry-point` (default), `class` or `view:NAME`                                                                                              |
+| `--transitive`               | `consumers`: indirect consumers too, also through interfaces                                                                                              |
+| `--max-reach-work=N`         | `consumers`, `unreached`: work limit of this answer                                                                                                       |
 
 #### snapshot:export { #snapshot-export }
 <!-- man: command snapshot:export -->
@@ -1531,7 +1531,7 @@ An entry over 8,000 characters that has subheadings is cut at one of them, and t
 
 An unknown name exits with code 3 and lists close entries; a similar entry is never opened in place of the one you asked for. Some names open the entry that covers them, and the answer says so: a deeper key after `config` (`man config architecture.layers.patterns`), a metric of your own (`man computed.risk`), an aggregate of a metric (`man complexity.ccn.avg`), and a rule asked for in the catalog `metric`, which holds only the keys without a rule of that name.
 
-Write an option with its dashes: `man --fail-on` opens the option, `man fail-on` the key `failOn`. An option that several commands have opens as a list of places when each describes its own. The command does not read the project, so it also answers when `qmx.yaml` is broken.
+Write an option with its dashes: `man --fail-on` opens the option, `man fail-on` the key `failOn`. An option that several commands have opens as a list of places when each describes its own. Put `--` before an option that every command accepts: `man -- --quiet`. The command does not read the project, so it also answers when `qmx.yaml` is broken.
 
 ### rules
 <!-- man: command rules -->
@@ -1554,9 +1554,9 @@ bin/qmx rules
 bin/qmx rules --group=complexity
 ```
 
-| Option          | Description                                        |
-| --------------- | -------------------------------------------------- |
-| `--group=GROUP` | Only the rules of this group, such as `complexity` |
+| Option                | Description                                        |
+| --------------------- | -------------------------------------------------- |
+| `-g`, `--group=GROUP` | Only the rules of this group, such as `complexity` |
 
 **Example output** (for `--group=complexity`):
 

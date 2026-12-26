@@ -18,7 +18,8 @@ LINK = re.compile(r'(<(?:a|link)\b[^>]*\bhref=")[^"]*("[^>]*\bhreflang="(\w+)")'
 
 def on_post_build(config: dict[str, Any], **kwargs: Any) -> None:
     i18n = config["plugins"].get("i18n")
-    if i18n is None:
+    if i18n is None or len([language for language in i18n.config.languages if language.build]) < 2:
+        # One language has no switcher.
         return
 
     page = Path(config["site_dir"]) / "404.html"

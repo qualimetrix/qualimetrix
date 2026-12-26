@@ -109,8 +109,8 @@ final class ManualIndex
     }
 
     /**
-     * Where a command line option is described: below a heading that names it,
-     * or else in every section with a table row about it.
+     * Where a command line option is described: the section whose heading names
+     * it, if there is one, then every section with a table row about it.
      *
      * @return list<Place>
      */
@@ -121,20 +121,20 @@ final class ManualIndex
             $articles[spl_object_id($entry->article)] = $entry->article;
         }
 
+        $headed = [];
         $rows = [];
         foreach ($articles as $article) {
             foreach ([$article->text, ...$article->text->descendants()] as $section) {
                 $place = new Place($article, $section === $article->text ? null : $section);
                 if ($section->isAboutOption($option)) {
-                    return [$place];
-                }
-                if ($section->hasRowAboutOption($option)) {
+                    $headed[] = $place;
+                } elseif ($section->hasRowAboutOption($option)) {
                     $rows[] = $place;
                 }
             }
         }
 
-        return $rows;
+        return [...\array_slice($headed, 0, 1), ...$rows];
     }
 
     /** @return list<Entry> */

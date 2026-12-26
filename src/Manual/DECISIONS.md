@@ -46,8 +46,8 @@ share a name. In both catalogs, `complexity.ccn` would open neither.
 
 **An option is found by its heading or table row, unlike every other name.**
 Addresses would turn each option into an article of its own and clash with
-configuration keys. A heading wins over rows; rows in several sections are listed,
-because `--force` means something else in each. Only a name written with dashes
+configuration keys. A heading opens and names the rows elsewhere; without a heading, rows in several
+sections are listed. `--force` and `--group-by` mean something else in each. Only a name written with dashes
 opens an option; without them it could be a key or an ordinary word, and the option
 comes first among the close entries.
 

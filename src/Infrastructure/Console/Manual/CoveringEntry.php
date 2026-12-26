@@ -30,18 +30,43 @@ final readonly class CoveringEntry
             ?? self::ofEnclosingKey($index, $catalog, $name);
     }
 
-    /** @return list<self> the sections that describe an option; several when commands describe it on their own */
+    /**
+     * The section under the heading of an option comes alone and names the other
+     * places: a command may give the same name another meaning.
+     *
+     * @return list<self> several when only table rows describe the option
+     */
     public static function ofOption(ManualIndex $index, string $option): array
     {
-        return array_map(static function (Place $place) use ($option): self {
-            $address = $place->article->addresses[0];
+        $places = $index->optionPlaces($option);
+        if ($places === [] || $places[0]->section?->isAboutOption($option) !== true) {
+            return array_map(static fn(Place $place): self => self::atPlace($place, $option), $places);
+        }
 
-            return new self(
-                new Entry($address, $place->article),
-                \sprintf('`%s` is described in `%s`; `qmx <command> --help` shows whether a command accepts it.', $option, ManualCommandLine::to($address)),
-                $place->section?->name,
-            );
-        }, $index->optionPlaces($option));
+        $others = array_map(
+            static fn(Place $place): string => \sprintf('`%s`', ManualCommandLine::to($place->article->addresses[0], $place->section?->name)),
+            \array_slice($places, 1),
+        );
+
+        return [self::atPlace($places[0], $option, $others === [] ? '' : "\nAlso described in: " . implode(', ', $others) . '.')];
+    }
+
+    private static function atPlace(Place $place, string $option, string $others = ''): self
+    {
+        $addresses = $place->article->addresses;
+        $command = \sprintf('`%s`', ManualCommandLine::to($addresses[0]));
+
+        return new self(
+            new Entry($addresses[0], $place->article),
+            \sprintf(
+                '`%s` is described in %s; `qmx <command> --help` shows whether a command accepts it.%s',
+                $option,
+                // The first of several commands need not accept the option.
+                \count($addresses) > 1 ? \sprintf('"%s" (%s)', $place->article->text->title, $command) : $command,
+                $others,
+            ),
+            $place->section?->name,
+        );
     }
 
     /** `size.loc.avg` is the average of `size.loc`. */

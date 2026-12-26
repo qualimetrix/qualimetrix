@@ -258,7 +258,10 @@ final class ManualAddressesTest extends TestCase
         self::assertAnswers(array_map(static fn(string $pointer): string => substr($pointer, \strlen('qmx man')), array_unique($pointers)));
     }
 
-    /** An option stands in scripts and in `--help` as one line; without a place here nothing says more. */
+    /**
+     * An option stands in scripts and in `--help` as one line; without a place here nothing says more.
+     * Judges names: another meaning of a described name in a second command passes.
+     */
     #[Test]
     public function itDescribesEveryOption(): void
     {
