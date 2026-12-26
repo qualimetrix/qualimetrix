@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\ComputedMetricDefaults;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 
-/** A reader recalculates a score from the published formula, so it is the one the product evaluates. */
+/** A reader recalculates a score from the published formula, so it is the one the product evaluates. The level written above a formula is not read. */
 final class PublishedFormulasTest extends TestCase
 {
     #[Test]

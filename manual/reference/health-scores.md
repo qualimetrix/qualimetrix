@@ -64,7 +64,7 @@ For the most common defaults (W=50, E=25):
 
 ## How Scores Work
 
-Built-in dimensions use level-specific measured inputs, and overall health is their weighted mean. Missing or inapplicable inputs do not become invented penalty values. Namespace and project formulas use aggregated statistics (`.avg`, `.p95`, `.max`, `.min`, `.p5`); class formulas use class values.
+Built-in dimensions use level-specific measured inputs, and overall health is their weighted mean. Missing or inapplicable inputs do not become invented penalty values. Namespace and project formulas use aggregated statistics (`.avg`, `.sum`, `.p95`, `.max`, `.min`, `.p5`); class formulas use class values, including `.avg`, `.max` and `.min` over its methods.
 
 Formulas are written in [Symfony Expression Language](https://symfony.com/doc/current/components/expression_language.html) syntax.
 
@@ -75,7 +75,7 @@ Formulas are written in [Symfony Expression Language](https://symfony.com/doc/cu
 
 **Default limits:** warning 50, error 25; a lower score is worse. [How to change them](#customizing-thresholds).
 
-Penalizes high average CCN and cognitive complexity, plus square-root-scaled penalties for outlier methods (max values at class level, p95 at namespace level). Well-structured code with simple methods scores near 100.
+Penalizes high average CCN and cognitive complexity, plus square-root-scaled penalties for outlier methods (max values at class level; p95 and the largest CCN at namespace and project level). Well-structured code with simple methods scores near 100.
 
 !!! info "Interface methods are included in aggregation"
     Interface methods have minimal complexity (CCN=1, cognitive=0, NPath=1) and are included in namespace-level `.avg` and `.p95` calculations. Projects with many interfaces may see lower average complexity than expected. This is by design — interfaces are part of the codebase — but means adding interfaces can slightly improve complexity scores without changing actual logic.
@@ -218,7 +218,7 @@ clamp(((m["design.type-coverage.param.typed.sum"] ?? 0) + (m["design.type-covera
 
 **Default limits:** warning 50, error 25; a lower score is worse. [How to change them](#customizing-thresholds).
 
-Three-term penalty on MI average (base quality), MI 5th percentile (main differentiator), and MI minimum (extreme outliers). The knees sit at Coleman's published lines: 85, above which a codebase is "highly maintainable", and 65, below which it is "difficult to maintain". The previously measured seventeen-project calibration corpus ranged from 33.7 to 100.0 at project level; this is historical calibration evidence.
+At class level the penalty has two terms: MI average and MI minimum. Namespaces and projects add the MI 5th percentile, the main differentiator there, and count the minimum only below 5. The other knees sit at Coleman's published lines: 85, above which a codebase is "highly maintainable", and 65, below which it is "difficult to maintain". The previously measured seventeen-project calibration corpus ranged from 33.7 to 100.0 at project level; this is historical calibration evidence.
 
 **Formula at class level** ([functions and operators](#available-functions)):
 

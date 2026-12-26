@@ -8,18 +8,31 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Holds the default limits written in the tables of the manual, in both
- * languages, against the option classes. No regression test sees a default that
- * changes in the code only, and `qmx man` prints these tables as the answer.
+ * Holds default limits written in the manual, in both languages, against the
+ * option classes. No regression test sees a default that changes in the code
+ * only, and `qmx man` prints these tables as the answer.
  *
- * Three forms are read: a table with an ID column and Warning and Error columns,
- * rows `| Warning | >= 10 |`, and rows of options. Limits in prose and those of
- * value objects in `code-smell.long-parameter-list` are not.
+ * The reference is held for every rule and level. In the rules index a pair has
+ * to be that of some level. On the rule pages only rows `| Warning | >= 10 |` and
+ * rows of options are read, for the rules listed below. Tables of ranges, tables
+ * without an ID, names of levels, prose and the limits of value objects in
+ * `code-smell.long-parameter-list` are not read.
  */
 final class DocumentedDefaultLimitsTest extends TestCase
 {
     /** Judged by several criteria, not by a warning and an error. */
     private const array OF_CRITERIA = ['design.god-class', 'design.data-class'];
+
+    /** The index names no limits for them. */
+    private const array NOT_IN_INDEX = ['code-smell.constructor-overinjection', 'code-smell.long-parameter-list', 'code-smell.unreachable-code'];
+
+    /** Rules whose page has the rows that are read. */
+    private const array ON_RULE_PAGES = [
+        'complexity.ccn', 'complexity.cognitive', 'complexity.npath', 'complexity.wmc',
+        'coupling.cbo', 'coupling.class-rank', 'coupling.distance', 'coupling.instability',
+        'maintainability.mi',
+        'size.class-count', 'size.method-count', 'size.property-count',
+    ];
 
     #[Test]
     public function itStatesTheLimitsOfTheCode(): void
@@ -32,18 +45,16 @@ final class DocumentedDefaultLimitsTest extends TestCase
             self::assertSame($limits, self::sorted(self::fromTables('reference/default-thresholds' . $language . '.md')), 'default-thresholds' . $language);
 
             $listed = self::fromTables('rules/index' . $language . '.md');
-            self::assertGreaterThan(15, \count($listed));
+            self::assertSame(array_values(array_diff(array_keys($limits), self::NOT_IN_INDEX)), array_keys(self::sorted($listed)), 'rules/index' . $language);
             foreach ($listed as $rule => $pairs) {
-                self::assertContains($pairs[0], $limits[$rule] ?? [], \sprintf('rules/index%s.md: %s', $language, $rule));
+                self::assertContains($pairs[0], $limits[$rule], \sprintf('rules/index%s.md: %s', $language, $rule));
             }
 
             $described = [];
-            foreach (['cohesion', 'complexity', 'coupling', 'design', 'maintainability', 'size'] as $page) {
+            foreach (['complexity', 'coupling', 'maintainability', 'size'] as $page) {
                 $described += self::fromSections('rules/' . $page . $language . '.md');
             }
-            // One number for both languages: a heading that this test cannot read drops a rule.
-            self::assertCount(12, $described, implode(' ', array_keys($described)));
-            self::assertSame(array_intersect_key($limits, $described), self::sorted($described), 'rule pages' . $language);
+            self::assertSame(array_intersect_key($limits, array_flip(self::ON_RULE_PAGES)), self::sorted($described), 'rule pages' . $language);
         }
     }
 
