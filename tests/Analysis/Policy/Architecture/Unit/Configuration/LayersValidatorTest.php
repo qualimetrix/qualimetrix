@@ -384,7 +384,7 @@ final class LayersValidatorTest extends TestCase
         // YAML scalar shorthand: `patterns: 'App\Foo'` is equivalent to
         // `patterns: ['App\Foo']`. The shorthand is consistent across all
         // five criterion kinds (suffix / attributes / implements / extends),
-        // see website/docs/rules/architecture/layers.md "Single-value shorthand".
+        // see manual/rules/architecture/layers.md "Single-value shorthand".
         $entries = $this->validator->validate(ArchitectureDocument::layers([
             ['name' => 'controller', 'patterns' => 'App\\Controller'],
         ]));

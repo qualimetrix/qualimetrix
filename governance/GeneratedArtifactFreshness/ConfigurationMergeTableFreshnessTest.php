@@ -23,8 +23,8 @@ final class ConfigurationMergeTableFreshnessTest extends TestCase
 
     /** @var list<string> */
     private const array PAGES = [
-        'website/docs/getting-started/configuration.md',
-        'website/docs/getting-started/configuration.ru.md',
+        'manual/getting-started/configuration.md',
+        'manual/getting-started/configuration.ru.md',
     ];
 
     private ?string $scratch = null;
@@ -36,9 +36,8 @@ final class ConfigurationMergeTableFreshnessTest extends TestCase
                 @unlink($this->scratch . '/' . $page);
             }
 
-            @rmdir($this->scratch . '/website/docs/getting-started');
-            @rmdir($this->scratch . '/website/docs');
-            @rmdir($this->scratch . '/website');
+            @rmdir($this->scratch . '/manual/getting-started');
+            @rmdir($this->scratch . '/manual');
             @rmdir($this->scratch);
         }
     }
@@ -76,7 +75,7 @@ final class ConfigurationMergeTableFreshnessTest extends TestCase
     private function scratchCopy(): string
     {
         $this->scratch = sys_get_temp_dir() . '/qmx-merge-table-' . bin2hex(random_bytes(8));
-        self::assertTrue(mkdir($this->scratch . '/website/docs/getting-started', 0o777, true));
+        self::assertTrue(mkdir($this->scratch . '/manual/getting-started', 0o777, true));
 
         foreach (self::PAGES as $page) {
             self::assertTrue(copy($this->root() . '/' . $page, $this->scratch . '/' . $page));

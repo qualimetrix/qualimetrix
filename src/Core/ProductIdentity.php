@@ -37,7 +37,7 @@ final class ProductIdentity
 
     /**
      * The published address of one documentation page, given its source path
-     * under `website/docs/` (`rules/complexity.md`).
+     * under `manual/` (`rules/complexity.md`).
      *
      * The `.md` suffix becomes a trailing slash because the site serves clean
      * URLs. That routing is a property of the site at this address, so it

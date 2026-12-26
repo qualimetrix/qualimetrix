@@ -237,7 +237,7 @@
         "check": "Run code tests, then PHPStan beside documentation, artifact and self-analysis checks",
         "check:code": "What a code change invalidates: style, the dangling-name census, static analysis, tests",
         "check:docs": "What a website change invalidates: a strict mkdocs build",
-        "configuration:merge-table": "Regenerate the table of how each configuration key combines across layers in website/docs/getting-started/configuration.md (EN and RU) from the section declarations",
+        "configuration:merge-table": "Regenerate the table of how each configuration key combines across layers in manual/getting-started/configuration.md (EN and RU) from the section declarations",
         "configuration:merge-table:check": "Fail if that table differs from what the section declarations generate",
         "configuration:schema": "Regenerate qmx.schema.json, the editor JSON Schema of qmx.yaml, from the section declarations",
         "configuration:schema:check": "Fail if qmx.schema.json differs from what the section declarations generate",

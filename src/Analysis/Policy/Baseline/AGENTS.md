@@ -10,7 +10,7 @@ filters (`Reporting/FindingProjection`), command-line parsing and printed text
 
 Before changing what is accepted, compared, removed or stored, read
 [DECISIONS.md](DECISIONS.md). Behaviour and the file format as users see them:
-`website/docs/usage/baseline.md`.
+`manual/usage/baseline.md`.
 
 ## Flow
 
@@ -45,8 +45,8 @@ Before changing what is accepted, compared, removed or stored, read
 | `baseline:explain` output                       | `CurrentBoundaryMeasurement` for the current state, `IdentityBoundaryExplanation` for thresholds and annotations | `EffectiveBoundary`, `BaselineExplanationRenderer` in Console                                                                                                                                      | `BaselineExplainCommandTest`                                                  |
 | Option that changes which findings are measured | `BaselineCommandDefinition` in Console                                                                           | the same spelling in `check`; the option list in the test, which does not notice a missing one                                                                                                     | `BaselineCommandOptionSurfaceTest`                                            |
 
-A changed option or message also changes `website/docs/usage/baseline.md`,
-`website/docs/usage/cli-options.md` and their `.ru.md` pages.
+A changed option or message also changes `manual/usage/baseline.md`,
+`manual/usage/cli-options.md` and their `.ru.md` pages.
 
 ## Traps
 

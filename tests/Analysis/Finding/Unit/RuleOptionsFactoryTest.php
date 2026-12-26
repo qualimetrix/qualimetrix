@@ -1441,7 +1441,7 @@ final class RuleOptionsFactoryTest extends TestCase
     // defaulted `warning`/`error` as "explicitly set" and rejected the flat
     // `threshold:` shorthand as "mixed with warning/error" — even though the
     // user only ever wrote `threshold`. This is exactly the shorthand
-    // documented in website/docs/getting-started/configuration.md.
+    // documented in manual/getting-started/configuration.md.
     //
     // These tests go through RuleOptionsFactory::create() end-to-end (not
     // Options::fromArray() directly) because the bug lives entirely in how

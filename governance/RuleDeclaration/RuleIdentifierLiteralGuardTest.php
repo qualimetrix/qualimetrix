@@ -183,8 +183,8 @@ final class RuleIdentifierLiteralGuardTest extends TestCase
      */
     private const array EXISTENCE_CHECKED_FILES = [
         'html-report/dev.html',
-        'website/docs/usage/output-formats.md',
-        'website/docs/usage/output-formats.ru.md',
+        'manual/usage/output-formats.md',
+        'manual/usage/output-formats.ru.md',
     ];
 
     #[Test]

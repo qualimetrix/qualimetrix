@@ -17,9 +17,9 @@ use LogicException;
  * {@see RuleOwnConstantReader}'s job, shared with
  * {@see RuleRemediationMinutesReader}.
  *
- * The value is a path relative to `website/docs/` (e.g. `rules/complexity.md`),
+ * The value is a path relative to `manual/` (e.g. `rules/complexity.md`),
  * chosen so a single string deterministically yields both the file the guard
- * reads (`website/docs/{value}`) and the URL segment a consumer builds a
+ * reads (`manual/{value}`) and the URL segment a consumer builds a
  * `helpUri` from (`{site root}/{value}` with the `.md` extension replaced by
  * a trailing slash, matching the site's clean-URL routing).
  *
@@ -53,7 +53,7 @@ final class RuleDocsPageReader
             $ruleClass,
             self::CONSTANT,
             \sprintf(
-                'a string %s constant naming its documentation page (e.g. "rules/complexity.md"), relative to website/docs/',
+                'a string %s constant naming its documentation page (e.g. "rules/complexity.md"), relative to manual/',
                 self::CONSTANT,
             ),
         );

@@ -152,7 +152,7 @@ text still reports its existing syntax or form diagnostic.
 ## Authored sites, binding and judgement
 
 The canonical user grammar is
-[Inline suppression](../../../../website/docs/usage/baseline.md#inline-suppression).
+[Inline suppression](../../../../manual/usage/baseline.md#inline-suppression).
 Both extractors read `DocumentationRegions`: an admitted tag starts its
 physical comment line after whitespace/decoration. Midline exact mentions are
 refused unless a same-line equal-delimiter backtick span quotes them with no

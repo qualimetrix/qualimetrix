@@ -61,7 +61,7 @@ final class RuleRemediationMinutesCoverageTest extends TestCase
     }
 
     /**
-     * The cross-view page (`website/docs/reference/remediation-time.md`)
+     * The cross-view page (`manual/reference/remediation-time.md`)
      * exists so a reader can compare estimates across rules without visiting
      * 45 files — the same trade the project already makes for default
      * thresholds. A page that drifts from the constants it summarises is
@@ -104,7 +104,7 @@ final class RuleRemediationMinutesCoverageTest extends TestCase
             }
         }
 
-        self::assertSame([], $missing, \sprintf("Rules missing from website/docs/%s:\n%s", $relativePage, implode("\n", $missing)));
+        self::assertSame([], $missing, \sprintf("Rules missing from manual/%s:\n%s", $relativePage, implode("\n", $missing)));
         self::assertSame([], $mismatched, \sprintf("Rules whose page value disagrees with the declared constant on %s:\n%s", $relativePage, implode("\n", $mismatched)));
     }
 
@@ -123,12 +123,12 @@ final class RuleRemediationMinutesCoverageTest extends TestCase
                 self::assertSame(
                     1,
                     preg_match('/`' . preg_quote($producerRuleName, '/') . '`\s*\|\s*(\d+)\s*\|/', $page, $match),
-                    \sprintf('Producer "%s" is missing from website/docs/%s.', $producerRuleName, $relativePage),
+                    \sprintf('Producer "%s" is missing from manual/%s.', $producerRuleName, $relativePage),
                 );
                 self::assertSame(
                     ComputedMetricChannelFamily::REMEDIATION_MINUTES,
                     (int) $match[1],
-                    \sprintf('website/docs/%s disagrees with the estimate the family declares.', $relativePage),
+                    \sprintf('manual/%s disagrees with the estimate the family declares.', $relativePage),
                 );
             }
         }

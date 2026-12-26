@@ -25,7 +25,8 @@ require_once \dirname(__DIR__, 2) . '/scripts/subprocess/ChildProcess.php';
  * are judged in the whole content, including code and data.
  *
  * Paths resolve from their file, the repository or the configured site root;
- * relative paths and link targets use every tracked publication location.
+ * relative paths and link targets use every tracked publication location,
+ * including those inside a linked directory.
  * Basename and suffix searches are not resolution. The site root is the
  * `docs_dir` of the site configuration.
  *
@@ -414,7 +415,7 @@ final class PlanningRecordIsolationTest extends TestCase
     private static function referenceRows(): array
     {
         $tracked = array_fill_keys(self::trackedPaths(), true);
-        $published = [];
+        $linkTargets = [];
         foreach (array_keys($tracked) as $path) {
             if (is_link(self::$projectRoot . '/' . $path)) {
                 $target = readlink(self::$projectRoot . '/' . $path);
@@ -423,7 +424,7 @@ final class PlanningRecordIsolationTest extends TestCase
                 }
                 $resolved = self::normalizePath(\dirname($path) . '/' . $target);
                 if ($resolved !== null) {
-                    $published[$resolved][] = $path;
+                    $linkTargets[$path] = $resolved;
                 }
             }
         }
@@ -481,7 +482,7 @@ final class PlanningRecordIsolationTest extends TestCase
                     || ($markdown && !isset($targets[$offset]) && self::inSpans($offset, $labels))) {
                     continue;
                 }
-                if (!self::referenceResolves($file, $token, isset($targets[$offset]), $tracked, $published, $site)) {
+                if (!self::referenceResolves($file, $token, isset($targets[$offset]), $tracked, $linkTargets, $site)) {
                     $add('md', $token, $offset);
                 }
             }
@@ -514,27 +515,64 @@ final class PlanningRecordIsolationTest extends TestCase
 
     /**
      * @param array<string, bool> $tracked
-     * @param array<string, list<string>> $published
+     * @param array<string, string> $linkTargets target by path of the link
      */
-    private static function referenceResolves(string $file, string $token, bool $linkTarget, array $tracked, array $published, string $site): bool
+    private static function referenceResolves(string $file, string $token, bool $linkTarget, array $tracked, array $linkTargets, string $site): bool
     {
         $candidates = [];
         if (str_starts_with($token, '/')) {
             $candidates[] = self::normalizePath($token);
         } elseif (str_starts_with($token, './') || str_starts_with($token, '../') || $linkTarget) {
-            foreach ([$file, ...($published[$file] ?? [])] as $location) {
+            foreach ([$file, ...self::publicationLocations($file, $linkTargets)] as $location) {
                 $candidates[] = self::normalizePath(\dirname($location) . '/' . $token);
             }
         } else {
             $candidates = [self::normalizePath(\dirname($file) . '/' . $token), self::normalizePath($token), self::normalizePath($site . '/' . $token)];
         }
         foreach ($candidates as $candidate) {
-            if ($candidate !== null && isset($tracked[$candidate])) {
+            if ($candidate !== null && (isset($tracked[$candidate]) || isset($tracked[self::behindLink($candidate, $linkTargets)]))) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * Where links publish a file: under a link to the file itself, or inside a
+     * link to a directory above it.
+     *
+     * @param array<string, string> $linkTargets
+     *
+     * @return list<string>
+     */
+    private static function publicationLocations(string $file, array $linkTargets): array
+    {
+        $locations = [];
+        foreach ($linkTargets as $link => $target) {
+            if ($file === $target || str_starts_with($file, $target . '/')) {
+                $locations[] = $link . substr($file, \strlen($target));
+            }
+        }
+
+        return $locations;
+    }
+
+    /**
+     * The tracked name of a path that goes through a linked directory: Git
+     * lists the link, not what is behind it.
+     *
+     * @param array<string, string> $linkTargets
+     */
+    private static function behindLink(string $path, array $linkTargets): string
+    {
+        foreach ($linkTargets as $link => $target) {
+            if (str_starts_with($path, $link . '/')) {
+                return $target . substr($path, \strlen($link));
+            }
+        }
+
+        return $path;
     }
 
     private static function normalizePath(string $path): ?string

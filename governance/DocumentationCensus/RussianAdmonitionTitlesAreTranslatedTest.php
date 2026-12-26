@@ -19,7 +19,7 @@ final class RussianAdmonitionTitlesAreTranslatedTest extends TestCase
     public function itGivesRenderedAdmonitionsRussianOrExplicitlyEmptyTitles(): void
     {
         $root = \dirname(__DIR__, 2);
-        $listing = new Process(['git', '-C', $root, 'ls-files', '-z', '--', 'website/docs']);
+        $listing = new Process(['git', '-C', $root, 'ls-files', '-z', '--', 'manual', 'website/docs']);
         $listing->run();
         self::assertTrue($listing->isSuccessful(), $listing->getErrorOutput());
 

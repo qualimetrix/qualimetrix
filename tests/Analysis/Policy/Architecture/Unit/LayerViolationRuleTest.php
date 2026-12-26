@@ -1275,7 +1275,7 @@ final class LayerViolationRuleTest extends TestCase
     public function itStaysSilentForTheDocumentedCatchAllIdiom(): void
     {
         // Verbatim shape of the "Ordering and the catch-all idiom" example in
-        // website/docs/rules/architecture/layers.md: a final `**` layer overlaps every
+        // manual/rules/architecture/layers.md: a final `**` layer overlaps every
         // preceding one by construction.
         $rule = $this->buildRule(new LayerViolationOptions());
 

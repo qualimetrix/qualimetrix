@@ -31,7 +31,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 
 /**
- * `website/docs/llms.txt` is the map an agent reads instead of exploring the
+ * `manual/llms.txt` is the map an agent reads instead of exploring the
  * CLI, so an element it drops is invisible rather than merely undocumented.
  * This keeps seven closed sets — commands, rules, presets, `qmx.yaml` root keys,
  * architecture keys, output formats and inline `@qmx-*` directives — named in the index by
@@ -110,7 +110,7 @@ final class LlmsIndexRegisteredSurfaceTest extends TestCase
 
     private const string BINARY_PATH = __DIR__ . '/../../src/Infrastructure/Console/Application/CommandLoading/ProductCommandLoader.php';
 
-    private const string LLMS_TXT_PATH = __DIR__ . '/../../website/docs/llms.txt';
+    private const string LLMS_TXT_PATH = __DIR__ . '/../../manual/llms.txt';
 
     #[Test]
     public function itNamesEveryRegisteredCommand(): void
@@ -423,7 +423,7 @@ final class LlmsIndexRegisteredSurfaceTest extends TestCase
     private static function llmsTxt(): string
     {
         $content = file_get_contents(self::LLMS_TXT_PATH);
-        self::assertNotFalse($content, 'Could not read website/docs/llms.txt.');
+        self::assertNotFalse($content, 'Could not read manual/llms.txt.');
 
         return $content;
     }

@@ -45,8 +45,8 @@ use function Qualimetrix\ConfigurationDeclarations\configurationSections;
 require_once __DIR__ . '/configuration-declarations.php';
 
 const PAGES = [
-    'en' => 'website/docs/getting-started/configuration.md',
-    'ru' => 'website/docs/getting-started/configuration.ru.md',
+    'en' => 'manual/getting-started/configuration.md',
+    'ru' => 'manual/getting-started/configuration.ru.md',
 ];
 
 const BEGIN_MARKER = '<!-- generated:configuration-merge-table:begin (php scripts/generate-configuration-merge-table.php) -->';

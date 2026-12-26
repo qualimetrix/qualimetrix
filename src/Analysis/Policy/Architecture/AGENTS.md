@@ -11,7 +11,7 @@ Other modules import only `Contract/`.
 
 Before changing who owns a class, what is reported or when the policy stays
 silent, read [DECISIONS.md](DECISIONS.md). Configuration keys and findings as
-users see them: `website/docs/rules/architecture/`.
+users see them: `manual/rules/architecture/`.
 
 ## Flow
 
