@@ -219,3 +219,9 @@ rules:
 ```bash
 bin/qmx check src/ --rule-opt="maintainability.mi:threshold=20"
 ```
+
+**See also:**
+
+- [`complexity.ccn`](complexity.md#cyclomatic-complexity) — one of the inputs, and easier to act on
+- [`health.maintainability`](../reference/health-scores.md#maintainability) — the index of a class, namespace or project as one score
+- [`@qmx-threshold`](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code

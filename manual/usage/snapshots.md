@@ -371,3 +371,8 @@ The returned `SnapshotSelection` exposes `summary` and `graph()`. Read
 scope, freshness mode and a separate `Closure(int, int): void` to register
 each Composer input's device and inode. It returns a selection or a string
 explaining why a refresh is needed.
+
+**See also:**
+
+- [Modular monolith boundaries](../guides/modular-monolith-boundaries.md) — which query answers which question
+- [Investigating architecture](../guides/architecture-investigation.md) — the order of the whole investigation

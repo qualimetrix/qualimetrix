@@ -83,6 +83,15 @@ final class ManCommandTest extends TestCase
         self::assertStringNotContainsString("\n## Cyclomatic Complexity", self::ask('rule complexity'));
     }
 
+    #[Test]
+    public function itKeepsTheRelatedEntriesInAnExcerpt(): void
+    {
+        $excerpt = self::ask('coupling.cbo');
+
+        self::assertMatchesRegularExpression('/\*\*See also:\*\*\n\n- \[`coupling\.ce`\]\(qmx man rule coupling\.ce\) — .+\n(?:- .+\n)*\nThis is an excerpt/', $excerpt);
+        self::assertSame(1, substr_count(self::ask('coupling.cbo --full'), '**See also:**'));
+    }
+
     /** @param list<string> $contained */
     #[Test]
     #[DataProvider('provideMisses')]

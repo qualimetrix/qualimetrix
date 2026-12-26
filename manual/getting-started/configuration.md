@@ -130,6 +130,10 @@ its measured scope explanation. `baseline:generate` writes an empty file;
 any failure takes priority with exit 4. See
 [Paths argument](../usage/cli-options.md#paths-argument).
 
+**See also:**
+
+- [`suppressPaths`](#suppress-paths) — keep the files in the metrics and hide only their findings
+
 ### Include Generated
 <!-- man: config includeGenerated -->
 
@@ -189,6 +193,12 @@ do not suppress them. Migrate intended namespace suppression to
     Per-rule exclusions remain available independently of global channel scope, except
     under the [rules that refuse them](#per-rule-project-scoped-producers).
 
+**See also:**
+
+- [`exclude`](#exclude) — leave the files out of the analysis altogether
+- [`@qmx-ignore`](../usage/baseline.md#inline-suppression) — accept one finding in place, with a reason
+- [`--format=suppressed`](../usage/output-formats.md#suppressed) — what the suppressions hide now
+
 ### Suppress Namespaces
 <!-- man: config suppressNamespaces -->
 
@@ -224,6 +234,11 @@ Also available as a CLI option: `--suppress-namespace` (merged with YAML config)
     under [Architecture rules](../rules/architecture/coverage.md#layer-declaration).
     Per-rule exclusions remain available independently of global channel scope, except
     under the [rules that refuse them](#per-rule-project-scoped-producers).
+
+**See also:**
+
+- [`suppressPaths`](#suppress-paths) — the same by file path
+- [`--format=suppressed`](../usage/output-formats.md#suppressed) — what the suppressions hide now
 
 ### Rules
 <!-- man: config rules -->
@@ -515,6 +530,11 @@ The class-level override also applies to method evaluations inside the class; a 
 See [Baseline > @qmx-threshold](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) for full syntax and examples.
 <!-- llms:skip-end -->
 
+**See also:**
+
+- [Default thresholds](../reference/default-thresholds.md) — every limit you can change here
+- [`@qmx-threshold`](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
+
 ### Rule and Channel Selectors
 <!-- man: guide selectors -->
 
@@ -580,6 +600,11 @@ disabled_rules:
   - code-smell.*
 ```
 
+**See also:**
+
+- [`onlyRules`](#only-rules) — run a few rules instead of switching the others off
+- [`suppressPaths`](#suppress-paths) — keep the rule and hide it in some files
+
 ### Only Rules
 <!-- man: config onlyRules -->
 
@@ -592,6 +617,10 @@ only_rules:
 ```
 
 Equivalent CLI: `--only-rule=complexity.ccn --only-rule=complexity.cognitive`
+
+**See also:**
+
+- [`disabledRules`](#disabled-rules) — switch off a few rules instead
 
 ### Fail On
 <!-- man: config failOn -->
@@ -666,6 +695,11 @@ baseline workflow see [One-run ratchet](../usage/baseline.md#ratchet).
     a rule. The tool is not judging your code there — it is saying it cannot do what you asked.
     Fix the cause, or switch the check off with `disabled_rules`.
 
+**See also:**
+
+- [Exit codes](../usage/output-formats.md#exit-codes) — what makes the build fail
+- [Baseline](../usage/baseline.md) — accept what is there now and fail only on new or worse findings
+
 ### Exclude Health
 <!-- man: config exclude_health -->
 
@@ -678,6 +712,10 @@ exclude_health:
 ```
 
 Equivalent CLI: `--exclude-health=typing --exclude-health=maintainability`
+
+**See also:**
+
+- [Overriding formulas](../reference/health-scores.md#overriding-formulas) — change how a dimension is computed instead
 
 ### Memory limit
 <!-- man: config memoryLimit -->
@@ -851,10 +889,19 @@ level. Selecting only inactive additions is refused with exit 3.
 Both accept global and per-rule path and namespace exclusions at the
 current declaration. Hiding an event does not remove a comparison gap.
 
+**See also:**
+
+- [Modular monolith boundaries](../guides/modular-monolith-boundaries.md) — which section to use for which question
+- [`architecture:test`](../rules/architecture/policy-tests.md) — check the policy itself
+
 ### Computed Metrics
 <!-- man: config computed_metrics -->
 
 The `computed_metrics:` root key configures the six built-in health scores (`health.complexity`, `health.cohesion`, `health.coupling`, `health.typing`, `health.maintainability`, `health.overall`) and any user-defined computed metrics. This is a large enough surface — accepted keys, thresholds, custom formulas, available variables and functions — to have its own reference: see [Health Scores > Configuration](../reference/health-scores.md#configuration) for the full schema.
+
+**See also:**
+
+- [Custom computed metrics](../reference/health-scores.md#custom-computed-metrics) — a formula and a limit of your own
 
 ---
 
@@ -1107,6 +1154,10 @@ the project could not remove it (see
     its authored path, such as `architecture.layers[0].implements[1]`. Moving
     that criterion into an imported file, or adding a preset, keeps the finding
     and its baseline entry; moving it to another path re-identifies it.
+
+**See also:**
+
+- [Presets](#presets) — ready-made settings for common cases
 
 ---
 

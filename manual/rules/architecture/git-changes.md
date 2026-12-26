@@ -34,6 +34,12 @@ only by uncertain matches makes that view uncertain for comparison. Other
 views can still yield moves. `allow`, `exposes`, `coverage`, `refines` and
 `acyclic` do not decide membership.
 
+**See also:**
+
+- [`architecture.new-declaration`](#new-declaration) — classes that did not exist before
+- [Compare layer membership in Git](../../usage/git-integration.md#movement) — how to run the comparison
+- [What if a move makes the check pass?](../../guides/modular-monolith-boundaries.md#c7-what-if-moving-a-class-makes-the-check-pass) — why a move deserves a review
+
 ## New declaration { #new-declaration }
 <!-- man: rule architecture.new-declaration -->
 
@@ -61,3 +67,7 @@ bin/qmx check src/ --report=git:staged --rule-opt=architecture.new-declaration:r
 Both rules have fixed severity and no numeric thresholds. See
 [selection](../../getting-started/configuration.md#git-events) and
 [baseline and inline controls](../../usage/baseline.md#git-events).
+
+**See also:**
+
+- [`architecture.membership-change`](#membership-change) — classes that changed their layer

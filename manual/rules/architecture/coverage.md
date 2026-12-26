@@ -169,6 +169,11 @@ An enabled `architecture.unassigned-class` in `warn` or `error` mode requires a 
 
 Unassigned-class accepts the framework enabled switch in addition to mode. enabled:false with mode:warn is lawful and off; an explicit enabled:true with mode:ignore refuses. Use warn/error to report, or remove the exact enable. Shared layer evidence preparation runs when any enabled producer needs it; disabling a sibling does not disable this producer. Layer-violation keeps its own default-enabled/no-layers short circuit. [Configuration forms](../../getting-started/configuration.md#declared-rule-forms-and-prepared-execution) apply before discovery.
 
+**See also:**
+
+- [`architecture.coverage-gap`](#coverage-modes) — unassigned ends of dependencies, not classes
+- [Check membership](../../usage/snapshots.md#check-membership-and-compare-revisions) — which layer got a class, and by which criterion
+
 ## Declaration diagnostics { #layer-declaration }
 <!-- man: rule architecture.layer-declaration -->
 

@@ -46,6 +46,11 @@ move both lists under `architecture.views.business` for the same check.
   forward class names, then sites. [Strict Git reports](../../usage/git-integration.md)
   can miss an exit-only change because the entry file owns the finding.
 
+**See also:**
+
+- [`architecture.layer-violation`](dependencies.md#layer-violations) — direct dependencies only
+- [Trace consumers](../../usage/snapshots.md#static-reach) — who reaches the class, and through which path
+
 ## Unreached declarations { #unreached-declaration }
 <!-- man: rule architecture.unreached-declaration -->
 <!-- man: config architecture.entry_points -->
@@ -96,3 +101,8 @@ or configuration evidence (including migrations), and 6 had only test
 references in our search. The other 15 remained unresolved. We confirmed
 **0 of 80** as unused. This measures the yield of a deletion review;
 references alone cannot establish runtime use or the precision of a dead-code detector.
+
+**See also:**
+
+- [Trace consumers](../../usage/snapshots.md#static-reach) — who reaches the class, and through which path
+- [`code-smell.unused-private`](../code-smell.md#unused-private-members) — dead members inside a class

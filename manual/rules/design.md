@@ -124,6 +124,11 @@ rules:
 bin/qmx check src/ --rule-opt="design.noc:threshold=12"
 ```
 
+**See also:**
+
+- [`design.dit`](#inheritance-depth) — the other direction: how deep the chain above the class is
+- [`@qmx-threshold`](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
+
 ---
 
 ## Inheritance Depth
@@ -296,6 +301,11 @@ rules:
 bin/qmx check src/ --rule-opt="design.dit:threshold=5"
 ```
 
+**See also:**
+
+- [`design.noc`](#noc----number-of-children) — the other direction: how many classes inherit directly
+- [`@qmx-threshold`](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
+
 ---
 
 ## Parameter Type Coverage
@@ -399,6 +409,11 @@ rules:
 bin/qmx check src/ --rule-opt="design.type-coverage.param:threshold=80"
 ```
 
+**See also:**
+
+- [`health.typing`](../reference/health-scores.md#typing) — one score for all types of a class, namespace or project
+- [`@qmx-threshold`](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
+
 ---
 
 ## Return Type Coverage
@@ -474,6 +489,11 @@ rules:
 bin/qmx check src/ --rule-opt="design.type-coverage.return:threshold=80"
 ```
 
+**See also:**
+
+- [`health.typing`](../reference/health-scores.md#typing) — one score for all types of a class, namespace or project
+- [`@qmx-threshold`](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
+
 ---
 
 ## Property Type Coverage
@@ -544,6 +564,11 @@ rules:
 ```bash
 bin/qmx check src/ --rule-opt="design.type-coverage.property:threshold=80"
 ```
+
+**See also:**
+
+- [`health.typing`](../reference/health-scores.md#typing) — one score for all types of a class, namespace or project
+- [`@qmx-threshold`](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
 
 ---
 
@@ -643,6 +668,11 @@ rules:
 bin/qmx check src/ --rule-opt="design.data-class:exclude_exceptions=false"
 ```
 
+**See also:**
+
+- [Data classes in practice](../guides/architecture-investigation.md#data-class-detection) — when such a class is fine
+- [`design.god-class`](#god-class) — size, complexity and cohesion judged together
+
 ---
 
 ## God Class
@@ -711,3 +741,8 @@ rules:
 ```bash
 bin/qmx check src/ --rule-opt="design.god-class:min_methods=5"
 ```
+
+**See also:**
+
+- [`cohesion.lcom`](cohesion.md#lcom----lack-of-cohesion-of-methods) — how many separate groups of methods the class has
+- [Where to start with a god class](../guides/architecture-investigation.md#start-with-god-class-detection) — the order in which to look at the metrics

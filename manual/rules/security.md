@@ -98,8 +98,14 @@ class DatabaseConfig
 !!! warning
     Hardcoded credentials in source code are a serious security risk. They can be leaked through version control, logs, error messages, or compiled artifacts.
 
----
 <!-- llms:skip-end -->
+
+**See also:**
+
+- [`security.sensitive-parameter`](#sensitive-parameter) — keeps a secret out of stack traces
+- [`@qmx-ignore`](../usage/baseline.md#inline-suppression) — accept one finding in place, with a reason
+
+---
 
 ## SQL Injection
 <!-- man: rule security.sql-injection -->
@@ -155,8 +161,14 @@ $stmt->execute();
 !!! warning
     SQL injection is one of the most dangerous and common web vulnerabilities. Never concatenate user input into SQL strings, even if you think the input is "safe."
 
----
 <!-- llms:skip-end -->
+
+**See also:**
+
+- [`code-smell.superglobals`](code-smell.md#superglobals) — every direct read of request data, whatever happens next
+- [`@qmx-ignore`](../usage/baseline.md#inline-suppression) — accept one finding in place, with a reason
+
+---
 
 ## XSS
 <!-- man: rule security.xss -->
@@ -204,8 +216,14 @@ echo (int) $_GET['id'];
 !!! warning
     XSS allows attackers to inject malicious scripts into pages viewed by other users. Always escape output, even in "internal" admin panels.
 
----
 <!-- llms:skip-end -->
+
+**See also:**
+
+- [`code-smell.superglobals`](code-smell.md#superglobals) — every direct read of request data, whatever happens next
+- [`@qmx-ignore`](../usage/baseline.md#inline-suppression) — accept one finding in place, with a reason
+
+---
 
 ## Command Injection
 <!-- man: rule security.command-injection -->
@@ -259,8 +277,14 @@ exec("convert " . escapeshellarg($_GET['filename']) . " output.png");
 !!! warning
     Command injection allows attackers to execute arbitrary commands on your server. Even with escaping, prefer PHP-native alternatives to shell commands when they exist.
 
----
 <!-- llms:skip-end -->
+
+**See also:**
+
+- [`code-smell.superglobals`](code-smell.md#superglobals) — every direct read of request data, whatever happens next
+- [`@qmx-ignore`](../usage/baseline.md#inline-suppression) — accept one finding in place, with a reason
+
+---
 
 ## Sensitive Parameter
 <!-- man: rule security.sensitive-parameter -->
@@ -330,8 +354,13 @@ function callApi(
 !!! tip
     The `#[\SensitiveParameter]` attribute was introduced in PHP 8.2. It replaces the value with `SensitiveParameterValue` in stack traces, preventing accidental exposure in logs and error reports.
 
----
 <!-- llms:skip-end -->
+
+**See also:**
+
+- [`security.hardcoded-credentials`](#hardcoded-credentials) — a secret written in the code itself
+
+---
 
 ## Detection scope
 

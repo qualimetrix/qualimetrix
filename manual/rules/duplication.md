@@ -254,6 +254,11 @@ bin/qmx check src/ --disable-rule=duplication.clone
 
     If a read fails or the detector reads different bytes for the same file between passes, it discards all clone results and reports incomplete analysis (exit 4). Baseline writes are refused. Rerun after edits finish.
 
+**See also:**
+
+- [`code-smell.identical-subexpression`](code-smell.md#identical-sub-expression) — repetition inside one expression
+- [Baseline](../usage/baseline.md) — accept what is there now and fail only on new or worse findings
+
 ## Valid window and explicit disabling
 
 `min_lines`, `min_tokens`, and `error` are positive integers. To skip detection, disable `duplication.clone` through configuration or selection. The detector consumes the prepared immutable options snapshot and does not fall back to raw configuration.

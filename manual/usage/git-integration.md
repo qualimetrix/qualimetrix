@@ -304,3 +304,8 @@ code_quality:
     reports:
       codequality: gl-code-quality-report.json
 ```
+
+**See also:**
+
+- [Baseline](baseline.md) — accept what is there now and fail only on new or worse findings
+- [`hook:install`](cli-options.md#hookinstall) — run the check before every commit
