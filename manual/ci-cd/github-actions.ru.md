@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Run Qualimetrix
-        uses: qualimetrix/qualimetrix@v0.36.0
+        uses: qualimetrix/qualimetrix@v0.36.1
         with:
           paths: 'src/'
           baseline: 'baseline.json'
@@ -53,7 +53,7 @@ jobs:
 
 ```yaml
 - name: Run Qualimetrix
-  uses: qualimetrix/qualimetrix@v0.36.0
+  uses: qualimetrix/qualimetrix@v0.36.1
   with:
     paths: 'src/'
     baseline: 'baseline.json'
@@ -63,7 +63,7 @@ jobs:
 
 ```yaml
 - name: Run Qualimetrix
-  uses: qualimetrix/qualimetrix@v0.36.0
+  uses: qualimetrix/qualimetrix@v0.36.1
   with:
     paths: 'src/ lib/ app/'
     config: 'qmx.yaml'
@@ -85,7 +85,7 @@ jobs:
 
       - name: Run Qualimetrix
         id: qmx
-        uses: qualimetrix/qualimetrix@v0.36.0
+        uses: qualimetrix/qualimetrix@v0.36.1
         with:
           paths: 'src/'
           format: 'sarif'
@@ -135,7 +135,7 @@ jobs:
 
 ```yaml
 - name: Run Qualimetrix
-  uses: qualimetrix/qualimetrix@v0.36.0
+  uses: qualimetrix/qualimetrix@v0.36.1
   with:
     paths: 'src/'
     format: 'json'
@@ -153,7 +153,7 @@ jobs:
 ```yaml
 - name: Run Qualimetrix
   id: qmx
-  uses: qualimetrix/qualimetrix@v0.36.0
+  uses: qualimetrix/qualimetrix@v0.36.1
   with:
     paths: 'src/'
   continue-on-error: true
@@ -188,7 +188,7 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Run Qualimetrix
-        uses: qualimetrix/qualimetrix@v0.36.0
+        uses: qualimetrix/qualimetrix@v0.36.1
         with:
           paths: 'src/'
           php-version: ${{ matrix.php-version }}
@@ -214,7 +214,7 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Run Qualimetrix
-        uses: qualimetrix/qualimetrix@v0.36.0
+        uses: qualimetrix/qualimetrix@v0.36.1
         with:
           paths: 'src/'
           baseline: 'baseline.json'
@@ -231,7 +231,7 @@ jobs:
 
       - name: Run Qualimetrix
         id: qmx
-        uses: qualimetrix/qualimetrix@v0.36.0
+        uses: qualimetrix/qualimetrix@v0.36.1
         with:
           paths: 'src/'
           baseline: 'baseline.json'
@@ -275,7 +275,7 @@ jobs:
         run: vendor/bin/phpstan analyse
 
       - name: Run Qualimetrix
-        uses: qualimetrix/qualimetrix@v0.36.0
+        uses: qualimetrix/qualimetrix@v0.36.1
         with:
           paths: 'src/'
 ```
