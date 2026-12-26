@@ -48,8 +48,7 @@ final class ErrorStream implements WorkerDiagnosticsInterface
     private readonly ErrorSections $sections;
     private int $depth = 0;
 
-    /** @var array<int, ?string> by the depth of the invocation */
-    private array $commands = [];
+    private ?string $command = null;
 
     public function __construct()
     {
@@ -85,8 +84,6 @@ final class ErrorStream implements WorkerDiagnosticsInterface
         if ($shared !== null && $this->channels() !== $shared) {
             throw new LogicException('A diagnostic stream cannot join two active invocations.');
         }
-        // A command may open an invocation of its own inside the one that dispatched it.
-        $this->commands[$this->depth + 1] = $this->depth === 0 ? null : $this->command();
         ++$this->depth;
 
         return $this->channels();
@@ -99,15 +96,15 @@ final class ErrorStream implements WorkerDiagnosticsInterface
         }
     }
 
-    /** The command of the innermost invocation, for the pointer into the manual. */
+    /** The running command, for the pointer into the manual. Whoever names it restores the previous one. */
     public function nameCommand(?string $command): void
     {
-        $this->commands[$this->depth] = $command;
+        $this->command = $command;
     }
 
     public function command(): ?string
     {
-        return $this->commands[$this->depth] ?? null;
+        return $this->command;
     }
 
     public function inInvocation(): bool

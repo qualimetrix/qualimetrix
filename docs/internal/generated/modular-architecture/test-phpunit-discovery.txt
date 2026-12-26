@@ -200,6 +200,7 @@ Available tests:
  - QmxFindingGate\Tests\CaseOutcomeCheckTest::itRequiresACoherentRefusalEnvelope"the coherent envelope"
  - QmxFindingGate\Tests\CaseOutcomeCheckTest::itRequiresACoherentRefusalEnvelope"the envelope before further errors"
  - QmxFindingGate\Tests\CaseOutcomeCheckTest::itRequiresACoherentRefusalEnvelope"the envelope before source publication"
+ - QmxFindingGate\Tests\CaseOutcomeCheckTest::itRequiresACoherentRefusalEnvelope"the envelope before the manual command"
  - QmxFindingGate\Tests\CaseOutcomeCheckTest::itRequiresEachSidesOwnDeclaredRefusalExitEvenWhenBothSidesAgree
  - QmxFindingGate\Tests\CaseOutcomeCheckTest::itRequiresTheCompleteIncompleteEnding"baseline exists"
  - QmxFindingGate\Tests\CaseOutcomeCheckTest::itRequiresTheCompleteIncompleteEnding"baseline succeeds"
@@ -15405,9 +15406,12 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"too many words without a catalog"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"too many words"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itTurnsLinksIntoCommands
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itExplainsAMetricOfTheProjectFromAReport#0
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itExplainsAMetricOfTheProjectFromAReport#1
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itForgetsTheCommandBeforeARefusalOfTheApplication
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"a damaged baseline"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"a key inside a preset"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"a key that an option of the command line requires"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"a retired root key"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"a retired rule option of the command line"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"a rule option of the command line"
@@ -18510,6 +18514,7 @@ Available tests:
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\HintRendererTest::itAddsTheDocumentationPointerAsItsOwnLineBelowHints
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\HintRendererTest::itAlwaysShowsHtmlFormatHint
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\HintRendererTest::itEscapesBackslashesInNamespaceHint
+ - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\HintRendererTest::itExplainsTheFindingShownFirst
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\HintRendererTest::itHidesHintDetailInDetailMode
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\HintRendererTest::itHidesHintDetailWhenReportIsEmpty
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\HintRendererTest::itProducesAPasteableNamespaceHint"apostrophe and metacharacters"
@@ -18630,6 +18635,7 @@ Available tests:
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Text\TextFormatterTest::itCutsTheDetailListAfterSortingIt"explicit severity grouping"
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Text\TextFormatterTest::itDoesNotSummariseADrillDownAsACleanRun
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Text\TextFormatterTest::itExplainsMissingMetricsOnceInFlatAndDetailedOutput
+ - Qualimetrix\Tests\Reporting\Unit\Formatter\Text\TextFormatterTest::itExplainsTheFindingShownFirst
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Text\TextFormatterTest::itFormatsClassLevelFinding
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Text\TextFormatterTest::itFormatsEmptyReport
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Text\TextFormatterTest::itFormatsFileLevelFinding

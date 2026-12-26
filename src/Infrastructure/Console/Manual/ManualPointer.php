@@ -30,8 +30,7 @@ final class ManualPointer
             return ManualCommandLine::ofWords(Catalog::Guide->value, 'baseline');
         }
         $position = $refusal?->position();
-        // The command line has no document to hold a position.
-        if ($position === null || self::isAbout($sources, ConfigurationSource::CommandLine)) {
+        if ($position === null) {
             return self::toCommand($command);
         }
 

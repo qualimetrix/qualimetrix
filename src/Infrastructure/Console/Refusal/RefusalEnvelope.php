@@ -32,7 +32,7 @@ final class RefusalEnvelope
      * refusal across layers — and is `null` for an outcome that is not one.
      *
      * `further_errors` lists the other refusals the same check raised, each as
-     * `{error, position, source}`. The key is always present; an empty list
+     * `{error, position, source, manual}`. The key is always present; an empty list
      * says only that this check found nothing else, not that the input is
      * sound: the checks after it have not run.
      *

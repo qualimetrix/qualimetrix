@@ -21,7 +21,7 @@ use Qualimetrix\Analysis\Finding\RuleConfiguration\Selection\RuleNameJudge;
 final class AuthoredSelectionDiagnostics
 {
     /**
-     * @param list<string> $unsuppressibleProducers producer whose every channel is out of reach of a per-rule suppression => its docs page
+     * @param list<string> $unsuppressibleProducers producer whose every channel is out of reach of a per-rule suppression
      *
      * @return list<ConfigurationDiagnostic>
      */

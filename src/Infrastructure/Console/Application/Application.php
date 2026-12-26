@@ -198,6 +198,7 @@ final class Application extends BaseApplication
         $format = self::requestedFormat($input);
         $channels = $this->refusalPresenter->beginInvocation();
         $channels->format = $format;
+        $outer = $this->errorStream->command();
         $this->errorStream->nameCommand(null);
 
         try {
@@ -230,6 +231,7 @@ final class Application extends BaseApplication
         } catch (Throwable $e) {
             return $this->refusalPresenter->unhandled($output, $channels->format, $e);
         } finally {
+            $this->errorStream->nameCommand($outer);
             $this->memoryHint?->unbind();
             $this->refusalPresenter->endInvocation();
         }

@@ -127,6 +127,18 @@ final class TextFormatterTest extends TestCase
     }
 
     #[Test]
+    public function itExplainsTheFindingShownFirst(): void
+    {
+        $warning = self::finding(new Location(RelativePath::fromString('src/A.php'), 1), SymbolPath::forClass('Shop', 'A'), 'code-smell.goto', 'code-smell.goto', 'First by rule', Severity::Warning);
+        $error = self::finding(new Location(RelativePath::fromString('src/Z.php'), 1), SymbolPath::forClass('Shop', 'Z'), 'size.method-count', 'size.method-count', 'First by severity', Severity::Error);
+        $report = ReportBuilder::create()->addFinding($warning)->addFinding($error)->filesAnalyzed(2)->build();
+
+        foreach ([$this->plainContext, new FormatterContext(useColor: false, detailLimit: 1)] as $context) {
+            self::assertStringContainsString("Explain a rule: qmx man rule size.method-count\n", $this->formatter->format($report, $context)->body);
+        }
+    }
+
+    #[Test]
     public function itReturnsTextName(): void
     {
         self::assertSame('text', $this->formatter->getName());

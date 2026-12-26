@@ -707,7 +707,7 @@ input is sound, because later checks have not run. In text every refusal is
 printed, each with its own `Source:` line, followed by their number.
 `manual` is the command that explains the refusal. `ManualPointer` derives it
 from the refusal and `ErrorStream::command()`, which `Application` names at
-dispatch and which belongs to one invocation; text prints each distinct one as a `Manual:`
+dispatch and restores after a nested run; text prints each distinct one as a `Manual:`
 line. `ProductCommandLoader` appends the same line to the `--help` of a command.
 
 `ConfigurationInputAdapter` resolves the document for `check`, `rules`,

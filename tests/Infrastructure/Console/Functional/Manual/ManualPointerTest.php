@@ -8,8 +8,8 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
-use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
 use Qualimetrix\Infrastructure\Console\Application\Application;
 use Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics;
 use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
@@ -94,7 +94,24 @@ final class ManualPointerTest extends TestCase
         yield 'an unknown option' => ["paths: [src]\n", ['command' => 'check', '--nonsense' => true], 'qmx man command check'];
         yield 'a rule option of the command line' => ["paths: [src]\n", $check + ['--rule-opt' => ['complexity.ccn:warnin=1']], 'qmx man command check'];
         yield 'a retired rule option of the command line' => ["paths: [src]\n", $check + ['--rule-opt' => ['coupling.cbo:exclude_paths=x']], 'qmx man command check'];
+        yield 'a key that an option of the command line requires' => ["paths: [src]\n", $check + ['--rule-opt' => ['architecture.unassigned-class:mode=error']], 'qmx man config architecture.layers'];
         yield 'an unknown command' => ["paths: [src]\n", ['command' => 'nonsense'], self::FRONT_PAGE];
+    }
+
+    /** The code is defined by the project, so no registry names it; the report is what a reader follows. */
+    #[Test]
+    #[TestWith(['summary'])]
+    #[TestWith(['text'])]
+    public function itExplainsAMetricOfTheProjectFromAReport(string $format): void
+    {
+        file_put_contents('qmx.yaml', "paths: [src]\nonly_rules: [computed.code-density]\ncomputed_metrics:\n  computed.code-density: {formula: '99', levels: [project], error: 90}\n");
+
+        $tester = new ApplicationTester(self::application());
+        $tester->run(['command' => 'check', '--no-snapshot' => true, '--format' => $format]);
+        self::assertSame(1, substr_count($tester->getDisplay(), "Explain a rule: qmx man rule computed.code-density\n"), $tester->getDisplay());
+
+        $tester->run(['command' => 'man', 'words' => ['rule', 'computed.code-density']]);
+        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
     }
 
     #[Test]
@@ -143,8 +160,11 @@ final class ManualPointerTest extends TestCase
     #[Test]
     public function itReturnsToTheOuterCommandAfterANestedInvocation(): void
     {
-        $diagnostics = ConsoleDiagnostics::fresh();
-        $application = new Application($diagnostics->errorStream, $diagnostics->refusalPresenter, static fn() => new ComposerManifestReader());
+        // Through the production wiring: its memory hint opens an invocation of its own.
+        $application = Application::forProduct(
+            static fn(ConsoleDiagnostics $diagnostics) => (new ContainerFactory())->create($diagnostics),
+            OutOfMemoryHint::register(),
+        );
         $application->setAutoExit(false);
         $application->addCommand((new Command('rules'))->setCode(static fn(): int => throw new InvalidArgumentException('inner')));
         $application->addCommand((new Command('check'))->setCode(static function (InputInterface $input, OutputInterface $output) use ($application): int {

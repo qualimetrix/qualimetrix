@@ -8,6 +8,7 @@ use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\Contract\Report\Report;
 use Qualimetrix\Reporting\Formatter\Ansi\AnsiColor;
+use Qualimetrix\Reporting\Formatter\Detail\DetailedFindingRenderer;
 
 /**
  * Renders contextual hints at the bottom of the summary output.
@@ -48,8 +49,10 @@ final class HintRenderer
         $hints[] = '--format=html -o report.html for full report';
 
         $lines[] = $color->dim('Hints: ' . implode(' | ', $hints));
-        if ($report->findings !== []) {
-            $lines[] = $color->dim(ProductIdentity::rulePointerText($report->findings[0]->code));
+        // The first top issue is what the reader sees first; without that list, the worst finding.
+        $first = ($report->topIssues[0] ?? null)->finding ?? DetailedFindingRenderer::worst($report)[0] ?? null;
+        if ($first !== null) {
+            $lines[] = $color->dim(ProductIdentity::rulePointerText($first->code));
         }
 
         // Own line, not another hint: a documentation address is not an action,
