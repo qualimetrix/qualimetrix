@@ -15207,6 +15207,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectivesCommandTest::itLeavesADirectiveUnmeasuredWhenItsRuleIsSwitchedOff"every level of it"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectivesCommandTest::itLeavesADirectiveUnmeasuredWhenItsRuleIsSwitchedOff"the level the directive sits on"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectivesCommandTest::itLeavesADirectiveUnmeasuredWhenItsRuleIsSwitchedOff"the whole rule"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectivesCommandTest::itLeavesOutWhatTheExcludeOptionNames
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectivesCommandTest::itLeavesTheBannedChannelInsideEveryStageAfterSuppression
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectivesCommandTest::itLetsFinalSelectionDecideWhetherARefusalFails
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectivesCommandTest::itNamesMeasuredCountsForExcludedGeneratedAndEmptyEntries

@@ -92,14 +92,10 @@ final class CheckCommandDefinition
 
     private static function addFileOptions(Command $command): void
     {
-        $command
-            ->addOption(
-                'exclude',
-                null,
-                InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY,
-                'Directories to exclude with exact:, subtree:, or regex: (repeatable). An unused selector is reported as discovery.unmatched-exclude',
-                [],
-            )
+        AnalysisReportCommandDefinition::addExcludeOption(
+            $command,
+            'Directories to exclude with exact:, subtree:, or regex: (repeatable). An unused selector is reported as discovery.unmatched-exclude',
+        )
             ->addOption(
                 'suppress-path',
                 null,

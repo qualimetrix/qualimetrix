@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `baseline:generate`, `baseline:update`, `baseline:cleanup` and `baseline:explain` accept `--cache-dir`, and `directives` accepts `--exclude`, both with the meaning they have for `check`.
+
 ## [0.37.0] - 2026-12-26
 
 ### Changed

@@ -26,11 +26,8 @@ use Symfony\Component\Console\Input\InputOption;
  * flag off the input by name for every command alike.
  *
  * The execution options (`--no-cache`, `--cache-dir`, `--workers`, `--memory-limit`)
- * live here too, as {@see addCacheOptions()}, {@see addNoCacheOption()},
- * {@see addWorkersOption()} and {@see addMemoryLimitOption()}: a command that
- * accepts one of them accepts the spelling and meaning `check` gives it.
- * `--cache-dir` is a separate method because `baseline:*`
- * commands accept the switch without the directory.
+ * and `--exclude` live here too: a command that accepts one of them accepts the
+ * spelling and meaning `check` gives it.
  */
 final class AnalysisReportCommandDefinition
 {
@@ -111,7 +108,13 @@ final class AnalysisReportCommandDefinition
     /** `--no-cache` and `--cache-dir`. */
     public static function addCacheOptions(Command $command): Command
     {
-        return self::addNoCacheOption($command)
+        return $command
+            ->addOption(
+                'no-cache',
+                null,
+                InputOption::VALUE_NONE,
+                'Disable AST caching. For a full check, use --no-snapshot as well to skip automatic snapshots.',
+            )
             ->addOption(
                 'cache-dir',
                 null,
@@ -120,13 +123,15 @@ final class AnalysisReportCommandDefinition
             );
     }
 
-    public static function addNoCacheOption(Command $command): Command
+    /** Every value reaches the run as `check` reads it; only what becomes of an unused selector differs, so the caller describes it. */
+    public static function addExcludeOption(Command $command, string $description): Command
     {
         return $command->addOption(
-            'no-cache',
+            'exclude',
             null,
-            InputOption::VALUE_NONE,
-            'Disable AST caching. For a full check, use --no-snapshot as well to skip automatic snapshots.',
+            InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY,
+            $description,
+            [],
         );
     }
 
