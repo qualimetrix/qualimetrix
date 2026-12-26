@@ -41,6 +41,6 @@ final class SnapshotDiffCommand extends SnapshotCommand
             $answer[$side]['clockRegression'] = $age < 0;
         }
 
-        return new QueryAnswer(['status' => 'fixed snapshots'], $answer, $answer['before']['complete'] === true && $answer['after']['complete'] === true);
+        return QueryAnswer::comparing($answer);
     }
 }

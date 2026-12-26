@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+
+- The text of `snapshot:diff` prints one fact per line, `-` for removed and `+` for added, with names ready to paste, instead of a nested tree. Empty sections are gone, and a comparison without differences answers `No changes in recorded facts.` Switch scripts that read the text to `--format=json`, which is unchanged.
+
 ### Changed
 
 - `baseline:generate`, `baseline:update`, `baseline:cleanup` and `baseline:explain` accept `--cache-dir`, and `directives` accepts `--exclude`, both with the meaning they have for `check`.

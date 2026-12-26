@@ -14,9 +14,9 @@ final readonly class QueryAnswer
     /**
      * @param array<string,mixed> $fields
      * @param array<string,mixed> $data
-     * @param (Closure(array<string,mixed>):iterable<string>)|null $lines Without them the text prints every field as a tree.
+     * @param Closure(array<string,mixed>):iterable<string> $lines
      */
-    public function __construct(private array $fields, private array $data, public bool $complete, private ?Closure $lines = null) {}
+    public function __construct(private array $fields, private array $data, public bool $complete, private Closure $lines) {}
 
     /**
      * @param Closure():array<string,mixed> $question
@@ -37,6 +37,14 @@ final readonly class QueryAnswer
         return new self($fields, $answer, $summary['complete'], $lines);
     }
 
+    /** @param array<string,mixed> $answer */
+    public static function comparing(array $answer): self
+    {
+        $complete = $answer['before']['complete'] === true && $answer['after']['complete'] === true;
+
+        return new self(['status' => 'fixed snapshots'], $answer, $complete, DiffText::answer(...));
+    }
+
     public function render(string $format): string
     {
         $fields = $this->fields + ['complete' => $this->complete];
@@ -45,7 +53,7 @@ final readonly class QueryAnswer
 
             return json_encode(PlainText::framed($document), \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES) . "\n";
         }
-        return $this->text($fields, ($this->lines ?? TreeText::lines(...))($this->data));
+        return $this->text($fields, ($this->lines)($this->data));
     }
 
     /**

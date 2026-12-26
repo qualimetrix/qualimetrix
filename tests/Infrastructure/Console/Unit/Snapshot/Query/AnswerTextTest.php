@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query;
 
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\DiffText;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Graph\GraphText;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\LinkText;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\PlainText;
@@ -16,6 +18,7 @@ use Qualimetrix\Infrastructure\Console\Snapshot\Query\Views\AssignmentText;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Views\ExplanationText;
 
 #[CoversClass(AssignmentText::class)]
+#[CoversClass(DiffText::class)]
 #[CoversClass(ExplanationText::class)]
 #[CoversClass(GraphText::class)]
 #[CoversClass(LinkText::class)]
@@ -345,6 +348,106 @@ final class AnswerTextTest extends TestCase
         $layer['alternatives']['items'] = [];
         $layer['positiveCriteria'] = ['matched' => self::NONE, 'undecidable' => self::NONE];
         self::assertSame('  membership (all) undecided: (criteria not shown)', $answer($layer)[2]);
+    }
+
+    /**
+     * @param array<string,mixed> $row
+     */
+    #[Test]
+    #[DataProvider('changedFacts')]
+    public function itPrintsEveryChangedFactOnOneSignedLine(string $section, array $row, string $expected): void
+    {
+        $changes = ['added' => [$row], 'removed' => [$row], 'omitted' => ['added' => 2, 'removed' => 0]];
+        $lines = self::lines(DiffText::answer(self::comparison([$section => $changes])));
+        self::assertSame(['- ' . $expected, '+ ' . $expected], \array_slice($lines, 2, 2));
+        self::assertMatchesRegularExpression('/\ATruncated: added [a-z ]+ omitted 2; use --limit=3\.\z/', $lines[4]);
+        self::assertCount(5, $lines);
+        self::assertStringNotContainsString('\\\\', implode("\n", $lines));
+    }
+
+    /** @return iterable<string, array{string, array<string,mixed>, string}> */
+    public static function changedFacts(): iterable
+    {
+        $edge = [
+            'source' => 'App\A', 'target' => 'App\C', 'kind' => 'type_hint', 'file' => 'src/A.php', 'ordinal' => 0, 'line' => 1,
+            'shape' => null, 'attributeSite' => null, 'nestedAnonymous' => false, 'interfaceExtends' => false,
+        ];
+        yield 'dependency' => ['dependencies', $edge, 'App\A -> App\C  src/A.php:1 type_hint'];
+        yield 'dependency of a single type' => ['dependencies', ['shape' => 'single'] + $edge, 'App\A -> App\C  src/A.php:1 type_hint'];
+        yield 'dependency without a line' => ['dependencies', ['line' => null] + $edge, 'App\A -> App\C  src/A.php type_hint'];
+        yield 'dependency with every note' => ['dependencies', [
+            'shape' => 'nullable', 'attributeSite' => 'property', 'nestedAnonymous' => true, 'interfaceExtends' => true, 'ordinal' => 1,
+        ] + $edge, 'App\A -> App\C  src/A.php:1 type_hint  shape nullable  attribute on property  in anonymous class  between interfaces  declaration #1'];
+        $class = ['name' => 'App\A', 'kind' => 'class', 'file' => 'src/A.php', 'ordinal' => 0, 'line' => 3, 'declaresToString' => false, 'aliasesTraitMethodAsToString' => false];
+        yield 'declaration' => ['declarations', $class, 'class App\A  src/A.php:3'];
+        yield 'declaration with every note' => [
+            'declarations',
+            ['ordinal' => 2, 'declaresToString' => true, 'aliasesTraitMethodAsToString' => true] + $class,
+            'class App\A  src/A.php:3  declares __toString  aliases __toString  declaration #2',
+        ];
+        yield 'node' => ['nodes', ['name' => 'Lib\Base', 'status' => 'unresolved'], 'node Lib\Base  unresolved'];
+        yield 'file' => ['coverage', ['file' => 'src/A.php', 'status' => 'analyzed', 'failure' => null], 'file src/A.php  analyzed'];
+        yield 'failed file' => ['coverage', ['file' => 'src/A.php', 'status' => 'failed', 'failure' => 'parse'], 'file src/A.php  failed  parse'];
+        $field = ['view' => 'default', 'layer' => null, 'field' => 'coverage', 'value' => 'error'];
+        yield 'policy' => ['policy', $field, 'policy default  coverage = error'];
+        yield 'policy of a layer' => ['policy', ['layer' => 'orders', 'field' => 'entries[0].patterns[0]', 'value' => 'App\Orders'] + $field, 'policy default  layer orders  entries[0].patterns[0] = App\Orders'];
+        yield 'boolean' => ['policy', ['value' => true] + $field, 'policy default  coverage = true'];
+        yield 'text that reads as a boolean' => ['policy', ['value' => 'true'] + $field, 'policy default  coverage = "true"'];
+        yield 'null' => ['policy', ['value' => null] + $field, 'policy default  coverage = null'];
+        yield 'text that reads as null' => ['policy', ['value' => 'null'] + $field, 'policy default  coverage = "null"'];
+        yield 'count' => ['policy', ['value' => 0] + $field, 'policy default  coverage = 0'];
+        yield 'text that reads as a count' => ['policy', ['value' => '0'] + $field, 'policy default  coverage = "0"'];
+        yield 'expansion' => ['expansion', ['field' => 'provisional', 'value' => false] + $field, 'expansion default  provisional = false'];
+        $member = ['view' => 'default', 'name' => 'App\A', 'layer' => 'orders', 'edgeEndOnly' => false, 'uncertain' => false];
+        yield 'assignment' => ['membership', $member + ['contender' => null], 'assignment default  App\A  orders'];
+        yield 'possible owner' => [
+            'membership',
+            ['layer' => null, 'edgeEndOnly' => true, 'uncertain' => true, 'contender' => 'billing'] + $member,
+            'assignment default  App\A  (no layer)  edge end only  uncertain  possible owner billing',
+        ];
+        yield 'exposed class' => ['exposes', $member, 'exposed default  App\A  orders'];
+        yield 'entry criterion' => ['entryCriteria', ['position' => 1, 'field' => 'membership.mode', 'value' => 'any'], 'entry criterion [1]  membership.mode = any'];
+        yield 'entry outcome' => ['entryOutcomes', ['name' => 'App\A', 'outcomes' => '1?0'], 'entry outcome App\A  1?0'];
+        yield 'reach limit' => ['maxReachWork', ['value' => 500], 'max reach work 500'];
+    }
+
+    #[Test]
+    public function itSaysWhyAComparisonCannotBeTrustedEvenWithoutChanges(): void
+    {
+        $answer = self::comparison([]);
+        self::assertSame(['Before: one  5s ago  analyzed files 3', 'After: two  5s ago  analyzed files 3', 'No changes in recorded facts.'], self::lines(DiffText::answer($answer)));
+        $answer['scopeChanged'] = $answer['configurationChanged'] = true;
+        $answer['after'] = ['complete' => false, 'generatedExcludedFiles' => 1, 'excluded' => 2, 'failures' => 4, 'clockRegression' => true] + $answer['after'];
+        self::assertSame([
+            'Before: one  5s ago  analyzed files 3',
+            'After: two  clock regression  analyzed files 3  generated files skipped 1  excluded paths 2  failures 4  incomplete',
+            'Configuration changed: recorded values or the places that write them differ, so the scope may differ too.',
+            'No changes in recorded facts.',
+        ], self::lines(DiffText::answer($answer)));
+        $answer['configurationChanged'] = false;
+        self::assertSame('Scope changed: the analysed paths, exclusions or suppressions differ.', self::lines(DiffText::answer($answer))[2]);
+    }
+
+    #[Test]
+    public function itRefusesToDropAComparisonSectionItCannotPrint(): void
+    {
+        $this->expectException(LogicException::class);
+        self::lines(DiffText::answer(self::comparison(['added later' => ['added' => [], 'removed' => [], 'omitted' => ['added' => 0, 'removed' => 0]]])));
+    }
+
+    /**
+     * @param array<string,mixed> $sections
+     *
+     * @return array<string,mixed>
+     */
+    private static function comparison(array $sections): array
+    {
+        $side = [
+            'created' => 0, 'scope' => 's', 'configuration' => 'c', 'complete' => true, 'analyzedFiles' => 3,
+            'generatedExcludedFiles' => 0, 'excluded' => 0, 'failures' => 0, 'ageSeconds' => 5, 'clockRegression' => false,
+        ];
+
+        return ['before' => ['id' => 'one'] + $side, 'after' => ['id' => 'two'] + $side, 'scopeChanged' => false, 'configurationChanged' => false] + $sections;
     }
 
     /**

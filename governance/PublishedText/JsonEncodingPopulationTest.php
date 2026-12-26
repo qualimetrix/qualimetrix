@@ -47,7 +47,7 @@ final class JsonEncodingPopulationTest extends TestCase
         \Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPresenter::class => 'View names and failure paths use SourceBytes. Pin labels are validated UTF-8.',
         \Qualimetrix\Infrastructure\Console\Snapshot\Query\QueryAnswer::class => 'Query and diff keys are fixed; PlainText frames every string value reversibly.',
         \Qualimetrix\Infrastructure\Console\Snapshot\Query\PlainText::class => 'Names are framed by SourceBytes before the quoted form is encoded.',
-        \Qualimetrix\Infrastructure\Console\Snapshot\Query\TreeText::class => 'Comparison keys are fixed; PlainText frames string values.',
+        \Qualimetrix\Infrastructure\Console\Snapshot\Query\DiffText::class => 'Only booleans, counts and null are encoded; PlainText prints string values.',
         \Qualimetrix\Infrastructure\Console\Snapshot\SnapshotSession::class => 'Build identity uses tool and runtime versions and package references only.',
         \Qualimetrix\Infrastructure\Console\Baseline\ChannelRename\ChannelRenameReporter::class => 'Renamed channels come from parsed baseline documents.',
         \Qualimetrix\Infrastructure\Logging\LoggerHelperTrait::class => 'Invalid strings are escaped after the native UTF-8 refusal.',

@@ -202,7 +202,7 @@ Console/
 ├── Snapshot/
 │   ├── Automatic/              # full check eligibility, input protection and optional publication
 │   ├── Export/                 # SnapshotExportCommand, ExportTarget and Document/{DotInput,ExportInput,ExportDocument,ExportJson}
-│   ├── Query/                  # QuestionCommand, QueryArguments, QueryAnswer, SnapshotDiffCommand and shared PlainText, LinkText, TreeText; Graph/, Reach/ and Views/ hold commands with their text
+│   ├── Query/                  # QuestionCommand, QueryArguments, QueryAnswer, SnapshotDiffCommand and shared DiffText, PlainText, LinkText; Graph/, Reach/ and Views/ hold commands with their text
 │   ├── CaptureInvocation.php
 │   ├── ScopeBudget.php
 │   ├── SnapshotAnalysis.php
@@ -795,7 +795,8 @@ string. Fixed notes such as `(no layer)` contain a space, so no name imitates
 them. Text drops an empty or false field only when its absence is unambiguous.
 Every gap, doubt, truncated list and declared exposure keeps a line, and a
 criterion that decided an answer appears even when the limit hides its test.
-`TreeText` prints the comparison of `snapshot:diff` as nested fields.
+`DiffText` prints the comparison of `snapshot:diff`: a signed line per fact, with every column that
+tells two facts apart. It throws on a comparison section without a text form.
 JSON starts with `meta`, then status fields and completeness, then the query's
 own fields. Single-snapshot questions include ID, age, clock regression and
 `fresh`, `refreshed` with reason or `fixed snapshot`. Diff identifies its two
