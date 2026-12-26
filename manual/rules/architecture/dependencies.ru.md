@@ -124,7 +124,7 @@ final class UserPresenter
 
 <!-- llms:skip-end -->
 
-**Смотри также:**
+**См. также:**
 
 - [`architecture:test`](policy-tests.ru.md) — проверить, что политика разрешает и запрещает то, что задумано
 - [`architecture.internal-access`](#internal-access) — слой разрешён, но используется его внутренний класс
@@ -353,7 +353,7 @@ architecture:
 
 Правило включено по умолчанию, принимает `enabled` и `severity` (`info`, `warning` по умолчанию или `error`). Для всех проверок границ используйте `--only-rule='architecture.*'`: проверка одних запрещённых связей пропустит доступ к внутренним классам. Для повышения уровня задайте `--rule-opt=architecture.internal-access:severity=error`. Подавление по источнику и [учёт в baseline](../../usage/baseline.ru.md) работают как у запрещённых связей.
 
-**Смотри также:**
+**См. также:**
 
 - [`architecture.layer-violation`](#нарушения-слоёв-layer-violations) — не разрешён сам слой
 - [Разрешить публичный контракт](../../guides/modular-monolith-boundaries.ru.md#c5-как-разрешить-публичный-контракт-и-выявить-доступ-к-внутренним-классам) — пример `exposes`

@@ -86,7 +86,7 @@ clamp(100 - max((m["complexity.ccn.avg"] ?? 1) - 2, 0) * 2.0 - max((m["complexit
 clamp(100 - max((m["complexity.ccn.sum"] ?? 0) / max(m["size.symbol-method-count"], 1) - 2, 0) * 5.0 - max((m["complexity.cognitive.sum"] ?? 0) / max(m["size.symbol-method-count"], 1) - 1, 0) * 4.0 - max((m["complexity.ccn.p95"] ?? 0) - 5, 0) ** 0.5 * 3.0 - max((m["complexity.cognitive.p95"] ?? 0) - 6, 0) ** 0.5 * 3.0 - max((m["complexity.ccn.max"] ?? 0) - 20, 0) ** 0.5 * 0.8, 0, 100)
 ```
 
-**Смотри также:**
+**См. также:**
 
 - [`complexity.*`](../rules/complexity.ru.md) — правила, которые называют методы, испортившие оценку
 - [`--format=health`](../usage/output-formats.ru.md#health) — входы оценки с их значениями
@@ -138,7 +138,7 @@ clamp(weighted_mean((m["cohesion.tcc"] ?? null) === null ? null : (m["cohesion.t
 clamp(weighted_mean((m["cohesion.tcc.avg"] ?? null) === null ? null : (m["cohesion.tcc.avg"] + (1 - m["cohesion.tcc.avg"]) * ((m["cohesion.pure-method-count.avg"] ?? 0) / max(m["cohesion.tcc-method-count.avg"] ?? 1, 1)) * 0.4) ** 0.5 * 100, 0.5, (m["cohesion.lcom.avg"] ?? null) === null ? null : (1 - clamp((max(m["cohesion.lcom.avg"] - (m["cohesion.pure-method-count.avg"] ?? 0) * 0.7, 1) - 1) / 5, 0, 1)) * 100, 0.5), 0, 100)
 ```
 
-**Смотри также:**
+**См. также:**
 
 - [`cohesion.lcom`](../rules/cohesion.ru.md#lcom----недостаток-связности-методов) — называет классы, испортившие оценку
 - [`--format=health`](../usage/output-formats.ru.md#health) — входы оценки с их значениями
@@ -195,7 +195,7 @@ clamp(100 * 18 / (18 + (m["coupling.distance"] ?? 0) * 6 + max((m["coupling.ce-p
 clamp(100 * 18 / (18 + (m["coupling.distance-own.avg"] ?? 0) * 6 + max((m["coupling.ce-packages.avg"] ?? 0) * 3.0 + (m["coupling.ce.avg"] ?? 0) ** 0.5 * 0.5 - 4, 0) * 4 + max((m["coupling.ce.max"] ?? 0) - 30, 0) ** 0.5 * 0.8), 0, 100)
 ```
 
-**Смотри также:**
+**См. также:**
 
 - [`coupling.ce`](../rules/coupling.ru.md#ce) — называет классы, у которых много исходящих зависимостей
 - [`--format=health`](../usage/output-formats.ru.md#health) — входы оценки с их значениями
@@ -220,7 +220,7 @@ clamp(m["design.type-coverage.all"] ?? 0, 0, 100)
 clamp(((m["design.type-coverage.param.typed.sum"] ?? 0) + (m["design.type-coverage.return.typed.sum"] ?? 0) + (m["design.type-coverage.property.typed.sum"] ?? 0)) / ((m["design.type-coverage.param.total.sum"] ?? 0) + (m["design.type-coverage.return.total.sum"] ?? 0) + (m["design.type-coverage.property.total.sum"] ?? 0)) * 100, 0, 100)
 ```
 
-**Смотри также:**
+**См. также:**
 
 - [`design.type-coverage.param`](../rules/design.ru.md#parameter-type-coverage) — называет классы с нетипизированными параметрами
 - [`--format=health`](../usage/output-formats.ru.md#health) — входы оценки с их значениями
@@ -245,7 +245,7 @@ clamp(100 - max(85 - (m["maintainability.mi.avg"] ?? 75), 0) * 1.5 - max(65 - (m
 clamp(100 - max(85 - (m["maintainability.mi.avg"] ?? 75), 0) * 2.5 - max(65 - (m["maintainability.mi.p5"] ?? 65), 0) ** 0.5 * 4.5 - max(5 - (m["maintainability.mi.min"] ?? 5), 0) ** 0.4 * 1.5, 0, 100)
 ```
 
-**Смотри также:**
+**См. также:**
 
 - [`maintainability.mi`](../rules/maintainability.ru.md#индекс-поддерживаемости-maintainability-index) — называет методы, испортившие оценку
 - [`--format=health`](../usage/output-formats.ru.md#health) — входы оценки с их значениями
@@ -275,7 +275,7 @@ clamp(weighted_mean(m["health.complexity"], 0.35, m["health.cohesion"], 0.25, m[
 clamp(weighted_mean(m["health.complexity"], 0.30, m["health.cohesion"], 0.20, m["health.coupling"], 0.20, m["health.typing"], 0.10, m["health.maintainability"], 0.20), 0, 100)
 ```
 
-**Смотри также:**
+**См. также:**
 
 - [`exclude_health`](../getting-started/configuration.ru.md#исключение-измерений-здоровья-exclude_health) — не учитывать измерение в общей оценке
 - [`--format=health`](../usage/output-formats.ru.md#health) — входы оценки с их значениями

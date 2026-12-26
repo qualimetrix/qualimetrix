@@ -118,7 +118,7 @@ policy-tests.yaml [1] with from=Domain, to=Domain
 
 Коды выхода: 0, если все ожидания выполнены; 2, если нет; 3 при нечитаемом файле или конфигурации; 4, если исчерпан `max_reach_work` или `max_reach_output_bytes`. `--config`, `--preset`, `--fail-on` и `--format=json` работают как у `check`.
 
-**Смотри также:**
+**См. также:**
 
 - [`architecture.layer-violation`](dependencies.ru.md#нарушения-слоёв-layer-violations) — находка, которую даёт политика
 - [Проверить принадлежность](../../usage/snapshots.ru.md#как-проверить-назначение-и-сравнить-версии) — в какой слой попал класс и по какому критерию

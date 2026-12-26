@@ -218,7 +218,7 @@ rules:
 bin/qmx check src/ --rule-opt="maintainability.mi:threshold=20"
 ```
 
-**Смотри также:**
+**См. также:**
 
 - [`complexity.ccn`](complexity.ru.md#цикломатическая-сложность) — один из входов, с ним проще работать
 - [`health.maintainability`](../reference/health-scores.ru.md#healthmaintainability) — индекс класса, пространства имён или проекта одной оценкой

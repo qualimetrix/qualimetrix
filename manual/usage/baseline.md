@@ -434,7 +434,7 @@ not-compared rather than accepted or promoted.
 
 **See also:**
 
-- [Baseline in GitHub Actions](../ci-cd/github-actions.md#with-baseline) — a complete workflow
+- [GitHub Actions](../ci-cd/github-actions.md#quick-start) — a workflow with a baseline
 - [Git integration](git-integration.md) — report only what a change touched
 
 

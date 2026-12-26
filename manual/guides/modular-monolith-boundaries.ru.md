@@ -288,7 +288,7 @@ bin/qmx check src/ --report=git:staged --rule-opt=architecture.new-declaration:r
 См. [правила архитектуры](../rules/architecture/index.ru.md) о синтаксисе слоёв и
 [исследование архитектуры](architecture-investigation.ru.md) о командах для графа и метрик.
 
-**Смотри также:**
+**См. также:**
 
 - [`architecture:test`](../rules/architecture/policy-tests.ru.md) — держать под тестом примеры разрешённых и запрещённых зависимостей
 - [`architecture.layers`](../rules/architecture/layers.ru.md) — все критерии слоя

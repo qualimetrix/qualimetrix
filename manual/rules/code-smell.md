@@ -272,12 +272,13 @@ try {
 
 4. **Suppress it with a reason** if ignoring the exception is intentional: a comment in the `catch` does not clear the finding, `@qmx-ignore code-smell.empty-catch -- <reason>` does.
 
----
 <!-- llms:skip-end -->
 
 **See also:**
 
 - [`code-smell.error-suppression`](#error-suppression) — another way an error disappears
+
+---
 
 ## Error Suppression
 <!-- man: rule code-smell.error-suppression -->
@@ -538,12 +539,13 @@ Common request abstractions:
 - **Symfony:** `Request` from HttpFoundation
 - **Laravel:** `Illuminate\Http\Request`
 
----
 <!-- llms:skip-end -->
 
 **See also:**
 
 - [`security.*`](security.md) — what happens when that input reaches SQL, HTML or a shell
+
+---
 
 ## Constructor Over-injection
 <!-- man: rule code-smell.constructor-overinjection -->
@@ -880,12 +882,13 @@ These are almost always bugs -- inspect each occurrence and fix the intended log
 
 5. **Duplicate switch cases:** Remove the unreachable `case` or fix its value.
 
----
 <!-- llms:skip-end -->
 
 **See also:**
 
 - [`duplication.clone`](duplication.md#code-duplication) — repeated blocks instead of repeated expressions
+
+---
 
 ## Unused Private Members
 <!-- man: rule code-smell.unused-private -->
@@ -941,12 +944,13 @@ class OrderService
 - **Change visibility** to `protected` or `public` if the member is used by subclasses or external code.
 - If the member is intentionally kept, place `@qmx-ignore code-smell.unused-private` on that member. It reaches findings on the member's lines only; a promoted parameter also reaches its corresponding property finding. See [member reach](../usage/baseline.md#declaration-binding-and-member-reach).
 
----
 <!-- llms:skip-end -->
 
 **See also:**
 
 - [`architecture.unreached-declaration`](architecture/reachability.md#unreached-declaration) — whole classes that no entry point reaches
+
+---
 
 ## Unreachable Code
 <!-- man: rule code-smell.unreachable-code -->

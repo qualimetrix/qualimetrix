@@ -352,7 +352,7 @@ removed no class from it, while the layer's own criteria (patterns:
 
 Это обычная проектная находка producer `architecture.layer-declaration`: она учитывает `fail_on`, точный выбор канала и baseline. Inline-директива не подавляет проектный aggregate без объявления-субъекта. Выключение `architecture.layer-violation` её не выключает.
 
-**Смотри также:**
+**См. также:**
 
 - [Проверить принадлежность](../../usage/snapshots.ru.md#как-проверить-назначение-и-сравнить-версии) — в какой слой попал класс и по какому критерию
 

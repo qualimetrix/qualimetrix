@@ -221,6 +221,7 @@ God class detection is the most actionable cohesion-related rule. For each findi
 - **4/4 criteria match** (high WMC, high LCOM, low TCC, large size) is almost always a genuine god class
 - **3/4 criteria match** needs manual review -- check if the class follows a known pattern (factory, visitor, formatter) where low cohesion is acceptable
 - If **TCC >= 0.5**, the class is measurably cohesive and may be flagged incorrectly on the LCOM axis
+<!-- llms:skip-end -->
 
 ### Using LCOM4 for Splitting Decisions
 
@@ -256,11 +257,6 @@ Two populations account for most of what you will see:
   members needs only two such names to land on the threshold.
 
 Use `excludeReadonly: true` and `excludePromotedOnly: true` for codebases with PHP 8.2+ DTOs. Where a plain class is deliberately a record, prefer making it `readonly` over suppressing with `@qmx-ignore design.data-class` — the intent then reads from the code. For the second population, renaming the method to say what it does is usually the better fix.
-<!-- llms:skip-end -->
-
-<!-- llms-only
-Inspect LCOM4 components for independent responsibilities. Review shared fields and method calls before splitting. For a data class, distinguish intentional records from methods that compute values behind accessor names.
--->
 
 ---
 

@@ -114,7 +114,6 @@ class OrderService
 
 3. **Use composition.** If the original class needs to orchestrate these operations, inject the new services as dependencies.
 
----
 <!-- llms:skip-end -->
 
 **See also:**
@@ -122,6 +121,8 @@ class OrderService
 - [`complexity.wmc`](complexity.md#wmc----weighted-methods-per-class) — the complexity of those methods in total
 - [`design.god-class`](design.md#god-class) — size, complexity and cohesion judged together
 - [`@qmx-threshold`](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
+
+---
 
 ## Class Count
 <!-- man: rule size.class-count -->
@@ -208,12 +209,13 @@ App\Service\                  # 28 classes -- too many!
 
 2. **Follow the Single Responsibility Principle** at the namespace level -- each namespace should represent one cohesive concept.
 
----
 <!-- llms:skip-end -->
 
 **See also:**
 
 - [`architecture.layers`](architecture/layers.md) — keep the boundary checked once you split the namespace
+
+---
 
 ## Property Count
 <!-- man: rule size.property-count -->

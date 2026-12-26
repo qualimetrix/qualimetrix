@@ -165,7 +165,7 @@ Unassigned declarations: App\Legacy\Bar, App\Legacy\Baz, App\Legacy\Foo. ...
 
 Unassigned-class принимает общий enabled наряду с mode. enabled:false с mode:warn законно и выключено; explicit enabled:true с mode:ignore отказывает. Для отчёта задай warn/error или убери exact enable. Shared layer evidence подготавливается, когда нужен любому законно активному producer; disable соседа этот producer не выключает. Layer-violation сохраняет собственный default-enabled/no-layers short circuit. [Формы конфигурации](../../getting-started/configuration.ru.md) проверяются до discovery.
 
-**Смотри также:**
+**См. также:**
 
 - [`architecture.coverage-gap`](#режимы-покрытия-coverage) — концы зависимостей без слоя, а не классы
 - [Проверить принадлежность](../../usage/snapshots.ru.md#как-проверить-назначение-и-сравнить-версии) — в какой слой попал класс и по какому критерию

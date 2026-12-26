@@ -123,7 +123,7 @@ rules:
 bin/qmx check src/ --rule-opt="design.noc:threshold=12"
 ```
 
-**Смотри также:**
+**См. также:**
 
 - [`design.dit`](#глубина-наследования) — другое направление: насколько глубока цепочка над классом
 - [`@qmx-threshold`](../usage/baseline.ru.md#переопределение-порогов-для-символа-с-qmx-threshold) — другой порог для одного класса или метода с причиной в коде
@@ -301,7 +301,7 @@ rules:
 bin/qmx check src/ --rule-opt="design.dit:threshold=5"
 ```
 
-**Смотри также:**
+**См. также:**
 
 - [`design.noc`](#noc----количество-дочерних-классов) — другое направление: сколько классов наследуют напрямую
 - [`@qmx-threshold`](../usage/baseline.ru.md#переопределение-порогов-для-символа-с-qmx-threshold) — другой порог для одного класса или метода с причиной в коде
@@ -409,7 +409,7 @@ rules:
 bin/qmx check src/ --rule-opt="design.type-coverage.param:threshold=80"
 ```
 
-**Смотри также:**
+**См. также:**
 
 - [`health.typing`](../reference/health-scores.ru.md#healthtyping) — одна оценка всех типов класса, пространства имён или проекта
 - [`@qmx-threshold`](../usage/baseline.ru.md#переопределение-порогов-для-символа-с-qmx-threshold) — другой порог для одного класса или метода с причиной в коде
@@ -488,7 +488,7 @@ rules:
 bin/qmx check src/ --rule-opt="design.type-coverage.return:threshold=80"
 ```
 
-**Смотри также:**
+**См. также:**
 
 - [`health.typing`](../reference/health-scores.ru.md#healthtyping) — одна оценка всех типов класса, пространства имён или проекта
 - [`@qmx-threshold`](../usage/baseline.ru.md#переопределение-порогов-для-символа-с-qmx-threshold) — другой порог для одного класса или метода с причиной в коде
@@ -563,7 +563,7 @@ rules:
 bin/qmx check src/ --rule-opt="design.type-coverage.property:threshold=80"
 ```
 
-**Смотри также:**
+**См. также:**
 
 - [`health.typing`](../reference/health-scores.ru.md#healthtyping) — одна оценка всех типов класса, пространства имён или проекта
 - [`@qmx-threshold`](../usage/baseline.ru.md#переопределение-порогов-для-символа-с-qmx-threshold) — другой порог для одного класса или метода с причиной в коде
@@ -666,7 +666,7 @@ rules:
 bin/qmx check src/ --rule-opt="design.data-class:exclude_exceptions=false"
 ```
 
-**Смотри также:**
+**См. также:**
 
 - [Data-классы на практике](../guides/architecture-investigation.ru.md#обнаружение-data-классов) — когда такой класс допустим
 - [`design.god-class`](#god-class-божественный-класс) — размер, сложность и связность вместе
@@ -739,7 +739,7 @@ rules:
 bin/qmx check src/ --rule-opt="design.god-class:min_methods=5"
 ```
 
-**Смотри также:**
+**См. также:**
 
 - [`cohesion.lcom`](cohesion.ru.md#lcom----недостаток-связности-методов) — сколько в классе отдельных групп методов
 - [С чего начать разбор божественного класса](../guides/architecture-investigation.ru.md#начните-с-обнаружения-god-классов) — в каком порядке смотреть метрики

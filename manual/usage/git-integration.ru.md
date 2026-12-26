@@ -308,7 +308,7 @@ code_quality:
       codequality: gl-code-quality-report.json
 ```
 
-**Смотри также:**
+**См. также:**
 
 - [Baseline](baseline.ru.md) — принять то, что есть сейчас, и падать только на новых или ухудшенных находках
 - [`hook:install`](cli-options.ru.md#hookinstall) — запускать проверку перед каждым коммитом
