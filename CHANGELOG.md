@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Articles about rules, settings, commands, formats and guides end with "See also": related capabilities, each with the reason to look there. They are links on the website and commands in `qmx man`.
 
+## [0.36.0] - 2026-12-26
+
 ### Breaking
 
 - `suppress_paths` and `suppress_namespaces` under `rules.annotation.directive` are refused with exit code 3, unless the list is empty. `suppress_paths` there hid configuration errors such as `annotation.unresolved-directive`, which nothing is meant to filter, and turned exit code 2 into 0. Delete the option and fix the reported directives. To stop checking directives, disable the channel or the whole rule, for example `disabled_rules: [annotation.unresolved-directive]`; to drop `annotation.unused-directive` by path, use the root `suppress_paths`.
@@ -2028,7 +2030,8 @@ Initial release.
 [0.9.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/qualimetrix/qualimetrix/compare/v0.7.0...v0.7.1
-[Unreleased]: https://github.com/qualimetrix/qualimetrix/compare/v0.35.0...HEAD
+[Unreleased]: https://github.com/qualimetrix/qualimetrix/compare/v0.36.0...HEAD
+[0.36.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.32.1...v0.33.0
