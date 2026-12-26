@@ -80,6 +80,18 @@ Penalizes high average CCN and cognitive complexity, plus square-root-scaled pen
 !!! info "Interface methods are included in aggregation"
     Interface methods have minimal complexity (CCN=1, cognitive=0, NPath=1) and are included in namespace-level `.avg` and `.p95` calculations. Projects with many interfaces may see lower average complexity than expected. This is by design — interfaces are part of the codebase — but means adding interfaces can slightly improve complexity scores without changing actual logic.
 
+**Formula at class level** ([functions and operators](#available-functions)):
+
+```text
+clamp(100 - max((m["complexity.ccn.avg"] ?? 1) - 2, 0) * 2.0 - max((m["complexity.cognitive.avg"] ?? 0) - 1, 0) * 2.0 - max((m["complexity.ccn.max"] ?? 0) - 10, 0) ** 0.5 * 2.0 - max((m["complexity.cognitive.max"] ?? 0) - 15, 0) ** 0.5 * 2.0, 0, 100)
+```
+
+**Formula at namespace and project level:**
+
+```text
+clamp(100 - max((m["complexity.ccn.sum"] ?? 0) / max(m["size.symbol-method-count"], 1) - 2, 0) * 5.0 - max((m["complexity.cognitive.sum"] ?? 0) / max(m["size.symbol-method-count"], 1) - 1, 0) * 4.0 - max((m["complexity.ccn.p95"] ?? 0) - 5, 0) ** 0.5 * 3.0 - max((m["complexity.cognitive.p95"] ?? 0) - 6, 0) ** 0.5 * 3.0 - max((m["complexity.ccn.max"] ?? 0) - 20, 0) ** 0.5 * 0.8, 0, 100)
+```
+
 ### Cohesion
 <!-- man: rule health.cohesion -->
 
@@ -114,6 +126,18 @@ LCOM 3.5 and scores 60.36. A parent score above its children is therefore not an
     reasonable choice, not the only one the data supports.
     Review dependent limits against the changed measured populations.
 
+**Formula at class level** ([functions and operators](#available-functions)):
+
+```text
+clamp(weighted_mean((m["cohesion.tcc"] ?? null) === null ? null : (m["cohesion.tcc"] + (1 - m["cohesion.tcc"]) * ((m["cohesion.pure-method-count"] ?? 0) / max(m["cohesion.tcc-method-count"] ?? 1, 1)) * 0.4) ** 0.5 * 100, 0.5, (m["cohesion.lcom"] ?? null) === null ? null : (1 - clamp((max(m["cohesion.lcom"] - (m["cohesion.pure-method-count"] ?? 0) * 0.7, 1) - 1) / 5, 0, 1)) * 100, 0.5), 0, 100)
+```
+
+**Formula at namespace and project level:**
+
+```text
+clamp(weighted_mean((m["cohesion.tcc.avg"] ?? null) === null ? null : (m["cohesion.tcc.avg"] + (1 - m["cohesion.tcc.avg"]) * ((m["cohesion.pure-method-count.avg"] ?? 0) / max(m["cohesion.tcc-method-count.avg"] ?? 1, 1)) * 0.4) ** 0.5 * 100, 0.5, (m["cohesion.lcom.avg"] ?? null) === null ? null : (1 - clamp((max(m["cohesion.lcom.avg"] - (m["cohesion.pure-method-count.avg"] ?? 0) * 0.7, 1) - 1) / 5, 0, 1)) * 100, 0.5), 0, 100)
+```
+
 ### Coupling
 <!-- man: rule health.coupling -->
 
@@ -138,11 +162,7 @@ measured corpus effect. On that corpus the penalty therefore follows own
 distance and the worst outgoing class; no broader discrimination below the knee
 is promised.
 
-Project Form B uses distance weight six and breadth weight four:
-
-```text
-clamp(100 * 18 / (18 + (m["coupling.distance-own.avg"] ?? 0) * 6 + max((m["coupling.ce-packages.avg"] ?? 0) * 3.0 + (m["coupling.ce.avg"] ?? 0) ** 0.5 * 0.5 - 4, 0) * 4 + max((m["coupling.ce.max"] ?? 0) - 30, 0) ** 0.5 * 0.8), 0, 100)
-```
+Project Form B uses distance weight six and breadth weight four.
 
 Applicability requires at least one finite measured input among
 `coupling.distance-own.avg`, `coupling.ce-packages.avg`, `coupling.ce.avg` and
@@ -151,6 +171,24 @@ distance remains absent in metrics and coverage; the expression's missing-term
 fallback does not publish a measured zero.
 
 Class coupling remains applicable at measured 0. Namespace coupling requires at least one finite measured input among `coupling.distance`, `coupling.ce-packages.avg`, `coupling.ce.avg`, `coupling.ce.max` and `coupling.ce`. A function-only namespace with all five absent has no built-in coupling score. When no applicable distance is published, the formula uses only its remaining measured inputs; an edge-free namespace is not assigned distance 1.
+
+**Formula at class level** ([functions and operators](#available-functions)):
+
+```text
+clamp(100 * 15 / (15 + max((m["coupling.ce-packages"] ?? 0) * 3.0 + (m["coupling.ce"] ?? 0) ** 0.5 * 0.5 - 5, 0)), 0, 100)
+```
+
+**Formula at namespace level:**
+
+```text
+clamp(100 * 18 / (18 + (m["coupling.distance"] ?? 0) * 6 + max((m["coupling.ce-packages.avg"] ?? 0) * 3.0 + (m["coupling.ce.avg"] ?? 0) ** 0.5 * 0.5 - 4, 0) * 4 + max((m["coupling.ce.max"] ?? 0) - 30, 0) ** 0.5 * 0.8 + max((m["coupling.ce"] ?? 0) - 50, 0) ** 0.5 * 0.6), 0, 100)
+```
+
+**Formula at project level:**
+
+```text
+clamp(100 * 18 / (18 + (m["coupling.distance-own.avg"] ?? 0) * 6 + max((m["coupling.ce-packages.avg"] ?? 0) * 3.0 + (m["coupling.ce.avg"] ?? 0) ** 0.5 * 0.5 - 4, 0) * 4 + max((m["coupling.ce.max"] ?? 0) - 30, 0) ** 0.5 * 0.8), 0, 100)
+```
 
 ### Typing
 <!-- man: rule health.typing -->
@@ -161,6 +199,18 @@ Class coupling remains applicable at measured 0. Namespace coupling requires at 
 
 Uses a class percentage when there is something to type. Namespace and project scores divide the summed typed counters by the actual summed parameter, return and property totals. A zero total produces no typing score; a positive total with zero typed declarations produces 0.
 
+**Formula at class level** ([functions and operators](#available-functions)):
+
+```text
+clamp(m["design.type-coverage.all"] ?? 0, 0, 100)
+```
+
+**Formula at namespace and project level:**
+
+```text
+clamp(((m["design.type-coverage.param.typed.sum"] ?? 0) + (m["design.type-coverage.return.typed.sum"] ?? 0) + (m["design.type-coverage.property.typed.sum"] ?? 0)) / ((m["design.type-coverage.param.total.sum"] ?? 0) + (m["design.type-coverage.return.total.sum"] ?? 0) + (m["design.type-coverage.property.total.sum"] ?? 0)) * 100, 0, 100)
+```
+
 ### Maintainability
 <!-- man: rule health.maintainability -->
 
@@ -169,6 +219,18 @@ Uses a class percentage when there is something to type. Namespace and project s
 **Default limits:** warning 50, error 25; a lower score is worse. [How to change them](#customizing-thresholds).
 
 Three-term penalty on MI average (base quality), MI 5th percentile (main differentiator), and MI minimum (extreme outliers). The knees sit at Coleman's published lines: 85, above which a codebase is "highly maintainable", and 65, below which it is "difficult to maintain". The previously measured seventeen-project calibration corpus ranged from 33.7 to 100.0 at project level; this is historical calibration evidence.
+
+**Formula at class level** ([functions and operators](#available-functions)):
+
+```text
+clamp(100 - max(85 - (m["maintainability.mi.avg"] ?? 75), 0) * 1.5 - max(65 - (m["maintainability.mi.min"] ?? 65), 0) ** 0.5 * 3.0, 0, 100)
+```
+
+**Formula at namespace and project level:**
+
+```text
+clamp(100 - max(85 - (m["maintainability.mi.avg"] ?? 75), 0) * 2.5 - max(65 - (m["maintainability.mi.p5"] ?? 65), 0) ** 0.5 * 4.5 - max(5 - (m["maintainability.mi.min"] ?? 5), 0) ** 0.4 * 1.5, 0, 100)
+```
 
 ### Overall
 <!-- man: rule health.overall -->
@@ -182,6 +244,18 @@ Weighted average of the other five dimensions. At class level, maintainability i
 - **Class:** complexity 35%, cohesion 25%, coupling 25%, typing 15%
 - **Namespace / Project:** complexity 30%, cohesion 20%, coupling 20%, typing 10%, maintainability 20%
 Overall averages only available dimensions, preserving the listed order and original weights and dividing by their participating weight sum. Missing dimensions receive no neutral 75-point value; measured 0 participates. With no participating dimension, overall has no value.
+
+**Formula at class level** ([functions and operators](#available-functions)):
+
+```text
+clamp(weighted_mean(m["health.complexity"], 0.35, m["health.cohesion"], 0.25, m["health.coupling"], 0.25, m["health.typing"], 0.15), 0, 100)
+```
+
+**Formula at namespace and project level:**
+
+```text
+clamp(weighted_mean(m["health.complexity"], 0.30, m["health.cohesion"], 0.20, m["health.coupling"], 0.20, m["health.typing"], 0.10, m["health.maintainability"], 0.20), 0, 100)
+```
 
 ---
 

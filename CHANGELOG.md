@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `qmx man` prints the documentation offline, by the name of a rule, finding code, `qmx.yaml` key, command or format: `qmx man complexity.ccn`, `qmx man failOn`. Without arguments it lists what it covers. The texts are part of the Composer package, the PHAR and the Docker image.
+- The documentation gives the exact formulas of all six health scores at every level, so a score can be recalculated by hand: `qmx man rule health.complexity`.
 - Errors, reports and `--help` name the exact command of the manual. An error in `rules.complexity.ccn` ends with `Manual: qmx man rule complexity.ccn`, and `summary` and `text` reports with findings print `Explain a rule: qmx man rule <code>`. The line `Docs: … · AI agents: …` is replaced by `Manual: qmx man · https://qualimetrix.dev`; update scripts that filter it. The JSON error document has a new key `manual` with the command, also in each item of `further_errors`; allow it if you validate the exact set of keys.
 - `qmx directives` no longer fails on an inline limit that only tightens the one in force without it. Where removing the directive changes no finding, such a limit is a `guard`, with exit 0 and a `summary.guard` count in JSON; allow the new `effect` value if you match against a fixed list. One that loosens a boundary or repeats the limit in force stays `inert`, and the text report says which. Directives whose removal does change findings, and those that mask each other, keep their verdicts.
 

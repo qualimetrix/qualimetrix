@@ -74,6 +74,18 @@ Qualimetrix определяет шесть измерений здоровья 
 !!! info "Методы интерфейсов включены в агрегацию"
     Методы интерфейсов имеют минимальную сложность (CCN=1, cognitive=0, NPath=1) и включены в расчёт `.avg` и `.p95` на уровне пространства имён. В проектах с большим количеством интерфейсов средняя сложность может оказаться ниже ожидаемой. Это сделано намеренно — интерфейсы являются частью кодовой базы — но добавление интерфейсов может немного улучшить оценку сложности без реальных изменений логики.
 
+**Формула на уровне класса** ([функции и операторы](#доступные-функции)):
+
+```text
+clamp(100 - max((m["complexity.ccn.avg"] ?? 1) - 2, 0) * 2.0 - max((m["complexity.cognitive.avg"] ?? 0) - 1, 0) * 2.0 - max((m["complexity.ccn.max"] ?? 0) - 10, 0) ** 0.5 * 2.0 - max((m["complexity.cognitive.max"] ?? 0) - 15, 0) ** 0.5 * 2.0, 0, 100)
+```
+
+**Формула на уровне пространства имён и проекта:**
+
+```text
+clamp(100 - max((m["complexity.ccn.sum"] ?? 0) / max(m["size.symbol-method-count"], 1) - 2, 0) * 5.0 - max((m["complexity.cognitive.sum"] ?? 0) / max(m["size.symbol-method-count"], 1) - 1, 0) * 4.0 - max((m["complexity.ccn.p95"] ?? 0) - 5, 0) ** 0.5 * 3.0 - max((m["complexity.cognitive.p95"] ?? 0) - 6, 0) ** 0.5 * 3.0 - max((m["complexity.ccn.max"] ?? 0) - 20, 0) ** 0.5 * 0.8, 0, 100)
+```
+
 ### health.cohesion
 
 **Rule ID:** `health.cohesion`
@@ -109,6 +121,18 @@ Cohesion проекта наследует эту формулу и вычисл
     единственный, который подтверждают данные.
     Пересмотри зависимые ограничения с учётом новых измеренных популяций.
 
+**Формула на уровне класса** ([функции и операторы](#доступные-функции)):
+
+```text
+clamp(weighted_mean((m["cohesion.tcc"] ?? null) === null ? null : (m["cohesion.tcc"] + (1 - m["cohesion.tcc"]) * ((m["cohesion.pure-method-count"] ?? 0) / max(m["cohesion.tcc-method-count"] ?? 1, 1)) * 0.4) ** 0.5 * 100, 0.5, (m["cohesion.lcom"] ?? null) === null ? null : (1 - clamp((max(m["cohesion.lcom"] - (m["cohesion.pure-method-count"] ?? 0) * 0.7, 1) - 1) / 5, 0, 1)) * 100, 0.5), 0, 100)
+```
+
+**Формула на уровне пространства имён и проекта:**
+
+```text
+clamp(weighted_mean((m["cohesion.tcc.avg"] ?? null) === null ? null : (m["cohesion.tcc.avg"] + (1 - m["cohesion.tcc.avg"]) * ((m["cohesion.pure-method-count.avg"] ?? 0) / max(m["cohesion.tcc-method-count.avg"] ?? 1, 1)) * 0.4) ** 0.5 * 100, 0.5, (m["cohesion.lcom.avg"] ?? null) === null ? null : (1 - clamp((max(m["cohesion.lcom.avg"] - (m["cohesion.pure-method-count.avg"] ?? 0) * 0.7, 1) - 1) / 5, 0, 1)) * 100, 0.5), 0, 100)
+```
+
 ### health.coupling
 
 **Rule ID:** `health.coupling`
@@ -133,11 +157,7 @@ Cohesion проекта наследует эту формулу и вычисл
 на корпусе. Поэтому на этом корпусе штраф определяется собственной дистанцией
 и худшим исходящим классом; различать ширину ниже порога формула не обещает.
 
-Project Form B использует вес дистанции шесть и вес ширины четыре:
-
-```text
-clamp(100 * 18 / (18 + (m["coupling.distance-own.avg"] ?? 0) * 6 + max((m["coupling.ce-packages.avg"] ?? 0) * 3.0 + (m["coupling.ce.avg"] ?? 0) ** 0.5 * 0.5 - 4, 0) * 4 + max((m["coupling.ce.max"] ?? 0) - 30, 0) ** 0.5 * 0.8), 0, 100)
-```
+Project Form B использует вес дистанции шесть и вес ширины четыре.
 
 Для применимости нужен хотя бы один конечный измеренный вход из
 `coupling.distance-own.avg`, `coupling.ce-packages.avg`, `coupling.ce.avg` и
@@ -147,6 +167,24 @@ clamp(100 * 18 / (18 + (m["coupling.distance-own.avg"] ?? 0) * 6 + max((m["coupl
 
 Coupling класса остаётся применимым при измеренном 0. Для coupling пространства имён нужно хотя бы одно конечное измеренное значение среди `coupling.distance`, `coupling.ce-packages.avg`, `coupling.ce.avg`, `coupling.ce.max` и `coupling.ce`. Пространство имён только с функциями и без всех пяти входов не получает встроенную оценку coupling. Когда применимое distance не опубликовано, формула использует только остальные измеренные входы; пространству имён без рёбер не назначается distance 1.
 
+**Формула на уровне класса** ([функции и операторы](#доступные-функции)):
+
+```text
+clamp(100 * 15 / (15 + max((m["coupling.ce-packages"] ?? 0) * 3.0 + (m["coupling.ce"] ?? 0) ** 0.5 * 0.5 - 5, 0)), 0, 100)
+```
+
+**Формула на уровне пространства имён:**
+
+```text
+clamp(100 * 18 / (18 + (m["coupling.distance"] ?? 0) * 6 + max((m["coupling.ce-packages.avg"] ?? 0) * 3.0 + (m["coupling.ce.avg"] ?? 0) ** 0.5 * 0.5 - 4, 0) * 4 + max((m["coupling.ce.max"] ?? 0) - 30, 0) ** 0.5 * 0.8 + max((m["coupling.ce"] ?? 0) - 50, 0) ** 0.5 * 0.6), 0, 100)
+```
+
+**Формула на уровне проекта:**
+
+```text
+clamp(100 * 18 / (18 + (m["coupling.distance-own.avg"] ?? 0) * 6 + max((m["coupling.ce-packages.avg"] ?? 0) * 3.0 + (m["coupling.ce.avg"] ?? 0) ** 0.5 * 0.5 - 4, 0) * 4 + max((m["coupling.ce.max"] ?? 0) - 30, 0) ** 0.5 * 0.8), 0, 100)
+```
+
 ### health.typing
 
 **Rule ID:** `health.typing`
@@ -155,6 +193,18 @@ Coupling класса остаётся применимым при измере�
 
 Использует процент класса, когда есть что типизировать. Оценки пространства имён и проекта делят суммы типизированных объявлений на фактическую сумму параметров, возвращаемых значений и свойств. При нулевом знаменателе оценки нет; при положительном знаменателе и отсутствии типов оценка равна 0.
 
+**Формула на уровне класса** ([функции и операторы](#доступные-функции)):
+
+```text
+clamp(m["design.type-coverage.all"] ?? 0, 0, 100)
+```
+
+**Формула на уровне пространства имён и проекта:**
+
+```text
+clamp(((m["design.type-coverage.param.typed.sum"] ?? 0) + (m["design.type-coverage.return.typed.sum"] ?? 0) + (m["design.type-coverage.property.typed.sum"] ?? 0)) / ((m["design.type-coverage.param.total.sum"] ?? 0) + (m["design.type-coverage.return.total.sum"] ?? 0) + (m["design.type-coverage.property.total.sum"] ?? 0)) * 100, 0, 100)
+```
+
 ### health.maintainability
 
 **Rule ID:** `health.maintainability`
@@ -162,6 +212,18 @@ Coupling класса остаётся применимым при измере�
 **Пределы по умолчанию:** предупреждение 50, ошибка 25; чем ниже оценка, тем хуже. [Как их изменить](#настройка-порогов).
 
 Основана на Maintainability Index. На уровне класса штрафует за низкий средний MI и за отдельные методы с экстремально низким MI (масштабирование через квадратный корень). На уровне пространства имён основные дифференциаторы — p5 (5-й перцентиль) и минимальное значение. Границы штрафов взяты из опубликованных значений Coleman: 85 — «highly maintainable», 65 — «difficult to maintain». Ранее измеренный калибровочный корпус из семнадцати проектов давал от 33.7 до 100.0 на уровне проекта; это исторические данные калибровки.
+
+**Формула на уровне класса** ([функции и операторы](#доступные-функции)):
+
+```text
+clamp(100 - max(85 - (m["maintainability.mi.avg"] ?? 75), 0) * 1.5 - max(65 - (m["maintainability.mi.min"] ?? 65), 0) ** 0.5 * 3.0, 0, 100)
+```
+
+**Формула на уровне пространства имён и проекта:**
+
+```text
+clamp(100 - max(85 - (m["maintainability.mi.avg"] ?? 75), 0) * 2.5 - max(65 - (m["maintainability.mi.p5"] ?? 65), 0) ** 0.5 * 4.5 - max(5 - (m["maintainability.mi.min"] ?? 5), 0) ** 0.4 * 1.5, 0, 100)
+```
 
 ### health.overall
 
@@ -175,6 +237,18 @@ Coupling класса остаётся применимым при измере�
 - **Пространство имён / проект:** complexity 30%, cohesion 20%, coupling 20%, typing 10%, maintainability 20%
 
 Overall усредняет только доступные измерения, сохраняя указанный порядок и исходные веса и деля на сумму участвующих весов. Отсутствующим измерениям не подставляется нейтральное значение 75; измеренный 0 участвует. Без участвующих измерений значения overall нет.
+
+**Формула на уровне класса** ([функции и операторы](#доступные-функции)):
+
+```text
+clamp(weighted_mean(m["health.complexity"], 0.35, m["health.cohesion"], 0.25, m["health.coupling"], 0.25, m["health.typing"], 0.15), 0, 100)
+```
+
+**Формула на уровне пространства имён и проекта:**
+
+```text
+clamp(weighted_mean(m["health.complexity"], 0.30, m["health.cohesion"], 0.20, m["health.coupling"], 0.20, m["health.typing"], 0.10, m["health.maintainability"], 0.20), 0, 100)
+```
 
 ---
 
