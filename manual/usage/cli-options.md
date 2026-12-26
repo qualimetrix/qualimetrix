@@ -1531,7 +1531,7 @@ An entry over 8,000 characters that has subheadings is cut at one of them, and t
 
 An unknown name exits with code 3 and lists close entries; a similar entry is never opened in place of the one you asked for. Some names open the entry that covers them, and the answer says so: a deeper key after `config` (`man config architecture.layers.patterns`), a metric of your own (`man computed.risk`), an aggregate of a metric (`man complexity.ccn.avg`), and a rule asked for in the catalog `metric`, which holds only the keys without a rule of that name.
 
-Write an option with its dashes: `man --fail-on` opens the option, `man fail-on` the key `failOn`. An option that several commands have opens as a list of places when each describes its own. Put `--` before an option that every command accepts: `man -- --quiet`. The command does not read the project, so it also answers when `qmx.yaml` is broken.
+Write an option with its dashes: `man --fail-on` opens the option, `man fail-on` the key `failOn`. If several places describe an option, the answer opens the main one and names the others, or lists them all. Put `--` before an option that every command accepts: `man -- --quiet`. The command does not read the project, so it also answers when `qmx.yaml` is broken.
 
 ### rules
 <!-- man: command rules -->

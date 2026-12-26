@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\Manual;
 
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
+use Qualimetrix\Manual\Address\Article;
 use Qualimetrix\Manual\Address\Entry;
 use Qualimetrix\Manual\Address\ManualIndex;
 use Qualimetrix\Manual\Address\Place;
@@ -44,7 +45,7 @@ final readonly class CoveringEntry
         }
 
         $others = array_map(
-            static fn(Place $place): string => \sprintf('`%s`', ManualCommandLine::to($place->article->addresses[0], $place->section?->name)),
+            static fn(Place $place): string => self::command($place->article, $place->section?->name),
             \array_slice($places, 1),
         );
 
@@ -53,20 +54,24 @@ final readonly class CoveringEntry
 
     private static function atPlace(Place $place, string $option, string $others = ''): self
     {
-        $addresses = $place->article->addresses;
-        $command = \sprintf('`%s`', ManualCommandLine::to($addresses[0]));
-
         return new self(
-            new Entry($addresses[0], $place->article),
+            new Entry($place->article->addresses[0], $place->article),
             \sprintf(
                 '`%s` is described in %s; `qmx <command> --help` shows whether a command accepts it.%s',
                 $option,
-                // The first of several commands need not accept the option.
-                \count($addresses) > 1 ? \sprintf('"%s" (%s)', $place->article->text->title, $command) : $command,
+                self::command($place->article),
                 $others,
             ),
             $place->section?->name,
         );
+    }
+
+    /** With several addresses the title comes first: the command of the first one need not accept the option. */
+    private static function command(Article $article, ?string $section = null): string
+    {
+        $command = \sprintf('`%s`', ManualCommandLine::to($article->addresses[0], $section));
+
+        return \count($article->addresses) > 1 ? \sprintf('"%s" (%s)', $article->text->title, $command) : $command;
     }
 
     /** `size.loc.avg` is the average of `size.loc`. */

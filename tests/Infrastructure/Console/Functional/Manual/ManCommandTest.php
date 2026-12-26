@@ -70,7 +70,7 @@ final class ManCommandTest extends TestCase
         yield 'an option in a table' => ['--depth', ['`--depth` is described in "Snapshot commands" (`qmx man command snapshot:create`)', '| `--depth=N` |']];
         yield 'an option of an entry without sections' => ['--sweep', ['`--sweep` is described in `qmx man command directives`', '### directives']];
         yield 'a shortcut flag of a rule' => ['--cyclomatic-warning', ['| `--cyclomatic-warning=N` | complexity.ccn |']];
-        yield 'an option with a heading and another meaning elsewhere' => ['--group-by', ['### `--group-by`', 'Also described in: `qmx man command snapshot:create`']];
+        yield 'an option with a heading and another meaning elsewhere' => ['--group-by', ['### `--group-by`', 'Also described in: "Snapshot commands" (`qmx man command snapshot:create`)']];
         yield 'an option several commands describe' => ['--force', ["Several places describe `--force`:\n\n- `qmx man ", '`qmx man command hook:install`', 'baseline-lifecycle-commands`']];
         yield 'the map' => ['guide capabilities', ['# Qualimetrix']];
     }

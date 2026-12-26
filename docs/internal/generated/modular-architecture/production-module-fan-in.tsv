@@ -523,7 +523,7 @@ Qualimetrix\Infrastructure\Profiler\Contract\ProfileSessionControlInterface	Infr
 Qualimetrix\Infrastructure\Profiler\Contract\ProfileSummary	Infrastructure.Profiler	1	1
 Qualimetrix\Infrastructure\Rule\Contract\RuleChannelSnapshotFactoryInterface	Infrastructure.Rule	4	2
 Qualimetrix\Infrastructure\Rule\RuleRegistryInterface	Infrastructure.Rule	4	2
-Qualimetrix\Manual\Address\Article	Manual	1	1
+Qualimetrix\Manual\Address\Article	Manual	2	1
 Qualimetrix\Manual\Address\Entry	Manual	2	1
 Qualimetrix\Manual\Address\ManualIndex	Manual	4	2
 Qualimetrix\Manual\Address\Place	Manual	1	1

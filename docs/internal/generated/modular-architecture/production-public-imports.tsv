@@ -4285,6 +4285,7 @@ Qualimetrix\Infrastructure\Rule\RuleRegistryInterface	Infrastructure.Rule	Qualim
 Qualimetrix\Infrastructure\Rule\RuleRegistryInterface	Infrastructure.Rule	Qualimetrix\Infrastructure\DependencyInjection\Baseline\BaselineCommandsConfigurator	Infrastructure.DependencyInjection	src/Infrastructure/DependencyInjection/Baseline/BaselineCommandsConfigurator.php	ast-name
 Qualimetrix\Infrastructure\Rule\RuleRegistryInterface	Infrastructure.Rule	Qualimetrix\Infrastructure\DependencyInjection\RuleCatalog\RuleConfigurator	Infrastructure.DependencyInjection	src/Infrastructure/DependencyInjection/RuleCatalog/RuleConfigurator.php	ast-name
 Qualimetrix\Manual\Address\Article	Manual	Qualimetrix\Infrastructure\Console\Manual\ArticlePrinter	Infrastructure.Console	src/Infrastructure/Console/Manual/ArticlePrinter.php	ast-name
+Qualimetrix\Manual\Address\Article	Manual	Qualimetrix\Infrastructure\Console\Manual\CoveringEntry	Infrastructure.Console	src/Infrastructure/Console/Manual/CoveringEntry.php	ast-name
 Qualimetrix\Manual\Address\Entry	Manual	Qualimetrix\Infrastructure\Console\Manual\CoveringEntry	Infrastructure.Console	src/Infrastructure/Console/Manual/CoveringEntry.php	ast-name
 Qualimetrix\Manual\Address\Entry	Manual	Qualimetrix\Infrastructure\Console\Manual\ManualDesk	Infrastructure.Console	src/Infrastructure/Console/Manual/ManualDesk.php	ast-name
 Qualimetrix\Manual\Address\ManualIndex	Manual	Qualimetrix\Infrastructure\Console\Manual\CoveringEntry	Infrastructure.Console	src/Infrastructure/Console/Manual/CoveringEntry.php	ast-name
