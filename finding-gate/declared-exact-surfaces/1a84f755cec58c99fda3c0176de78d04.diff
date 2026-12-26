@@ -1,0 +1,15 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 307
++visible 341
+@@ -11,3 +11,3 @@
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-format:health 307
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:health 341
+@@ -23,1 +23,1 @@
+-Manual: qmx man · https://qualimetrix.dev
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt

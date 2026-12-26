@@ -1,0 +1,25 @@
+--- candidate
++++ reference (mapped)
+@@ -1,11 +1,11 @@
+-visible 298
+-Configuration error: Format "checkstyle" has no place to say the report is a partial view: its consumer reads every entry as a finding. Drop --namespace, or use a format that says what the selection left out, such as json, sarif or github.
+-Source: option --namespace.
+-Manual: qmx man command check
+-
+-invocation-format:checkstyle 0
+-
+-invocation-stderr 298
+-Configuration error: Format "checkstyle" has no place to say the report is a partial view: its consumer reads every entry as a finding. Drop --namespace, or use a format that says what the selection left out, such as json, sarif or github.
+-Source: option --namespace.
+-Manual: qmx man command check
++visible 345
++Configuration error: Format "checkstyle" has no place to say the report is a partial view: its consumer reads every entry as a finding. Drop --namespace, or use a format that says what the selection left out, such as json, sarif or github.
++Source: option --namespace.
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:checkstyle 0
++
++invocation-stderr 345
++Configuration error: Format "checkstyle" has no place to say the report is a partial view: its consumer reads every entry as a finding. Drop --namespace, or use a format that says what the selection left out, such as json, sarif or github.
++Source: option --namespace.
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt

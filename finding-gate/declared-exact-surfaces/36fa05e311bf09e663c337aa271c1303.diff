@@ -1,0 +1,25 @@
+--- candidate
++++ reference (mapped)
+@@ -1,11 +1,11 @@
+-visible 188
+-Subject: declaration:callable:Corpus\AppliedThreshold\Accepted::assemble@src/Accepted.php
+-
+-  Nothing currently reports on this measured subject.
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-explain 188
+-Subject: declaration:callable:Corpus\AppliedThreshold\Accepted::assemble@src/Accepted.php
+-
+-  Nothing currently reports on this measured subject.
+-Manual: qmx man · https://qualimetrix.dev
++visible 222
++Subject: declaration:callable:Corpus\AppliedThreshold\Accepted::assemble@src/Accepted.php
++
++  Nothing currently reports on this measured subject.
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-explain 222
++Subject: declaration:callable:Corpus\AppliedThreshold\Accepted::assemble@src/Accepted.php
++
++  Nothing currently reports on this measured subject.
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt

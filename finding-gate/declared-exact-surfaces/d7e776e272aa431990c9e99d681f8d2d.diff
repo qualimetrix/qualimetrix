@@ -1,0 +1,17 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 2012
++visible 2001
+@@ -31,4 +31,3 @@
+-Explain a rule: qmx man rule code-smell.eval
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-show-suppressed 2012
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-show-suppressed 2001
+@@ -64,2 +63,1 @@
+-Explain a rule: qmx man rule code-smell.eval
+-Manual: qmx man · https://qualimetrix.dev
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt

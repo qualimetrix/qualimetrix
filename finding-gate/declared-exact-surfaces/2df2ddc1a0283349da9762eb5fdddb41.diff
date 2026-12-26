@@ -1,0 +1,19 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 17210
++visible 17244
+@@ -237,5 +237,5 @@
+-Manual: qmx man · https://qualimetrix.dev
+-Only selected by configuration: duplication.clone
+-Selection source: only_rules: [duplication.clone] (configuration file "qmx.yaml"; layer 1)
+-
+-invocation-rules 17210
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++Only selected by configuration: duplication.clone
++Selection source: only_rules: [duplication.clone] (configuration file "qmx.yaml"; layer 1)
++
++invocation-rules 17244
+@@ -477,1 +477,1 @@
+-Manual: qmx man · https://qualimetrix.dev
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt

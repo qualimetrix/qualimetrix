@@ -1,0 +1,17 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 1212
++visible 1192
+@@ -15,4 +15,3 @@
+-Explain a rule: qmx man rule architecture.group-cycle
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-format:text-detail 1212
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:text-detail 1192
+@@ -32,2 +31,1 @@
+-Explain a rule: qmx man rule architecture.group-cycle
+-Manual: qmx man · https://qualimetrix.dev
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt

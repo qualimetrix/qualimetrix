@@ -1,0 +1,17 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 18192
++visible 18169
+@@ -138,4 +138,3 @@
+-Explain a rule: qmx man rule code-smell.boolean-argument
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-show-suppressed 18192
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-show-suppressed 18169
+@@ -278,2 +277,1 @@
+-Explain a rule: qmx man rule code-smell.boolean-argument
+-Manual: qmx man · https://qualimetrix.dev
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt

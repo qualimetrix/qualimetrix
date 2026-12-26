@@ -1,0 +1,15 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 591
++visible 625
+@@ -19,3 +19,3 @@
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-explain 591
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-explain 625
+@@ -39,1 +39,1 @@
+-Manual: qmx man · https://qualimetrix.dev
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt

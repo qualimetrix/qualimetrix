@@ -1,0 +1,17 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 4630
++visible 4622
+@@ -32,4 +32,3 @@
+-Explain a rule: qmx man rule coupling.cbo
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-format:text 4630
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:text 4622
+@@ -66,2 +65,1 @@
+-Explain a rule: qmx man rule coupling.cbo
+-Manual: qmx man · https://qualimetrix.dev
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt

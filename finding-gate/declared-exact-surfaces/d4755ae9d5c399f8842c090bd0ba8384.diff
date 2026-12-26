@@ -1,0 +1,21 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 1573
++visible 1581
+@@ -21,5 +21,4 @@
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | declare architecture views to check module boundaries: qmx man guide modular-monolith-boundaries | --format=html -o report.html for full report
+-Explain a rule: qmx man rule complexity.ccn
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-format:summary 1573
++Hints: --detail to list violations (up to 200; --detail=all for every one) | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:summary 1581
+@@ -45,3 +44,2 @@
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | declare architecture views to check module boundaries: qmx man guide modular-monolith-boundaries | --format=html -o report.html for full report
+-Explain a rule: qmx man rule complexity.ccn
+-Manual: qmx man · https://qualimetrix.dev
++Hints: --detail to list violations (up to 200; --detail=all for every one) | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt

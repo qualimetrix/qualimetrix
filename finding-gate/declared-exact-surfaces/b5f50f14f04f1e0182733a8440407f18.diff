@@ -1,0 +1,17 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 3781
++visible 3753
+@@ -73,4 +73,3 @@
+-Explain a rule: qmx man rule architecture.circular-dependency
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-format:text-detail 3781
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:text-detail 3753
+@@ -148,2 +147,1 @@
+-Explain a rule: qmx man rule architecture.circular-dependency
+-Manual: qmx man · https://qualimetrix.dev
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt

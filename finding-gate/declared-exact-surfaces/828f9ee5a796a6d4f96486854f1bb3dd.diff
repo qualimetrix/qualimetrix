@@ -1,0 +1,21 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 3835
++visible 3843
+@@ -44,5 +44,4 @@
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:Corpus\BaselineCycle' to drill down | declare architecture views to check module boundaries: qmx man guide modular-monolith-boundaries | --format=html -o report.html for full report
+-Explain a rule: qmx man rule complexity.ccn
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-format:summary 3835
++Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:Corpus\BaselineCycle' to drill down | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:summary 3843
+@@ -91,3 +90,2 @@
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:Corpus\BaselineCycle' to drill down | declare architecture views to check module boundaries: qmx man guide modular-monolith-boundaries | --format=html -o report.html for full report
+-Explain a rule: qmx man rule complexity.ccn
+-Manual: qmx man · https://qualimetrix.dev
++Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:Corpus\BaselineCycle' to drill down | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt

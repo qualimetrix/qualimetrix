@@ -1,0 +1,17 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 1044
++visible 1019
+@@ -8,4 +8,3 @@
+-Explain a rule: qmx man rule architecture.potential-shadow
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-show-suppressed 1044
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-show-suppressed 1019
+@@ -18,2 +17,1 @@
+-Explain a rule: qmx man rule architecture.potential-shadow
+-Manual: qmx man · https://qualimetrix.dev
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt

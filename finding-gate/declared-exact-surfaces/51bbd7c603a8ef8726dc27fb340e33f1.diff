@@ -1,0 +1,17 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 659
++visible 649
+@@ -12,4 +12,3 @@
+-Explain a rule: qmx man rule complexity.ccn
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-format:text-detail 659
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:text-detail 649
+@@ -26,2 +25,1 @@
+-Explain a rule: qmx man rule complexity.ccn
+-Manual: qmx man · https://qualimetrix.dev
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt

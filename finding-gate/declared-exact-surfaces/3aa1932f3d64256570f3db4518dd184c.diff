@@ -1,0 +1,17 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 4483
++visible 4461
+@@ -18,4 +18,3 @@
+-Explain a rule: qmx man rule architecture.layer-overlap
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-show-suppressed 4483
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-show-suppressed 4461
+@@ -38,2 +37,1 @@
+-Explain a rule: qmx man rule architecture.layer-overlap
+-Manual: qmx man · https://qualimetrix.dev
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt

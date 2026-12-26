@@ -1,0 +1,17 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 4130
++visible 4111
+@@ -31,4 +31,3 @@
+-Explain a rule: qmx man rule code-smell.superglobals
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-show-suppressed 4130
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-show-suppressed 4111
+@@ -64,2 +63,1 @@
+-Explain a rule: qmx man rule code-smell.superglobals
+-Manual: qmx man · https://qualimetrix.dev
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt

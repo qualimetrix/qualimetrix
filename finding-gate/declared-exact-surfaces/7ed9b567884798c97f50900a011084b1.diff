@@ -1,0 +1,17 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 2248
++visible 2220
+@@ -20,4 +20,3 @@
+-Explain a rule: qmx man rule architecture.circular-dependency
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-show-suppressed 2248
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-show-suppressed 2220
+@@ -42,2 +41,1 @@
+-Explain a rule: qmx man rule architecture.circular-dependency
+-Manual: qmx man · https://qualimetrix.dev
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt

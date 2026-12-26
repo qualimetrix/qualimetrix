@@ -1,0 +1,17 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 522
++visible 511
+@@ -12,4 +12,3 @@
+-Explain a rule: qmx man rule code-smell.goto
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-format:text-detail 522
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:text-detail 511
+@@ -26,2 +25,1 @@
+-Explain a rule: qmx man rule code-smell.goto
+-Manual: qmx man · https://qualimetrix.dev
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt

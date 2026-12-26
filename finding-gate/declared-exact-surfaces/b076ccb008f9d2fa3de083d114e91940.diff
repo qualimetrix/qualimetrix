@@ -1,0 +1,17 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 3189
++visible 3176
+@@ -23,4 +23,3 @@
+-Explain a rule: qmx man rule design.data-class
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-format:text 3189
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:text 3176
+@@ -48,2 +47,1 @@
+-Explain a rule: qmx man rule design.data-class
+-Manual: qmx man · https://qualimetrix.dev
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
