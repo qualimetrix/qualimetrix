@@ -104,6 +104,10 @@ bin/qmx check src/ --rule-opt="code-smell.boolean-argument:allowed_prefixes=is"
 bin/qmx check src/ --rule-opt="code-smell.boolean-argument:flag_promoted_properties=true"
 ```
 
+**Смотри также:**
+
+- [`code-smell.long-parameter-list`](#длинный-список-параметров-long-parameter-list) — число параметров той же сигнатуры
+
 ---
 
 ## count() в цикле (count() in Loop)
@@ -268,6 +272,10 @@ try {
 ---
 <!-- llms:skip-end -->
 
+**Смотри также:**
+
+- [`code-smell.error-suppression`](#подавление-ошибок-error-suppression) — ещё один способ потерять ошибку
+
 ## Подавление ошибок (Error Suppression)
 
 **Идентификатор правила:** `code-smell.error-suppression`
@@ -327,6 +335,10 @@ rules:
 # текст после `=` не разбивается. Несколько имён пишутся списком в qmx.yaml.
 bin/qmx check src/ --rule-opt="code-smell.error-suppression:allowed_functions=fopen"
 ```
+
+**Смотри также:**
+
+- [`code-smell.empty-catch`](#пустой-catch-empty-catch) — ещё один способ потерять ошибку
 
 ---
 
@@ -521,6 +533,10 @@ class UserController
 ---
 <!-- llms:skip-end -->
 
+**Смотри также:**
+
+- [`security.*`](security.ru.md) — что бывает, когда эти данные попадают в SQL, HTML или командную строку
+
 ## Избыточное внедрение в конструктор (Constructor Over-injection)
 
 **Идентификатор правила:** `code-smell.constructor-overinjection`
@@ -601,6 +617,12 @@ rules:
 ```bash
 bin/qmx check src/ --rule-opt="code-smell.constructor-overinjection:threshold=8"
 ```
+
+**Смотри также:**
+
+- [`code-smell.long-parameter-list`](#длинный-список-параметров-long-parameter-list) — тот же счёт для остальных методов
+- [`coupling.cbo`](coupling.ru.md#cbo----связанность-между-объектами) — все зависимости класса, а не только внедрённые
+- [`@qmx-threshold`](../usage/baseline.ru.md#переопределение-порогов-для-символа-с-qmx-threshold) — другой порог для одного класса или метода с причиной в коде
 
 ---
 
@@ -747,6 +769,12 @@ bin/qmx check src/ --rule-opt="code-smell.long-parameter-list:threshold=6"
 bin/qmx check src/ --rule-opt="code-smell.long-parameter-list:vo_threshold=12"
 ```
 
+**Смотри также:**
+
+- [`code-smell.constructor-overinjection`](#избыточное-внедрение-в-конструктор-constructor-over-injection) — у конструкторов свои пороги
+- [`code-smell.boolean-argument`](#булевые-аргументы-boolean-arguments) — флаги часто стоит убрать первыми
+- [`@qmx-threshold`](../usage/baseline.ru.md#переопределение-порогов-для-символа-с-qmx-threshold) — другой порог для одного класса или метода с причиной в коде
+
 ---
 
 ## Идентичные подвыражения (Identical Sub-expression)
@@ -847,6 +875,10 @@ class OrderService
 ---
 <!-- llms:skip-end -->
 
+**Смотри также:**
+
+- [`duplication.clone`](duplication.ru.md#дублирование-кода-code-duplication) — повторы блоков, а не выражений
+
 ## Неиспользуемые приватные члены (Unused Private Members)
 
 **Идентификатор правила:** `code-smell.unused-private`
@@ -904,6 +936,10 @@ class OrderService
 
 ---
 <!-- llms:skip-end -->
+
+**Смотри также:**
+
+- [`architecture.unreached-declaration`](architecture/reachability.ru.md#unreached-declaration) — целые классы, до которых не доходит ни одна точка входа
 
 ## Недостижимый код (Unreachable Code)
 
@@ -985,6 +1021,10 @@ rules:
 ```bash
 bin/qmx check src/ --rule-opt="code-smell.unreachable-code:threshold=1"
 ```
+
+**Смотри также:**
+
+- [`code-smell.unused-private`](#неиспользуемые-приватные-члены-unused-private-members) — мёртвые члены класса, а не мёртвые инструкции
 
 ---
 

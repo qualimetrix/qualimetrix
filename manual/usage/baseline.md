@@ -243,6 +243,10 @@ regardless of quantitative growth. Force replacement discards old acceptance;
 it is not a migration. The destination parent must exist and permit atomic
 sibling publication. File modes, locking and content-hash CAS are preserved.
 
+**See also:**
+
+- [`baseline:update`](#tighten-after-repairs) — tighten the file after repairs instead of generating it again
+
 ### Replace an older baseline
 
 v15 is current and v14 still loads (its closure entries are retired, see [Migrating from version 14](#migrating-from-version-14)). For v13 only, retain entries, scope and generated time, change
@@ -344,6 +348,11 @@ Normalized accepted payload is preserved for arbitrary human JSON input.
 Exact unchanged entry bytes are guaranteed only for canonical writer-produced
 entries; arbitrary field order and numeric spelling may be normalized.
 
+**See also:**
+
+- [`baseline:cleanup`](#stale-removal) — remove only the entries you select
+- [`baseline:explain`](#explain-a-boundary) — why an entry has its boundary
+
 ### Inspect and remove stale entries { #stale-removal }
 <!-- man: command baseline:cleanup -->
 
@@ -369,6 +378,10 @@ means looser settings. Entries that were not compared or cannot be applied stay.
 
 Removing an entry too early loses the record of what was accepted, not the
 finding: if it returns, it is reported as new. Restore the entry from Git.
+
+**See also:**
+
+- [`baseline:update`](#tighten-after-repairs) — lower the boundaries that the code no longer needs
 
 ### Carry a baseline onto renamed channels
 <!-- man: command baseline:rename-channels -->
@@ -418,6 +431,11 @@ uncompared entries retain count-only stderr diagnostics, without path dumps.
 Full ceiling judgement precedes Git/hook projection; project audit warnings remain
 visible beside selected file findings. Narrow Run-dependent channels can be
 not-compared rather than accepted or promoted.
+
+**See also:**
+
+- [Baseline in GitHub Actions](../ci-cd/github-actions.md#with-baseline) — a complete workflow
+- [Git integration](git-integration.md) — report only what a change touched
 
 
 ## Inline suppression
@@ -597,6 +615,12 @@ bin/qmx check src/ --no-suppression-annotations
 
 `--show-suppressed` lists suppressed findings. `--no-suppression-annotations` restores findings hidden by `@qmx-ignore` only for the report: they remain outside the baseline's measured set, keep their own severity, and cannot be promoted by a baseline entry.
 
+**See also:**
+
+- [`@qmx-threshold`](#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
+- [`directives`](cli-options.md#directives) — find directives that no longer do anything
+- [`suppressPaths`](../getting-started/configuration.md#suppress-paths) — hide findings by path, without touching the code
+
 ## Per-symbol threshold overrides with @qmx-threshold
 <!-- man: guide qmx-threshold -->
 
@@ -645,3 +669,9 @@ scope or selector is not UTF-8 refuses with a native encoding reason; these
 fields cannot be renamed without changing their comparisons. Analyse a
 containing UTF-8 directory to record a byte-named entry. Raw-byte JSON
 selectors remain unsupported.
+
+**See also:**
+
+- [`@qmx-ignore`](#inline-suppression) — accept one finding in place, with a reason
+- [`directives`](cli-options.md#directives) — find limits that no longer do anything
+- [Baseline](#baseline) — accept what is there now and fail only on new or worse findings

@@ -92,6 +92,11 @@ clamp(100 - max((m["complexity.ccn.avg"] ?? 1) - 2, 0) * 2.0 - max((m["complexit
 clamp(100 - max((m["complexity.ccn.sum"] ?? 0) / max(m["size.symbol-method-count"], 1) - 2, 0) * 5.0 - max((m["complexity.cognitive.sum"] ?? 0) / max(m["size.symbol-method-count"], 1) - 1, 0) * 4.0 - max((m["complexity.ccn.p95"] ?? 0) - 5, 0) ** 0.5 * 3.0 - max((m["complexity.cognitive.p95"] ?? 0) - 6, 0) ** 0.5 * 3.0 - max((m["complexity.ccn.max"] ?? 0) - 20, 0) ** 0.5 * 0.8, 0, 100)
 ```
 
+**See also:**
+
+- [`complexity.*`](../rules/complexity.md) — the rules that name the methods behind the score
+- [`--format=health`](../usage/output-formats.md#health) — the inputs of the score with their values
+
 ### Cohesion
 <!-- man: rule health.cohesion -->
 
@@ -137,6 +142,11 @@ clamp(weighted_mean((m["cohesion.tcc"] ?? null) === null ? null : (m["cohesion.t
 ```text
 clamp(weighted_mean((m["cohesion.tcc.avg"] ?? null) === null ? null : (m["cohesion.tcc.avg"] + (1 - m["cohesion.tcc.avg"]) * ((m["cohesion.pure-method-count.avg"] ?? 0) / max(m["cohesion.tcc-method-count.avg"] ?? 1, 1)) * 0.4) ** 0.5 * 100, 0.5, (m["cohesion.lcom.avg"] ?? null) === null ? null : (1 - clamp((max(m["cohesion.lcom.avg"] - (m["cohesion.pure-method-count.avg"] ?? 0) * 0.7, 1) - 1) / 5, 0, 1)) * 100, 0.5), 0, 100)
 ```
+
+**See also:**
+
+- [`cohesion.lcom`](../rules/cohesion.md#lcom----lack-of-cohesion-of-methods) — names the classes behind the score
+- [`--format=health`](../usage/output-formats.md#health) — the inputs of the score with their values
 
 ### Coupling
 <!-- man: rule health.coupling -->
@@ -190,6 +200,11 @@ clamp(100 * 18 / (18 + (m["coupling.distance"] ?? 0) * 6 + max((m["coupling.ce-p
 clamp(100 * 18 / (18 + (m["coupling.distance-own.avg"] ?? 0) * 6 + max((m["coupling.ce-packages.avg"] ?? 0) * 3.0 + (m["coupling.ce.avg"] ?? 0) ** 0.5 * 0.5 - 4, 0) * 4 + max((m["coupling.ce.max"] ?? 0) - 30, 0) ** 0.5 * 0.8), 0, 100)
 ```
 
+**See also:**
+
+- [`coupling.ce`](../rules/coupling.md#ce) — names the classes with many outgoing dependencies
+- [`--format=health`](../usage/output-formats.md#health) — the inputs of the score with their values
+
 ### Typing
 <!-- man: rule health.typing -->
 
@@ -211,6 +226,11 @@ clamp(m["design.type-coverage.all"] ?? 0, 0, 100)
 clamp(((m["design.type-coverage.param.typed.sum"] ?? 0) + (m["design.type-coverage.return.typed.sum"] ?? 0) + (m["design.type-coverage.property.typed.sum"] ?? 0)) / ((m["design.type-coverage.param.total.sum"] ?? 0) + (m["design.type-coverage.return.total.sum"] ?? 0) + (m["design.type-coverage.property.total.sum"] ?? 0)) * 100, 0, 100)
 ```
 
+**See also:**
+
+- [`design.type-coverage.param`](../rules/design.md#parameter-type-coverage) — names the classes with untyped parameters
+- [`--format=health`](../usage/output-formats.md#health) — the inputs of the score with their values
+
 ### Maintainability
 <!-- man: rule health.maintainability -->
 
@@ -231,6 +251,11 @@ clamp(100 - max(85 - (m["maintainability.mi.avg"] ?? 75), 0) * 1.5 - max(65 - (m
 ```text
 clamp(100 - max(85 - (m["maintainability.mi.avg"] ?? 75), 0) * 2.5 - max(65 - (m["maintainability.mi.p5"] ?? 65), 0) ** 0.5 * 4.5 - max(5 - (m["maintainability.mi.min"] ?? 5), 0) ** 0.4 * 1.5, 0, 100)
 ```
+
+**See also:**
+
+- [`maintainability.mi`](../rules/maintainability.md#maintainability-index) — names the methods behind the score
+- [`--format=health`](../usage/output-formats.md#health) — the inputs of the score with their values
 
 ### Overall
 <!-- man: rule health.overall -->
@@ -256,6 +281,11 @@ clamp(weighted_mean(m["health.complexity"], 0.35, m["health.cohesion"], 0.25, m[
 ```text
 clamp(weighted_mean(m["health.complexity"], 0.30, m["health.cohesion"], 0.20, m["health.coupling"], 0.20, m["health.typing"], 0.10, m["health.maintainability"], 0.20), 0, 100)
 ```
+
+**See also:**
+
+- [`exclude_health`](../getting-started/configuration.md#exclude-health) — leave a dimension out of the overall score
+- [`--format=health`](../usage/output-formats.md#health) — the inputs of the score with their values
 
 ---
 

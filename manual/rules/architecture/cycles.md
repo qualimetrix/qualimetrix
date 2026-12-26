@@ -229,6 +229,12 @@ class PaymentService
 !!! tip
     Use the `maxCycleSize` option to focus on the most critical cycles first. Direct cycles (size 2) are the easiest to fix and the most harmful. Start there, then work on larger cycles.
 
+**See also:**
+
+- [`architecture.group-cycle`](#group-cycle) — cycles between modules, which exist without a class cycle too
+- [Dependency matrix of groups](../../usage/snapshots.md#group-matrix) — shows the rarest direction, usually the cheapest one to cut
+- [Accept a class cycle](../../usage/baseline.md#class-cycle-sites) — keep an old cycle in the baseline without hiding new links in it
+
 ## Group cycles { #group-cycle }
 <!-- man: rule architecture.group-cycle -->
 
@@ -275,3 +281,9 @@ rules:
 ```bash
 bin/qmx check src/ --only-rule='architecture.*' --rule-opt=architecture.group-cycle:severity=error --format=text --detail
 ```
+
+**See also:**
+
+- [`architecture.circular-dependency`](#circular-dependencies) — cycles between classes
+- [Dependency matrix of groups](../../usage/snapshots.md#group-matrix) — shows the rarest direction, usually the cheapest one to cut
+- [A module cycle without a class cycle](../../guides/modular-monolith-boundaries.md#c1-can-a-module-cycle-exist-without-a-class-cycle) — an example with the configuration

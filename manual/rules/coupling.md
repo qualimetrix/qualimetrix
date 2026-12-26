@@ -231,6 +231,13 @@ rules:
 
 When no `framework-namespaces` are configured, `coupling.cbo-app` equals `coupling.cbo` (no effect).
 
+**See also:**
+
+- [`coupling.ce`](#ce) — outgoing dependencies only, without a penalty for being used
+- [Follow a dependency](../usage/snapshots.md#follow-a-dependency) — the references behind the number, with file and line
+- [`@qmx-threshold`](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
+- [Baseline](../usage/baseline.md) — accept what is there now and fail only on new or worse findings
+
 ---
 
 ## Ce -- Outgoing Dependencies { #ce }
@@ -353,6 +360,12 @@ bin/qmx check src/ --rule-opt="coupling.ce:enabled=true" --only-rule=coupling.ce
 ### Implementation notes
 
 The set of dependencies is the one CBO uses: see [its implementation notes](#implementation-notes). PHP built-in classes are not counted; framework classes are, and `coupling.framework-namespaces` does not change this rule.
+
+**See also:**
+
+- [`coupling.cbo`](#cbo----coupling-between-objects) — both directions in one number
+- [Follow a dependency](../usage/snapshots.md#follow-a-dependency) — the references behind the number, with file and line
+- [`architecture.allow`](architecture/dependencies.md) — forbid particular dependencies instead of counting them
 
 ---
 
@@ -701,6 +714,11 @@ rules:
     max_error: 0.95
 ```
 
+**See also:**
+
+- [`coupling.distance`](#distance-from-main-sequence) — instability weighed against abstractness
+- [Interpreting coupling metrics](../guides/architecture-investigation.md#interpreting-coupling-metrics) — which combinations of values are a problem
+
 ---
 
 ## Distance from Main Sequence
@@ -892,6 +910,11 @@ uses the same `kind:value` scalar form, so
 `--rule-opt="coupling.distance:include_namespaces=subtree:App\Domain"` selects
 that subtree; several selectors are written as a list in `qmx.yaml`.
 
+**See also:**
+
+- [`coupling.instability`](#instability) — one of the two inputs, with limits of its own
+- [Interpreting coupling metrics](../guides/architecture-investigation.md#interpreting-coupling-metrics) — which combinations of values are a problem
+
 ---
 
 ## ClassRank
@@ -1005,6 +1028,11 @@ bin/qmx check src/ --rule-opt="coupling.class-rank:error=12"
 
 Migrate old raw/scaled thresholds and baseline entries to the share metric;
 there is no raw-key fallback or option alias. See [default thresholds](../reference/default-thresholds.md).
+
+**See also:**
+
+- [Trace consumers](../usage/snapshots.md#static-reach) — who reaches the class, and through which path
+- [`coupling.cbo`](#cbo----coupling-between-objects) — a plain count of the same dependencies
 
 ## Independent layer bands
 

@@ -127,6 +127,12 @@ final class UserPresenter
 
 <!-- llms:skip-end -->
 
+**See also:**
+
+- [`architecture:test`](policy-tests.md) — check that the policy allows and forbids what you mean
+- [`architecture.internal-access`](#internal-access) — an allowed layer whose internal class is used
+- [Will a baseline hide a new dependency?](../../guides/modular-monolith-boundaries.md#c6-will-a-baseline-hide-a-new-dependency) — what an accepted violation covers
+
 ## Same-instance allows (capture-binding in the allow-list)
 
 A wildcard allow like `'app-*': ['domain-*']` lets `app-Order` depend on every `domain-X`, defeating bounded-context isolation. Bind the captured name on both sides instead:
@@ -342,6 +348,11 @@ Omit `exposes` to open the whole layer; `exposes: []` closes it to every other l
 For each dependency with assigned endpoints in different groups, first check `allow`, including instance bindings and `relations`. A denial belongs only to `architecture.layer-violation`. If allowed, the target class must match a pattern in the target group's `exposes` list. Otherwise the source declaration gets an internal-access finding. Use a public contract or agree a wider surface with the owner. This checks direct class references; signatures on exposed classes are not checked for leaks of their own internals.
 
 Enabled by default, this rule accepts `enabled` and `severity` (`info`, `warning` by default, or `error`). For all boundary checks use `--only-rule='architecture.*'`; selecting only forbidden edges skips internal access. Set `--rule-opt=architecture.internal-access:severity=error` to escalate it. Source suppression and [baseline counts](../../usage/baseline.md) work as for forbidden edges.
+
+**See also:**
+
+- [`architecture.layer-violation`](#layer-violations) — the layer itself is not allowed
+- [Allow a public contract](../../guides/modular-monolith-boundaries.md#c5-how-do-i-allow-a-public-contract-and-catch-internal-access) — an example of `exposes`
 
 ## Suppression
 

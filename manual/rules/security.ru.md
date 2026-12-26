@@ -99,6 +99,11 @@ class DatabaseConfig
 ---
 <!-- llms:skip-end -->
 
+**Смотри также:**
+
+- [`security.sensitive-parameter`](#чувствительные-параметры-sensitive-parameter) — не даёт секрету попасть в трассировку стека
+- [`@qmx-ignore`](../usage/baseline.ru.md#подавление-в-исходниках) — принять одну находку на месте с указанием причины
+
 ## SQL-инъекция (SQL Injection)
 
 **Идентификатор правила:** `security.sql-injection`
@@ -155,6 +160,11 @@ $stmt->execute();
 ---
 <!-- llms:skip-end -->
 
+**Смотри также:**
+
+- [`code-smell.superglobals`](code-smell.ru.md#суперглобальные-переменные-superglobals) — каждое прямое чтение данных запроса независимо от того, что с ними дальше
+- [`@qmx-ignore`](../usage/baseline.ru.md#подавление-в-исходниках) — принять одну находку на месте с указанием причины
+
 ## XSS (Cross-Site Scripting)
 
 **Идентификатор правила:** `security.xss`
@@ -202,6 +212,11 @@ echo (int) $_GET['id'];
 
 ---
 <!-- llms:skip-end -->
+
+**Смотри также:**
+
+- [`code-smell.superglobals`](code-smell.ru.md#суперглобальные-переменные-superglobals) — каждое прямое чтение данных запроса независимо от того, что с ними дальше
+- [`@qmx-ignore`](../usage/baseline.ru.md#подавление-в-исходниках) — принять одну находку на месте с указанием причины
 
 ## Внедрение команд (Command Injection)
 
@@ -257,6 +272,11 @@ exec("convert " . escapeshellarg($_GET['filename']) . " output.png");
 ---
 <!-- llms:skip-end -->
 
+**Смотри также:**
+
+- [`code-smell.superglobals`](code-smell.ru.md#суперглобальные-переменные-superglobals) — каждое прямое чтение данных запроса независимо от того, что с ними дальше
+- [`@qmx-ignore`](../usage/baseline.ru.md#подавление-в-исходниках) — принять одну находку на месте с указанием причины
+
 ## Чувствительные параметры (Sensitive Parameter)
 
 **Идентификатор правила:** `security.sensitive-parameter`
@@ -310,6 +330,10 @@ function connect(
 
 ---
 <!-- llms:skip-end -->
+
+**Смотри также:**
+
+- [`security.hardcoded-credentials`](#захардкоженные-учетные-данные-hardcoded-credentials) — секрет, записанный прямо в коде
 
 ## Область обнаружения
 

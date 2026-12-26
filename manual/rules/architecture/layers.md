@@ -353,6 +353,10 @@ What the channel deliberately does not do:
 
 This is an ordinary project finding of `architecture.layer-declaration`: it follows `fail_on`, exact channel selection and the baseline. Inline directives cannot suppress a project aggregate with no declaration subject. Disabling `architecture.layer-violation` does not disable it.
 
+**See also:**
+
+- [Check membership](../../usage/snapshots.md#check-membership-and-compare-revisions) — which layer got a class, and by which criterion
+
 ## Reserving a layer for code not written yet (`pending:`) { #pending-layers }
 
 A layer that intentionally matches nothing — a module boundary declared before the module is written, or a layer temporarily emptied by a refactor in flight — would otherwise fire [`architecture.unreachable-layer`](coverage.md#unreachable-layer-diagnostic) on every run. Declare the intent instead of relaxing the diagnostic:

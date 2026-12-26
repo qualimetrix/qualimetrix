@@ -397,3 +397,8 @@ Use instability and abstractness from the metrics JSON to map your architecture:
 **Do not compare ClassRank values across projects** of different sizes. PageRank dilutes as the graph grows.
 
 **Do not rely solely on overall health.** Drill into the per-dimension scores. A project with "Fair" overall health might have "Critical" complexity hidden by "Excellent" typing.
+
+**See also:**
+
+- [Snapshots and queries](../usage/snapshots.md) — ask about dependencies without a new analysis
+- [Modular monolith boundaries](modular-monolith-boundaries.md) — turn what you found into checked rules

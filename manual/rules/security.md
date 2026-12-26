@@ -101,6 +101,11 @@ class DatabaseConfig
 ---
 <!-- llms:skip-end -->
 
+**See also:**
+
+- [`security.sensitive-parameter`](#sensitive-parameter) — keeps a secret out of stack traces
+- [`@qmx-ignore`](../usage/baseline.md#inline-suppression) — accept one finding in place, with a reason
+
 ## SQL Injection
 <!-- man: rule security.sql-injection -->
 
@@ -158,6 +163,11 @@ $stmt->execute();
 ---
 <!-- llms:skip-end -->
 
+**See also:**
+
+- [`code-smell.superglobals`](code-smell.md#superglobals) — every direct read of request data, whatever happens next
+- [`@qmx-ignore`](../usage/baseline.md#inline-suppression) — accept one finding in place, with a reason
+
 ## XSS
 <!-- man: rule security.xss -->
 
@@ -206,6 +216,11 @@ echo (int) $_GET['id'];
 
 ---
 <!-- llms:skip-end -->
+
+**See also:**
+
+- [`code-smell.superglobals`](code-smell.md#superglobals) — every direct read of request data, whatever happens next
+- [`@qmx-ignore`](../usage/baseline.md#inline-suppression) — accept one finding in place, with a reason
 
 ## Command Injection
 <!-- man: rule security.command-injection -->
@@ -261,6 +276,11 @@ exec("convert " . escapeshellarg($_GET['filename']) . " output.png");
 
 ---
 <!-- llms:skip-end -->
+
+**See also:**
+
+- [`code-smell.superglobals`](code-smell.md#superglobals) — every direct read of request data, whatever happens next
+- [`@qmx-ignore`](../usage/baseline.md#inline-suppression) — accept one finding in place, with a reason
 
 ## Sensitive Parameter
 <!-- man: rule security.sensitive-parameter -->
@@ -332,6 +352,10 @@ function callApi(
 
 ---
 <!-- llms:skip-end -->
+
+**See also:**
+
+- [`security.hardcoded-credentials`](#hardcoded-credentials) — a secret written in the code itself
 
 ## Detection scope
 

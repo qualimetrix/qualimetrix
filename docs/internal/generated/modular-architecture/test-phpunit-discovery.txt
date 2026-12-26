@@ -15396,6 +15396,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"options of a command"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"the map"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswersInAProjectWithABrokenConfiguration
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itKeepsTheRelatedEntriesInAnExcerpt
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itNamesTheDirectoryItCannotRead
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itPrintsALongEntryWholeOnRequest
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itReadsThreeSpellingsAsOneName

@@ -341,3 +341,8 @@ with:
 2. **Use baseline** to focus on new issues only
 3. **Limit paths** to relevant source directories
 <!-- llms:skip-end -->
+
+**See also:**
+
+- [Exit codes](../usage/output-formats.md#exit-codes) — what makes the build fail
+- [Baseline](../usage/baseline.md) — accept what is there now and fail only on new or worse findings

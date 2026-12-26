@@ -217,3 +217,9 @@ rules:
 ```bash
 bin/qmx check src/ --rule-opt="maintainability.mi:threshold=20"
 ```
+
+**Смотри также:**
+
+- [`complexity.ccn`](complexity.ru.md#цикломатическая-сложность) — один из входов, с ним проще работать
+- [`health.maintainability`](../reference/health-scores.ru.md#healthmaintainability) — индекс класса, пространства имён или проекта одной оценкой
+- [`@qmx-threshold`](../usage/baseline.ru.md#переопределение-порогов-для-символа-с-qmx-threshold) — другой порог для одного класса или метода с причиной в коде

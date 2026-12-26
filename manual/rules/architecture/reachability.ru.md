@@ -44,6 +44,11 @@ bin/qmx check src/ --only-rule=architecture.forbidden-reach --format=text --deta
   [Строгий отчёт Git](../../usage/git-integration.ru.md) может пропустить изменение
   только выхода: находка относится к файлу со ссылкой на целевую группу.
 
+**Смотри также:**
+
+- [`architecture.layer-violation`](dependencies.ru.md#нарушения-слоёв-layer-violations) — только прямые зависимости
+- [Найти потребителей](../../usage/snapshots.ru.md#static-reach) — кто добирается до класса и каким путём
+
 ## Недостигнутые объявления { #unreached-declaration }
 
 **Идентификатор правила:** `architecture.unreached-declaration`
@@ -93,3 +98,8 @@ bin/qmx check src/ --only-rule=architecture.unreached-declaration
 удалось в **0 случаях из 80**. Это результат проверки кандидатов на удаление.
 По одним ссылкам нельзя установить, исполняется ли код, или оценить точность
 поиска мёртвого кода.
+
+**Смотри также:**
+
+- [Найти потребителей](../../usage/snapshots.ru.md#static-reach) — кто добирается до класса и каким путём
+- [`code-smell.unused-private`](../code-smell.ru.md#неиспользуемые-приватные-члены-unused-private-members) — мёртвые члены внутри класса

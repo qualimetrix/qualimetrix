@@ -104,6 +104,10 @@ bin/qmx check src/ --rule-opt="code-smell.boolean-argument:allowed_prefixes=is"
 bin/qmx check src/ --rule-opt="code-smell.boolean-argument:flag_promoted_properties=true"
 ```
 
+**See also:**
+
+- [`code-smell.long-parameter-list`](#long-parameter-list) — the number of parameters of the same signature
+
 ---
 
 ## count() in Loop
@@ -271,6 +275,10 @@ try {
 ---
 <!-- llms:skip-end -->
 
+**See also:**
+
+- [`code-smell.error-suppression`](#error-suppression) — another way an error disappears
+
 ## Error Suppression
 <!-- man: rule code-smell.error-suppression -->
 
@@ -331,6 +339,10 @@ A single string stands for a one-element list: `allowed_functions: fopen` means 
 # the text after `=` is never split. Several names are written as a list in qmx.yaml.
 bin/qmx check src/ --rule-opt="code-smell.error-suppression:allowed_functions=fopen"
 ```
+
+**See also:**
+
+- [`code-smell.empty-catch`](#empty-catch) — another way an error disappears
 
 ---
 
@@ -529,6 +541,10 @@ Common request abstractions:
 ---
 <!-- llms:skip-end -->
 
+**See also:**
+
+- [`security.*`](security.md) — what happens when that input reaches SQL, HTML or a shell
+
 ## Constructor Over-injection
 <!-- man: rule code-smell.constructor-overinjection -->
 
@@ -608,6 +624,12 @@ rules:
 ```bash
 bin/qmx check src/ --rule-opt="code-smell.constructor-overinjection:threshold=8"
 ```
+
+**See also:**
+
+- [`code-smell.long-parameter-list`](#long-parameter-list) — the same count for other methods
+- [`coupling.cbo`](coupling.md#cbo----coupling-between-objects) — all dependencies of the class, not only the injected ones
+- [`@qmx-threshold`](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
 
 ---
 
@@ -754,6 +776,12 @@ bin/qmx check src/ --rule-opt="code-smell.long-parameter-list:threshold=6"
 bin/qmx check src/ --rule-opt="code-smell.long-parameter-list:vo_threshold=12"
 ```
 
+**See also:**
+
+- [`code-smell.constructor-overinjection`](#constructor-over-injection) — constructors have limits of their own
+- [`code-smell.boolean-argument`](#boolean-arguments) — flags are often the parameters to remove first
+- [`@qmx-threshold`](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
+
 ---
 
 ## Identical Sub-expression
@@ -855,6 +883,10 @@ These are almost always bugs -- inspect each occurrence and fix the intended log
 ---
 <!-- llms:skip-end -->
 
+**See also:**
+
+- [`duplication.clone`](duplication.md#code-duplication) — repeated blocks instead of repeated expressions
+
 ## Unused Private Members
 <!-- man: rule code-smell.unused-private -->
 
@@ -911,6 +943,10 @@ class OrderService
 
 ---
 <!-- llms:skip-end -->
+
+**See also:**
+
+- [`architecture.unreached-declaration`](architecture/reachability.md#unreached-declaration) — whole classes that no entry point reaches
 
 ## Unreachable Code
 <!-- man: rule code-smell.unreachable-code -->
@@ -993,6 +1029,10 @@ rules:
 ```bash
 bin/qmx check src/ --rule-opt="code-smell.unreachable-code:threshold=1"
 ```
+
+**See also:**
+
+- [`code-smell.unused-private`](#unused-private-members) — dead members instead of dead statements
 
 ---
 

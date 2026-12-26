@@ -158,6 +158,12 @@ selections and class overrides; an unread trait is reported, not assumed empty.
     different scale. Its values are not directly comparable with Qualimetrix's
     LCOM4 values.
 
+**See also:**
+
+- [Using LCOM4 to split a class](../guides/architecture-investigation.md#using-lcom4-for-splitting-decisions) — when a high value means two classes, and when it does not
+- [`design.god-class`](design.md#god-class) — size, complexity and cohesion judged together
+- [`@qmx-threshold`](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
+
 ---
 
 ## TCC -- Tight Class Cohesion

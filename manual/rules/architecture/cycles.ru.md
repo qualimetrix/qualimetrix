@@ -226,6 +226,12 @@ class PaymentService
 !!! tip "Совет"
     Используйте опцию `maxCycleSize`, чтобы сначала сосредоточиться на самых критичных циклах. Прямые циклы (размер 2) легче всего исправить и они наиболее вредны. Начните с них, затем переходите к более крупным циклам.
 
+**Смотри также:**
+
+- [`architecture.group-cycle`](#group-cycle) — циклы между модулями, которые бывают и без цикла классов
+- [Матрица зависимостей групп](../../usage/snapshots.ru.md#group-matrix) — показывает самое редкое направление, которое обычно дешевле всего разорвать
+- [Принять цикл классов](../../usage/baseline.ru.md#class-cycle-sites) — оставить старый цикл в baseline, не скрывая новых связей в нём
+
 ## Циклы между группами { #group-cycle }
 
 **Идентификатор правила:** `architecture.group-cycle`
@@ -271,3 +277,9 @@ rules:
 ```bash
 bin/qmx check src/ --only-rule='architecture.*' --rule-opt=architecture.group-cycle:severity=error --format=text --detail
 ```
+
+**Смотри также:**
+
+- [`architecture.circular-dependency`](#циклические-зависимости-circular-dependencies) — циклы между классами
+- [Матрица зависимостей групп](../../usage/snapshots.ru.md#group-matrix) — показывает самое редкое направление, которое обычно дешевле всего разорвать
+- [Цикл модулей без цикла классов](../../guides/modular-monolith-boundaries.ru.md#c1-возможен-ли-цикл-модулей-без-цикла-классов) — пример с конфигурацией

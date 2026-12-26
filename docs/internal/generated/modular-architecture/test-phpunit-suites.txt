@@ -3,7 +3,7 @@ PHPUnit 13.5.2 by Sebastian Bergmann and contributors.
 Worktree test suites (derived from PHPUnit discovery):
  - Functional (23 files, 221 tests)
  - Governance (138 files, 1062 tests)
- - Infrastructure (230 files, 3215 tests)
+ - Infrastructure (230 files, 3216 tests)
  - Integration (137 files, 1634 tests)
  - Tooling (63 files, 848 tests)
  - Unit (631 files, 11748 tests)

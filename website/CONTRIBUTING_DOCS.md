@@ -171,6 +171,18 @@ The entry is the text up to the next heading of the same or a higher level. An e
 
 `ManualAddressesTest` refuses a registered name without an address, an address of the first four catalogs that names nothing registered, and a printed command that opens nothing.
 
+### Related entries
+
+An entry may end with links to what else helps the reader, on both languages:
+
+```markdown
+**See also:**
+
+- [`complexity.cognitive`](#cognitive-complexity) — how hard the code is to read, not how many paths it has
+```
+
+Give two to four links, each with the reason to follow it, and only where there is one: a neighbour easily confused with the entry, or the tool for the next step. The Russian label is `**Смотри также:**`. The website shows links and `qmx man` prints commands, so write a link, never a command. Put the block last in the text of the entry, before the entries inside it and outside skip markers: `qmx man` prints everything below the label even in an excerpt.
+
 ### Skip markers
 
 Two markers control per-section visibility in the page copies. Both are HTML comments — invisible on the rendered website.

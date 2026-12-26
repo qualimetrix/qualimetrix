@@ -46,6 +46,11 @@ final readonly class ArticlePrinter
 
         $command = ManualCommandLine::to($address, $section);
 
+        $related = $left[array_key_last($left)]->seeAlso();
+        if ($related !== []) {
+            $printed .= "\n" . $this->renderer->render($article->page, $related);
+        }
+
         return $printed . "\n" . \sprintf("This is an excerpt; `%s --full` prints everything. Left out:\n\n", $command)
             . implode('', array_map(
                 fn(Section $section): string => $this->entry($section->title, $this->renderer->render($article->page, $section->lines()), ManualCommandLine::to($address, $section->name)),

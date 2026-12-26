@@ -136,6 +136,13 @@ bin/qmx check src/ --rule-opt="complexity.ccn:class.enabled=false"
     bounds `max_warning` / `max_error`, so the two levels do not take the
     same keys; the refusal lists what the position you wrote actually takes.
 
+**See also:**
+
+- [`complexity.cognitive`](#cognitive-complexity) — how hard the code is to read, not how many paths it has
+- [What a gap between the metrics means](../guides/architecture-investigation.md#reading-the-divergence-between-metrics) — one metric high and another low points at the kind of problem
+- [`@qmx-threshold`](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
+- [Baseline](../usage/baseline.md) — accept what is there now and fail only on new or worse findings
+
 ---
 
 ## Cognitive Complexity
@@ -306,6 +313,12 @@ bin/qmx check src/ --rule-opt="complexity.cognitive:callable.error=40"
     bounds `max_warning` / `max_error`, so the two levels do not take the
     same keys; the refusal lists what the position you wrote actually takes.
 
+**See also:**
+
+- [`complexity.ccn`](#cyclomatic-complexity) — how many paths need a test
+- [What a gap between the metrics means](../guides/architecture-investigation.md#reading-the-divergence-between-metrics) — one metric high and another low points at the kind of problem
+- [`@qmx-threshold`](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
+
 ---
 
 ## NPath Complexity
@@ -463,6 +476,12 @@ bin/qmx check src/ --rule-opt="complexity.npath:class.enabled=true"
     bounds `max_warning` / `max_error`, so the two levels do not take the
     same keys; the refusal lists what the position you wrote actually takes.
 
+**See also:**
+
+- [`complexity.ccn`](#cyclomatic-complexity) — the same decisions added up, not multiplied
+- [What a gap between the metrics means](../guides/architecture-investigation.md#reading-the-divergence-between-metrics) — one metric high and another low points at the kind of problem
+- [`@qmx-threshold`](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
+
 ---
 
 ## WMC -- Weighted Methods per Class
@@ -547,6 +566,12 @@ rules:
 bin/qmx check src/ --rule-opt="complexity.wmc:warning=60"
 bin/qmx check src/ --rule-opt="complexity.wmc:error=100"
 ```
+
+**See also:**
+
+- [`size.method-count`](size.md#method-count) — tells many simple methods from a few complex ones
+- [`design.god-class`](design.md#god-class) — size, complexity and cohesion judged together
+- [`@qmx-threshold`](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
 
 ## Per-layer shorthand and class activation
 

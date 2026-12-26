@@ -1287,6 +1287,12 @@ JSON по-прежнему публикует `file`, `line`, `form` и `target`
 
 При ошибке `--format=json` печатает в stdout `{"error": "...", "exit_code": N, "position": ..., "source": ..., "manual": "...", "further_errors": [...]}` вместо человекочитаемой строки `<error>`.
 
+**Смотри также:**
+
+- [Подавление в коде](baseline.ru.md#подавление-в-исходниках) — синтаксис `@qmx-ignore` и на что он действует
+- [`@qmx-threshold`](baseline.ru.md#переопределение-порогов-для-символа-с-qmx-threshold) — другой порог для одного класса или метода с причиной в коде
+- [`annotation.unused-directive`](../rules/annotation.ru.md#четыре-канала) — та же проблема в отчёте обычного запуска
+
 ### Команды снимков { #snapshot-commands }
 
 Все команды ниже принимают `--cache-dir=DIR`, `--format=text|json` (по умолчанию
@@ -1393,6 +1399,11 @@ bin/qmx snapshot:export --format=dot --no-clusters
 `snapshot:export` завершается с кодом 4 и не выводит частичный граф. Команда не создаёт
 отсутствующий output-файл и побайтово сохраняет существующий.
 
+**Смотри также:**
+
+- [Как нарисовать граф зависимостей](../guides/architecture-investigation.ru.md#визуализация-графа-зависимостей) — от выгрузки к картинке
+- [`--format=metrics`](output-formats.ru.md#metrics) — все метрики всех символов, без графа
+
 ### hook:install
 
 Установить git-хук pre-commit:
@@ -1403,6 +1414,10 @@ bin/qmx hook:install
 # Перезаписать существующий хук
 bin/qmx hook:install --force
 ```
+
+**Смотри также:**
+
+- [Проверка перед коммитом](git-integration.ru.md#workflow-pre-commit) — что проверяет хук и как это изменить
 
 ### hook:status
 
@@ -1511,6 +1526,10 @@ CLI-алиас. Три ключа в подвале допустимы под л
 Каждый CLI-алиас показан вместе с длинной формой `--rule-opt`, в которую он
 разворачивается. Значения порогов по умолчанию в этот вывод не входят — см.
 [Пороги по умолчанию](../reference/default-thresholds.ru.md).
+
+**Смотри также:**
+
+- [Пороги по умолчанию](../reference/default-thresholds.ru.md) — пороги всех правил в одной таблице
 
 ## Typed values правил и итоговый selection
 

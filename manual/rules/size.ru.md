@@ -115,6 +115,12 @@ class OrderService
 ---
 <!-- llms:skip-end -->
 
+**Смотри также:**
+
+- [`complexity.wmc`](complexity.ru.md#wmc----взвешенные-методы-класса) — суммарная сложность этих методов
+- [`design.god-class`](design.ru.md#god-class-божественный-класс) — размер, сложность и связность вместе
+- [`@qmx-threshold`](../usage/baseline.ru.md#переопределение-порогов-для-символа-с-qmx-threshold) — другой порог для одного класса или метода с причиной в коде
+
 ## Количество классов (Class Count)
 
 **Идентификатор правила:** `size.class-count`
@@ -201,6 +207,10 @@ App\Service\                  # 28 классов -- слишком много!
 
 ---
 <!-- llms:skip-end -->
+
+**Смотри также:**
+
+- [`architecture.layers`](architecture/layers.ru.md) — чтобы граница проверялась после разделения пространства имён
 
 ## Количество свойств (Property Count)
 
@@ -335,3 +345,8 @@ class ReportGenerator
 !!! tip "Совет"
     Классы, где все свойства -- promoted-параметры конструктора (типично для DTO), по умолчанию исключены через `excludePromotedOnly`. Это позволяет избежать ложных срабатываний на классах вроде `CreateUserRequest(string $name, string $email, ...)`.
 <!-- llms:skip-end -->
+
+**Смотри также:**
+
+- [`cohesion.lcom`](cohesion.ru.md#lcom----недостаток-связности-методов) — не обслуживают ли свойства отдельные группы методов
+- [`@qmx-threshold`](../usage/baseline.ru.md#переопределение-порогов-для-символа-с-qmx-threshold) — другой порог для одного класса или метода с причиной в коде
