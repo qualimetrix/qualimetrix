@@ -57,7 +57,7 @@ hide malformed authored configuration.
 | `check`, `directives`                                                                                            | Read the document and analyse resolved paths                                                                                                     | Their analysis options                                                                                                                              |
 | `snapshot:create`, `snapshot:show` and `snapshot:export` without an ID, live graph and view queries              | Read the document to select the scope                                                                                                            | [Snapshot options](../usage/cli-options.md#snapshot-commands)                                                                                       |
 | `snapshot:list`, `snapshot:prune`, `snapshot:diff` and fixed reads                                               | Use history from the working project root without reading project YAML                                                                           | `--cache-dir` and command options                                                                                                                   |
-| `architecture:test`                                                                                              | Read the document and the policy tests without analysing paths                                                                                   | `--config`, `--preset`, `--fail-on`                                                                                                                 |
+| `architecture:test-policy`                                                                                       | Read the document and the policy tests without analysing paths                                                                                   | `--config`, `--preset`, `--fail-on`                                                                                                                 |
 | `rules`                                                                                                          | Read the document without requesting analysis paths; include named computed metrics and mark the current `only_rules`/`disabled_rules` selection | `--config`, `--preset`                                                                                                                              |
 | `baseline:generate`, `baseline:update`, `baseline:cleanup`, `baseline:explain`                                   | Read the document and measure resolved paths                                                                                                     | `--config`, `--preset`, rule selection, `--include-generated`, `--include-autoload-dev`, `--no-cache`, `--cache-dir`, `--workers`, `--memory-limit` |
 | `baseline:rename-channels`, `hook:install`, `hook:status`, `hook:uninstall`, `man`, `help`, `list`, `completion` | Do not read the configuration document                                                                                                           | Their own command options                                                                                                                           |
@@ -893,7 +893,7 @@ current declaration. Hiding an event does not remove a comparison gap.
 **See also:**
 
 - [Modular monolith boundaries](../guides/modular-monolith-boundaries.md) — which section to use for which question
-- [`architecture:test`](../rules/architecture/policy-tests.md) — check the policy itself
+- [`architecture:test-policy`](../rules/architecture/policy-tests.md) — check the policy itself
 
 ### Computed Metrics
 <!-- man: config computed_metrics -->
@@ -2196,7 +2196,7 @@ Some mistakes show only after others are fixed:
   judged together after that, and then the options of all rules, such as a
   `warning` above its `error`, one mistake per rule;
 - the selectors of a `fail_on` map, judged together after that and only by
-  `check` and `architecture:test`; a wrong word in the map is named with the values of a wrong form;
+  `check` and `architecture:test-policy`; a wrong word in the map is named with the values of a wrong form;
 - the remaining checks, which stop at their first mistake: a file that cannot
   be read or parsed, an invalid `--rule-opt`, and relations between accepted
   values, such as an unknown layer in the targets of `architecture.allow`.

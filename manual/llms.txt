@@ -62,7 +62,7 @@ Commands:
 vendor/bin/qmx check [paths]  # analyze code, report violations
 vendor/bin/qmx rules  # list all rules with options
 vendor/bin/qmx man [words]  # this documentation offline: man complexity.ccn, man failOn, man rule; without words, what it covers
-vendor/bin/qmx architecture:test <files>...  # check what the architecture configuration allows and refuses, on classes that need not exist
+vendor/bin/qmx architecture:test-policy <files>...  # check what the architecture configuration allows and refuses, on classes that need not exist
 vendor/bin/qmx snapshot:create [paths] [--pin=name]  # save an immutable analysis and print its ID
 vendor/bin/qmx snapshot:show [id] [--format=json]  # current by default; exact ID reads offline
 vendor/bin/qmx snapshot:list [--limit=50]  # newest publications in this project
@@ -166,7 +166,7 @@ Run `vendor/bin/qmx check src/ --only-rule='architecture.*' --format=text --deta
 | Moved and new classes in a Git report | `--report=git:...`; new classes also need `report_new: true` on the rule | `architecture.membership-change`, `architecture.new-declaration` | git-changes.md |
 | Raise a limit the run reported | `max_expanded_layers`, `max_reach_work`, `max_reach_output_bytes` | - | layers.md, [configuration](https://qualimetrix.dev/getting-started/configuration.md#architecture) |
 | Why a class is in a layer | - | `snapshot:views:assignment`, `snapshot:views:explain` | coverage.md |
-| Prove that a policy refuses what it was written for | - | `architecture:test` with a file of expectations | policy-tests.md |
+| Prove that a policy refuses what it was written for | - | `architecture:test-policy` with a file of expectations | policy-tests.md |
 
 Before drawing conclusions:
 
@@ -189,7 +189,7 @@ Each link is a plain markdown page. Load only the page you need: together they e
 - [Reachability](https://qualimetrix.dev/rules/architecture/reachability.md): `forbid_reach`, `entry_points`
 - [Coverage and diagnostics](https://qualimetrix.dev/rules/architecture/coverage.md): unassigned classes, uncertain assignments, all declaration diagnostics
 - [Changes in Git](https://qualimetrix.dev/rules/architecture/git-changes.md): layer changes and new declarations
-- [Policy tests](https://qualimetrix.dev/rules/architecture/policy-tests.md): expectations about hypothetical classes, `architecture:test`
+- [Policy tests](https://qualimetrix.dev/rules/architecture/policy-tests.md): expectations about hypothetical classes, `architecture:test-policy`
 - [Modular Monolith Boundaries](https://qualimetrix.dev/guides/modular-monolith-boundaries.md): worked examples from a two-module policy to views and baselines
 - [Snapshots and queries](https://qualimetrix.dev/usage/snapshots.md): dependencies, consumers, paths, comparing two analyses, export
 - [Architecture Investigation](https://qualimetrix.dev/guides/architecture-investigation.md): from health scores to a specific class

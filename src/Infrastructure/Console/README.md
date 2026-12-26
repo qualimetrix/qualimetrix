@@ -131,7 +131,7 @@ Console/
 │   │   └── RuleOptionArgv.php
 │   ├── CliSelectorDecoder.php
 │   └── CommandLineSpelling.php
-├── PolicyTest/                 # architecture:test: PolicyTestCommand, PolicyTestRun, ObjectionWeight (root suppressions
+├── PolicyTest/                 # architecture:test-policy: PolicyTestCommand, PolicyTestRun, ObjectionWeight (root suppressions
 │                               # and fail_on per finding), PolicyNotices, PolicyTestReport, PolicyTestPresenter
 ├── Profile/
 │   ├── ProfilePresenter.php

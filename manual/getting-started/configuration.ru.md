@@ -55,7 +55,7 @@ fail_on: warning
 | `check`, `directives`                                                                                            | Читают документ и анализируют итоговые пути                                                                                                | Их опции анализа                                                                                                                                     |
 | `snapshot:create`, `snapshot:show` и `snapshot:export` без ID, запросы графа и представлений без ID              | Читают конфигурацию для выбора области                                                                                                     | [Опции снимков](../usage/cli-options.ru.md#snapshot-commands)                                                                                        |
 | `snapshot:list`, `snapshot:prune`, `snapshot:diff` и чтение по ID                                                | Берут историю для текущего корня проекта без чтения YAML                                                                                   | `--cache-dir` и опции команды                                                                                                                        |
-| `architecture:test`                                                                                              | Читает документ и тесты политики без анализа путей                                                                                         | `--config`, `--preset`, `--fail-on`                                                                                                                  |
+| `architecture:test-policy`                                                                                       | Читает документ и тесты политики без анализа путей                                                                                         | `--config`, `--preset`, `--fail-on`                                                                                                                  |
 | `rules`                                                                                                          | Читает документ без запроса путей анализа; включает именованные computed metrics и отмечает текущую селекцию `only_rules`/`disabled_rules` | `--config`, `--preset`                                                                                                                               |
 | `baseline:generate`, `baseline:update`, `baseline:cleanup`, `baseline:explain`                                   | Читают документ и измеряют итоговые пути                                                                                                   | `--config`, `--preset`, селекция правил, `--include-generated`, `--include-autoload-dev`, `--no-cache`, `--cache-dir`, `--workers`, `--memory-limit` |
 | `baseline:rename-channels`, `hook:install`, `hook:status`, `hook:uninstall`, `man`, `help`, `list`, `completion` | Не читают документ конфигурации                                                                                                            | Собственные опции команд                                                                                                                             |
@@ -882,7 +882,7 @@ rules:
 **См. также:**
 
 - [Границы модульного монолита](../guides/modular-monolith-boundaries.ru.md) — какой раздел отвечает на какой вопрос
-- [`architecture:test`](../rules/architecture/policy-tests.ru.md) — проверить саму политику
+- [`architecture:test-policy`](../rules/architecture/policy-tests.ru.md) — проверить саму политику
 
 ### Вычисляемые метрики (computed_metrics)
 
@@ -2190,7 +2190,7 @@ Configuration error: "cache" in configuration file "qmx.yaml" must be a map, got
   проверяются вместе после этого, а за ними — опции всех правил, например
   `warning` выше своего `error`, по одной ошибке на правило;
 - селекторы карты `fail_on`: они проверяются вместе после этого и только в
-  `check` и `architecture:test`; неверное слово в карте называется вместе со значениями неверной формы;
+  `check` и `architecture:test-policy`; неверное слово в карте называется вместе со значениями неверной формы;
 - остальные проверки, которые останавливаются на первой ошибке: файл не
   читается или не разбирается, неверный `--rule-opt`, связи между принятыми
   значениями, например неизвестный слой среди целей `architecture.allow`.

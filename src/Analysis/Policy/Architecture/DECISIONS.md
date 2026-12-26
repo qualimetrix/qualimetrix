@@ -90,7 +90,7 @@ or template moves untouched classes.
 kind.** Any other pairing is a guess. Duplicate names make the comparison
 unavailable.
 
-## `architecture:test`
+## `architecture:test-policy`
 
 **It runs the rules of `check` and has no second reading of the policy.** An own
 interpreter would drift. Each case is a separate project, because its facts

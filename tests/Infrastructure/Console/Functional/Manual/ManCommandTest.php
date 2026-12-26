@@ -71,8 +71,8 @@ final class ManCommandTest extends TestCase
         yield 'an unknown key inside a view' => ['architecture.views.contexts.zzz', ['above it is `architecture.views`:']];
         yield 'a key and the end of another' => ['exclude', ["Another key ends with `exclude`: `qmx man config architecture.layers.exclude`.\n\n### Exclude"]];
         yield 'a section that is an option' => ['guide cli-options include-autoload-dev', ['### `--include-autoload-dev`']];
-        yield 'a section with entries inside' => ['guide cli-options other-commands', ['### architecture:test', '`qmx man command directives`']];
-        yield 'a section with entries inside, whole' => ['guide cli-options other-commands --full', ['### architecture:test', '### directives', '### hook:install']];
+        yield 'a section with entries inside' => ['guide cli-options other-commands', ['### architecture:test-policy', '`qmx man command directives`']];
+        yield 'a section with entries inside, whole' => ['guide cli-options other-commands --full', ['### architecture:test-policy', '### directives', '### hook:install']];
         yield 'options of a command' => ['command check', ['qmx man guide cli-options output-options']];
         yield 'an inline tag' => ['@qmx-ignore', ['## Inline suppression']];
         yield 'a finding code without a rule of its own' => ['architecture.cycle-edge', ['`architecture.cycle-edge`']];

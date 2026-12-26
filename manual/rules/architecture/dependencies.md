@@ -129,7 +129,7 @@ final class UserPresenter
 
 **See also:**
 
-- [`architecture:test`](policy-tests.md) — check that the policy allows and forbids what you mean
+- [`architecture:test-policy`](policy-tests.md) — check that the policy allows and forbids what you mean
 - [`architecture.internal-access`](#internal-access) — an allowed layer whose internal class is used
 - [Will a baseline hide a new dependency?](../../guides/modular-monolith-boundaries.md#c6-will-a-baseline-hide-a-new-dependency) — what an accepted violation covers
 

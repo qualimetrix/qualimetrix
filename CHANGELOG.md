@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+
+- `architecture:test` is now `architecture:test-policy`: it tests the configured rules on hypothetical classes, while `check` judges the code. The old name is gone. Replace it in CI jobs and scripts; the options, the expectation files, the report and the exit codes are unchanged. A refusal points to the manual under the new name.
+
 ## [0.38.0] - 2026-12-26
 
 ### Breaking

@@ -56,7 +56,7 @@ the project, the install directory of a package one of the package, and the near
 the two decides. Without a file the longest declared PSR-4 prefix does, project first
 on a tie, so the answer covers classes nobody wrote yet. No file is opened.
 
-For `architecture:test` a second `DeclaredSupertypeReader` runs with `packagesOnly`
+For `architecture:test-policy` a second `DeclaredSupertypeReader` runs with `packagesOnly`
 and reads the declarations of installed packages and of nobody else. The real path of the file decides: it has to
 lie in the install directory of a package below `vendor`. A name does not suffice,
 because PSR-4 looks for a class its package lacks under a shorter prefix of the

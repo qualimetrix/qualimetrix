@@ -37,7 +37,7 @@ snapshot records what is missing and is saved.
 **A structured answer stays alone on its stream.** For a JSON format the error
 replaces the answer on stdout, but only while nothing was written there. A later
 failure may go to stderr only. If both streams lead to the same file or pipe,
-`check`, `directives`, `architecture:test` and the snapshot commands hold back
+`check`, `directives`, `architecture:test-policy` and the snapshot commands hold back
 diagnostics around a structured answer, because a mixed document cannot be
 parsed. The price is that a late failure can leave nothing but its exit code. A
 terminal receives both, since a person can tell them apart.
