@@ -1,8 +1,8 @@
 # Policy tests
 <!-- man: guide policy-tests -->
-<!-- man: command architecture:test -->
+<!-- man: command architecture:test-policy -->
 
-`check` proves that today's code satisfies the configuration. It does not show that a rule would refuse what you wrote it for: a widened `allow`, a bare target beside a restricted one or a layer moved up the list all stay green. `architecture:test` states what the policy has to allow and refuse, for classes that need not exist.
+`check` proves that today's code satisfies the configuration. It does not show that a rule would refuse what you wrote it for: a widened `allow`, a bare target beside a restricted one or a layer moved up the list all stay green. `architecture:test-policy` states what the policy has to allow and refuse, for classes that need not exist.
 
 ## Write a test in five minutes
 
@@ -37,7 +37,7 @@ rules:
 ```
 
 ```bash
-bin/qmx architecture:test policy-tests.yaml
+bin/qmx architecture:test-policy policy-tests.yaml
 ```
 
 ```text

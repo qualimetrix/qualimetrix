@@ -213,7 +213,7 @@ final class PolicyTestAgainstCheckTest extends TestCase
         file_put_contents('policy-tests.yaml', Yaml::dump([$architecture->expectation($forgotten)], 1, 2, Yaml::DUMP_EMPTY_ARRAY_AS_SEQUENCE));
 
         $check = $this->report('check', '--no-snapshot', '--no-cache', '--all', '--only-rule=architecture.*');
-        $test = $this->report('architecture:test', 'policy-tests.yaml');
+        $test = $this->report('architecture:test-policy', 'policy-tests.yaml');
         // A drawn policy can be refused at load, and then both refuse it in the same words.
         if (isset($check['error'])) {
             return [[$check['error']], [$test['error'] ?? 'not refused']];

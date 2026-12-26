@@ -420,7 +420,7 @@ final class PolicyTestCommandTest extends TestCase
         ]]);
         $code = null;
         $opened = OpenedFiles::during(function () use ($file, &$code): void {
-            [$code] = $this->invoke('architecture:test', $file);
+            [$code] = $this->invoke('architecture:test-policy', $file);
         });
 
         self::assertSame(0, $code);
@@ -591,7 +591,7 @@ final class PolicyTestCommandTest extends TestCase
     #[TestWith([['123' => [], 'App\A' => []], '"123" is not a class name'])]
     public function itRefusesFactsThatFitNoDeclaration(array $given, string $problem): void
     {
-        [$exit, , $error] = $this->invoke('architecture:test', $this->write([['class' => 'App\A', 'given' => $given, 'expect' => 'billing']]));
+        [$exit, , $error] = $this->invoke('architecture:test-policy', $this->write([['class' => 'App\A', 'given' => $given, 'expect' => 'billing']]));
 
         self::assertSame(3, $exit);
         self::assertStringContainsString('policy-tests.yaml [0]', $error);
@@ -605,7 +605,7 @@ final class PolicyTestCommandTest extends TestCase
         $this->configureFacts();
         $given = ['App\Named\A' => ['implements' => 'Countable'], 'App\Named\Port' => ['interface' => true, 'extends' => ['Countable', 'Stringable']]];
         foreach (['App\Named\A -> Acme\Log\Missing', 'App\Named\A -> Acme\Log\Logger', 'App\Named\A -> App\Named\Port', 'App\Named\Port -> Acme\Log\FileLogger'] as $edge) {
-            $answer = $this->invoke('architecture:test', $this->write([['edge' => $edge, 'kind' => ['extends', 'implements'], 'given' => $given, 'expect' => 'allowed']]));
+            $answer = $this->invoke('architecture:test-policy', $this->write([['edge' => $edge, 'kind' => ['extends', 'implements'], 'given' => $given, 'expect' => 'allowed']]));
             self::assertContains($answer[0], [0, 2], $answer[2]);
         }
     }
@@ -621,7 +621,7 @@ final class PolicyTestCommandTest extends TestCase
         file_put_contents('vendor/composer/autoload_classmap.php', "<?php\n\$vendorDir = dirname(__DIR__);\nreturn array(\n    'Acme\\\\Log\\\\Logger' => \$vendorDir . '/acme/log/Logger.php',\n    'Acme\\\\Log\\\\logger' => \$vendorDir . '/acme/log/Logger.php',\n);\n");
         $this->configureFact('implements', 'Acme\Log\Logger');
 
-        [$code, , $error] = $this->invoke('architecture:test', $this->write([[
+        [$code, , $error] = $this->invoke('architecture:test-policy', $this->write([[
             'edge' => 'Asker -> Acme\Log\{name}', 'kind' => 'new', 'with' => ['name' => basename(str_replace('\\', '/', $target))],
             'given' => ['Asker' => ['implements' => $interface]], 'expect' => 'allowed',
         ]]));
@@ -660,7 +660,7 @@ final class PolicyTestCommandTest extends TestCase
         ], 0);
 
         self::assertStringNotContainsString('unknown here', implode($report['notices']));
-        [$exit, , $error] = $this->invoke('architecture:test', $this->write([['edge' => 'Acme\Log\FileLogger -> App\A', 'expect' => 'allowed']]));
+        [$exit, , $error] = $this->invoke('architecture:test-policy', $this->write([['edge' => 'Acme\Log\FileLogger -> App\A', 'expect' => 'allowed']]));
         self::assertSame(3, $exit);
         self::assertStringContainsString('"Acme\Log\FileLogger" belongs to a package', $error);
     }
@@ -715,7 +715,7 @@ final class PolicyTestCommandTest extends TestCase
         $this->configure('', [self::VIOLATION => ['severity' => $severity]], $failOn);
         $file = $this->write([['edge' => 'App\Billing\Domain\A -> App\Billing\Api\B', 'kind' => 'new', 'expect' => ['roles' => self::VIOLATION]]]);
 
-        [$code, $output] = $this->invoke('architecture:test', $file, ...$arguments);
+        [$code, $output] = $this->invoke('architecture:test-policy', $file, ...$arguments);
 
         self::assertSame($exit, $code, $output);
         self::assertSame($exit === 2, str_contains($output, \sprintf('as %s, which "fail_on" lets pass', $severity)));
@@ -747,7 +747,7 @@ final class PolicyTestCommandTest extends TestCase
     public function itRefusesALayerNamedLikeAnAnswer(): void
     {
         file_put_contents('qmx.yaml', "paths: [src]\narchitecture: {layers: [{name: unassigned, patterns: ['App\\**']}]}\n");
-        [$exit, , $error] = $this->invoke('architecture:test', $this->write([['class' => 'App\A', 'expect' => 'unassigned']]));
+        [$exit, , $error] = $this->invoke('architecture:test-policy', $this->write([['class' => 'App\A', 'expect' => 'unassigned']]));
 
         self::assertSame(3, $exit);
         self::assertStringContainsString('a layer named "unassigned"', $error);
@@ -769,7 +769,7 @@ final class PolicyTestCommandTest extends TestCase
     #[Test]
     public function itReportsEveryUnreadableEntryAtOnce(): void
     {
-        [$exit, $output, $error] = $this->invoke('architecture:test', $this->write([
+        [$exit, $output, $error] = $this->invoke('architecture:test-policy', $this->write([
             ['edge' => 'App\A -> app\a', 'expect' => 'allowed'],
             ['edge' => 'App\A -> DateTime', 'expect' => 'allowed'],
             ['edge' => 'App\A -> App\0', 'expect' => 'allowed'],
@@ -807,7 +807,7 @@ final class PolicyTestCommandTest extends TestCase
         $enough = null;
         foreach (range(1, 60) as $limit) {
             $this->configure('', [], 'warning', ['max_reach_work' => $limit]);
-            [$code] = $this->invoke('architecture:test', $this->write($alone));
+            [$code] = $this->invoke('architecture:test-policy', $this->write($alone));
             if ($code === 0) {
                 $enough = $limit;
                 break;
@@ -824,7 +824,7 @@ final class PolicyTestCommandTest extends TestCase
     {
         rename($this->write([['class' => 'App\Billing\Domain\A', 'expect' => ['subjects' => 'orders']]]), '123');
 
-        self::assertSame('123', $this->json(2, 'architecture:test', '123')['failures'][0]['file']);
+        self::assertSame('123', $this->json(2, 'architecture:test-policy', '123')['failures'][0]['file']);
     }
 
     #[Test]
@@ -855,7 +855,7 @@ final class PolicyTestCommandTest extends TestCase
         $failure = $this->test([$entry], 2)['failures'][0];
 
         self::assertStringContainsString('forbidden route "around"', $failure['objections'][0]['message']);
-        self::assertStringContainsString($failure['objections'][0]['message'], $this->invoke('architecture:test', $this->write([$entry]))[1]);
+        self::assertStringContainsString($failure['objections'][0]['message'], $this->invoke('architecture:test-policy', $this->write([$entry]))[1]);
     }
 
     #[Test]
@@ -885,7 +885,7 @@ final class PolicyTestCommandTest extends TestCase
     #[Test]
     public function itPrintsKindsWithOneAnswerTogether(): void
     {
-        [$exit, $output] = $this->invoke('architecture:test', $this->write([
+        [$exit, $output] = $this->invoke('architecture:test-policy', $this->write([
             ['edge' => 'App\{bc}\Domain\A -> App\{bc}\Api\B', 'with' => ['bc' => 'Billing'], 'expect' => 'allowed'],
         ]));
 
@@ -993,7 +993,7 @@ final class PolicyTestCommandTest extends TestCase
     private function answerFor(string $class, array $given): string
     {
         $given = ['Asker' => [], 'App\Contract' => [], ...$given];
-        [, $output, $error] = $this->invoke('architecture:test', $this->write([['edge' => 'Asker -> ' . $class, 'kind' => 'new', 'given' => $given, 'expect' => 'architecture.internal-access']]), '--format=json');
+        [, $output, $error] = $this->invoke('architecture:test-policy', $this->write([['edge' => 'Asker -> ' . $class, 'kind' => 'new', 'given' => $given, 'expect' => 'architecture.internal-access']]), '--format=json');
         self::assertSame('', $error);
         $report = json_decode($output, true, flags: \JSON_THROW_ON_ERROR);
         if (isset($report['error'])) {
@@ -1073,7 +1073,7 @@ final class PolicyTestCommandTest extends TestCase
      */
     private function test(array $entries, int $exit): array
     {
-        return $this->json($exit, 'architecture:test', $this->write($entries));
+        return $this->json($exit, 'architecture:test-policy', $this->write($entries));
     }
 
     /** @return array<string, mixed> */

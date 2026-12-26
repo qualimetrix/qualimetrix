@@ -53,7 +53,7 @@ final class ProductCommandLoader implements CommandLoaderInterface
     /** @var array<string, class-string<Command>> */
     public const array NAMES = [
         'check' => CheckCommand::class,
-        'architecture:test' => PolicyTestCommand::class,
+        'architecture:test-policy' => PolicyTestCommand::class,
         'baseline:generate' => BaselineGenerateCommand::class,
         'baseline:update' => BaselineUpdateCommand::class,
         'baseline:cleanup' => BaselineCleanupCommand::class,

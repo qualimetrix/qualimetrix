@@ -20,7 +20,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  * @qmx-threshold coupling.instability 0.87 -- A command has the loader and its registration as readers; the finite boundary keeps another dependency visible.
  */
 #[AsCommand(
-    name: 'architecture:test',
+    name: 'architecture:test-policy',
     description: 'Check what the architecture configuration allows and refuses, without source files',
 )]
 final class PolicyTestCommand extends Command

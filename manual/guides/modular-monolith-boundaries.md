@@ -288,5 +288,5 @@ See [Architecture rules](../rules/architecture/index.md) for the layer grammar a
 
 **See also:**
 
-- [`architecture:test`](../rules/architecture/policy-tests.md) — keep examples of allowed and forbidden dependencies under test
+- [`architecture:test-policy`](../rules/architecture/policy-tests.md) — keep examples of allowed and forbidden dependencies under test
 - [`architecture.layers`](../rules/architecture/layers.md) — every criterion for a layer

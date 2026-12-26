@@ -126,7 +126,7 @@ final class UserPresenter
 
 **См. также:**
 
-- [`architecture:test`](policy-tests.ru.md) — проверить, что политика разрешает и запрещает то, что задумано
+- [`architecture:test-policy`](policy-tests.ru.md) — проверить, что политика разрешает и запрещает то, что задумано
 - [`architecture.internal-access`](#internal-access) — слой разрешён, но используется его внутренний класс
 - [Скроет ли baseline новую зависимость?](../../guides/modular-monolith-boundaries.ru.md#c6-скроет-ли-baseline-новую-зависимость) — что покрывает принятое нарушение
 
