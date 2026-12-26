@@ -614,6 +614,13 @@ bin/qmx baseline:explain  <symbol> [<paths>...] [--baseline=BASELINE] [--channel
 bin/qmx baseline:rename-channels <baseline> <map> [--format=FORMAT]
 ```
 
+| Option              | Description                                                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `--mode=MODE`       | `baseline:generate`: `ratchet` (default) accepts up to the current level, `suppress` accepts at any level                                |
+| `--force`           | `baseline:generate`: overwrite the file; `baseline:update`, `baseline:cleanup`: write although the run does not cover the recorded scope |
+| `--remove=SELECTOR` | `baseline:cleanup`: the entry to remove (repeatable)                                                                                     |
+| `--channel=CHANNEL` | `baseline:explain`: only this channel                                                                                                    |
+
 The first four commands accept `--config=CONFIG`, `--preset=PRESET`, `--disable-rule=DISABLE-RULE`, `--only-rule=ONLY-RULE`, and `--rule-opt=RULE-OPT`. All four also accept `--include-generated`, `--include-autoload-dev`, `--no-cache`, `--workers`/`-w` and `--memory-limit`. They do not accept any exclusion or suppression option. `baseline:rename-channels` accepts none of them: it runs no analysis, so there is no measured set for them to define.
 
 - `baseline:generate` captures the current measured findings. `--mode=ratchet` is the default; `--mode=suppress` records unconditional acceptance for captured identities. Its `--force` overwrites an existing file.
@@ -870,14 +877,15 @@ redirect stdout; redirect stderr as well only if diagnostics are unwanted.
 
 Every command accepts them:
 
-| Option                      | Description                                                                                              |
-| --------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `-d`, `--working-dir=DIR`   | Work as if started in this directory: the configuration, `src/` and `composer.json` are looked for there |
-| `--ansi`, `--no-ansi`       | Force or disable colors                                                                                  |
-| `-n`, `--no-interaction`    | Ask no questions                                                                                         |
-| `-q`, `--quiet`, `--silent` | See [above](#--silent--q--quiet)                                                                         |
-| `-v`, `-vv`, `-vvv`         | Print more messages                                                                                      |
-| `-h`, `--help`              | List the options of the command                                                                          |
+| Option                           | Description                                                                                              |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `-d`, `--working-dir=DIR`        | Work as if started in this directory: the configuration, `src/` and `composer.json` are looked for there |
+| `--ansi`, `--no-ansi`            | Force or disable colors                                                                                  |
+| `-n`, `--no-interaction`         | Ask no questions                                                                                         |
+| `-q`, `--quiet`, `--silent`      | See [above](#--silent--q--quiet)                                                                         |
+| `-v`, `-vv`, `-vvv`, `--verbose` | Print more messages                                                                                      |
+| `-h`, `--help`                   | List the options of the command                                                                          |
+| `-V`, `--version`                | Print the version                                                                                        |
 
 ---
 
@@ -1024,7 +1032,6 @@ prefix like `health` is now an error, not a shorthand for `health.*`. A key may 
 and no other level: the option is offered namespace aggregates only, so any other level would
 name a filter that can never fire.
 
-<!-- llms:skip-begin -->
 ### Rule-specific shortcut flags
 
 Many rules have dedicated CLI flags for quick rule-option configuration:
@@ -1145,8 +1152,6 @@ Many rules have dedicated CLI flags for quick rule-option configuration:
 | `--unassigned-class-mode=MODE`        | architecture.unassigned-class    | mode         |
 
 ---
-
-<!-- llms:skip-end -->
 
 ## Other commands
 
@@ -1358,6 +1363,25 @@ Combining fixed IDs with live paths or freshness flags exits 3.
 namespace segments. `--view` filters only the query; `check` still evaluates
 all configured views for the selected rules.
 
+| Option                       | Description                                                                                                                                               |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--snapshot=ID`              | Graph and view queries: read this snapshot instead of the current one; no analysis runs. `snapshot:show` and `snapshot:export` take the ID as an argument |
+| `--verify`                   | Hash every file when checking whether the snapshot is current                                                                                             |
+| `--no-refresh`               | Refuse with exit 3 when the snapshot is missing or stale, instead of building it                                                                          |
+| `--path=PATH`                | Analysis path of a live read, for `snapshot:export` and `snapshot:views:assignment` (repeatable)                                                          |
+| `--limit=N`                  | Entries per list, 50 by default                                                                                                                           |
+| `--pin=NAME`                 | `snapshot:create`: keep the snapshot under a label; pruning leaves it                                                                                     |
+| `--depth=N`                  | `deps`, `dependents`: number of hops, 1 by default                                                                                                        |
+| `--kind=KIND`                | `deps`, `dependents`: follow only this kind of dependency, such as `extends`, `new` or `type_hint`; an unknown kind is refused with the full list         |
+| `--group-by=GROUPS`          | `deps`, `dependents`: `namespace:N` or `view:NAME`; `edges`: `namespace:N`                                                                                |
+| `--max-paths=N`              | `path`: number of shortest paths, 1 by default                                                                                                            |
+| `--from=GROUP`, `--to=GROUP` | `edges`: the two groups; name both, or neither for the matrix of all groups. Needs `--view` or `--group-by`                                               |
+| `--view=NAME`                | `edges`, `unreached`, `views:assignment`, `views:explain` (required): the architecture view                                                               |
+| `--level=LEVEL`              | `cycles`: `class` (default), `view:NAME` or `namespace:N`                                                                                                 |
+| `--by=KIND`                  | `consumers`: `entry-point` (default), `class` or `view:NAME`                                                                                              |
+| `--transitive`               | `consumers`: indirect consumers too, also through interfaces                                                                                              |
+| `--max-reach-work=N`         | `consumers`, `unreached`: work limit of this answer                                                                                                       |
+
 #### snapshot:export { #snapshot-export }
 <!-- man: command snapshot:export -->
 
@@ -1432,6 +1456,10 @@ bin/qmx hook:install
 bin/qmx hook:install --force
 ```
 
+| Option          | Description                                                         |
+| --------------- | ------------------------------------------------------------------- |
+| `-f`, `--force` | Overwrite an existing hook; one of another tool is kept as a backup |
+
 **See also:**
 
 - [Pre-commit workflow](git-integration.md#pre-commit-workflow) — what the hook checks and how to change it
@@ -1457,6 +1485,10 @@ bin/qmx hook:uninstall
 bin/qmx hook:uninstall --restore-backup
 ```
 
+| Option                   | Description                            |
+| ------------------------ | -------------------------------------- |
+| `-r`, `--restore-backup` | Restore the hook that was there before |
+
 ### man
 <!-- man: command man -->
 
@@ -1481,6 +1513,10 @@ bin/qmx man complexity.ccn thresholds
 bin/qmx man rule
 ```
 
+| Option   | Description              |
+| -------- | ------------------------ |
+| `--full` | Print a long entry whole |
+
 | Form                               | Result                                     |
 | ---------------------------------- | ------------------------------------------ |
 | `man`                              | What the manual is, its catalogs, examples |
@@ -1495,7 +1531,7 @@ An entry over 8,000 characters that has subheadings is cut at one of them, and t
 
 An unknown name exits with code 3 and lists close entries; a similar entry is never opened in place of the one you asked for. Some names open the entry that covers them, and the answer says so: a deeper key after `config` (`man config architecture.layers.patterns`), a metric of your own (`man computed.risk`), an aggregate of a metric (`man complexity.ccn.avg`), and a rule asked for in the catalog `metric`, which holds only the keys without a rule of that name.
 
-Write an option with its dashes: `man --fail-on` opens the option, `man fail-on` the key `failOn`. Options without a heading of their own are described by `qmx <command> --help`. The command does not read the project, so it also answers when `qmx.yaml` is broken.
+Write an option with its dashes: `man --fail-on` opens the option, `man fail-on` the key `failOn`. If several places describe an option, the answer opens the main one and names the others, or lists them all. Put `--` before an option that every command accepts: `man -- --quiet`. The command does not read the project, so it also answers when `qmx.yaml` is broken.
 
 ### rules
 <!-- man: command rules -->
@@ -1517,6 +1553,10 @@ bin/qmx rules
 # Filter by group
 bin/qmx rules --group=complexity
 ```
+
+| Option                | Description                                        |
+| --------------------- | -------------------------------------------------- |
+| `-g`, `--group=GROUP` | Only the rules of this group, such as `complexity` |
 
 **Example output** (for `--group=complexity`):
 

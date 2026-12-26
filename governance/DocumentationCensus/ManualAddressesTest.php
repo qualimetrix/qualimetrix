@@ -7,6 +7,7 @@ namespace Qualimetrix\Governance\DocumentationCensus;
 use FilesystemIterator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
 use Qualimetrix\Analysis\Configuration\ConfigSchema;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
@@ -19,7 +20,9 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureSection;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\SymbolLevel;
+use Qualimetrix\Infrastructure\Console\Application\Application;
 use Qualimetrix\Infrastructure\Console\Application\CommandLoading\ProductCommandLoader;
+use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
 use Qualimetrix\Infrastructure\Console\Manual\ArticlePrinter;
 use Qualimetrix\Infrastructure\Console\Manual\Extent;
 use Qualimetrix\Infrastructure\Console\Manual\ManCommand;
@@ -28,6 +31,7 @@ use Qualimetrix\Infrastructure\Console\Manual\ManualDesk;
 use Qualimetrix\Infrastructure\Console\Manual\ManualPointer;
 use Qualimetrix\Infrastructure\Console\Refusal\MachineReadableFormats;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
+use Qualimetrix\Infrastructure\Rule\RuleRegistryInterface;
 use Qualimetrix\Manual\Address\Entry;
 use Qualimetrix\Manual\Address\ManualIndex;
 use Qualimetrix\Manual\Contract\Catalog;
@@ -252,6 +256,28 @@ final class ManualAddressesTest extends TestCase
         self::assertContains('qmx man guide modular-monolith-boundaries', $pointers);
 
         self::assertAnswers(array_map(static fn(string $pointer): string => substr($pointer, \strlen('qmx man')), array_unique($pointers)));
+    }
+
+    /**
+     * An option stands in scripts and in `--help` as one line; without a place here nothing says more.
+     * Judges names: another meaning of a described name in a second command passes.
+     */
+    #[Test]
+    public function itDescribesEveryOption(): void
+    {
+        $loader = new ProductCommandLoader(static fn() => (new ContainerFactory())->create());
+        $application = Application::forProduct(static fn(): ContainerInterface => (new ContainerFactory())->create(), OutOfMemoryHint::register());
+        $options = $application->getDefinition()->getOptions();
+        foreach (array_keys(ProductCommandLoader::NAMES) as $name) {
+            $options += $loader->get($name)->getDefinition()->getOptions();
+        }
+        $rules = (new ContainerFactory())->create()->get(RuleRegistryInterface::class);
+        \assert($rules instanceof RuleRegistryInterface);
+        $flags = $rules->getAllCliAliases();
+        self::assertGreaterThan(50, \count($options));
+        self::assertGreaterThan(50, \count($flags));
+
+        self::assertSame([], array_values(array_filter(array_keys($options + $flags), static fn(string $name): bool => self::index()->optionPlaces('--' . $name) === [])));
     }
 
     /** @param array<string> $commands the words after `qmx man` */

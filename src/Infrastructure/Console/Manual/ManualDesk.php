@@ -133,18 +133,24 @@ final readonly class ManualDesk
         return $covering->note . "\n\n" . $this->open($covering->entry, $section, $extent);
     }
 
-    /** The section below the heading that names the option. */
+    /** The section that describes the option, or the list of them. */
     private function option(string $option, ?string $section, Extent $extent): string
     {
         if ($section !== null) {
             throw self::refusal(\sprintf('an option has no sections: %s', ManualCommandLine::ofWords($option)));
         }
-        $covering = CoveringEntry::ofOption($this->index, $option);
-        if ($covering === null) {
-            throw self::refusal(\sprintf('no heading of the manual names the option `%s`. `qmx <command> --help` describes the options of a command.', $option));
+        $places = CoveringEntry::ofOption($this->index, $option);
+        if ($places === []) {
+            throw self::refusal(\sprintf('the manual describes no option `%s`. `qmx <command> --help` lists the options of a command.', $option));
+        }
+        if (\count($places) > 1) {
+            return \sprintf("Several places describe `%s`:\n\n", $option) . implode('', array_map(
+                static fn(CoveringEntry $place): string => \sprintf("- `%s`\n", ManualCommandLine::to($place->entry->address, $place->section)),
+                $places,
+            ));
         }
 
-        return $covering->note . "\n\n" . $this->open($covering->entry, $covering->section, $extent);
+        return $places[0]->note . "\n\n" . $this->open($places[0]->entry, $places[0]->section, $extent);
     }
 
     private function open(Entry $entry, ?string $sectionName, Extent $extent): string
@@ -184,7 +190,7 @@ final readonly class ManualDesk
     {
         $text = \sprintf('the manual has no %s `%s`.', $catalog === null ? 'entry' : $catalog->value, $name);
         $close = $this->index->closeTo($catalog, $name);
-        $options = $catalog === null && CoveringEntry::ofOption($this->index, '--' . $name) !== null ? [ManualCommandLine::ofWords('--' . $name)] : [];
+        $options = $catalog === null && CoveringEntry::ofOption($this->index, '--' . $name) !== [] ? [ManualCommandLine::ofWords('--' . $name)] : [];
         if ($close === [] && $options === []) {
             return $text . \sprintf(' Everything it has: %s', ManualCommandLine::ofWords($catalog?->value));
         }

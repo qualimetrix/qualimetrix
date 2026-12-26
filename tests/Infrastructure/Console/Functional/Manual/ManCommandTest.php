@@ -67,6 +67,11 @@ final class ManCommandTest extends TestCase
         yield 'an option' => ['--fail-on', ["`--fail-on` is described in `qmx man guide cli-options`; `qmx <command> --help` shows whether a command accepts it.\n\n### `--fail-on`"]];
         yield 'an option with a value in its heading' => ['--baseline', ['### `--baseline=BASELINE`']];
         yield 'an option that shares its heading' => ['--remove-stale', ['`--record-exclusions` and `--remove-stale`']];
+        yield 'an option in a table' => ['--depth', ['`--depth` is described in "Snapshot commands" (`qmx man command snapshot:create`)', '| `--depth=N` |']];
+        yield 'an option of an entry without sections' => ['--sweep', ['`--sweep` is described in `qmx man command directives`', '### directives']];
+        yield 'a shortcut flag of a rule' => ['--cyclomatic-warning', ['| `--cyclomatic-warning=N` | complexity.ccn |']];
+        yield 'an option with a heading and another meaning elsewhere' => ['--group-by', ['### `--group-by`', 'Also described in: "Snapshot commands" (`qmx man command snapshot:create`)']];
+        yield 'an option several commands describe' => ['--force', ["Several places describe `--force`:\n\n- `qmx man ", '`qmx man command hook:install`', 'baseline-lifecycle-commands`']];
         yield 'the map' => ['guide capabilities', ['# Qualimetrix']];
     }
 
@@ -125,7 +130,7 @@ final class ManCommandTest extends TestCase
         yield 'a name of another catalog' => ['guide failOn', ['no guide `failOn`']];
         yield 'an option described in the text' => ['cache-dir', ["Close entries:\n  qmx man --cache-dir\n  qmx man guide cli-options\n"]];
         yield 'a short word' => ['CI', ["Close entries:\n  qmx man guide other-ci\n"]];
-        yield 'an option without a heading' => ['--sweep', ['names the option `--sweep`', 'qmx <command> --help']];
+        yield 'an option that no command has' => ['--nothing', ['describes no option `--nothing`', 'qmx <command> --help']];
         yield 'an option among the rules' => ['rule --fail-on', ['no rule `--fail-on`']];
         yield 'an option with a section' => ['--fail-on usage', ['An option has no sections: qmx man --fail-on']];
         yield 'a suffix after a group' => ['size.max', ['no entry `size.max`']];
@@ -180,6 +185,12 @@ final class ManCommandTest extends TestCase
         }
     }
 
+    #[Test]
+    public function itDescribesAnOptionThatEveryCommandAccepts(): void
+    {
+        self::assertStringContainsString('`--quiet` is described in', self::process(sys_get_temp_dir(), 'man', '--', '--quiet')->getOutput());
+    }
+
     /** @param list<string> $arguments */
     #[Test]
     #[DataProvider('provideCommandLines')]
@@ -198,7 +209,7 @@ final class ManCommandTest extends TestCase
         yield 'a value attached to its option' => [['man', '-nd/', 'complexity.ccn'], 0, '## Cyclomatic Complexity'];
         yield 'a global option before the command' => [['-d', '/', 'man', '--workers'], 0, '### `--workers`'];
         yield 'an unknown option before the command' => [['--fail-on', 'man', 'complexity.ccn'], 3, 'The "--fail-on" option does not exist'];
-        yield 'an option of its own as a question' => [['man', '--', '--full'], 3, 'names the option `--full`'];
+        yield 'an option of its own as a question' => [['man', '--', '--full'], 0, '| `--full` | Print a long entry whole |'];
         yield 'help' => [['man', '--help'], 0, 'man [options]'];
     }
 

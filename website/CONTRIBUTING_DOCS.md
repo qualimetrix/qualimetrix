@@ -162,7 +162,7 @@ The command prints the English pages by address: a catalog and a name. A heading
 
 The entry is the text up to the next heading of the same or a higher level. An entry inside another one is listed there, not printed. The first heading of a page always has an address. Russian pages have none.
 
-A command line option needs no address: `qmx man --fail-on` finds the heading that names it in a code span.
+A command line option needs no address: `qmx man --fail-on` finds the heading that names it in a code span, or else the table rows whose first cell holds options only. Describe every new option in one of these ways.
 
 | Catalog   | Names                                                                |
 | --------- | -------------------------------------------------------------------- |

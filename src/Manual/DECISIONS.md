@@ -44,10 +44,12 @@ of a metric key; and for the name of a rule asked for in `metric`.
 **`metric` holds only the keys without an entry in `rule`.** A key and a rule often
 share a name. In both catalogs, `complexity.ccn` would open neither.
 
-**An option is found by its heading, unlike every other name.** Addresses would turn
-each option into an article of its own and clash with configuration keys. Only a name
-written with dashes opens an option; without them it could be a key or an ordinary
-word, and the option comes first among the close entries.
+**An option is found by its heading or table row, unlike every other name.**
+Addresses would turn each option into an article of its own and clash with
+configuration keys. A heading opens and names the rows elsewhere; without a heading, rows in several
+sections are listed. `--force` and `--group-by` mean something else in each. Only a name written with dashes
+opens an option; without them it could be a key or an ordinary word, and the option
+comes first among the close entries.
 
 **Long entries are cut at subheadings, not into numbered pages.** "Page 2" does not
 say what is in it, and its borders move with every edit.
