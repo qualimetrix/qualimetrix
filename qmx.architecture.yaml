@@ -2020,6 +2020,7 @@ architecture:
         - 'Qualimetrix\Manual\Page\Fence'
         - 'Qualimetrix\Manual\Page\Heading'
         - 'Qualimetrix\Manual\Page\HeadingAnchors'
+        - 'Qualimetrix\Manual\Page\LinkSyntax'
         - 'Qualimetrix\Manual\Page\MalformedPage'
         - 'Qualimetrix\Manual\Page\PageLine'
         - 'Qualimetrix\Manual\Rendering\CompactRenderer'

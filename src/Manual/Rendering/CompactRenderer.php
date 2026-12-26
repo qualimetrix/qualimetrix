@@ -6,6 +6,7 @@ namespace Qualimetrix\Manual\Rendering;
 
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Manual\Page\Fence;
+use Qualimetrix\Manual\Page\LinkSyntax;
 use Qualimetrix\Manual\Page\MalformedPage;
 
 /**
@@ -111,16 +112,15 @@ final readonly class CompactRenderer
 
     private function renderLinks(RelativePath $page, string $line): string
     {
-        $line = (string) preg_replace_callback(
-            '/\]\(([^)\s]+)((?:\s+"[^"]*")?)\)/',
+        return (string) preg_replace_callback(
+            LinkSyntax::PATTERN,
             function (array $match) use ($page): string {
-                $link = PageLink::tryFrom($match[1], $page);
+                $link = PageLink::tryFrom($match['address'], $page);
+                $address = $link === null ? $match['address'] : $this->links->addressOf($link);
 
-                return $link === null ? $match[0] : \sprintf('](%s%s)', $this->links->addressOf($link), $match[2]);
+                return \sprintf('](%s%s)', $address, $match['title'] ?? '');
             },
             $line,
         );
-
-        return (string) preg_replace('/(\]\([^)]+\))\{\s*#[^}]+\}/', '$1', $line);
     }
 }

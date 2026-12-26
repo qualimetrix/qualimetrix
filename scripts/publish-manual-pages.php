@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 use Qualimetrix\Manual\ManualLibrary;
 use Qualimetrix\ManualPublication\PageCopies;
+use Qualimetrix\ManualPublication\SiteAnchors;
 
 $root = dirname(__DIR__);
 
@@ -40,6 +41,7 @@ try {
     }
 
     $copies = PageCopies::of(new ManualLibrary($root . '/manual'), $navigation);
+    $problems = [...$copies->problems, ...new SiteAnchors($site)->problems($copies->anchors)];
     foreach ($copies->texts as $page => $text) {
         $directory = dirname($site . '/' . $page);
         if (!is_dir($directory) && !mkdir($directory, 0o777, true)) {
@@ -55,8 +57,8 @@ try {
     exit(2);
 }
 
-foreach ($copies->problems as $problem) {
+foreach ($problems as $problem) {
     fwrite(STDERR, $problem . "\n");
 }
 
-exit($copies->problems === [] ? 0 : 3);
+exit($problems === [] ? 0 : 3);

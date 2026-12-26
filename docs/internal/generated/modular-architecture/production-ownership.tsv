@@ -1925,6 +1925,7 @@ src/Manual/Page/CompactPage.php	Qualimetrix\Manual\Page\CompactPage	class	Manual
 src/Manual/Page/Fence.php	Qualimetrix\Manual\Page\Fence	class	Manual	internal	[]
 src/Manual/Page/Heading.php	Qualimetrix\Manual\Page\Heading	class	Manual	internal	[]
 src/Manual/Page/HeadingAnchors.php	Qualimetrix\Manual\Page\HeadingAnchors	class	Manual	internal	[]
+src/Manual/Page/LinkSyntax.php	Qualimetrix\Manual\Page\LinkSyntax	class	Manual	internal	[]
 src/Manual/Page/MalformedPage.php	Qualimetrix\Manual\Page\MalformedPage	class	Manual	internal	[]
 src/Manual/Page/PageLine.php	Qualimetrix\Manual\Page\PageLine	class	Manual	internal	[]
 src/Manual/Rendering/CompactRenderer.php	Qualimetrix\Manual\Rendering\CompactRenderer	class	Manual	internal	[]

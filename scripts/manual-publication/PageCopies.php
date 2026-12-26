@@ -26,10 +26,12 @@ final readonly class PageCopies
 
     /**
      * @param array<string, string> $texts copy by page path
+     * @param array<string, list<string>> $anchors of all headings, by page path
      * @param list<string> $problems
      */
     private function __construct(
         public array $texts,
+        public array $anchors,
         public array $problems,
     ) {}
 
@@ -46,10 +48,13 @@ final readonly class PageCopies
 
         $links = [];
         $texts = [];
+        $anchors = [];
         foreach ($sources as $page) {
             $target = new PageCopyLinks($pages, self::HTML_ONLY_PAGES);
             try {
-                $lines = array_map(static fn(PageLine $line): string => $line->text, CompactPage::fromSource($library->source($page))->lines);
+                $compact = CompactPage::fromSource($library->source($page));
+                $lines = array_map(static fn(PageLine $line): string => $line->text, $compact->lines);
+                $anchors[$page->value()] = $compact->anchors;
                 $texts[$page->value()] = new CompactRenderer($target)->render($page, $lines);
             } catch (MalformedPage $malformed) {
                 $problems[] = $page->value() . ': ' . $malformed->getMessage();
@@ -59,7 +64,7 @@ final readonly class PageCopies
             $links = [...$links, ...self::each($page->value() . ': link to %s, which the site does not have', $target->dead())];
         }
 
-        return new self($texts, [...$problems, ...$links, ...self::indexProblems($library->index(), $pages)]);
+        return new self($texts, $anchors, [...$problems, ...$links, ...self::indexProblems($library->index(), $pages)]);
     }
 
     /**
@@ -70,7 +75,7 @@ final readonly class PageCopies
     private static function indexProblems(string $index, array $pages): array
     {
         $site = preg_quote(ProductIdentity::docsUrl(), '~');
-        $link = '~\[[^\[\]]+\]\(' . $site . '/([^)\s#]*)(?:#[^)\s]*)?\)~';
+        $link = '~\[[^\[\]]+\]\(' . $site . '/([^)\s#]*)(?:#[^)\s]*)?(?:\s+"[^"]*")?\)~';
         preg_match_all($link, $index, $matches);
         preg_match_all('~' . $site . '/[^)\s]*\.md~', (string) preg_replace($link, '', $index), $broken);
         $linked = array_unique($matches[1]);

@@ -87,7 +87,7 @@ final class CompactPageTest extends TestCase
     #[Test]
     public function itCountsTheIdOfALinkAsTaken(): void
     {
-        self::assertSame(['a_1'], self::anchors(CompactPage::fromSource("[x](x.md){ #a }\n## A")));
+        self::assertSame(['a_1'], self::anchors(CompactPage::fromSource("[x](x.md \"y (z)\"){ #a }\n## A")));
     }
 
     #[Test]
@@ -119,7 +119,10 @@ final class CompactPageTest extends TestCase
         yield 'nested compact text' => ["<!-- llms-only\n<!-- llms-only\na\n-->\n-->", 'line 2: a marker inside the llms-only block opened at line 1'];
         yield 'heading in compact text' => ["<!-- llms-only\n## A\n-->", 'line 2: a heading or an id, which the website does not have'];
         yield 'id in compact text' => ["<!-- llms-only\n[x](x.md){ #a }\n-->", 'line 2: a heading or an id, which the website does not have'];
-        yield 'id on a link in a heading' => ['## [A](x.md){ #a } b', 'line 1: an id on a link inside a heading'];
+        yield 'nested skip block in compact text' => ["<!-- llms-only\n<!-- llms:skip-begin -->\n-->", 'line 2: a closing sequence beside text'];
+        yield 'compact text without a beginning' => ["a\n-->", 'line 2: a marker that opens no block'];
+        yield 'link with a title in other quotes' => ["a\n[x](x.md 'y')", 'line 2: a link in a form the manual does not support'];
+        yield 'link with a space after the address' => ['[x](x.md )', 'line 1: a link in a form the manual does not support'];
         yield 'code without an end' => ["a\n````\n```\n<!-- llms:skip-begin -->", 'line 2: the code block opened here is never closed'];
     }
 

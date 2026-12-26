@@ -35432,6 +35432,13 @@
       "owner": "Manual",
       "visibility": "internal",
       "consumers": []
+    },
+    "Qualimetrix\\Manual\\Page\\LinkSyntax": {
+      "path": "src/Manual/Page/LinkSyntax.php",
+      "kind": "class",
+      "owner": "Manual",
+      "visibility": "internal",
+      "consumers": []
     }
   },
   "enforcement_seams": {}

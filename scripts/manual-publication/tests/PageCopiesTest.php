@@ -19,7 +19,7 @@ final class PageCopiesTest extends TestCase
     private const array NAVIGATION = ['index.md', 'rules/index.md', 'rules/size.md', 'changelog.md'];
 
     private const array FILES = [
-        'llms.txt' => '[all](https://qualimetrix.dev/rules/index.md) [size](https://qualimetrix.dev/rules/size.md#limits)',
+        'llms.txt' => '[all](https://qualimetrix.dev/rules/index.md) [size](https://qualimetrix.dev/rules/size.md#limits "Limits")',
         'rules/index.md' => '[size](size.md#limits) [home](../index.md) [changes](../changelog.md)',
         'rules/size.md' => '[all](index.md) [here](#limits) [copy](https://qualimetrix.dev/rules/index.md)',
         'rules/size.ru.md' => '[нет](none.md)',

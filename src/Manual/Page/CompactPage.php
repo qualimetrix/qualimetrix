@@ -18,10 +18,16 @@ final readonly class CompactPage
     private const string SKIP_END = '/^\s*<!--\s*llms:skip-end\s*-->\s*$/';
     private const string ONLY_BEGIN = '/^\s*<!--\s*llms-only\s*$/';
     private const string ONLY_END = '/^\s*-->\s*$/';
-    private const string ANY_MARKER = '/<!--\s*llms(?::skip|-only)/';
+    private const string ANY_MARKER = '/<!--\s*llms(?::skip|-only)|^(?!.*<!--).*-->/';
 
-    /** @param list<PageLine> $lines */
-    private function __construct(public array $lines) {}
+    /**
+     * @param list<PageLine> $lines
+     * @param list<string> $anchors of all headings of the page, in order, left out or not
+     */
+    private function __construct(
+        public array $lines,
+        public array $anchors,
+    ) {}
 
     /** @throws MalformedPage when the markers or the fences of code do not pair up */
     public static function fromSource(string $source): self
@@ -44,7 +50,7 @@ final readonly class CompactPage
             }
         }
 
-        return new self($kept);
+        return new self($kept, array_values(array_filter(array_column($lines, 'anchor'), is_string(...))));
     }
 
     /** @param list<PageLine> $lines */
@@ -76,9 +82,9 @@ final readonly class CompactPage
                 return $index;
             }
             $problem = match (true) {
-                $line->matches(self::ANY_MARKER) => 'a marker inside',
                 str_contains($line->text, '-->') => 'a closing sequence beside text or in code inside',
-                $line->heading !== null, self::linkIds($line->text) !== [] => 'a heading or an id, which the website does not have, inside',
+                $line->matches(self::ANY_MARKER) => 'a marker inside',
+                $line->heading !== null, !$line->inCode && LinkSyntax::idsIn($line->text) !== [] => 'a heading or an id, which the website does not have, inside',
                 default => null,
             };
             if ($problem !== null) {
@@ -97,15 +103,15 @@ final readonly class CompactPage
         $headings = [];
         $otherIds = [];
         foreach ($texts as $index => $text) {
-            $heading = $inCode[$index] ? null : Heading::tryFromLine($text);
-            if ($heading !== null) {
-                if (self::linkIds($text) !== []) {
-                    throw MalformedPage::at($index + 1, 'an id on a link inside a heading');
-                }
-                $headings[$index] = $heading;
-            } elseif (!$inCode[$index]) {
-                $otherIds = [...$otherIds, ...self::linkIds($text)];
+            if ($inCode[$index]) {
+                continue;
             }
+            $ids = LinkSyntax::idsIn($text) ?? throw MalformedPage::at($index + 1, 'a link in a form the manual does not support');
+            $heading = Heading::tryFromLine($text);
+            if ($heading !== null) {
+                $headings[$index] = $heading;
+            }
+            $otherIds = [...$otherIds, ...$ids];
         }
         $anchors = array_combine(array_keys($headings), HeadingAnchors::of(array_values($headings), $otherIds));
 
@@ -135,13 +141,5 @@ final readonly class CompactPage
 
         // Everything below such a fence would pass as code, markers included.
         return $fence->isOpen() ? throw MalformedPage::at($openedAt + 1, 'the code block opened here is never closed') : $inCode;
-    }
-
-    /** @return list<string> */
-    private static function linkIds(string $text): array
-    {
-        preg_match_all('/\]\([^)]+\)\{\s*#([\w-]+)\s*\}/', $text, $matches);
-
-        return $matches[1];
     }
 }
