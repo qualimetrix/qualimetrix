@@ -133,15 +133,28 @@ final class ManualIndex
             }
         }
         ksort($entries, \SORT_STRING);
+        $this->families = $this->besideTheirOwnNames($families, $entries);
+
+        return array_values($entries);
+    }
+
+    /**
+     * The own name of a family is what the answer prints, so its article has to have it.
+     *
+     * @param list<Entry> $families
+     * @param array<string, Entry> $entries by key
+     *
+     * @return list<Entry>
+     */
+    private function besideTheirOwnNames(array $families, array $entries): array
+    {
         foreach ($families as $family) {
-            // Its own name is what the answer prints, so the article has to have it.
             if (($entries[self::key($family->address)] ?? null)?->article !== $family->article) {
                 throw ManualUnavailable::in($this->library->directory, \sprintf('"%s %s.*" is not beside the address without the asterisk', $family->address->catalog->value, $family->address->name));
             }
         }
-        $this->families = $families;
 
-        return array_values($entries);
+        return $families;
     }
 
     /** Orders by catalog, then by name. */
