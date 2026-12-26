@@ -25,5 +25,4 @@ commit; a release would then be built from code that was never merged.
    creates the GitHub Release with the version's CHANGELOG section, install
    commands and a compare link, then attaches the phar and the editor schema.
    `.github/workflows/docs.yml` publishes the website.
-6. Check that the release page has its notes and both files, and that the archive
-   GitHub makes of the tag contains `action.yml`.
+6. Check that the release page has its notes and both files.

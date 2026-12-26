@@ -39,7 +39,7 @@ jobs:
 
 | Output       | Description                                                                                                                                           |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `violations` | Number of violations in the report; empty for the formats `github` and `suppressed` and when there is no report                                       |
+| `violations` | Number of violations in the report for the formats `text`, `json`, `sarif` and `gitlab`; otherwise empty, also when there is no report                |
 | `exit-code`  | Exit code (0 = clean, 1 = warnings, 2 = errors, 3 = input/config/environment refusal, 4 = incomplete analysis or coordinator OOM, 5 = internal error) |
 
 For [Git comparisons](../usage/git-integration.md#movement), run the CLI
@@ -159,7 +159,7 @@ Violations appear as warning and error annotations directly on the changed lines
     paths: 'src/'
   continue-on-error: true
 
-# The job needs `permissions: pull-requests: write`.
+# The job needs `permissions: { contents: read, pull-requests: write }`.
 - name: Comment on PR
   if: github.event_name == 'pull_request'
   uses: actions/github-script@v7

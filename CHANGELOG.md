@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The GitHub Action starts again: the releases v0.28.0–v0.36.0 were published without `action.yml`. Name a later release in `uses:`.
-- The Action counts violations: its `violations` output was always 0. It is empty for the formats `github` and `suppressed` and when there is no report.
+- The Action counts violations: its `violations` output was always 0. It is set for the formats `text`, `json`, `sarif` and `gitlab`, and empty otherwise or when there is no report.
 - The Action runs the version of Qualimetrix that the project requires as a dev dependency. It used to skip dev dependencies and install the latest release instead. Without such a requirement it installs the release named in `uses:`.
 - The CI examples install dev dependencies, use images that have Composer, and publish the report also when errors are found.
 - `qmx man` no longer lists empty sections or prints anchor markup, and `--help` says what `--quiet` and `--silent` keep.

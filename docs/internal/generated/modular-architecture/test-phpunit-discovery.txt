@@ -1303,7 +1303,14 @@ Available tests:
  - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itCountsTheViolationsOfTheReport#3
  - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itCountsTheViolationsOfTheReport#4
  - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itCountsTheViolationsOfTheReport#5
- - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itIsPartOfTheReleaseArchive
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itDoesNotCountAFileThatCouldNotBeAnalysed#0
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itDoesNotCountAFileThatCouldNotBeAnalysed#1
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itDoesNotCountAFileThatCouldNotBeAnalysed#2
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itDoesNotCountAFileThatCouldNotBeAnalysed#3
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itInstallsDevDependenciesWhereTheProjectRequiresThePackage#0
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itInstallsDevDependenciesWhereTheProjectRequiresThePackage#1
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itInstallsTheReleaseItWasTakenFrom#0
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itInstallsTheReleaseItWasTakenFrom#1
  - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itIsShownInTheManualAtTheLatestRelease
  - Qualimetrix\Governance\RepositoryEntrypoints\MemoryCeilingManifestTest::itPinsThePortableTwoGiBBenchmarkCommand
  - Qualimetrix\Governance\RuleDeclaration\CodeSmellRuleContractTest::itMakesTheDirectoryScanAgreeWithTheRuleRegistry

@@ -38,7 +38,7 @@ jobs:
 
 | Параметр     | Описание                                                                                                                                                      |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `violations` | Количество нарушений в отчёте; пусто для форматов `github` и `suppressed` и когда отчёта нет                                                                  |
+| `violations` | Количество нарушений в отчёте для форматов `text`, `json`, `sarif` и `gitlab`; иначе пусто, в том числе когда отчёта нет                                      |
 | `exit-code`  | Код возврата (0 = чисто, 1 = предупреждения, 2 = ошибки, 3 = отказ ввода/конфигурации/среды, 4 = неполный анализ или OOM координатора, 5 = внутренняя ошибка) |
 
 Для [сравнения Git](../usage/git-integration.ru.md#movement) после загрузки
@@ -158,7 +158,7 @@ jobs:
     paths: 'src/'
   continue-on-error: true
 
-# The job needs `permissions: pull-requests: write`.
+# The job needs `permissions: { contents: read, pull-requests: write }`.
 - name: Comment on PR
   if: github.event_name == 'pull_request'
   uses: actions/github-script@v7

@@ -47,7 +47,7 @@ Since `--fail-on=error` is the default, you don't need to specify it explicitly.
 When upgrading Qualimetrix to a new version, new rules may be added. If you use `only_rules`, new rules won't activate automatically. If you don't use `only_rules`, review the CHANGELOG for new rules and either:
 
 - Add them to `disabled_rules` if you don't want them
-- Accept what a new rule finds now: `vendor/bin/qmx baseline:update baseline.json src/ --accept-new=<rule-id>`. Generating the baseline again would also accept everything that got worse since
+- Accept what a new rule finds now: `vendor/bin/qmx baseline:update baseline.json src/ --accept-new=<channel>`. Generating the baseline again would also accept everything that got worse since
 
 !!! tip
     Combining `only_rules` with a baseline gives you the most stable CI experience. You control exactly which rules run and which existing violations are ignored.
@@ -74,7 +74,7 @@ vendor/bin/qmx hook:install
 
 - If a commit is blocked, you can fix the issues or skip the hook with `git commit --no-verify`
 - The hook automatically analyzes only staged files
-- Warnings pass through by default. The hook passes no options, so set `fail_on: warning` in `qmx.yaml` for stricter enforcement
+- Warnings pass through by default. The hook passes no `--fail-on`, so set `fail_on: warning` in `qmx.yaml` for stricter enforcement
 
 !!! note
     The hook takes the list of files from the index and reads them from the working tree. After a partial `git add -p` it also judges the lines you did not stage.

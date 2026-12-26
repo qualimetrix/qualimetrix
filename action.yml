@@ -32,7 +32,7 @@ inputs:
 
 outputs:
   violations:
-    description: 'Number of violations in the report. Empty for the formats github and suppressed, and when there is no report'
+    description: 'Number of violations in a text, json, sarif or gitlab report. Empty for other formats and when there is no report'
     value: ${{ steps.analysis.outputs.violations }}
   exit-code:
     description: 'Analysis exit: 0 clean, 1 warnings, 2 errors, 3 refusal, 4 incomplete, 5 internal error'
@@ -126,7 +126,10 @@ runs:
           echo match ($format) {
               "json" => $report["summary"]["violationCount"] ?? "",
               "sarif" => isset($report["runs"][0]["results"]) ? count($report["runs"][0]["results"]) : "",
-              "gitlab" => is_array($report) && array_is_list($report) ? count($report) : "",
+              "gitlab" => is_array($report) && array_is_list($report)
+                  // A file that could not be analysed is an entry too.
+                  ? count(array_filter($report, fn($entry) => !str_starts_with($entry["check_name"], "analysis.")))
+                  : "",
               "text" => preg_match("/(\d+) error\(s\), (\d+) warning\(s\)(?:, (\d+) info)?/", $text, $n) ? array_sum(array_slice($n, 1)) : "",
               default => "",
           };

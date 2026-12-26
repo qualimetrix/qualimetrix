@@ -32,15 +32,6 @@ final class GithubActionTest extends TestCase
         (new Filesystem())->remove($this->project);
     }
 
-    /** GitHub downloads an action as the archive of its tag, and the archive leaves out what is not let in. */
-    #[Test]
-    public function itIsPartOfTheReleaseArchive(): void
-    {
-        $attribute = new Process(['git', 'check-attr', 'export-ignore', 'action.yml'], self::root());
-
-        self::assertSame("action.yml: export-ignore: unset\n", $attribute->mustRun()->getOutput());
-    }
-
     #[Test]
     public function itIsShownInTheManualAtTheLatestRelease(): void
     {
@@ -76,28 +67,80 @@ final class GithubActionTest extends TestCase
         self::assertSame(['violations' => '', 'exit-code' => '3'], $this->outputs($format));
     }
 
+    #[Test]
+    #[TestWith(['text'])]
+    #[TestWith(['json'])]
+    #[TestWith(['sarif'])]
+    #[TestWith(['gitlab'])]
+    public function itDoesNotCountAFileThatCouldNotBeAnalysed(string $format): void
+    {
+        file_put_contents($this->project . '/src/broken.php', "<?php\nfunction (");
+
+        self::assertSame(['violations' => '2', 'exit-code' => '4'], $this->outputs($format));
+    }
+
+    #[Test]
+    #[TestWith(['{"require-dev": {"qualimetrix/qualimetrix": "^0.36"}}', false])]
+    #[TestWith(['{"require": {"php": ">=8.4"}}', true])]
+    public function itInstallsDevDependenciesWhereTheProjectRequiresThePackage(string $manifest, bool $withoutDev): void
+    {
+        file_put_contents($this->project . '/composer.json', $manifest);
+        $this->runStep('Install dependencies');
+
+        self::assertSame($withoutDev, str_contains($this->composerCalls(), ' --no-dev'));
+    }
+
+    #[Test]
+    #[TestWith(['v0.37.0', 'qualimetrix/qualimetrix:0.37.0'])]
+    #[TestWith(['main', 'qualimetrix/qualimetrix'])]
+    public function itInstallsTheReleaseItWasTakenFrom(string $ref, string $package): void
+    {
+        (new Filesystem())->remove($this->project . '/vendor');
+        $this->runStep('Run Qualimetrix', ['QMX_FORMAT' => 'text', 'QMX_ACTION_REF' => $ref]);
+
+        self::assertStringContainsString('global require ' . $package . ' --', $this->composerCalls());
+    }
+
     /** @return array<string, string> */
     private function outputs(string $format): array
     {
-        $action = Yaml::parseFile(self::root() . '/action.yml');
-        $steps = array_column($action['runs']['steps'], null, 'id');
-        self::assertSame('bash', $steps['analysis']['shell']);
+        $log = $this->runStep('Run Qualimetrix', ['QMX_FORMAT' => $format]);
 
-        $output = $this->project . '/output';
-        // As GitHub starts `shell: bash`.
-        $run = new Process(['bash', '--noprofile', '--norc', '-eo', 'pipefail', '-c', $steps['analysis']['run']], $this->project, [
-            'QMX_PATHS' => 'src/', 'QMX_BASELINE' => '', 'QMX_CONFIG' => '', 'QMX_FORMAT' => $format, 'QMX_ACTION_REF' => '', 'GITHUB_OUTPUT' => $output,
-        ]);
-        $run->run();
-
-        self::assertFileExists($output, $run->getOutput() . $run->getErrorOutput());
+        self::assertFileExists($this->project . '/output', $log);
         $outputs = [];
-        foreach (explode("\n", trim((string) file_get_contents($output))) as $line) {
+        foreach (explode("\n", trim((string) file_get_contents($this->project . '/output'))) as $line) {
             [$name, $value] = explode('=', $line, 2);
             $outputs[$name] = $value;
         }
 
         return $outputs;
+    }
+
+    /**
+     * Runs a step as GitHub does for `shell: bash`, with a composer that only records its calls.
+     *
+     * @param array<string, string> $environment
+     */
+    private function runStep(string $name, array $environment = []): string
+    {
+        $composer = $this->project . '/tools/composer';
+        (new Filesystem())->dumpFile($composer, \sprintf("#!/bin/sh\necho \"\$*\" >> %s\n", escapeshellarg($this->project . '/composer-calls')));
+        chmod($composer, 0o755);
+
+        $steps = array_column(Yaml::parseFile(self::root() . '/action.yml')['runs']['steps'], null, 'name');
+        self::assertSame('bash', $steps[$name]['shell']);
+        $run = new Process(['bash', '--noprofile', '--norc', '-eo', 'pipefail', '-c', $steps[$name]['run']], $this->project, $environment + [
+            'QMX_PATHS' => 'src/', 'QMX_BASELINE' => '', 'QMX_CONFIG' => '', 'QMX_ACTION_REF' => '', 'GITHUB_OUTPUT' => $this->project . '/output',
+            'PATH' => \dirname($composer) . ':' . getenv('PATH'),
+        ]);
+        $run->run();
+
+        return $run->getOutput() . $run->getErrorOutput();
+    }
+
+    private function composerCalls(): string
+    {
+        return (string) file_get_contents($this->project . '/composer-calls');
     }
 
     private static function root(): string

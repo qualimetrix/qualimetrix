@@ -285,8 +285,12 @@ bin/qmx check src/ --report=git:main..HEAD --format=json --no-progress
 ### CI pipeline (GitHub Actions)
 
 ```yaml
+- uses: actions/checkout@v5
+  with:
+    fetch-depth: 0 # the comparison needs the base branch
+
 - name: Run Qualimetrix
-  run: bin/qmx check src/ --report=git:origin/main..HEAD --format=sarif --no-progress > results.sarif
+  run: vendor/bin/qmx check src/ --report=git:origin/main..HEAD --format=sarif --no-progress > results.sarif
 
 - name: Upload SARIF
   uses: github/codeql-action/upload-sarif@v3
@@ -299,8 +303,11 @@ bin/qmx check src/ --report=git:main..HEAD --format=json --no-progress
 
 ```yaml
 code_quality:
+  variables:
+    GIT_DEPTH: 0
   script:
-    - bin/qmx check src/ --report=git:origin/main..HEAD --format=gitlab --no-progress > gl-code-quality-report.json
+    - git fetch origin main:refs/remotes/origin/main
+    - vendor/bin/qmx check src/ --report=git:origin/main..HEAD --format=gitlab --no-progress > gl-code-quality-report.json
   artifacts:
     reports:
       codequality: gl-code-quality-report.json
