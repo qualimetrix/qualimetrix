@@ -42,4 +42,9 @@ final readonly class ManualCommandLine implements LinkTarget
 
         return self::to($place->article->addresses[0], $place->section?->name);
     }
+
+    public function usesAnchors(): bool
+    {
+        return false;
+    }
 }

@@ -32,7 +32,7 @@ inputs:
 
 outputs:
   violations:
-    description: 'Number of violations found'
+    description: 'Number of violations in a text, json, sarif or gitlab report. Empty for other formats and when there is no report'
     value: ${{ steps.analysis.outputs.violations }}
   exit-code:
     description: 'Analysis exit: 0 clean, 1 warnings, 2 errors, 3 refusal, 4 incomplete, 5 internal error'
@@ -52,110 +52,90 @@ runs:
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       run: |
-        if [ -f "composer.json" ]; then
-          echo "Installing composer dependencies..."
-          composer install --no-progress --prefer-dist --optimize-autoloader --no-dev
-        else
+        if [ ! -f composer.json ]; then
           echo "No composer.json found, skipping dependency installation"
+          exit 0
         fi
+        # A project that requires Qualimetrix does so as a dev dependency.
+        OPTIONS=(--no-progress --prefer-dist --optimize-autoloader)
+        if ! grep -q '"qualimetrix/qualimetrix"' composer.json; then OPTIONS+=(--no-dev); fi
+        composer install "${OPTIONS[@]}"
 
+    # The inputs come through the environment: text pasted into a script would be run by it.
     - name: Run Qualimetrix
       id: analysis
       shell: bash
       working-directory: ${{ inputs.working-directory }}
+      env:
+        QMX_PATHS: ${{ inputs.paths }}
+        QMX_BASELINE: ${{ inputs.baseline }}
+        QMX_CONFIG: ${{ inputs.config }}
+        QMX_FORMAT: ${{ inputs.format }}
+        QMX_ACTION_REF: ${{ github.action_ref }}
       run: |
-        # Build command
-        ARGS="${{ inputs.paths }}"
+        # Not quoted: several paths, or a pattern of them, are one input.
+        ARGS=($QMX_PATHS)
+        if [ -n "$QMX_BASELINE" ]; then ARGS+=("--baseline=$QMX_BASELINE"); fi
+        if [ -n "$QMX_CONFIG" ]; then ARGS+=("--config=$QMX_CONFIG"); fi
+        ARGS+=("--format=$QMX_FORMAT")
 
-        # Add baseline if specified
-        if [ -n "${{ inputs.baseline }}" ]; then
-          ARGS="$ARGS --baseline=${{ inputs.baseline }}"
-        fi
-
-        # Add config if specified
-        if [ -n "${{ inputs.config }}" ]; then
-          ARGS="$ARGS --config=${{ inputs.config }}"
-        fi
-
-        # Add format
-        ARGS="$ARGS --format=${{ inputs.format }}"
-
-        # Determine Qualimetrix binary location
-        if [ -f "vendor/bin/qmx" ]; then
-          QMX_BIN="vendor/bin/qmx"
-        elif [ -f "bin/qmx" ]; then
-          QMX_BIN="bin/qmx"
+        if [ -f vendor/bin/qmx ]; then
+          QMX_BIN=vendor/bin/qmx
+        elif [ -f bin/qmx ]; then
+          QMX_BIN=bin/qmx
         else
-          echo "Qualimetrix binary not found in project, installing globally..."
-          composer global require qualimetrix/qualimetrix --no-progress --quiet || true
-          GLOBAL_BIN=$(composer global config bin-dir --absolute 2>/dev/null)/qmx
-          if [ -f "$GLOBAL_BIN" ]; then
-            QMX_BIN="$GLOBAL_BIN"
-          else
-            echo "Error: Failed to find or install Qualimetrix"
-            exit 1
-          fi
+          # The release this action was taken from; the latest one for a branch or a commit.
+          PACKAGE=qualimetrix/qualimetrix
+          if [[ "$QMX_ACTION_REF" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then PACKAGE="$PACKAGE:${BASH_REMATCH[1]}"; fi
+          echo "The project does not require Qualimetrix, installing $PACKAGE globally"
+          composer global require "$PACKAGE" --no-progress --no-interaction
+          QMX_BIN="$(composer global config bin-dir --absolute 2>/dev/null)/qmx"
         fi
 
-        # Determine output file for non-text formats
-        OUTPUT_FILE=""
-        case "${{ inputs.format }}" in
-          sarif)
-            OUTPUT_FILE="results.sarif"
-            ;;
-          json)
-            OUTPUT_FILE="qmx-results.json"
-            ;;
-          gitlab)
-            OUTPUT_FILE="code-quality-report.json"
-            ;;
-          suppressed)
-            OUTPUT_FILE="qmx-suppressed.json"
-            ;;
+        case "$QMX_FORMAT" in
+          sarif) REPORT=results.sarif ;;
+          json) REPORT=qmx-results.json ;;
+          gitlab) REPORT=code-quality-report.json ;;
+          suppressed) REPORT=qmx-suppressed.json ;;
+          *) REPORT= ;;
         esac
 
-        echo "Running: $QMX_BIN check $ARGS"
-
-        # Run analysis and capture exit code
+        echo "Running: $QMX_BIN check ${ARGS[*]}"
         set +e
-        if [ -n "$OUTPUT_FILE" ]; then
-          # For structured formats, write only stdout to the artifact file.
-          # QMX can emit warnings (coverage, autoload) on stderr; merging them
-          # into the file would make the published JSON/SARIF unparsable.
-          STDERR_FILE=$(mktemp)
-          $QMX_BIN check $ARGS > "$OUTPUT_FILE" 2>"$STDERR_FILE"
+        if [ -n "$REPORT" ]; then
+          # Diagnostics go to stderr; in the file they would break its syntax.
+          DIAGNOSTICS=$(mktemp)
+          "$QMX_BIN" check "${ARGS[@]}" > "$REPORT" 2> "$DIAGNOSTICS"
           EXIT_CODE=$?
-          if [ -s "$STDERR_FILE" ]; then
-            echo "::warning::Qualimetrix reported diagnostics on stderr (kept out of $OUTPUT_FILE):"
-            cat "$STDERR_FILE"
+          if [ -s "$DIAGNOSTICS" ]; then
+            echo "::warning::Qualimetrix reported diagnostics on stderr (kept out of $REPORT):"
+            cat "$DIAGNOSTICS"
           fi
-          rm -f "$STDERR_FILE"
-          OUTPUT=$(cat "$OUTPUT_FILE")
-          echo "Output written to: $OUTPUT_FILE"
+          rm -f "$DIAGNOSTICS"
+          echo "Output written to: $REPORT"
         else
-          # For text format, capture output
-          OUTPUT=$($QMX_BIN check $ARGS 2>&1)
-          EXIT_CODE=$?
-          echo "$OUTPUT"
+          REPORT=$(mktemp)
+          "$QMX_BIN" check "${ARGS[@]}" 2>&1 | tee "$REPORT"
+          EXIT_CODE=${PIPESTATUS[0]}
         fi
+
+        VIOLATIONS=$(php -r '
+          [, $format, $file] = $argv;
+          $text = (string) file_get_contents($file);
+          $report = json_decode($text, true);
+          echo match ($format) {
+              "json" => $report["summary"]["violationCount"] ?? "",
+              "sarif" => isset($report["runs"][0]["results"]) ? count($report["runs"][0]["results"]) : "",
+              "gitlab" => is_array($report) && array_is_list($report)
+                  // A file that could not be analysed is an entry too.
+                  ? count(array_filter($report, fn($entry) => !str_starts_with($entry["check_name"], "analysis.")))
+                  : "",
+              "text" => preg_match("/(\d+) error\(s\), (\d+) warning\(s\)(?:, (\d+) info)?/", $text, $n) ? array_sum(array_slice($n, 1)) : "",
+              default => "",
+          };
+        ' "$QMX_FORMAT" "$REPORT")
         set -e
 
-        # Extract violations count from output
-        VIOLATIONS=0
-        # Match format: "Errors: X | Warnings: Y" or "X violations"
-        if echo "$OUTPUT" | grep -qE "Errors:|violations"; then
-          ERRORS=$(echo "$OUTPUT" | grep -oE 'Errors: [0-9]+' | grep -oE '[0-9]+' || echo "0")
-          WARNINGS=$(echo "$OUTPUT" | grep -oE 'Warnings: [0-9]+' | grep -oE '[0-9]+' || echo "0")
-          if [ -n "$ERRORS" ] && [ -n "$WARNINGS" ]; then
-            VIOLATIONS=$((ERRORS + WARNINGS))
-          elif echo "$OUTPUT" | grep -qE '[0-9]+ violations'; then
-            VIOLATIONS=$(echo "$OUTPUT" | grep -oE '[0-9]+ violations' | grep -oE '[0-9]+' | head -1 || echo "0")
-          fi
-        fi
-
-        # Set outputs
         echo "violations=$VIOLATIONS" >> "$GITHUB_OUTPUT"
         echo "exit-code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
-
-        # Exit with the original exit code
         exit $EXIT_CODE

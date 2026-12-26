@@ -866,6 +866,21 @@ redirect stdout; redirect stderr as well only if diagnostics are unwanted.
 
 ---
 
+## Global options
+
+Every command accepts them:
+
+| Option                      | Description                                                                                              |
+| --------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `-d`, `--working-dir=DIR`   | Work as if started in this directory: the configuration, `src/` and `composer.json` are looked for there |
+| `--ansi`, `--no-ansi`       | Force or disable colors                                                                                  |
+| `-n`, `--no-interaction`    | Ask no questions                                                                                         |
+| `-q`, `--quiet`, `--silent` | See [above](#--silent--q--quiet)                                                                         |
+| `-v`, `-vv`, `-vvv`         | Print more messages                                                                                      |
+| `-h`, `--help`              | List the options of the command                                                                          |
+
+---
+
 ## Profiling options
 
 ### `--profile`

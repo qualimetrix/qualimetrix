@@ -1140,6 +1140,7 @@ Available tests:
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itAnswersEveryPointerTheProductPrints
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itAnswersForUnknownNamesOnlyWhereProjectsDefineThem
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itGivesAnAddressToEveryRegisteredNameAndToNothingElse
+ - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itHasTextBelowEveryHeading
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itPrintsWhatRelatedEntriesLeadTo
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itPutsTheAddressOfARuleOnTheArticleThatDescribesIt
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itStatesTheDefaultLimitsOfEveryHealthScore
@@ -1294,6 +1295,23 @@ Available tests:
  - Qualimetrix\Governance\RepositoryEntrypoints\BaselineLifecycleEntrypointSurfaceTest::itKeepsRepositoryEntrypointsOnTheBaselineLifecycleSurface
  - Qualimetrix\Governance\RepositoryEntrypoints\BaselineLifecycleEntrypointSurfaceTest::itKeepsTheGeneratedPreCommitHookOnTheBaselineLifecycleSurface
  - Qualimetrix\Governance\RepositoryEntrypoints\BenchmarkScriptEntrypointCoverageTest::itKeepsTrackedBenchmarkConsumersOnTheCheckCommand
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itCountsNothingWithoutAReport#0
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itCountsNothingWithoutAReport#1
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itCountsTheViolationsOfTheReport#0
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itCountsTheViolationsOfTheReport#1
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itCountsTheViolationsOfTheReport#2
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itCountsTheViolationsOfTheReport#3
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itCountsTheViolationsOfTheReport#4
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itCountsTheViolationsOfTheReport#5
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itDoesNotCountAFileThatCouldNotBeAnalysed#0
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itDoesNotCountAFileThatCouldNotBeAnalysed#1
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itDoesNotCountAFileThatCouldNotBeAnalysed#2
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itDoesNotCountAFileThatCouldNotBeAnalysed#3
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itInstallsDevDependenciesWhereTheProjectRequiresThePackage#0
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itInstallsDevDependenciesWhereTheProjectRequiresThePackage#1
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itInstallsTheReleaseItWasTakenFrom#0
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itInstallsTheReleaseItWasTakenFrom#1
+ - Qualimetrix\Governance\RepositoryEntrypoints\GithubActionTest::itIsShownInTheManualAtTheLatestRelease
  - Qualimetrix\Governance\RepositoryEntrypoints\MemoryCeilingManifestTest::itPinsThePortableTwoGiBBenchmarkCommand
  - Qualimetrix\Governance\RuleDeclaration\CodeSmellRuleContractTest::itMakesTheDirectoryScanAgreeWithTheRuleRegistry
  - Qualimetrix\Governance\RuleDeclaration\CodeSmellRuleContractTest::itRequiresEverySubclassToDeclareMandatoryConstants
@@ -17681,6 +17699,7 @@ Available tests:
  - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itRendersCompactMarkdown"folded callout with a table"
  - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itRendersCompactMarkdown"rulers and comments go"
  - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itRendersCompactMarkdown"tab with a code block"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itShowsAnchorsOnlyWhereAddressesNameThem
  - Qualimetrix\Tests\Reporting\GraphProjection\Unit\DependencyGraphProjectorTest::itBindsAndProjectsDocumentedEndpointsWithoutAddingNativeShapesOrDegrees
  - Qualimetrix\Tests\Reporting\GraphProjection\Unit\DependencyGraphProjectorTest::itForwardsEveryRequestFieldToDotProjection
  - Qualimetrix\Tests\Reporting\GraphProjection\Unit\DependencyGraphProjectorTest::itForwardsNamespaceFiltersToJsonProjection

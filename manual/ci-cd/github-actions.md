@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Run Qualimetrix
-        uses: qualimetrix/qualimetrix@v0.26.0
+        uses: qualimetrix/qualimetrix@v0.36.0
         with:
           paths: 'src/'
           baseline: 'baseline.json'
@@ -39,7 +39,7 @@ jobs:
 
 | Output       | Description                                                                                                                                           |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `violations` | Number of violations found                                                                                                                            |
+| `violations` | Number of violations in the report for the formats `text`, `json`, `sarif` and `gitlab`; otherwise empty, also when there is no report                |
 | `exit-code`  | Exit code (0 = clean, 1 = warnings, 2 = errors, 3 = input/config/environment refusal, 4 = incomplete analysis or coordinator OOM, 5 = internal error) |
 
 For [Git comparisons](../usage/git-integration.md#movement), run the CLI
@@ -54,7 +54,7 @@ exit 4 even if no annotations are visible on the PR diff.
 
 ```yaml
 - name: Run Qualimetrix
-  uses: qualimetrix/qualimetrix@v0.26.0
+  uses: qualimetrix/qualimetrix@v0.36.0
   with:
     paths: 'src/'
     baseline: 'baseline.json'
@@ -64,7 +64,7 @@ exit 4 even if no annotations are visible on the PR diff.
 
 ```yaml
 - name: Run Qualimetrix
-  uses: qualimetrix/qualimetrix@v0.26.0
+  uses: qualimetrix/qualimetrix@v0.36.0
   with:
     paths: 'src/ lib/ app/'
     config: 'qmx.yaml'
@@ -86,7 +86,7 @@ jobs:
 
       - name: Run Qualimetrix
         id: qmx
-        uses: qualimetrix/qualimetrix@v0.26.0
+        uses: qualimetrix/qualimetrix@v0.36.0
         with:
           paths: 'src/'
           format: 'sarif'
@@ -121,7 +121,7 @@ jobs:
           php-version: '8.4'
 
       - name: Install dependencies
-        run: composer install --no-dev
+        run: composer install
 
       - name: Run Qualimetrix
         run: vendor/bin/qmx check src/ --format=github --no-progress
@@ -136,7 +136,7 @@ Violations appear as warning and error annotations directly on the changed lines
 
 ```yaml
 - name: Run Qualimetrix
-  uses: qualimetrix/qualimetrix@v0.26.0
+  uses: qualimetrix/qualimetrix@v0.36.0
   with:
     paths: 'src/'
     format: 'json'
@@ -154,11 +154,12 @@ Violations appear as warning and error annotations directly on the changed lines
 ```yaml
 - name: Run Qualimetrix
   id: qmx
-  uses: qualimetrix/qualimetrix@v0.26.0
+  uses: qualimetrix/qualimetrix@v0.36.0
   with:
     paths: 'src/'
   continue-on-error: true
 
+# The job needs `permissions: { contents: read, pull-requests: write }`.
 - name: Comment on PR
   if: github.event_name == 'pull_request'
   uses: actions/github-script@v7
@@ -188,15 +189,15 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Run Qualimetrix
-        uses: qualimetrix/qualimetrix@v0.26.0
+        uses: qualimetrix/qualimetrix@v0.36.0
         with:
           paths: 'src/'
           php-version: ${{ matrix.php-version }}
 ```
 
+<!-- llms:skip-begin -->
 ## Complete Workflow Example
 
-<!-- llms:skip-begin -->
 ```yaml
 name: Code Quality
 
@@ -214,7 +215,7 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Run Qualimetrix
-        uses: qualimetrix/qualimetrix@v0.26.0
+        uses: qualimetrix/qualimetrix@v0.36.0
         with:
           paths: 'src/'
           baseline: 'baseline.json'
@@ -231,7 +232,7 @@ jobs:
 
       - name: Run Qualimetrix
         id: qmx
-        uses: qualimetrix/qualimetrix@v0.26.0
+        uses: qualimetrix/qualimetrix@v0.36.0
         with:
           paths: 'src/'
           baseline: 'baseline.json'
@@ -251,9 +252,9 @@ jobs:
 ```
 <!-- llms:skip-end -->
 
+<!-- llms:skip-begin -->
 ## Integration with Other Tools
 
-<!-- llms:skip-begin -->
 ### With PHPStan
 
 ```yaml
@@ -275,7 +276,7 @@ jobs:
         run: vendor/bin/phpstan analyse
 
       - name: Run Qualimetrix
-        uses: qualimetrix/qualimetrix@v0.26.0
+        uses: qualimetrix/qualimetrix@v0.36.0
         with:
           paths: 'src/'
 ```
@@ -283,21 +284,21 @@ jobs:
 
 ## Troubleshooting
 
-<!-- llms:skip-begin -->
-### Action fails with "Qualimetrix binary not found"
+### "Can't find 'action.yml'"
 
-The action looks for Qualimetrix in this order:
+The releases v0.28.0–v0.36.0 were published without the action. Use a later one.
 
-1. `vendor/bin/qmx` — if installed as a project dependency
-2. `bin/qmx` — if running in the Qualimetrix repository itself
-3. Falls back to global installation via `composer global require`
+### Which version runs
 
-Ensure your `composer.json` includes Qualimetrix as a dev dependency:
+1. The version your project requires, also as a dev dependency.
+2. Otherwise the release named in `uses:`, installed globally. For a branch or a commit it is the latest release.
+
+To keep CI and local runs on the same version, require it in `composer.json`:
 
 ```json
 {
   "require-dev": {
-    "qualimetrix/qualimetrix": "^1.0"
+    "qualimetrix/qualimetrix": "^0.36"
   }
 }
 ```
@@ -321,11 +322,10 @@ with:
   working-directory: './backend'
   paths: 'src/'
 ```
-<!-- llms:skip-end -->
-
-## Performance Tips
 
 <!-- llms:skip-begin -->
+## Performance Tips
+
 1. **Use caching** for composer dependencies:
 
     ```yaml

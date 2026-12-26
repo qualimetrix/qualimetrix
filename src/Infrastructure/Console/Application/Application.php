@@ -373,6 +373,12 @@ final class Application extends BaseApplication
     {
         $definition = parent::getDefaultInputDefinition();
 
+        // Symfony's own descriptions promise less output than {@see configureIO()} leaves.
+        $options = $definition->getOptions();
+        $options['silent'] = new InputOption('silent', null, InputOption::VALUE_NONE, 'Same as --quiet');
+        $options['quiet'] = new InputOption('quiet', 'q', InputOption::VALUE_NONE, 'Print only the report or answer and errors, without progress and status messages');
+        $definition->setOptions(array_values($options));
+
         $definition->addOption(new InputOption(
             'working-dir',
             'd',

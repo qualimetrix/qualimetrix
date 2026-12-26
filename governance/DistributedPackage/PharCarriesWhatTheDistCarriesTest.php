@@ -64,6 +64,7 @@ final class PharCarriesWhatTheDistCarriesTest extends TestCase
      * @var array<string, string>
      */
     private const array DIST_ONLY = [
+        'action.yml' => 'GitHub reads it from the archive of the repository to start the Action',
         'README.md' => 'read on the repository, not from inside an archive',
         'composer.json' => 'box writes the archive\'s own autoloader; a consumer installs nothing',
         'qmx.yaml.example' => 'a sample to copy out of the repository, not to carry in the archive',

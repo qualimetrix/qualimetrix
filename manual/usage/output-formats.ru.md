@@ -881,10 +881,11 @@ SARIF 2.1.0: `runs[].results[]` с `ruleId`, `ruleIndex` (позиция пра�
 
 ```yaml
 - name: Run Qualimetrix
-  run: bin/qmx check src/ --format=sarif --no-progress > results.sarif
+  run: vendor/bin/qmx check src/ --format=sarif --no-progress > results.sarif
 
 - name: Upload SARIF to GitHub Security
   uses: github/codeql-action/upload-sarif@v3
+  if: always()
   with:
     sarif_file: results.sarif
 ```
@@ -941,7 +942,7 @@ SARIF 2.1.0: `runs[].results[]` с `ruleId`, `ruleIndex` (позиция пра�
 code_quality:
   stage: test
   script:
-    - bin/qmx check src/ --format=gitlab --no-progress > gl-code-quality-report.json
+    - vendor/bin/qmx check src/ --format=gitlab --no-progress > gl-code-quality-report.json
   artifacts:
     reports:
       codequality: gl-code-quality-report.json
@@ -1648,7 +1649,7 @@ Directive JSON сохраняет `selection.only` и `selection.disabled` ка�
 qmx rules печатает реальные origins/layer indices отдельно в human listing;
 это не меняет молча форму directive JSON.
 
-## Baseline entry audit
+## Аудит записей baseline {#baseline-entry-audit}
 
 baseline.unused-entry — проектный Warning о stale/inert после полного ceiling
 и до Git-проекции. Не попадает в measured set, capture или accept-new; подавления

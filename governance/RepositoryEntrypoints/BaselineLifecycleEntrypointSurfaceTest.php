@@ -20,7 +20,7 @@ final class BaselineLifecycleEntrypointSurfaceTest extends TestCase
     public function itKeepsRepositoryEntrypointsOnTheBaselineLifecycleSurface(): void
     {
         $entrypoints = [
-            'action.yml' => ['ARGS="$ARGS --baseline=${{ inputs.baseline }}"'],
+            'action.yml' => ['ARGS+=("--baseline=$QMX_BASELINE")'],
             'docker-compose.yml' => [
                 'docker-compose run --rm qmx check lib/',
                 'command: check src/',

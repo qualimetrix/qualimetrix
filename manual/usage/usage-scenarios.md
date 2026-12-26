@@ -47,7 +47,7 @@ Since `--fail-on=error` is the default, you don't need to specify it explicitly.
 When upgrading Qualimetrix to a new version, new rules may be added. If you use `only_rules`, new rules won't activate automatically. If you don't use `only_rules`, review the CHANGELOG for new rules and either:
 
 - Add them to `disabled_rules` if you don't want them
-- Regenerate your baseline: `vendor/bin/qmx baseline:generate baseline.json src/`
+- Accept what a new rule finds now: `vendor/bin/qmx baseline:update baseline.json src/ --accept-new=<channel>`. Generating the baseline again would also accept everything that got worse since
 
 !!! tip
     Combining `only_rules` with a baseline gives you the most stable CI experience. You control exactly which rules run and which existing violations are ignored.
@@ -61,7 +61,7 @@ Fast feedback loop during local development. Qualimetrix checks only staged file
 **Setup:**
 
 ```bash
-bin/qmx hook:install
+vendor/bin/qmx hook:install
 ```
 
 **How it works:**
@@ -74,10 +74,10 @@ bin/qmx hook:install
 
 - If a commit is blocked, you can fix the issues or skip the hook with `git commit --no-verify`
 - The hook automatically analyzes only staged files
-- The default `--fail-on=error` means warnings pass through; use `--fail-on=warning` for stricter enforcement
+- Warnings pass through by default. The hook passes no `--fail-on`, so set `fail_on: warning` in `qmx.yaml` for stricter enforcement
 
 !!! note
-    The hook analyzes only the staged version of each file. If you stage partial changes (`git add -p`), the hook checks exactly what will be committed.
+    The hook takes the list of files from the index and reads them from the working tree. After a partial `git add -p` it also judges the lines you did not stage.
 
 ---
 
@@ -88,7 +88,7 @@ A developer (with or without an AI coding assistant) writes code, then runs Qual
 **Workflow:**
 
 1. Write or generate code
-2. Run `bin/qmx check src/` to get a list of violations
+2. Run `vendor/bin/qmx check src/ --format=text` to get a list of violations
 3. Review the results and decide what to fix, ignore, or suppress
 4. For issues worth fixing, either fix manually or delegate to your AI assistant with a specific instruction like "reduce cyclomatic complexity of method X by extracting helper methods"
 5. Re-run Qualimetrix to verify fixes
@@ -97,7 +97,7 @@ A developer (with or without an AI coding assistant) writes code, then runs Qual
 
 - Use `--format=json` if your AI tool works better with structured data
 - Use `--report=git:main..HEAD` to focus publication on changed files under the [Git scope rules](git-integration.md#how---report-works)
-- The text format is already optimized for terminal and IDE consumption -- no special "AI format" is needed
+- Without `--format` you get a summary; `--format=text` prints one finding per line
 
 ---
 
@@ -122,6 +122,7 @@ Violations appear as warning/error annotations directly on the changed lines in 
 
 - name: Upload SARIF
   uses: github/codeql-action/upload-sarif@v3
+  if: always()
   with:
     sarif_file: results.sarif
 ```
@@ -155,7 +156,7 @@ vendor/bin/qmx check src/ --report=git:main..HEAD --format=github --no-progress
 | Scenario          | Recommended format             | Key options                                            |
 | ----------------- | ------------------------------ | ------------------------------------------------------ |
 | CI/CD             | `github` or `sarif`            | `only_rules` in config, `--fail-on=warning` for strict |
-| Pre-commit        | `text` (default)               | Automatic via `hook:install`                           |
+| Pre-commit        | `summary` (default)            | Automatic via `hook:install`                           |
 | AI-assisted       | `text` or `json`               | `--report=git:main..HEAD`                              |
 | Code review       | `github`, `sarif`, or `gitlab` | `--report=git:main..HEAD`                              |
 | Suppression audit | `suppressed`                   | See [Output Formats](output-formats.md#suppressed)     |

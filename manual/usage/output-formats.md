@@ -881,10 +881,11 @@ fingerprint is stable between runs.
 
 ```yaml
 - name: Run Qualimetrix
-  run: bin/qmx check src/ --format=sarif --no-progress > results.sarif
+  run: vendor/bin/qmx check src/ --format=sarif --no-progress > results.sarif
 
 - name: Upload SARIF to GitHub Security
   uses: github/codeql-action/upload-sarif@v3
+  if: always()
   with:
     sarif_file: results.sarif
 ```
@@ -943,7 +944,7 @@ lists only part of the run.
 code_quality:
   stage: test
   script:
-    - bin/qmx check src/ --format=gitlab --no-progress > gl-code-quality-report.json
+    - vendor/bin/qmx check src/ --format=gitlab --no-progress > gl-code-quality-report.json
   artifacts:
     reports:
       codequality: gl-code-quality-report.json

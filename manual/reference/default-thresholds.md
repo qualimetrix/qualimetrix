@@ -1,7 +1,7 @@
 # Default Thresholds Reference
 <!-- man: guide default-thresholds -->
 
-This page lists the default thresholds for every rule in Qualimetrix. For higher-is-worse metrics, a value at or above the **warning** boundary reports a warning; at or above the **error** boundary it reports an error. Lower-is-worse rules use the opposite direction.
+This page lists the default thresholds for every rule in Qualimetrix. For higher-is-worse metrics, a value at or above the **warning** boundary reports a warning; at or above the **error** boundary it reports an error. Lower-is-worse rules use the opposite direction. Health scores and [computed metrics](health-scores.md) do not fire on the boundary itself: a value equal to it is accepted.
 
 ## Complexity Rules
 

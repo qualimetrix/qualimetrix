@@ -14,6 +14,8 @@
 /manual                  -export-ignore
 /manual/**/*.ru.md       export-ignore
 /bin                     -export-ignore
+# GitHub takes the Action from the same archive.
+/action.yml              -export-ignore
 /composer.json           -export-ignore
 /LICENSE                 -export-ignore
 /README.md               -export-ignore

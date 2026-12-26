@@ -21,16 +21,16 @@ Static analysis tool for PHP code quality metrics.
 composer require --dev qualimetrix/qualimetrix
 
 # Analyze
-bin/qmx check src/
+vendor/bin/qmx check src/
 
 # With specific format
-bin/qmx check src/ --format=json
+vendor/bin/qmx check src/ --format=json
 
 # Pre-commit hook
-bin/qmx hook:install
+vendor/bin/qmx hook:install
 
 # Look up a rule, key, command or format offline
-bin/qmx man complexity.ccn
+vendor/bin/qmx man complexity.ccn
 ```
 
 ## Output Formats
@@ -64,7 +64,7 @@ rules:
 Or use CLI options:
 
 ```bash
-bin/qmx check src/ --cyclomatic-warning=15 --cyclomatic-error=25
+vendor/bin/qmx check src/ --cyclomatic-warning=15 --cyclomatic-error=25
 ```
 
 ## Snapshots and queries
@@ -94,20 +94,20 @@ for storage requirements, limits and incomplete results.
 
 ```bash
 # Show staged-file violations and project-level findings
-bin/qmx check src/ --report=git:staged
+vendor/bin/qmx check src/ --report=git:staged
 
 # Show violations in changed files
-bin/qmx check src/ --report=git:main..HEAD
+vendor/bin/qmx check src/ --report=git:main..HEAD
 ```
 
 ## Baseline Support
 
 ```bash
 # Generate baseline for existing violations
-bin/qmx baseline:generate baseline.json src/
+vendor/bin/qmx baseline:generate baseline.json src/
 
 # Use baseline
-bin/qmx check src/ --baseline=baseline.json
+vendor/bin/qmx check src/ --baseline=baseline.json
 ```
 
 ## Documentation

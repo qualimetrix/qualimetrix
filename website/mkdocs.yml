@@ -80,12 +80,15 @@ plugins:
             Code Smells: Запахи кода
             Security: Безопасность
             Annotations: Аннотации
+            Discovery: Поиск файлов
+            Suppression: Подавление
             CI/CD Integration: Интеграция с CI/CD
             GitHub Actions: GitHub Actions
             Other CI Systems: Другие CI системы
             Reference: Справочник
             Default Thresholds: Пороговые значения
             Health Scores: Оценки здоровья
+            Remediation Time: Время устранения
             Guides: Руководства
             Architecture Investigation: Исследование архитектуры
             Modular Monolith Boundaries: Границы модулей в модульном монолите
