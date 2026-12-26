@@ -3,7 +3,7 @@ site_description: Fast PHP static analysis tool for code quality metrics
 site_url: https://qualimetrix.dev/
 repo_url: https://github.com/qualimetrix/qualimetrix
 repo_name: qualimetrix/qualimetrix
-edit_uri: edit/main/website/docs/
+edit_uri: edit/main/manual/
 
 theme:
   name: material

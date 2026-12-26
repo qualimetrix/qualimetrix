@@ -254,7 +254,7 @@ The Infrastructure adapter for Reporting's
 Diff paths use `--no-relative` from the captured repository context. Empty range
 endpoints become `HEAD` before reference validation. A refusal of this flag names
 the Git 2.28 requirement; there is no separate version probe. See the
-[Git reporting guide](../../../website/docs/usage/git-integration.md).
+[Git reporting guide](../../../manual/usage/git-integration.md).
 
 ## Use Cases
 

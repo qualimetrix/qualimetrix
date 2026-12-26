@@ -7,7 +7,7 @@ namespace Qualimetrix\Governance\FormatOptionKeys;
 use RuntimeException;
 
 /**
- * Reads the schemas `website/docs/usage/output-formats.md` publishes.
+ * Reads the schemas `manual/usage/output-formats.md` publishes.
  *
  * The page says the same thing in two voices, and both are read here. Prose
  * names a node's keys in a sentence; the fenced example shows them in a
@@ -24,8 +24,8 @@ use RuntimeException;
  */
 final class PublishedSchema
 {
-    public const string PAGE_EN = 'website/docs/usage/output-formats.md';
-    public const string PAGE_RU = 'website/docs/usage/output-formats.ru.md';
+    public const string PAGE_EN = 'manual/usage/output-formats.md';
+    public const string PAGE_RU = 'manual/usage/output-formats.ru.md';
 
     /**
      * Every `## <format>` section of one language page, keyed by format name.

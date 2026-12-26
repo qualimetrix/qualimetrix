@@ -31,8 +31,8 @@ final class RegisteredFormatterDocumentationTest extends TestCase
         self::assertInstanceOf(FormatterRegistryInterface::class, $formatterRegistry);
 
         foreach ([
-            'website/docs/reference/health-scores.md',
-            'website/docs/reference/health-scores.ru.md',
+            'manual/reference/health-scores.md',
+            'manual/reference/health-scores.ru.md',
         ] as $path) {
             $content = $this->readFile($path);
             preg_match_all('/--format=([a-z][a-z-]*)/', $content, $matches);

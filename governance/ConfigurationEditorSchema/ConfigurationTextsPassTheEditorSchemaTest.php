@@ -50,8 +50,8 @@ final class ConfigurationTextsPassTheEditorSchemaTest extends TestCase
      * edit above a block does not move it.
      */
     private const array INTENDED_REFUSALS = [
-        'website/docs/getting-started/configuration.md' => ['writes both "threshold" and "warning"', 'is null (`~`)'],
-        'website/docs/getting-started/configuration.ru.md' => ['writes both "threshold" and "warning"', 'is null (`~`)'],
+        'manual/getting-started/configuration.md' => ['writes both "threshold" and "warning"', 'is null (`~`)'],
+        'manual/getting-started/configuration.ru.md' => ['writes both "threshold" and "warning"', 'is null (`~`)'],
     ];
 
     /** Measured when the control was added; a selection that silently narrows falls below them. */
@@ -192,7 +192,7 @@ final class ConfigurationTextsPassTheEditorSchemaTest extends TestCase
 
         $blocks = [];
         foreach ($tracked as $path) {
-            if (!str_starts_with($path, 'website/docs/') || !str_ends_with($path, '.md')) {
+            if (preg_match('~^(?:manual|website/docs)/.+\.md$~D', $path) !== 1) {
                 continue;
             }
 

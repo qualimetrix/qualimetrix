@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 use SimpleXMLElement;
 
 /**
- * Binds the output-format schemas `website/docs/usage/output-formats.md`
+ * Binds the output-format schemas `manual/usage/output-formats.md`
  * publishes to what the formatters actually emit.
  *
  * `DocumentationRuleSurfaceTest` binds rule names and CLI aliases;

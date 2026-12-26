@@ -50,7 +50,7 @@ final class ChannelPresentationView implements ChannelPresentationInterface
 
     /**
      * @param array<string, string> $docsPageByRule every registered rule name => its declared
-     *                                              documentation page, relative to `website/docs/`
+     *                                              documentation page, relative to `manual/`
      */
     public function __construct(
         private readonly ChannelIdentityInterface&ChannelDeclarationRegistryInterface $identity,

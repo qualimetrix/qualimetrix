@@ -143,7 +143,7 @@ The table is preserved to show what was previously claimed. Every percentage is 
 - **WMC** — propagation of CCN2+ variant. Qualimetrix WMC is consistently slightly higher.
 
 **Different specification (not comparable):**
-- **Halstead** (76-98% divergent) — Qualimetrix uses a "semantic approach" that excludes delimiters (`; { } ( )`) from the operator vocabulary. pdepend counts all tokens. This is a fundamental design choice documented in website docs; see `website/docs/rules/maintainability.md`.
+- **Halstead** (76-98% divergent) — Qualimetrix uses a "semantic approach" that excludes delimiters (`; { } ( )`) from the operator vocabulary. pdepend counts all tokens. This is a fundamental design choice documented in website docs; see `manual/rules/maintainability.md`.
 - **CBO** (91% divergent) — Qualimetrix counts 14 dependency types (extends, implements, trait use, new, static call, type hints, catch, instanceof, attributes, property types, intersection/union types). pdepend counts ~5 types. Qualimetrix's broader counting is intentional for deeper coupling analysis.
 - **Ce** (76% divergent) — same root cause as CBO.
 - **Ca** (19% with pdepend) — pdepend reports Ca=0 for abstract classes and traits, which is a pdepend limitation. Qualimetrix correctly counts references to abstract classes.

@@ -23,12 +23,12 @@ final class BaselineFormatVersionPublicationTest extends TestCase
     private const array PUBLICATIONS = [
         ['path' => 'docs/ARCHITECTURE.md', 'pattern' => '~versioned v(\d+) root baseline~'],
         ['path' => 'docs/ARCHITECTURE.md', 'pattern' => '~The version (\d+) baseline compares~'],
-        ['path' => 'website/docs/usage/baseline.md', 'pattern' => '~A version (\d+) baseline records~'],
-        ['path' => 'website/docs/usage/baseline.md', 'pattern' => '~v(\d+) is current and v\d+ still loads~'],
-        ['path' => 'website/docs/usage/baseline.md', 'pattern' => '~version to (\d+) and explicitly add~', 'oldest' => true],
-        ['path' => 'website/docs/usage/baseline.ru.md', 'pattern' => '~Baseline версии (\d+) хранит~u'],
-        ['path' => 'website/docs/usage/baseline.ru.md', 'pattern' => '~Текущая версия v(\d+), v\d+ тоже загружается~u'],
-        ['path' => 'website/docs/usage/baseline.ru.md', 'pattern' => '~на (\d+) и явно добавь~u', 'oldest' => true],
+        ['path' => 'manual/usage/baseline.md', 'pattern' => '~A version (\d+) baseline records~'],
+        ['path' => 'manual/usage/baseline.md', 'pattern' => '~v(\d+) is current and v\d+ still loads~'],
+        ['path' => 'manual/usage/baseline.md', 'pattern' => '~version to (\d+) and explicitly add~', 'oldest' => true],
+        ['path' => 'manual/usage/baseline.ru.md', 'pattern' => '~Baseline версии (\d+) хранит~u'],
+        ['path' => 'manual/usage/baseline.ru.md', 'pattern' => '~Текущая версия v(\d+), v\d+ тоже загружается~u'],
+        ['path' => 'manual/usage/baseline.ru.md', 'pattern' => '~на (\d+) и явно добавь~u', 'oldest' => true],
     ];
 
     #[Test]

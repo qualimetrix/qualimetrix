@@ -439,7 +439,7 @@ compilation of the root selector sets by Run and Reporting.
 
 The author-facing table of every node's policy, `~` and empty value is
 generated from these declarations — the sections the container registers,
-the same complete registered section set the pipeline consumes — into `website/docs/getting-started/configuration.md` and its Russian
+the same complete registered section set the pipeline consumes — into `manual/getting-started/configuration.md` and its Russian
 twin by `scripts/generate-configuration-merge-table.php`
 (`composer configuration:merge-table`). `configuration:merge-table:check`, in
 `check:artifacts`, fails when a declaration changed and the page did not. The
@@ -581,7 +581,7 @@ all authored feature values are consumed through their declared resolved section
 
 This is the canonical internal reference for aliases discovered from current
 rule classes. `DocumentationRuleSurfaceTest` requires every alias to remain in
-this moved README; the user-facing CLI reference remains under `website/docs/`.
+this moved README; the user-facing CLI reference remains under `manual/`.
 
 | Option                                  | Rule                                 | Field                 |
 | --------------------------------------- | ------------------------------------ | --------------------- |

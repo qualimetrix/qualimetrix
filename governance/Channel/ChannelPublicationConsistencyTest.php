@@ -74,289 +74,289 @@ final class ChannelPublicationConsistencyTest extends TestCase
      */
     private const PUBLICATIONS = [
         [
-            'path' => 'website/docs/rules/architecture/coverage.md',
+            'path' => 'manual/rules/architecture/coverage.md',
             'pattern' => '/\| (?<count>\S+) configuration-error channels\s+\|/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/rules/architecture/coverage.md',
+            'path' => 'manual/rules/architecture/coverage.md',
             'pattern' => '/\| (?<count>\S+) ordinary channels\s+\|/su',
             'set' => 'layer-declaration-ordinary',
         ],
         [
-            'path' => 'website/docs/rules/architecture/coverage.ru.md',
+            'path' => 'manual/rules/architecture/coverage.ru.md',
             'pattern' => '/\| (?<count>\S+) ошибок конфигурации\s+\|/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/rules/architecture/coverage.ru.md',
+            'path' => 'manual/rules/architecture/coverage.ru.md',
             'pattern' => '/\| (?<count>\S+) обычных канала\s+\|/su',
             'set' => 'layer-declaration-ordinary',
         ],
         [
-            'path' => 'website/docs/getting-started/configuration.md',
+            'path' => 'manual/getting-started/configuration.md',
             'pattern' => '/has only `enabled`\. Its (?<count>\S+) configuration-error channels remain live under an/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/getting-started/configuration.md',
+            'path' => 'manual/getting-started/configuration.md',
             'pattern' => '/unrelated `--only-rule`; its (?<count>\S+) ordinary channels follow channel publication\./su',
             'set' => 'layer-declaration-ordinary',
         ],
         [
-            'path' => 'website/docs/getting-started/configuration.ru.md',
+            'path' => 'manual/getting-started/configuration.ru.md',
             'pattern' => '/имеет только `enabled`\. (?<count>\S+) каналов ошибок конфигурации остаются активны при/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/getting-started/configuration.ru.md',
+            'path' => 'manual/getting-started/configuration.ru.md',
             'pattern' => '/чужом `--only-rule`; (?<count>\S+) обычных канала следуют выбору публикации\./su',
             'set' => 'layer-declaration-ordinary',
         ],
         [
-            'path' => 'website/docs/rules/architecture/coverage.md',
+            'path' => 'manual/rules/architecture/coverage.md',
             'pattern' => '/and (?<count>\S+) ordinary channels \((?<list>[^)]*)\)/su',
             'set' => 'layer-declaration-ordinary',
         ],
         [
-            'path' => 'website/docs/rules/architecture/coverage.ru.md',
+            'path' => 'manual/rules/architecture/coverage.ru.md',
             'pattern' => '/и (?<count>\S+)\s+обычными \((?<list>[^)]*)\)/su',
             'set' => 'layer-declaration-ordinary',
         ],
         [
-            'path' => 'website/docs/usage/output-formats.md',
+            'path' => 'manual/usage/output-formats.md',
             'pattern' => '/(?<count>\S+) channels ask the first question:\s*(?<list>.*?)\.\s*`discovery\.unmatched-exclude`/su',
             'set' => 'project-scope-namespace-claims',
         ],
         [
-            'path' => 'website/docs/usage/output-formats.ru.md',
+            'path' => 'manual/usage/output-formats.ru.md',
             'pattern' => '/Первый вопрос задают (?<count>\S+) каналов:\s*(?<list>.*?)\.\s*Второй используют/su',
             'set' => 'project-scope-namespace-claims',
         ],
         [
-            'path' => 'website/docs/getting-started/configuration.md',
+            'path' => 'manual/getting-started/configuration.md',
             'pattern' => '/The (?<count>\S+) layer-policy diagnostics —(?<list>.*?)— report against the project as a whole/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/getting-started/configuration.md',
+            'path' => 'manual/getting-started/configuration.md',
             'pattern' => '/the (?<count>\S+)\s+layer-policy diagnostics \((?<list>[^)]*)\)/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/getting-started/configuration.md',
+            'path' => 'manual/getting-started/configuration.md',
             'pattern' => '/the (?<count>\S+) inline-directive\s+diagnostics \((?<list>[^)]*)\)/su',
             'set' => 'inline-directive-config-error',
         ],
         [
-            'path' => 'website/docs/getting-started/configuration.ru.md',
+            'path' => 'manual/getting-started/configuration.ru.md',
             'pattern' => '/(?<count>\S+) диагностик политики слоёв —(?<list>.*?)— сообщают о проекте целиком/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/getting-started/configuration.ru.md',
+            'path' => 'manual/getting-started/configuration.ru.md',
             'pattern' => '/(?<count>\S+) диагностик\S* политики слоёв\s*\((?<list>[^)]*)\)/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/getting-started/configuration.ru.md',
+            'path' => 'manual/getting-started/configuration.ru.md',
             'pattern' => '/(?<count>\S+) диагностик\S* инлайн-директив\s*\((?<list>[^)]*)\)/su',
             'set' => 'inline-directive-config-error',
         ],
         [
-            'path' => 'website/docs/usage/baseline.md',
+            'path' => 'manual/usage/baseline.md',
             'pattern' => '/the (?<count>\S+) layer-policy diagnostics \((?<list>[^)]*)\)/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/usage/baseline.md',
+            'path' => 'manual/usage/baseline.md',
             'pattern' => '/the (?<count>\S+) inline-directive diagnostics \((?<list>[^)]*)\)/su',
             'set' => 'inline-directive-config-error',
         ],
         [
-            'path' => 'website/docs/usage/baseline.ru.md',
+            'path' => 'manual/usage/baseline.ru.md',
             'pattern' => '/(?<count>\S+) диагностик\S* layer-policy \((?<list>[^)]*)\)/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/usage/baseline.ru.md',
+            'path' => 'manual/usage/baseline.ru.md',
             'pattern' => '/(?<count>\S+) диагностик\S* inline-директив \((?<list>[^)]*)\)/su',
             'set' => 'inline-directive-config-error',
         ],
         [
-            'path' => 'website/docs/rules/annotation.md',
+            'path' => 'manual/rules/annotation.md',
             'pattern' => '/the (?<count>\S+) architecture configuration diagnostics do/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/rules/annotation.md',
+            'path' => 'manual/rules/annotation.md',
             'pattern' => '/The other (?<count>\S+) channels —(?<list>.*?)— have no severity option/su',
             'set' => 'inline-directive-config-error',
         ],
         [
-            'path' => 'website/docs/rules/annotation.ru.md',
+            'path' => 'manual/rules/annotation.ru.md',
             'pattern' => '/(?<count>\S+) архитектурных диагностик конфигурации/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/rules/annotation.md',
+            'path' => 'manual/rules/annotation.md',
             'pattern' => '/together with the (?<count>\S+) configuration-error diagnostics above/su',
             'set' => 'inline-directive-config-error',
         ],
         [
-            'path' => 'website/docs/rules/annotation.ru.md',
+            'path' => 'manual/rules/annotation.ru.md',
             'pattern' => '/вместе с (?<count>\S+) диагностиками-ошибками конфигурации выше/su',
             'set' => 'inline-directive-config-error',
         ],
         [
-            'path' => 'website/docs/rules/annotation.ru.md',
+            'path' => 'manual/rules/annotation.ru.md',
             'pattern' => '/У остальных (?<count>\S+) каналов —(?<list>.*?)— нет опции severity/su',
             'set' => 'inline-directive-config-error',
         ],
         [
-            'path' => 'website/docs/rules/architecture/coverage.md',
+            'path' => 'manual/rules/architecture/coverage.md',
             'pattern' => '/is one of (?<count>\S+) architecture diagnostics/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/rules/architecture/coverage.md',
+            'path' => 'manual/rules/architecture/coverage.md',
             'pattern' => '/the others are(?<list>.*?)\. All\s+(?<count>\S+) fail the run unconditionally/su',
             'set' => 'layer-policy-config-error',
             'omitted' => ['architecture.coverage-gap'],
         ],
         [
-            'path' => 'website/docs/rules/architecture/coverage.md',
+            'path' => 'manual/rules/architecture/coverage.md',
             'pattern' => '/none of the (?<count>\S+) can be accepted/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/rules/architecture/dependencies.md',
+            'path' => 'manual/rules/architecture/dependencies.md',
             'pattern' => '/The (?<count>\S+) architecture configuration diagnostics —(?<list>.*?)— have no severity options/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/rules/architecture/coverage.md',
+            'path' => 'manual/rules/architecture/coverage.md',
             'pattern' => '/Unlike the (?<count>\S+) architecture \*configuration\* diagnostics/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/rules/architecture/coverage.md',
+            'path' => 'manual/rules/architecture/coverage.md',
             'pattern' => '/It owns \S+ configuration-error channels (?<list>.*?)the layer policy has (?<count>\S+) channels available outside Git\./su',
             'set' => 'layer-policy-channels',
         ],
         [
-            'path' => 'website/docs/rules/architecture/coverage.md',
+            'path' => 'manual/rules/architecture/coverage.md',
             'pattern' => '/Git reports add (?<count>\S+) independent event channels: (?<list>[^\n]+)\./su',
             'set' => 'layer-policy-events',
         ],
         [
-            'path' => 'website/docs/rules/architecture/coverage.md',
+            'path' => 'manual/rules/architecture/coverage.md',
             'pattern' => '/It owns (?<count>\S+) configuration-error channels \((?<list>[^)]*)\) and/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/rules/architecture/dependencies.md',
+            'path' => 'manual/rules/architecture/dependencies.md',
             'pattern' => '/(?<count>Two) diagnostics catch this:(?<list>.*?)Both are configuration diagnostics/su',
             'set' => 'layer-policy-config-error',
             'mode' => 'subset',
             'count' => 'enumerated',
         ],
         [
-            'path' => 'website/docs/rules/architecture/coverage.ru.md',
+            'path' => 'manual/rules/architecture/coverage.ru.md',
             'pattern' => '/одна из (?<count>\S+) архитектурных диагностик/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/rules/architecture/coverage.ru.md',
+            'path' => 'manual/rules/architecture/coverage.ru.md',
             'pattern' => '/остальные (?<count>\S+) —(?<list>.*?)\. Все\s+\S+ валят прогон безусловно/su',
             'set' => 'layer-policy-config-error',
             'omitted' => ['architecture.coverage-gap'],
             'count' => 'enumerated',
         ],
         [
-            'path' => 'website/docs/rules/architecture/coverage.ru.md',
+            'path' => 'manual/rules/architecture/coverage.ru.md',
             'pattern' => '/ни одну из (?<count>\S+) нельзя/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/rules/architecture/dependencies.ru.md',
+            'path' => 'manual/rules/architecture/dependencies.ru.md',
             'pattern' => '/(?<count>\S+) архитектурных диагностик конфигурации —(?<list>.*?)— не имеют собственных опций severity/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/rules/architecture/coverage.ru.md',
+            'path' => 'manual/rules/architecture/coverage.ru.md',
             'pattern' => '/В отличие от (?<count>\S+) архитектурных диагностик \*конфигурации\*/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/rules/architecture/coverage.ru.md',
+            'path' => 'manual/rules/architecture/coverage.ru.md',
             'pattern' => '/владеет \S+ каналами ошибок конфигурации (?<list>.*?)политика слоёв содержит (?<count>\S+) каналов, доступных вне Git\./su',
             'set' => 'layer-policy-channels',
         ],
         [
-            'path' => 'website/docs/rules/architecture/coverage.ru.md',
+            'path' => 'manual/rules/architecture/coverage.ru.md',
             'pattern' => '/В Git-отчётах добавляются (?<count>\S+) независимых канала событий: (?<list>[^\n]+)\./su',
             'set' => 'layer-policy-events',
         ],
         [
-            'path' => 'website/docs/rules/architecture/coverage.ru.md',
+            'path' => 'manual/rules/architecture/coverage.ru.md',
             'pattern' => '/владеет (?<count>\S+) каналами ошибок конфигурации \((?<list>[^)]*)\) и/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/rules/architecture/dependencies.ru.md',
+            'path' => 'manual/rules/architecture/dependencies.ru.md',
             'pattern' => '/(?<count>Две) диагностики ловят это:(?<list>.*?)Обе — диагностики конфигурации/su',
             'set' => 'layer-policy-config-error',
             'mode' => 'subset',
             'count' => 'enumerated',
         ],
         [
-            'path' => 'website/docs/usage/baseline.md',
+            'path' => 'manual/usage/baseline.md',
             'pattern' => '/(?<count>\S+) layer configuration errors and Git events"\s*(?<list>.*?) are configuration errors/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/usage/baseline.md',
+            'path' => 'manual/usage/baseline.md',
             'pattern' => '/(?<count>\S+) of its four channels are configuration errors/su',
             'set' => 'inline-directive-config-error',
         ],
         [
-            'path' => 'website/docs/usage/baseline.md',
+            'path' => 'manual/usage/baseline.md',
             'pattern' => '/Three of its (?<count>\S+) channels are configuration errors/su',
             'set' => 'annotation-channels',
         ],
         [
-            'path' => 'website/docs/usage/baseline.ru.md',
+            'path' => 'manual/usage/baseline.ru.md',
             'pattern' => '/(?<count>\S+) ошибок настройки слоёв и события Git"\s*(?<list>.*?) — это конфигурационные ошибки/su',
             'set' => 'layer-policy-config-error',
         ],
         [
-            'path' => 'website/docs/usage/baseline.ru.md',
+            'path' => 'manual/usage/baseline.ru.md',
             'pattern' => '/(?<count>\S+) из четырёх её каналов — конфигурационные ошибки/su',
             'set' => 'inline-directive-config-error',
         ],
         [
-            'path' => 'website/docs/usage/baseline.ru.md',
+            'path' => 'manual/usage/baseline.ru.md',
             'pattern' => '/Три из (?<count>\S+) её каналов — конфигурационные ошибки/su',
             'set' => 'annotation-channels',
         ],
         [
-            'path' => 'website/docs/rules/index.md',
+            'path' => 'manual/rules/index.md',
             'pattern' => '/It reports through (?<count>\S+) channels —(?<list>[^\n]*)/su',
             'set' => 'annotation-channels',
         ],
         [
-            'path' => 'website/docs/rules/index.md',
+            'path' => 'manual/rules/index.md',
             'pattern' => '/\(reports through (?<count>\S+) channels — see/su',
             'set' => 'annotation-channels',
         ],
         [
-            'path' => 'website/docs/rules/index.ru.md',
+            'path' => 'manual/rules/index.ru.md',
             'pattern' => '/Оно публикуется через (?<count>\S+) канала —(?<list>[^\n]*)/su',
             'set' => 'annotation-channels',
         ],
         [
-            'path' => 'website/docs/rules/index.ru.md',
+            'path' => 'manual/rules/index.ru.md',
             'pattern' => '/\(публикуется через (?<count>\S+) канала — см/su',
             'set' => 'annotation-channels',
         ],
@@ -364,13 +364,14 @@ final class ChannelPublicationConsistencyTest extends TestCase
 
     /**
      * Documentation trees the sweep for unregistered statements covers.
-     * `website/docs/changelog.md` is a symlink to the root changelog,
+     * `website/docs` adds the home page: its links to directories of `manual`
+     * are not followed. `website/docs/changelog.md` is a symlink to the root changelog,
      * which states what was true when it was written, so it is not drift when
      * the code moves on.
      *
      * @var list<string>
      */
-    private const SWEPT_ROOTS = ['website/docs', 'docs'];
+    private const SWEPT_ROOTS = ['manual', 'website/docs', 'docs'];
 
     /** @var list<string> */
     private const SWEEP_EXCLUDED_PREFIXES = [
@@ -423,7 +424,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
     public function itRejectsDocumentationOnlyChannelDrift(): void
     {
         $documentation = $this->readSweptDocumentation();
-        $path = 'website/docs/usage/baseline.md';
+        $path = 'manual/usage/baseline.md';
 
         foreach ([
             'count' => ['the six layer-policy diagnostics', 'the five layer-policy diagnostics'],
@@ -450,7 +451,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
     public function itRejectsMissingAndDuplicateChannelStatements(): void
     {
         $documentation = $this->readSweptDocumentation();
-        $path = 'website/docs/rules/annotation.md';
+        $path = 'manual/rules/annotation.md';
         $statement = 'the six architecture configuration diagnostics do';
 
         foreach ([
@@ -475,7 +476,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
     public function itRejectsUnregisteredChannelCountStatements(): void
     {
         $documentation = $this->readSweptDocumentation();
-        $path = 'website/docs/usage/baseline.md';
+        $path = 'manual/usage/baseline.md';
         $documentation[$path] .= "\n\nThe two layer-policy diagnostics `architecture.coverage-gap` and `architecture.empty-template` gate the run.\n";
 
         self::assertNotSame([], $this->unregisteredStatements($documentation));

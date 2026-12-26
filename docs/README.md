@@ -4,8 +4,8 @@ Where to find what. Each document below owns its subject; this index only points
 
 ## Using the tool
 
-- **[Quick Start](../website/docs/getting-started/quick-start.md)** — first run and integration options
-- **[GitHub Action](../website/docs/ci-cd/github-actions.md)** — CI integration
+- **[Quick Start](../manual/getting-started/quick-start.md)** — first run and integration options
+- **[GitHub Action](../manual/ci-cd/github-actions.md)** — CI integration
 - **[Documentation website](https://qualimetrix.dev/)** — all user-facing documentation
 
 ## Understanding the code

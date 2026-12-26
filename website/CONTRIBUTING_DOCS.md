@@ -1,6 +1,11 @@
 # Website Documentation Guide
 
-This document defines the structure and style rules for the Qualimetrix documentation website (`website/docs/`).
+This document defines the structure and style rules for the texts in `manual/` and for the website that publishes them.
+
+- `manual/` holds `llms.txt` and every page except the home page and the changelog, in English and Russian. It does not depend on the site generator.
+- `website/` holds the theme, the navigation, the home page and the changelog link. Each directory of `manual/` is linked into `website/docs/`; edit the files in `manual/`. A new directory there needs its own link.
+
+Besides CommonMark and tables, the texts use only these extensions: `{#id}` on headings and links, an `<a id="…"></a>` line, `!!!` and `???` callouts, `===` tabs and the [markers for page copies](#skip-markers).
 
 ---
 
@@ -15,7 +20,7 @@ Both versions must be updated simultaneously. Content parity is required.
 
 ---
 
-## Rule Pages (`website/docs/rules/`)
+## Rule Pages (`manual/rules/`)
 
 ### Page Structure
 
@@ -103,7 +108,7 @@ Shared configuration section goes at the bottom of the page.
 
 An agent reads one short index and then only the pages it needs:
 
-- **`llms.txt`** is the index: a hand-written static file in `docs/`. An agent starts here and must learn from it alone everything the tool can do and which page to open. Give each capability one line; leave options and edge cases to the page.
+- **`llms.txt`** is the index: a hand-written static file in `manual/`. An agent starts here and must learn from it alone everything the tool can do and which page to open. Give each capability one line; leave options and edge cases to the page.
 - **Page copies** are plain markdown versions of the English pages, served under their source paths (`https://qualimetrix.dev/rules/architecture/cycles.md`). `hooks/publish_llm_pages.py` writes them during `mkdocs build`.
 
 There is no single file with the whole documentation: it exceeds 100,000 tokens and displaces the agent's task from its context.

@@ -11,7 +11,7 @@ use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Symfony\Component\Console\Input\InputDefinition;
 
 /**
- * Agents copy the synopses of `website/docs/llms.txt` as written, so an argument
+ * Agents copy the synopses of `manual/llms.txt` as written, so an argument
  * in the wrong place or a retired option there becomes a failing command.
  *
  * The "Commands:" block must write the positional arguments of each command as
@@ -24,7 +24,7 @@ use Symfony\Component\Console\Input\InputDefinition;
  */
 final class LlmsIndexSynopsisTest extends TestCase
 {
-    private const string LLMS_TXT_PATH = __DIR__ . '/../../website/docs/llms.txt';
+    private const string LLMS_TXT_PATH = __DIR__ . '/../../manual/llms.txt';
 
     /** @var array<string, InputDefinition> */
     private static array $definitions = [];
@@ -108,7 +108,7 @@ final class LlmsIndexSynopsisTest extends TestCase
     private static function llmsTxt(): string
     {
         $content = file_get_contents(self::LLMS_TXT_PATH);
-        self::assertNotFalse($content, 'Could not read website/docs/llms.txt.');
+        self::assertNotFalse($content, 'Could not read manual/llms.txt.');
 
         return $content;
     }

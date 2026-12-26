@@ -22,7 +22,7 @@ implementing a component, check related interfaces in [Core](src/Core/README.md)
 - Before writing, publishing, revising or executing a plan:
   [Planning](docs/internal/PLANNING.md).
 - Adding CLI commands or options: [CLI conventions](docs/internal/CLI_CONVENTIONS.md).
-- Editing the website: [Documentation guide](website/CONTRIBUTING_DOCS.md).
+- Editing `manual/` or the website: [Documentation guide](website/CONTRIBUTING_DOCS.md).
 - Locating a capability: [Analysis index](src/Analysis/README.md#current-leaves),
   [Reporting](src/Reporting/README.md), [Infrastructure](src/Infrastructure/README.md).
 - Web sessions use `scripts/init-environment.sh` for dependencies and tools.
@@ -72,9 +72,9 @@ silently pass an assertion over an empty population.
 ## Key Features
 
 When adding, changing or removing a capability, update this list and
-`website/docs/llms.txt`. Agents start there and must learn from it alone
+`manual/llms.txt`. Agents start there and must learn from it alone
 everything the tool can do. Check `bin/qmx rules` for registered IDs and the
-[rules overview](website/docs/rules/index.md) for descriptions and thresholds.
+[rules overview](manual/rules/index.md) for descriptions and thresholds.
 
 - Metrics and rules: complexity, maintainability, coupling, cohesion, size,
   design, duplication, code smells, security, layer policy, forbidden routes,
@@ -180,7 +180,7 @@ wildcard.
 An unquoted directive tag in a PHP comment is executed or refused, even in an example.
 Quote it: on one line, put it first inside a backtick span with equal delimiter
 runs; for several lines, use a closed fence of at least three backticks or tildes.
-See [the canonical syntax reference](website/docs/usage/baseline.md#comment-line-grammar)
+See [the canonical syntax reference](manual/usage/baseline.md#comment-line-grammar)
 for placement, quoting and declaration reach.
 
 ### 9. Test Method Naming: `itXxx` + `#[Test]`
@@ -355,8 +355,8 @@ Before preparing or tagging a release, read [Releasing](docs/internal/RELEASING.
 
 For user-facing changes update both EN and RU pages together using the
 documentation guide. Keep metric Implementation notes current. When defaults
-change, update the capability README if it still has one, `website/docs/rules/{group}.md` and
-`website/docs/reference/default-thresholds.md` with their translations.
+change, update the capability README if it still has one, `manual/rules/{group}.md` and
+`manual/reference/default-thresholds.md` with their translations.
 
 After documentation changes verify `composer docs:check` (strict MkDocs,
 also in `composer check`). For local setup use `website/requirements.txt`

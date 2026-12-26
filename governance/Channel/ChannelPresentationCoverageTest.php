@@ -132,6 +132,6 @@ final class ChannelPresentationCoverageTest extends TestCase
 
     private static function docsRoot(): string
     {
-        return \dirname(__DIR__, 2) . '/website/docs';
+        return \dirname(__DIR__, 2) . '/manual';
     }
 }

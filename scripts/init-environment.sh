@@ -421,6 +421,7 @@ CRITICAL_DIRS=(
     "tests"
     "governance"
     "docs"
+    "manual"
     "website/docs"
 )
 

@@ -19,7 +19,7 @@ use Symfony\Component\Yaml\Yaml;
  * Validates that documentation stays in sync with the rule declaration surface.
  *
  * These tests catch stale documentation automatically in CI:
- * - Rule names missing from website/docs/reference/default-thresholds.md
+ * - Rule names missing from manual/reference/default-thresholds.md
  * - CLI aliases missing from src/Analysis/Configuration/README.md
  * - YAML examples in README.md that don't parse or reference non-existent rules
  */
@@ -33,15 +33,15 @@ final class DocumentationRuleSurfaceTest extends TestCase
     }
 
     /**
-     * Every rule NAME constant must appear in website/docs/reference/default-thresholds.md.
+     * Every rule NAME constant must appear in manual/reference/default-thresholds.md.
      */
     #[Test]
     public function itDocumentsAllRuleNamesInDefaultThresholds(): void
     {
         $ruleNames = $this->collectAllRuleNames();
-        $thresholdsContent = $this->readFile('website/docs/reference/default-thresholds.md');
+        $thresholdsContent = $this->readFile('manual/reference/default-thresholds.md');
 
-        // computed.health is a synthetic rule — not listed in website/docs/reference/default-thresholds.md
+        // computed.health is a synthetic rule — not listed in manual/reference/default-thresholds.md
         // architecture.circular-dependency has no numeric thresholds — documented separately
         // architecture.layer-violation has no numeric thresholds either — documented separately
         $exemptions = [
@@ -67,7 +67,7 @@ final class DocumentationRuleSurfaceTest extends TestCase
         self::assertSame(
             [],
             $missing,
-            "Rules missing from website/docs/reference/default-thresholds.md:\n" . implode("\n", $missing),
+            "Rules missing from manual/reference/default-thresholds.md:\n" . implode("\n", $missing),
         );
     }
 
@@ -126,8 +126,8 @@ final class DocumentationRuleSurfaceTest extends TestCase
         self::assertNotEmpty($layerViolationAliases, 'No CLI aliases discovered for architecture.layer-violation.');
 
         foreach ([
-            'website/docs/usage/cli-options.md',
-            'website/docs/usage/cli-options.ru.md',
+            'manual/usage/cli-options.md',
+            'manual/usage/cli-options.ru.md',
         ] as $path) {
             $content = $this->readFile($path);
             $missing = [];
@@ -187,7 +187,7 @@ final class DocumentationRuleSurfaceTest extends TestCase
     #[Test]
     public function itListsAllRulesInLlmsOnlyRuleCatalog(): void
     {
-        $index = $this->readFile('website/docs/rules/index.md');
+        $index = $this->readFile('manual/rules/index.md');
 
         $blockMatched = preg_match(
             '/<!--\s*llms-only\s*\n(.*?)-->/s',
@@ -197,7 +197,7 @@ final class DocumentationRuleSurfaceTest extends TestCase
         self::assertSame(
             1,
             $blockMatched,
-            'website/docs/rules/index.md is missing the <!-- llms-only ... --> compact rule catalog.',
+            'manual/rules/index.md is missing the <!-- llms-only ... --> compact rule catalog.',
         );
 
         $body = $matches[1];
@@ -221,7 +221,7 @@ final class DocumentationRuleSurfaceTest extends TestCase
         self::assertSame(
             $expected,
             $declaredWithoutCatalogOnly,
-            'Compact rule catalog in website/docs/rules/index.md drifted from capability-owned rule roots. '
+            'Compact rule catalog in manual/rules/index.md drifted from capability-owned rule roots. '
             . 'Update the <!-- llms-only ... --> block to match.',
         );
     }

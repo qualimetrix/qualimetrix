@@ -17,7 +17,7 @@ final class DebugCodeDocumentationConsistencyTest extends TestCase
     #[Test]
     public function itKeepsTheDocumentedSeverityInSyncWithTheRuleConstant(): void
     {
-        $doc = file_get_contents(\dirname(__DIR__, 2) . '/website/docs/rules/code-smell.md');
+        $doc = file_get_contents(\dirname(__DIR__, 2) . '/manual/rules/code-smell.md');
         self::assertIsString($doc);
 
         self::assertSame(

@@ -224,7 +224,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      # website/docs/getting-started/quick-start.md tells the reader to run
+      # manual/getting-started/quick-start.md tells the reader to run
       # `docker build -t qmx .` and then `docker run ... qmx check src/`.
       # Nothing checked that, and both steps had been broken since the
       # repository's first commit: composer.lock was excluded from the build

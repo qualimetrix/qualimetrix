@@ -306,7 +306,7 @@ shares those algorithms with the resolved readers. Formula availability,
 metric references, cycles and reference-level compatibility depend on the
 merged definitions and are judged there.
 The owner reads the merged result. The policy of every key is published in the
-generated table of `website/docs/getting-started/configuration.md`; the
+generated table of `manual/getting-started/configuration.md`; the
 merge rules and their reasons are in
 [Configuration decisions](../../Configuration/DECISIONS.md).
 

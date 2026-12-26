@@ -9,7 +9,7 @@ namespace Qualimetrix\Analysis\Finding\Contract\Channel;
  *
  * Both halves are facts owned elsewhere and only assembled here — see
  * {@see ChannelPresentationInterface}. `$docsPage` is a path relative to
- * `website/docs/` (e.g. `rules/complexity.md`), the same value a rule
+ * `manual/` (e.g. `rules/complexity.md`), the same value a rule
  * declares via its `DOCS_PAGE` constant
  * ({@see \Qualimetrix\Analysis\Finding\Contract\Rule\RuleDocsPageReader}); building a
  * site URL out of it — choosing a base and rewriting the `.md` extension —
