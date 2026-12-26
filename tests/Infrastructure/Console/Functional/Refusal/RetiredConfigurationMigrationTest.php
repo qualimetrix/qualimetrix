@@ -95,7 +95,7 @@ final class RetiredConfigurationMigrationTest extends TestCase
         self::assertSame(3, $tester->getStatusCode());
         $envelope = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($envelope);
-        self::assertSame(['error', 'exit_code', 'position', 'source', 'further_errors'], array_keys($envelope));
+        self::assertSame(['error', 'exit_code', 'position', 'source', 'manual', 'further_errors'], array_keys($envelope));
         $all = [$envelope, ...$envelope['further_errors']];
         self::assertSame(self::MISTAKES, array_map(static fn(array $one): string => implode('.', $one['position']['path']), $all));
         foreach ($all as $one) {

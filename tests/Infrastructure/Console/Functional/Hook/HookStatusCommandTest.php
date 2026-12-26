@@ -86,7 +86,7 @@ final class HookStatusCommandTest extends TestCase
         $commandTester = new CommandTester($command);
         $commandTester->execute([]);
 
-        self::assertStringContainsString('Docs: ' . ProductIdentity::docsUrl(), $commandTester->getDisplay());
+        self::assertStringContainsString(ProductIdentity::pointerText(), $commandTester->getDisplay());
     }
 
     #[Test]
@@ -96,7 +96,7 @@ final class HookStatusCommandTest extends TestCase
         $commandTester = new CommandTester($command);
         $commandTester->execute([], ['verbosity' => OutputInterface::VERBOSITY_QUIET]);
 
-        self::assertStringContainsString('Docs: ' . ProductIdentity::docsUrl(), $commandTester->getDisplay());
+        self::assertStringContainsString(ProductIdentity::pointerText(), $commandTester->getDisplay());
     }
 
     #[Test]

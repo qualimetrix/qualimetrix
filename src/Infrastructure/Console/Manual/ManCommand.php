@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Manual;
 
-use Qualimetrix\Core\ProductIdentity;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -26,12 +25,18 @@ final class ManCommand extends Command
         parent::__construct();
     }
 
+    /** The last line of the `--help` of every product command. */
+    public static function pointerTo(string $command): string
+    {
+        return 'Manual: ' . ManualCommandLine::ofCommand($command);
+    }
+
     protected function configure(): void
     {
         $this
             ->addArgument('words', InputArgument::IS_ARRAY, 'A name such as complexity.ccn or failOn, after an optional catalog (rule, config, command, format, guide) and before an optional section')
             ->addOption('full', null, InputOption::VALUE_NONE, 'Print a long entry whole')
-            ->setHelp(\sprintf("Start with `qmx man`. It works offline and does not read the project.\n\nDocs: %s", ProductIdentity::llmsTxtUrl()));
+            ->setHelp('Start with `qmx man`. It works offline and does not read the project.');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int

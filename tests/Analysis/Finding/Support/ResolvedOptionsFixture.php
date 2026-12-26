@@ -24,8 +24,6 @@ use Qualimetrix\Analysis\Configuration\Loader\CommandLineLayer;
 use Qualimetrix\Analysis\Configuration\RetiredSuppressionOptions;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ResolvedComputedMetricDefinitions;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
-use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPresentation;
-use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPresentationInterface;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ProducerDeclaration;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
@@ -138,15 +136,7 @@ final class ResolvedOptionsFixture
     /** @param list<string> $projectScopedChannels */
     public static function resolver(array $projectScopedChannels = []): RuleEnablementResolver
     {
-        return new RuleEnablementResolver(
-            new ChannelFileScope($projectScopedChannels),
-            new class implements ChannelPresentationInterface {
-                public function presentationFor(string $code): ?ChannelPresentation
-                {
-                    return null;
-                }
-            },
-        );
+        return new RuleEnablementResolver(new ChannelFileScope($projectScopedChannels));
     }
 
     /**

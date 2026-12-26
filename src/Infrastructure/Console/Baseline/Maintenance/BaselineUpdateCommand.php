@@ -75,7 +75,7 @@ final class BaselineUpdateCommand extends BaselineCommand
         $this->addOption(BaselineUpdateInvocation::ACCEPT_NEW, null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Accept only new identities of an exact channel (repeatable)', []);
         $this->addOption(BaselineUpdateInvocation::RECORD_EXCLUSIONS, null, InputOption::VALUE_NONE, 'Record current exclusions and recapture only affected groups');
 
-        $this->setHelp(self::withDocsPointer(
+        $this->setHelp(
             'Replaces each entry with what its group reports now, but only where that'
             . "\n" . 'is no more permissive than what the entry already accepted. A group'
             . "\n" . 'that worsened is refused and its entry is written back unchanged.' . "\n\n"
@@ -86,7 +86,7 @@ final class BaselineUpdateCommand extends BaselineCommand
             . "\n" . '--remove-stale. The run then prints how many of its entries each channel'
             . "\n" . 'lost; a channel that lost nearly all of them usually means looser settings.'
             . "\n" . 'Entries that were not compared or cannot be applied are never removed here.',
-        ));
+        );
     }
 
     protected function doExecute(InputInterface $input, OutputInterface $output): int

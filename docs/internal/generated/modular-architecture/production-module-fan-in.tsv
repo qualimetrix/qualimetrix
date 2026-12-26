@@ -27,12 +27,12 @@ Qualimetrix\Analysis\Configuration\Contract\Document\Schema\TextRequirement	Anal
 Qualimetrix\Analysis\Configuration\Contract\Pipeline\CommandLinePathWrite	Analysis.Configuration	2	1
 Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationPipelineInterface	Analysis.Configuration	2	2
 Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationResolutionRequest	Analysis.Configuration	1	1
-Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin	Analysis.Configuration	15	6
+Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin	Analysis.Configuration	16	6
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	67	8
-Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource	Analysis.Configuration	11	5
+Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource	Analysis.Configuration	12	5
 Qualimetrix\Analysis\Configuration\Contract\Refusal\IndependentRefusals	Analysis.Configuration	6	5
-Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface	Analysis.Configuration	12	1
-Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition	Analysis.Configuration	14	4
+Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface	Analysis.Configuration	13	1
+Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition	Analysis.Configuration	15	4
 Qualimetrix\Analysis\Configuration\RetiredSuppressionOptions	Analysis.Configuration	3	2
 Qualimetrix\Analysis\Configuration\SelectorYamlDecoder	Analysis.Configuration	2	2
 Qualimetrix\Analysis\Evidence\CircularDependency\Contract\CircularDependencyPreparationInterface	Analysis.Evidence.CircularDependency	5	2
@@ -458,7 +458,7 @@ Qualimetrix\Core\Pattern\PathMatcher	Core.Neutral	4	2
 Qualimetrix\Core\Pattern\PathPattern	Core.Neutral	19	6
 Qualimetrix\Core\Pattern\SelectorDefinition	Core.Neutral	11	7
 Qualimetrix\Core\Pattern\SelectorKind	Core.Neutral	14	7
-Qualimetrix\Core\ProductIdentity	Core.Neutral	33	5
+Qualimetrix\Core\ProductIdentity	Core.Neutral	26	4
 Qualimetrix\Core\Profiler\Contract\ProfilerInterface	Core.Profiler	23	8
 Qualimetrix\Core\SourceText\SourceBytes	Core.Neutral	20	10
 Qualimetrix\Core\Symbol\CallableKind	Core.Symbol	10	4
@@ -527,7 +527,7 @@ Qualimetrix\Manual\Address\Article	Manual	1	1
 Qualimetrix\Manual\Address\Entry	Manual	1	1
 Qualimetrix\Manual\Address\ManualIndex	Manual	3	2
 Qualimetrix\Manual\Address\Section	Manual	1	1
-Qualimetrix\Manual\Contract\Catalog	Manual	1	1
+Qualimetrix\Manual\Contract\Catalog	Manual	3	1
 Qualimetrix\Manual\Contract\ManualAddress	Manual	2	1
 Qualimetrix\Manual\ManualLibrary	Manual	1	1
 Qualimetrix\Manual\Rendering\CompactRenderer	Manual	2	2

@@ -1820,7 +1820,6 @@ Qualimetrix\Analysis\Finding\Selection\AuthoredSelectionDiagnostics	Analysis.Fin
 Qualimetrix\Analysis\Finding\Selection\AuthoredSelectionDiagnostics	Analysis.Finding	Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface	Analysis.Configuration	contract
 Qualimetrix\Analysis\Finding\Selection\AuthoredSelectionDiagnostics	Analysis.Finding	Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedWriteHistoryInterface	Analysis.Configuration	contract
 Qualimetrix\Analysis\Finding\Selection\AuthoredSelectionDiagnostics	Analysis.Finding	Qualimetrix\Analysis\Configuration\Contract\Refusal\IndependentRefusals	Analysis.Configuration	contract
-Qualimetrix\Analysis\Finding\Selection\AuthoredSelectionDiagnostics	Analysis.Finding	Qualimetrix\Core\ProductIdentity	Core.Neutral	contract
 Qualimetrix\Analysis\Finding\Selection\EnablementIndex	Analysis.Finding	Qualimetrix\Core\Symbol\SymbolLevel	Core.Symbol	contract
 Qualimetrix\Analysis\Finding\Selection\SelectionCauses	Analysis.Finding	Qualimetrix\Analysis\Configuration\Contract\Document\Provenance	Analysis.Configuration	contract
 Qualimetrix\Analysis\Finding\Selection\SelectionCauses	Analysis.Finding	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource	Analysis.Configuration	contract
@@ -3395,7 +3394,6 @@ Qualimetrix\Infrastructure\Console\Check\CheckCommand	Infrastructure.Console	Qua
 Qualimetrix\Infrastructure\Console\Check\CheckCommand	Infrastructure.Console	Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration	Analysis.Run	contract
 Qualimetrix\Infrastructure\Console\Check\CheckCommand	Infrastructure.Console	Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface	Analysis.Run	contract
 Qualimetrix\Infrastructure\Console\Check\CheckCommand	Infrastructure.Console	Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement	Analysis.Run	contract
-Qualimetrix\Infrastructure\Console\Check\CheckCommand	Infrastructure.Console	Qualimetrix\Core\ProductIdentity	Core.Neutral	contract
 Qualimetrix\Infrastructure\Console\Directives\DirectiveAuditPresenter	Infrastructure.Console	Qualimetrix\Analysis\Finding\Contract\RuleEnablement	Analysis.Finding	contract
 Qualimetrix\Infrastructure\Console\Directives\DirectiveAuditPresenter	Infrastructure.Console	Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveVerdict	Analysis.Policy.Inline	contract
 Qualimetrix\Infrastructure\Console\Directives\DirectiveAuditPresenter	Infrastructure.Console	Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveVerdictRefusal	Analysis.Policy.Inline	contract
@@ -3491,15 +3489,20 @@ Qualimetrix\Infrastructure\Console\Manual\ArticlePrinter	Infrastructure.Console	
 Qualimetrix\Infrastructure\Console\Manual\ArticlePrinter	Infrastructure.Console	Qualimetrix\Manual\Address\Section	Manual	contract
 Qualimetrix\Infrastructure\Console\Manual\ArticlePrinter	Infrastructure.Console	Qualimetrix\Manual\Contract\ManualAddress	Manual	contract
 Qualimetrix\Infrastructure\Console\Manual\ArticlePrinter	Infrastructure.Console	Qualimetrix\Manual\Rendering\CompactRenderer	Manual	contract
-Qualimetrix\Infrastructure\Console\Manual\ManCommand	Infrastructure.Console	Qualimetrix\Core\ProductIdentity	Core.Neutral	contract
 Qualimetrix\Infrastructure\Console\Manual\ManualCommandLine	Infrastructure.Console	Qualimetrix\Core\ProductIdentity	Core.Neutral	contract
 Qualimetrix\Infrastructure\Console\Manual\ManualCommandLine	Infrastructure.Console	Qualimetrix\Manual\Address\ManualIndex	Manual	contract
+Qualimetrix\Infrastructure\Console\Manual\ManualCommandLine	Infrastructure.Console	Qualimetrix\Manual\Contract\Catalog	Manual	contract
 Qualimetrix\Infrastructure\Console\Manual\ManualCommandLine	Infrastructure.Console	Qualimetrix\Manual\Contract\ManualAddress	Manual	contract
 Qualimetrix\Infrastructure\Console\Manual\ManualCommandLine	Infrastructure.Console	Qualimetrix\Manual\Rendering\LinkTarget	Manual	contract
 Qualimetrix\Infrastructure\Console\Manual\ManualCommandLine	Infrastructure.Console	Qualimetrix\Manual\Rendering\PageLink	Manual	contract
 Qualimetrix\Infrastructure\Console\Manual\ManualDesk	Infrastructure.Console	Qualimetrix\Manual\Address\Entry	Manual	contract
 Qualimetrix\Infrastructure\Console\Manual\ManualDesk	Infrastructure.Console	Qualimetrix\Manual\Address\ManualIndex	Manual	contract
 Qualimetrix\Infrastructure\Console\Manual\ManualDesk	Infrastructure.Console	Qualimetrix\Manual\Contract\Catalog	Manual	contract
+Qualimetrix\Infrastructure\Console\Manual\ManualPointer	Infrastructure.Console	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin	Analysis.Configuration	contract
+Qualimetrix\Infrastructure\Console\Manual\ManualPointer	Infrastructure.Console	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource	Analysis.Configuration	contract
+Qualimetrix\Infrastructure\Console\Manual\ManualPointer	Infrastructure.Console	Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface	Analysis.Configuration	contract
+Qualimetrix\Infrastructure\Console\Manual\ManualPointer	Infrastructure.Console	Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition	Analysis.Configuration	contract
+Qualimetrix\Infrastructure\Console\Manual\ManualPointer	Infrastructure.Console	Qualimetrix\Manual\Contract\Catalog	Manual	contract
 Qualimetrix\Infrastructure\Console\PolicyTest\ObjectionWeight	Infrastructure.Console	Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	contract
 Qualimetrix\Infrastructure\Console\PolicyTest\ObjectionWeight	Infrastructure.Console	Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\Objection	Analysis.Policy.Architecture	contract
 Qualimetrix\Infrastructure\Console\PolicyTest\ObjectionWeight	Infrastructure.Console	Qualimetrix\Analysis\Run\Contract\ArchitectureJudgement\JudgedArchitecture	Analysis.Run	contract
@@ -3510,7 +3513,6 @@ Qualimetrix\Infrastructure\Console\PolicyTest\PolicyNotices	Infrastructure.Conso
 Qualimetrix\Infrastructure\Console\PolicyTest\PolicyNotices	Infrastructure.Console	Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\ExpectationCase	Analysis.Policy.Architecture	contract
 Qualimetrix\Infrastructure\Console\PolicyTest\PolicyNotices	Infrastructure.Console	Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\LayerAnswer	Analysis.Policy.Architecture	contract
 Qualimetrix\Infrastructure\Console\PolicyTest\PolicyNotices	Infrastructure.Console	Qualimetrix\Reporting\FindingProjection\Contract\ConfiguredFindingExclusions	Reporting	contract
-Qualimetrix\Infrastructure\Console\PolicyTest\PolicyTestCommand	Infrastructure.Console	Qualimetrix\Core\ProductIdentity	Core.Neutral	contract
 Qualimetrix\Infrastructure\Console\PolicyTest\PolicyTestPresenter	Infrastructure.Console	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType	Analysis.Evidence.DependencyModel	contract
 Qualimetrix\Infrastructure\Console\PolicyTest\PolicyTestPresenter	Infrastructure.Console	Qualimetrix\Core\ProductIdentity	Core.Neutral	contract
 Qualimetrix\Infrastructure\Console\PolicyTest\PolicyTestPresenter	Infrastructure.Console	Qualimetrix\Reporting\Publication\PublishedUtf8	Reporting	contract
@@ -3568,7 +3570,6 @@ Qualimetrix\Infrastructure\Console\RuleListing\RulesCommand	Infrastructure.Conso
 Qualimetrix\Infrastructure\Console\RuleListing\RulesCommand	Infrastructure.Console	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\FrameworkOptionKeys	Analysis.Finding	contract
 Qualimetrix\Infrastructure\Console\RuleListing\RulesCommand	Infrastructure.Console	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionSurface	Analysis.Finding	contract
 Qualimetrix\Infrastructure\Console\RuleListing\RulesCommand	Infrastructure.Console	Qualimetrix\Analysis\Finding\RuleConfiguration\Selection\RuleEnablementResolver	Analysis.Finding	contract
-Qualimetrix\Infrastructure\Console\RuleListing\RulesCommand	Infrastructure.Console	Qualimetrix\Core\ProductIdentity	Core.Neutral	contract
 Qualimetrix\Infrastructure\Console\RuleListing\RulesCommand	Infrastructure.Console	Qualimetrix\Infrastructure\Rule\Contract\RuleChannelSnapshotFactoryInterface	Infrastructure.Rule	contract
 Qualimetrix\Infrastructure\Console\RunSetup\CapabilityState\AnalysisRuntimeConfigurator	Infrastructure.Console	Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument	Analysis.Configuration	contract
 Qualimetrix\Infrastructure\Console\RunSetup\CapabilityState\AnalysisRuntimeConfigurator	Infrastructure.Console	Qualimetrix\Analysis\Evidence\Cohesion\Contract\LcomCollectionConfiguration	Analysis.Evidence.Cohesion	contract
@@ -3745,7 +3746,6 @@ Qualimetrix\Infrastructure\Console\Snapshot\Export\Document\ExportDocument	Infra
 Qualimetrix\Infrastructure\Console\Snapshot\Export\Document\ExportDocument	Infrastructure.Console	Qualimetrix\Reporting\Formatter\Text\CoverageNarrator	Reporting	contract
 Qualimetrix\Infrastructure\Console\Snapshot\Export\Document\ExportDocument	Infrastructure.Console	Qualimetrix\Reporting\GraphProjection\Contract\DependencyGraphProjectionInterface	Reporting.GraphProjection	contract
 Qualimetrix\Infrastructure\Console\Snapshot\Export\Document\ExportInput	Infrastructure.Console	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	contract
-Qualimetrix\Infrastructure\Console\Snapshot\Export\Document\ExportInput	Infrastructure.Console	Qualimetrix\Core\ProductIdentity	Core.Neutral	contract
 Qualimetrix\Infrastructure\Console\Snapshot\Export\Document\ExportInput	Infrastructure.Console	Qualimetrix\Reporting\GraphProjection\Contract\GraphExportFormat	Reporting.GraphProjection	contract
 Qualimetrix\Infrastructure\Console\Snapshot\Export\Document\ExportInput	Infrastructure.Console	Qualimetrix\Reporting\GraphProjection\Contract\GraphProjectionRequest	Reporting.GraphProjection	contract
 Qualimetrix\Infrastructure\Console\Snapshot\Export\Document\ExportJson	Infrastructure.Console	Qualimetrix\Core\SourceText\SourceBytes	Core.Neutral	contract
@@ -3758,7 +3758,6 @@ Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCommand	Infrastructu
 Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCommand	Infrastructure.Console	Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface	Analysis.Configuration	contract
 Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCommand	Infrastructure.Console	Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface	Analysis.Snapshot	contract
 Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCommand	Infrastructure.Console	Qualimetrix\Core\Environment\EnvironmentFailureInterface	Core.Environment	contract
-Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCommand	Infrastructure.Console	Qualimetrix\Core\ProductIdentity	Core.Neutral	contract
 Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCommand	Infrastructure.Console	Qualimetrix\Infrastructure\Cache\Contract\SnapshotLocation	Infrastructure.Cache	contract
 Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCreateCommand	Infrastructure.Console	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	contract
 Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCreateCommand	Infrastructure.Console	Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface	Analysis.Snapshot	contract

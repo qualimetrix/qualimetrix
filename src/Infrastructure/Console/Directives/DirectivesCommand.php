@@ -128,8 +128,6 @@ final class DirectivesCommand extends Command
                 'Examples:',
                 '  <info>bin/qmx directives src/</info>',
                 '  <info>bin/qmx directives src/ --format=json</info>',
-                '',
-                \sprintf('Docs: %s', ProductIdentity::llmsTxtUrl()),
             ]));
     }
 

@@ -176,7 +176,7 @@ final class TextFormatterTest extends TestCase
 
         $lines = explode("\n", rtrim($output, "\n"));
 
-        self::assertCount(5, $lines);
+        self::assertCount(6, $lines);
         self::assertSame(
             'src/Service/UserService.php: error[cyclomatic-complexity]: Cyclomatic complexity of 25 exceeds threshold (UserService::calculateDiscount)',
             $lines[0],
@@ -184,7 +184,8 @@ final class TextFormatterTest extends TestCase
         self::assertSame('', $lines[1]);
         self::assertStringContainsString('1 error(s), 0 warning(s) in 1 file(s)', $lines[2]);
         self::assertStringStartsWith('Technical debt:', $lines[3]);
-        self::assertStringStartsWith('Docs:', $lines[4]);
+        self::assertSame('Explain a rule: qmx man rule cyclomatic-complexity', $lines[4]);
+        self::assertSame(ProductIdentity::pointerText(), $lines[5]);
         self::assertStringEndsWith("\n", $output);
     }
 
@@ -275,13 +276,14 @@ final class TextFormatterTest extends TestCase
 
         $lines = explode("\n", rtrim($output, "\n"));
 
-        self::assertCount(6, $lines);
+        self::assertCount(7, $lines);
         self::assertStringStartsWith('src/Service/UserService.php: error[cyclomatic-complexity]:', $lines[0]);
         self::assertStringStartsWith('src/Service/UserService.php: warning[cyclomatic-complexity]:', $lines[1]);
         self::assertSame('', $lines[2]);
         self::assertStringContainsString('1 error(s), 1 warning(s) in 1 file(s)', $lines[3]);
         self::assertStringStartsWith('Technical debt:', $lines[4]);
-        self::assertStringStartsWith('Docs:', $lines[5]);
+        self::assertSame('Explain a rule: qmx man rule cyclomatic-complexity', $lines[5]);
+        self::assertSame(ProductIdentity::pointerText(), $lines[6]);
         self::assertStringEndsWith("\n", $output);
     }
 

@@ -57,7 +57,9 @@ final class TextFormatter implements FormatterInterface
             ? [...$populationLines, ...ComputedMetricAbsenceNarrator::lines($report), ...$report->inheritanceDepth->lines()]
             : [...$populationLines, 'metrics not collected: ' . $reason];
 
-        return new FormattedReport($formatted . implode("\n", $absenceLines) . ($absenceLines === [] ? '' : "\n") . $color->dim(ProductIdentity::pointerText()) . "\n");
+        $rulePointer = $report->findings === [] ? '' : $color->dim(ProductIdentity::rulePointerText($report->findings[0]->code)) . "\n";
+
+        return new FormattedReport($formatted . implode("\n", $absenceLines) . ($absenceLines === [] ? '' : "\n") . $rulePointer . $color->dim(ProductIdentity::pointerText()) . "\n");
     }
 
     public function needsMetrics(): bool

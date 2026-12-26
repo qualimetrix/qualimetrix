@@ -1270,7 +1270,7 @@ The `applied-boundary-only` verdict makes no claim about direction: it covers a 
 
 Where a rule publishes no boundary alongside its finding, an `inert` verdict carries a note saying so, and **does not fail the build**: a boundary the value had already passed would have looked identical, so demanding the directive be deleted would report an unasked question as proven debt. `--format=json` reports it as `"boundary_observable": false`.
 
-On error, `--format=json` prints `{"error": "...", "exit_code": N, "position": ..., "source": ..., "further_errors": [...]}` to stdout instead of the human `<error>` line.
+On error, `--format=json` prints `{"error": "...", "exit_code": N, "position": ..., "source": ..., "manual": "...", "further_errors": [...]}` to stdout instead of the human `<error>` line.
 
 ### Snapshot commands { #snapshot-commands }
 <!-- man: command snapshot:create -->
@@ -1503,7 +1503,7 @@ Every rule also takes: suppress-namespace-channels, suppress-namespaces, suppres
 Usage: bin/qmx check --disable-rule=<name> | --only-rule=<name>
         bin/qmx check --rule-opt=<name>:<option>=<value>
 
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Manual: qmx man · https://qualimetrix.dev
 ```
 
 Rules are grouped by category. `options:` names what the rule accepts in its

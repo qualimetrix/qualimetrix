@@ -1285,7 +1285,7 @@ JSON по-прежнему публикует `file`, `line`, `form` и `target`
 
 Если правило не публикует границу вместе с находкой, вердикт `inert` сопровождается пометкой об этом и **не роняет сборку**: граница, которую величина уже прошла, выглядела бы точно так же, и требовать удаления директивы значило бы выдать незаданный вопрос за доказанный долг. В `--format=json` это поле `"boundary_observable": false`.
 
-При ошибке `--format=json` печатает в stdout `{"error": "...", "exit_code": N, "position": ..., "source": ..., "further_errors": [...]}` вместо человекочитаемой строки `<error>`.
+При ошибке `--format=json` печатает в stdout `{"error": "...", "exit_code": N, "position": ..., "source": ..., "manual": "...", "further_errors": [...]}` вместо человекочитаемой строки `<error>`.
 
 ### Команды снимков { #snapshot-commands }
 
@@ -1498,7 +1498,7 @@ Every rule also takes: suppress-namespace-channels, suppress-namespaces, suppres
 Usage: bin/qmx check --disable-rule=<name> | --only-rule=<name>
         bin/qmx check --rule-opt=<name>:<option>=<value>
 
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Manual: qmx man · https://qualimetrix.dev
 ```
 
 Правила сгруппированы по категориям. Строка `options:` называет то, что

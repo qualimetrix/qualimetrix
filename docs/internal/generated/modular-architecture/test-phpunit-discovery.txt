@@ -1136,6 +1136,7 @@ Available tests:
  - Qualimetrix\Governance\DocumentationCensus\LlmsIndexSynopsisTest::itWritesOnlyOptionsTheCommandHas
  - Qualimetrix\Governance\DocumentationCensus\LlmsIndexSynopsisTest::itWritesTheArgumentsOfEveryCommandAsDeclared
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itAnswersEveryCommandItPrints
+ - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itAnswersEveryPointerTheProductPrints
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itAnswersForUnknownNamesOnlyWhereProjectsDefineThem
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itGivesAnAddressToEveryRegisteredNameAndToNothingElse
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itPutsTheAddressOfARuleOnTheArticleThatDescribesIt
@@ -9067,7 +9068,6 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleConfiguration\Selection\UnsuppressibleProducerRefusalTest::itAcceptsAnEmptyOrNullList"paths"
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleConfiguration\Selection\UnsuppressibleProducerRefusalTest::itJudgesTheListTheHigherLayerLeavesEffective"namespaces"
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleConfiguration\Selection\UnsuppressibleProducerRefusalTest::itJudgesTheListTheHigherLayerLeavesEffective"paths"
- - Qualimetrix\Tests\Analysis\Finding\Unit\RuleConfiguration\Selection\UnsuppressibleProducerRefusalTest::itOmitsTheDocsLinkWhenNoPageIsKnown
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleConfiguration\Selection\UnsuppressibleProducerRefusalTest::itRefusesAListOnAProducerOfConfigurationErrorsAndARunAudit"namespaces"
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleConfiguration\Selection\UnsuppressibleProducerRefusalTest::itRefusesAListOnAProducerOfConfigurationErrorsAndARunAudit"paths"
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleConfiguration\Selection\UnsuppressibleProducerRefusalTest::itRefusesANonEmptyListOnAProducerWithOnlyProjectScopedChannels"namespaces"
@@ -11098,11 +11098,6 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineCommandOptionSurfaceTest::itAcceptsTheConfigurationThatDefinesTheSet"explain"
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineCommandOptionSurfaceTest::itAcceptsTheConfigurationThatDefinesTheSet"generate"
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineCommandOptionSurfaceTest::itAcceptsTheConfigurationThatDefinesTheSet"update"
- - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineCommandOptionSurfaceTest::itAdvertisesTheDocsAddressInItsHelp"cleanup"
- - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineCommandOptionSurfaceTest::itAdvertisesTheDocsAddressInItsHelp"explain"
- - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineCommandOptionSurfaceTest::itAdvertisesTheDocsAddressInItsHelp"generate"
- - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineCommandOptionSurfaceTest::itAdvertisesTheDocsAddressInItsHelp"rename-channels"
- - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineCommandOptionSurfaceTest::itAdvertisesTheDocsAddressInItsHelp"update"
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineCommandOptionSurfaceTest::itDeclaresNoExclusionOrSuppressionOption"cleanup"
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineCommandOptionSurfaceTest::itDeclaresNoExclusionOrSuppressionOption"explain"
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineCommandOptionSurfaceTest::itDeclaresNoExclusionOrSuppressionOption"generate"
@@ -14954,7 +14949,6 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itListsAtMostTwentyFindings
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itMarksAnAcceptedFindingANarrowRunCouldNotCompare
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandRatchetTest::itNamesAConfigurationErrorThatFailsTheRunBesideAStaleEntry
- - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itAdvertisesTheDocsAddressInItsHelp
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itAnalyzesSimplePhpFile
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itAppliesSymbolHealthSuppressionWithoutHidingSiblingDimensions
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itCapsDeclaringFileAdviceAtFiveSortedNames
@@ -15289,7 +15283,6 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\FormatOptionKeyRefusalTest::itNamesEveryKnownKeyInTheRefusal
  - Qualimetrix\Tests\Infrastructure\Console\Functional\FormatOptionKeyRefusalTest::itRefusesAFormatOptKeyNoFormatterReads
  - Qualimetrix\Tests\Infrastructure\Console\Functional\FormatOptionKeyRefusalTest::itStillAppliesAKeyTheSelectedFormatterReads
- - Qualimetrix\Tests\Infrastructure\Console\Functional\Hook\HookInstallCommandTest::itAdvertisesTheDocsAddressInItsHelp
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Hook\HookInstallCommandTest::itDoesNotSpendTheBackupSlotOnItsOwnHook
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Hook\HookInstallCommandTest::itFailsWhenHookExistsWithoutForceFlag
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Hook\HookInstallCommandTest::itFailsWhenNotInGitRepository
@@ -15337,7 +15330,6 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Hook\HookStatusCommandTest::itReportsTheNativeLegacyHookAsOutdatedAndAcceptsTheCurrentRevision
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Hook\HookStatusCommandTest::itWarnsAboutNonExecutableHook
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Hook\HookStatusCommandTest::itWarnsAboutThirdPartyHook
- - Qualimetrix\Tests\Infrastructure\Console\Functional\Hook\HookUninstallCommandTest::itAdvertisesTheDocsAddressInItsHelp
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Hook\HookUninstallCommandTest::itFailsWhenNotInGitRepository
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Hook\HookUninstallCommandTest::itInformsAboutBackupWithoutRestoringIt
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Hook\HookUninstallCommandTest::itLeavesADanglingSymlinkAloneAndSaysWhy
@@ -15413,6 +15405,28 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"too many words without a catalog"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"too many words"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itTurnsLinksIntoCommands
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itForgetsTheCommandBeforeARefusalOfTheApplication
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"a damaged baseline"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"a key inside a preset"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"a retired root key"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"a retired rule option of the command line"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"a rule option of the command line"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"a value of a root key in another spelling"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"a value of a root key"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"a value of an architecture key"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"an element of an architecture key"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"an option of a command"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"an unknown command"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"an unknown key of the architecture"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"an unknown option of a rule"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"an unknown option"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"an unknown preset"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"an unknown root key"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itNamesTheEntryThatExplainsTheRefusal"an unknown rule"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itPrintsEachPointerOnceAndGivesEveryErrorItsOwn
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itReturnsToTheOuterCommandAfterANestedInvocation
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itSendsAFrameworkCommandToTheFrontPage
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itSendsAMissOfTheManualToItsFrontPage
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OffenderSelectionTest::itCarriesConfiguredThresholdsAndOnlyDimensionScoresThroughBothViews
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OffenderSelectionTest::itRefusesCountInBothSpellingsBeforeReadingSources
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OffenderSelectionTest::itSelectsAndRanksEveryMeasuredCandidateBeforeTop
@@ -15661,7 +15675,6 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itRetainsDescriptorInputsUntilLateLogJudgement"redirected stderr"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itRetainsDescriptorInputsUntilLateLogJudgement"redirected stdout"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itRetainsDescriptorInputsUntilLateLogJudgement"stdin"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itAdvertisesTheDocsAddressOnlyInHelpNeverInStdout
  - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itAppliesGeneratedFilePolicyFromThePreparedRun
  - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itCommitsGraphRuntimeOptionsToTheSameStoresItsAnalyzerReads
  - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itExportsAQuietGraphWithNoProgressOption
@@ -15675,6 +15688,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itHoldsAPrivateGraphSiblingBeforeAnalysisAndDiscardsItOnFailure
  - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itLeavesTheGraphArtifactUntouchedWhenAnotherNamedPathFails
  - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itNamesEveryUnboundIncludeNamespaceInDotDiagnostics
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itNeverPrintsTheManualPointerBesideTheDocument
  - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itPreservesExistingOutputBytesOnPartialAnalysis
  - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itRefusesABareNamespaceBeforeProjection
  - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itRefusesABogusDirectionOrFormatWithoutRunningAnalysis
@@ -16471,7 +16485,6 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\FindingConfigurationPreparationTest::itRejectsAChannelExclusionKeyThatAddressesNoChannel
  - Qualimetrix\Tests\Infrastructure\Console\Unit\FindingConfigurationPreparationTest::itStopsAProducerWhoseEveryDeclaredLevelTheRunDisabled
  - Qualimetrix\Tests\Infrastructure\Console\Unit\FindingConfigurationPreparationTest::itValidatesEveryComputedChannelSelectorFromTheSameResolvedDefinitions
- - Qualimetrix\Tests\Infrastructure\Console\Unit\Hook\HookStatusCommandTest::itAdvertisesTheDocsAddressInItsHelp
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Hook\HookStatusCommandTest::itDefinesNoArguments
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Hook\HookStatusCommandTest::itDefinesNoCustomOptions
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Hook\HookStatusCommandTest::itIsAddressedAsHookStatus
@@ -16588,7 +16601,6 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itRevokesASavedFallbackBetweenMessages
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itRevokesSavedWritersAndProgressWithoutErasingTheFrame
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itStopsALiveProgressFrameBeforePresenting
- - Qualimetrix\Tests\Infrastructure\Console\Unit\RuleListing\RulesCommandTest::itAdvertisesTheDocsAddressInItsHelp
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RuleListing\RulesCommandTest::itConfiguresTheGroupOption
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RuleListing\RulesCommandTest::itDisplaysCliAliases
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RuleListing\RulesCommandTest::itDisplaysNoRulesMessageWhenNoRulesAreRegistered

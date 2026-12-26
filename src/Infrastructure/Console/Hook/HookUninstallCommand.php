@@ -17,8 +17,6 @@ final class HookUninstallCommand extends AbstractHookCommand
 {
     protected function configure(): void
     {
-        parent::configure();
-
         $this->addOption(
             'restore-backup',
             'r',

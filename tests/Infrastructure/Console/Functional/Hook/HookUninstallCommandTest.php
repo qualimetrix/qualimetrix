@@ -91,15 +91,7 @@ final class HookUninstallCommandTest extends TestCase
         $commandTester = new CommandTester($command);
         $commandTester->execute([]);
 
-        self::assertStringContainsString('Docs: ' . ProductIdentity::docsUrl(), $commandTester->getDisplay());
-    }
-
-    #[Test]
-    public function itAdvertisesTheDocsAddressInItsHelp(): void
-    {
-        $command = new HookUninstallCommand(new GitRepositoryLocator(), new RunningBinaryLocator(), new \Qualimetrix\Infrastructure\Console\Hook\HookFileTransaction(new ErrorStream()));
-
-        self::assertStringContainsString('Docs: ' . ProductIdentity::llmsTxtUrl(), $command->getHelp());
+        self::assertStringContainsString(ProductIdentity::pointerText(), $commandTester->getDisplay());
     }
 
     #[Test]

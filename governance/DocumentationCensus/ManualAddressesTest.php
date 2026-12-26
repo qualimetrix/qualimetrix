@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Governance\DocumentationCensus;
 
+use FilesystemIterator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\ConfigSchema;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\ComputedMetricDefaults;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureSection;
@@ -16,6 +21,7 @@ use Qualimetrix\Infrastructure\Console\Manual\Extent;
 use Qualimetrix\Infrastructure\Console\Manual\ManCommand;
 use Qualimetrix\Infrastructure\Console\Manual\ManualCommandLine;
 use Qualimetrix\Infrastructure\Console\Manual\ManualDesk;
+use Qualimetrix\Infrastructure\Console\Manual\ManualPointer;
 use Qualimetrix\Infrastructure\Console\Refusal\MachineReadableFormats;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Manual\Address\Entry;
@@ -23,6 +29,9 @@ use Qualimetrix\Manual\Address\ManualIndex;
 use Qualimetrix\Manual\Contract\Catalog;
 use Qualimetrix\Manual\ManualLibrary;
 use Qualimetrix\Manual\Rendering\CompactRenderer;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
 use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Output\NullOutput;
 use Throwable;
@@ -131,8 +140,39 @@ final class ManualAddressesTest extends TestCase
         $commands = array_unique($matches[1]);
         self::assertGreaterThan(300, \count($commands), 'The manual prints fewer commands than it has entries.');
 
+        self::assertAnswers($commands);
+    }
+
+    /** The population is what the product registers and what its sources write, never the manual. */
+    #[Test]
+    public function itAnswersEveryPointerTheProductPrints(): void
+    {
+        $at = static fn(string ...$path): string => ManualPointer::to(ConfigurationRefusal::atConfigFileKey('qmx.yaml', RefusedPosition::open(array_values($path), 'x'), 'x'), 'check');
+        $preset = ConfigurationOrigin::of(ConfigurationSource::Preset, 'x');
+        $pointers = [
+            ManualPointer::to(null, null),
+            ManualPointer::to(ConfigurationRefusal::aboutBaselineFileDocument('b.json', 'x'), 'check'),
+            ManualPointer::to(ConfigurationRefusal::at($preset, RefusedPosition::closed(['x'], 'x', ['ci']), 'x'), 'check'),
+            ...array_map($at, ConfigSchema::allowedRootKeys()),
+            ...array_map(static fn(string $rule): string => $at('rules', $rule, 'warning'), self::universe()->ruleNames()),
+            ...array_map(static fn(string $key): string => $at('architecture', $key . '[0]', 'x'), array_keys((new ArchitectureSection())->declaration()->schema->fields)),
+            ...array_map(static fn(string $command): string => ManualPointer::to(null, $command), array_keys(ProductCommandLoader::NAMES)),
+        ];
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(\dirname(__DIR__, 2) . '/src/Reporting', FilesystemIterator::SKIP_DOTS)) as $file) {
+            \assert($file instanceof SplFileInfo);
+            preg_match_all('/\bqmx man(?: [a-z][\w.-]*)+/', $file->getExtension() === 'php' ? (string) file_get_contents($file->getPathname()) : '', $matches);
+            $pointers = [...$pointers, ...$matches[0]];
+        }
+        self::assertContains('qmx man guide modular-monolith-boundaries', $pointers);
+
+        self::assertAnswers(array_map(static fn(string $pointer): string => substr($pointer, \strlen('qmx man')), array_unique($pointers)));
+    }
+
+    /** @param array<string> $commands the words after `qmx man` */
+    private static function assertAnswers(array $commands): void
+    {
         // Through the real definition: a word may look like an option to it.
-        $command = new ManCommand($desk);
+        $command = new ManCommand(new ManualDesk(self::index(), new ArticlePrinter(new CompactRenderer(new ManualCommandLine(self::index())))));
         $dead = [];
         foreach ($commands as $words) {
             $arguments = array_values(array_filter(explode(' ', $words), static fn(string $word): bool => $word !== ''));

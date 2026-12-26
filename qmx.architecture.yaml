@@ -1747,6 +1747,7 @@ architecture:
         - 'Qualimetrix\Infrastructure\Console\Manual\ManCommand'
         - 'Qualimetrix\Infrastructure\Console\Manual\ManualCommandLine'
         - 'Qualimetrix\Infrastructure\Console\Manual\ManualDesk'
+        - 'Qualimetrix\Infrastructure\Console\Manual\ManualPointer'
         - 'Qualimetrix\Infrastructure\Console\PolicyTest\ObjectionWeight'
         - 'Qualimetrix\Infrastructure\Console\PolicyTest\PolicyNotices'
         - 'Qualimetrix\Infrastructure\Console\PolicyTest\PolicyTestCommand'

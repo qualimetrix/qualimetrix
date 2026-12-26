@@ -547,7 +547,7 @@ caller's formatter and decoration before publication.
 Baseline explanation groups are printed in lexicographic channel-identity order.
 Multiple occurrences of one channel retain their measured report order.
 
-The styled Docs pointer for `directives`, `hook:status`, and `baseline:explain`
+The styled `Manual:` pointer for `directives`, `hook:status`, and `baseline:explain`
 is included in that same answer publication, not written to the stream later.
 
 Preparation happens after configuration, scope, selector and baseline input
@@ -695,16 +695,20 @@ Check and snapshot export replace that initial spelling with Symfony's bound opt
 Check then records the resolved report format as soon as the resolver returns,
 before Finding and output validation. The session, loader and exhaustion handler
 share this selection. Secondary failures still use diagnostics only.
-The JSON envelope is `{error, exit_code, position, source, further_errors}`: `position` publishes a
+The JSON envelope is `{error, exit_code, position, source, manual, further_errors}`: `position` publishes a
 refusal's `RefusedPosition` (`path`, `written`, `accepted`, `closed`) — the
 refused spot as its throw site located it — and is `null` for every outcome
 without one, including a merged value whose sentence names its key. On incomplete analysis, the selected report is
 still rendered for diagnosis and exit 4 takes precedence over finding policy.
 Non-payload diagnostics from `check` are written to stderr.
 `further_errors` lists the other refusals the same check raised, as `{error,
-position, source}`. The key is always present; an empty list does not mean the
+position, source, manual}`. The key is always present; an empty list does not mean the
 input is sound, because later checks have not run. In text every refusal is
 printed, each with its own `Source:` line, followed by their number.
+`manual` is the command that explains the refusal. `ManualPointer` derives it
+from the refusal and `ErrorStream::command()`, which `Application` names at
+dispatch and which belongs to one invocation; text prints each distinct one as a `Manual:`
+line. `ProductCommandLoader` appends the same line to the `--help` of a command.
 
 `ConfigurationInputAdapter` resolves the document for `check`, `rules`,
 `directives`, the four measuring baseline commands, `snapshot:create` and

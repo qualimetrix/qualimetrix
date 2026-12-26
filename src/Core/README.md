@@ -161,7 +161,7 @@ Core/
 ├── Time/
 │   ├── ClockInterface.php  # "What time is it?" contract
 │   └── SystemClock.php  # Wall-clock reading of ClockInterface
-├── ProductIdentity.php  # Documentation addresses (site, llms.txt, a page's published URL) and the pointer text every output channel reads
+├── ProductIdentity.php  # Documentation addresses (site, llms.txt, a page's published URL) and the generic pointer to the manual
 └── Version.php  # Package version at runtime
 ```
 

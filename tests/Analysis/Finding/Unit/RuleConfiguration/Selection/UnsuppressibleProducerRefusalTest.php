@@ -12,8 +12,6 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Evidence\CodeSmell\CodeSmellOptions;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ResolvedComputedMetricDefinitions;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
-use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPresentation;
-use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPresentationInterface;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface;
 use Qualimetrix\Analysis\Finding\Contract\Filter\ChannelFileScope;
 use Qualimetrix\Analysis\Finding\Contract\RuleMetadata;
@@ -48,7 +46,6 @@ final class UnsuppressibleProducerRefusalTest extends TestCase
             self::assertStringContainsString(\sprintf('Option "%s" for rule "demo.cycle"', $option), $refusal->summary());
             self::assertStringContainsString('no finding of this rule can be removed by a path or namespace written under it', $refusal->summary());
             self::assertStringNotContainsString('baseline', $refusal->summary());
-            self::assertStringContainsString('See https://qualimetrix.dev/rules/demo/.', $refusal->summary());
             self::assertSame(['rules', 'demo.cycle', $option], $refusal->position()?->segments);
         }
     }
@@ -116,21 +113,6 @@ final class UnsuppressibleProducerRefusalTest extends TestCase
         self::assertSame([], self::decide('demo.empty', [$option => [['subtree' => 'App']]])->diagnostics());
     }
 
-    #[Test]
-    public function itOmitsTheDocsLinkWhenNoPageIsKnown(): void
-    {
-        $document = ResolvedOptionsFixture::document([
-            ['source' => 'config', 'values' => ['rules' => ['demo.cycle' => ['suppress_paths' => [['subtree' => 'src']]]]]],
-        ], AbsolutePath::fromString('/project'), self::metadata());
-
-        try {
-            (new RuleEnablementResolver(new ChannelFileScope(['demo.cycle']), self::presentation(null)))->decide($document->resolved(), self::universe());
-            self::fail('The option was accepted.');
-        } catch (ConfigurationRefusal $refusal) {
-            self::assertStringNotContainsString('See ', $refusal->summary());
-        }
-    }
-
     /** The scope is the source of truth: with nothing declared project-scoped, nothing is refused. */
     #[Test]
     public function itRefusesNothingWhenNoChannelIsDeclaredProjectScoped(): void
@@ -139,7 +121,7 @@ final class UnsuppressibleProducerRefusalTest extends TestCase
             ['source' => 'config', 'values' => ['rules' => ['demo.cycle' => ['suppress_namespaces' => [['subtree' => 'App']]]]]],
         ], AbsolutePath::fromString('/project'), self::metadata());
 
-        self::assertSame([], (new RuleEnablementResolver(new ChannelFileScope([]), self::presentation()))->decide($document->resolved(), self::universe())->diagnostics());
+        self::assertSame([], (new RuleEnablementResolver(new ChannelFileScope([])))->decide($document->resolved(), self::universe())->diagnostics());
     }
 
     /** @param array<string, mixed> $options */
@@ -154,19 +136,7 @@ final class UnsuppressibleProducerRefusalTest extends TestCase
 
     private static function resolver(): RuleEnablementResolver
     {
-        return new RuleEnablementResolver(new ChannelFileScope(['demo.cycle', 'demo.mixed-project']), self::presentation());
-    }
-
-    private static function presentation(?string $docsPage = 'rules/demo.md'): ChannelPresentationInterface
-    {
-        return new readonly class ($docsPage) implements ChannelPresentationInterface {
-            public function __construct(private ?string $docsPage) {}
-
-            public function presentationFor(string $code): ?ChannelPresentation
-            {
-                return $this->docsPage === null ? null : new ChannelPresentation('Demo', $this->docsPage);
-            }
-        };
+        return new RuleEnablementResolver(new ChannelFileScope(['demo.cycle', 'demo.mixed-project']));
     }
 
     /** @return list<RuleMetadata> */

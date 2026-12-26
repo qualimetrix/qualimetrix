@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Console\Exhaustion\ReachFailure;
+use Qualimetrix\Infrastructure\Console\Manual\ManualPointer;
 use Qualimetrix\Infrastructure\Console\Publication\AnswerChannel;
 use Qualimetrix\Infrastructure\Console\Publication\InvocationChannels;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
@@ -176,8 +177,9 @@ final readonly class RefusalPresenter
         // message is destroyed by the frame's next redraw.
         $this->errorStream->stopProgress();
 
+        $pointers = $this->pointers($code, $refusal);
         if ($this->channels()->envelopeAvailable() && MachineReadableFormats::carriesJson($format)) {
-            $payload = RefusalEnvelope::encode($message, $code->value, $refusal);
+            $payload = RefusalEnvelope::encode($message, $code->value, $refusal, $pointers);
             if ($this->errorStream->inInvocation()) {
                 $this->channels()->commit($channels);
             }
@@ -193,7 +195,28 @@ final readonly class RefusalPresenter
         // here: this presenter writes at VERBOSITY_QUIET on purpose, because a
         // run that ends this way must still reach a reader who asked for
         // silence — see the class docblock.
-        $this->writeStderr($output, \sprintf('<comment>%s</comment>', ProductIdentity::pointerText()));
+        $this->writePointers($output, $pointers);
+    }
+
+    /** @return non-empty-list<string> of the refusal, then of each further one */
+    private function pointers(ConsoleExitCode $code, ?RefusalInterface $refusal): array
+    {
+        // Nothing in the input explains a defect or an exhausted limit.
+        $command = $code === ConsoleExitCode::Refusal ? $this->errorStream->command() : null;
+
+        return [ManualPointer::to($refusal, $command), ...array_map(
+            static fn(RefusalInterface $further): string => ManualPointer::to($further, $command),
+            $refusal?->further() ?? [],
+        )];
+    }
+
+    /** @param list<string> $pointers */
+    private function writePointers(OutputInterface $output, array $pointers): void
+    {
+        foreach (array_unique($pointers) as $pointer) {
+            $line = $pointer === ManualPointer::to(null, null) ? ProductIdentity::pointerText() : 'Manual: ' . $pointer;
+            $this->writeStderr($output, \sprintf('<comment>%s</comment>', OutputFormatter::escape($line)));
+        }
     }
 
     /** @param list<RefusalInterface> $further */

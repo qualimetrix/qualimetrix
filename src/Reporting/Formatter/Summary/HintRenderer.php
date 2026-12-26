@@ -48,6 +48,9 @@ final class HintRenderer
         $hints[] = '--format=html -o report.html for full report';
 
         $lines[] = $color->dim('Hints: ' . implode(' | ', $hints));
+        if ($report->findings !== []) {
+            $lines[] = $color->dim(ProductIdentity::rulePointerText($report->findings[0]->code));
+        }
 
         // Own line, not another hint: a documentation address is not an action,
         // and folding it into the already-long Hints line would bury both.
@@ -57,8 +60,7 @@ final class HintRenderer
     private function architectureHint(Report $report, FormatterContext $context): ?string
     {
         if (!$context->run->hasDeclaredLayers) {
-            return 'declare architecture views to check module boundaries: '
-                . ProductIdentity::docsPageUrl('guides/modular-monolith-boundaries.md');
+            return 'declare architecture views to check module boundaries: qmx man guide modular-monolith-boundaries';
         }
 
         foreach ($report->findings as $finding) {

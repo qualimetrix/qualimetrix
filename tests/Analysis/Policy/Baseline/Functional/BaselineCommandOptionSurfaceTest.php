@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Console\Baseline\ChannelRename\BaselineRenameChannelsCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Explanation\BaselineExplainCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
@@ -182,23 +181,6 @@ final class BaselineCommandOptionSurfaceTest extends TestCase
         yield 'cleanup' => [BaselineCleanupCommand::class];
         yield 'explain' => [BaselineExplainCommand::class];
         yield 'rename-channels' => [BaselineRenameChannelsCommand::class];
-    }
-
-    /**
-     * All five, unlike the option surface above: `baseline:rename-channels`
-     * measures nothing and so is absent from {@see self::provideBaselineCommands()},
-     * but every one of the five still owes a reader of `--help` the same
-     * address.
-     *
-     * @param class-string<Command> $commandClass
-     */
-    #[Test]
-    #[DataProvider('provideAllFiveBaselineCommands')]
-    public function itAdvertisesTheDocsAddressInItsHelp(string $commandClass): void
-    {
-        $command = self::command($commandClass);
-
-        self::assertStringContainsString('Docs: ' . ProductIdentity::llmsTxtUrl(), $command->getHelp());
     }
 
     /**

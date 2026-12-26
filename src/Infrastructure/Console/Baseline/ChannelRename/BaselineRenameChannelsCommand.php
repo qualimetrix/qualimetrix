@@ -63,7 +63,7 @@ final class BaselineRenameChannelsCommand extends BaselineCommand
                 'Output format (text, json)',
                 'text',
             )
-            ->setHelp(self::withDocsPointer(
+            ->setHelp(
                 'Rewrites the "channel" field of the entries the map names, and nothing' . "\n"
                 . 'else: subject keys, occurrence, count, magnitudes, mode and edge are' . "\n"
                 . 'carried through untouched, and no analysis is run.' . "\n\n"
@@ -79,7 +79,7 @@ final class BaselineRenameChannelsCommand extends BaselineCommand
                 . 'is the {error, exit_code, position} envelope every other' . "\n"
                 . 'machine-readable refusal in this tool uses, so a script does not have' . "\n"
                 . 'to read the outcome off the exit code alone.',
-            ));
+            );
     }
 
     /**

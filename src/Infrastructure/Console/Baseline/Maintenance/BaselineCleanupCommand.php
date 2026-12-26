@@ -89,7 +89,7 @@ final class BaselineCleanupCommand extends BaselineCommand
 
         BaselineCommandDefinition::addScopeOverrideOption($this);
 
-        $this->setHelp(self::withDocsPointer(
+        $this->setHelp(
             'Without --remove the command only reports: no entry is removed and the'
             . "\n" . 'file is not touched.' . "\n\n"
             . 'An entry is listed when the run reported nothing for its identity, or'
@@ -103,7 +103,7 @@ final class BaselineCleanupCommand extends BaselineCommand
             . "\n" . 'effectively as a fix — so removal is always yours to assert, one'
             . "\n" . 'selector at a time. To remove every stale entry after such a review,'
             . "\n" . 'use `baseline:update --remove-stale`.',
-        ));
+        );
     }
 
     protected function doExecute(InputInterface $input, OutputInterface $output): int

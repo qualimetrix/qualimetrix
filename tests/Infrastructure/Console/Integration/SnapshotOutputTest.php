@@ -119,7 +119,7 @@ final class SnapshotOutputTest extends TestCase
         [$exit, , $stderr] = $this->redirected($arguments, mode: 0o600);
         self::assertSame(3, $exit);
         self::assertStringContainsString($reason, $stderr);
-        self::assertStringContainsString('llms.txt', $stderr);
+        self::assertStringContainsString('Manual: qmx man', $stderr);
         // An earlier line in a shared log leaves the stream usable.
         [$exit, , $stderr] = $this->redirected($arguments, "earlier\n");
         self::assertSame(3, $exit);

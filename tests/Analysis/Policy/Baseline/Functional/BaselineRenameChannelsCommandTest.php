@@ -107,7 +107,7 @@ final class BaselineRenameChannelsCommandTest extends TestCase
             escapeshellarg($map),
         ), $status);
         self::assertSame(0, $status, $textOutput);
-        self::assertStringContainsString('Docs: ' . ProductIdentity::docsUrl(), $textOutput);
+        self::assertStringContainsString(ProductIdentity::pointerText(), $textOutput);
 
         $jsonOutput = $this->qmx(\sprintf(
             'baseline:rename-channels %s %s --format=json',
@@ -115,7 +115,7 @@ final class BaselineRenameChannelsCommandTest extends TestCase
             escapeshellarg($map),
         ), $status);
         self::assertSame(0, $status, $jsonOutput);
-        self::assertStringNotContainsString('Docs:', $jsonOutput);
+        self::assertStringNotContainsString('Manual:', $jsonOutput);
         json_decode($jsonOutput, true, 512, \JSON_THROW_ON_ERROR);
     }
 

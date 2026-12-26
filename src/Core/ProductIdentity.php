@@ -55,13 +55,20 @@ final class ProductIdentity
      * decision in the wrong module. Each consuming channel styles this text
      * itself, if it chooses to.
      *
-     * The "AI agents:" label is load-bearing, not decorative: it is what
-     * makes an agent fetch the second address instead of skimming past a
-     * generic docs link.
+     * The command comes first: it answers offline and at the installed version.
      */
     public static function pointerText(): string
     {
-        return \sprintf('Docs: %s · AI agents: %s', self::docsUrl(), self::llmsTxtUrl());
+        return \sprintf('Manual: qmx man · %s', self::docsUrl());
+    }
+
+    /**
+     * How to look up a code in a report. The catalog is named so that a metric
+     * defined by the project is answered too.
+     */
+    public static function rulePointerText(string $code): string
+    {
+        return \sprintf('Explain a rule: qmx man rule %s', $code);
     }
 
     /**

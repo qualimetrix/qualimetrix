@@ -214,7 +214,7 @@ final class NormalizationTest extends TestCase
             10 violations in this scope (2 errors, 8 warnings) | Tech debt: 2h 30min | 2 outside it (1 error, 1 warning) decide the exit code
 
             Hints: --format=html -o report.html for full report
-            Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+            Manual: qmx man · https://qualimetrix.dev
 
             Violations
             src/Cart.php (4 violations)

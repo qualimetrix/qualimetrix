@@ -237,15 +237,7 @@ final class RulesCommandTest extends TestCase
 
         $display = $tester->getDisplay();
         self::assertStringContainsString('Usage:', $display);
-        self::assertStringContainsString('Docs: ' . ProductIdentity::docsUrl(), $display);
-    }
-
-    #[Test]
-    public function itAdvertisesTheDocsAddressInItsHelp(): void
-    {
-        $command = $this->createCommand([]);
-
-        self::assertStringContainsString('Docs: ' . ProductIdentity::llmsTxtUrl(), $command->getHelp());
+        self::assertStringContainsString(ProductIdentity::pointerText(), $display);
     }
 
     #[Test]

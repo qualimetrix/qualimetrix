@@ -11,7 +11,6 @@ use Qualimetrix\Analysis\Configuration\RetiredSuppressionOptions;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
-use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Console\CheckScope\CheckScopeResolver;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\ConfigurationInputAdapter;
@@ -62,8 +61,7 @@ final class CheckCommand extends Command
             'Run <info>bin/qmx rules</info> to see all available rules and their options.' . "\n"
             . 'Use <info>--rule-opt=rule-name:option=value</info> to set rule-specific thresholds.' . "\n\n"
             . 'Checks without positional paths, Git reports or baselines save a snapshot unless you pass <info>--no-snapshot</info>.' . "\n"
-            . 'Snapshots use <info>--cache-dir</info> or the user cache directory. YAML cache.dir and --no-cache apply only to AST caching.' . "\n\n"
-            . \sprintf('Docs: %s', ProductIdentity::llmsTxtUrl()),
+            . 'Snapshots use <info>--cache-dir</info> or the user cache directory. YAML cache.dir and --no-cache apply only to AST caching.',
         );
     }
 

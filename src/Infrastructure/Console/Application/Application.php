@@ -198,6 +198,7 @@ final class Application extends BaseApplication
         $format = self::requestedFormat($input);
         $channels = $this->refusalPresenter->beginInvocation();
         $channels->format = $format;
+        $this->errorStream->nameCommand(null);
 
         try {
             $exitCode = null;
@@ -250,6 +251,7 @@ final class Application extends BaseApplication
     protected function doRunCommand(Command $command, InputInterface $input, OutputInterface $output): int
     {
         $channels = $this->refusalPresenter->channels();
+        $this->errorStream->nameCommand($command->getName());
         $channels->format = ConsoleDiagnostics::commandFormat($command, $input, $channels->format);
         $this->memoryHint?->answerThrough($this->refusalPresenter, $output, $channels->format);
         if ($this->productLoader === null || $this->productLoader->has($command->getName() ?? '')) {

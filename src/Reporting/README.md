@@ -582,8 +582,9 @@ Worst namespaces
 
 1251 findings (384 errors, 867 warnings) | Tech debt: 63d 5h 35min
 
-Hints: --format=text to see all findings | --namespace='subtree:App\Metrics\Halstead' to drill down | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Hints: --format=text to see all findings | --namespace='subtree:App\Metrics\Halstead' to drill down | declare architecture views to check module boundaries: qmx man guide modular-monolith-boundaries | --format=html -o report.html for full report
+Explain a rule: qmx man rule complexity.ccn
+Manual: qmx man · https://qualimetrix.dev
 ```
 
 ### TextFormatter (`--format=text`)
@@ -598,7 +599,8 @@ src/Outside.php:11: error[code-smell.eval]: eval() usage detected - security ris
 Qualimetrix dev-main: 2 error(s), 0 warning(s) in 6 file(s)
 Analysis complete: 6 analyzed, 0 generated file(s) excluded.
 Technical debt: 30min
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Explain a rule: qmx man rule code-smell.eval
+Manual: qmx man · https://qualimetrix.dev
 ```
 
 ## Implemented Formats

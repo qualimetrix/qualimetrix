@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Finding\RuleConfiguration\Selection;
 
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument;
-use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPresentationInterface;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface;
 use Qualimetrix\Analysis\Finding\Contract\EnablementDecision;
 use Qualimetrix\Analysis\Finding\Contract\Filter\ChannelFileScope;
@@ -25,12 +24,11 @@ final readonly class RuleEnablementResolver
 {
     public function __construct(
         private ChannelFileScope $fileScope,
-        private ChannelPresentationInterface $presentation,
     ) {}
 
     public function decide(ResolvedDocument $document, ChannelUniverseInterface $channels): StatedEnablement
     {
-        $diagnostics = AuthoredSelection::diagnostics($document, $channels, $this->unsuppressibleProducerDocsPages($channels));
+        $diagnostics = AuthoredSelection::diagnostics($document, $channels, $this->unsuppressibleProducers($channels));
         $statements = AuthoredSelection::statements($document);
         $filter = AuthoredSelection::filter($document);
         $cells = [];
@@ -45,26 +43,14 @@ final readonly class RuleEnablementResolver
     /**
      * Per run, not per instance: the channel universe differs between runs.
      *
-     * @return array<string, ?string> producer whose every channel is out of reach of a per-rule suppression => its docs page
+     * @return list<string> producers whose every channel is out of reach of a per-rule suppression
      */
-    private function unsuppressibleProducerDocsPages(ChannelUniverseInterface $channels): array
+    private function unsuppressibleProducers(ChannelUniverseInterface $channels): array
     {
-        $pages = [];
-        foreach ($channels->ruleNames() as $producer) {
-            $produced = $channels->channelsProducedBy($producer);
-            if ($produced === [] || $this->isReachedByRuleSuppression($producer, $channels)) {
-                continue;
-            }
-            $pages[$producer] = null;
-            foreach ($produced as $channel) {
-                $page = $this->presentation->presentationFor($channel->code)?->docsPage;
-                if ($page !== null) {
-                    $pages[$producer] = $page;
-                    break;
-                }
-            }
-        }
-        return $pages;
+        return array_values(array_filter(
+            $channels->ruleNames(),
+            fn(string $producer): bool => $channels->channelsProducedBy($producer) !== [] && !$this->isReachedByRuleSuppression($producer, $channels),
+        ));
     }
 
     private function isReachedByRuleSuppression(string $producer, ChannelUniverseInterface $channels): bool
