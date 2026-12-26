@@ -130,14 +130,26 @@ final class SnapshotQueriesTest extends TestCase
             $full = $this->runCli('diff', $left, $after);
             self::assertSame(0, $full['exitCode']);
             self::assertStringNotContainsString('Truncated:', $full['stdout']);
+            self::assertSame($left === $after, str_contains($full['stdout'], "\nNo changes in recorded facts.\n"));
         }
         file_put_contents($this->project . '/src/C.php', '<?php namespace App; class Extra {}');
         $third = $this->json(0, 'create', '--workers=0')['id'];
         $preview = $this->runCli('diff', $before, $third, '--limit=1');
         self::assertSame(0, $preview['exitCode']);
         self::assertStringContainsString('Truncated:', $preview['stdout']);
-        self::assertStringContainsString('added: 1', $preview['stdout']);
+        self::assertStringContainsString("\n+ class App\Extra  src/C.php:1\n", $preview['stdout']);
+        self::assertStringContainsString('Truncated: added declarations omitted 1; use --limit=2.', $preview['stdout']);
         $this->json(3, 'diff', $before, 'missing');
+    }
+
+    #[Test]
+    public function itDoesNotCallTheSameSettingsWrittenElsewhereDifferentSettings(): void
+    {
+        $configured = $this->json(0, 'create', '--workers=0')['id'];
+        $argued = $this->json(0, 'create', 'src', '--workers=0')['id'];
+        $text = $this->runCli('diff', $configured, $argued)['stdout'];
+        self::assertStringContainsString("\nConfiguration changed: recorded values or the places that write them differ, so the scope may differ too.\nNo changes in recorded facts.\n", $text);
+        self::assertStringNotContainsString('Scope changed', $text);
     }
 
     #[Test]

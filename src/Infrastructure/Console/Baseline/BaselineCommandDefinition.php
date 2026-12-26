@@ -145,7 +145,7 @@ final class BaselineCommandDefinition
                 'Disable progress bar',
             );
 
-        AnalysisReportCommandDefinition::addNoCacheOption($command);
+        AnalysisReportCommandDefinition::addCacheOptions($command);
         AnalysisReportCommandDefinition::addWorkersOption($command);
         AnalysisReportCommandDefinition::addMemoryLimitOption($command);
     }

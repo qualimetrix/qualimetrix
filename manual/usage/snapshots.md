@@ -116,7 +116,6 @@ in double quotes; take the exact value from JSON.
 Empty lists and `false` flags stay out of the text. Gaps, undecided layers and
 truncation always have a line, and a truncated list names the `--limit` that
 shows all of it. JSON keeps every field: use `--format=json` in scripts.
-`snapshot:diff` still prints its text as a nested tree of fields.
 
 Class cycles use eligible class dependencies. Group cycles consider crossings
 between groups, skip internal links and flag uncertain assignments. Namespace
@@ -263,7 +262,30 @@ It also compares policy, template expansion, membership per view and `exposes`
 across configurations. In `membership`, `contender: null` marks the assignment
 row. A named `contender` identifies a possible owner when the assignment is
 uncertain. Both kinds of rows count toward `--limit`.
-Check scope changes before attributing a difference to
+
+Text marks a removed fact with `-` and an added one with `+`:
+
+```text
+fixed snapshots
+Before: 2026-12-26T10-14Z-…  3600s ago  analyzed files 2
+After: 2026-12-26T11-14Z-…  5s ago  analyzed files 3
+- App\Orders\Export -> App\Orders\Refund  src/Orders/Export.php:5 type_hint
++ App\Orders\Export -> App\Billing\Invoice  src/Orders/Export.php:6 type_hint
+- class App\Orders\Export  src/Orders/Export.php:3
++ class App\Billing\Invoice  src/Billing/Invoice.php:3
++ class App\Orders\Export  src/Orders/Export.php:4
++ node App\Billing\Invoice  declared
++ file src/Billing/Invoice.php  analyzed
+```
+
+A new class adds its declaration, its `node` in the graph and its `file`; with
+views also an `assignment`. A line shift shows as a removed and an added fact,
+because the line is part of the occurrence: here an added `use` moved `Export`.
+
+Lines above the facts say when an analysis was incomplete or the scope or
+configuration changed. The same settings written in another place, for example
+paths as an argument instead of `paths:`, also count as a changed configuration.
+Without differences the answer is `No changes in recorded facts.` Check scope changes before attributing a difference to
 code. See [assignment details](../rules/architecture/coverage.md#snapshot-assignment)
 for matching, failed criteria and exclusions.
 

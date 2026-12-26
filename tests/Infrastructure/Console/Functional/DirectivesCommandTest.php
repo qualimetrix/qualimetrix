@@ -1476,6 +1476,31 @@ final class DirectivesCommandTest extends TestCase
         self::assertStringNotContainsString('generated', $audit['directives'][0]['file']);
     }
 
+    #[Test]
+    public function itLeavesOutWhatTheExcludeOptionNames(): void
+    {
+        $this->writeSource('Kept.php', "<?php\nnamespace Fixture;\nclass Kept {}\n");
+        mkdir($this->tempDir . '/src/generated', 0o755, true);
+        file_put_contents(
+            $this->tempDir . '/src/generated/Skipped.php',
+            self::sevenParameterMethod('@qmx-threshold complexity.ccn warning=50 error=80 — dead', 'Skipped'),
+        );
+        $workingDirectory = getcwd();
+        self::assertNotFalse($workingDirectory);
+        try {
+            chdir($this->tempDir);
+            $audits = array_map(
+                fn(array $exclude): array => self::decode($this->audit(['paths' => ['src'], '--format' => 'json'] + $exclude)->getDisplay()),
+                [[], ['--exclude' => ['subtree:src/generated']]],
+            );
+        } finally {
+            chdir($workingDirectory);
+        }
+
+        self::assertSame([2, 1], array_map(static fn(array $audit): int => $audit['scope']['analyzed_files'], $audits));
+        self::assertSame([1, 0], array_map(static fn(array $audit): int => \count($audit['directives']), $audits));
+    }
+
     /**
      * Switching the directive rule off silences its channels. It must not
      * silence the audit's own answer about suppressions, which would read as

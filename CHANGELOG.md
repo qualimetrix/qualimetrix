@@ -7,8 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+
+- The text of `snapshot:diff` prints one fact per line, `-` for removed and `+` for added, with names ready to paste, instead of a nested tree. Empty sections are gone, and a comparison without differences answers `No changes in recorded facts.` Switch scripts that read the text to `--format=json`, which is unchanged.
+
 ### Changed
 
+- `baseline:generate`, `baseline:update`, `baseline:cleanup` and `baseline:explain` accept `--cache-dir`, and `directives` accepts `--exclude`, both with the meaning they have for `check`.
 - `qmx man` opens the nested keys of `architecture`: `qmx man exposes`, `qmx man allow_cycle` or a path from an error such as `architecture.layers[0].exclude`.
 - For a word that stands in a heading, such as `templates`, `qmx man` names the section and not only its article. Its catalogs put the names of one article on one line.
 
