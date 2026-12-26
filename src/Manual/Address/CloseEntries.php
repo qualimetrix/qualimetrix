@@ -9,7 +9,8 @@ use Qualimetrix\Manual\Page\PageLine;
 
 /**
  * Orders entries by how close they are to a name that has no entry: similar
- * names first, then articles whose title or text contains every word of it.
+ * names first, then articles with a heading, and last with a text, that contains
+ * every word of it. Such an article is named once, however many names it has.
  */
 final class CloseEntries
 {
@@ -23,8 +24,13 @@ final class CloseEntries
         $wanted = ManualAddress::normalized($name);
         $words = self::words($name);
         $ranks = [];
+        $foundByText = [];
         foreach ($entries as $index => $entry) {
-            $rank = self::nameRank($wanted, ManualAddress::normalized($entry->address->name)) ?? self::textRank($words, $entry->article);
+            $rank = self::nameRank($wanted, ManualAddress::normalized($entry->address->name));
+            if ($rank === null && !\in_array($entry->article, $foundByText, true)) {
+                $rank = self::textRank($words, $entry->article);
+                $foundByText[] = $entry->article;
+            }
             if ($rank !== null) {
                 $ranks[$index] = $rank;
             }
@@ -48,12 +54,12 @@ final class CloseEntries
     /** @param list<string> $words */
     private static function textRank(array $words, Article $article): ?int
     {
-        $title = strtolower($article->text->title);
+        $titles = array_map(strtolower(...), [$article->text->title, ...array_column($article->text->descendants(), 'title')]);
         $text = strtolower(implode("\n", array_map(static fn(PageLine $line): string => $line->text, $article->text->lines())));
         $has = static fn(string $where): bool => $words !== [] && array_all($words, static fn(string $word): bool => str_contains($where, $word));
 
         return match (true) {
-            $has($title) => 1000,
+            array_any($titles, $has) => 1000,
             $has($text) => 1001,
             default => null,
         };

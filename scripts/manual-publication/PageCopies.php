@@ -38,7 +38,7 @@ final readonly class PageCopies
     public static function of(ManualLibrary $library, array $navigation): self
     {
         $published = array_values(array_diff($navigation, self::HTML_ONLY_PAGES));
-        $sources = $library->pages();
+        $sources = PagesOnDisk::in($library->directory);
         $pages = array_map(static fn(RelativePath $page): string => $page->value(), $sources);
         $problems = [
             ...self::each('%s: not in the navigation of the site', array_diff($pages, $published)),

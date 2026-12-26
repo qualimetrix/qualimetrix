@@ -7,11 +7,13 @@ namespace Qualimetrix\Governance\DocumentationCensus;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\ConfigSchema;
+use Qualimetrix\Analysis\Evidence\ComputedMetrics\ComputedMetricDefaults;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureSection;
 use Qualimetrix\Infrastructure\Console\Application\CommandLoading\ProductCommandLoader;
 use Qualimetrix\Infrastructure\Console\Manual\ArticlePrinter;
 use Qualimetrix\Infrastructure\Console\Manual\Extent;
+use Qualimetrix\Infrastructure\Console\Manual\ManCommand;
 use Qualimetrix\Infrastructure\Console\Manual\ManualCommandLine;
 use Qualimetrix\Infrastructure\Console\Manual\ManualDesk;
 use Qualimetrix\Infrastructure\Console\Refusal\MachineReadableFormats;
@@ -20,8 +22,9 @@ use Qualimetrix\Manual\Address\Entry;
 use Qualimetrix\Manual\Address\ManualIndex;
 use Qualimetrix\Manual\Contract\Catalog;
 use Qualimetrix\Manual\ManualLibrary;
-use Qualimetrix\Manual\Page\PageLine;
 use Qualimetrix\Manual\Rendering\CompactRenderer;
+use Symfony\Component\Console\Input\ArgvInput;
+use Symfony\Component\Console\Output\NullOutput;
 use Throwable;
 
 /**
@@ -51,7 +54,7 @@ final class ManualAddressesTest extends TestCase
         $architecture = array_keys((new ArchitectureSection())->declaration()->schema->fields);
 
         foreach ([
-            [Catalog::Rule, [...$rules, 'health', 'computed', 'computed.*']],
+            [Catalog::Rule, [...$rules, 'health', 'computed']],
             [Catalog::Config, [...ConfigSchema::allowedRootKeys(), ...array_map(static fn(string $key): string => 'architecture.' . $key, $architecture)]],
             [Catalog::Command, array_keys(ProductCommandLoader::NAMES)],
             [Catalog::Format, MachineReadableFormats::knownFormats()],
@@ -91,6 +94,17 @@ final class ManualAddressesTest extends TestCase
     }
 
     #[Test]
+    public function itStatesTheDefaultLimitsOfEveryHealthScore(): void
+    {
+        foreach (ComputedMetricDefaults::getDefaults() as $name => $definition) {
+            self::assertStringContainsString(
+                \sprintf('**Default limits:** warning %d, error %d;', $definition->warningThreshold, $definition->errorThreshold),
+                self::textOf($name),
+            );
+        }
+    }
+
+    #[Test]
     public function itAnswersEveryCommandItPrints(): void
     {
         $desk = new ManualDesk(self::index(), new ArticlePrinter(new CompactRenderer(new ManualCommandLine(self::index()))));
@@ -102,19 +116,24 @@ final class ManualAddressesTest extends TestCase
             $words = [$entry->address->catalog->value, $entry->address->name];
             $texts[] = $desk->answer($words, Extent::Excerpt);
             $texts[] = $desk->answer($words, Extent::Whole);
+            foreach ($entry->article->text->descendants() as $section) {
+                $texts[] = $desk->answer([...$words, $section->name], Extent::Excerpt);
+            }
         }
 
         preg_match_all('/\bqmx man((?: [\w.:@-]+)*)(?=[`)\s])/', implode("\n", $texts), $matches);
         $commands = array_unique($matches[1]);
         self::assertGreaterThan(300, \count($commands), 'The manual prints fewer commands than it has entries.');
 
+        // Through the real definition: a word may look like an option to it.
+        $command = new ManCommand($desk);
         $dead = [];
-        foreach ($commands as $command) {
-            $words = array_values(array_filter(explode(' ', $command), static fn(string $word): bool => $word !== '' && $word !== '--full'));
+        foreach ($commands as $words) {
+            $arguments = array_values(array_filter(explode(' ', $words), static fn(string $word): bool => $word !== ''));
             try {
-                $desk->answer($words, Extent::Excerpt);
+                $command->run(new ArgvInput(['man', ...$arguments]), new NullOutput());
             } catch (Throwable $failure) {
-                $dead[] = 'qmx man' . $command . ': ' . strtok($failure->getMessage(), "\n");
+                $dead[] = 'qmx man' . $words . ': ' . strtok($failure->getMessage(), "\n");
             }
         }
 
@@ -126,7 +145,8 @@ final class ManualAddressesTest extends TestCase
         $found = self::index()->find(Catalog::Rule, $code);
         self::assertCount(1, $found, $code);
 
-        return implode("\n", array_map(static fn(PageLine $line): string => $line->text, $found[0]->article->text->lines()));
+        // Rendered, because the address itself is a comment in the source and names the code.
+        return new CompactRenderer(new ManualCommandLine(self::index()))->render($found[0]->article->page, $found[0]->article->text->lines());
     }
 
     private static function index(): ManualIndex

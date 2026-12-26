@@ -71,6 +71,8 @@ Formulas are written in [Symfony Expression Language](https://symfony.com/doc/cu
 ### Complexity
 <!-- man: rule health.complexity -->
 
+**Default limits:** warning 50, error 25; a lower score is worse. [How to change them](#customizing-thresholds).
+
 Penalizes high average CCN and cognitive complexity, plus square-root-scaled penalties for outlier methods (max values at class level, p95 at namespace level). Well-structured code with simple methods scores near 100.
 
 !!! info "Interface methods are included in aggregation"
@@ -78,6 +80,8 @@ Penalizes high average CCN and cognitive complexity, plus square-root-scaled pen
 
 ### Cohesion
 <!-- man: rule health.cohesion -->
+
+**Default limits:** warning 50, error 25; a lower score is worse. [How to change them](#customizing-thresholds).
 
 Combines available TCC (Tight Class Cohesion) and LCOM4 contributions and divides by their participating weight sum. An absent half contributes no default, including for classes with fewer than six methods. TCC retains its square-root scaling; its purity adjustment divides by `cohesion.tcc-method-count`, not `size.method-count`. Classes with neither measured TCC nor LCOM have no cohesion score.
 
@@ -108,6 +112,8 @@ LCOM 3.5 and scores 60.36. A parent score above its children is therefore not an
 
 ### Coupling
 <!-- man: rule health.coupling -->
+
+**Default limits:** warning 50, error 25; a lower score is worse. [How to change them](#customizing-thresholds).
 
 Uses hyperbolic decay (`K / (K + penalty)`) for smooth scoring.
 
@@ -143,15 +149,21 @@ Class coupling remains applicable at measured 0. Namespace coupling requires at 
 ### Typing
 <!-- man: rule health.typing -->
 
+**Default limits:** warning 80, error 50; a lower score is worse. [How to change them](#customizing-thresholds).
+
 Uses a class percentage when there is something to type. Namespace and project scores divide the summed typed counters by the actual summed parameter, return and property totals. A zero total produces no typing score; a positive total with zero typed declarations produces 0.
 
 ### Maintainability
 <!-- man: rule health.maintainability -->
 
+**Default limits:** warning 50, error 25; a lower score is worse. [How to change them](#customizing-thresholds).
+
 Three-term penalty on MI average (base quality), MI 5th percentile (main differentiator), and MI minimum (extreme outliers). The knees sit at Coleman's published lines: 85, above which a codebase is "highly maintainable", and 65, below which it is "difficult to maintain". The previously measured seventeen-project calibration corpus ranged from 33.7 to 100.0 at project level; this is historical calibration evidence.
 
 ### Overall
 <!-- man: rule health.overall -->
+
+**Default limits:** warning 50, error 30; a lower score is worse. [How to change them](#customizing-thresholds).
 
 Weighted average of the other five dimensions. At class level, maintainability is excluded (its signal is already captured by complexity and cohesion). Weights:
 

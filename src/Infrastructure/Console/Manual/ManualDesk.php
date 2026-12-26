@@ -134,7 +134,7 @@ final readonly class ManualDesk
     {
         $family = $this->index->family($catalog, $name);
         if ($family !== null) {
-            return [$family, \sprintf(
+            return [new Entry($family->article->addresses[0], $family->article), \sprintf(
                 'Projects define the names `%s` themselves; the manual cannot tell whether `%s` exists. How they work:',
                 $family->address->name,
                 $name,
@@ -143,7 +143,7 @@ final readonly class ManualDesk
         // Without the catalog a rule group and a key of the same name would compete.
         $key = $catalog === Catalog::Config ? $this->index->enclosing($catalog, $name) : null;
 
-        return [$key, $key === null ? '' : \sprintf('No separate entry for `%s`. Showing `%s`, which contains it if the key exists.', $name, $key->address->name)];
+        return [$key, $key === null ? '' : \sprintf('`%s` has no entry of its own, and the manual cannot tell whether the key exists. The nearest key above it is `%s`:', $name, $key->address->name)];
     }
 
     private function open(Entry $entry, ?string $sectionName, Extent $extent): string
@@ -151,9 +151,9 @@ final readonly class ManualDesk
         if ($sectionName === null) {
             return $this->printer->article($entry->address, $entry->article, $extent);
         }
-        $section = $entry->article->text->named($sectionName);
-        if ($section !== null) {
-            return $this->printer->section($entry->address, $entry->article, $section, $extent);
+        $part = $entry->article->part($sectionName);
+        if ($part !== null) {
+            return $this->printer->article($entry->address, $part, $extent, $part->text->name);
         }
 
         $commands = array_map(

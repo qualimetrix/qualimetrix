@@ -1,10 +1,10 @@
 # Layers
 <!-- man: guide layers -->
+<!-- man: config architecture.layers -->
 
 A layer is a named group of classes. This page covers how classes get into a layer: patterns, attributes, ancestry, templates, exclusions and reserved layers. For who may use whom, see [Allowed dependencies](dependencies.md).
 
 ## Configuration
-<!-- man: config architecture.layers -->
 
 `architecture.layers` is an **ordered list**. Give each layer a `name` and at least one membership criterion: `patterns`, `suffix`, `attributes`, `member_attributes`, `implements` or `extends`. Use `allow` to list permitted targets for each source layer.
 

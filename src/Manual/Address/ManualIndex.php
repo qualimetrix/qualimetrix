@@ -19,6 +19,9 @@ final class ManualIndex
     /** @var ?list<Entry> */
     private ?array $entries = null;
 
+    /** @var list<Entry> */
+    private array $families = [];
+
     /** @var array<string, PagePlaces> */
     private array $places = [];
 
@@ -37,15 +40,19 @@ final class ManualIndex
         ));
     }
 
-    /** The entry that covers all names with one beginning, declared as `beginning.*`. */
+    /**
+     * The entry that covers all names with one beginning, declared as
+     * `beginning.*`. It is an answer, not a name to ask for, so it is in no list.
+     */
     public function family(?Catalog $catalog, string $name): ?Entry
     {
+        $this->entries();
         $wanted = ManualAddress::normalized($name);
 
         return array_find(
-            $this->entries($catalog),
-            static fn(Entry $entry): bool => str_ends_with($entry->address->name, '.*')
-                && str_starts_with($wanted, substr(ManualAddress::normalized($entry->address->name), 0, -1)),
+            $this->families,
+            static fn(Entry $entry): bool => ($catalog ?? $entry->address->catalog) === $entry->address->catalog
+                && str_starts_with($wanted, substr($entry->address->name, 0, -1)),
         );
     }
 
@@ -110,6 +117,11 @@ final class ManualIndex
         $entries = [];
         foreach (array_merge(...array_map(static fn(Article $article): array => $article->flattened(), $articles)) as $article) {
             foreach ($article->addresses as $address) {
+                if (str_ends_with($address->name, '.*')) {
+                    $this->families[] = new Entry($address, $article);
+
+                    continue;
+                }
                 $key = array_search($address->catalog, Catalog::cases(), true) . ' ' . ManualAddress::normalized($address->name);
                 if (isset($entries[$key])) {
                     throw ManualUnavailable::in($this->library->directory, \sprintf('"%s %s" is declared twice', $address->catalog->value, $address->name));

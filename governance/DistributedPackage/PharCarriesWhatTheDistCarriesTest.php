@@ -7,7 +7,7 @@ namespace Qualimetrix\Governance\DistributedPackage;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Core\Path\RelativePath;
-use Qualimetrix\Manual\ManualLibrary;
+use Qualimetrix\ManualPublication\PagesOnDisk;
 use Qualimetrix\Subprocess\ChildProcess;
 use RuntimeException;
 
@@ -135,7 +135,7 @@ final class PharCarriesWhatTheDistCarriesTest extends TestCase
     {
         $pages = array_map(
             static fn(RelativePath $page): string => 'manual/' . $page->value(),
-            new ManualLibrary(self::projectRoot() . '/manual')->pages(),
+            PagesOnDisk::in(self::projectRoot() . '/manual'),
         );
         $expected = [...$pages, 'manual/llms.txt'];
         sort($expected, \SORT_STRING);

@@ -10,6 +10,8 @@ Use `check` to analyse code. Other commands manage baselines and Git hooks, quer
 bin/qmx check [options] [--] [<paths>...]
 ```
 
+`bin/qmx check --help` lists every option. They are described by subject: [files](#file-options), [presets](#preset-options), [output](#output-options), [cache](#cache-options), [baseline](#baseline-options), [suppression](#suppression-options), [Git scope](#git-scope-options), [execution](#execution-options), [profiling](#profiling-options), [rules](#rule-options).
+
 ### Paths argument
 
 Specify one or more directories or files to analyze:
@@ -1454,9 +1456,9 @@ bin/qmx man rule
 
 The catalogs are `rule`, `config`, `command`, `format` and `guide`. Leave the catalog out unless the name is in several: the answer then lists the commands to choose from. Spellings of one key are equal: `failOn`, `fail_on` and `fail-on`.
 
-An entry over 8,000 characters is cut at a subheading, and the sections left out are listed with their commands. `--full` prints it whole, with the entries inside it.
+An entry over 8,000 characters that has subheadings is cut at one of them, and the sections left out are listed with their commands. `--full` prints it whole, with the entries inside it.
 
-An unknown name exits with code 3 and lists close entries; a similar entry is never opened in place of the one you asked for. The command does not read the project, so it also answers when `qmx.yaml` is broken.
+An unknown name exits with code 3 and lists close entries; a similar entry is never opened in place of the one you asked for. Two names open the entry that contains them, and the answer says so: a deeper key after `config` (`man config architecture.layers.patterns`) and a metric of your own (`man computed.risk`). The command does not read the project, so it also answers when `qmx.yaml` is broken.
 
 ### rules
 <!-- man: command rules -->

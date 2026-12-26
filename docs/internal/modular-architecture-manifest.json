@@ -23623,6 +23623,10 @@
         },
         {
           "owner": "Manual",
+          "source_fqcn": "Qualimetrix\\Manual\\ManualLibrary"
+        },
+        {
+          "owner": "Manual",
           "source_fqcn": "Qualimetrix\\Manual\\Rendering\\PageLink"
         },
         {

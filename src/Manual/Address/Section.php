@@ -31,7 +31,14 @@ final readonly class Section
                 $headings[$index] = $line->heading;
             }
         }
-        $names = array_combine(array_keys($headings), HeadingAnchors::of(array_values($headings)));
+        $names = [];
+        foreach (array_combine(array_keys($headings), HeadingAnchors::of(array_values($headings))) as $index => $anchor) {
+            $name = self::withoutDashes($anchor);
+            while (\in_array($name, $names, true)) {
+                $name .= '_';
+            }
+            $names[$index] = $name;
+        }
 
         return self::from($lines, $names, 0, \count($lines));
     }
@@ -44,7 +51,13 @@ final readonly class Section
 
     public function named(string $name): ?self
     {
-        return array_find($this->descendants(), static fn(self $section): bool => $section->name === $name);
+        return array_find($this->descendants(), static fn(self $section): bool => $section->name === self::withoutDashes($name));
+    }
+
+    /** A heading may be an option such as `--config`; as a word of a command it would be taken for one. */
+    private static function withoutDashes(string $name): string
+    {
+        return ltrim($name, '-');
     }
 
     /** @return list<Section> the subsections at any depth, in the order of the text */

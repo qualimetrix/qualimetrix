@@ -3530,6 +3530,7 @@ Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Infrastructure\Console
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCommand	Infrastructure.Console	src/Infrastructure/Console/Snapshot/History/SnapshotCommand.php	ast-name
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPresenter	Infrastructure.Console	src/Infrastructure/Console/Snapshot/History/SnapshotPresenter.php	ast-name
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Infrastructure\Console\Snapshot\Query\QueryAnswer	Infrastructure.Console	src/Infrastructure/Console/Snapshot/Query/QueryAnswer.php	ast-name
+Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Manual\ManualLibrary	Manual	src/Manual/ManualLibrary.php	ast-name
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Manual\Rendering\PageLink	Manual	src/Manual/Rendering/PageLink.php	ast-name
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Reporting\Formatter\Health\HealthTextFormatter	Reporting	src/Reporting/Formatter/Health/HealthTextFormatter.php	ast-name
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Reporting\Formatter\Html\HtmlProjectMetadata	Reporting	src/Reporting/Formatter/Html/HtmlProjectMetadata.php	ast-name

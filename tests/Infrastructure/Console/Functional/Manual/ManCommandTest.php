@@ -52,8 +52,12 @@ final class ManCommandTest extends TestCase
         yield 'a name in two catalogs with a section' => ['rules options', ['`qmx man config rules options`', '`qmx man command rules options`']];
         yield 'a section' => ['rule coupling.cbo thresholds', ['### Thresholds']];
         yield 'a section without a catalog' => ['coupling.cbo thresholds', ['### Thresholds']];
-        yield 'a metric of the project' => ['computed.risk', ['cannot tell whether `computed.risk` exists', '# Health Scores']];
-        yield 'a deeper key' => ['config architecture.layers.patterns', ['No separate entry for `architecture.layers.patterns`. Showing `architecture.layers`', '## Configuration']];
+        yield 'a metric of the project' => ['computed.risk', ['cannot tell whether `computed.risk` exists', '# Health Scores', '`qmx man rule computed --full`']];
+        yield 'a deeper key' => ['config architecture.layers.patterns', ['`architecture.layers.patterns` has no entry of its own', 'above it is `architecture.layers`:', '# Layers', '(`pending:`)']];
+        yield 'a section that is an option' => ['guide cli-options include-autoload-dev', ['### `--include-autoload-dev`']];
+        yield 'a section with entries inside' => ['guide cli-options other-commands', ['### architecture:test', '`qmx man command directives`']];
+        yield 'a section with entries inside, whole' => ['guide cli-options other-commands --full', ['### architecture:test', '### directives', '### hook:install']];
+        yield 'options of a command' => ['command check', ['qmx man guide cli-options output-options']];
         yield 'an inline tag' => ['@qmx-ignore', ['## Inline suppression']];
         yield 'a finding code without a rule of its own' => ['architecture.cycle-edge', ['`architecture.cycle-edge`']];
         yield 'the map' => ['guide capabilities', ['# Qualimetrix']];
@@ -103,6 +107,7 @@ final class ManCommandTest extends TestCase
         yield 'a typo in a catalog' => ['rule complexity.cnn', ["no rule `complexity.cnn`. Close entries:\n  qmx man rule complexity.ccn\n"]];
         yield 'an unknown health score' => ['health.unknown', ['no entry `health.unknown`', 'qmx man rule health.']];
         yield 'a name of another catalog' => ['guide failOn', ['no guide `failOn`']];
+        yield 'an option described in the text' => ['cache-dir', ["Close entries:\n  qmx man guide cli-options\n"]];
         yield 'nothing close' => ['zzqqxx', ['no entry `zzqqxx`. Everything it has: qmx man']];
         yield 'an unknown section' => ['coupling.cbo nothing', ['`coupling.cbo` has no section `nothing`', '  qmx man rule coupling.cbo thresholds']];
         yield 'too many words' => ['rule coupling.cbo thresholds more', ['Too many words', 'qmx man [<catalog>] <name> [<section>]']];
@@ -120,7 +125,7 @@ final class ManCommandTest extends TestCase
     public function itNamesTheDirectoryItCannotRead(): void
     {
         $this->expectException(ManualUnavailable::class);
-        $this->expectExceptionMessage('Cannot read the manual in "/nonexistent": it does not exist');
+        $this->expectExceptionMessage('Cannot read the manual in "/nonexistent": "llms.txt" is missing or not readable');
 
         self::ask('failOn', '/nonexistent');
     }

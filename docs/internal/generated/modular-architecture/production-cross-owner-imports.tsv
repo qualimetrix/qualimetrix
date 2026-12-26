@@ -4299,6 +4299,7 @@ Qualimetrix\Manual\Address\ArticleReader	Manual	Qualimetrix\Core\Path\RelativePa
 Qualimetrix\Manual\Address\ManualIndex	Manual	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
 Qualimetrix\Manual\Address\PagePlaces	Manual	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
 Qualimetrix\Manual\ManualLibrary	Manual	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
+Qualimetrix\Manual\ManualLibrary	Manual	Qualimetrix\Core\ProductIdentity	Core.Neutral	contract
 Qualimetrix\Manual\ManualUnavailable	Manual	Qualimetrix\Core\Environment\EnvironmentFailureInterface	Core.Environment	contract
 Qualimetrix\Manual\Rendering\CompactRenderer	Manual	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
 Qualimetrix\Manual\Rendering\PageLink	Manual	Qualimetrix\Core\Path\RelativePath	Core.Path	contract

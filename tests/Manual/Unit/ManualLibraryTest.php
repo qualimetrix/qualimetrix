@@ -15,18 +15,15 @@ use Qualimetrix\Manual\ManualUnavailable;
 final class ManualLibraryTest extends TestCase
 {
     #[Test]
-    public function itListsEnglishPagesInAFixedOrder(): void
+    public function itListsThePagesOfTheIndexOnce(): void
     {
         $pages = array_map(
             static fn(RelativePath $page): string => $page->value(),
             new ManualLibrary(\dirname(__DIR__, 3) . '/manual')->pages(),
         );
-        $sorted = $pages;
-        sort($sorted, \SORT_STRING);
 
         self::assertContains('rules/architecture/index.md', $pages);
-        self::assertNotContains('rules/architecture/index.ru.md', $pages);
-        self::assertSame($sorted, $pages);
+        self::assertSame(array_values(array_unique($pages)), $pages);
     }
 
     #[Test]
@@ -41,7 +38,7 @@ final class ManualLibraryTest extends TestCase
     public function itNamesWhatItCannotRead(): void
     {
         $this->expectException(ManualUnavailable::class);
-        $this->expectExceptionMessage('cannot read "rules/none.md"');
+        $this->expectExceptionMessage('"rules/none.md" is missing or not readable');
 
         new ManualLibrary('/nonexistent')->source(RelativePath::fromString('rules/none.md'));
     }
@@ -50,7 +47,7 @@ final class ManualLibraryTest extends TestCase
     public function itRefusesAMissingDirectoryInsteadOfAnEmptyManual(): void
     {
         $this->expectException(ManualUnavailable::class);
-        $this->expectExceptionMessage('it does not exist');
+        $this->expectExceptionMessage('"llms.txt" is missing or not readable');
 
         new ManualLibrary('/nonexistent')->pages();
     }

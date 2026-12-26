@@ -19,20 +19,17 @@ final readonly class ArticlePrinter
 
     public function __construct(private CompactRenderer $renderer) {}
 
-    public function article(ManualAddress $address, Article $article, Extent $extent): string
+    /** @param ?string $section the name under which the article is a part of the one at the address */
+    public function article(ManualAddress $address, Article $article, Extent $extent, ?string $section = null): string
     {
         return $extent === Extent::Whole
             ? $this->renderer->render($article->page, $article->wholeText)
-            : $this->excerpt($address, $article, $article->text) . $this->nested($article);
+            : $this->excerpt($address, $article, $section) . $this->nested($article);
     }
 
-    public function section(ManualAddress $address, Article $article, Section $section, Extent $extent): string
+    private function excerpt(ManualAddress $address, Article $article, ?string $section): string
     {
-        return $extent === Extent::Whole ? $this->renderer->render($article->page, $section->lines()) : $this->excerpt($address, $article, $section);
-    }
-
-    private function excerpt(ManualAddress $address, Article $article, Section $text): string
-    {
+        $text = $article->text;
         $whole = $this->renderer->render($article->page, $text->lines());
         if ($text->subsections === [] || self::length($whole) <= self::EXCERPT_LENGTH) {
             return $whole;
@@ -47,7 +44,7 @@ final readonly class ArticlePrinter
             return $printed;
         }
 
-        $command = ManualCommandLine::to($address, $text === $article->text ? null : $text->name);
+        $command = ManualCommandLine::to($address, $section);
 
         return $printed . "\n" . \sprintf("This is an excerpt; `%s --full` prints everything. Left out:\n\n", $command)
             . implode('', array_map(

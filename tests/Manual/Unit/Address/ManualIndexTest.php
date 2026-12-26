@@ -31,7 +31,7 @@ final class ManualIndexTest extends TestCase
         unlink($directory);
         mkdir($directory);
         $this->directory = $directory;
-        file_put_contents($directory . '/llms.txt', "# Map\ntext\n## Architecture checks\nlist");
+        file_put_contents($directory . '/llms.txt', "# Map\n[a](https://qualimetrix.dev/a.md) [b](https://qualimetrix.dev/b.md#x)\n## Architecture checks\nlist");
         file_put_contents($directory . '/a.md', <<<'MD'
             # Rules
             <!-- man: guide rules -->
@@ -109,6 +109,40 @@ final class ManualIndexTest extends TestCase
 
         self::assertSame(['capabilities', 'architecture-checks'], [$place?->article->addresses[0]->name, $place?->section?->name]);
         self::assertNull($this->index()->placeOf(RelativePath::fromString('changelog.md'), null));
+    }
+
+    #[Test]
+    public function itRefusesAnIncompleteManualInsteadOfMissingItsEntries(): void
+    {
+        rename($this->directory . '/a.md', $this->directory . '/moved');
+        try {
+            $this->index()->find(null, 'coupling.cbo');
+            self::fail('The index was built without a page.');
+        } catch (ManualUnavailable $failure) {
+            self::assertStringContainsString('"a.md" is missing or not readable', $failure->getMessage());
+        } finally {
+            rename($this->directory . '/moved', $this->directory . '/a.md');
+        }
+    }
+
+    #[Test]
+    public function itAnswersForAFamilyWithoutListingIt(): void
+    {
+        file_put_contents($this->directory . '/b.md', "# Computed\n<!-- man: rule computed -->\n<!-- man: rule computed.* -->");
+        $index = $this->index();
+
+        self::assertSame('Computed', $index->family(null, 'computed.risk')?->article->text->title);
+        self::assertNull($index->family(Catalog::Config, 'computed.risk'));
+        self::assertNull($index->family(null, 'computedx'));
+        self::assertNotContains('rule computed.*', self::commands($index->entries()));
+    }
+
+    #[Test]
+    public function itNamesAnArticleFoundByItsTextOnce(): void
+    {
+        file_put_contents($this->directory . '/b.md', "# Two commands\n<!-- man: command one -->\n<!-- man: command two -->\n\nBoth take quokkas.");
+
+        self::assertSame(['command one'], self::commands($this->index()->closeTo(null, 'quokkas')));
     }
 
     #[Test]
