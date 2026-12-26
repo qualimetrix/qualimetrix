@@ -885,6 +885,7 @@ SARIF 2.1.0: `runs[].results[]` с `ruleId`, `ruleIndex` (позиция пра�
 
 - name: Upload SARIF to GitHub Security
   uses: github/codeql-action/upload-sarif@v3
+  if: always()
   with:
     sarif_file: results.sarif
 ```
@@ -1648,7 +1649,7 @@ Directive JSON сохраняет `selection.only` и `selection.disabled` ка�
 qmx rules печатает реальные origins/layer indices отдельно в human listing;
 это не меняет молча форму directive JSON.
 
-## Baseline entry audit
+## Аудит записей baseline {#baseline-entry-audit}
 
 baseline.unused-entry — проектный Warning о stale/inert после полного ceiling
 и до Git-проекции. Не попадает в measured set, capture или accept-new; подавления

@@ -87,9 +87,25 @@ final class CompactRendererTest extends TestCase
         yield 'from the root of the site' => ['/usage/x.md'];
     }
 
-    private static function render(string $source): string
+    #[Test]
+    public function itShowsAnchorsOnlyWhereAddressesNameThem(): void
     {
-        $links = new class implements LinkTarget {
+        $source = "## Events { #events }\n\n<a id=\"old\"></a>\nText {#kept}\n\n```\n# x {#y}\n```";
+
+        self::assertSame("## Events\n\nText {#kept}\n\n```\n# x {#y}\n```\n", self::render($source, false));
+        self::assertSame($source . "\n", self::render($source, true));
+    }
+
+    private static function render(string $source, bool $anchors = true): string
+    {
+        $links = new class ($anchors) implements LinkTarget {
+            public function __construct(private bool $anchors) {}
+
+            public function usesAnchors(): bool
+            {
+                return $this->anchors;
+            }
+
             public function addressOf(PageLink $link): string
             {
                 return $link->page->value() . '|' . $link->anchor;

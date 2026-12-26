@@ -42,6 +42,19 @@ final class GithubActionTest extends TestCase
     }
 
     #[Test]
+    public function itIsShownInTheManualAtTheLatestRelease(): void
+    {
+        self::assertSame(1, preg_match('/^## \[(\d+\.\d+\.\d+)\]/m', (string) file_get_contents(self::root() . '/CHANGELOG.md'), $latest));
+
+        foreach (['ci-cd/github-actions', 'getting-started/quick-start'] as $page) {
+            foreach (['.md', '.ru.md'] as $language) {
+                preg_match_all('/uses: qualimetrix\/qualimetrix@(\S+)/', (string) file_get_contents(self::root() . '/manual/' . $page . $language), $shown);
+                self::assertSame(['v' . $latest[1]], array_values(array_unique($shown[1])), $page . $language);
+            }
+        }
+    }
+
+    #[Test]
     #[TestWith(['text', '2'])]
     #[TestWith(['json', '2'])]
     #[TestWith(['sarif', '2'])]

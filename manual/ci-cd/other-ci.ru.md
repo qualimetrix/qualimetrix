@@ -16,9 +16,9 @@ GitLab `cache:paths` внутри checkout не может представит�
 # .gitlab-ci.yml
 code_quality:
   stage: test
-  image: php:8.4-cli
+  image: composer:2
   before_script:
-    - composer install --no-dev
+    - composer install
   script:
     - vendor/bin/qmx check src/ --format=gitlab > gl-code-quality-report.json
   artifacts:
@@ -36,9 +36,9 @@ code_quality:
 ```yaml
 code_quality:
   stage: test
-  image: php:8.4-cli
+  image: composer:2
   before_script:
-    - composer install --no-dev
+    - composer install
   script:
     - vendor/bin/qmx check src/ --format=gitlab --baseline=baseline.json > gl-code-quality-report.json
   artifacts:
@@ -57,9 +57,14 @@ pipeline {
     stages {
         stage('Code Quality') {
             steps {
+                sh 'composer install'
                 sh 'vendor/bin/qmx check src/ --format=checkstyle > checkstyle-result.xml'
-                recordIssues tools: [checkStyle(pattern: 'checkstyle-result.xml')]
             }
+        }
+    }
+    post {
+        always {
+            recordIssues tools: [checkStyle(pattern: 'checkstyle-result.xml')]
         }
     }
 }
@@ -79,7 +84,7 @@ jobs:
       - image: cimg/php:8.4
     steps:
       - checkout
-      - run: composer install --no-dev
+      - run: composer install
       - run: vendor/bin/qmx check src/
 ```
 
@@ -93,11 +98,12 @@ jobs:
       - image: cimg/php:8.4
     steps:
       - checkout
-      - run: composer install --no-dev
+      - run: composer install
       - run: vendor/bin/qmx check src/ --format=json > qmx-results.json
       - store_artifacts:
           path: qmx-results.json
           destination: code-quality
+          when: always
 ```
 <!-- llms:skip-end -->
 
@@ -109,9 +115,9 @@ pipelines:
   default:
     - step:
         name: Code Quality
-        image: php:8.4-cli
+        image: composer:2
         script:
-          - composer install --no-dev
+          - composer install
           - vendor/bin/qmx check src/
 ```
 
@@ -123,25 +129,24 @@ pipelines:
   default:
     - step:
         name: Code Quality
-        image: php:8.4-cli
+        image: composer:2
         caches:
           - composer
         script:
-          - composer install --no-dev
+          - composer install
           - vendor/bin/qmx check src/
 ```
 <!-- llms:skip-end -->
 
 ## Универсальная настройка (любая CI-система)
 
-<!-- llms:skip-begin -->
 
 Независимо от используемой CI-системы, настройка следует одним и тем же шагам:
 
 ### 1. Установите зависимости
 
 ```bash
-composer install --no-dev
+composer install
 ```
 
 ### 2. Запустите анализ
@@ -217,13 +222,12 @@ vendor/bin/qmx check src/ --baseline=baseline.json
 ```bash
 vendor/bin/qmx check src/ --config=qmx.yaml
 ```
-<!-- llms:skip-end -->
-
-## Советы
 
 <!-- llms:skip-begin -->
+## Советы
+
 - **Кэшируйте зависимости composer** в вашей CI-системе для ускорения сборок.
-- **Используйте `--no-dev`** при установке пакетов composer в CI -- Qualimetrix не нуждается в dev-зависимостях для работы.
+- **Ставьте dev-зависимости** в задаче, которая запускает Qualimetrix: с `--no-dev` не будет `vendor/bin/qmx`, если пакет добавлен через `--dev`.
 - **Запускайте Qualimetrix параллельно с другими проверками** (PHPStan, PHP-CS-Fixer) для экономии времени.
 - **Используйте baseline** при внедрении Qualimetrix в существующий проект, чтобы CI не падал из-за уже существующих проблем.
 <!-- llms:skip-end -->

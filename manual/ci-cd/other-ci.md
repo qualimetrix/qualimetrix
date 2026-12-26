@@ -17,9 +17,9 @@ GitLab has a built-in Code Quality widget that shows issues right in merge reque
 # .gitlab-ci.yml
 code_quality:
   stage: test
-  image: php:8.4-cli
+  image: composer:2
   before_script:
-    - composer install --no-dev
+    - composer install
   script:
     - vendor/bin/qmx check src/ --format=gitlab > gl-code-quality-report.json
   artifacts:
@@ -37,9 +37,9 @@ To ignore known issues in a legacy project:
 ```yaml
 code_quality:
   stage: test
-  image: php:8.4-cli
+  image: composer:2
   before_script:
-    - composer install --no-dev
+    - composer install
   script:
     - vendor/bin/qmx check src/ --format=gitlab --baseline=baseline.json > gl-code-quality-report.json
   artifacts:
@@ -58,9 +58,14 @@ pipeline {
     stages {
         stage('Code Quality') {
             steps {
+                sh 'composer install'
                 sh 'vendor/bin/qmx check src/ --format=checkstyle > checkstyle-result.xml'
-                recordIssues tools: [checkStyle(pattern: 'checkstyle-result.xml')]
             }
+        }
+    }
+    post {
+        always {
+            recordIssues tools: [checkStyle(pattern: 'checkstyle-result.xml')]
         }
     }
 }
@@ -80,7 +85,7 @@ jobs:
       - image: cimg/php:8.4
     steps:
       - checkout
-      - run: composer install --no-dev
+      - run: composer install
       - run: vendor/bin/qmx check src/
 ```
 
@@ -94,11 +99,12 @@ jobs:
       - image: cimg/php:8.4
     steps:
       - checkout
-      - run: composer install --no-dev
+      - run: composer install
       - run: vendor/bin/qmx check src/ --format=json > qmx-results.json
       - store_artifacts:
           path: qmx-results.json
           destination: code-quality
+          when: always
 ```
 <!-- llms:skip-end -->
 
@@ -110,9 +116,9 @@ pipelines:
   default:
     - step:
         name: Code Quality
-        image: php:8.4-cli
+        image: composer:2
         script:
-          - composer install --no-dev
+          - composer install
           - vendor/bin/qmx check src/
 ```
 
@@ -124,24 +130,23 @@ pipelines:
   default:
     - step:
         name: Code Quality
-        image: php:8.4-cli
+        image: composer:2
         caches:
           - composer
         script:
-          - composer install --no-dev
+          - composer install
           - vendor/bin/qmx check src/
 ```
 <!-- llms:skip-end -->
 
 ## Generic CI (Any System)
 
-<!-- llms:skip-begin -->
 No matter what CI system you use, the setup follows the same steps:
 
 ### 1. Install Dependencies
 
 ```bash
-composer install --no-dev
+composer install
 ```
 
 ### 2. Run the Analysis
@@ -217,13 +222,12 @@ For consistent settings across local and CI environments, use a YAML config file
 ```bash
 vendor/bin/qmx check src/ --config=qmx.yaml
 ```
-<!-- llms:skip-end -->
-
-## Tips
 
 <!-- llms:skip-begin -->
+## Tips
+
 - **Cache composer dependencies** in your CI system to speed up builds.
-- **Use `--no-dev`** when installing composer packages in CI -- Qualimetrix does not need dev dependencies to run.
+- **Install dev dependencies** in the job that runs Qualimetrix: with `--no-dev` there is no `vendor/bin/qmx` if you required it with `--dev`.
 - **Run Qualimetrix in parallel with other checks** (PHPStan, PHP-CS-Fixer) to save time.
 - **Use a baseline** when introducing Qualimetrix into an existing project so CI does not fail on pre-existing issues.
 <!-- llms:skip-end -->

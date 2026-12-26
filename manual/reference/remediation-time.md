@@ -3,7 +3,7 @@
 
 Every violation carries an estimated remediation time, shown in debt summaries and reports. Each rule declares its own base estimate — the average effort for a typical violation of that kind. When a violation also carries a metric value and a threshold, the base time is scaled by how far the metric overshoots the threshold: `base * max(1, ln(overshoot))`. Minor overshoots get close to the base time; extreme ones get much more.
 
-This page lists every rule's base estimate side by side, so a reader can ask whether SQL injection really deserves four times the estimate of a debug statement. It is generated from the same constants the rules themselves declare — see `src/Analysis/Evidence/Prioritization/Debt/RemediationTimeRegistry.php`.
+This page lists every rule's base estimate side by side, so a reader can ask whether SQL injection really deserves twelve times the estimate of a debug statement. It is generated from the same constants the rules themselves declare — see `src/Analysis/Evidence/Prioritization/Debt/RemediationTimeRegistry.php`.
 
 ## Complexity Rules
 

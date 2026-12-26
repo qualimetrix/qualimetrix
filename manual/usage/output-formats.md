@@ -885,6 +885,7 @@ fingerprint is stable between runs.
 
 - name: Upload SARIF to GitHub Security
   uses: github/codeql-action/upload-sarif@v3
+  if: always()
   with:
     sarif_file: results.sarif
 ```

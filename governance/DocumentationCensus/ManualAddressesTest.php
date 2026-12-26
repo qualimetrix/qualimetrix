@@ -147,6 +147,23 @@ final class ManualAddressesTest extends TestCase
         self::assertSame([], $left);
     }
 
+    /** A heading whose text only the website shows is listed as a section and opens as an empty one. */
+    #[Test]
+    public function itHasTextBelowEveryHeading(): void
+    {
+        $empty = [];
+        foreach (self::index()->entries() as $entry) {
+            foreach ([$entry->article->text, ...$entry->article->text->descendants()] as $section) {
+                $text = array_filter(\array_slice($section->lines(), 1, \count($section->lines()) - 1 - \count($section->seeAlso())), static fn(PageLine $line): bool => preg_match('/^\s*(?:<!--.*-->|---|)\s*$/', $line->text) !== 1);
+                if ($text === [] && $entry->article->nested === []) {
+                    $empty[] = $entry->address->name . ': ' . $section->title;
+                }
+            }
+        }
+
+        self::assertSame([], $empty);
+    }
+
     #[Test]
     public function itAnswersEveryCommandItPrints(): void
     {

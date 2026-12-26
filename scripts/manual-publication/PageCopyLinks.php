@@ -44,6 +44,11 @@ final class PageCopyLinks implements LinkTarget
         return ProductIdentity::docsUrl() . '/' . $address . ($link->anchor === null ? '' : '#' . $link->anchor);
     }
 
+    public function usesAnchors(): bool
+    {
+        return true;
+    }
+
     /** @return list<string> targets met so far that the site does not have */
     public function dead(): array
     {

@@ -148,7 +148,7 @@ git commit -m "Add feature"
 ### Удаление хука
 
 ```bash
-rm .git/hooks/pre-commit
+vendor/bin/qmx hook:uninstall
 ```
 
 ---
@@ -172,7 +172,7 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Run Qualimetrix
-        uses: qualimetrix/qualimetrix@v0.26.0
+        uses: qualimetrix/qualimetrix@v0.36.0
         with:
           paths: 'src/'
           baseline: 'baseline.json'
@@ -238,11 +238,13 @@ docker-compose run --rm qmx
     # .gitlab-ci.yml
     qmx:
       stage: test
-      image: qmx:latest
+      image:
+        name: qmx:latest
+        entrypoint: [""]
       script:
-        - qmx check src/ --baseline=baseline.json
+        - qmx check src/ --baseline=baseline.json --format=json > qmx-results.json
       artifacts:
-        when: on_failure
+        when: always
         paths:
           - qmx-results.json
     ```
@@ -257,7 +259,7 @@ docker-compose run --rm qmx
             stage('Qualimetrix Analysis') {
                 steps {
                     script {
-                        docker.image('qmx:latest').inside('-v $WORKSPACE:/app') {
+                        docker.image('qmx:latest').inside('--entrypoint=""') {
                             sh 'qmx check src/ --baseline=baseline.json'
                         }
                     }
@@ -330,7 +332,7 @@ chmod +x .git/hooks/pre-commit
 
 ```bash
 composer install
-ls -la bin/qmx
+ls -la vendor/bin/qmx
 ```
 
 ### Проблемы с правами в Docker

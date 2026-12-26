@@ -18,6 +18,8 @@ use Qualimetrix\Manual\Page\PageLine;
 final readonly class CompactRenderer
 {
     private const string CALLOUT = '/^(?:!!!|\?\?\?\+?)\s+(\w+)\s*(?:"([^"]*)")?\s*$/';
+    private const string ANCHOR_LINE = '~^\s*<a id="[^"]*"></a>\s*$~';
+    private const string HEADING_ID = '/^(#{1,6} .*?)\s*\{\s*#[^}]*\}\s*$/';
     private const string TAB = '/^===\s+"([^"]+)"\s*$/';
 
     public function __construct(private LinkTarget $links) {}
@@ -57,7 +59,7 @@ final readonly class CompactRenderer
 
             if ($fence->covers($line)) {
                 $result[] = $line;
-            } elseif (preg_match('/^---\s*$|^\s*<!--.*-->\s*$/', $line) === 1) {
+            } elseif ($this->isMarkupOnly($line)) {
                 continue;
             } elseif (preg_match(self::CALLOUT, $line, $callout) === 1) {
                 $body = $this->renderLines($page, self::indentedBody($lines, $index));
@@ -71,11 +73,22 @@ final readonly class CompactRenderer
                 $body = $this->renderLines($page, self::indentedBody($lines, $index));
                 $result = [...$result, \sprintf('**%s:**', $tab[1]), '', ...$body, ''];
             } else {
-                $result[] = $this->renderLinks($page, self::withoutTablePadding($line));
+                $result[] = $this->renderLinks($page, self::withoutTablePadding($this->withoutHeadingId($line)));
             }
         }
 
         return $result;
+    }
+
+    private function isMarkupOnly(string $line): bool
+    {
+        return preg_match('/^---\s*$|^\s*<!--.*-->\s*$/', $line) === 1
+            || (!$this->links->usesAnchors() && preg_match(self::ANCHOR_LINE, $line) === 1);
+    }
+
+    private function withoutHeadingId(string $line): string
+    {
+        return $this->links->usesAnchors() ? $line : (string) preg_replace(self::HEADING_ID, '$1', $line);
     }
 
     /**

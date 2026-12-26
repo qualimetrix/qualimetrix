@@ -53,4 +53,4 @@ Head to the [Quick Start](getting-started/quick-start.md) guide to integrate Qua
 
 ## For AI Agents
 
-If you are an AI coding agent, start with [llms.txt](llms.txt). It summarizes the tool and links to a plain markdown copy of each page, so you load only what you need.
+If you are an AI coding agent, start with [llms.txt](llms.txt). It summarizes the tool and links to a plain markdown copy of each page, so you load only what you need. Where the tool is installed, `vendor/bin/qmx man` prints the same texts without network access.

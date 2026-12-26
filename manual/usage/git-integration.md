@@ -290,6 +290,7 @@ bin/qmx check src/ --report=git:main..HEAD --format=json --no-progress
 
 - name: Upload SARIF
   uses: github/codeql-action/upload-sarif@v3
+  if: always()
   with:
     sarif_file: results.sarif
 ```
