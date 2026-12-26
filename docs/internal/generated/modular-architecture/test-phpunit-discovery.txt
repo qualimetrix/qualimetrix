@@ -988,6 +988,7 @@ Available tests:
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"hook:install"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"hook:status"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"hook:uninstall"
+ - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"man"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"rules"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:create"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:diff"
@@ -1022,6 +1023,7 @@ Available tests:
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"hook:install"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"hook:status"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"hook:uninstall"
+ - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"man"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"rules"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:create"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:diff"
@@ -1115,6 +1117,7 @@ Available tests:
  - Qualimetrix\Governance\DistributedPackage\InstalledDependencyGraphRefusesDisagreementTest::itRefusesAPackageInstalledOnTheOtherSideOfTheSplit
  - Qualimetrix\Governance\DistributedPackage\InstalledDependencyGraphRefusesDisagreementTest::itRefusesAnInstalledGraphItCannotRead
  - Qualimetrix\Governance\DistributedPackage\PharCarriesWhatTheDistCarriesTest::itCarriesNothingTheDistributionKeepsBack
+ - Qualimetrix\Governance\DistributedPackage\PharCarriesWhatTheDistCarriesTest::itCarriesTheWholeManual
  - Qualimetrix\Governance\DistributedPackage\PharCarriesWhatTheDistCarriesTest::itOmitsOnlyWhatIsDeclaredOmitted
  - Qualimetrix\Governance\DistributedPackage\ScratchTreeRefusesWhatItCannotRemoveTest::itDeletesALinkAndNotWhatTheLinkAddresses
  - Qualimetrix\Governance\DistributedPackage\ScratchTreeRefusesWhatItCannotRemoveTest::itIgnoresAPathThatIsNotADirectory
@@ -1132,6 +1135,11 @@ Available tests:
  - Qualimetrix\Governance\DocumentationCensus\LlmsIndexRegisteredSurfaceTest::itRefusesWhenCommandSweepDisagreesWithTheBinaryMap
  - Qualimetrix\Governance\DocumentationCensus\LlmsIndexSynopsisTest::itWritesOnlyOptionsTheCommandHas
  - Qualimetrix\Governance\DocumentationCensus\LlmsIndexSynopsisTest::itWritesTheArgumentsOfEveryCommandAsDeclared
+ - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itAnswersEveryCommandItPrints
+ - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itAnswersForUnknownNamesOnlyWhereProjectsDefineThem
+ - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itGivesAnAddressToEveryRegisteredNameAndToNothingElse
+ - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itPutsTheAddressOfARuleOnTheArticleThatDescribesIt
+ - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itStatesTheDefaultLimitsOfEveryHealthScore
  - Qualimetrix\Governance\DocumentationCensus\RegisteredFormatterDocumentationTest::itUsesRegisteredFormattersInHealthScoreDocumentation
  - Qualimetrix\Governance\DocumentationCensus\RussianAdmonitionTitlesAreTranslatedTest::itGivesRenderedAdmonitionsRussianOrExplicitlyEmptyTitles
  - Qualimetrix\Governance\FindingVocabulary\FindingFieldCensusTest::itCarriesCycleEvidenceThroughBothJudgements
@@ -15372,6 +15380,39 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LogFileBlankValueRefusalTest::itRefusesABlankLogFileBeforeAnalysis"space"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LogFileBlankValueRefusalTest::itStillWritesANamedLogFile
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LogTargetFailureTest::itReportsACollectionLogWriteFailureInsteadOfACompletedRun
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a catalog that is also an entry"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a catalog"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a deeper key"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a finding code without a rule of its own"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a group lists its rules"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a metric of the project"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a name in two catalogs with a section"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a name in two catalogs"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a rule in its catalog"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a rule"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a section that is an option"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a section with entries inside"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a section with entries inside, whole"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a section without a catalog"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a section"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"an inline tag"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"nothing"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"options of a command"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"the map"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswersInAProjectWithABrokenConfiguration
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itNamesTheDirectoryItCannotRead
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itPrintsALongEntryWholeOnRequest
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itReadsThreeSpellingsAsOneName
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"a name of another catalog"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"a typo in a catalog"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"a typo"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"an option described in the text"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"an unknown health score"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"an unknown section"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"nothing close"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"too many words without a catalog"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"too many words"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itTurnsLinksIntoCommands
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OffenderSelectionTest::itCarriesConfiguredThresholdsAndOnlyDimensionScoresThroughBothViews
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OffenderSelectionTest::itRefusesCountInBothSpellingsBeforeReadingSources
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OffenderSelectionTest::itSelectsAndRanksEveryMeasuredCandidateBeforeTop
@@ -17518,8 +17559,52 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Rule\Unit\RuleRegistryTest::itReturnsEmptyResultsForAnEmptyRegistry
  - Qualimetrix\Tests\Infrastructure\Rule\Unit\RuleRegistryTest::itReturnsRegisteredRuleClassNames
  - Qualimetrix\Tests\Infrastructure\Rule\Unit\RuleRegistryTest::itThrowsWhenTwoRulesShareACliAlias
+ - Qualimetrix\Tests\Manual\Unit\Address\ArticleReaderTest::itFindsThePlaceForAnAnchorOfTheWebsite"a heading left out for agents"
+ - Qualimetrix\Tests\Manual\Unit\Address\ArticleReaderTest::itFindsThePlaceForAnAnchorOfTheWebsite"a repeated heading in an article"
+ - Qualimetrix\Tests\Manual\Unit\Address\ArticleReaderTest::itFindsThePlaceForAnAnchorOfTheWebsite"a repeated heading, numbered over the page"
+ - Qualimetrix\Tests\Manual\Unit\Address\ArticleReaderTest::itFindsThePlaceForAnAnchorOfTheWebsite"an anchor the page does not have"
+ - Qualimetrix\Tests\Manual\Unit\Address\ArticleReaderTest::itFindsThePlaceForAnAnchorOfTheWebsite"an article"
+ - Qualimetrix\Tests\Manual\Unit\Address\ArticleReaderTest::itFindsThePlaceForAnAnchorOfTheWebsite"an id on a link"
+ - Qualimetrix\Tests\Manual\Unit\Address\ArticleReaderTest::itFindsThePlaceForAnAnchorOfTheWebsite"an id on an element"
+ - Qualimetrix\Tests\Manual\Unit\Address\ArticleReaderTest::itFindsThePlaceForAnAnchorOfTheWebsite"the page"
+ - Qualimetrix\Tests\Manual\Unit\Address\ArticleReaderTest::itKeepsNestedArticlesOutOfTheTextOfTheOuterOne
+ - Qualimetrix\Tests\Manual\Unit\Address\ArticleReaderTest::itNamesSectionsWithinTheirArticle
+ - Qualimetrix\Tests\Manual\Unit\Address\ArticleReaderTest::itRefusesAMisplacedAddress"not directly below"
+ - Qualimetrix\Tests\Manual\Unit\Address\ArticleReaderTest::itRefusesAMisplacedAddress"page without an address"
+ - Qualimetrix\Tests\Manual\Unit\Address\ArticleReaderTest::itRefusesAMisplacedAddress"two names in one marker"
+ - Qualimetrix\Tests\Manual\Unit\Address\ArticleReaderTest::itRefusesAMisplacedAddress"unknown catalog"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itAnswersForAFamilyWithoutListingIt
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsAnExactName"a miss"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsAnExactName"a named catalog"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsAnExactName"another catalog"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsAnExactName"as written"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsAnExactName"kebab"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsAnExactName"one catalog"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsAnExactName"several catalogs"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsAnExactName"snake"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsAnExactName"the map"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"a dot inside brackets"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"a key below"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"a key of an element"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"a longer word"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"a stray bracket"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"an element of a key of an element"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"an element"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"an unclosed bracket"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"an unknown root"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"another key of the section"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"nested lists"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheLongestKnownBeginning
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itNamesAnArticleFoundByItsTextOnce
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itNamesAnArticleOnceByItsClosestName
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itOrdersCloseEntries
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itRefusesAFamilyThatIsNotBesideItsOwnName"alone"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itRefusesAFamilyThatIsNotBesideItsOwnName"on another article"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itRefusesAnAddressDeclaredTwice
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itRefusesAnIncompleteManualInsteadOfMissingItsEntries
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itResolvesALinkIntoTheMap
  - Qualimetrix\Tests\Manual\Unit\ManualLibraryTest::itAcceptsATrailingSeparator
- - Qualimetrix\Tests\Manual\Unit\ManualLibraryTest::itListsEnglishPagesInAFixedOrder
+ - Qualimetrix\Tests\Manual\Unit\ManualLibraryTest::itListsThePagesOfTheIndexOnce
  - Qualimetrix\Tests\Manual\Unit\ManualLibraryTest::itNamesWhatItCannotRead
  - Qualimetrix\Tests\Manual\Unit\ManualLibraryTest::itRefusesAMissingDirectoryInsteadOfAnEmptyManual
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itCountsTheIdOfALinkAsTaken

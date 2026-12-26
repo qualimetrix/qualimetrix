@@ -1,10 +1,12 @@
 # Duplication Rules
+<!-- man: rule duplication -->
 
 Code duplication is one of the most common sources of technical debt. When the same logic exists in multiple places, every bug fix or feature change must be applied to all copies -- and inevitably, some copies get missed. These rules detect structurally identical code blocks across your codebase using token-stream analysis.
 
 ---
 
 ## Code Duplication
+<!-- man: rule duplication.clone -->
 
 **Rule ID:** `duplication.clone`
 
@@ -18,7 +20,6 @@ Detects duplicated code blocks across files using token-stream hashing. The algo
 
 Think of it like comparing recipes: if two recipes have the exact same steps in the same order but use different ingredient names, they are duplicates.
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 | Value                    | Severity | Meaning                                                      |
@@ -40,7 +41,6 @@ a longer copy in the same file covers it, with that copy's own covered
 `codeLines`; comments, blank lines, and line breaks do not add covered
 code. Severity is Warning below `error` and Error at or above it. `warning`,
 `threshold`, and local `@qmx-threshold` overrides are not supported.
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example

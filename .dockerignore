@@ -74,6 +74,9 @@ html-report/tests/
 examples/
 docs/
 
+# The Russian pages of the manual; `qmx man` prints the English ones
+manual/**/*.ru.md
+
 # Docker files
 docker-compose.*.yml
 docker-compose.override.yml

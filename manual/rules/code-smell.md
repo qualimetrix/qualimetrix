@@ -1,4 +1,5 @@
 # Code Smell Rules
+<!-- man: rule code-smell -->
 
 Code smells are patterns that suggest something might be wrong with your code. They are not necessarily bugs, but they indicate areas where the code could be improved. These rules detect common bad practices that should usually be avoided.
 
@@ -26,6 +27,7 @@ another file, and the analysis does not see across files.
 ---
 
 ## Boolean Arguments
+<!-- man: rule code-smell.boolean-argument -->
 
 **Rule ID:** `code-smell.boolean-argument`
 **Severity:** Warning
@@ -105,6 +107,7 @@ bin/qmx check src/ --rule-opt="code-smell.boolean-argument:flag_promoted_propert
 ---
 
 ## count() in Loop
+<!-- man: rule code-smell.count-in-loop -->
 
 **Rule ID:** `code-smell.count-in-loop`
 **Severity:** Warning
@@ -146,6 +149,7 @@ foreach ($items as $item) {
 <!-- llms:skip-end -->
 
 ## Debug Code
+<!-- man: rule code-smell.debug-code -->
 
 **Rule ID:** `code-smell.debug-code`
 **Severity:** Error
@@ -191,6 +195,7 @@ Remove all debug statements before committing. If you need to inspect data:
 <!-- llms:skip-end -->
 
 ## Empty Catch
+<!-- man: rule code-smell.empty-catch -->
 
 **Rule ID:** `code-smell.empty-catch`
 **Severity:** Error
@@ -267,6 +272,7 @@ try {
 <!-- llms:skip-end -->
 
 ## Error Suppression
+<!-- man: rule code-smell.error-suppression -->
 
 **Rule ID:** `code-smell.error-suppression`
 **Severity:** Warning
@@ -329,6 +335,7 @@ bin/qmx check src/ --rule-opt="code-smell.error-suppression:allowed_functions=fo
 ---
 
 ## eval()
+<!-- man: rule code-smell.eval -->
 
 **Rule ID:** `code-smell.eval`
 **Severity:** Error
@@ -362,6 +369,7 @@ eval('$config = ' . var_export($data, true) . ';');
 <!-- llms:skip-end -->
 
 ## exit() / die()
+<!-- man: rule code-smell.exit -->
 
 **Rule ID:** `code-smell.exit`
 **Severity:** Warning
@@ -409,6 +417,7 @@ if (!$user->isAdmin()) {
 <!-- llms:skip-end -->
 
 ## goto
+<!-- man: rule code-smell.goto -->
 
 **Rule ID:** `code-smell.goto`
 **Severity:** Error
@@ -462,6 +471,7 @@ Use loops, functions, early returns, or exceptions -- they all express intent mo
 <!-- llms:skip-end -->
 
 ## Superglobals
+<!-- man: rule code-smell.superglobals -->
 
 **Rule ID:** `code-smell.superglobals`
 **Severity:** Warning
@@ -520,6 +530,7 @@ Common request abstractions:
 <!-- llms:skip-end -->
 
 ## Constructor Over-injection
+<!-- man: rule code-smell.constructor-overinjection -->
 
 **Rule ID:** `code-smell.constructor-overinjection`
 
@@ -533,14 +544,12 @@ Every constructor has exactly one owner. This rule owns each `__construct` of a 
 
 Disabling this rule, or excluding it with `--only-rule`, leaves the constructors it owns unjudged: `code-smell.long-parameter-list` does not take them over. A global function named `__construct` has no class and stays with `long-parameter-list`.
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 | Value | Severity | Meaning                                   |
 | ----- | -------- | ----------------------------------------- |
 | 8     | Warning  | Too many dependencies, consider splitting |
 | 12+   | Error    | Class clearly violates SRP                |
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -603,6 +612,7 @@ bin/qmx check src/ --rule-opt="code-smell.constructor-overinjection:threshold=8"
 ---
 
 ## Long Parameter List
+<!-- man: rule code-smell.long-parameter-list -->
 
 **Rule ID:** `code-smell.long-parameter-list`
 
@@ -614,7 +624,6 @@ Detects methods and functions with too many parameters. A long parameter list ma
 
 Of all constructors, this rule judges only [value-object constructors](#value-object-constructor-exemption). Any other constructor belongs to [`code-smell.constructor-overinjection`](#constructor-over-injection), so one constructor is never reported by both rules; the JSON report lists it under `abstentions` with the gate `injection-constructor`. Disabling `constructor-overinjection` therefore leaves those constructors unjudged. A global function named `__construct` is a function, not a constructor, and uses the standard thresholds.
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 **Standard thresholds** (methods and functions, constructors excluded):
@@ -630,7 +639,6 @@ Of all constructors, this rule judges only [value-object constructors](#value-ob
 | ----- | -------- | --------------------------------------- |
 | 8     | Warning  | Consider splitting the value object     |
 | 12+   | Error    | Too many fields, split the value object |
-<!-- llms:skip-end -->
 
 #### Value Object constructor exemption
 
@@ -749,6 +757,7 @@ bin/qmx check src/ --rule-opt="code-smell.long-parameter-list:vo_threshold=12"
 ---
 
 ## Identical Sub-expression
+<!-- man: rule code-smell.identical-subexpression -->
 
 **Rule ID:** `code-smell.identical-subexpression`
 **Severity:** Warning
@@ -847,6 +856,7 @@ These are almost always bugs -- inspect each occurrence and fix the intended log
 <!-- llms:skip-end -->
 
 ## Unused Private Members
+<!-- man: rule code-smell.unused-private -->
 
 **Rule ID:** `code-smell.unused-private`
 
@@ -903,6 +913,7 @@ class OrderService
 <!-- llms:skip-end -->
 
 ## Unreachable Code
+<!-- man: rule code-smell.unreachable-code -->
 
 **Rule ID:** `code-smell.unreachable-code`
 

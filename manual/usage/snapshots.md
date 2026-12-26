@@ -1,4 +1,5 @@
 # Snapshots and queries
+<!-- man: guide snapshots -->
 
 Save a dependency analysis before a refactoring. Keep the ID printed by
 `snapshot:create` to inspect that exact result later.

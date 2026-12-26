@@ -10,6 +10,9 @@
 /*                       export-ignore
 /src                     -export-ignore
 /src/**/*.md             export-ignore
+# `qmx man` prints these texts. It reads English only.
+/manual                  -export-ignore
+/manual/**/*.ru.md       export-ignore
 /bin                     -export-ignore
 /composer.json           -export-ignore
 /LICENSE                 -export-ignore

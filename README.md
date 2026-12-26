@@ -28,6 +28,9 @@ bin/qmx check src/ --format=json
 
 # Pre-commit hook
 bin/qmx hook:install
+
+# Look up a rule, key, command or format offline
+bin/qmx man complexity.ccn
 ```
 
 ## Output Formats

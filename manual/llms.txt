@@ -32,6 +32,7 @@ It reads source code and never runs or edits it. It does not check types, track 
 | Export the dependency graph | `snapshot:export --format=json` or `dot` | [Snapshots](https://qualimetrix.dev/usage/snapshots.md) |
 | Share configuration between projects | `imports` in `qmx.yaml`, `qmx.dist.yaml` | [Configuration](https://qualimetrix.dev/getting-started/configuration.md#splitting-a-configuration) |
 | Get configuration completion in an editor | `qmx.schema.json` | [Configuration](https://qualimetrix.dev/getting-started/configuration.md#editor-support) |
+| Look up a rule, finding code, `qmx.yaml` key, command or format offline | `man complexity.ccn`, `man failOn`; `man` lists what it covers | [CLI options](https://qualimetrix.dev/usage/cli-options.md#man) |
 | Speed up or profile a run | parallel workers and an AST cache by default; `--workers`, `--profile` | [CLI options](https://qualimetrix.dev/usage/cli-options.md) |
 
 ## Rules
@@ -60,6 +61,7 @@ Commands:
 ```
 vendor/bin/qmx check [paths]  # analyze code, report violations
 vendor/bin/qmx rules  # list all rules with options
+vendor/bin/qmx man [words]  # this documentation offline: man complexity.ccn, man failOn, man rule; without words, what it covers
 vendor/bin/qmx architecture:test <files>...  # check what the architecture configuration allows and refuses, on classes that need not exist
 vendor/bin/qmx snapshot:create [paths] [--pin=name]  # save an immutable analysis and print its ID
 vendor/bin/qmx snapshot:show [id] [--format=json]  # current by default; exact ID reads offline

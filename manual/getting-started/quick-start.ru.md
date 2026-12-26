@@ -78,6 +78,15 @@ vendor/bin/qmx check src/ --format=html -o report.html
 
 Откройте `report.html` в браузере для изучения результатов.
 
+### Встроенная справка
+
+Документация встроена и работает без сети (на английском):
+
+```bash
+vendor/bin/qmx man                  # что в ней есть
+vendor/bin/qmx man complexity.ccn   # правило, ключ, команда или формат по имени
+```
+
 ---
 
 ## 1. Pre-commit хук

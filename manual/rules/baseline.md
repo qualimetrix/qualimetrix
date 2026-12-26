@@ -1,8 +1,10 @@
 # Baseline Rules
+<!-- man: rule baseline -->
 
 Baseline rules audit the acceptance file after comparison.
 
 ## Unused Entry
+<!-- man: rule baseline.unused-entry -->
 
 **Rule ID:** `baseline.unused-entry`
 **Severity:** Warning

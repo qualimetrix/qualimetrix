@@ -1,10 +1,12 @@
 # Suppression Rules
+<!-- man: rule suppression -->
 
 Suppression rules report on the run's own suppression configuration rather than on the code it analysed. A `suppress_paths` or `suppress_namespaces` value that names nothing hides nothing and never will, while its author believes it is hiding something.
 
 ---
 
 ## Suppression Configuration
+<!-- man: rule suppression.configuration -->
 
 **Rule ID:** `suppression.configuration`
 
@@ -121,6 +123,9 @@ If a value is correct and cannot be corrected — a `qmx.yaml` shared across rep
 - Accept it in a baseline you write by hand. A written entry naming the channel and the finding's `occurrence` under `project:` is honoured like any other. Because the value is part of that occurrence, the acceptance names *that* value: replacing it with a different unbound one is reported rather than passing under the accepted entry.
 
 ### The channels
+<!-- man: rule suppression.unmatched-path -->
+<!-- man: rule suppression.unmatched-namespace -->
+<!-- man: rule suppression.unmatched-rule-ledger -->
 
 | Channel                             | What it detects                                                                                                                                    |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |

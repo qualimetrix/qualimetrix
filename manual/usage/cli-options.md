@@ -1,12 +1,16 @@
 # CLI Options
+<!-- man: guide cli-options -->
 
 Use `check` to analyse code. Other commands manage baselines and Git hooks, query snapshots and visualise the dependency graph.
 
 ## check command
+<!-- man: command check -->
 
 ```bash
 bin/qmx check [options] [--] [<paths>...]
 ```
+
+`bin/qmx check --help` lists every option. They are described by subject: [files](#file-options), [presets](#preset-options), [output](#output-options), [cache](#cache-options), [baseline](#baseline-options), [suppression](#suppression-options), [Git scope](#git-scope-options), [execution](#execution-options), [profiling](#profiling-options), [rules](#rule-options).
 
 ### Paths argument
 
@@ -1152,6 +1156,7 @@ bin/qmx baseline:cleanup baseline.json src/ --remove=<selector>
 ```
 
 ### directives
+<!-- man: command directives -->
 
 Report what every inline `@qmx-ignore` and `@qmx-threshold` in the analysed tree actually does. A suppression is judged by what it silenced; a threshold directive is judged by removing it and executing the rules again over the run's own measurements — by default only the rule it addresses, one execution per directive.
 
@@ -1268,6 +1273,20 @@ Where a rule publishes no boundary alongside its finding, an `inert` verdict car
 On error, `--format=json` prints `{"error": "...", "exit_code": N, "position": ..., "source": ..., "further_errors": [...]}` to stdout instead of the human `<error>` line.
 
 ### Snapshot commands { #snapshot-commands }
+<!-- man: command snapshot:create -->
+<!-- man: command snapshot:list -->
+<!-- man: command snapshot:prune -->
+<!-- man: command snapshot:show -->
+<!-- man: command snapshot:diff -->
+<!-- man: command snapshot:graph:deps -->
+<!-- man: command snapshot:graph:dependents -->
+<!-- man: command snapshot:graph:path -->
+<!-- man: command snapshot:graph:edges -->
+<!-- man: command snapshot:graph:cycles -->
+<!-- man: command snapshot:graph:consumers -->
+<!-- man: command snapshot:graph:unreached -->
+<!-- man: command snapshot:views:assignment -->
+<!-- man: command snapshot:views:explain -->
 
 All commands below accept `--cache-dir=DIR`, `--format=text|json` (default
 `text`) and `--limit=N` (positive, default 50 per list, including nested
@@ -1319,6 +1338,7 @@ namespace segments. `--view` filters only the query; `check` still evaluates
 all configured views for the selected rules.
 
 #### snapshot:export { #snapshot-export }
+<!-- man: command snapshot:export -->
 
 Use `--format=dot` for Graphviz. Direction, clusters and namespace selectors
 apply only to DOT. `--direction` has no short alias; global `-d` changes the
@@ -1375,6 +1395,7 @@ emits no partial graph. It does not create a missing output file and preserves
 an existing destination byte-for-byte.
 
 ### hook:install
+<!-- man: command hook:install -->
 
 Install a git pre-commit hook:
 
@@ -1386,6 +1407,7 @@ bin/qmx hook:install --force
 ```
 
 ### hook:status
+<!-- man: command hook:status -->
 
 Show the current status of the pre-commit hook:
 
@@ -1394,6 +1416,7 @@ bin/qmx hook:status
 ```
 
 ### hook:uninstall
+<!-- man: command hook:uninstall -->
 
 Remove the pre-commit hook:
 
@@ -1404,7 +1427,41 @@ bin/qmx hook:uninstall
 bin/qmx hook:uninstall --restore-backup
 ```
 
+### man
+<!-- man: command man -->
+
+Read this documentation offline. Everything published for agents on the site is built into the package, the PHAR and the Docker image.
+
+```bash
+# What the manual has
+bin/qmx man
+
+# A name from a finding, an error or a configuration file
+bin/qmx man complexity.ccn
+bin/qmx man failOn
+
+# One section of an entry
+bin/qmx man complexity.ccn thresholds
+
+# All entries of a catalog
+bin/qmx man rule
+```
+
+| Form                               | Result                                     |
+| ---------------------------------- | ------------------------------------------ |
+| `man`                              | What the manual is, its catalogs, examples |
+| `man <catalog>`                    | The entries of a catalog                   |
+| `man [<catalog>] <name>`           | The entry                                  |
+| `man [<catalog>] <name> <section>` | One section of the entry                   |
+
+The catalogs are `rule`, `config`, `command`, `format` and `guide`. Leave the catalog out unless the name is in several: the answer then lists the commands to choose from. Spellings of one key are equal: `failOn`, `fail_on` and `fail-on`.
+
+An entry over 8,000 characters that has subheadings is cut at one of them, and the sections left out are listed with their commands. `--full` prints it whole, with the entries inside it.
+
+An unknown name exits with code 3 and lists close entries; a similar entry is never opened in place of the one you asked for. Two names open the entry that contains them, and the answer says so: a deeper key after `config` (`man config architecture.layers.patterns`) and a metric of your own (`man computed.risk`). The command does not read the project, so it also answers when `qmx.yaml` is broken.
+
 ### rules
+<!-- man: command rules -->
 
 Accepts `--config=FILE` and repeatable `--preset=PRESET`, judges the complete
 document and includes named computed metrics. It marks rules disabled by the

@@ -1,8 +1,10 @@
 # Changes in Git
+<!-- man: guide architecture-changes -->
 
 Moving a class can make a violation disappear without changing any dependency. In a [Git report](../../usage/git-integration.md#movement) these rules show such moves and, on request, every new declaration. Neither runs without `--report=git:…` and a declared view.
 
 ## Membership change { #membership-change }
+<!-- man: rule architecture.membership-change -->
 
 **Rule ID:** `architecture.membership-change`
 
@@ -33,6 +35,7 @@ views can still yield moves. `allow`, `exposes`, `coverage`, `refines` and
 `acyclic` do not decide membership.
 
 ## New declaration { #new-declaration }
+<!-- man: rule architecture.new-declaration -->
 
 **Rule ID:** `architecture.new-declaration`
 

@@ -1,4 +1,5 @@
 # Size Rules
+<!-- man: rule size -->
 
 Size rules catch classes and namespaces that have grown too large. Large classes are harder to understand, test, and maintain. These rules set upper bounds on how big your code units should be.
 
@@ -9,6 +10,7 @@ configuration remain unchanged.
 ---
 
 ## Method Count
+<!-- man: rule size.method-count -->
 
 **Rule ID:** `size.method-count`
 
@@ -27,7 +29,6 @@ Counts behavioral methods in a class. A `get`/`is`/`has` method is a getter only
 | 21--30  | Very large class -- review responsibilities |
 | 30+     | God Class territory -- split immediately    |
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 | Value  | Severity | Meaning                                    |
@@ -35,7 +36,6 @@ Counts behavioral methods in a class. A `get`/`is`/`has` method is a getter only
 | 1--19  | OK       | Reasonable class size                      |
 | 20--29 | Warning  | Class is getting large, consider splitting |
 | 30+    | Error    | Class is too large, should be refactored   |
-<!-- llms:skip-end -->
 
 ### Configuration
 
@@ -118,6 +118,7 @@ class OrderService
 <!-- llms:skip-end -->
 
 ## Class Count
+<!-- man: rule size.class-count -->
 
 **Rule ID:** `size.class-count`
 
@@ -136,7 +137,6 @@ Counts classes declared directly in each namespace (package), including parent n
 | 15--24  | Large namespace -- consider sub-namespacing |
 | 25+     | Bloated namespace                           |
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 | Value  | Severity | Meaning                                       |
@@ -144,7 +144,6 @@ Counts classes declared directly in each namespace (package), including parent n
 | 1--14  | OK       | Focused namespace                             |
 | 15--24 | Warning  | Namespace is getting crowded                  |
 | 25+    | Error    | Namespace should be split into sub-namespaces |
-<!-- llms:skip-end -->
 
 ### Configuration
 
@@ -207,6 +206,7 @@ App\Service\                  # 28 classes -- too many!
 <!-- llms:skip-end -->
 
 ## Property Count
+<!-- man: rule size.property-count -->
 
 **Rule ID:** `size.property-count`
 
@@ -228,7 +228,6 @@ Counts the number of properties (fields) in a class. A class with many propertie
 !!! note
     This rule uses an inclusive comparison (`>=`). A class with exactly 15 properties reaches the default warning boundary.
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 | Value  | Severity | Meaning                                          |
@@ -236,7 +235,6 @@ Counts the number of properties (fields) in a class. A class with many propertie
 | 1--14  | OK       | Reasonable number of properties                  |
 | 15--19 | Warning  | Too many properties, consider extracting objects |
 | 20+    | Error    | Far too many properties, refactor needed         |
-<!-- llms:skip-end -->
 
 ### Configuration
 

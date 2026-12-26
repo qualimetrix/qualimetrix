@@ -1,4 +1,5 @@
 # Complexity Rules
+<!-- man: rule complexity -->
 
 Complexity rules measure how tangled and branching your code is. The more branches, loops, and conditions a method has, the harder it is to understand, test, and change without introducing bugs.
 
@@ -7,6 +8,7 @@ Think of it like directions to someone's house: "go straight, then turn left" is
 ---
 
 ## Cyclomatic Complexity
+<!-- man: rule complexity.ccn -->
 
 **Rule ID:** `complexity.ccn`
 
@@ -28,7 +30,6 @@ The number roughly tells you the minimum number of test cases you need to fully 
 | 21--50 | Very complex, hard to maintain and test |
 | 50+    | Extremely complex -- split immediately  |
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 **Callable level** (enabled by default):
@@ -44,7 +45,6 @@ The number roughly tells you the minimum number of test cases you need to fully 
 | ------- | --------- | -------- |
 | Warning | >= 30     | Warning  |
 | Error   | >= 50     | Error    |
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -139,6 +139,7 @@ bin/qmx check src/ --rule-opt="complexity.ccn:class.enabled=false"
 ---
 
 ## Cognitive Complexity
+<!-- man: rule complexity.cognitive -->
 
 **Rule ID:** `complexity.cognitive`
 
@@ -163,7 +164,6 @@ Key differences from cyclomatic complexity:
 | 16--30    | Complex, hard to follow                     |
 | 30+       | Very hard to follow -- refactoring required |
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 **Callable level** (enabled by default):
@@ -179,7 +179,6 @@ Key differences from cyclomatic complexity:
 | ------- | --------- | -------- |
 | Warning | >= 30     | Warning  |
 | Error   | >= 50     | Error    |
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -310,6 +309,7 @@ bin/qmx check src/ --rule-opt="complexity.cognitive:callable.error=40"
 ---
 
 ## NPath Complexity
+<!-- man: rule complexity.npath -->
 
 **Rule ID:** `complexity.npath`
 
@@ -334,7 +334,6 @@ This makes NPath grow very fast. It reflects the true testing burden: to fully t
 
 The category label is included in violation messages (e.g., "NPath complexity is 36120 (very high)") to help prioritize without memorizing the NPath scale.
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 **Callable level** (enabled by default):
@@ -344,8 +343,12 @@ The category label is included in violation messages (e.g., "NPath complexity is
 | Warning | >= 200    | Warning  |
 | Error   | >= 1000   | Error    |
 
-**Class level** (disabled by default) -- checks the maximum NPath among methods.
-<!-- llms:skip-end -->
+**Class level** (disabled by default) -- checks the maximum NPath among methods. The limits once you enable it:
+
+| Level   | Threshold | Severity |
+| ------- | --------- | -------- |
+| Warning | >= 500    | Warning  |
+| Error   | >= 1000   | Error    |
 
 <!-- llms:skip-begin -->
 ### Example
@@ -463,6 +466,7 @@ bin/qmx check src/ --rule-opt="complexity.npath:class.enabled=true"
 ---
 
 ## WMC -- Weighted Methods per Class
+<!-- man: rule complexity.wmc -->
 
 **Rule ID:** `complexity.wmc`
 
@@ -483,14 +487,12 @@ A class with 20 simple getter/setter methods (each with complexity 1) has WMC = 
 | 51--80 | Very large class                                |
 | 80+    | Excessive -- strongly consider splitting        |
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 | Level   | Threshold | Severity |
 | ------- | --------- | -------- |
 | Warning | >= 50     | Warning  |
 | Error   | >= 80     | Error    |
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example

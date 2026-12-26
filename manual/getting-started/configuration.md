@@ -1,4 +1,5 @@
 # Configuration
+<!-- man: guide configuration -->
 
 Qualimetrix works out of the box with sensible defaults. A configuration file lets you customize thresholds, disable rules, and exclude paths to fit your project.
 
@@ -78,6 +79,7 @@ build on other files and built-in presets through [`imports`](#splitting-a-confi
 ## Configuration Sections
 
 ### Paths
+<!-- man: config paths -->
 
 Directories or PHP files to analyze:
 
@@ -108,6 +110,7 @@ file symlinks. `.` and equivalent root spellings are valid. A directory targetin
 outside refuses with exit 3; `--working-dir` chooses the intended root.
 
 ### Exclude
+<!-- man: config exclude -->
 
 Filesystem entries removed from analysis: files, directories and other matching entries. The walk does not descend into an excluded directory:
 
@@ -128,6 +131,7 @@ any failure takes priority with exit 4. See
 [Paths argument](../usage/cli-options.md#paths-argument).
 
 ### Include Generated
+<!-- man: config includeGenerated -->
 
 By default, files with a `@generated` annotation in the first 2 KB are automatically skipped from analysis. To include them:
 
@@ -138,6 +142,7 @@ include_generated: true
 Equivalent CLI: `--include-generated`
 
 ### Include Autoload Dev
+<!-- man: config includeAutoloadDev -->
 
 By default, the code `composer.json` declares under `autoload-dev` is not part of the project: a run with no `paths` analyses only the paths `autoload` declares (in any autoload form: `psr-4`, `psr-0`, `classmap`, `files`), and a run is judged against those alone when Qualimetrix asks whether it covered the whole project. To count test code as part of the project in both places:
 
@@ -150,6 +155,7 @@ Paths you write yourself are not widened; with `paths: [src]`, the run is report
 Equivalent CLI: `--include-autoload-dev`
 
 ### Suppress Paths
+<!-- man: config suppressPaths -->
 
 Path selectors suppress violations while the files **are still analyzed**. Each YAML item is a one-entry mapping: `exact` selects one canonical project-relative path, `subtree` also selects `/`-separated descendants, and `regex` accepts a delimiterless PCRE fragment that Qualimetrix anchors to the whole path:
 
@@ -184,6 +190,7 @@ do not suppress them. Migrate intended namespace suppression to
     under the [rules that refuse them](#per-rule-project-scoped-producers).
 
 ### Suppress Namespaces
+<!-- man: config suppressNamespaces -->
 
 Suppress violations for classes in selected namespaces. Namespace selectors use the same three explicit forms; `subtree` follows `\` namespace boundaries and `regex` is automatically full-subject:
 
@@ -219,6 +226,7 @@ Also available as a CLI option: `--suppress-namespace` (merged with YAML config)
     under the [rules that refuse them](#per-rule-project-scoped-producers).
 
 ### Rules
+<!-- man: config rules -->
 
 Control which rules are active and set custom thresholds.
 
@@ -508,6 +516,7 @@ See [Baseline > @qmx-threshold](../usage/baseline.md#per-symbol-threshold-overri
 <!-- llms:skip-end -->
 
 ### Rule and Channel Selectors
+<!-- man: guide selectors -->
 
 Every place that names a rule or a finding channel — `disabled_rules`, `only_rules`, their CLI
 equivalents, `suppress_namespace_channels`, and the `@qmx-ignore` family in source code — reads
@@ -552,6 +561,7 @@ for the full inline-directive syntax, and [Rules > Annotations](../rules/annotat
 the tool reports when a directive addresses nothing.
 
 ### Disabled Rules
+<!-- man: config disabledRules -->
 
 Disable specific rules, channels, or whole groups:
 
@@ -571,6 +581,7 @@ disabled_rules:
 ```
 
 ### Only Rules
+<!-- man: config onlyRules -->
 
 Filter directly selected rules; declared diagnostic roles may also be admitted:
 
@@ -583,6 +594,7 @@ only_rules:
 Equivalent CLI: `--only-rule=complexity.ccn --only-rule=complexity.cognitive`
 
 ### Fail On
+<!-- man: config failOn -->
 
 Control which severity levels cause a non-zero exit code:
 
@@ -655,6 +667,7 @@ baseline workflow see [One-run ratchet](../usage/baseline.md#ratchet).
     Fix the cause, or switch the check off with `disabled_rules`.
 
 ### Exclude Health
+<!-- man: config exclude_health -->
 
 Exclude specific health dimensions from scoring. The excluded dimensions are not shown in the health summary and do not contribute to the overall score:
 
@@ -667,6 +680,7 @@ exclude_health:
 Equivalent CLI: `--exclude-health=typing --exclude-health=maintainability`
 
 ### Memory limit
+<!-- man: config memoryLimit -->
 
 Set the PHP memory limit for analysis. By default, PHP's `memory_limit` from `php.ini` is used. The limit applies to the worker processes as well, where files are parsed and measured; a file a worker could not finish within it is reported as failed, and the failure names the limit.
 
@@ -678,6 +692,7 @@ memory_limit: 1G    # 1 gigabyte
 Equivalent CLI: `--memory-limit=1G`. A value above `PHP_INT_MAX` bytes refuses with exit 3.
 
 ### Format
+<!-- man: config format -->
 
 Set the default output format:
 
@@ -688,6 +703,7 @@ format: summary   # Default
 ```
 
 ### Cache
+<!-- man: config cache -->
 
 Control AST caching for faster repeated runs:
 
@@ -702,6 +718,7 @@ cache:
 Equivalent CLI: `--no-cache` to disable, `--cache-dir=DIR` to change directory.
 
 ### Parallel Processing
+<!-- man: config parallel -->
 
 Architecture checks that skip numeric metrics use one process by default
 to reduce memory use. An explicit `parallel.workers` or `--workers` also
@@ -729,6 +746,7 @@ detection is not configurable: `namespace.strategy` and
 `namespace.composer_json` are rejected as unknown keys.
 
 ### Coupling
+<!-- man: config coupling -->
 
 Configure framework namespace prefixes for the CBO (Coupling Between Objects) metric. Dependencies on framework namespaces are tracked separately as `coupling.cbo-app` and `coupling.ce-framework`:
 
@@ -750,6 +768,9 @@ Namespace aggregation follows the analyzed declarations. Custom
 supported and are rejected as unknown keys.
 
 ### Architecture
+<!-- man: config architecture -->
+<!-- man: config architecture.max_reach_work -->
+<!-- man: config architecture.max_reach_output_bytes -->
 
 Use one `architecture.views` map for independent policies. Names match `[a-z][a-z0-9-]*` (case-sensitive). Each view accepts:
 
@@ -831,12 +852,14 @@ Both accept global and per-rule path and namespace exclusions at the
 current declaration. Hiding an event does not remove a comparison gap.
 
 ### Computed Metrics
+<!-- man: config computed_metrics -->
 
 The `computed_metrics:` root key configures the six built-in health scores (`health.complexity`, `health.cohesion`, `health.coupling`, `health.typing`, `health.maintainability`, `health.overall`) and any user-defined computed metrics. This is a large enough surface — accepted keys, thresholds, custom formulas, available variables and functions — to have its own reference: see [Health Scores > Configuration](../reference/health-scores.md#configuration) for the full schema.
 
 ---
 
 ## Presets
+<!-- man: guide presets -->
 
 <!-- llms:skip-begin -->
 Presets are named configuration bundles that apply predefined settings — thresholds, disabled rules, fail behavior — in a single flag. Instead of manually tuning dozens of options, pick a preset that matches your project's maturity.
@@ -875,6 +898,7 @@ vendor/bin/qmx check src/ --preset=./my-preset.yaml
 ---
 
 ## Splitting a configuration {#splitting-a-configuration}
+<!-- man: config imports -->
 
 The root configuration file can list the files it builds on under `imports`:
 
@@ -1166,6 +1190,7 @@ This makes it easy to experiment without editing the config file.
 <!-- llms:skip-end -->
 
 ## How layers combine {#how-layers-combine}
+<!-- man: guide precedence -->
 
 Every source of configuration is a **layer**: the built-in defaults, what
 `composer.json` discovery finds, each preset in the order given, the files and
@@ -2000,6 +2025,7 @@ The generated table of every key is on the [website](https://qualimetrix.dev/get
 ---
 
 ## Configuration Validation
+<!-- man: guide configuration-validation -->
 
 Qualimetrix validates your configuration file and reports clear errors for common mistakes.
 
@@ -2260,6 +2286,7 @@ rules:
 ---
 
 ## Editor support {#editor-support}
+<!-- man: guide editor-support -->
 
 Qualimetrix ships a JSON Schema of its configuration file, `qmx.schema.json`.
 Point an editor that validates YAML against JSON Schema at it, and while you

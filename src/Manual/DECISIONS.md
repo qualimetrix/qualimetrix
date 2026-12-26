@@ -24,3 +24,24 @@ delivery adapter. Addresses of the website, its navigation and the check of
 authored link names an anchor of the website, which numbers repeated headings
 over the full page. Numbering the compact text would send the link to another
 section.
+
+**An address is written below its heading, not derived from it.** Headings are
+prose and change; the names of rules and keys are what a finding or an error
+shows. A registry apart from the texts was rejected: a moved section would leave
+it behind silently. `ManualAddressesTest` holds the addresses against the
+registries of the product.
+
+**The catalog is optional, and a name in several catalogs opens none.** A reader
+has a name from the output and often not its kind. Picking a catalog for them
+would hide the other entry.
+
+**A miss lists close entries and never opens one.** A similar article could pass
+for the answer. Two exceptions open an entry that certainly contains the name, and
+say so: a deeper key when `config` is named, and a name below one that
+also has the address `name.*`, because projects define such names themselves.
+
+**Long entries are cut at subheadings, not into numbered pages.** "Page 2" does not
+say what is in it, and its borders move with every edit.
+
+**`qmx man` reads nothing of the project.** It is needed most when `qmx.yaml` is
+broken.

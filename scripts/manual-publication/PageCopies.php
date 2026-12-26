@@ -9,7 +9,6 @@ use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Manual\ManualLibrary;
 use Qualimetrix\Manual\Page\CompactPage;
 use Qualimetrix\Manual\Page\MalformedPage;
-use Qualimetrix\Manual\Page\PageLine;
 use Qualimetrix\Manual\Rendering\CompactRenderer;
 
 /**
@@ -39,7 +38,7 @@ final readonly class PageCopies
     public static function of(ManualLibrary $library, array $navigation): self
     {
         $published = array_values(array_diff($navigation, self::HTML_ONLY_PAGES));
-        $sources = $library->pages();
+        $sources = PagesOnDisk::in($library->directory);
         $pages = array_map(static fn(RelativePath $page): string => $page->value(), $sources);
         $problems = [
             ...self::each('%s: not in the navigation of the site', array_diff($pages, $published)),
@@ -53,9 +52,8 @@ final readonly class PageCopies
             $target = new PageCopyLinks($pages, self::HTML_ONLY_PAGES);
             try {
                 $compact = CompactPage::fromSource($library->source($page));
-                $lines = array_map(static fn(PageLine $line): string => $line->text, $compact->lines);
-                $anchors[$page->value()] = $compact->anchors;
-                $texts[$page->value()] = new CompactRenderer($target)->render($page, $lines);
+                $anchors[$page->value()] = array_values(array_filter(array_column($compact->wholePage, 'anchor'), is_string(...)));
+                $texts[$page->value()] = new CompactRenderer($target)->render($page, $compact->lines);
             } catch (MalformedPage $malformed) {
                 $problems[] = $page->value() . ': ' . $malformed->getMessage();
 

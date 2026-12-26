@@ -1,4 +1,5 @@
 # GitHub Actions Integration
+<!-- man: guide github-actions -->
 
 The Qualimetrix provides a GitHub Action for easy integration into your CI/CD pipelines.
 

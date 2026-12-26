@@ -1,4 +1,5 @@
 # Remediation Time Reference
+<!-- man: guide remediation-time -->
 
 Every violation carries an estimated remediation time, shown in debt summaries and reports. Each rule declares its own base estimate — the average effort for a typical violation of that kind. When a violation also carries a metric value and a threshold, the base time is scaled by how far the metric overshoots the threshold: `base * max(1, ln(overshoot))`. Minor overshoots get close to the base time; extreme ones get much more.
 

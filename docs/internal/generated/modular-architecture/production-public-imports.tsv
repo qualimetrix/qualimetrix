@@ -2993,6 +2993,7 @@ Qualimetrix\Core\Environment\EnvironmentFailureInterface	Core.Environment	Qualim
 Qualimetrix\Core\Environment\EnvironmentFailureInterface	Core.Environment	Qualimetrix\Infrastructure\Console\Snapshot\SnapshotFailure	Infrastructure.Console	src/Infrastructure/Console/Snapshot/SnapshotFailure.php	ast-name
 Qualimetrix\Core\Environment\EnvironmentFailureInterface	Core.Environment	Qualimetrix\Infrastructure\Git\GitUnavailable	Infrastructure.Git	src/Infrastructure/Git/GitUnavailable.php	ast-name
 Qualimetrix\Core\Environment\EnvironmentFailureInterface	Core.Environment	Qualimetrix\Infrastructure\Parallel\WorkerStartFailure	Infrastructure.Parallel	src/Infrastructure/Parallel/WorkerStartFailure.php	ast-name
+Qualimetrix\Core\Environment\EnvironmentFailureInterface	Core.Environment	Qualimetrix\Manual\ManualUnavailable	Manual	src/Manual/ManualUnavailable.php	ast-name
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument	Analysis.Configuration	src/Analysis/Configuration/Contract/ConfigurationDocument.php	ast-name
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Analysis\Configuration\Document\AuthoredLayer	Analysis.Configuration	src/Analysis/Configuration/Document/AuthoredLayer.php	ast-name
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Analysis\Configuration\Loader\ImportSelection	Analysis.Configuration	src/Analysis/Configuration/Loader/ImportSelection.php	ast-name
@@ -3419,6 +3420,10 @@ Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Core\Symbol\SymbolPath	
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Infrastructure\Git\ChangeListing\ChangedFile	Infrastructure.Git	src/Infrastructure/Git/ChangeListing/ChangedFile.php	ast-name
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Infrastructure\Git\GitRepositoryLocator	Infrastructure.Git	src/Infrastructure/Git/GitRepositoryLocator.php	ast-name
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Infrastructure\Parallel\Strategy\AmphpParallelStrategy	Infrastructure.Parallel	src/Infrastructure/Parallel/Strategy/AmphpParallelStrategy.php	ast-name
+Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Manual\Address\Article	Manual	src/Manual/Address/Article.php	ast-name
+Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Manual\Address\ArticleReader	Manual	src/Manual/Address/ArticleReader.php	ast-name
+Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Manual\Address\ManualIndex	Manual	src/Manual/Address/ManualIndex.php	ast-name
+Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Manual\Address\PagePlaces	Manual	src/Manual/Address/PagePlaces.php	ast-name
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Manual\ManualLibrary	Manual	src/Manual/ManualLibrary.php	ast-name
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Manual\Rendering\CompactRenderer	Manual	src/Manual/Rendering/CompactRenderer.php	ast-name
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Manual\Rendering\PageLink	Manual	src/Manual/Rendering/PageLink.php	ast-name
@@ -3513,6 +3518,8 @@ Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Infrastructure\Console
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Infrastructure\Console\Directives\DirectiveAuditPresenter	Infrastructure.Console	src/Infrastructure/Console/Directives/DirectiveAuditPresenter.php	ast-name
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Infrastructure\Console\Directives\DirectivesCommand	Infrastructure.Console	src/Infrastructure/Console/Directives/DirectivesCommand.php	ast-name
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Infrastructure\Console\Hook\AbstractHookCommand	Infrastructure.Console	src/Infrastructure/Console/Hook/AbstractHookCommand.php	ast-name
+Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Infrastructure\Console\Manual\ManCommand	Infrastructure.Console	src/Infrastructure/Console/Manual/ManCommand.php	ast-name
+Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Infrastructure\Console\Manual\ManualCommandLine	Infrastructure.Console	src/Infrastructure/Console/Manual/ManualCommandLine.php	ast-name
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Infrastructure\Console\PolicyTest\PolicyTestCommand	Infrastructure.Console	src/Infrastructure/Console/PolicyTest/PolicyTestCommand.php	ast-name
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Infrastructure\Console\PolicyTest\PolicyTestPresenter	Infrastructure.Console	src/Infrastructure/Console/PolicyTest/PolicyTestPresenter.php	ast-name
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter	Infrastructure.Console	src/Infrastructure/Console/Refusal/RefusalPresenter.php	ast-name
@@ -3523,6 +3530,7 @@ Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Infrastructure\Console
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCommand	Infrastructure.Console	src/Infrastructure/Console/Snapshot/History/SnapshotCommand.php	ast-name
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPresenter	Infrastructure.Console	src/Infrastructure/Console/Snapshot/History/SnapshotPresenter.php	ast-name
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Infrastructure\Console\Snapshot\Query\QueryAnswer	Infrastructure.Console	src/Infrastructure/Console/Snapshot/Query/QueryAnswer.php	ast-name
+Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Manual\ManualLibrary	Manual	src/Manual/ManualLibrary.php	ast-name
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Manual\Rendering\PageLink	Manual	src/Manual/Rendering/PageLink.php	ast-name
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Reporting\Formatter\Health\HealthTextFormatter	Reporting	src/Reporting/Formatter/Health/HealthTextFormatter.php	ast-name
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Reporting\Formatter\Html\HtmlProjectMetadata	Reporting	src/Reporting/Formatter/Html/HtmlProjectMetadata.php	ast-name
@@ -4278,6 +4286,20 @@ Qualimetrix\Infrastructure\Rule\RuleRegistryInterface	Infrastructure.Rule	Qualim
 Qualimetrix\Infrastructure\Rule\RuleRegistryInterface	Infrastructure.Rule	Qualimetrix\Infrastructure\Console\Invocation\CommandDefinition\CheckCommandDefinition	Infrastructure.Console	src/Infrastructure/Console/Invocation/CommandDefinition/CheckCommandDefinition.php	ast-name
 Qualimetrix\Infrastructure\Rule\RuleRegistryInterface	Infrastructure.Rule	Qualimetrix\Infrastructure\DependencyInjection\Baseline\BaselineCommandsConfigurator	Infrastructure.DependencyInjection	src/Infrastructure/DependencyInjection/Baseline/BaselineCommandsConfigurator.php	ast-name
 Qualimetrix\Infrastructure\Rule\RuleRegistryInterface	Infrastructure.Rule	Qualimetrix\Infrastructure\DependencyInjection\RuleCatalog\RuleConfigurator	Infrastructure.DependencyInjection	src/Infrastructure/DependencyInjection/RuleCatalog/RuleConfigurator.php	ast-name
+Qualimetrix\Manual\Address\Article	Manual	Qualimetrix\Infrastructure\Console\Manual\ArticlePrinter	Infrastructure.Console	src/Infrastructure/Console/Manual/ArticlePrinter.php	ast-name
+Qualimetrix\Manual\Address\Entry	Manual	Qualimetrix\Infrastructure\Console\Manual\ManualDesk	Infrastructure.Console	src/Infrastructure/Console/Manual/ManualDesk.php	ast-name
+Qualimetrix\Manual\Address\ManualIndex	Manual	Qualimetrix\Infrastructure\Console\Manual\ManualCommandLine	Infrastructure.Console	src/Infrastructure/Console/Manual/ManualCommandLine.php	ast-name
+Qualimetrix\Manual\Address\ManualIndex	Manual	Qualimetrix\Infrastructure\Console\Manual\ManualDesk	Infrastructure.Console	src/Infrastructure/Console/Manual/ManualDesk.php	ast-name
+Qualimetrix\Manual\Address\ManualIndex	Manual	Qualimetrix\Infrastructure\DependencyInjection\Console\Manual\ManualConfigurator	Infrastructure.DependencyInjection	src/Infrastructure/DependencyInjection/Console/Manual/ManualConfigurator.php	ast-name
+Qualimetrix\Manual\Address\Section	Manual	Qualimetrix\Infrastructure\Console\Manual\ArticlePrinter	Infrastructure.Console	src/Infrastructure/Console/Manual/ArticlePrinter.php	ast-name
+Qualimetrix\Manual\Contract\Catalog	Manual	Qualimetrix\Infrastructure\Console\Manual\ManualDesk	Infrastructure.Console	src/Infrastructure/Console/Manual/ManualDesk.php	ast-name
+Qualimetrix\Manual\Contract\ManualAddress	Manual	Qualimetrix\Infrastructure\Console\Manual\ArticlePrinter	Infrastructure.Console	src/Infrastructure/Console/Manual/ArticlePrinter.php	ast-name
+Qualimetrix\Manual\Contract\ManualAddress	Manual	Qualimetrix\Infrastructure\Console\Manual\ManualCommandLine	Infrastructure.Console	src/Infrastructure/Console/Manual/ManualCommandLine.php	ast-name
+Qualimetrix\Manual\ManualLibrary	Manual	Qualimetrix\Infrastructure\DependencyInjection\Console\Manual\ManualConfigurator	Infrastructure.DependencyInjection	src/Infrastructure/DependencyInjection/Console/Manual/ManualConfigurator.php	ast-name
+Qualimetrix\Manual\Rendering\CompactRenderer	Manual	Qualimetrix\Infrastructure\Console\Manual\ArticlePrinter	Infrastructure.Console	src/Infrastructure/Console/Manual/ArticlePrinter.php	ast-name
+Qualimetrix\Manual\Rendering\CompactRenderer	Manual	Qualimetrix\Infrastructure\DependencyInjection\Console\Manual\ManualConfigurator	Infrastructure.DependencyInjection	src/Infrastructure/DependencyInjection/Console/Manual/ManualConfigurator.php	ast-name
+Qualimetrix\Manual\Rendering\LinkTarget	Manual	Qualimetrix\Infrastructure\Console\Manual\ManualCommandLine	Infrastructure.Console	src/Infrastructure/Console/Manual/ManualCommandLine.php	ast-name
+Qualimetrix\Manual\Rendering\PageLink	Manual	Qualimetrix\Infrastructure\Console\Manual\ManualCommandLine	Infrastructure.Console	src/Infrastructure/Console/Manual/ManualCommandLine.php	ast-name
 Qualimetrix\Reporting\Contract\Formatting\FormatterContext	Reporting	Qualimetrix\Infrastructure\Console\CheckReport\Assembly\ReportAssembler	Infrastructure.Console	src/Infrastructure/Console/CheckReport/Assembly/ReportAssembler.php	ast-name
 Qualimetrix\Reporting\Contract\Formatting\FormatterContext	Reporting	Qualimetrix\Infrastructure\Console\CheckReport\FormatBinding\BoundCheckReportFormat	Infrastructure.Console	src/Infrastructure/Console/CheckReport/FormatBinding/BoundCheckReportFormat.php	ast-name
 Qualimetrix\Reporting\Contract\Formatting\FormatterContext	Reporting	Qualimetrix\Infrastructure\Console\CheckReport\FormatBinding\FormatterContextFactory	Infrastructure.Console	src/Infrastructure/Console/CheckReport/FormatBinding/FormatterContextFactory.php	ast-name

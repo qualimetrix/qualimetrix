@@ -9,24 +9,21 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Manual\ManualLibrary;
-use RuntimeException;
+use Qualimetrix\Manual\ManualUnavailable;
 
 #[CoversClass(ManualLibrary::class)]
 final class ManualLibraryTest extends TestCase
 {
     #[Test]
-    public function itListsEnglishPagesInAFixedOrder(): void
+    public function itListsThePagesOfTheIndexOnce(): void
     {
         $pages = array_map(
             static fn(RelativePath $page): string => $page->value(),
             new ManualLibrary(\dirname(__DIR__, 3) . '/manual')->pages(),
         );
-        $sorted = $pages;
-        sort($sorted, \SORT_STRING);
 
         self::assertContains('rules/architecture/index.md', $pages);
-        self::assertNotContains('rules/architecture/index.ru.md', $pages);
-        self::assertSame($sorted, $pages);
+        self::assertSame(array_values(array_unique($pages)), $pages);
     }
 
     #[Test]
@@ -40,8 +37,8 @@ final class ManualLibraryTest extends TestCase
     #[Test]
     public function itNamesWhatItCannotRead(): void
     {
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Cannot read "rules/none.md" in the manual directory "/nonexistent"');
+        $this->expectException(ManualUnavailable::class);
+        $this->expectExceptionMessage('"rules/none.md" is missing or not readable');
 
         new ManualLibrary('/nonexistent')->source(RelativePath::fromString('rules/none.md'));
     }
@@ -49,8 +46,8 @@ final class ManualLibraryTest extends TestCase
     #[Test]
     public function itRefusesAMissingDirectoryInsteadOfAnEmptyManual(): void
     {
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('The manual directory "/nonexistent" does not exist.');
+        $this->expectException(ManualUnavailable::class);
+        $this->expectExceptionMessage('"llms.txt" is missing or not readable');
 
         new ManualLibrary('/nonexistent')->pages();
     }

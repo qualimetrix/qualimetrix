@@ -4,22 +4,15 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Manual;
 
-use FilesystemIterator;
 use Qualimetrix\Core\Path\RelativePath;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
-use RuntimeException;
-use SplFileInfo;
+use Qualimetrix\Core\ProductIdentity;
 
-/**
- * The English texts of the manual as files. Works inside a PHAR, where
- * `realpath()` and `glob()` do not.
- */
+/** The English texts of the manual as files. Works inside a PHAR, where `realpath()` does not. */
 final readonly class ManualLibrary
 {
     private const string INDEX = 'llms.txt';
 
-    private string $directory;
+    public string $directory;
 
     public function __construct(string $directory)
     {
@@ -27,28 +20,17 @@ final readonly class ManualLibrary
     }
 
     /**
-     * Every page except the index, sorted by path.
+     * The pages the index links to, in its order. The index names every page, so
+     * a file missing from a damaged installation is refused when it is read
+     * instead of passing for a rule that does not exist.
      *
      * @return list<RelativePath>
      */
     public function pages(): array
     {
-        if (!is_dir($this->directory)) {
-            throw new RuntimeException(\sprintf('The manual directory "%s" does not exist.', $this->directory));
-        }
+        preg_match_all('~\]\(' . preg_quote(ProductIdentity::docsUrl(), '~') . '/([^)\s#]+\.md)~', $this->index(), $matches);
 
-        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->directory, FilesystemIterator::SKIP_DOTS));
-        $paths = [];
-        foreach ($files as $file) {
-            \assert($file instanceof SplFileInfo);
-            $path = str_replace('\\', '/', substr($file->getPathname(), \strlen($this->directory) + 1));
-            if (str_ends_with($path, '.md') && !str_ends_with($path, '.ru.md')) {
-                $paths[] = $path;
-            }
-        }
-        sort($paths, \SORT_STRING);
-
-        return array_map(RelativePath::fromString(...), $paths);
+        return array_map(RelativePath::fromString(...), array_values(array_unique($matches[1])));
     }
 
     public function source(RelativePath $page): string
@@ -66,7 +48,7 @@ final readonly class ManualLibrary
     {
         $content = @file_get_contents($this->directory . '/' . $path);
         if ($content === false) {
-            throw new RuntimeException(\sprintf('Cannot read "%s" in the manual directory "%s".', $path, $this->directory));
+            throw ManualUnavailable::in($this->directory, \sprintf('"%s" is missing or not readable', $path));
         }
 
         return $content;

@@ -1,4 +1,5 @@
 # Quick Start
+<!-- man: guide quick-start -->
 
 Three ways to integrate Qualimetrix into your project:
 
@@ -77,6 +78,15 @@ vendor/bin/qmx check src/ --format=html -o report.html
 ```
 
 Open `report.html` in your browser to explore the results.
+
+### Look something up
+
+The documentation is built in and works offline:
+
+```bash
+vendor/bin/qmx man                  # what it covers
+vendor/bin/qmx man complexity.ccn   # a rule, key, command or format by name
+```
 
 ---
 

@@ -31,6 +31,14 @@ bin/qmx hook:status
 bin/qmx hook:uninstall
 ```
 
+A command about the tool itself, which neither analyzes code nor manages an
+artifact, is also top-level:
+
+```
+bin/qmx rules            # what the tool checks
+bin/qmx man              # the built-in manual
+```
+
 **Rule of thumb:** If the command operates on source code and produces analysis output → top-level.
 If it manages a tool subsystem or resource → namespaced.
 

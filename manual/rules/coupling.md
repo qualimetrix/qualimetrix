@@ -1,4 +1,5 @@
 # Coupling Rules
+<!-- man: rule coupling -->
 
 Coupling rules measure how tightly your classes depend on each other. When classes are tightly coupled, changing one class can break many others. Loosely coupled code is easier to test (you can isolate a class), easier to change (fewer side effects), and easier to reuse.
 
@@ -12,6 +13,7 @@ Think of coupling like wires connecting boxes. The more wires between two boxes,
 ---
 
 ## CBO -- Coupling Between Objects
+<!-- man: rule coupling.cbo -->
 
 **Rule ID:** `coupling.cbo`
 
@@ -46,7 +48,6 @@ The other side is named by the namespace that declares the class, so the number 
 
 **A namespace is judged on its own classes.** The rule reads `coupling.cbo-own`: the same count taken over the classes declared directly in the namespace, where a sub-namespace is a namespace like any other. A namespace without sub-namespaces has one scope, so the two keys are equal there. On a parent they differ, and the subtree value is not judged: it grows with the subtree, and its region depends on which sub-namespaces the run holds, so a narrowed run and a whole one would disagree about which code is judged. The own scope's boundary does not move with that, so which namespaces are judged does not depend on the run's paths. The value does, as it does for every coupling measure (`coupling.ca`, `coupling.instability`, `coupling.class-rank`): a dependency is read from the class it starts at, so a class the run did not analyse — a sub-namespace's included — is not counted, and a narrowed run (`projectScope.state: narrowed` in the JSON report) can judge a namespace on a lower value than a whole one. The finding's inbound and outbound counts are the own scope's too (`coupling.ca-own`, `coupling.ce-own`). A namespace that declares no type of its own publishes no `coupling.cbo-own` and is not judged; the subtree `coupling.cbo` is published on every namespace (`--format=metrics`).
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 **Class level** (enabled by default):
@@ -62,7 +63,6 @@ The other side is named by the namespace that declares the class, so the number 
 | ------- | --------- | -------- |
 | Warning | >= 14     | Warning  |
 | Error   | >= 20     | Error    |
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -234,6 +234,7 @@ When no `framework-namespaces` are configured, `coupling.cbo-app` equals `coupli
 ---
 
 ## Ce -- Outgoing Dependencies { #ce }
+<!-- man: rule coupling.ce -->
 
 **Rule ID:** `coupling.ce`
 
@@ -247,7 +248,6 @@ At namespace level the rule reads `coupling.ce-own`: the number of classes outsi
 
 **The rule is off by default.** Ce is never greater than CBO, so with equal limits every `coupling.ce` finding on a class repeats a `coupling.cbo` finding.
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 These limits apply once you switch a level on.
@@ -258,7 +258,6 @@ These limits apply once you switch a level on.
 | Namespace | >= 40   | >= 60 |
 
 The namespace numbers come from a distribution, not from a proven boundary of quality: in twelve open-source packages, among namespaces with at least three classes of their own, about 18% have a Ce of 40 or more and about 8% have 60 or more. Start from the values of your own project (`--format=metrics`).
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -358,6 +357,7 @@ The set of dependencies is the one CBO uses: see [its implementation notes](#imp
 ---
 
 ## Unmatched framework namespace { #unmatched-framework-namespace }
+<!-- man: rule coupling.unmatched-framework-namespace -->
 
 **Rule ID:** `coupling.unmatched-framework-namespace`
 
@@ -537,6 +537,7 @@ responsibilities when one class reaches too many unrelated operations.
 ---
 
 ## Instability
+<!-- man: rule coupling.instability -->
 
 **Rule ID:** `coupling.instability`
 
@@ -575,7 +576,6 @@ The result is a number between 0.0 and 1.0:
 | 0.7--1.0        | Unstable -- easy to change                                                                                                                |
 | 1.0             | Maximally unstable (only depends on others)                                                                                               |
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 **Class level** (enabled by default):
@@ -591,7 +591,6 @@ The result is a number between 0.0 and 1.0:
 | ------- | --------- | -------- |
 | Warning | >= 0.8    | Warning  |
 | Error   | >= 0.95   | Error    |
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -705,6 +704,7 @@ rules:
 ---
 
 ## Distance from Main Sequence
+<!-- man: rule coupling.distance -->
 
 **Rule ID:** `coupling.distance`
 
@@ -810,7 +810,6 @@ were represented in the project average by no value at all.
 The population the fold runs over is also what the health coverage line is a
 share of; see [What a Score Covers](../reference/health-scores.md#what-a-score-covers).
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 | Level   | Threshold | Severity |
@@ -825,7 +824,6 @@ Only namespaces with at least 3 own types are analyzed (configurable via `minTyp
 A namespace with no dependency in either direction (Ca-own = Ce-own = 0) is not judged either. Its instability is 0 by convention, not by measurement, so a concrete namespace that nothing uses and that uses nothing would read D = 1.0 and be reported as a zone of pain -- which needs many dependents it does not have. The distance is absent and does not enter project or health aggregation.
 
 A namespace that lacks an input publishes no distance at all rather than one computed from 0. A namespace that declares only functions is not in the class dependency graph, so it has no instability and gets no `coupling.distance`.
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -897,6 +895,7 @@ that subtree; several selectors are written as a list in `qmx.yaml`.
 ---
 
 ## ClassRank
+<!-- man: rule coupling.class-rank -->
 
 **Rule ID:** `coupling.class-rank`
 
@@ -922,7 +921,6 @@ interface. A trait is copied into its users rather than called, so its rank does
 not describe a runtime hub. Their rank and share stay in `--format=metrics`, and
 the JSON report counts them under `abstentions` with the gate `php-class`.
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 | Level   | Share               | Severity |
@@ -933,7 +931,6 @@ the JSON report counts them under `abstentions` with the gate `php-class`.
 Equality reaches the boundary. There is no square-root scaling. Overrides and
 configuration use share units. Messages expand from two to six decimal places
 to distinguish unequal values; remaining display collisions say they are rounded.
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example

@@ -82,7 +82,7 @@ everything the tool can do. Check `bin/qmx rules` for registered IDs and the
 - Analysis: computed metrics and health, debt and impact ranking, presets,
   parallel collection, AST caching and profiling.
 - Workflow: baseline ceilings, inline directives and audits, Git reports and
-  hooks, saved analyses with dependency queries,
+  hooks, a built-in manual (`qmx man`), saved analyses with dependency queries,
   comparison and graph export, HTML and machine-readable reports.
 
 ## Backward Compatibility Policy

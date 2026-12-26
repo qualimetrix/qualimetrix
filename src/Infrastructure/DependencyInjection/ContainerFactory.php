@@ -34,6 +34,7 @@ use Qualimetrix\Infrastructure\DependencyInjection\Configurator\CoreServicesConf
 use Qualimetrix\Infrastructure\DependencyInjection\Console\Check\CheckConfigurator;
 use Qualimetrix\Infrastructure\DependencyInjection\Console\Directives\DirectivesConfigurator;
 use Qualimetrix\Infrastructure\DependencyInjection\Console\Hook\HookConfigurator;
+use Qualimetrix\Infrastructure\DependencyInjection\Console\Manual\ManualConfigurator;
 use Qualimetrix\Infrastructure\DependencyInjection\Console\PolicyTest\PolicyTestConfigurator;
 use Qualimetrix\Infrastructure\DependencyInjection\Console\RuleListing\RuleListingConfigurator;
 use Qualimetrix\Infrastructure\DependencyInjection\Console\RunSetup\RunSetupConfigurator;
@@ -81,7 +82,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  * for a cohesive group of services. Configurators are bootstrapping-code and
  * are instantiated manually (not via DI).
  *
- * @qmx-threshold coupling.cbo 61 -- This factory explicitly enumerates its configurators and compiler passes; the finite bound keeps additional composition dependencies visible.
+ * @qmx-threshold coupling.cbo 62 -- This factory explicitly enumerates its configurators and compiler passes; the finite bound keeps additional composition dependencies visible.
  */
 final class ContainerFactory
 {
@@ -161,6 +162,7 @@ final class ContainerFactory
             new DirectivesConfigurator(),
             new PolicyTestConfigurator(),
             new RuleListingConfigurator(),
+            new ManualConfigurator(),
         ];
 
         foreach ($configurators as $configurator) {

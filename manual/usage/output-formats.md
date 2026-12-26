@@ -1,4 +1,5 @@
 # Output Formats
+<!-- man: guide output-formats -->
 
 Qualimetrix supports 11 output formats. Choose the one that fits your workflow.
 
@@ -46,6 +47,7 @@ leaves a pairing gap; unavailable evidence leaves an invocation gap per
 selected event channel.
 
 ## summary (default)
+<!-- man: format summary -->
 
 Health-oriented overview showing project health scores, worst offenders, and violation summary. This is the default CLI output designed for quick project assessment.
 
@@ -201,6 +203,7 @@ With `--detail`, ordinary findings (including forbidden edges) appear by file. A
 ---
 
 ## text
+<!-- man: format text -->
 
 Compact, one-line-per-violation output. Compatible with GCC/Clang error format, so violations are clickable in most terminals and IDEs.
 
@@ -229,6 +232,7 @@ Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 ---
 
 ## json
+<!-- man: format json -->
 
 In [Git reports](git-integration.md#changed-lines), `violations`,
 `violationGroups` and `topIssues` records include `changed: true` only
@@ -628,6 +632,7 @@ bin/qmx check src/ --format=json --no-progress > report.json
 ---
 
 ## metrics
+<!-- man: format metrics -->
 
 Raw metric values for every symbol (file, class, namespace, method, function, project). Unlike `json` which outputs violations, `metrics` exports the underlying metric data that rules evaluate.
 
@@ -722,6 +727,7 @@ bin/qmx check src/ --format=metrics --no-progress > metrics.json
 ---
 
 ## checkstyle
+<!-- man: format checkstyle -->
 
 Checkstyle XML format. Widely supported by CI tools.
 
@@ -768,6 +774,7 @@ bin/qmx check src/ --format=checkstyle --no-progress > checkstyle.xml
 ---
 
 ## sarif
+<!-- man: format sarif -->
 
 SARIF (Static Analysis Results Interchange Format) 2.1.0. A standard for static analysis tools adopted by GitHub, Microsoft, and many IDE vendors.
 
@@ -871,6 +878,7 @@ Results appear in the **Security** tab of your repository and as inline annotati
 ---
 
 ## gitlab
+<!-- man: format gitlab -->
 
 GitLab Code Quality JSON format. Shows violations directly in Merge Request diffs.
 
@@ -926,6 +934,7 @@ Violations appear inline in the **Changes** tab of your Merge Request.
 ---
 
 ## github
+<!-- man: format github -->
 
 GitHub Actions workflow command format. Produces inline annotations that appear directly in PR diffs when running in GitHub Actions.
 
@@ -967,6 +976,7 @@ Annotations appear directly on the changed lines in your pull request — no SAR
 ---
 
 ## health
+<!-- man: format health -->
 
 Text table of health scores for terminal output. Shows each dimension with its score, status label, thresholds, and decomposition details.
 
@@ -1009,6 +1019,7 @@ bin/qmx check src/ --format=health --namespace='subtree:App\Service'
 ---
 
 ## html
+<!-- man: format html -->
 
 Interactive treemap report with D3.js visualization. Generates a self-contained single HTML file with namespace/class hierarchy.
 
@@ -1047,6 +1058,7 @@ xdg-open report.html  # Linux
 ---
 
 ## suppressed
+<!-- man: format suppressed -->
 
 Machine-readable JSON composition of what a run held back from its report and
 why. A separate format rather than a section of `json`: an ordinary `check`
@@ -1512,6 +1524,7 @@ keeps its three keys in `unjudgedValues`, and one
 | `suppressed` | No          | Yes       | Flat multiset by mechanism | Suppression auditing       |
 
 ### Exit codes
+<!-- man: guide exit-codes -->
 
 All formats use the same exit codes:
 

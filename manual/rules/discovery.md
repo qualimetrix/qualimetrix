@@ -1,10 +1,12 @@
 # Discovery Rules
+<!-- man: rule discovery -->
 
 Discovery rules report on the run's own file selection rather than on the code it analysed. A filter that removes nothing looks exactly like no filter at all: the report covers files their author meant to leave out, and every number in it is computed over a set nobody asked for.
 
 ---
 
 ## Unmatched Exclude
+<!-- man: rule discovery.unmatched-exclude -->
 
 **Rule ID:** `discovery.unmatched-exclude`
 

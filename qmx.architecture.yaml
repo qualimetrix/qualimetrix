@@ -1742,6 +1742,11 @@ architecture:
         - 'Qualimetrix\Infrastructure\Console\Invocation\RuleOptions\CliOptionsParser'
         - 'Qualimetrix\Infrastructure\Console\Invocation\RuleOptions\CliRuleOptionAddressing'
         - 'Qualimetrix\Infrastructure\Console\Invocation\RuleOptions\RuleOptionArgv'
+        - 'Qualimetrix\Infrastructure\Console\Manual\ArticlePrinter'
+        - 'Qualimetrix\Infrastructure\Console\Manual\Extent'
+        - 'Qualimetrix\Infrastructure\Console\Manual\ManCommand'
+        - 'Qualimetrix\Infrastructure\Console\Manual\ManualCommandLine'
+        - 'Qualimetrix\Infrastructure\Console\Manual\ManualDesk'
         - 'Qualimetrix\Infrastructure\Console\PolicyTest\ObjectionWeight'
         - 'Qualimetrix\Infrastructure\Console\PolicyTest\PolicyNotices'
         - 'Qualimetrix\Infrastructure\Console\PolicyTest\PolicyTestCommand'
@@ -1879,6 +1884,7 @@ architecture:
         - 'Qualimetrix\Infrastructure\DependencyInjection\Console\Check\CheckConfigurator'
         - 'Qualimetrix\Infrastructure\DependencyInjection\Console\Directives\DirectivesConfigurator'
         - 'Qualimetrix\Infrastructure\DependencyInjection\Console\Hook\HookConfigurator'
+        - 'Qualimetrix\Infrastructure\DependencyInjection\Console\Manual\ManualConfigurator'
         - 'Qualimetrix\Infrastructure\DependencyInjection\Console\PolicyTest\PolicyTestConfigurator'
         - 'Qualimetrix\Infrastructure\DependencyInjection\Console\RuleListing\RuleListingConfigurator'
         - 'Qualimetrix\Infrastructure\DependencyInjection\Console\RunSetup\RunSetupConfigurator'
@@ -2015,7 +2021,18 @@ architecture:
         - 'Qualimetrix\Infrastructure\Rule\RuleRegistryInterface'
     - name: manual
       patterns:
+        - 'Qualimetrix\Manual\Address\Article'
+        - 'Qualimetrix\Manual\Address\ArticleReader'
+        - 'Qualimetrix\Manual\Address\CloseEntries'
+        - 'Qualimetrix\Manual\Address\Entry'
+        - 'Qualimetrix\Manual\Address\ManualIndex'
+        - 'Qualimetrix\Manual\Address\PagePlaces'
+        - 'Qualimetrix\Manual\Address\Place'
+        - 'Qualimetrix\Manual\Address\Section'
+        - 'Qualimetrix\Manual\Contract\Catalog'
+        - 'Qualimetrix\Manual\Contract\ManualAddress'
         - 'Qualimetrix\Manual\ManualLibrary'
+        - 'Qualimetrix\Manual\ManualUnavailable'
         - 'Qualimetrix\Manual\Page\CompactPage'
         - 'Qualimetrix\Manual\Page\Fence'
         - 'Qualimetrix\Manual\Page\Heading'
@@ -2387,6 +2404,7 @@ architecture:
       - infrastructure-parallel
       - infrastructure-profiler
       - infrastructure-rule
+      - manual
       - reporting
       - reporting-graphprojection
       - external
@@ -2419,6 +2437,7 @@ architecture:
       - infrastructure-parallel
       - infrastructure-profiler
       - infrastructure-rule
+      - manual
       - reporting
       - external
     infrastructure-git:
@@ -2459,6 +2478,7 @@ architecture:
       - core-symbol
       - external
     manual:
+      - core-environment
       - core-neutral
       - core-path
       - external
