@@ -33,6 +33,7 @@ theme:
 
 hooks:
   - hooks/publish_llm_pages.py
+  - hooks/language_switch_404.py
 
 plugins:
   - search
