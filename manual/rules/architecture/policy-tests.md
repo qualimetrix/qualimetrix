@@ -1,4 +1,6 @@
 # Policy tests
+<!-- man: guide policy-tests -->
+<!-- man: command architecture:test -->
 
 `check` proves that today's code satisfies the configuration. It does not show that a rule would refuse what you wrote it for: a widened `allow`, a bare target beside a restricted one or a layer moved up the list all stay green. `architecture:test` states what the policy has to allow and refuse, for classes that need not exist.
 

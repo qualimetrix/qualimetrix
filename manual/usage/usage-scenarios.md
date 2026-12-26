@@ -1,4 +1,5 @@
 # Usage Scenarios
+<!-- man: guide usage-scenarios -->
 
 Qualimetrix fits into several development workflows. This page describes the most common scenarios and recommended configurations for each.
 

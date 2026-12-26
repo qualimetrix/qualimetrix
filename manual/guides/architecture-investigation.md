@@ -1,4 +1,5 @@
 # Investigating Architecture with Qualimetrix
+<!-- man: guide architecture-investigation -->
 
 This guide walks you through practical workflows for analyzing PHP project architecture using Qualimetrix. It is based on real-world analysis of projects like Doctrine ORM, Laravel, Symfony Console, Composer, PHP-Parser, Guzzle, Monolog, and Flysystem.
 

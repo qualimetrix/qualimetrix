@@ -1,8 +1,11 @@
 # Reachability
+<!-- man: guide reachability -->
 
 Layer rules judge direct dependencies. These rules follow whole paths: one bans indirect routes between layers, the other lists declarations no entry point reaches.
 
 ## Forbidden routes { #forbidden-reach }
+<!-- man: rule architecture.forbidden-reach -->
+<!-- man: config architecture.forbid_reach -->
 
 **Rule ID:** `architecture.forbidden-reach`
 
@@ -44,6 +47,8 @@ move both lists under `architecture.views.business` for the same check.
   can miss an exit-only change because the entry file owns the finding.
 
 ## Unreached declarations { #unreached-declaration }
+<!-- man: rule architecture.unreached-declaration -->
+<!-- man: config architecture.entry_points -->
 
 **Rule ID:** `architecture.unreached-declaration`
 

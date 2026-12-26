@@ -1,8 +1,11 @@
 # Allowed dependencies
+<!-- man: guide allowed-dependencies -->
+<!-- man: config architecture.allow -->
 
 Three questions about one dependency: does `allow` permit the target layer, does `relations` permit this kind of use, and does the target layer expose this class? Layers themselves are described in [Layers](layers.md).
 
 ## Layer Violations
+<!-- man: rule architecture.layer-violation -->
 
 **Rule ID:** `architecture.layer-violation`
 
@@ -317,6 +320,7 @@ Everything referenced inside an attribute's **arguments** — `Repo::class`, `Fo
 `attribute_argument` joins no alias. A `relations:` list that used to admit such a reference through `static_access`, `new` or another alias now reports `architecture.layer-violation`, for example `Layer "domain" must not depend on layer "infra" (App\Domain\E → App\Infra\Repo, uses in attribute argument)`. Add `attribute_argument` to `relations:` to allow it. The `edge.type` of the affected baseline entries changes, so each shows up as one stale entry and one new one; see [Baseline](../../usage/baseline.md).
 
 ## Public surfaces { #internal-access }
+<!-- man: rule architecture.internal-access -->
 
 **Rule ID:** `architecture.internal-access`
 

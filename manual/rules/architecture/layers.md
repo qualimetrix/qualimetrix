@@ -1,8 +1,10 @@
 # Layers
+<!-- man: guide layers -->
 
 A layer is a named group of classes. This page covers how classes get into a layer: patterns, attributes, ancestry, templates, exclusions and reserved layers. For who may use whom, see [Allowed dependencies](dependencies.md).
 
 ## Configuration
+<!-- man: config architecture.layers -->
 
 `architecture.layers` is an **ordered list**. Give each layer a `name` and at least one membership criterion: `patterns`, `suffix`, `attributes`, `member_attributes`, `implements` or `extends`. Use `allow` to list permitted targets for each source layer.
 
@@ -219,6 +221,7 @@ Nothing is reported while the template keeps at least one instance, even if a br
 - Unbalanced braces (`'domain-{module'`) are rejected at config load with a `ConfigLoadException` rather than silently treated as exact-match.
 
 ### Expansion limits
+<!-- man: config architecture.max_expanded_layers -->
 
 `architecture.max_expanded_layers` limits expansion across all templates in all views (default **500**). Expansion stops at the first instance over the limit. The error names the template, gives the limit and includes that instance in the counts. Later views appear as `unprocessed`. If the project needs more layers, raise the limit:
 
@@ -292,6 +295,7 @@ The classes a clause removes go to the next layer that matches them, and that la
 Two layers declaring the same pattern are otherwise refused at load time: the first takes every class the pattern names, so the second can never own one. Only the earlier layer's `exclude:` makes room — a later layer's own `exclude:` narrows what it takes, not what the earlier one already took — and so does an earlier `match: all` layer that narrows its pattern with another criterion. A third layer on the same pattern is refused behind the layer that received the carved-out classes. Whether the receiving layer gets any class is a fact about the code, reported at run time by [`architecture.unreachable-layer`](coverage.md#unreachable-layer-diagnostic). The layers that loading accepts on a repeated pattern are exactly the ones [`architecture.potential-shadow`](coverage.md#potential-shadow-diagnostic) does not report: losing the classes the earlier layer keeps is what the receiving layer was declared for.
 
 ### When the clause removes nothing { #unmatched-exclude }
+<!-- man: rule architecture.unmatched-exclude -->
 
 An `exclude:` clause that matches no class is silent damage: the layer holds
 everything its positive criteria caught, which is more than the declaration

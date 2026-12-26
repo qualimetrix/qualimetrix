@@ -1,4 +1,5 @@
 # Architecture Rules
+<!-- man: rule architecture -->
 
 Describe the parts of your project as layers, say who may use whom, and Qualimetrix checks every recorded dependency against that description. Class cycles are checked without any configuration.
 

@@ -1,8 +1,11 @@
 # Coverage and diagnostics
+<!-- man: guide coverage -->
 
 A clean report means little if half of the classes belong to no layer. This page covers unassigned classes, uncertain assignments, mistakes in the layer declaration and the command that explains one assignment.
 
 ## Coverage modes
+<!-- man: config architecture.coverage -->
+<!-- man: rule architecture.coverage-gap -->
 
 `coverage` controls what happens when an analysed logical class
 does not belong to any declared layer, or when a dependency edge has an
@@ -73,6 +76,7 @@ before the layer that could not answer.
 To suppress the diagnostic for a known set of unclassified classes, declare a catch-all layer covering them (or accept the gap by leaving `coverage: ignore`). A catch-all silences the undecided part too — an undecidable layer does not stop a later layer from matching — but it silences it by *assigning* those classes to the catch-all, which is a guess, not an answer. The class is then judged against the catch-all's allow-list while it may really belong to the layer that went unanswered. To make the assignment right instead, analyse the declaration where the chain stops: widen `paths` to include it when it is your own code. A vendor type that is itself undecided (the far end of a dependency edge) is settled by a `patterns` layer for its namespace declared *before* the layer that could not answer it. `snapshot:views:assignment` names where the chain stops and keeps naming the unanswered layer beside the assignment either way.
 
 ### Assignments in doubt { #doubted-assignment }
+<!-- man: rule architecture.doubted-assignment -->
 
 An unanswered layer never withdraws a match, so a symbol can stand assigned while a layer that bears on the assignment went unanswered: a layer declared *before* the assigned one whose `extends` / `implements` / `attributes` criterion could not be answered, or the assigned layer's own `exclude:`. The assignment stands and its edges are judged; what the run cannot say is whether the unanswered layer would have changed it. A layer declared *after* the assigned one is not a doubt — first match wins, so it could not have owned the symbol — unless the assigned layer's own `exclude:` is the one that went unanswered: the clause may remove the symbol, and then a later layer owns it.
 
@@ -101,6 +105,7 @@ The layout that produces the most doubt is the common one: an `extends:` layer o
 The channel is published by `architecture.layer-declaration`, so disabling that rule silences it too. To decline the channel alone, list `architecture.doubted-assignment` under `disabled_rules` (or pass `--disable-rule=architecture.doubted-assignment`).
 
 ## Unassigned classes { #unassigned-class }
+<!-- man: rule architecture.unassigned-class -->
 
 **Rule ID:** `architecture.unassigned-class`
 
@@ -165,6 +170,7 @@ An enabled `architecture.unassigned-class` in `warn` or `error` mode requires a 
 Unassigned-class accepts the framework enabled switch in addition to mode. enabled:false with mode:warn is lawful and off; an explicit enabled:true with mode:ignore refuses. Use warn/error to report, or remove the exact enable. Shared layer evidence preparation runs when any enabled producer needs it; disabling a sibling does not disable this producer. Layer-violation keeps its own default-enabled/no-layers short circuit. [Configuration forms](../../getting-started/configuration.md#declared-rule-forms-and-prepared-execution) apply before discovery.
 
 ## Declaration diagnostics { #layer-declaration }
+<!-- man: rule architecture.layer-declaration -->
 
 **Rule ID:** `architecture.layer-declaration`
 
@@ -201,6 +207,7 @@ Ordinary project diagnostics can be disabled or accepted in a baseline; an
 inline directive has no declaration subject to reach for these project findings.
 
 ### Unreachable-layer diagnostic
+<!-- man: rule architecture.unreachable-layer -->
 
 `architecture.unreachable-layer` reports a layer that owns no analysed class and
 cannot own one from an unresolved assignment. It names complete precedence loss,
@@ -235,6 +242,7 @@ Run [`qmx snapshot:views:assignment <class>`](#snapshot-assignment) to inspect s
 A layer that is empty **on purpose** — declared ahead of the module it describes — is not one of these cases: declare it [`pending: true`](layers.md#pending-layers) and this diagnostic skips it.
 
 ### Pending-layer-matched diagnostic
+<!-- man: rule architecture.pending-layer-matched -->
 
 `architecture.pending-layer-matched` fires once per layer declared [`pending: true`](layers.md#pending-layers) whose criteria matched at least one class or dependency-edge end. It is a configuration diagnostic (see the note under [Coverage modes](#coverage-modes)): it fails the run unconditionally whenever it fires, and it is not configurable, baselineable, or suppressible with `@qmx-ignore`.
 
@@ -243,6 +251,7 @@ It exists because `pending: true` switches a safety net off, and a switched-off 
 **A match counts even when the layer did not win it.** A pending layer whose classes are all captured by a broader layer declared earlier is assigned nothing, so counting assignments would report zero — exactly in the case where the declaration lies loudest: the code exists, and the layer meant to own it is being shadowed. The diagnostic therefore counts every match, winning or not. The fix is then two edits: remove `pending: true`, and move the layer above the broader one.
 
 ### Empty-template diagnostic
+<!-- man: rule architecture.empty-template -->
 
 `architecture.empty-template` fires once per template layer that expanded to **zero** concrete instances when measured scope permits declaration absence. It also fires once per instance that `allow` or `forbid_reach` [names exactly](dependencies.md#one-instance) and the run did not produce. Typical causes are a typo in the pattern or a single-segment `{var}` where the binding spans multiple namespace segments (use `{var:**}`).
 
@@ -255,6 +264,8 @@ A template with no instances leaves its policy inactive. The diagnostic fails th
 3. **Single-segment capture spanning namespace separators.** `App\{path}\Domain\**` where `path` is meant to capture `Module\Order` (two segments). Switch to `{path:**}` to allow cross-segment captures.
 
 ### Potential-shadow diagnostic
+<!-- man: rule architecture.potential-shadow -->
+<!-- man: rule architecture.layer-overlap -->
 
 `architecture.potential-shadow` is a configuration error for a comparable
 namespace subtree declared after a broader layer that takes its classes.
@@ -278,6 +289,7 @@ that received nothing. Reorder or refine the criteria if that precedence was
 unintended; [`snapshot:views:assignment`](#snapshot-assignment) shows the exact exemption for a class.
 
 ### Unmatched criterion types { #unmatched-type }
+<!-- man: rule architecture.unmatched-type -->
 
 `architecture.unmatched-type` is an ordinary project-level **warning** from
 `architecture.layer-declaration`. Each authored type in `attributes`,

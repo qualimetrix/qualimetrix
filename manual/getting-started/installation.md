@@ -1,4 +1,5 @@
 # Installation
+<!-- man: guide installation -->
 
 ## Requirements
 

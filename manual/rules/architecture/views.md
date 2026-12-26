@@ -1,4 +1,6 @@
 # Views
+<!-- man: guide views -->
+<!-- man: config architecture.views -->
 
 Use views when one class must answer several questions: which module owns it, which technical role it has, which part of the module it belongs to.
 
@@ -49,6 +51,7 @@ A view answers one question about a class. `contexts` can place `Price` in Billi
 Within one view a group is a **concrete layer**. A template creates a distinct group per observed binding tuple. `domain-Billing` and `domain-Orders` therefore need permission to communicate. Overlapping matches in one view compete by order; matches in different views coexist. To limit calls inside a layer, declare a finer view. Same-layer access is always allowed.
 
 ## Containment { #view-refinement }
+<!-- man: rule architecture.view-refinement -->
 
 `architecture.view-refinement` is a project error from `architecture.layer-declaration`. With `subjects.refines: contexts`, all analysed members of each concrete subject must fall in one context. Permissions are independent. If certain members span contexts, each gets a witness from a different context. No majority wins. A missing parent assignment fails individually. An uncertain child assignment or undecidable parent (including an unanswered exclusion) fails only for that member and cannot implicate others. Inspect both assignments before changing criteria.
 

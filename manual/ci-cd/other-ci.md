@@ -1,4 +1,5 @@
 # Other CI Systems
+<!-- man: guide other-ci -->
 
 Qualimetrix works with any CI system that can run PHP. This page shows how to set it up in the most popular ones.
 

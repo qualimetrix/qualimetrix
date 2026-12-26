@@ -1,10 +1,12 @@
 # Annotation Rules
+<!-- man: rule annotation -->
 
 Inline `@qmx-ignore` and `@qmx-threshold` annotations used to fail in two silent ways: an annotation that addressed nothing (a typo, a removed metric, a rule name written where a channel was meant) was simply a no-op, and an annotation that once mattered but stopped matching anything this run produced no signal either. Annotation rules close both gaps — every authored directive is now checked, and a directive that cannot do what it claims is reported instead of ignored.
 
 ---
 
 ## Directive Validation
+<!-- man: rule annotation.directive -->
 
 **Rule ID:** `annotation.directive`
 
@@ -19,6 +21,10 @@ Nothing is ever reported under the producer name `annotation.directive` itself �
 An annotation is a claim about the code: "this finding is expected and accepted." When the claim is wrong — the name is misspelled, the rule was renamed, the metric it refers to was removed from configuration — the previous behavior was to say nothing. That is worse than a normal false negative: a reviewer who sees `@qmx-ignore` assumes the suppression is doing its job, when in fact nothing is being suppressed at all. Loud failure on a broken directive, and a routine cleanup nudge on a directive that quietly stopped mattering, keep the annotation surface trustworthy.
 
 ### The four channels
+<!-- man: rule annotation.unresolved-directive -->
+<!-- man: rule annotation.unsupported-threshold -->
+<!-- man: rule annotation.invalid-threshold -->
+<!-- man: rule annotation.unused-directive -->
 
 | Channel                            | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Kind                | Severity                                                           |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------ |

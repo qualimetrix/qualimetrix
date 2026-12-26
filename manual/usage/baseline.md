@@ -1,4 +1,5 @@
 # Baseline
+<!-- man: guide baseline -->
 
 A version 15 baseline records accepted groups as reported-magnitude ceilings.
 It preserves a deliberate acceptance, including its discovery exclusions.
@@ -230,6 +231,7 @@ SIGKILL, cleanup failure and already published targets are also outside that
 guarantee.
 
 ### Generate
+<!-- man: command baseline:generate -->
 
 ```bash
 bin/qmx baseline:generate baseline.json src/
@@ -294,6 +296,7 @@ bin/qmx baseline:update baseline.json src/ --accept-new=code-smell.debug-code
 Do not use `baseline:generate --force`: it re-captures unrelated ceilings.
 
 ### Tighten after repairs
+<!-- man: command baseline:update -->
 
 ```bash
 bin/qmx baseline:update baseline.json src/
@@ -342,6 +345,7 @@ Exact unchanged entry bytes are guaranteed only for canonical writer-produced
 entries; arbitrary field order and numeric spelling may be normalized.
 
 ### Inspect and remove stale entries { #stale-removal }
+<!-- man: command baseline:cleanup -->
 
 ```bash
 bin/qmx baseline:cleanup baseline.json src/
@@ -367,6 +371,7 @@ Removing an entry too early loses the record of what was accepted, not the
 finding: if it returns, it is reported as new. Restore the entry from Git.
 
 ### Carry a baseline onto renamed channels
+<!-- man: command baseline:rename-channels -->
 
 ```bash
 bin/qmx baseline:rename-channels baseline.json channels.tsv
@@ -381,6 +386,7 @@ unknown keys are not carried. Entry selectors change when channel identity chang
 `baseline:update` and `baseline:cleanup` refuse with exit 3 and a stderr reason when the run does not cover the baseline's recorded scope and `--force` is absent. A run covering that scope is accepted.
 
 ### Explain a boundary
+<!-- man: command baseline:explain -->
 
 An empty `--channel=` refuses with exit 3.
 
@@ -415,6 +421,9 @@ not-compared rather than accepted or promoted.
 
 
 ## Inline suppression
+<!-- man: guide qmx-ignore -->
+<!-- man: guide qmx-ignore-next-line -->
+<!-- man: guide qmx-ignore-file -->
 
 Use an inline suppression for an intentional exception rather than silently accepting it in a baseline. The tags work in PHPDoc, line comments, and block comments; place them on a separate line before their target.
 
@@ -589,6 +598,7 @@ bin/qmx check src/ --no-suppression-annotations
 `--show-suppressed` lists suppressed findings. `--no-suppression-annotations` restores findings hidden by `@qmx-ignore` only for the report: they remain outside the baseline's measured set, keep their own severity, and cannot be promoted by a baseline entry.
 
 ## Per-symbol threshold overrides with @qmx-threshold
+<!-- man: guide qmx-threshold -->
 
 Use `@qmx-threshold` when a symbol needs a different limit but should still be checked:
 

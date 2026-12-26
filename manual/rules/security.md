@@ -1,4 +1,5 @@
 # Security Rules
+<!-- man: rule security -->
 
 Security rules detect patterns that may introduce security vulnerabilities into your codebase. These rules focus on finding credentials, secrets, and other sensitive data that should never be hardcoded.
 
@@ -8,6 +9,7 @@ Security rules detect patterns that may introduce security vulnerabilities into 
 ---
 
 ## Hardcoded Credentials
+<!-- man: rule security.hardcoded-credentials -->
 
 **Rule ID:** `security.hardcoded-credentials`
 **Severity:** Error
@@ -100,6 +102,7 @@ class DatabaseConfig
 <!-- llms:skip-end -->
 
 ## SQL Injection
+<!-- man: rule security.sql-injection -->
 
 **Rule ID:** `security.sql-injection`
 **Severity:** Error
@@ -156,6 +159,7 @@ $stmt->execute();
 <!-- llms:skip-end -->
 
 ## XSS
+<!-- man: rule security.xss -->
 
 **Rule ID:** `security.xss`
 **Severity:** Error
@@ -204,6 +208,7 @@ echo (int) $_GET['id'];
 <!-- llms:skip-end -->
 
 ## Command Injection
+<!-- man: rule security.command-injection -->
 
 **Rule ID:** `security.command-injection`
 **Severity:** Error
@@ -258,6 +263,7 @@ exec("convert " . escapeshellarg($_GET['filename']) . " output.png");
 <!-- llms:skip-end -->
 
 ## Sensitive Parameter
+<!-- man: rule security.sensitive-parameter -->
 
 **Rule ID:** `security.sensitive-parameter`
 **Severity:** Warning

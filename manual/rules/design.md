@@ -1,10 +1,12 @@
 # Design Rules
+<!-- man: rule design -->
 
 Design rules analyze the internal structure of your classes -- how focused they are, how inheritance is used, and whether classes have taken on too many responsibilities. These rules help you catch structural problems before they become expensive to fix.
 
 ---
 
 ## NOC -- Number of Children
+<!-- man: rule design.noc -->
 
 **Rule ID:** `design.noc`
 
@@ -35,7 +37,6 @@ High NOC can also indicate:
 - Potential violation of the Liskov Substitution Principle -- do all children truly behave like the parent?
 - Difficulty refactoring -- changing the base class requires updating all subclasses
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 | Value  | Severity | Meaning                                              |
@@ -43,7 +44,6 @@ High NOC can also indicate:
 | 0--9   | OK       | Manageable number of subclasses                      |
 | 10--14 | Warning  | Many children, changes will have wide impact         |
 | 15+    | Error    | Too many children, consider using interfaces instead |
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -127,6 +127,7 @@ bin/qmx check src/ --rule-opt="design.noc:threshold=12"
 ---
 
 ## Inheritance Depth
+<!-- man: rule design.dit -->
 
 **Rule ID:** `design.dit`
 
@@ -156,7 +157,6 @@ When you read a class deep in an inheritance tree, you need to understand **all 
 
 A class with DIT = 6 means you potentially need to read 7 classes to understand its full behavior. This is hard, error-prone, and makes the code resistant to change.
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 | DIT  | Severity | Meaning                                            |
@@ -164,7 +164,6 @@ A class with DIT = 6 means you potentially need to read 7 classes to understand 
 | 0--3 | OK       | Reasonable inheritance depth                       |
 | 4--5 | Warning  | Getting deep, review whether inheritance is needed |
 | 6+   | Error    | Too deep, likely a design problem                  |
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -300,6 +299,7 @@ bin/qmx check src/ --rule-opt="design.dit:threshold=5"
 ---
 
 ## Parameter Type Coverage
+<!-- man: rule design.type-coverage.param -->
 
 **Rule ID:** `design.type-coverage.param`
 
@@ -327,13 +327,11 @@ Like the two rules below, this one uses **inverted thresholds**: lower values ar
 !!! info "Three rules, not one"
     Parameters, return types and properties used to be three channels of a single `design.type-coverage` rule, tuned by one set of options. They are now three rules with a threshold, a suppression and a baseline entry each, because a codebase usually types them at different speeds — see the [migration note](../changelog.md).
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 | Warning (below) | Error (below) |
 | --------------- | ------------- |
 | 80%             | 50%           |
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -404,6 +402,7 @@ bin/qmx check src/ --rule-opt="design.type-coverage.param:threshold=80"
 ---
 
 ## Return Type Coverage
+<!-- man: rule design.type-coverage.return -->
 
 **Rule ID:** `design.type-coverage.return`
 
@@ -413,13 +412,11 @@ bin/qmx check src/ --rule-opt="design.type-coverage.param:threshold=80"
 
 The percentage of methods and functions in a class that declare a return type. Inverted thresholds, exactly as for [parameter type coverage](#parameter-type-coverage): lower is worse.
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 | Warning (below) | Error (below) |
 | --------------- | ------------- |
 | 80%             | 50%           |
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -480,6 +477,7 @@ bin/qmx check src/ --rule-opt="design.type-coverage.return:threshold=80"
 ---
 
 ## Property Type Coverage
+<!-- man: rule design.type-coverage.property -->
 
 **Rule ID:** `design.type-coverage.property`
 
@@ -489,13 +487,11 @@ bin/qmx check src/ --rule-opt="design.type-coverage.return:threshold=80"
 
 The percentage of declared properties in a class that carry a type. Inverted thresholds, exactly as for [parameter type coverage](#parameter-type-coverage): lower is worse.
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 | Warning (below) | Error (below) |
 | --------------- | ------------- |
 | 80%             | 50%           |
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -552,6 +548,7 @@ bin/qmx check src/ --rule-opt="design.type-coverage.property:threshold=80"
 ---
 
 ## Data Class
+<!-- man: rule design.data-class -->
 
 **Rule ID:** `design.data-class`
 
@@ -567,7 +564,6 @@ Intentional DTOs are excluded: readonly classes and promoted-properties-only cla
 !!! info "How a method is classified"
     Accessor classification requires both a `get*`/`is*`/`has*`/`set*` name (including the bare prefix) and a simple property-read or property-write body. A forwarding or computed `get*` method is behavior; a prefix alone does not remove it from WOC's functional numerator. WOC describes the shape of the public interface, not the weight of the work behind it. The constructor counts on neither side, whatever the letter case of its name (`__CONSTRUCT`), and a getter reading `$this?->p` is still an accessor: Lanza & Marinescu define a functional method as neither accessor nor constructor. A class with no public members at all scores 100 and is never flagged. Only members declared by the class itself are counted — inherited and trait-imported ones are invisible.
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 | Metric          | Condition   | Default |
@@ -579,7 +575,6 @@ Intentional DTOs are excluded: readonly classes and promoted-properties-only cla
 The bound is inclusive: exactly 33% is a finding. Both metric axes are upper bounds, so `@qmx-threshold design.data-class W E`
 takes a WOC bound below the WMC bound without that being an ordering error.
 Minimum members counts every declared method (accessors included) plus every declared property: a struct of public fields declares no methods at all and must still fall within the rule's reach.
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example
@@ -651,6 +646,7 @@ bin/qmx check src/ --rule-opt="design.data-class:exclude_exceptions=false"
 ---
 
 ## God Class
+<!-- man: rule design.god-class -->
 
 **Rule ID:** `design.god-class`
 **Severity:** Warning (3+ criteria) / Error (all evaluable criteria)

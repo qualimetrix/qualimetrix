@@ -1,4 +1,5 @@
 # Modular monolith boundaries
+<!-- man: guide modular-monolith-boundaries -->
 
 In a modular monolith, Orders can use Billing while Billing stays independent of Orders.
 To check that module/subject boundary, decide who owns each class and which direction

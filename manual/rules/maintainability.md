@@ -1,4 +1,5 @@
 # Maintainability Rules
+<!-- man: rule maintainability -->
 
 The Maintainability Index combines several metrics into a single score that indicates how easy the code is to maintain. Higher scores are better -- the opposite of most other rules.
 
@@ -9,6 +10,7 @@ aligned.
 ---
 
 ## Maintainability Index
+<!-- man: rule maintainability.mi -->
 
 **Rule ID:** `maintainability.mi`
 
@@ -37,7 +39,6 @@ These three factors are combined into a single number. The original formula prod
 !!! warning "Inverted thresholds"
     Unlike most rules where higher values are worse, here **lower values are worse**. The rule triggers when the score drops **below** the threshold.
 
-<!-- llms:skip-begin -->
 ### Thresholds
 
 | Score    | Severity | Meaning                          |
@@ -45,7 +46,6 @@ These three factors are combined into a single number. The original formula prod
 | 40+      | OK       | Maintainable code                |
 | 20--39   | Warning  | Maintainability is deteriorating |
 | Below 20 | Error    | Code is very hard to maintain    |
-<!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### Example

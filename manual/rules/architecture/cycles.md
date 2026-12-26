@@ -1,8 +1,10 @@
 # Cycles
+<!-- man: guide cycles -->
 
 Class cycles and group cycles are different questions. A class cycle needs the same classes on the way back. A group cycle closes when Orders uses Billing and Billing uses Orders through any classes.
 
 ## Circular Dependencies
+<!-- man: rule architecture.circular-dependency -->
 
 **Rule ID:** `architecture.circular-dependency`
 
@@ -35,7 +37,6 @@ Circular dependencies cause real problems:
 - **Tight coupling.** Changes to any class in the cycle can break all other classes in the cycle.
 - **Harder to understand.** There is no clear "top" or "bottom" -- you cannot read the code in a linear order.
 
-<!-- llms:skip-begin -->
 
 ### Thresholds
 
@@ -46,7 +47,6 @@ Circular dependencies cause real problems:
 
 !!! note
     Direct cycles (A depends on B, B depends on A) are reported as **Error** by default because they represent the tightest coupling. Transitive cycles are reported as **Warning** because they are often easier to break.
-<!-- llms:skip-end -->
 
 ### How a cycle is identified
 
@@ -71,6 +71,7 @@ rather than the useless `Service → Service → Service`. Disambiguation is com
 For cycles in the `large` category (21+ classes), the message truncates the displayed path to the first 5 members plus `... (N more)`, and the recommendation truncates further, to 3, when pointing at entry-point classes to focus on. A loop short enough to fit is printed whole -- the displayed loop can be much shorter than the cycle it belongs to.
 
 ### Dependencies inside a class cycle { #cycle-edge }
+<!-- man: rule architecture.cycle-edge -->
 
 `architecture.cycle-edge` points to each recorded reference between different members, including dependencies outside the displayed loop. Two uses of the same kind from the same declaration to the same target count as one edge and two sites, even on one line. Multiple declarations of the target do not multiply sites.
 
@@ -229,6 +230,7 @@ class PaymentService
     Use the `maxCycleSize` option to focus on the most critical cycles first. Direct cycles (size 2) are the easiest to fix and the most harmful. Start there, then work on larger cycles.
 
 ## Group cycles { #group-cycle }
+<!-- man: rule architecture.group-cycle -->
 
 **Rule ID:** `architecture.group-cycle`
 

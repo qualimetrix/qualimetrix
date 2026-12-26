@@ -1,4 +1,5 @@
 # Git Integration
+<!-- man: guide git-integration -->
 
 Git reporting keeps the selected analysis paths and limits published findings relative to a Git reference. It focuses attention on changed code while preserving metric context.
 
