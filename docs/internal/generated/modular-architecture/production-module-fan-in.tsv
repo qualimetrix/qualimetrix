@@ -116,7 +116,7 @@ Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag	Analysis.Evidence.M
 Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricCollectorInterface	Analysis.Evidence.Measurement	1	1
 Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricDefinition	Analysis.Evidence.Measurement	23	8
 Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricDefinitionCatalogInterface	Analysis.Evidence.Measurement	2	1
-Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName	Analysis.Evidence.Measurement	69	14
+Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName	Analysis.Evidence.Measurement	70	15
 Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricReach	Analysis.Evidence.Measurement	12	6
 Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricReachCatalogInterface	Analysis.Evidence.Measurement	3	3
 Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryFactoryInterface	Analysis.Evidence.Measurement	5	2
@@ -524,10 +524,10 @@ Qualimetrix\Infrastructure\Profiler\Contract\ProfileSummary	Infrastructure.Profi
 Qualimetrix\Infrastructure\Rule\Contract\RuleChannelSnapshotFactoryInterface	Infrastructure.Rule	4	2
 Qualimetrix\Infrastructure\Rule\RuleRegistryInterface	Infrastructure.Rule	4	2
 Qualimetrix\Manual\Address\Article	Manual	1	1
-Qualimetrix\Manual\Address\Entry	Manual	1	1
-Qualimetrix\Manual\Address\ManualIndex	Manual	3	2
+Qualimetrix\Manual\Address\Entry	Manual	2	1
+Qualimetrix\Manual\Address\ManualIndex	Manual	4	2
 Qualimetrix\Manual\Address\Section	Manual	1	1
-Qualimetrix\Manual\Contract\Catalog	Manual	3	1
+Qualimetrix\Manual\Contract\Catalog	Manual	4	1
 Qualimetrix\Manual\Contract\ManualAddress	Manual	2	1
 Qualimetrix\Manual\ManualLibrary	Manual	1	1
 Qualimetrix\Manual\Rendering\CompactRenderer	Manual	2	2

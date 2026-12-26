@@ -1139,6 +1139,7 @@ Available tests:
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itAnswersEveryCommandItPrints
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itAnswersEveryPointerTheProductPrints
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itAnswersForUnknownNamesOnlyWhereProjectsDefineThem
+ - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itExplainsEveryPublishedMetricKeyWithItsLevels
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itGivesAnAddressToEveryRegisteredNameAndToNothingElse
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itHasTextBelowEveryHeading
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itPrintsWhatRelatedEntriesLeadTo
@@ -15401,8 +15402,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a finding code without a rule of its own"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a group lists its rules"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a metric of the project"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a metric"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a name in two catalogs with a section"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a name in two catalogs"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a rule among the metrics"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a rule in its catalog"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a rule"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a section that is an option"
@@ -15410,7 +15413,12 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a section with entries inside, whole"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a section without a catalog"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a section"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"an aggregate of a metric with a rule"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"an aggregate of a metric"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"an inline tag"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"an option that shares its heading"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"an option with a value in its heading"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"an option"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"nothing"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"options of a command"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"the map"
@@ -15420,14 +15428,27 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itPrintsALongEntryWholeOnRequest
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itReadsThreeSpellingsAsOneName
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"a name of another catalog"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"a short word"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"a suffix after a group"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"a suffix after a key"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"a typo in a catalog"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"a typo"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"an aggregate among the rules"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"an option among the rules"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"an option described in the text"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"an option with a section"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"an option without a heading"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"an unknown health score"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"an unknown section"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"nothing close"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"too many words without a catalog"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"too many words"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itTellsItsOwnOptionsFromThoseItIsAskedAbout"a global option before the command"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itTellsItsOwnOptionsFromThoseItIsAskedAbout"a set of short options with a value"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itTellsItsOwnOptionsFromThoseItIsAskedAbout"a value attached to its option"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itTellsItsOwnOptionsFromThoseItIsAskedAbout"an option of its own as a question"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itTellsItsOwnOptionsFromThoseItIsAskedAbout"an unknown option before the command"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itTellsItsOwnOptionsFromThoseItIsAskedAbout"help"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itTurnsLinksIntoCommands
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itExplainsAMetricOfTheProjectFromAReport#0
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itExplainsAMetricOfTheProjectFromAReport#1

@@ -8,9 +8,9 @@ use Qualimetrix\Manual\Contract\ManualAddress;
 use Qualimetrix\Manual\Page\PageLine;
 
 /**
- * Orders entries by how close they are to a name that has no entry: similar
- * names first, then articles with a heading, and last with a text, that contains
- * every word of it. An article is named once, by its closest name.
+ * Orders entries by how close they are to a name that has no entry: names with
+ * a part equal to it, similar names, then articles with a heading, and last with
+ * a text, where every word of it begins a word. An article is named once, by its closest name.
  */
 final class CloseEntries
 {
@@ -41,10 +41,13 @@ final class CloseEntries
         return array_values($close);
     }
 
-    /** Below 1000, or null when the names are not similar. */
+    /** Negative for an equal part, below 1000 for a similar name, or null when the names are not similar. */
     private static function nameRank(string $wanted, string $name): ?int
     {
         $distance = levenshtein($wanted, $name);
+        if (preg_match('/(?:^|[.:-])' . preg_quote($wanted, '/') . '(?:[.:-]|$)/', $name) === 1) {
+            return $distance - 1000;
+        }
         $shared = \count(array_intersect(self::segments($wanted), self::segments($name)));
         $isTypo = $distance <= max(1, intdiv(\strlen($wanted), 4));
 
@@ -56,7 +59,7 @@ final class CloseEntries
     {
         $titles = array_map(strtolower(...), [$article->text->title, ...array_column($article->text->descendants(), 'title')]);
         $text = strtolower(implode("\n", array_map(static fn(PageLine $line): string => $line->text, $article->text->lines())));
-        $has = static fn(string $where): bool => $words !== [] && array_all($words, static fn(string $word): bool => str_contains($where, $word));
+        $has = static fn(string $where): bool => $words !== [] && array_all($words, static fn(string $word): bool => preg_match('/(?<![a-z0-9])' . $word . '/', $where) === 1);
 
         return match (true) {
             array_any($titles, $has) => 1000,

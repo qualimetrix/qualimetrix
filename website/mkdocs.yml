@@ -88,6 +88,7 @@ plugins:
             Reference: Справочник
             Default Thresholds: Пороговые значения
             Health Scores: Оценки здоровья
+            Metric Keys: Ключи метрик
             Remediation Time: Время устранения
             Guides: Руководства
             Architecture Investigation: Исследование архитектуры
@@ -157,6 +158,7 @@ nav:
   - Reference:
       - Default Thresholds: reference/default-thresholds.md
       - Health Scores: reference/health-scores.md
+      - Metric Keys: reference/metrics.md
       - Remediation Time: reference/remediation-time.md
   - Changelog: changelog.md
   - GitHub: https://github.com/qualimetrix/qualimetrix

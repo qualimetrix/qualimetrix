@@ -9,13 +9,18 @@ use Qualimetrix\Manual\Address\ManualIndex;
 use Qualimetrix\Manual\Contract\Catalog;
 use Symfony\Component\Console\Exception\InvalidArgumentException;
 
-/** Answers the words of `qmx man`. */
+/**
+ * Answers the words of `qmx man`.
+ *
+ * @qmx-threshold coupling.instability 0.81 -- The desk coordinates the lookup, the printing and the refusals for its one reader, the command; splitting it replaces one dependency by another, and the finite boundary keeps additional ones visible.
+ */
 final readonly class ManualDesk
 {
     private const int CLOSE_ENTRIES = 10;
 
     private const array CATALOGS = [
         'rule' => 'rules, their groups and every finding code',
+        'metric' => 'metric keys that no rule has, such as size.lloc',
         'config' => 'keys of qmx.yaml',
         'command' => 'commands',
         'format' => 'output formats',
@@ -38,6 +43,7 @@ final readonly class ManualDesk
         - `qmx man guide capabilities`: what the tool can do, by task
         - `qmx man complexity.ccn`: what a rule measures, its limits and options
         - `qmx man failOn`: a key of qmx.yaml
+        - `qmx man --fail-on`: a command line option
         - `qmx man rule`: all rules
 
         A long entry is cut and lists its remaining sections; `--full` prints it whole.
@@ -108,6 +114,9 @@ final readonly class ManualDesk
 
     private function entry(?Catalog $catalog, string $name, ?string $section, Extent $extent): string
     {
+        if ($catalog === null && str_starts_with($name, '--')) {
+            return $this->option($name, $section, $extent);
+        }
         $found = $this->index->find($catalog, $name);
         if (\count($found) > 1) {
             return self::candidates($name, $section, $found);
@@ -116,34 +125,26 @@ final readonly class ManualDesk
             return $this->open($found[0], $section, $extent);
         }
 
-        [$enclosing, $note] = $this->enclosing($catalog, $name);
-        if ($enclosing === null) {
+        $covering = CoveringEntry::find($this->index, $catalog, $name);
+        if ($covering === null) {
             throw self::refusal($this->miss($catalog, $name));
         }
 
-        return $note . "\n\n" . $this->open($enclosing, $section, $extent);
+        return $covering->note . "\n\n" . $this->open($covering->entry, $section, $extent);
     }
 
-    /**
-     * An entry that certainly covers a name without one of its own. A merely
-     * similar entry is never opened: it could pass for the answer.
-     *
-     * @return array{?Entry, string} the entry and the line that explains it
-     */
-    private function enclosing(?Catalog $catalog, string $name): array
+    /** The section below the heading that names the option. */
+    private function option(string $option, ?string $section, Extent $extent): string
     {
-        $family = $this->index->family($catalog, $name);
-        if ($family !== null) {
-            return [$family, \sprintf(
-                'Projects define the names `%s.*` themselves; the manual cannot tell whether `%s` exists. How they work:',
-                $family->address->name,
-                $name,
-            )];
+        if ($section !== null) {
+            throw self::refusal(\sprintf('an option has no sections: %s', ManualCommandLine::ofWords($option)));
         }
-        // Without the catalog a rule group and a key of the same name would compete.
-        $key = $catalog === Catalog::Config ? $this->index->enclosing($catalog, $name) : null;
+        $covering = CoveringEntry::ofOption($this->index, $option);
+        if ($covering === null) {
+            throw self::refusal(\sprintf('no heading of the manual names the option `%s`. `qmx <command> --help` describes the options of a command.', $option));
+        }
 
-        return [$key, $key === null ? '' : \sprintf('`%s` has no entry of its own, and the manual cannot tell whether the key exists. The nearest key above it is `%s`:', $name, $key->address->name)];
+        return $covering->note . "\n\n" . $this->open($covering->entry, $covering->section, $extent);
     }
 
     private function open(Entry $entry, ?string $sectionName, Extent $extent): string
@@ -183,14 +184,15 @@ final readonly class ManualDesk
     {
         $text = \sprintf('the manual has no %s `%s`.', $catalog === null ? 'entry' : $catalog->value, $name);
         $close = $this->index->closeTo($catalog, $name);
-        if ($close === []) {
+        $options = $catalog === null && CoveringEntry::ofOption($this->index, '--' . $name) !== null ? [ManualCommandLine::ofWords('--' . $name)] : [];
+        if ($close === [] && $options === []) {
             return $text . \sprintf(' Everything it has: %s', ManualCommandLine::ofWords($catalog?->value));
         }
 
         $commands = array_map(static fn(Entry $entry): string => ManualCommandLine::to($entry->address), \array_slice($close, 0, self::CLOSE_ENTRIES));
         $more = \count($close) - \count($commands);
 
-        return $text . " Close entries:\n" . self::listed($commands)
+        return $text . " Close entries:\n" . self::listed([...$options, ...$commands])
             . ($more > 0 ? \sprintf("\n  and %d more; all: %s", $more, ManualCommandLine::ofWords($catalog?->value)) : '');
     }
 

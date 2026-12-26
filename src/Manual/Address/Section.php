@@ -65,6 +65,11 @@ final readonly class Section
         return $label === null ? [] : \array_slice($lines, $label);
     }
 
+    public function namesOption(string $option): bool
+    {
+        return preg_match('/`' . preg_quote($option, '/') . '(?:=[^`]*)?`/', $this->title) === 1;
+    }
+
     public function named(string $name): ?self
     {
         return array_find($this->descendants(), static fn(self $section): bool => $section->name === self::withoutDashes($name));

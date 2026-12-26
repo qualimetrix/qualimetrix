@@ -35,6 +35,8 @@ manual/reference/default-thresholds.md	Architecture.Governance	"Repository-wide 
 manual/reference/default-thresholds.ru.md	Architecture.Governance	"Repository-wide governance documentation; review with the manifest and generated topology."
 manual/reference/health-scores.md	Analysis.Evidence.ComputedMetrics	"Move or update atomically with the named subject owner."
 manual/reference/health-scores.ru.md	Analysis.Evidence.ComputedMetrics	"Move or update atomically with the named subject owner."
+manual/reference/metrics.md	Analysis.Evidence.Measurement	"Move or update atomically with the named subject owner."
+manual/reference/metrics.ru.md	Analysis.Evidence.Measurement	"Move or update atomically with the named subject owner."
 manual/reference/remediation-time.md	Analysis.Evidence.Prioritization	"Move or update atomically with the named subject owner."
 manual/reference/remediation-time.ru.md	Analysis.Evidence.Prioritization	"Move or update atomically with the named subject owner."
 manual/rules/annotation.md	Analysis.Policy.Inline	"Move or update atomically with the named subject owner."
