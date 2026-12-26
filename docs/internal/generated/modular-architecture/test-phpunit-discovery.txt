@@ -17524,11 +17524,13 @@ Available tests:
  - Qualimetrix\Tests\Manual\Unit\ManualLibraryTest::itRefusesAMissingDirectoryInsteadOfAnEmptyManual
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itCountsTheIdOfALinkAsTaken
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itFindsNoHeadingInsideFencedCode
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itLeavesArrowsAndCommentSyntaxInTheTextAlone
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itLeavesMarkersInsideFencedCodeAlone
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itLeavesOutASkipBlockThatBeginsInOneSectionAndEndsInAnother
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itNumbersRepeatedHeadingsOverTheWholePageIncludingSkippedOnes
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itReadsAnyLineEndings
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"code without an end"
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"comment over several lines"
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"compact text closed beside text"
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"compact text closed in code"
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"compact text without a beginning"
@@ -17536,6 +17538,7 @@ Available tests:
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"end without a beginning"
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"heading in compact text"
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"id in compact text"
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"link by a label"
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"link with a space after the address"
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"link with a title in other quotes"
  - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"marker beside text"

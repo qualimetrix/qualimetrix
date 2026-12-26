@@ -6,7 +6,7 @@ namespace Qualimetrix\Manual\Page;
 
 final readonly class Heading
 {
-    private const string EXPLICIT_ID = '/\s*\{\s*#([\w-]+)\s*\}\s*$/';
+    private const string EXPLICIT_ID = '/\s*\{\s*#([\w.-]+)\s*\}\s*$/';
 
     private function __construct(
         public int $level,

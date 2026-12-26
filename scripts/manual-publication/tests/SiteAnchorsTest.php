@@ -21,7 +21,7 @@ final class SiteAnchorsTest extends TestCase
         unlink($directory);
         mkdir($directory . '/rules/size', 0o777, true);
         file_put_contents($directory . '/rules/index.html', '<h1 id="rules">Rules</h1>');
-        file_put_contents($directory . '/rules/size/index.html', '<h1 id="size">Size</h1><p id="x"></p><h2 id="limits">Limits</h2><h2 id="limits_1">Limits</h2>');
+        file_put_contents($directory . '/rules/size/index.html', '<h1 id="size">Size</h1><p id="x"></p><h2 id="limits">Limits</h2><h2 class="note" id="limits_1">Limits</h2>');
         $this->directory = $directory;
     }
 

@@ -91,6 +91,14 @@ final class CompactPageTest extends TestCase
     }
 
     #[Test]
+    public function itLeavesArrowsAndCommentSyntaxInTheTextAlone(): void
+    {
+        $source = "The edge `A --> B` is forbidden, A --> C is not.\nWrite `<!--` first. <!-- note -->\nSee `[y]: x` and [z].";
+
+        self::assertSame(explode("\n", $source), self::texts(CompactPage::fromSource($source)));
+    }
+
+    #[Test]
     public function itReadsAnyLineEndings(): void
     {
         self::assertSame(['# A', 'b', 'c'], self::texts(CompactPage::fromSource("# A\r\nb\rc")));
@@ -122,6 +130,8 @@ final class CompactPageTest extends TestCase
         yield 'nested skip block in compact text' => ["<!-- llms-only\n<!-- llms:skip-begin -->\n-->", 'line 2: a closing sequence beside text'];
         yield 'compact text without a beginning' => ["a\n-->", 'line 2: a marker that opens no block'];
         yield 'link with a title in other quotes' => ["a\n[x](x.md 'y')", 'line 2: a link in a form the manual does not support'];
+        yield 'link by a label' => ["See [x][y].\n\n[y]: x.md", 'line 3: a link in a form the manual does not support'];
+        yield 'comment over several lines' => ["a\n<!--\nb\n-->", 'line 2: a comment has to fit on one line'];
         yield 'link with a space after the address' => ['[x](x.md )', 'line 1: a link in a form the manual does not support'];
         yield 'code without an end' => ["a\n````\n```\n<!-- llms:skip-begin -->", 'line 2: the code block opened here is never closed'];
     }

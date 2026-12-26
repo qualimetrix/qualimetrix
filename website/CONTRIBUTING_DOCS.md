@@ -128,7 +128,7 @@ When you add a page to the nav, link its copy from `llms.txt`. The build warns, 
 - a page in the nav has no link in `llms.txt`;
 - `llms.txt` links to a qualimetrix.dev address that is not a page copy, or names one outside a complete link;
 - a page links to a markdown file outside the nav, or a relative link leaves the documentation;
-- a code block is never closed, or a link is written in another form than `[text](address "title"){ #id }`;
+- a code block is never closed, or a link is written in another form than `[text](address "title"){ #id }`, or a comment takes more than one line;
 - the anchors that PHP computes for a page differ from those on the built page, for example after `##Heading` without a space;
 - the markers described below are unbalanced, nested or share a line with text.
 

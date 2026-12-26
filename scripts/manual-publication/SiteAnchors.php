@@ -29,7 +29,7 @@ final readonly class SiteAnchors
 
                 continue;
             }
-            preg_match_all('/<h[1-6] id="([^"]+)"/', $html, $matches);
+            preg_match_all('/<h[1-6]\b[^>]*\sid="([^"]+)"/', $html, $matches);
             if ($matches[1] !== $computed) {
                 $different = [...array_diff($matches[1], $computed), ...array_diff($computed, $matches[1])];
                 $problems[] = \sprintf(

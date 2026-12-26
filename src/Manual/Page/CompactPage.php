@@ -18,7 +18,9 @@ final readonly class CompactPage
     private const string SKIP_END = '/^\s*<!--\s*llms:skip-end\s*-->\s*$/';
     private const string ONLY_BEGIN = '/^\s*<!--\s*llms-only\s*$/';
     private const string ONLY_END = '/^\s*-->\s*$/';
-    private const string ANY_MARKER = '/<!--\s*llms(?::skip|-only)|^(?!.*<!--).*-->/';
+    private const string ANY_MARKER = '/<!--\s*llms(?::skip|-only)|^\s*-->\s*$/';
+    /** The renderer drops a comment by its line, so the rest of a longer one would reach agents. */
+    private const string LONG_COMMENT = '/<!--(?!.*-->)/';
 
     /**
      * @param list<PageLine> $lines
@@ -45,6 +47,8 @@ final readonly class CompactPage
                 $index = $end;
             } elseif ($line->matches(self::ANY_MARKER)) {
                 throw MalformedPage::at($index + 1, 'a marker that opens no block, or shares its line with text');
+            } elseif (!$line->inCode && preg_match(self::LONG_COMMENT, LinkSyntax::withoutCode($line->text)) === 1) {
+                throw MalformedPage::at($index + 1, 'a comment has to fit on one line');
             } else {
                 $kept[] = $line;
             }
