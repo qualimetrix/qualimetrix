@@ -530,7 +530,7 @@ CLI-эквиваленты, `suppress_namespace_channels` и семейство 
 
 ```
 Configuration error: Rule selector "complexity" does not match any registered producer or channel. Write "complexity.*" to select its descendants.
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Manual: qmx man config only_rules
 ```
 
 `X.*`, у которого нет потомков, отвергается по той же причине. Большинство правил публикуют
@@ -2028,7 +2028,7 @@ Qualimetrix валидирует конфигурационный файл и с
 
 ```
 Configuration error: Unknown key "parallel.workes" in configuration file "qmx.yaml" (did you mean "workers"?). Accepted keys: workers.
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Manual: qmx man config parallel
 ```
 
 Ключ неизвестен при любом значении, включая `~`, и в каком бы слое он ни был
@@ -2038,7 +2038,7 @@ Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 
 ```
 Configuration error: Key "Fail_On" in configuration file "qmx.yaml" is not written in an accepted spelling; write "fail_on" (its snake_case, camelCase and kebab-case spellings are accepted).
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Manual: qmx man config
 ```
 
 То же правило написания действует для ключей и уровней в `--rule-opt`. При
@@ -2058,7 +2058,7 @@ Symfony YAML читает `+2` и `2.0` без кавычек как float. Це
 
 ```
 Configuration error: "cache.enabled" in configuration file "qmx.yaml" must be boolean, got string.
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Manual: qmx man config cache
 ```
 
 ### Неизвестные имена правил
@@ -2067,7 +2067,7 @@ Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 
 ```
 Configuration error: Rule option owner "complexty.ccn" does not match any registered producer rule. Did you mean "complexity.ccn"?
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Manual: qmx man rule
 ```
 
 ### Неизвестные ключи опций правила
@@ -2077,7 +2077,7 @@ Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 
 ```
 Configuration error: Unknown key "rules.complexity.ccn.warning_threshold" in configuration file "qmx.yaml". Accepted keys: callable, class, enabled, suppress-namespace-channels, suppress-namespaces, suppress-paths, threshold.
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Manual: qmx man rule complexity.ccn
 ```
 
 Внутри слота уровня сообщение называет слот, потому что множество допустимых
@@ -2085,7 +2085,7 @@ Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 
 ```
 Configuration error: Unknown key "rules.complexity.ccn.class.warning" in configuration file "qmx.yaml". Accepted keys: enabled, max-error, max-warning, threshold.
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Manual: qmx man rule complexity.ccn
 ```
 
 `--rule-opt` тоже отказывает с кодом 3, но называет свой флаг (`Source: option --rule-opt.`); текст и подсказки YAML и CLI могут различаться.
@@ -2120,10 +2120,9 @@ Configuration error: "cache" in configuration file "qmx.yaml" must be a map, got
 
 Один прогон называет все ошибки, которые можно проверить, не исправляя другие:
 неизвестные и снятые ключи и значения неверной формы во всех прочитанных файлах,
-пресетах и опциях. Затем stderr заканчивается той же строкой-указателем на
-документацию, что и по всей этой странице (например, `Docs:
-https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt`), выше
-она опущена.
+пресетах и опциях. Затем stderr заканчивается строками `Manual:`, по одной на каждую статью встроенной
+справки, где объяснена ошибка; выше они опущены. Выполните названную команду:
+`qmx man rule complexity.ccn`.
 
 Часть ошибок видна только после исправления других:
 

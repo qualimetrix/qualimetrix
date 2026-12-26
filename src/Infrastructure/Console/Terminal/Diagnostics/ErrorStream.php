@@ -48,6 +48,8 @@ final class ErrorStream implements WorkerDiagnosticsInterface
     private readonly ErrorSections $sections;
     private int $depth = 0;
 
+    private ?string $command = null;
+
     public function __construct()
     {
         $this->sections = new ErrorSections($this->glyphMode(...));
@@ -92,6 +94,17 @@ final class ErrorStream implements WorkerDiagnosticsInterface
         if (--$this->depth === 0) {
             $this->sections->bindInvocation(new InvocationChannels());
         }
+    }
+
+    /** The running command, for the pointer into the manual. Whoever names it restores the previous one. */
+    public function nameCommand(?string $command): void
+    {
+        $this->command = $command;
+    }
+
+    public function command(): ?string
+    {
+        return $this->command;
     }
 
     public function inInvocation(): bool

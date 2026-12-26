@@ -40,6 +40,12 @@ final class DetailedFindingRenderer
         ));
     }
 
+    /** @return list<Finding> the one that any limit keeps, or none */
+    public static function worst(Report $report): array
+    {
+        return \Qualimetrix\Reporting\Formatter\Ordering\FindingSorter::worstFirst($report->findings, $report->topIssues, 1);
+    }
+
     /**
      * @param list<Finding> $findings Findings to display (may be truncated by --detail limit)
      *

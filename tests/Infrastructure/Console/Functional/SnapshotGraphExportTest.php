@@ -256,18 +256,17 @@ final class SnapshotGraphExportTest extends TestCase
      * agent finds the address instead.
      */
     #[Test]
-    public function itAdvertisesTheDocsAddressOnlyInHelpNeverInStdout(): void
+    public function itNeverPrintsTheManualPointerBesideTheDocument(): void
     {
         file_put_contents($this->tempDir . '/ClassA.php', '<?php namespace Test; class ClassA {}');
 
         $command = $this->containerCommand();
-        self::assertStringContainsString(ProductIdentity::pointerText(), $command->getHelp());
         $tester = new CommandTester($command);
         self::assertSame(0, $tester->execute(['--path' => [$this->tempDir], '--format' => 'dot']));
-        self::assertStringNotContainsString('Docs:', $tester->getDisplay());
+        self::assertStringNotContainsString('Manual:', $tester->getDisplay());
         $jsonTester = $this->createCommandTester();
         self::assertSame(0, $jsonTester->execute(['--path' => [$this->tempDir], '--format' => 'json']));
-        self::assertStringNotContainsString('Docs:', $jsonTester->getDisplay());
+        self::assertStringNotContainsString('Manual:', $jsonTester->getDisplay());
         $data = json_decode($jsonTester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
         self::assertSame(ProductIdentity::llmsTxtUrl(), $data['meta']['llmsTxt']);
     }

@@ -115,8 +115,9 @@ Top issues by impact
          complexity.ccn: Cyclomatic complexity: 13 (threshold: 10) — too many code paths (OrderRepository::findByCriteria)
 82 violations (19 errors, 63 warnings) | Tech debt: 6h 20min (54.3 min/kLOC to fix)
 
-Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:App\Billing\Invoice' to drill down | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:App\Billing\Invoice' to drill down | declare architecture views to check module boundaries: qmx man guide modular-monolith-boundaries | --format=html -o report.html for full report
+Explain a rule: qmx man rule complexity.cognitive
+Manual: qmx man · https://qualimetrix.dev
 ```
 
 Флаг, управляющий числом записей в `Top issues by impact`, описан на странице [CLI Options](cli-options.md).
@@ -219,7 +220,8 @@ src/Service/UserService.php: warning[complexity.ccn]: Cyclomatic complexity is 1
 Qualimetrix 0.26.0: 1 error(s), 3 warning(s) in 2 file(s)
 Analysis complete: 2 analyzed, 0 generated file(s) excluded.
 Technical debt: 1h 40min
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Explain a rule: qmx man rule coupling.class-rank
+Manual: qmx man · https://qualimetrix.dev
 ```
 
 **Формат строки:** есть три формы строк — в зависимости от того, к чему относится находка.
@@ -1266,7 +1268,7 @@ JSON-ответы вне `check` начинаются с тех же полей 
 
 Адреса есть не в каждом JSON-выводе. `gitlab` — голый массив, в нём нет объекта
 для них; у DOT-вывода `snapshot:export` нет конверта вовсе; отказ — это всегда
-ровно `{"error": ..., "exit_code": ..., "position": ..., "source": ..., "further_errors": [...]}`, где
+ровно `{"error": ..., "exit_code": ..., "position": ..., "source": ..., "manual": "...", "further_errors": [...]}`, где
 `position` равен `null`, если отказ не привязан к месту в конфигурационном
 документе: значение из командной строки, отказ о файле целиком или синтетическом
 слитом входе даёт `null`, даже когда сообщение называет ключ. Неверные
@@ -1288,8 +1290,12 @@ JSON-ответы вне `check` начинаются с тех же полей 
 сообщении или отдельной строке `Source:`, в том числе под `--quiet`;
 синтетический слитый источник не называется автором.
 
+`manual` — команда, которая объясняет отказ без сети, например
+`qmx man rule complexity.ccn` или `qmx man config fail_on`. Если точной статьи нет,
+это `qmx man`. Текстовый отказ печатает её в строке `Manual:`.
+
 `further_errors` перечисляет остальные ошибки, найденные той же проверкой,
-каждую в виде `{"error": ..., "position": ..., "source": ...}` с тем же смыслом
+каждую в виде `{"error": ..., "position": ..., "source": ..., "manual": ...}` с тем же смыслом
 полей. Ключ есть всегда. Пустой список не означает, что файл исправен: проверки
 после этой не запускались. См. [какие ошибки называет один
 прогон](../getting-started/configuration.ru.md#the-shape-of-a-value).

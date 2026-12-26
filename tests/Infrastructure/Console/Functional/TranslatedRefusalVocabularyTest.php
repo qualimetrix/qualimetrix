@@ -11,7 +11,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;
-use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Console\Application\Application;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
@@ -364,7 +363,7 @@ final class TranslatedRefusalVocabularyTest extends TestCase
             array_map(trim(...), explode("\n", $stderr)),
             static fn(string $line): bool => $line !== ''
                 && !str_starts_with($line, 'Warning: Analyzed paths')
-                && $line !== ProductIdentity::pointerText(),
+                && !str_starts_with($line, 'Manual: '),
         ));
 
         return implode(' ', $lines);

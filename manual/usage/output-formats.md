@@ -115,8 +115,9 @@ Top issues by impact
          complexity.ccn: Cyclomatic complexity: 13 (threshold: 10) — too many code paths (OrderRepository::findByCriteria)
 82 violations (19 errors, 63 warnings) | Tech debt: 6h 20min (54.3 min/kLOC to fix)
 
-Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:App\Billing\Invoice' to drill down | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:App\Billing\Invoice' to drill down | declare architecture views to check module boundaries: qmx man guide modular-monolith-boundaries | --format=html -o report.html for full report
+Explain a rule: qmx man rule complexity.cognitive
+Manual: qmx man · https://qualimetrix.dev
 ```
 
 See [CLI Options](cli-options.md) for the flag that controls how many `Top issues by impact` entries are shown.
@@ -220,7 +221,8 @@ src/Service/UserService.php: warning[complexity.ccn]: Cyclomatic complexity is 1
 Qualimetrix 0.26.0: 1 error(s), 3 warning(s) in 2 file(s)
 Analysis complete: 2 analyzed, 0 generated file(s) excluded.
 Technical debt: 1h 40min
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Explain a rule: qmx man rule coupling.class-rank
+Manual: qmx man · https://qualimetrix.dev
 ```
 
 **Format:** there are three line shapes, depending on what the finding is about.
@@ -1267,7 +1269,7 @@ queries](snapshots.md) for preview limits and the public export schema.
 Not every JSON output carries the addresses. `gitlab` is a bare array with no
 object to hold them; `snapshot:export`'s DOT output has no envelope at all; a
 refusal is always exactly
-`{"error": ..., "exit_code": ..., "position": ..., "source": ..., "further_errors": [...]}`,
+`{"error": ..., "exit_code": ..., "position": ..., "source": ..., "manual": "...", "further_errors": [...]}`,
 `position` being `null` unless the refusal was raised at a place in a
 configuration document — a command-line value, a whole-file refusal or a
 synthetic merged-input refusal carries `null` even when the message names a key.
@@ -1288,8 +1290,12 @@ refusal raised without a configuration source. Text refusals name the same
 authored layers in their message or a separate `Source:` line, including under
 `--quiet`; a synthetic merged origin is not labeled as an author.
 
+`manual` is the command that explains the refusal offline, such as
+`qmx man rule complexity.ccn` or `qmx man config fail_on`. Without a more exact
+entry it is `qmx man`. Text refusals print it in a `Manual:` line.
+
 `further_errors` lists the other mistakes found by the same check, each as
-`{"error": ..., "position": ..., "source": ...}` with the meaning above. The key
+`{"error": ..., "position": ..., "source": ..., "manual": ...}` with the meaning above. The key
 is always present. An empty list does not mean the file is sound: the checks
 after this one did not run. See [which mistakes one run
 names](../getting-started/configuration.md#the-shape-of-a-value).

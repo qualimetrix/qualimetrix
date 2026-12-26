@@ -16,20 +16,19 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\IndependentRefusals;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\FrameworkOptionKeys;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\Selection\RuleNameJudge;
-use Qualimetrix\Core\ProductIdentity;
 
 /** Judges authored selector and namespace-channel spelling with its writers. */
 final class AuthoredSelectionDiagnostics
 {
     /**
-     * @param array<string, ?string> $unsuppressibleProducerDocsPages producer whose every channel is out of reach of a per-rule suppression => its docs page
+     * @param list<string> $unsuppressibleProducers producer whose every channel is out of reach of a per-rule suppression
      *
      * @return list<ConfigurationDiagnostic>
      */
     public static function forDocument(
         ResolvedDocument $document,
         ChannelUniverseInterface $channels,
-        array $unsuppressibleProducerDocsPages,
+        array $unsuppressibleProducers,
     ): array {
         $judge = new RuleNameJudge($channels->ruleNames());
         [$diagnosticSources] = IndependentRefusals::each([
@@ -39,8 +38,8 @@ final class AuthoredSelectionDiagnostics
 
                 return [];
             },
-            static function () use ($document, $unsuppressibleProducerDocsPages): array {
-                self::judgeUnsuppressibleProducers($document, $unsuppressibleProducerDocsPages);
+            static function () use ($document, $unsuppressibleProducers): array {
+                self::judgeUnsuppressibleProducers($document, $unsuppressibleProducers);
 
                 return [];
             },
@@ -131,30 +130,28 @@ final class AuthoredSelectionDiagnostics
      * A per-rule selector on a producer whose every channel is out of its reach
      * would be accepted and then do nothing.
      *
-     * @param array<string, ?string> $unsuppressibleProducerDocsPages
+     * @param list<string> $unsuppressibleProducers
      */
-    private static function judgeUnsuppressibleProducers(ResolvedDocument $document, array $unsuppressibleProducerDocsPages): void
+    private static function judgeUnsuppressibleProducers(ResolvedDocument $document, array $unsuppressibleProducers): void
     {
         $rules = $document->get('rules');
         if (!$rules instanceof ResolvedMapInterface) {
             return;
         }
-        IndependentRefusals::each($rules->entries(), static function (ResolvedValueInterface $rule, string $producer) use ($unsuppressibleProducerDocsPages): void {
-            if (!$rule instanceof ResolvedMapInterface || !\array_key_exists($producer, $unsuppressibleProducerDocsPages)) {
+        IndependentRefusals::each($rules->entries(), static function (ResolvedValueInterface $rule, string $producer) use ($unsuppressibleProducers): void {
+            if (!$rule instanceof ResolvedMapInterface || !\in_array($producer, $unsuppressibleProducers, true)) {
                 return;
             }
-            $page = $unsuppressibleProducerDocsPages[$producer];
-            IndependentRefusals::each([FrameworkOptionKeys::NAMESPACES, FrameworkOptionKeys::PATHS], static function (string $key) use ($rule, $producer, $page): void {
+            IndependentRefusals::each([FrameworkOptionKeys::NAMESPACES, FrameworkOptionKeys::PATHS], static function (string $key) use ($rule, $producer): void {
                 $selectors = $rule->get($key);
                 if ($selectors === null || \in_array($selectors->plain(), [[], null], true)) {
                     return;
                 }
                 throw Provenance::refusalOf($selectors->contributors(), \sprintf(
                     'Option "%s" for rule "%s" can never apply: no finding of this rule can be removed by a path or namespace written under it.'
-                    . ' Remove the option.%s',
+                    . ' Remove the option.',
                     str_replace('-', '_', $key),
                     $producer,
-                    $page === null ? '' : ' See ' . ProductIdentity::docsPageUrl($page) . '.',
                 ));
             });
         });

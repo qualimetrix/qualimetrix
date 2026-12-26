@@ -43,7 +43,7 @@ final class ProductIdentityTest extends TestCase
     public function itReturnsExactlyTheDesignedPointerLine(): void
     {
         self::assertSame(
-            'Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt',
+            'Manual: qmx man · https://qualimetrix.dev',
             ProductIdentity::pointerText(),
         );
     }

@@ -243,7 +243,6 @@ None open.
 - [#351](https://github.com/qualimetrix/qualimetrix/issues/351) `snapshot:what-if`: predict the effect of moving a class or removing a link
 - [#352](https://github.com/qualimetrix/qualimetrix/issues/352) Cycles: propose a set of links to cut
 - [#353](https://github.com/qualimetrix/qualimetrix/issues/353) Exploration: show what changes together without a link in the code (manual trial first)
-- [#354](https://github.com/qualimetrix/qualimetrix/issues/354) Built-in manual: `qmx man` from one source shared with the website
 
 Architecture views shipped in v0.34.0. Follow-up ideas without a plan are listed under "Later" in the closed
 [#240](https://github.com/qualimetrix/qualimetrix/issues/240).

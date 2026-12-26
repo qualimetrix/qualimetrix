@@ -201,16 +201,6 @@ abstract class BaselineCommand extends Command
     }
 
     /**
-     * Appends the documentation address to a command's own `--help` text, so
-     * each of the five commands states only its own explanation and this line
-     * is written once.
-     */
-    protected static function withDocsPointer(string $help): string
-    {
-        return $help . "\n\n" . \sprintf('Docs: %s', ProductIdentity::llmsTxtUrl());
-    }
-
-    /**
      * Reports a failure, with the trace when the user asked for verbosity.
      *
      * Swallowing the trace unconditionally is what left `-vvv` with nothing

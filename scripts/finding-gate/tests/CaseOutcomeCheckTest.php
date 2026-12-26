@@ -171,12 +171,13 @@ PHP;
     public static function provideRefusalEnvelopes(): iterable
     {
         $envelope = ['error' => 'Refused input', 'exit_code' => 3, 'position' => null,
-            'source' => [['kind' => 'resolved', 'name' => null, 'imported_by' => null]], 'further_errors' => []];
+            'source' => [['kind' => 'resolved', 'name' => null, 'imported_by' => null]], 'manual' => 'qmx man', 'further_errors' => []];
         yield 'the coherent envelope' => [json_encode($envelope, \JSON_THROW_ON_ERROR), 0];
         yield 'a different exit' => [json_encode(array_replace($envelope, ['exit_code' => 2]), \JSON_THROW_ON_ERROR), 1];
         yield 'no exact error keys' => ['{"error":"Refused input","exit_code":3}', 1];
         yield 'the envelope before source publication' => ['{"error":"Refused input","exit_code":3,"position":null}', 1];
         yield 'the envelope before further errors' => [json_encode(array_diff_key($envelope, ['further_errors' => true]), \JSON_THROW_ON_ERROR), 1];
+        yield 'the envelope before the manual command' => [json_encode(array_diff_key($envelope, ['manual' => true]), \JSON_THROW_ON_ERROR), 1];
         yield 'a malformed position' => [json_encode(array_replace($envelope, ['position' => 'unknown']), \JSON_THROW_ON_ERROR), 1];
         yield 'an empty error' => [json_encode(array_replace($envelope, ['error' => '']), \JSON_THROW_ON_ERROR), 1];
         yield 'an analysis envelope' => ['{"violations":[]}', 1];

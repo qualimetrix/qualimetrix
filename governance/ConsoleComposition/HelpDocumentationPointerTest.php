@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Qualimetrix\Core\ProductIdentity;
+use Qualimetrix\Infrastructure\Console\Application\CommandLoading\ProductCommandLoader;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -18,8 +18,8 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 
 /**
- * Every command this repository registers carries the documentation address
- * ({@see ProductIdentity::llmsTxtUrl()}) in its `Help:` section, so a reader
+ * Every command this repository registers names its entry of the built-in
+ * manual in its `Help:` section, so a reader
  * who lands on `--help` for any one command is never the exception that a
  * hand-maintained list would eventually drop.
  *
@@ -41,20 +41,14 @@ use Symfony\Component\Console\Command\Command;
  * here.)
  *
  * **This guard is silent on everything a command prints after it runs** —
- * the `Docs:` tail some commands write at the end of their output is a
+ * the `Manual:` tail some commands write at the end of their output is a
  * separate mechanism, covered by each command's own functional tests. Some
  * registered commands have no such tail by design (`check` hands its output
  * to a formatter, `snapshot:export` writes the requested artifact and nothing
  * else), and asserting over the tail here would need exactly the per-command
  * exception table this guard is built to avoid needing for `Help:`.
  *
- * The assertion reads `getHelp()`'s final string, not how a command arrived
- * at it — it is agnostic to whether the pointer came from a command's own
- * inline `setHelp()` call (e.g. {@see \Qualimetrix\Infrastructure\Console\RuleListing\RulesCommand}),
- * an inherited `configure()` shared by the hook family (via
- * {@see \Qualimetrix\Infrastructure\Console\Hook\AbstractHookCommand}), or
- * a shared helper the baseline family calls from each command's own
- * `configure()` (`withDocsPointer()`).
+ * The command comes through {@see ProductCommandLoader}, which appends the line.
  *
  * @see \Qualimetrix\Governance\DocumentationCensus\LlmsIndexRegisteredSurfaceTest
  *     for the sibling guard this test's second-witness idea is borrowed from:
@@ -73,14 +67,21 @@ final class HelpDocumentationPointerTest extends TestCase
     #[DataProvider('provideCommandClasses')]
     public function itCarriesTheDocumentationPointerInItsHelp(string $class, string $name): void
     {
-        $command = (new ContainerFactory())->create()->get($class);
+        $command = self::loader()->get($name);
         self::assertInstanceOf($class, $command);
 
-        self::assertStringContainsString(
-            ProductIdentity::llmsTxtUrl(),
+        self::assertStringEndsWith(
+            'Manual: qmx man command ' . $name,
             $command->getHelp(),
-            \sprintf('The "%s" command\'s Help: text does not carry the documentation address.', $name),
+            \sprintf('The "%s" command\'s Help: text does not name its entry in the manual.', $name),
         );
+    }
+
+    private static function loader(): ProductCommandLoader
+    {
+        static $loader = null;
+
+        return $loader ??= new ProductCommandLoader(static fn() => (new ContainerFactory())->create());
     }
 
     /**

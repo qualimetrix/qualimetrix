@@ -532,7 +532,7 @@ A bare prefix is **not** a group. `complexity` on its own selects nothing and is
 
 ```
 Configuration error: Rule selector "complexity" does not match any registered producer or channel. Write "complexity.*" to select its descendants.
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Manual: qmx man config only_rules
 ```
 
 A `X.*` that has no descendants is rejected for the same reason. Most rules emit a single
@@ -2035,7 +2035,7 @@ Any unrecognized key — at the root level or inside a section — produces an e
 
 ```
 Configuration error: Unknown key "parallel.workes" in configuration file "qmx.yaml" (did you mean "workers"?). Accepted keys: workers.
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Manual: qmx man config parallel
 ```
 
 A key is unknown whatever its value, `~` included, and in whichever layer it is
@@ -2045,7 +2045,7 @@ spelling:
 
 ```
 Configuration error: Key "Fail_On" in configuration file "qmx.yaml" is not written in an accepted spelling; write "fail_on" (its snake_case, camelCase and kebab-case spellings are accepted).
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Manual: qmx man config
 ```
 
 The same spelling rule applies to rule-option keys and level segments in
@@ -2065,7 +2065,7 @@ If a value has the wrong type, you'll get a clear message instead of silent fall
 
 ```
 Configuration error: "cache.enabled" in configuration file "qmx.yaml" must be boolean, got string.
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Manual: qmx man config cache
 ```
 
 ### Unknown rule names
@@ -2074,7 +2074,7 @@ Misspelled rule names in the `rules:` section are rejected:
 
 ```
 Configuration error: Rule option owner "complexty.ccn" does not match any registered producer rule. Did you mean "complexity.ccn"?
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Manual: qmx man rule
 ```
 
 ### Unknown rule option keys
@@ -2084,7 +2084,7 @@ it can be written at — the run stops with exit code 3 and nothing is analyzed:
 
 ```
 Configuration error: Unknown key "rules.complexity.ccn.warning_threshold" in configuration file "qmx.yaml". Accepted keys: callable, class, enabled, suppress-namespace-channels, suppress-namespaces, suppress-paths, threshold.
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Manual: qmx man rule complexity.ccn
 ```
 
 Inside a level slot the message names the slot, because the allowed set is per
@@ -2092,7 +2092,7 @@ level and not per rule:
 
 ```
 Configuration error: Unknown key "rules.complexity.ccn.class.warning" in configuration file "qmx.yaml". Accepted keys: enabled, max-error, max-warning, threshold.
-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+Manual: qmx man rule complexity.ccn
 ```
 
 `--rule-opt` rejects the same undeclared keys with exit code 3, naming its own
@@ -2127,9 +2127,8 @@ Configuration error: "cache" in configuration file "qmx.yaml" must be a map, got
 
 One run names every mistake it can judge without another being fixed first:
 unknown and retired keys and values of a wrong form, in every file, preset and
-option it read. stderr then ends with the documentation pointer line shown
-throughout this page (e.g. `Docs: https://qualimetrix.dev · AI agents:
-https://qualimetrix.dev/llms.txt`), omitted above.
+option it read. stderr then ends with one `Manual:` line for each entry of the built-in manual that
+explains a mistake, omitted above. Run the command it names: `qmx man rule complexity.ccn`.
 
 Some mistakes show only after others are fixed:
 

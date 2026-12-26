@@ -79,7 +79,7 @@ final class BaselineEnvironmentFailureTest extends TestCase
                 'exit_code' => 3,
                 'position' => null,
                 'source' => null,
-                'further_errors' => [],
+                'manual' => 'qmx man', 'further_errors' => [],
             ],
             [
                 ...json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR),

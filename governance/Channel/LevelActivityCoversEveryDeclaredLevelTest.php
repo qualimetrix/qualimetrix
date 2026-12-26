@@ -9,7 +9,6 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Document\DocumentComposer;
 use Qualimetrix\Analysis\Configuration\Document\DocumentSchema;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ResolvedComputedMetricDefinitions;
-use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPresentationInterface;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\RuleOptionsBuild;
@@ -157,9 +156,7 @@ final class LevelActivityCoversEveryDeclaredLevelTest extends TestCase
             new RulesSection($executor, 'disabled_rules'),
         ]), []);
         $configuration = new FindingConfiguration(document: $document);
-        $presentation = $container->get(ChannelPresentationInterface::class);
-        self::assertInstanceOf(ChannelPresentationInterface::class, $presentation);
-        $resolver = new RuleEnablementResolver(DeclaredChannelFileScope::create(), $presentation);
+        $resolver = new RuleEnablementResolver(DeclaredChannelFileScope::create());
         $stated = $resolver->decide($document, $universe);
         $builder = $container->get(RuleOptionsBuild::class);
         self::assertInstanceOf(RuleOptionsBuild::class, $builder);

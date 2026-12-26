@@ -294,7 +294,7 @@ final class SurfaceComparisonTest extends TestCase
             $message = 'Configuration error: Format "' . $format . '" has no place to say the report is a partial view: its consumer reads every entry as a finding. Drop --namespace, or use a format that says what the selection left out, such as json, sarif or github.';
             $tree['answers']['case:alpha|format:' . $format] = [
                 'stdout' => $format === 'gitlab' ? json_encode(['error' => $message, 'exit_code' => 3, 'position' => null, 'source' => [['kind' => 'cli', 'name' => '--namespace', 'imported_by' => null]]], \JSON_THROW_ON_ERROR) : '',
-                'stderr' => $format === 'checkstyle' ? $message . "\nSource: option --namespace.\nDocs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt\n" : '',
+                'stderr' => $format === 'checkstyle' ? $message . "\nSource: option --namespace.\nManual: qmx man · https://qualimetrix.dev\n" : '',
                 'exit' => 3,
             ];
         }

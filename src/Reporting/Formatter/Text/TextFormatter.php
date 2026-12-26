@@ -57,7 +57,18 @@ final class TextFormatter implements FormatterInterface
             ? [...$populationLines, ...ComputedMetricAbsenceNarrator::lines($report), ...$report->inheritanceDepth->lines()]
             : [...$populationLines, 'metrics not collected: ' . $reason];
 
-        return new FormattedReport($formatted . implode("\n", $absenceLines) . ($absenceLines === [] ? '' : "\n") . $color->dim(ProductIdentity::pointerText()) . "\n");
+        return new FormattedReport($formatted . implode("\n", $absenceLines) . ($absenceLines === [] ? '' : "\n") . $this->rulePointer($report, $context, $color) . $color->dim(ProductIdentity::pointerText()) . "\n");
+    }
+
+    /** Names the finding the reader sees first, or the worst one when only a part is shown. */
+    private function rulePointer(Report $report, FormatterContext $context, AnsiColor $color): string
+    {
+        $shown = $context->isDetailEnabled() ? DetailedFindingRenderer::worst($report) : CycleGroups::compact($report, $context);
+        foreach ($shown as $finding) {
+            return $color->dim(ProductIdentity::rulePointerText($finding->code)) . "\n";
+        }
+
+        return '';
     }
 
     public function needsMetrics(): bool

@@ -17,8 +17,6 @@ final class HookInstallCommand extends AbstractHookCommand
 {
     protected function configure(): void
     {
-        parent::configure();
-
         $this->addOption(
             'force',
             'f',

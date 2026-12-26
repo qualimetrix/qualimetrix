@@ -304,15 +304,7 @@ final class HookInstallCommandTest extends TestCase
     {
         $tester = $this->install([]);
 
-        self::assertStringContainsString('Docs: ' . ProductIdentity::docsUrl(), $tester->getDisplay());
-    }
-
-    #[Test]
-    public function itAdvertisesTheDocsAddressInItsHelp(): void
-    {
-        $command = new HookInstallCommand(new GitRepositoryLocator(), $this->locator(self::BINARY), new \Qualimetrix\Infrastructure\Console\Hook\HookFileTransaction(new ErrorStream()));
-
-        self::assertStringContainsString('Docs: ' . ProductIdentity::llmsTxtUrl(), $command->getHelp());
+        self::assertStringContainsString(ProductIdentity::pointerText(), $tester->getDisplay());
     }
 
     private function removeDirectory(string $dir): void

@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Offender\Worst
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Score\HealthCoverage;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Score\HealthScore;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Offender\WorstOffenderEvidence;
+use Qualimetrix\Analysis\Evidence\Prioritization\Impact\RankedIssue;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
@@ -26,6 +27,7 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\Contract\Formatting\ReportRunFacts;
 use Qualimetrix\Reporting\Contract\Report\Report;
+use Qualimetrix\Reporting\Contract\Report\ReportHealth;
 use Qualimetrix\Reporting\DrillDown\FindingFilter;
 use Qualimetrix\Reporting\Formatter\Ansi\AnsiColor;
 use Qualimetrix\Reporting\Formatter\Summary\HintRenderer;
@@ -377,6 +379,33 @@ final class HintRendererTest extends TestCase
         self::assertCount(2, $lines);
         self::assertStringStartsWith('Hints: ', $lines[0]);
         self::assertSame(ProductIdentity::pointerText(), $lines[1]);
+    }
+
+    #[Test]
+    public function itExplainsTheFindingShownFirst(): void
+    {
+        $file = RelativePath::fromString('src/A.php');
+        $make = static fn(string $code, Severity $severity): Finding => new Finding(
+            location: new Location($file, 1),
+            symbolPath: SymbolPath::forFile($file),
+            subject: MetricSubject::aggregate(SymbolPath::forFile($file)),
+            ruleName: $code,
+            code: $code,
+            message: 'x',
+            severity: $severity,
+        );
+        $first = $make('code-smell.goto', Severity::Info);
+        $error = $make('size.method-count', Severity::Error);
+        $warning = $make('complexity.ccn', Severity::Warning);
+        $report = $this->createNonEmptyReport();
+        $report = new Report($report->fileNamespaces, [$first, $error, $warning], 1, 0, 1.0);
+        $ranked = $report->withHealth(new ReportHealth(topIssues: [new RankedIssue($warning, 9.0, null, 5, 1)]));
+
+        foreach (['size.method-count' => $report, 'complexity.ccn' => $ranked] as $code => $one) {
+            $lines = [];
+            $this->renderer->render($one, new FormatterContext(), $this->color, $lines);
+            self::assertSame('Explain a rule: qmx man rule ' . $code, $lines[1]);
+        }
     }
 
     private function createNonEmptyReport(): Report

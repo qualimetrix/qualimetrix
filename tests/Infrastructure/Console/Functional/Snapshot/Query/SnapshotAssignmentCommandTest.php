@@ -91,7 +91,7 @@ final class SnapshotAssignmentCommandTest extends TestCase
         self::assertInstanceOf($type, $command);
         self::assertSame($name, $command->getName());
         self::assertNotSame('', $command->getDescription());
-        self::assertStringContainsString(ProductIdentity::docsUrl(), $command->getHelp());
+        self::assertStringContainsString('Manual: qmx man command ' . $name, $command->getHelp());
     }
 
     #[Test]
@@ -674,7 +674,7 @@ final class SnapshotAssignmentCommandTest extends TestCase
         // The age on the status line may advance between invocations.
         self::assertSame(explode("\n", $default, 2)[1], explode("\n", $explicit, 2)[1]);
         self::assertStringNotContainsString('{', $default);
-        self::assertSame(1, substr_count($default, 'Docs: ' . ProductIdentity::docsUrl()));
+        self::assertSame(1, substr_count($default, ProductIdentity::pointerText()));
     }
 
     /**
@@ -719,7 +719,7 @@ final class SnapshotAssignmentCommandTest extends TestCase
     private function json(array $input, string $command = self::ASSIGN): array
     {
         $output = $this->execute($input + ['--format' => 'json'], $command)->getDisplay();
-        self::assertStringNotContainsString('Docs:', $output);
+        self::assertStringNotContainsString('Manual:', $output);
         self::assertStringNotContainsString($this->root, $output);
         $data = json_decode($output, true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($data['meta']);

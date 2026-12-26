@@ -77,7 +77,7 @@ final class CheckCommandProfileExportTest extends TestCase
         self::assertSame(3, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
         /** @var array{error: string, exit_code: int, position: mixed, source: mixed} $envelope */
         $envelope = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
-        self::assertSame(['error', 'exit_code', 'position', 'source', 'further_errors'], array_keys($envelope), 'Analysis ran: a report precedes the refusal.');
+        self::assertSame(['error', 'exit_code', 'position', 'source', 'manual', 'further_errors'], array_keys($envelope), 'Analysis ran: a report precedes the refusal.');
         self::assertStringContainsString($option, $envelope['error']);
         self::assertSame([], array_values(array_filter(self::filesIn($this->directory), is_file(...))));
     }

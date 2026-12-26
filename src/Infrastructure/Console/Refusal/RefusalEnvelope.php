@@ -15,7 +15,7 @@ use Symfony\Component\Console\Output\StreamOutput;
 final class RefusalEnvelope
 {
     /**
-     * Encodes the `{error, exit_code, position, source, further_errors}`
+     * Encodes the `{error, exit_code, position, source, manual, further_errors}`
      * envelope before the presenter commits to the first write.
      *
      * `position` is the refusal's `RefusedPosition` — `{path, written,
@@ -32,15 +32,20 @@ final class RefusalEnvelope
      * refusal across layers — and is `null` for an outcome that is not one.
      *
      * `further_errors` lists the other refusals the same check raised, each as
-     * `{error, position, source}`. The key is always present; an empty list
+     * `{error, position, source, manual}`. The key is always present; an empty list
      * says only that this check found nothing else, not that the input is
      * sound: the checks after it have not run.
+     *
+     * `manual` is the command that explains the refusal, `qmx man` when nothing
+     * more exact is known. The key is always present, here and in each further error.
+     *
+     * @param non-empty-list<string> $manual of the refusal, then of each further one
      *
      * Invalid bytes are percent-escaped because a refusal can quote raw argv
      * bytes. A JSON encoding failure would turn the refused input into
      * ConsoleExitCode::InternalError instead of its committed refusal status.
      */
-    public static function encode(string $message, int $exitCode, ?RefusalInterface $refusal): string
+    public static function encode(string $message, int $exitCode, ?RefusalInterface $refusal, array $manual): string
     {
         return PublishedUtf8::encodeJsonObject(
             [
@@ -48,7 +53,8 @@ final class RefusalEnvelope
                 'exit_code' => $exitCode,
                 'position' => self::positionDocument($refusal),
                 'source' => self::sourceDocuments($refusal?->sources()),
-                'further_errors' => array_map(self::furtherDocument(...), $refusal?->further() ?? []),
+                'manual' => $manual[0],
+                'further_errors' => array_map(self::furtherDocument(...), $refusal?->further() ?? [], \array_slice($manual, 1)),
             ],
             \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES,
         ) . "\n";
@@ -60,13 +66,14 @@ final class RefusalEnvelope
         return \sprintf('%s error: %s', $refusal instanceof EnvironmentRefusal ? 'Environment' : 'Configuration', $refusal->summary());
     }
 
-    /** @return array{error: string, position: ?array{path: list<string>, written: string, accepted: list<string>, closed: bool}, source: ?list<array{kind: string, name: ?string, imported_by: ?array<string, mixed>}>} */
-    private static function furtherDocument(RefusalInterface $refusal): array
+    /** @return array{error: string, position: ?array{path: list<string>, written: string, accepted: list<string>, closed: bool}, source: ?list<array{kind: string, name: ?string, imported_by: ?array<string, mixed>}>, manual: string} */
+    private static function furtherDocument(RefusalInterface $refusal, string $manual): array
     {
         return [
             'error' => self::sentence($refusal),
             'position' => self::positionDocument($refusal),
             'source' => self::sourceDocuments($refusal->sources()),
+            'manual' => $manual,
         ];
     }
 

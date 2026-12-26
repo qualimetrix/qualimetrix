@@ -8,6 +8,7 @@ use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\Contract\Report\Report;
 use Qualimetrix\Reporting\Formatter\Ansi\AnsiColor;
+use Qualimetrix\Reporting\Formatter\Detail\DetailedFindingRenderer;
 
 /**
  * Renders contextual hints at the bottom of the summary output.
@@ -48,6 +49,11 @@ final class HintRenderer
         $hints[] = '--format=html -o report.html for full report';
 
         $lines[] = $color->dim('Hints: ' . implode(' | ', $hints));
+        // The first top issue is what the reader sees first; without that list, the worst finding.
+        $first = ($report->topIssues[0] ?? null)->finding ?? DetailedFindingRenderer::worst($report)[0] ?? null;
+        if ($first !== null) {
+            $lines[] = $color->dim(ProductIdentity::rulePointerText($first->code));
+        }
 
         // Own line, not another hint: a documentation address is not an action,
         // and folding it into the already-long Hints line would bury both.
@@ -57,8 +63,7 @@ final class HintRenderer
     private function architectureHint(Report $report, FormatterContext $context): ?string
     {
         if (!$context->run->hasDeclaredLayers) {
-            return 'declare architecture views to check module boundaries: '
-                . ProductIdentity::docsPageUrl('guides/modular-monolith-boundaries.md');
+            return 'declare architecture views to check module boundaries: qmx man guide modular-monolith-boundaries';
         }
 
         foreach ($report->findings as $finding) {

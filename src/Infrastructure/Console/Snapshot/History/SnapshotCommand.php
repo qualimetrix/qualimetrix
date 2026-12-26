@@ -12,7 +12,6 @@ use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotHistory;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
-use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Cache\Contract\SnapshotLocation;
 use Qualimetrix\Infrastructure\Console\Exhaustion\ReachFailure;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
@@ -52,8 +51,7 @@ abstract class SnapshotCommand extends Command
 
     protected function configure(): void
     {
-        $this->setHelp('Snapshots use --cache-dir or the user cache directory. YAML cache.dir and --no-cache apply to AST caching only.'
-            . "\n\n" . ProductIdentity::pointerText());
+        $this->setHelp('Snapshots use --cache-dir or the user cache directory. YAML cache.dir and --no-cache apply to AST caching only.');
         $this->addOption('limit', null, InputOption::VALUE_REQUIRED, 'Maximum entries per list', '50');
     }
 

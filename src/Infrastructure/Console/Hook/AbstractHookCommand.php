@@ -31,15 +31,6 @@ abstract class AbstractHookCommand extends Command
         parent::__construct();
     }
 
-    /**
-     * The one line every hook command's `--help` carries. A subclass that adds
-     * its own options overrides {@see self::configure()} and calls this first.
-     */
-    protected function configure(): void
-    {
-        $this->setHelp(\sprintf('Docs: %s', ProductIdentity::llmsTxtUrl()));
-    }
-
     final protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $this->files->begin();

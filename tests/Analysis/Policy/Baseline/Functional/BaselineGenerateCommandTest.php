@@ -338,7 +338,7 @@ PHP;
         $tester = $this->execute(['--force' => true]);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
-        self::assertStringContainsString('Docs: ' . ProductIdentity::docsUrl(), $tester->getDisplay());
+        self::assertStringContainsString(ProductIdentity::pointerText(), $tester->getDisplay());
     }
 
     /**

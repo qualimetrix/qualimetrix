@@ -213,7 +213,7 @@ final class DirectivesCommandTest extends TestCase
 
         $tester = $this->audit(['paths' => [$this->tempDir . '/src']]);
 
-        self::assertStringContainsString('Docs: ' . ProductIdentity::docsUrl(), $tester->getDisplay());
+        self::assertStringContainsString(ProductIdentity::pointerText(), $tester->getDisplay());
     }
 
     #[Test]
@@ -226,7 +226,7 @@ final class DirectivesCommandTest extends TestCase
         $tester = $this->audit(['paths' => [$this->tempDir . '/src'], '--format' => 'json']);
 
         $output = $tester->getDisplay();
-        self::assertStringNotContainsString('Docs:', $output);
+        self::assertStringNotContainsString('Manual:', $output);
         json_decode($output, true, flags: \JSON_THROW_ON_ERROR);
     }
 

@@ -12,7 +12,6 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\FrameworkOptionKey
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionSurface;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\Selection\RuleEnablementResolver;
-use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\ConfigurationInputAdapter;
 use Qualimetrix\Infrastructure\Rule\Contract\RuleChannelSnapshotFactoryInterface;
@@ -55,8 +54,7 @@ final class RulesCommand extends Command
                 'g',
                 InputOption::VALUE_REQUIRED,
                 'Filter by rule group (e.g., complexity, coupling, code-smell)',
-            )
-            ->setHelp(\sprintf('Docs: %s', ProductIdentity::llmsTxtUrl()));
+            );
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int

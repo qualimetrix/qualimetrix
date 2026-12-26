@@ -6,6 +6,7 @@ namespace Qualimetrix\Infrastructure\Console\Manual;
 
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Manual\Address\ManualIndex;
+use Qualimetrix\Manual\Contract\Catalog;
 use Qualimetrix\Manual\Contract\ManualAddress;
 use Qualimetrix\Manual\Rendering\LinkTarget;
 use Qualimetrix\Manual\Rendering\PageLink;
@@ -25,6 +26,11 @@ final readonly class ManualCommandLine implements LinkTarget
     public static function ofWords(?string ...$words): string
     {
         return implode(' ', ['qmx', self::NAME, ...array_filter($words, is_string(...))]);
+    }
+
+    public static function ofCommand(string $command): string
+    {
+        return self::ofWords(Catalog::Command->value, $command);
     }
 
     public function addressOf(PageLink $link): string

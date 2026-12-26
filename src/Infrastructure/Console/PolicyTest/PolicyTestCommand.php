@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\PolicyTest;
 
-use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Console\Answer\AnswerDelivery;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandDefinition\AnalysisReportCommandDefinition;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
@@ -52,8 +51,6 @@ final class PolicyTestCommand extends Command
             '',
             'Exit codes: <info>0</info> every expectation is met, <info>2</info> some are not, <info>3</info> input or',
             'configuration refusal, <info>4</info> a reach limit was exhausted, <info>5</info> unexpected failure.',
-            '',
-            \sprintf('Docs: %s', ProductIdentity::llmsTxtUrl()),
         ]));
     }
 

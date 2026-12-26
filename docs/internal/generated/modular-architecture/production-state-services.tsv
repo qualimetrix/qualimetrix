@@ -246,7 +246,7 @@ src/Infrastructure/Console/Snapshot/CaptureInvocation.php	Qualimetrix\Infrastruc
 src/Infrastructure/Console/Snapshot/Export/ExportTarget.php	Qualimetrix\Infrastructure\Console\Snapshot\Export\ExportTarget	Infrastructure.Console	"adapter session or cache"	-	lookup	-
 src/Infrastructure/Console/Snapshot/ScopeBudget.php	Qualimetrix\Infrastructure\Console\Snapshot\ScopeBudget	Infrastructure.Console	"adapter session or cache"	-	bytes,entries	-
 src/Infrastructure/Console/Terminal/Diagnostics/ErrorSections.php	Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorSections	Infrastructure.Console	"adapter session or cache"	-	boundGeneration,boundTo,diagnostics,generation,invocation,output,progress,sectionable,sections	bind,bindInvocation,reset
-src/Infrastructure/Console/Terminal/Diagnostics/ErrorStream.php	Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream	Infrastructure.Console	"adapter session or cache"	-	depth,mode	beginInvocation,reset
+src/Infrastructure/Console/Terminal/Diagnostics/ErrorStream.php	Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream	Infrastructure.Console	"adapter session or cache"	-	command,depth,mode	beginInvocation,reset
 src/Infrastructure/Git/Base/BlobBatch.php	Qualimetrix\Infrastructure\Git\Base\BlobBatch	Infrastructure.Git	"adapter session or cache"	-	header,payload,pending,remaining	-
 src/Infrastructure/Git/ChangeListing/NameStatusListing.php	Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusListing	Infrastructure.Git	"adapter session or cache"	-	skipped	-
 src/Infrastructure/Git/Comparison/ChangedPaths.php	Qualimetrix\Infrastructure\Git\Comparison\ChangedPaths	Infrastructure.Git	"adapter session or cache"	-	ambiguous,present,removed	-

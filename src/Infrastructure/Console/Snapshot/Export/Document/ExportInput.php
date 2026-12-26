@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\Snapshot\Export\Document;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
-use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandDefinition\AnalysisReportCommandDefinition;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Reporting\GraphProjection\Contract\GraphExportFormat;
@@ -40,7 +39,7 @@ final readonly class ExportInput
             ->addOption('no-refresh', null, InputOption::VALUE_NONE, 'Refuse missing or stale snapshots without rebuilding')
             ->addOption('limit', null, InputOption::VALUE_REQUIRED, 'Maximum entries per list in text previews', '50')
             ->addOption('output', 'o', InputOption::VALUE_REQUIRED, 'Output file (default: stdout)')
-            ->setHelp("Direction, clusters and namespace filters apply only to DOT.\n\n" . ProductIdentity::pointerText());
+            ->setHelp('Direction, clusters and namespace filters apply only to DOT.');
         DotInput::addDotOptions($command);
     }
 

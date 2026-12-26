@@ -116,6 +116,10 @@ final class ProductCommandLoader implements CommandLoaderInterface
         if (!$command instanceof Command) {
             throw new ContainerBuildFailure(\sprintf('Service for command "%s" is not a command.', $name));
         }
+        $pointer = ManCommand::pointerTo($name);
+        if (!str_ends_with($command->getHelp(), $pointer)) {
+            $command->setHelp(ltrim($command->getHelp() . "\n\n" . $pointer));
+        }
 
         return $command;
     }
