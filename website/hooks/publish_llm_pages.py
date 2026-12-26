@@ -43,7 +43,7 @@ def on_post_build(config: dict[str, Any], **kwargs: Any) -> None:
 
     if result.returncode not in (0, PROBLEMS_FOUND):
         raise PluginError(f"{SCRIPT.name} failed: {result.stderr or result.stdout}")
-    for problem in result.stderr.splitlines():
+    for problem in (result.stdout + result.stderr).splitlines():
         log.warning(problem)
 
 

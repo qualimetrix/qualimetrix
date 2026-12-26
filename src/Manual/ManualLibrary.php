@@ -19,7 +19,12 @@ final readonly class ManualLibrary
 {
     private const string INDEX = 'llms.txt';
 
-    public function __construct(private string $directory) {}
+    private string $directory;
+
+    public function __construct(string $directory)
+    {
+        $this->directory = rtrim($directory, '/\\');
+    }
 
     /**
      * Every page except the index, sorted by path.

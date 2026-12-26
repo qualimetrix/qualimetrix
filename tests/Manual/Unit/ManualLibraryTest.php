@@ -30,6 +30,14 @@ final class ManualLibraryTest extends TestCase
     }
 
     #[Test]
+    public function itAcceptsATrailingSeparator(): void
+    {
+        $directory = \dirname(__DIR__, 3) . '/manual';
+
+        self::assertEquals(new ManualLibrary($directory)->pages(), new ManualLibrary($directory . '/')->pages());
+    }
+
+    #[Test]
     public function itNamesWhatItCannotRead(): void
     {
         $this->expectException(RuntimeException::class);

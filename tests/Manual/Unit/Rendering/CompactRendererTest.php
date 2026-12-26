@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Core\Path\RelativePath;
+use Qualimetrix\Manual\Page\MalformedPage;
 use Qualimetrix\Manual\Rendering\CompactRenderer;
 use Qualimetrix\Manual\Rendering\LinkTarget;
 use Qualimetrix\Manual\Rendering\PageLink;
@@ -41,6 +42,7 @@ final class CompactRendererTest extends TestCase
             "```\n!!! note\n---\n| a    | b |\n[x](y.md)\n<!-- c -->\n```",
             "```\n!!! note\n---\n| a    | b |\n[x](y.md)\n<!-- c -->\n```",
         ];
+        yield 'blank lines collapse outside code only' => ["a\n\n\n\n```\nb\n\n\nc\n```\n\n\nd", "a\n\n```\nb\n\n\nc\n```\n\nd"];
         yield 'rulers and comments go' => ["a\n\n---\n\n<!-- man: rule x -->\nb", "a\n\nb"];
     }
 
@@ -61,7 +63,26 @@ final class CompactRendererTest extends TestCase
         yield 'address of an HTML page is external' => ['[a](https://qualimetrix.dev/usage/x/)', '[a](https://qualimetrix.dev/usage/x/)'];
         yield 'other site' => ['[a](https://example.com/x.md)', '[a](https://example.com/x.md)'];
         yield 'mail' => ['[a](mailto:a@example.com)', '[a](mailto:a@example.com)'];
+        yield 'compact id on a link' => ['[a](x.md){#here}', '[a](rules/x.md|)'];
         yield 'id on a link' => ['| [a](x.md){ #here } | b |', '| [a](rules/x.md|) | b |'];
+    }
+
+    #[Test]
+    #[DataProvider('provideLinksOutside')]
+    public function itRefusesALinkThatDoesNotStayInside(string $address): void
+    {
+        $this->expectException(MalformedPage::class);
+        $this->expectExceptionMessage(\sprintf('link to %s, which is no page inside the documentation', $address));
+
+        self::render(\sprintf('[a](%s)', $address));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function provideLinksOutside(): iterable
+    {
+        yield 'above the root' => ['../../README.md'];
+        yield 'the root itself' => ['../'];
+        yield 'from the root of the site' => ['/usage/x.md'];
     }
 
     private static function render(string $source): string

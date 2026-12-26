@@ -77,6 +77,20 @@ final class CompactPageTest extends TestCase
     }
 
     #[Test]
+    public function itLeavesMarkersInsideFencedCodeAlone(): void
+    {
+        $source = "```\n<!-- llms:skip-begin -->\nx\n<!-- llms:skip-end -->\n<!-- llms:skip-end -->\n<!-- llms-only\n-->\n```";
+
+        self::assertSame(explode("\n", $source), self::texts(CompactPage::fromSource($source)));
+    }
+
+    #[Test]
+    public function itCountsTheIdOfALinkAsTaken(): void
+    {
+        self::assertSame(['a_1'], self::anchors(CompactPage::fromSource("[x](x.md){ #a }\n## A")));
+    }
+
+    #[Test]
     public function itReadsAnyLineEndings(): void
     {
         self::assertSame(['# A', 'b', 'c'], self::texts(CompactPage::fromSource("# A\r\nb\rc")));
@@ -100,7 +114,10 @@ final class CompactPageTest extends TestCase
         yield 'nested block' => ["<!-- llms:skip-begin -->\n<!-- llms:skip-begin -->", 'line 2: a marker inside the llms:skip block opened at line 1'];
         yield 'marker beside text' => ['text <!-- llms:skip-begin -->', 'line 1: a marker that opens no block, or shares its line with text'];
         yield 'compact text without an end' => ["<!-- llms-only\nb", 'line 1: the block opened here is never closed'];
-        yield 'compact text closed beside text' => ["<!-- llms-only\nb -->", 'line 2: the llms-only block opened at line 1 must close on a line of its own'];
+        yield 'compact text closed beside text' => ["<!-- llms-only\nb -->", 'line 2: a closing sequence beside text or in code inside the llms-only block opened at line 1'];
+        yield 'compact text closed in code' => ["<!-- llms-only\n```\n-->\n```\n-->", 'line 3: a closing sequence beside text or in code'];
+        yield 'nested compact text' => ["<!-- llms-only\n<!-- llms-only\na\n-->\n-->", 'line 2: a marker inside the llms-only block opened at line 1'];
+        yield 'heading in compact text' => ["<!-- llms-only\n## A\n-->", 'line 2: a heading, which the website does not have'];
     }
 
     /** @return list<string> */

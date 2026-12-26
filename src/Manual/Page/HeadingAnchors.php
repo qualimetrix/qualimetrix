@@ -12,12 +12,13 @@ final class HeadingAnchors
 {
     /**
      * @param list<Heading> $headings in the order of the text
+     * @param list<string> $otherIds ids that links on the page carry
      *
      * @return list<string> one unique anchor per heading, in the same order
      */
-    public static function of(array $headings): array
+    public static function of(array $headings, array $otherIds = []): array
     {
-        $taken = [];
+        $taken = array_fill_keys($otherIds, true);
         foreach ($headings as $heading) {
             if ($heading->explicitId !== null) {
                 $taken[$heading->explicitId] = true;
@@ -44,7 +45,7 @@ final class HeadingAnchors
 
     private static function slug(string $title): string
     {
-        $text = (string) preg_replace(['/\[([^\]]*)\]\([^)]*\)/', '/[`*]/'], ['$1', ''], $title);
+        $text = (string) preg_replace(['/\[([^\]]*)\]\([^)]*\)/', '/[`*]/', '~</?[^>]*>~'], ['$1', '', ''], $title);
         $text = (string) preg_replace('/[^\w\- ]/u', '', mb_strtolower(trim($text)));
 
         return str_replace(' ', '-', $text);

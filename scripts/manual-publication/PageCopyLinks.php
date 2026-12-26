@@ -28,20 +28,20 @@ final class PageCopyLinks implements LinkTarget
 
     public function addressOf(PageLink $link): string
     {
-        if (str_starts_with($link->authored, '#') || str_starts_with($link->authored, ProductIdentity::docsUrl())) {
+        $path = $link->page->value();
+        $isPage = str_ends_with($path, '.md');
+        $hasCopy = \in_array($path, $this->pages, true);
+        $isAbsolute = str_starts_with($link->authored, ProductIdentity::docsUrl());
+        if ($isPage && !$hasCopy && ($isAbsolute || !\in_array($path, $this->htmlOnlyPages, true))) {
+            $this->dead[$path] = true;
+        }
+        if ($isAbsolute || str_starts_with($link->authored, '#')) {
             return $link->authored;
         }
 
-        $path = $link->page->value();
-        $anchor = $link->anchor === null ? '' : '#' . $link->anchor;
-        if (!str_ends_with($path, '.md') || \in_array($path, $this->pages, true)) {
-            return ProductIdentity::docsUrl() . '/' . $path . $anchor;
-        }
-        if (!\in_array($path, $this->htmlOnlyPages, true)) {
-            $this->dead[$path] = true;
-        }
+        $address = $isPage && !$hasCopy ? ltrim((string) preg_replace('~(^|/)index\.md$|\.md$~', '/', $path), '/') : $path;
 
-        return ProductIdentity::docsUrl() . '/' . ltrim((string) preg_replace('~(^|/)index\.md$|\.md$~', '/', $path), '/') . $anchor;
+        return ProductIdentity::docsUrl() . '/' . $address . ($link->anchor === null ? '' : '#' . $link->anchor);
     }
 
     /** @return list<string> targets met so far that the site does not have */

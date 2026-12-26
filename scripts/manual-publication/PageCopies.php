@@ -37,7 +37,8 @@ final readonly class PageCopies
     public static function of(ManualLibrary $library, array $navigation): self
     {
         $published = array_values(array_diff($navigation, self::HTML_ONLY_PAGES));
-        $pages = array_map(static fn(RelativePath $page): string => $page->value(), $library->pages());
+        $sources = $library->pages();
+        $pages = array_map(static fn(RelativePath $page): string => $page->value(), $sources);
         $problems = [
             ...self::each('%s: not in the navigation of the site', array_diff($pages, $published)),
             ...self::each('%s: in the navigation, but not in the manual', array_diff($published, $pages)),
@@ -45,16 +46,16 @@ final readonly class PageCopies
 
         $links = [];
         $texts = [];
-        foreach ($library->pages() as $page) {
+        foreach ($sources as $page) {
             $target = new PageCopyLinks($pages, self::HTML_ONLY_PAGES);
             try {
                 $lines = array_map(static fn(PageLine $line): string => $line->text, CompactPage::fromSource($library->source($page))->lines);
+                $texts[$page->value()] = new CompactRenderer($target)->render($page, $lines);
             } catch (MalformedPage $malformed) {
                 $problems[] = $page->value() . ': ' . $malformed->getMessage();
 
                 continue;
             }
-            $texts[$page->value()] = new CompactRenderer($target)->render($page, $lines);
             $links = [...$links, ...self::each($page->value() . ': link to %s, which the site does not have', $target->dead())];
         }
 
@@ -68,7 +69,7 @@ final readonly class PageCopies
      */
     private static function indexProblems(string $index, array $pages): array
     {
-        preg_match_all('~\]\(' . preg_quote(ProductIdentity::docsUrl(), '~') . '/([^)\s#]*)~', $index, $matches);
+        preg_match_all('~\]\(' . preg_quote(ProductIdentity::docsUrl(), '~') . '/([^)\s#]*)(?:#[^)\s]*)?\)~', $index, $matches);
         $linked = array_unique($matches[1]);
 
         return [

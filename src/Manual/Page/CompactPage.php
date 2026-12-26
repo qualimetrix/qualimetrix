@@ -6,7 +6,7 @@ namespace Qualimetrix\Manual\Page;
 
 /**
  * The lines of a page that agents read: `llms:skip` blocks are left out and
- * `llms-only` blocks are unfolded.
+ * `llms-only` blocks are unfolded. Markers inside fenced code are examples.
  *
  * Anchors are assigned before anything is left out, because the website numbers
  * repeated headings over the whole page. Blocks are resolved on the whole page
@@ -29,18 +29,18 @@ final readonly class CompactPage
         $lines = self::annotated($source);
         $kept = [];
         for ($index = 0; isset($lines[$index]); ++$index) {
-            $text = $lines[$index]->text;
-            if (preg_match(self::SKIP_BEGIN, $text) === 1) {
+            $line = $lines[$index];
+            if ($line->matches(self::SKIP_BEGIN)) {
                 $index = self::endOfSkip($lines, $index);
                 $kept[] = new PageLine('');
-            } elseif (preg_match(self::ONLY_BEGIN, $text) === 1) {
+            } elseif ($line->matches(self::ONLY_BEGIN)) {
                 $end = self::endOfOnly($lines, $index);
                 $kept = [...$kept, ...\array_slice($lines, $index + 1, $end - $index - 1)];
                 $index = $end;
-            } elseif (preg_match(self::ANY_MARKER, $text) === 1) {
+            } elseif ($line->matches(self::ANY_MARKER)) {
                 throw MalformedPage::at($index + 1, 'a marker that opens no block, or shares its line with text');
             } else {
-                $kept[] = $lines[$index];
+                $kept[] = $line;
             }
         }
 
@@ -51,10 +51,10 @@ final readonly class CompactPage
     private static function endOfSkip(array $lines, int $begin): int
     {
         for ($index = $begin + 1; isset($lines[$index]); ++$index) {
-            if (preg_match(self::SKIP_END, $lines[$index]->text) === 1) {
+            if ($lines[$index]->matches(self::SKIP_END)) {
                 return $index;
             }
-            if (preg_match(self::ANY_MARKER, $lines[$index]->text) === 1) {
+            if ($lines[$index]->matches(self::ANY_MARKER)) {
                 throw MalformedPage::at($index + 1, \sprintf('a marker inside the llms:skip block opened at line %d', $begin + 1));
             }
         }
@@ -62,15 +62,27 @@ final readonly class CompactPage
         throw MalformedPage::at($begin + 1, 'the block opened here is never closed');
     }
 
-    /** @param list<PageLine> $lines */
+    /**
+     * On the website the block is an HTML comment: it ends at the first closing
+     * sequence, in code or not, and a heading inside it has no anchor.
+     *
+     * @param list<PageLine> $lines
+     */
     private static function endOfOnly(array $lines, int $begin): int
     {
         for ($index = $begin + 1; isset($lines[$index]); ++$index) {
-            if (preg_match(self::ONLY_END, $lines[$index]->text) === 1) {
+            $line = $lines[$index];
+            if ($line->matches(self::ONLY_END)) {
                 return $index;
             }
-            if (str_contains($lines[$index]->text, '-->')) {
-                throw MalformedPage::at($index + 1, \sprintf('the llms-only block opened at line %d must close on a line of its own', $begin + 1));
+            $problem = match (true) {
+                $line->matches(self::ANY_MARKER) => 'a marker inside',
+                str_contains($line->text, '-->') => 'a closing sequence beside text or in code inside',
+                $line->heading !== null => 'a heading, which the website does not have, inside',
+                default => null,
+            };
+            if ($problem !== null) {
+                throw MalformedPage::at($index + 1, \sprintf('%s the llms-only block opened at line %d', $problem, $begin + 1));
             }
         }
 
@@ -82,20 +94,32 @@ final readonly class CompactPage
     {
         $texts = explode("\n", str_replace(["\r\n", "\r"], "\n", $source));
         $fence = new Fence();
+        $inCode = array_map($fence->covers(...), $texts);
         $headings = [];
+        $otherIds = [];
         foreach ($texts as $index => $text) {
-            $heading = $fence->covers($text) ? null : Heading::tryFromLine($text);
+            $heading = $inCode[$index] ? null : Heading::tryFromLine($text);
             if ($heading !== null) {
                 $headings[$index] = $heading;
+            } elseif (!$inCode[$index]) {
+                $otherIds = [...$otherIds, ...self::linkIds($text)];
             }
         }
-        $anchors = array_combine(array_keys($headings), HeadingAnchors::of(array_values($headings)));
+        $anchors = array_combine(array_keys($headings), HeadingAnchors::of(array_values($headings), $otherIds));
 
         $lines = [];
         foreach ($texts as $index => $text) {
-            $lines[] = new PageLine($text, $headings[$index] ?? null, $anchors[$index] ?? null);
+            $lines[] = new PageLine($text, $inCode[$index], $headings[$index] ?? null, $anchors[$index] ?? null);
         }
 
         return $lines;
+    }
+
+    /** @return list<string> */
+    private static function linkIds(string $text): array
+    {
+        preg_match_all('/\]\([^)\s]+\)\{\s*#([\w-]+)\s*\}/', $text, $matches);
+
+        return $matches[1];
     }
 }

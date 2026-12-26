@@ -84,6 +84,21 @@ final class PageCopiesTest extends TestCase
             self::NAVIGATION,
             'llms.txt: link to rules/x.md, which has no copy',
         ];
+        yield 'unfinished link in the index' => [
+            ['llms.txt' => '[all](https://qualimetrix.dev/rules/index.md) [size](https://qualimetrix.dev/rules/size.md'],
+            self::NAVIGATION,
+            'llms.txt: no link to rules/size.md, so agents cannot find the page',
+        ];
+        yield 'absolute link to nothing' => [
+            ['rules/size.md' => '[x](https://qualimetrix.dev/rules/x.md)'],
+            self::NAVIGATION,
+            'rules/size.md: link to rules/x.md, which the site does not have',
+        ];
+        yield 'link out of the documentation' => [
+            ['rules/size.md' => '[x](../../README.md)'],
+            self::NAVIGATION,
+            'rules/size.md: link to ../../README.md, which is no page inside the documentation',
+        ];
         yield 'link to nothing' => [
             ['rules/size.md' => '[x](x.md)'],
             self::NAVIGATION,

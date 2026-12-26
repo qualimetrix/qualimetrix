@@ -127,10 +127,10 @@ When you add a page to the nav, link its copy from `llms.txt`. The build warns, 
 
 - a page in the nav has no link in `llms.txt`;
 - `llms.txt` links to a qualimetrix.dev address that is not a page copy;
-- a page links to a markdown file outside the nav;
+- a page links to a markdown file outside the nav, or a relative link leaves the documentation;
 - the markers described below are unbalanced, nested or share a line with text.
 
-Only the home page and `changelog.md` have no copy (`HTML_ONLY_PAGES` in `scripts/manual-publication/PageCopies.php`). Fenced code is copied as written.
+Only the home page and `changelog.md` have no copy (`HTML_ONLY_PAGES` in `scripts/manual-publication/PageCopies.php`). Fenced code is copied as written, and markers inside it are not executed.
 
 ### Single-source-of-truth principle
 
@@ -183,9 +183,9 @@ Compact list for agents. See [Default Thresholds](../reference/default-threshold
 
 > **Important — single comment:** the opener `<!-- llms-only` and the closer `-->` must enclose the body inside a **single** HTML comment. Do **not** split it into two markers (`<!-- llms:only-begin --> ... <!-- llms:only-end -->`) — MkDocs treats those as two separate comments and the markdown between them renders on the website.
 
-> **Important — no `-->` inside the body:** the body must not contain `-->`. Browsers and the renderer both terminate the comment at the first `-->`. If you need to mention the closing sequence, escape it (e.g. `--&gt;`). The site build names every block that does not pair up.
+> **Important — no `-->` inside the body:** the body must not contain `-->`, in code either. Browsers and the renderer both terminate the comment at the first `-->`. If you need to mention the closing sequence, escape it (e.g. `--&gt;`). The site build names every block that does not pair up.
 
-> **Important — no nesting:** skip and only blocks cannot be nested. A stray inner end marker terminates the outer block early. Place them sequentially instead.
+> **Important — no nesting:** skip and only blocks cannot be nested, and the build refuses a marker inside a block. A compact body has no headings either: the website would not have their anchors. Place them sequentially instead.
 
 ### What to skip in rule pages
 

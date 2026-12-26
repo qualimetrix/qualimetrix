@@ -12,4 +12,9 @@ final class MalformedPage extends RuntimeException
     {
         return new self(\sprintf('line %d: %s', $line, $problem));
     }
+
+    public static function link(string $address): self
+    {
+        return new self(\sprintf('link to %s, which is no page inside the documentation', $address));
+    }
 }
