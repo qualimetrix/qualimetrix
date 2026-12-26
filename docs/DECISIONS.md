@@ -20,6 +20,18 @@ short documents, and, on the one module tried, without any. The longer text
 showed no benefit and costs upkeep, so add a line only for a mistake it
 prevents.
 
+## Product
+
+**These ideas were rejected.** Verdicts over stored run history differ between
+machines; compare two revisions. Rules as PHP plugins need a stable internal API and
+run foreign code. Feature envy and unused variables give too many false positives in
+PHP. CRAP needs coverage data. A computed metric expresses cyclomatic density.
+Authorship maps describe people. An MCP server adds nothing for an agent with a
+terminal.
+
+**A new chart must answer a question the report cannot.** A graph of a whole project
+is unreadable.
+
 ## Layout
 
 **A directory is named for its subject, not for the role of its classes.** The

@@ -1,6 +1,28 @@
 # Planning
 
-Where a plan lives and how it moves from draft to closure.
+How work is selected, where a plan lives and how it moves from draft to closure.
+
+## Select
+
+Before proposing a feature, read the [vision](PRODUCT_VISION.md) and the ideas
+[already rejected](../DECISIONS.md#product), and answer in the issue:
+
+- **For exploration:** which question does it answer that is expensive or
+  unreliable to answer today? How can the user check the answer, and what does an
+  incomplete one cost?
+- **For control:** which breach or worsening does it catch, and how reliably? What
+  does a false positive cost? How could an agent game or silence it, and who would
+  notice?
+- **For both:** is it needed on the author's own projects more than the work it
+  delays?
+
+If there is no good answer, do not plan the feature. If it conflicts with the
+vision, change the vision first. Do not justify a feature by replacing another tool
+or by a user who does not exist yet. Prefer a trustworthy single result to
+comparisons, and a correct analysis to a new way to show it.
+
+Milestones hold the planned work; the milestone description gives the order. An
+issue without a milestone is not planned: state in its body when to take it up.
 
 ## Choose the home
 
@@ -42,7 +64,7 @@ too when it reports the name check as skipped.
 
 Link each stage to the parent as a native sub-issue, not only as text:
 `gh issue create --parent <parent>` or `gh issue edit <stage> --parent <parent>`.
-Index the parent under "Open Work" in the [roadmap](PRODUCT_ROADMAP.md).
+Put the parent in its milestone.
 
 ## Execute and revise
 
@@ -61,5 +83,5 @@ Index the parent under "Open Work" in the [roadmap](PRODUCT_ROADMAP.md).
 
 1. Record non-obvious decisions with the module that owns the rule, as
    [Module documentation](MODULE_DOCS.md) says.
-2. Open a separate issue for each remaining obligation and index it in the roadmap.
-3. Close the parent issue and drop its roadmap line.
+2. Open a separate issue for each remaining obligation.
+3. Close the parent issue and drop it from the order in the milestone description.

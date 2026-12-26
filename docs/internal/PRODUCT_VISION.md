@@ -2,8 +2,8 @@
 
 **Updated:** 2026-12-25
 
-What the product is for, whom it serves and what it promises. This is the target state; status, order and
-the selection of work belong to the [roadmap](PRODUCT_ROADMAP.md).
+What the product is for, whom it serves and what it promises. This is the target state; the work is in
+GitHub issues, its order in milestones, and [Planning](PLANNING.md#select) says how a feature is selected.
 
 ## Purpose
 

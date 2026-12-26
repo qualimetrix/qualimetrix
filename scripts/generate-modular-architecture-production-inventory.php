@@ -2545,7 +2545,6 @@ function documentationDisposition(string $path): array
         'docs/internal/COMPETITOR_COMPARISON.md',
         'docs/internal/METRICS_POLICY.md',
         'docs/internal/PLANNING.md',
-        'docs/internal/PRODUCT_ROADMAP.md',
         'docs/internal/PRODUCT_VISION.md',
         'docs/internal/RELEASING.md',
         'docs/internal/SELF_ANALYSIS.md',

@@ -12,7 +12,6 @@ docs/internal/COMPETITOR_COMPARISON.md	Architecture.Governance	"Shared repositor
 docs/internal/METRICS_POLICY.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 docs/internal/MODULE_DOCS.md	Architecture.Governance	"Repository-wide governance documentation; review with the manifest and generated topology."
 docs/internal/PLANNING.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
-docs/internal/PRODUCT_ROADMAP.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 docs/internal/PRODUCT_VISION.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 docs/internal/RELEASING.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 docs/internal/SELF_ANALYSIS.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
