@@ -9,7 +9,7 @@
 
 ## Why Qualimetrix?
 
-- **Fast** — 9x faster than phpmd in sequential mode, up to 39x with parallel workers
+- **Fast** — files are analysed in parallel, and unchanged files are parsed from cache
 - **Deep OOP metrics** — Cyclomatic & Cognitive Complexity, LCOM4, TCC/LCC, RFC, Halstead, Maintainability Index
 - **[Architecture checks](rules/architecture/index.md)** — layers and who may use whom, public contracts, cycles between modules, indirect routes, several independent policies
 - **[Dependency queries](usage/snapshots.md)** — who uses a class and through what path, what changed between two saved analyses

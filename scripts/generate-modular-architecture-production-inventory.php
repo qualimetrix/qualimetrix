@@ -2542,7 +2542,6 @@ function documentationDisposition(string $path): array
         'docs/README.md',
         'docs/internal/ADDING_CHECKS.md',
         'docs/internal/CLI_CONVENTIONS.md',
-        'docs/internal/COMPETITOR_COMPARISON.md',
         'docs/internal/METRICS_POLICY.md',
         'docs/internal/PLANNING.md',
         'docs/internal/PRODUCT_VISION.md',
