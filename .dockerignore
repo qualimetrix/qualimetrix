@@ -62,6 +62,7 @@ scripts/finding-gate/tests/
 scripts/suppression-snapshot/tests/
 scripts/health-calibration/tests/
 scripts/benchmark/tests/
+scripts/manual-publication/tests/
 scripts/modular-architecture/tests/
 scripts/subprocess/tests/
 scripts/cross-tool-comparison/tests/

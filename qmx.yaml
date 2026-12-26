@@ -264,6 +264,8 @@ rules:
       - exact: 'Qualimetrix\Analysis\Policy\Inline\Contract\Directive'
       # Source-universe and narrowed-scope conclusions are concrete public judgement facts.
       - exact: 'Qualimetrix\Analysis\Finding\Contract\ProjectScope'
+      # The lines, headings and anchors of a page are concrete values that depend on nothing.
+      - exact: 'Qualimetrix\Manual\Page'
       # Neutral public target-lifecycle primitives retain concrete path and publication semantics.
       - exact: 'Qualimetrix\Core\FileTarget'
       # Neutral typed path values and spelling conversions need no abstract provider.

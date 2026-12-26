@@ -58,6 +58,7 @@
             <directory>tests/Analysis/Evidence/ComputedMetrics/Health/Unit</directory>
             <directory>tests/Analysis/Run/Unit</directory>
             <directory>tests/Analysis/Snapshot/Unit</directory>
+            <directory>tests/Manual/Unit</directory>
             <directory>tests/Reporting/GraphProjection/Unit</directory>
             <directory>tests/Reporting/Unit</directory>
         </testsuite>
@@ -95,6 +96,7 @@
             <directory>scripts/suppression-snapshot/tests</directory>
             <directory>scripts/health-calibration/tests</directory>
             <directory>scripts/benchmark/tests</directory>
+            <directory>scripts/manual-publication/tests</directory>
             <directory>scripts/modular-architecture/tests</directory>
             <directory>scripts/subprocess/tests</directory>
         </testsuite>

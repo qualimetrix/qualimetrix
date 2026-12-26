@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Manual\Rendering;
+
+use Qualimetrix\Core\Path\RelativePath;
+use Qualimetrix\Manual\Page\Fence;
+
+/**
+ * Turns the syntax of the manual into compact plain markdown: callouts become
+ * quotes, tabs become titled parts, table padding, rulers and comments go.
+ * Fenced code is copied as written.
+ */
+final readonly class CompactRenderer
+{
+    private const string CALLOUT = '/^(?:!!!|\?\?\?\+?)\s+(\w+)\s*(?:"([^"]*)")?\s*$/';
+    private const string TAB = '/^===\s+"([^"]+)"\s*$/';
+
+    public function __construct(private LinkTarget $links) {}
+
+    /**
+     * @param RelativePath $page the page the lines come from; relative links start there
+     * @param list<string> $lines
+     */
+    public function render(RelativePath $page, array $lines): string
+    {
+        $text = implode("\n", $this->renderLines($page, $lines));
+
+        return trim((string) preg_replace('/\n{3,}/', "\n\n", $text)) . "\n";
+    }
+
+    /**
+     * @param list<string> $lines
+     *
+     * @return list<string>
+     */
+    private function renderLines(RelativePath $page, array $lines): array
+    {
+        $result = [];
+        $fence = new Fence();
+        $count = \count($lines);
+
+        for ($index = 0; $index < $count; ++$index) {
+            $line = $lines[$index];
+
+            if ($fence->covers($line)) {
+                $result[] = $line;
+            } elseif (preg_match('/^---\s*$|^\s*<!--.*-->\s*$/', $line) === 1) {
+                continue;
+            } elseif (preg_match(self::CALLOUT, $line, $callout) === 1) {
+                $body = $this->renderLines($page, self::indentedBody($lines, $index));
+                $title = ($callout[2] ?? '') !== '' ? $callout[2] : ucfirst(strtolower($callout[1]));
+                $result[] = \sprintf('> **%s:**', $title);
+                foreach ($body as $row) {
+                    $result[] = rtrim('> ' . $row);
+                }
+                $result[] = '';
+            } elseif (preg_match(self::TAB, $line, $tab) === 1) {
+                $body = $this->renderLines($page, self::indentedBody($lines, $index));
+                $result = [...$result, \sprintf('**%s:**', $tab[1]), '', ...$body, ''];
+            } else {
+                $result[] = $this->renderLinks($page, self::withoutTablePadding($line));
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * The indented block below a line, without its indentation and trailing
+     * blank lines. Moves the index to the last line of the block.
+     *
+     * @param list<string> $lines
+     *
+     * @return list<string>
+     */
+    private static function indentedBody(array $lines, int &$index): array
+    {
+        $body = [];
+        while (isset($lines[$index + 1]) && (str_starts_with($lines[$index + 1], '    ') || trim($lines[$index + 1]) === '')) {
+            $body[] = substr($lines[++$index], 4);
+        }
+        while ($body !== [] && trim($body[array_key_last($body)]) === '') {
+            array_pop($body);
+        }
+
+        return $body;
+    }
+
+    private static function withoutTablePadding(string $line): string
+    {
+        if (!str_starts_with(ltrim($line), '|')) {
+            return $line;
+        }
+        if (preg_match('/^[\s|:-]+$/', $line) === 1) {
+            $line = (string) preg_replace('/-{4,}/', '---', $line);
+        }
+
+        return (string) preg_replace('/ {2,}/', ' ', $line);
+    }
+
+    private function renderLinks(RelativePath $page, string $line): string
+    {
+        $line = (string) preg_replace_callback(
+            '/\]\(([^)\s]+)\)/',
+            function (array $match) use ($page): string {
+                $link = PageLink::tryFrom($match[1], $page);
+
+                return $link === null ? $match[0] : \sprintf('](%s)', $this->links->addressOf($link));
+            },
+            $line,
+        );
+
+        return (string) preg_replace('/(\]\([^)\s]+\))\{ #[^}]+\}/', '$1', $line);
+    }
+}

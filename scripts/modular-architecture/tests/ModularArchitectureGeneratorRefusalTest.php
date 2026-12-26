@@ -679,6 +679,10 @@ final class ModularArchitectureGeneratorRefusalTest extends TestCase
                 $projectRoot . '/scripts/benchmark/tests',
             );
             self::copyDirectory(
+                $sourceRoot . '/scripts/manual-publication/tests',
+                $projectRoot . '/scripts/manual-publication/tests',
+            );
+            self::copyDirectory(
                 $sourceRoot . '/scripts/modular-architecture/tests',
                 $projectRoot . '/scripts/modular-architecture/tests',
             );

@@ -2013,6 +2013,18 @@ architecture:
         - 'Qualimetrix\Infrastructure\Rule\Contract\RuleChannelSnapshotFactoryInterface'
         - 'Qualimetrix\Infrastructure\Rule\RuleRegistry'
         - 'Qualimetrix\Infrastructure\Rule\RuleRegistryInterface'
+    - name: manual
+      patterns:
+        - 'Qualimetrix\Manual\ManualLibrary'
+        - 'Qualimetrix\Manual\Page\CompactPage'
+        - 'Qualimetrix\Manual\Page\Fence'
+        - 'Qualimetrix\Manual\Page\Heading'
+        - 'Qualimetrix\Manual\Page\HeadingAnchors'
+        - 'Qualimetrix\Manual\Page\MalformedPage'
+        - 'Qualimetrix\Manual\Page\PageLine'
+        - 'Qualimetrix\Manual\Rendering\CompactRenderer'
+        - 'Qualimetrix\Manual\Rendering\LinkTarget'
+        - 'Qualimetrix\Manual\Rendering\PageLink'
     - name: reporting
       patterns:
         - 'Qualimetrix\Reporting\Configuration\OutputFormatResolver'
@@ -2444,6 +2456,10 @@ architecture:
       - analysis-evidence-measurement
       - analysis-finding
       - core-symbol
+      - external
+    manual:
+      - core-neutral
+      - core-path
       - external
     reporting:
       - analysis-configuration

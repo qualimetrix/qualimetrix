@@ -3419,6 +3419,9 @@ Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Core\Symbol\SymbolPath	
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Infrastructure\Git\ChangeListing\ChangedFile	Infrastructure.Git	src/Infrastructure/Git/ChangeListing/ChangedFile.php	ast-name
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Infrastructure\Git\GitRepositoryLocator	Infrastructure.Git	src/Infrastructure/Git/GitRepositoryLocator.php	ast-name
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Infrastructure\Parallel\Strategy\AmphpParallelStrategy	Infrastructure.Parallel	src/Infrastructure/Parallel/Strategy/AmphpParallelStrategy.php	ast-name
+Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Manual\ManualLibrary	Manual	src/Manual/ManualLibrary.php	ast-name
+Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Manual\Rendering\CompactRenderer	Manual	src/Manual/Rendering/CompactRenderer.php	ast-name
+Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Manual\Rendering\PageLink	Manual	src/Manual/Rendering/PageLink.php	ast-name
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Reporting\Contract\Formatting\FormatterContext	Reporting	src/Reporting/Contract/Formatting/FormatterContext.php	ast-name
 Qualimetrix\Core\Pattern\NamespaceMatcher	Core.Neutral	Qualimetrix\Analysis\Evidence\Coupling\Configuration\FrameworkNamespaceSelectorParser	Analysis.Evidence.Coupling	src/Analysis/Evidence/Coupling/Configuration/FrameworkNamespaceSelectorParser.php	ast-name
 Qualimetrix\Core\Pattern\NamespaceMatcher	Core.Neutral	Qualimetrix\Analysis\Evidence\Coupling\CouplingAnalysis	Analysis.Evidence.Coupling	src/Analysis/Evidence/Coupling/CouplingAnalysis.php	ast-name
@@ -3520,6 +3523,7 @@ Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Infrastructure\Console
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCommand	Infrastructure.Console	src/Infrastructure/Console/Snapshot/History/SnapshotCommand.php	ast-name
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPresenter	Infrastructure.Console	src/Infrastructure/Console/Snapshot/History/SnapshotPresenter.php	ast-name
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Infrastructure\Console\Snapshot\Query\QueryAnswer	Infrastructure.Console	src/Infrastructure/Console/Snapshot/Query/QueryAnswer.php	ast-name
+Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Manual\Rendering\PageLink	Manual	src/Manual/Rendering/PageLink.php	ast-name
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Reporting\Formatter\Health\HealthTextFormatter	Reporting	src/Reporting/Formatter/Health/HealthTextFormatter.php	ast-name
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Reporting\Formatter\Html\HtmlProjectMetadata	Reporting	src/Reporting/Formatter/Html/HtmlProjectMetadata.php	ast-name
 Qualimetrix\Core\ProductIdentity	Core.Neutral	Qualimetrix\Reporting\Formatter\Json\JsonFormatter	Reporting	src/Reporting/Formatter/Json/JsonFormatter.php	ast-name

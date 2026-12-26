@@ -48,6 +48,7 @@ rule-namespace-suppression	coupling.distance	coupling.distance	(no file)	Qualime
 rule-namespace-suppression	coupling.distance	coupling.distance	(no file)	Qualimetrix\Core\Pattern	error	1
 rule-namespace-suppression	coupling.distance	coupling.distance	(no file)	Qualimetrix\Core\Symbol	error	1
 rule-namespace-suppression	coupling.distance	coupling.distance	(no file)	Qualimetrix\Core\Symbol\TraitComposition\Contract	error	1
+rule-namespace-suppression	coupling.distance	coupling.distance	(no file)	Qualimetrix\Manual\Page	error	1
 rule-namespace-suppression	coupling.distance	coupling.distance	(no file)	Qualimetrix\Reporting\Contract\Report	warning	1
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/CodeSmell/UnreachableCode/UnreachableCodeVisitor.php	Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisitor::nestedStatementLists	warning	1
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/CodeSmell/UnusedPrivate/UnusedPrivateVisitor.php	Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateVisitor::enterClassLike	warning	1
