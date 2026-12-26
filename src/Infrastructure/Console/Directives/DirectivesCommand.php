@@ -85,6 +85,10 @@ final class DirectivesCommand extends Command
             DirectiveSweepScope::Narrow->value,
         );
 
+        AnalysisReportCommandDefinition::addExcludeOption(
+            $this,
+            'Directories to exclude with exact:, subtree:, or regex: (repeatable). Only check reports an unused selector',
+        );
         AnalysisReportCommandDefinition::addCacheOptions($this);
         AnalysisReportCommandDefinition::addWorkersOption($this);
         AnalysisReportCommandDefinition::addMemoryLimitOption($this);

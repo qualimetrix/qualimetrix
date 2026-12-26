@@ -15207,6 +15207,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectivesCommandTest::itLeavesADirectiveUnmeasuredWhenItsRuleIsSwitchedOff"every level of it"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectivesCommandTest::itLeavesADirectiveUnmeasuredWhenItsRuleIsSwitchedOff"the level the directive sits on"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectivesCommandTest::itLeavesADirectiveUnmeasuredWhenItsRuleIsSwitchedOff"the whole rule"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectivesCommandTest::itLeavesOutWhatTheExcludeOptionNames
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectivesCommandTest::itLeavesTheBannedChannelInsideEveryStageAfterSuppression
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectivesCommandTest::itLetsFinalSelectionDecideWhetherARefusalFails
  - Qualimetrix\Tests\Infrastructure\Console\Functional\DirectivesCommandTest::itNamesMeasuredCountsForExcludedGeneratedAndEmptyEntries
@@ -16265,6 +16266,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itAcceptsAnExplicitAssignmentScopeWithoutAClass
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itBuildsTheNamespaceMatrixWithoutViewsFromDeclaredClassesOnly
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itComparesBothHeldOperandsAndRefusesAnInvalidOne
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itDoesNotCallTheSameSettingsWrittenElsewhereDifferentSettings
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itKeepsRedirectedLiveAnswersOutOfDependencyInputs
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itPrintsTheGroupMatrixAndTheLinksOfAGroupCycle
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itRefusesNullRequiredQuestionArgumentsBeforeResolvingLiveInputs
@@ -16824,6 +16826,30 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesTheCauseOfEveryConsumerGap"no roots"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesTheCauseOfEveryConsumerGap"possible consumers"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesTheCauseOfEveryConsumerGap"proven absence"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"assignment"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"boolean"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"count"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"declaration with every note"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"declaration"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"dependency of a single type"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"dependency with every note"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"dependency without a line"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"dependency"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"entry criterion"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"entry outcome"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"expansion"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"exposed class"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"failed file"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"file"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"node"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"null"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"policy of a layer"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"policy"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"possible owner"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"reach limit"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"text that reads as a boolean"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"text that reads as a count"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsEveryChangedFactOnOneSignedLine"text that reads as null"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"C1 control"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"Cyrillic"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"bidirectional override"
@@ -16842,7 +16868,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"quote"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"space"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itPrintsOnlyUnambiguousTerminalSafeNamesBare"zero width space"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itRefusesToDropAComparisonSectionItCannotPrint
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itReportsMissingNamesViewsAndLayersSeparately
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itSaysWhyAComparisonCannotBeTrustedEvenWithoutChanges
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itSeparatesAMissingPathFromAnEmptyOneAndNamesTheLimitsForMore
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itStatesGroupsDepthAndEveryTruncatedNeighborList
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itStatesUndecidedCriteriaHiddenByTheLimitAndDeclarationNotes

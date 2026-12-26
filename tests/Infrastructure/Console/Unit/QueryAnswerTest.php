@@ -108,7 +108,7 @@ final class QueryAnswerTest extends TestCase
     {
         $names = ['App\Subject', 'App\Café', 'App\%80%80', "App\\\x80\x80"];
         $fields = ['status' => 'fixed snapshot'];
-        $answer = new QueryAnswer($fields, ['items' => [['chainStopsAt' => $names]]], true);
+        $answer = new QueryAnswer($fields, ['items' => [['chainStopsAt' => $names]]], true, static fn(): array => []);
         $payload = json_decode($answer->render('json'), true, flags: \JSON_THROW_ON_ERROR);
         self::assertSame(ProductIdentity::meta($payload['meta']['timestamp']), $payload['meta']);
         self::assertSame(['App\Subject', 'App\Café', 'App\%80%80', ['%' => 'App\%80%80']], $payload['items'][0]['chainStopsAt']);

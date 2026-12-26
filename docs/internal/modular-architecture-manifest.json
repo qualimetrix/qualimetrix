@@ -34895,8 +34895,8 @@
         }
       ]
     },
-    "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\TreeText": {
-      "path": "src/Infrastructure/Console/Snapshot/Query/TreeText.php",
+    "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\DiffText": {
+      "path": "src/Infrastructure/Console/Snapshot/Query/DiffText.php",
       "kind": "class",
       "owner": "Infrastructure.Console",
       "visibility": "internal",

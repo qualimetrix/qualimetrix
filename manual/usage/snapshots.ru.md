@@ -121,7 +121,6 @@ Truncated: classes omitted 4; use --limit=5.
 в данных, неопределённые слои и сокращения всегда отмечены отдельной строкой.
 Для сокращённого списка указан `--limit`, с которым он поместится целиком.
 В JSON есть все поля: в скриптах используйте `--format=json`.
-Текст `snapshot:diff` пока остаётся деревом вложенных полей.
 
 Для циклов классов учитываются допустимые для этой проверки зависимости.
 Циклы групп учитывают только связи между группами и отмечают неопределённые
@@ -274,7 +273,32 @@ vendor/bin/qmx snapshot:diff "$id" "$after" --format=json
 назначения по представлениям и `exposes`. В `membership` строка назначения
 содержит `contender: null`. При неопределённом назначении каждый возможный
 владелец получает отдельную строку с именем слоя в `contender`. Оба вида строк
-учитываются в `--limit`. Прежде чем связывать разницу с кодом,
+учитываются в `--limit`.
+
+В тексте удалённый факт отмечен знаком `-`, добавленный — `+`:
+
+```text
+fixed snapshots
+Before: 2026-12-26T10-14Z-…  3600s ago  analyzed files 2
+After: 2026-12-26T11-14Z-…  5s ago  analyzed files 3
+- App\Orders\Export -> App\Orders\Refund  src/Orders/Export.php:5 type_hint
++ App\Orders\Export -> App\Billing\Invoice  src/Orders/Export.php:6 type_hint
+- class App\Orders\Export  src/Orders/Export.php:3
++ class App\Billing\Invoice  src/Billing/Invoice.php:3
++ class App\Orders\Export  src/Orders/Export.php:4
++ node App\Billing\Invoice  declared
++ file src/Billing/Invoice.php  analyzed
+```
+
+Новый класс добавляет объявление, узел графа `node` и файл `file`,
+а при наличии представлений ещё и `assignment`. Сдвиг строки виден как
+удалённый и добавленный факт, потому что номер строки входит в описание:
+здесь добавленный `use` сдвинул `Export`.
+
+Строки над фактами предупреждают о неполном анализе, изменении области
+или конфигурации. Те же настройки, записанные в другом месте, например пути
+аргументом вместо `paths:`, тоже считаются изменением конфигурации.
+Если различий нет, ответ — `No changes in recorded facts.` Прежде чем связывать разницу с кодом,
 проверьте изменения области. См. [подробности назначения](../rules/architecture/coverage.ru.md#snapshot-assignment):
 совпадения, невыполненные критерии и исключения.
 

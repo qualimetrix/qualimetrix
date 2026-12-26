@@ -59,6 +59,9 @@ final class BaselineGenerateProjectScopeFlagsTest extends TestCase
     protected function tearDown(): void
     {
         self::remove($this->tempDir);
+        if (is_dir($this->tempDir . '-cache')) {
+            self::remove($this->tempDir . '-cache');
+        }
     }
 
     #[Test]
@@ -177,6 +180,15 @@ final class BaselineGenerateProjectScopeFlagsTest extends TestCase
             $cacheFactory = (new ReflectionProperty(RuntimeConfigurator::class, 'cacheFactory'))->getValue($runtime);
             $store = (new ReflectionProperty($cacheFactory, 'configurationStore'))->getValue($cacheFactory);
             self::assertFalse($store->current()->enabled);
+
+            $cacheDirectory = $this->tempDir . '-cache';
+            self::assertSame(0, $tester->execute([
+                ...$arguments, '--include-autoload-dev' => true, '--only-rule' => [self::CHANNEL],
+                '--workers' => '0', '--cache-dir' => $cacheDirectory,
+                ...($commandClass === BaselineGenerateCommand::class ? ['--force' => true] : []),
+            ]), $tester->getDisplay());
+            self::assertDirectoryExists($cacheDirectory);
+            self::assertDirectoryDoesNotExist($this->tempDir . '/cache');
         } finally {
             chdir($previous);
             ini_set('memory_limit', $limit);

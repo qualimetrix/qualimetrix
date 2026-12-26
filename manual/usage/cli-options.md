@@ -621,7 +621,7 @@ bin/qmx baseline:rename-channels <baseline> <map> [--format=FORMAT]
 | `--remove=SELECTOR` | `baseline:cleanup`: the entry to remove (repeatable)                                                                                     |
 | `--channel=CHANNEL` | `baseline:explain`: only this channel                                                                                                    |
 
-The first four commands accept `--config=CONFIG`, `--preset=PRESET`, `--disable-rule=DISABLE-RULE`, `--only-rule=ONLY-RULE`, and `--rule-opt=RULE-OPT`. All four also accept `--include-generated`, `--include-autoload-dev`, `--no-cache`, `--workers`/`-w` and `--memory-limit`. They do not accept any exclusion or suppression option. `baseline:rename-channels` accepts none of them: it runs no analysis, so there is no measured set for them to define.
+The first four commands accept `--config=CONFIG`, `--preset=PRESET`, `--disable-rule=DISABLE-RULE`, `--only-rule=ONLY-RULE`, and `--rule-opt=RULE-OPT`. All four also accept `--include-generated`, `--include-autoload-dev`, `--no-cache`, `--cache-dir`, `--workers`/`-w` and `--memory-limit`. They do not accept any exclusion or suppression option. `baseline:rename-channels` accepts none of them: it runs no analysis, so there is no measured set for them to define.
 
 - `baseline:generate` captures the current measured findings. `--mode=ratchet` is the default; `--mode=suppress` records unconditional acceptance for captured identities. Its `--force` overwrites an existing file.
 - `baseline:update` tightens existing entries only; with `--remove-stale` it also removes every stale one in the same run. Its `--force` overrides the recorded-scope coverage guard.
@@ -1199,12 +1199,13 @@ bin/qmx directives src/ --format=json
 | `--only-rule=RULE`        | Judge under a run that ran only these rules (repeatable)                                 |
 | `--disable-rule=RULE`     | Judge under a run with these rules off (repeatable)                                      |
 | `--rule-opt=RULE:OPT=VAL` | Judge under a run with this rule option (repeatable)                                     |
+| `--exclude=SELECTOR`      | Leave directories out, with the selectors of `check` (repeatable)                        |
 | `--no-cache`              | Do not read or write the AST cache                                                       |
 | `--cache-dir=DIR`         | AST cache directory, judged as for `check`                                               |
 | `-w`, `--workers=N`       | Parallel workers (`0` = sequential)                                                      |
 | `--memory-limit=LIMIT`    | PHP memory limit, e.g. `512M` or `-1`                                                    |
 
-The four selection options exist because a verdict is relative to the run that produced it: point the command at the same rules and boundaries your CI checks with, or it will answer about a different run.
+The four selection options and [`--exclude`](#--exclude) exist because a verdict is relative to the run that produced it: point the command at the same rules, boundaries and files your CI checks with, or it will answer about a different run. An `--exclude` that matches nothing is reported by `check`, not by the audit.
 
 A `@qmx-threshold` names exactly one rule, so under `--sweep=narrow` a counterfactual re-executes only that rule. `--sweep=full` re-executes every enabled rule for the same verdicts, at far higher cost — it is not a slower fallback but the control that measures, rather than assumes, that removing a directive of one rule cannot move another rule's findings: the two scopes are swept over the same tree and compared verdict for verdict. On this project's own `src/` the narrow sweep is several times cheaper and the two scopes agree on every verdict. Both the text report and `--format=json` state the sweep the verdicts were measured under.
 
