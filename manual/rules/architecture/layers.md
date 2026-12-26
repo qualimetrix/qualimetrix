@@ -8,6 +8,8 @@ A layer is a named group of classes. This page covers how classes get into a lay
 
 `architecture.layers` is an **ordered list**. Give each layer a `name` and at least one membership criterion: `patterns`, `suffix`, `attributes`, `member_attributes`, `implements` or `extends`. Use `allow` to list permitted targets for each source layer.
 
+`exposes` lists the classes of a layer that other layers may use. Without it the whole layer is open; `exposes: []` closes it. See [Public surfaces](dependencies.md#internal-access).
+
 ```yaml
 # qmx.yaml
 architecture:

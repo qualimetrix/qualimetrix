@@ -1136,6 +1136,7 @@ Available tests:
  - Qualimetrix\Governance\DocumentationCensus\LlmsIndexSynopsisTest::itWritesOnlyOptionsTheCommandHas
  - Qualimetrix\Governance\DocumentationCensus\LlmsIndexSynopsisTest::itWritesTheArgumentsOfEveryCommandAsDeclared
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itAnswersEveryCommandItPrints
+ - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itAnswersForUnknownNamesOnlyWhereProjectsDefineThem
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itGivesAnAddressToEveryRegisteredNameAndToNothingElse
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itPutsTheAddressOfARuleOnTheArticleThatDescribesIt
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itStatesTheDefaultLimitsOfEveryHealthScore
@@ -17582,9 +17583,22 @@ Available tests:
  - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsAnExactName"several catalogs"
  - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsAnExactName"snake"
  - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsAnExactName"the map"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"a dot inside brackets"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"a key below"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"a key of an element"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"a stray bracket"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"an element of a key of an element"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"an element"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"an unclosed bracket"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"an unknown root"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"another key of the section"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"nested lists"
  - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheLongestKnownBeginning
  - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itNamesAnArticleFoundByItsTextOnce
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itNamesAnArticleOnceByItsClosestName
  - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itOrdersCloseEntries
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itRefusesAFamilyThatIsNotBesideItsOwnName"alone"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itRefusesAFamilyThatIsNotBesideItsOwnName"on another article"
  - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itRefusesAnAddressDeclaredTwice
  - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itRefusesAnIncompleteManualInsteadOfMissingItsEntries
  - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itResolvesALinkIntoTheMap

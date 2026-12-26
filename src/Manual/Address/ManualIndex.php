@@ -40,30 +40,32 @@ final class ManualIndex
         ));
     }
 
-    /**
-     * The entry that covers all names with one beginning, declared as
-     * `beginning.*`. It is an answer, not a name to ask for, so it is in no list.
-     */
+    /** The entry `X` whose article also has the address `X.*`, for any name below `X`. */
     public function family(?Catalog $catalog, string $name): ?Entry
     {
-        $this->entries();
-        $wanted = ManualAddress::normalized($name);
-
         return array_find(
-            $this->families,
+            $this->families(),
             static fn(Entry $entry): bool => ($catalog ?? $entry->address->catalog) === $entry->address->catalog
-                && str_starts_with($wanted, substr($entry->address->name, 0, -1)),
+                && str_starts_with(ManualAddress::normalized($name), ManualAddress::normalized($entry->address->name) . '.'),
         );
     }
 
+    /** @return list<Entry> */
+    public function families(): array
+    {
+        $this->entries();
+
+        return $this->families;
+    }
+
     /**
-     * The entry for the longest beginning of a dotted name that has one.
+     * The entry for the longest beginning of a key that has one. An error names
+     * an element of a list by its number, as in `architecture.layers[0].name`.
      */
     public function enclosing(Catalog $catalog, string $name): ?Entry
     {
-        $segments = explode('.', $name);
-        while (array_pop($segments) !== null && $segments !== []) {
-            $found = $this->find($catalog, implode('.', $segments));
+        for ($end = \strlen($name); $end > 0; --$end) {
+            $found = \in_array($name[$end] ?? '.', ['.', '['], true) ? $this->find($catalog, substr($name, 0, $end)) : [];
             if ($found !== []) {
                 return $found[0];
             }
@@ -115,14 +117,15 @@ final class ManualIndex
         );
 
         $entries = [];
+        $families = [];
         foreach (array_merge(...array_map(static fn(Article $article): array => $article->flattened(), $articles)) as $article) {
             foreach ($article->addresses as $address) {
                 if (str_ends_with($address->name, '.*')) {
-                    $this->families[] = new Entry($address, $article);
+                    $families[] = new Entry(new ManualAddress($address->catalog, substr($address->name, 0, -2)), $article);
 
                     continue;
                 }
-                $key = array_search($address->catalog, Catalog::cases(), true) . ' ' . ManualAddress::normalized($address->name);
+                $key = self::key($address);
                 if (isset($entries[$key])) {
                     throw ManualUnavailable::in($this->library->directory, \sprintf('"%s %s" is declared twice', $address->catalog->value, $address->name));
                 }
@@ -130,8 +133,21 @@ final class ManualIndex
             }
         }
         ksort($entries, \SORT_STRING);
+        foreach ($families as $family) {
+            // Its own name is what the answer prints, so the article has to have it.
+            if (($entries[self::key($family->address)] ?? null)?->article !== $family->article) {
+                throw ManualUnavailable::in($this->library->directory, \sprintf('"%s %s.*" is not beside the address without the asterisk', $family->address->catalog->value, $family->address->name));
+            }
+        }
+        $this->families = $families;
 
         return array_values($entries);
+    }
+
+    /** Orders by catalog, then by name. */
+    private static function key(ManualAddress $address): string
+    {
+        return array_search($address->catalog, Catalog::cases(), true) . ' ' . ManualAddress::normalized($address->name);
     }
 
     /** @param list<ManualAddress> $assigned */

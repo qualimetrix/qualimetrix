@@ -6,6 +6,8 @@
 
 `architecture.layers` — **упорядоченный список**. Задайте каждому слою `name` и хотя бы один критерий принадлежности: `patterns`, `suffix`, `attributes`, `member_attributes`, `implements` или `extends`. В `allow` перечислите разрешённые цели для каждого исходного слоя.
 
+`exposes` перечисляет классы слоя, которые могут использовать другие слои. Без этого ключа слой открыт целиком, `exposes: []` закрывает его. См. [Публичная поверхность](dependencies.ru.md#internal-access).
+
 ```yaml
 # qmx.yaml
 architecture:

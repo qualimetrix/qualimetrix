@@ -15,12 +15,12 @@ set atomically, so configuration from an earlier run cannot leak into the next.
 Each built-in dimension is its own producer, and publishes its findings under
 its own rule ID:
 
-- **Rule ID:** `health.complexity`
-- **Rule ID:** `health.cohesion`
-- **Rule ID:** `health.coupling`
-- **Rule ID:** `health.typing`
-- **Rule ID:** `health.maintainability`
-- **Rule ID:** `health.overall`
+- `health.complexity`
+- `health.cohesion`
+- `health.coupling`
+- `health.typing`
+- `health.maintainability`
+- `health.overall`
 
 ---
 
@@ -71,6 +71,8 @@ Formulas are written in [Symfony Expression Language](https://symfony.com/doc/cu
 ### Complexity
 <!-- man: rule health.complexity -->
 
+**Rule ID:** `health.complexity`
+
 **Default limits:** warning 50, error 25; a lower score is worse. [How to change them](#customizing-thresholds).
 
 Penalizes high average CCN and cognitive complexity, plus square-root-scaled penalties for outlier methods (max values at class level, p95 at namespace level). Well-structured code with simple methods scores near 100.
@@ -80,6 +82,8 @@ Penalizes high average CCN and cognitive complexity, plus square-root-scaled pen
 
 ### Cohesion
 <!-- man: rule health.cohesion -->
+
+**Rule ID:** `health.cohesion`
 
 **Default limits:** warning 50, error 25; a lower score is worse. [How to change them](#customizing-thresholds).
 
@@ -112,6 +116,8 @@ LCOM 3.5 and scores 60.36. A parent score above its children is therefore not an
 
 ### Coupling
 <!-- man: rule health.coupling -->
+
+**Rule ID:** `health.coupling`
 
 **Default limits:** warning 50, error 25; a lower score is worse. [How to change them](#customizing-thresholds).
 
@@ -149,6 +155,8 @@ Class coupling remains applicable at measured 0. Namespace coupling requires at 
 ### Typing
 <!-- man: rule health.typing -->
 
+**Rule ID:** `health.typing`
+
 **Default limits:** warning 80, error 50; a lower score is worse. [How to change them](#customizing-thresholds).
 
 Uses a class percentage when there is something to type. Namespace and project scores divide the summed typed counters by the actual summed parameter, return and property totals. A zero total produces no typing score; a positive total with zero typed declarations produces 0.
@@ -156,12 +164,16 @@ Uses a class percentage when there is something to type. Namespace and project s
 ### Maintainability
 <!-- man: rule health.maintainability -->
 
+**Rule ID:** `health.maintainability`
+
 **Default limits:** warning 50, error 25; a lower score is worse. [How to change them](#customizing-thresholds).
 
 Three-term penalty on MI average (base quality), MI 5th percentile (main differentiator), and MI minimum (extreme outliers). The knees sit at Coleman's published lines: 85, above which a codebase is "highly maintainable", and 65, below which it is "difficult to maintain". The previously measured seventeen-project calibration corpus ranged from 33.7 to 100.0 at project level; this is historical calibration evidence.
 
 ### Overall
 <!-- man: rule health.overall -->
+
+**Rule ID:** `health.overall`
 
 **Default limits:** warning 50, error 30; a lower score is worse. [How to change them](#customizing-thresholds).
 

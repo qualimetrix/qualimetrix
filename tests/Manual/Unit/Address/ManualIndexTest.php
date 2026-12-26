@@ -138,6 +138,56 @@ final class ManualIndexTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('provideMisplacedFamilies')]
+    public function itRefusesAFamilyThatIsNotBesideItsOwnName(string $page): void
+    {
+        file_put_contents($this->directory . '/b.md', $page);
+
+        $this->expectException(ManualUnavailable::class);
+        $this->expectExceptionMessage('"rule computed.*" is not beside the address without the asterisk');
+        $this->index()->entries();
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function provideMisplacedFamilies(): iterable
+    {
+        yield 'alone' => ["# B\n<!-- man: rule computed.* -->"];
+        yield 'on another article' => ["# B\n<!-- man: rule computed -->\n## C\n<!-- man: rule computed.* -->"];
+    }
+
+    #[Test]
+    #[DataProvider('provideKeysFromErrors')]
+    public function itFindsTheKeyAroundAPlaceNamedInAnError(string $place, ?string $expected): void
+    {
+        file_put_contents($this->directory . '/b.md', "# B\n<!-- man: config architecture -->\n## L\n<!-- man: config architecture.layers -->\n## P\n<!-- man: config paths -->");
+
+        self::assertSame($expected, $this->index()->enclosing(Catalog::Config, $place)?->address->name);
+    }
+
+    /** @return iterable<string, array{string, ?string}> */
+    public static function provideKeysFromErrors(): iterable
+    {
+        yield 'a key below' => ['architecture.layers.name', 'architecture.layers'];
+        yield 'an element' => ['paths[0]', 'paths'];
+        yield 'a key of an element' => ['architecture.layers[0].exclude', 'architecture.layers'];
+        yield 'an element of a key of an element' => ['architecture.layers[0].exclude.patterns[12]', 'architecture.layers'];
+        yield 'nested lists' => ['architecture.layers[0][1]', 'architecture.layers'];
+        yield 'a dot inside brackets' => ['architecture.layers[a.b].name', 'architecture.layers'];
+        yield 'another key of the section' => ['architecture.other[0]', 'architecture'];
+        yield 'an unclosed bracket' => ['paths[0', 'paths'];
+        yield 'an unknown root' => ['unknown[0].name', null];
+        yield 'a stray bracket' => ['unknown]b', null];
+    }
+
+    #[Test]
+    public function itNamesAnArticleOnceByItsClosestName(): void
+    {
+        file_put_contents($this->directory . '/b.md', "# Two commands\n<!-- man: command graph:one -->\n<!-- man: command graph:two -->");
+
+        self::assertSame(['command graph:two'], self::commands($this->index()->closeTo(null, 'graph:twa')));
+    }
+
+    #[Test]
     public function itNamesAnArticleFoundByItsTextOnce(): void
     {
         file_put_contents($this->directory . '/b.md', "# Two commands\n<!-- man: command one -->\n<!-- man: command two -->\n\nBoth take quokkas.");

@@ -134,8 +134,8 @@ final readonly class ManualDesk
     {
         $family = $this->index->family($catalog, $name);
         if ($family !== null) {
-            return [new Entry($family->article->addresses[0], $family->article), \sprintf(
-                'Projects define the names `%s` themselves; the manual cannot tell whether `%s` exists. How they work:',
+            return [$family, \sprintf(
+                'Projects define the names `%s.*` themselves; the manual cannot tell whether `%s` exists. How they work:',
                 $family->address->name,
                 $name,
             )];

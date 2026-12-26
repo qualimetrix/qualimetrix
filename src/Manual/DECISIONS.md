@@ -37,7 +37,8 @@ would hide the other entry.
 
 **A miss lists close entries and never opens one.** A similar article could pass
 for the answer. Two exceptions open an entry that certainly contains the name, and
-say so: a deeper key when `config` is named, and a family declared as `name.*`.
+say so: a deeper key when `config` is named, and a name below one that
+also has the address `name.*`, because projects define such names themselves.
 
 **Long entries are cut at subheadings, not into numbered pages.** "Page 2" does not
 say what is in it, and its borders move with every edit.
