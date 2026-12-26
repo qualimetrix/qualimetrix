@@ -46,6 +46,8 @@ final class ManualIndex
     /** @return list<Entry> the keys that end with the name, such as `architecture.layers.exposes` for `exposes` */
     public function keysEndingWith(string $name): array
     {
+        $name = self::withoutElements($name);
+
         return array_values(array_filter(
             $this->entries(Catalog::Config),
             static fn(Entry $entry): bool => $entry->address->endsWith($name),
@@ -94,7 +96,13 @@ final class ManualIndex
     /** @return list<Entry> the closest first; empty when nothing resembles the name */
     public function closeTo(?Catalog $catalog, string $name): array
     {
-        return CloseEntries::to($name, $this->entries($catalog));
+        return CloseEntries::to(self::withoutElements($name), $this->entries($catalog));
+    }
+
+    /** @return list<Entry> those with a heading where every one of the words begins a word */
+    public function withHeading(?Catalog $catalog, string $words): array
+    {
+        return CloseEntries::withHeading($words, $this->entries($catalog));
     }
 
     /** @return list<Entry> sorted by catalog and name */

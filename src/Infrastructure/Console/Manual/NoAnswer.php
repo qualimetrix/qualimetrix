@@ -69,9 +69,9 @@ final class NoAnswer
      */
     private static function close(ManualIndex $index, ?Catalog $catalog, string $name, ?string $section): array
     {
-        $both = $section === null ? [] : $index->closeTo($catalog, $name . ' ' . $section);
+        $headed = $section === null ? [] : $index->withHeading($catalog, $name . ' ' . $section);
 
-        return $both === [] ? $index->closeTo($catalog, $name) : $both;
+        return $headed === [] ? $index->closeTo($catalog, $name) : $headed;
     }
 
     /** @param list<string> $commands */

@@ -37,7 +37,7 @@ would hide the other entry.
 
 **A miss lists close entries and never opens one.** A similar article could pass
 for the answer. An entry that certainly covers the name is opened, and the answer
-says so: for the end of a single key, such as `exposes`; for a key below one that
+says so: for the end of a single key, such as `exposes`; for a key of `architecture` inside a view; for a key below one that
 has an entry, but without `config` not below a root key, whose name a rule group
 may share; for a name below one that also has
 the address `name.*`, because projects define such names themselves; for an aggregate

@@ -23,12 +23,14 @@ final readonly class CoveringEntry
         public ?string $section = null,
     ) {}
 
-    public static function find(ManualIndex $index, ?Catalog $catalog, string $name): ?self
+    /** @param ?string $section the second word of the question */
+    public static function find(ManualIndex $index, ?Catalog $catalog, string $name, ?string $section): ?self
     {
         return self::ofAggregate($index, $catalog, $name)
             ?? self::ofRule($index, $catalog, $name)
             ?? self::ofFamily($index, $catalog, $name)
-            ?? self::ofNestedKey($index, $catalog, $name)
+            ?? self::ofViewKey($index, $catalog, $name)
+            ?? self::ofNestedKey($index, $catalog, $name, $section)
             ?? self::ofEnclosingKey($index, $catalog, $name);
     }
 
@@ -106,12 +108,33 @@ final readonly class CoveringEntry
         ));
     }
 
-    /** Several keys may end with one name; then none is certain. */
-    private static function ofNestedKey(ManualIndex $index, ?Catalog $catalog, string $name): ?self
+    /** These keys mean the same inside a view as directly below `architecture`. */
+    private static function ofViewKey(ManualIndex $index, ?Catalog $catalog, string $name): ?self
+    {
+        if (!\in_array($catalog, [null, Catalog::Config], true) || preg_match('/^architecture\.views\.[^.]+\.((?:layers|allow|coverage|forbid_reach)\b.*)$/', $name, $path) !== 1) {
+            return null;
+        }
+        $same = 'architecture.' . $path[1];
+        $entry = $index->find(Catalog::Config, $same)[0] ?? $index->enclosing(Catalog::Config, $same);
+
+        return $entry === null ? null : new self($entry, \sprintf(
+            '`%s` is described under `%s`; it means the same inside a view:',
+            $name,
+            $entry->address->name,
+        ));
+    }
+
+    /**
+     * Several keys may end with one name; then none is certain. With a second
+     * word that is no section, the two are rather words of one question.
+     */
+    private static function ofNestedKey(ManualIndex $index, ?Catalog $catalog, string $name, ?string $section): ?self
     {
         $keys = \in_array($catalog, [null, Catalog::Config], true) ? $index->keysEndingWith($name) : [];
 
-        return \count($keys) === 1 ? new self($keys[0], \sprintf('`%s` is the key `%s`:', $name, $keys[0]->address->name)) : null;
+        return \count($keys) !== 1 || ($section !== null && $keys[0]->article->part($section) === null)
+            ? null
+            : new self($keys[0], \sprintf('`%s` is described under `%s`:', $name, $keys[0]->address->name));
     }
 
     /** Without the catalog a rule group and a root key of the same name would compete. */

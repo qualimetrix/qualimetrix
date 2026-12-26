@@ -30,7 +30,7 @@ final class CloseEntries
         $ranks = [];
         $sections = [];
         foreach ($entries as $index => $entry) {
-            $rank = self::nameRank($wanted, ManualAddress::normalized($entry->address->name));
+            $rank = self::nameRank($wanted, $entry->address->fixedPart());
             if ($rank === null) {
                 $sections[$index] = self::fittingSection($words, $entry->article);
                 $rank = $sections[$index] === null ? self::textRank($words, $entry->article) : self::HEADING;
@@ -48,6 +48,25 @@ final class CloseEntries
         }
 
         return array_values($close);
+    }
+
+    /**
+     * @param list<Entry> $entries
+     *
+     * @return list<Entry>
+     */
+    public static function withHeading(string $words, array $entries): array
+    {
+        $words = self::words($words);
+        $fitting = [];
+        foreach ($entries as $entry) {
+            $section = self::fittingSection($words, $entry->article);
+            if ($section !== null) {
+                $fitting[spl_object_id($entry->article)] ??= self::at($section, $entry);
+            }
+        }
+
+        return array_values($fitting);
     }
 
     private static function at(?Section $section, Entry $entry): Entry

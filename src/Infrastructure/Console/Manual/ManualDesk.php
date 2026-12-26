@@ -146,7 +146,7 @@ final readonly class ManualDesk
             return self::otherKeys($catalog, $name, $found[0], $this->index->keysEndingWith($name)) . $this->open($found[0], $section, $extent);
         }
 
-        $covering = CoveringEntry::find($this->index, $catalog, $name);
+        $covering = CoveringEntry::find($this->index, $catalog, $name, $section);
         if ($covering === null) {
             throw NoAnswer::toName($this->index, $catalog, $name, $section);
         }
