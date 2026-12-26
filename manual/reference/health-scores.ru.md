@@ -508,67 +508,11 @@ computed_metrics:
 
 Формулы обращаются к метрикам через единственный массив `m`, индексированный настоящим ключом метрики: `m["complexity.ccn.avg"]`. Отдельного «имени переменной» запоминать не нужно — ключ, который вы видите в выводе `--format=metrics`/`--format=json`, и есть индекс.
 
-| Ключ метрики                              | Доступен на уровне        |
-| ----------------------------------------- | ------------------------- |
-| `complexity.ccn.avg`                      | class, namespace, project |
-| `complexity.ccn.max`                      | class, namespace, project |
-| `complexity.ccn.sum`                      | namespace, project        |
-| `complexity.ccn.p95`                      | namespace, project        |
-| `complexity.cognitive.avg`                | class, namespace, project |
-| `complexity.cognitive.max`                | class, namespace, project |
-| `complexity.cognitive.sum`                | namespace, project        |
-| `complexity.cognitive.p95`                | namespace, project        |
-| `cohesion.tcc`                            | class                     |
-| `cohesion.tcc.avg`                        | namespace, project        |
-| `cohesion.lcom`                           | class                     |
-| `cohesion.lcom-method-count`              | class                     |
-| `cohesion.tcc-method-count`               | class                     |
-| `cohesion.unread-trait-count`             | class                     |
-| `cohesion.lcom.avg`                       | namespace, project        |
-| `coupling.cbo.avg`                        | namespace, project        |
-| `coupling.cbo.max`                        | namespace, project        |
-| `coupling.cbo.p95`                        | namespace, project        |
-| `coupling.ce`                             | class, namespace          |
-| `coupling.ce.avg`                         | namespace, project        |
-| `coupling.ce.max`                         | namespace, project        |
-| `coupling.ce-packages`                    | class                     |
-| `coupling.ce-packages.avg`                | namespace, project        |
-| `coupling.abstractness`                   | namespace                 |
-| `coupling.distance`                       | namespace                 |
-| `coupling.ca-own`                         | namespace                 |
-| `coupling.ce-own`                         | namespace                 |
-| `coupling.instability-own`                | namespace                 |
-| `coupling.abstractness-own`               | namespace                 |
-| `coupling.distance-own`                   | namespace                 |
-| `coupling.distance-own.avg`               | project                   |
-| `coupling.distance-own.count`             | project                   |
-| `size.symbol-declaring-namespace-count`   | project                   |
-| `maintainability.mi.avg`                  | class, namespace, project |
-| `maintainability.mi.min`                  | class, namespace, project |
-| `maintainability.mi.p5`                   | namespace, project        |
-| `design.type-coverage.all`                | class                     |
-| `design.type-coverage.param.total.sum`    | namespace, project        |
-| `design.type-coverage.param.typed.sum`    | namespace, project        |
-| `design.type-coverage.return.total.sum`   | namespace, project        |
-| `design.type-coverage.return.typed.sum`   | namespace, project        |
-| `design.type-coverage.property.total.sum` | namespace, project        |
-| `design.type-coverage.property.typed.sum` | namespace, project        |
-| `size.method-count`                       | class                     |
-| `size.symbol-method-count`                | class, namespace, project |
-| `cohesion.pure-method-count`              | class                     |
-| `size.loc`                                | namespace                 |
-| `size.lloc`                               | namespace                 |
-| `health.complexity`                       | class, namespace, project |
-| `health.cohesion`                         | class, namespace, project |
-| `health.coupling`                         | class, namespace, project |
-| `health.typing`                           | class, namespace, project |
-| `health.maintainability`                  | class, namespace, project |
-
-Частые агрегатные суффиксы у ключа: `.avg`, `.min`, `.max`, `.sum`, `.p5`, `.p95`.
+Все ключи и уровни, на которых они стоят: [«Ключи метрик»](metrics.md). Другие вычисляемые метрики, включая `health.*`, читаются так же на тех уровнях, где они публикуются.
 
 `coupling.instability-own` (как и `coupling.cbo-own`) доступен только на пространстве имён, объявляющем собственный тип: на остальных ключ отсутствует, а не равен 0. Формула, читающая `m["coupling.instability-own"]` без `??`, не получает там значения, и такое пространство имён попадает в `computedMetricOutcomes`; чтобы сохранить значение, пишите `m["coupling.instability-own"] ?? 0`. Пространство имён с типом, но без собственных рёбер (Ca-own = Ce-own = 0), несёт 0 по соглашению.
 
-Это не исчерпывающий список — в формулах можно использовать любую метрику, собираемую Qualimetrix, по её ключу. Команда `bin/qmx check src/ --format=metrics` покажет все доступные метрики и их точные ключи для вашего проекта.
+Команда `bin/qmx check src/ --format=metrics` покажет все доступные метрики и их точные ключи для вашего проекта.
 
 !!! warning "Неизвестные ссылки на метрики"
     Если формула ссылается на несуществующий ключ метрики (например, опечатка `m["complexity.ccn.abg"]` вместо `m["complexity.ccn.avg"]`), Qualimetrix выдаст явную ошибку вместо молчаливого возврата нуля. Используй `??`, когда запасное значение имеет смысл для формулы; отсутствие входа отличается от выбранного 0 или нейтрального значения.

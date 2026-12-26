@@ -2483,6 +2483,8 @@ function documentationDisposition(string $path): array
         'manual/getting-started/configuration.ru.md' => 'Analysis.Run',
         'manual/reference/health-scores.md' => 'Analysis.Evidence.ComputedMetrics',
         'manual/reference/health-scores.ru.md' => 'Analysis.Evidence.ComputedMetrics',
+        'manual/reference/metrics.md' => 'Analysis.Evidence.Measurement',
+        'manual/reference/metrics.ru.md' => 'Analysis.Evidence.Measurement',
         'manual/reference/remediation-time.md' => 'Analysis.Evidence.Prioritization',
         'manual/reference/remediation-time.ru.md' => 'Analysis.Evidence.Prioritization',
         'manual/rules/baseline.md' => 'Analysis.Policy.Baseline',

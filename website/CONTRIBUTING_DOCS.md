@@ -145,7 +145,8 @@ For LLM consumption, every fact should live in **one canonical place**. Other pa
 | CLI flag reference                                   | `usage/cli-options.md`             |
 | `@qmx-ignore` / `@qmx-threshold` suppression syntax  | `usage/baseline.md`                |
 | GitHub Actions reference                             | `ci-cd/github-actions.md`          |
-| Health score formulas and variables                  | `reference/health-scores.md`       |
+| Health score formulas                                | `reference/health-scores.md`       |
+| Metric keys: meaning and levels                      | `reference/metrics.md`             |
 | Remediation time estimate per rule                   | `reference/remediation-time.md`    |
 
 The thresholds of a rule are the one exception: its own page repeats them. When another fact appears in a non-canonical location, wrap it with skip markers so it only renders on the website and is stripped from the page copy.
@@ -161,9 +162,12 @@ The command prints the English pages by address: a catalog and a name. A heading
 
 The entry is the text up to the next heading of the same or a higher level. An entry inside another one is listed there, not printed. The first heading of a page always has an address. Russian pages have none.
 
+A command line option needs no address: `qmx man --fail-on` finds the heading that names it in a code span.
+
 | Catalog   | Names                                                                |
 | --------- | -------------------------------------------------------------------- |
 | `rule`    | every rule, rule group and finding code                              |
+| `metric`  | every published metric key that has no entry in `rule`               |
 | `config`  | every root key of `qmx.yaml` and every direct key of `architecture`  |
 | `command` | every command                                                        |
 | `format`  | every output format                                                  |
@@ -291,6 +295,7 @@ title (`""`) is allowed when the admonition needs no visible heading.
 | Change type                 | Pages to update                                                                          |
 | --------------------------- | ---------------------------------------------------------------------------------------- |
 | Rule added/changed/removed  | `rules/{group}.md` + `reference/default-thresholds.md` + `reference/remediation-time.md` |
+| Metric key added/removed    | `reference/metrics.md`                                                                   |
 | Remediation minutes changed | `reference/remediation-time.md`                                                          |
 | Metric algorithm changed    | `rules/{group}.md` (Implementation notes section)                                        |
 | CLI option added/changed    | `usage/cli-options.md`                                                                   |

@@ -13,9 +13,12 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\ComputedMetricDefaults;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricDefinitionCatalogInterface;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureSection;
 use Qualimetrix\Core\Path\RelativePath;
+use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Infrastructure\Console\Application\CommandLoading\ProductCommandLoader;
 use Qualimetrix\Infrastructure\Console\Manual\ArticlePrinter;
 use Qualimetrix\Infrastructure\Console\Manual\Extent;
@@ -68,6 +71,7 @@ final class ManualAddressesTest extends TestCase
 
         foreach ([
             [Catalog::Rule, [...$rules, 'health', 'computed']],
+            [Catalog::Metric, array_values(array_diff(array_keys(self::publishedKeys()), array_map(static fn(Entry $entry): string => $entry->address->name, self::index()->entries(Catalog::Rule))))],
             [Catalog::Config, [...ConfigSchema::allowedRootKeys(), ...array_map(static fn(string $key): string => 'architecture.' . $key, $architecture)]],
             [Catalog::Command, array_keys(ProductCommandLoader::NAMES)],
             [Catalog::Format, MachineReadableFormats::knownFormats()],
@@ -84,6 +88,42 @@ final class ManualAddressesTest extends TestCase
                 $catalog->value,
             ));
         }
+    }
+
+    /** A key a report publishes and no page explains leaves its reader guessing from the name. */
+    #[Test]
+    public function itExplainsEveryPublishedMetricKeyWithItsLevels(): void
+    {
+        $page = (new ManualLibrary(\dirname(__DIR__, 2) . '/manual'))->source(RelativePath::fromString('reference/metrics.md'));
+        preg_match_all('/^\| `([^`]+)` +\| \S.*? \| ([a-z, ]+?) +\|$/m', $page, $rows);
+        $explained = array_combine($rows[1], $rows[2]);
+        $published = self::publishedKeys();
+        ksort($explained);
+        ksort($published);
+
+        self::assertCount(\count($rows[1]), $explained, 'A key stands in the page twice.');
+        self::assertSame($published, $explained);
+    }
+
+    /** @return array<string, string> the levels by base key */
+    private static function publishedKeys(): array
+    {
+        $container = (new ContainerFactory())->configure();
+        $container->getAlias(MetricDefinitionCatalogInterface::class)->setPublic(true);
+        $container->compile();
+        $catalog = $container->get(MetricDefinitionCatalogInterface::class);
+        \assert($catalog instanceof MetricDefinitionCatalogInterface);
+
+        $keys = [];
+        foreach ($catalog->all() as $definition) {
+            if (MetricName::base($definition->name) === $definition->name) {
+                $keys[$definition->name] = implode(', ', array_map(static fn(SymbolLevel $level): string => $level->value, $definition->publicationLevels()));
+            }
+        }
+        // Stored as entries for the rule; a report publishes only their total.
+        unset($keys[MetricName::CODE_SMELL_UNUSED_PRIVATE_METHOD], $keys[MetricName::CODE_SMELL_UNUSED_PRIVATE_PROPERTY], $keys[MetricName::CODE_SMELL_UNUSED_PRIVATE_CONSTANT]);
+
+        return $keys;
     }
 
     #[Test]

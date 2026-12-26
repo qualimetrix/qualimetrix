@@ -60,6 +60,13 @@ final class ManCommandTest extends TestCase
         yield 'options of a command' => ['command check', ['qmx man guide cli-options output-options']];
         yield 'an inline tag' => ['@qmx-ignore', ['## Inline suppression']];
         yield 'a finding code without a rule of its own' => ['architecture.cycle-edge', ['`architecture.cycle-edge`']];
+        yield 'a metric' => ['size.lloc', ['## Size', '| `size.lloc` |']];
+        yield 'an aggregate of a metric' => ['size.lloc.sum', ['`size.lloc.sum` has no entry of its own; the entry of `size.lloc`:', '## Size']];
+        yield 'an aggregate of a metric with a rule' => ['complexity.ccn.avg', ['the entry of `complexity.ccn`:', '## Cyclomatic Complexity']];
+        yield 'a rule among the metrics' => ['metric complexity.ccn', ['The catalog `metric` has no `complexity.ccn`; this is the rule entry of that name:', '## Cyclomatic Complexity']];
+        yield 'an option' => ['--fail-on', ["`--fail-on` is described in `qmx man guide cli-options`; `qmx <command> --help` shows whether a command accepts it.\n\n### `--fail-on`"]];
+        yield 'an option with a value in its heading' => ['--baseline', ['### `--baseline=BASELINE`']];
+        yield 'an option that shares its heading' => ['--remove-stale', ['`--record-exclusions` and `--remove-stale`']];
         yield 'the map' => ['guide capabilities', ['# Qualimetrix']];
     }
 
@@ -116,7 +123,14 @@ final class ManCommandTest extends TestCase
         yield 'a typo in a catalog' => ['rule complexity.cnn', ["no rule `complexity.cnn`. Close entries:\n  qmx man rule complexity.ccn\n"]];
         yield 'an unknown health score' => ['health.unknown', ['no entry `health.unknown`', 'qmx man rule health.']];
         yield 'a name of another catalog' => ['guide failOn', ['no guide `failOn`']];
-        yield 'an option described in the text' => ['cache-dir', ["Close entries:\n  qmx man guide cli-options\n"]];
+        yield 'an option described in the text' => ['cache-dir', ["Close entries:\n  qmx man --cache-dir\n  qmx man guide cli-options\n"]];
+        yield 'a short word' => ['CI', ["Close entries:\n  qmx man guide other-ci\n"]];
+        yield 'an option without a heading' => ['--sweep', ['names the option `--sweep`', 'qmx <command> --help']];
+        yield 'an option among the rules' => ['rule --fail-on', ['no rule `--fail-on`']];
+        yield 'an option with a section' => ['--fail-on usage', ['An option has no sections: qmx man --fail-on']];
+        yield 'a suffix after a group' => ['size.max', ['no entry `size.max`']];
+        yield 'a suffix after a key' => ['cache.max', ['no entry `cache.max`']];
+        yield 'an aggregate among the rules' => ['rule complexity.ccn.avg', ['no rule `complexity.ccn.avg`']];
         yield 'nothing close' => ['zzqqxx', ['no entry `zzqqxx`. Everything it has: qmx man']];
         yield 'an unknown section' => ['coupling.cbo nothing', ['`coupling.cbo` has no section `nothing`', '  qmx man rule coupling.cbo thresholds']];
         yield 'too many words' => ['rule coupling.cbo thresholds more', ['Too many words', 'qmx man [<catalog>] <name> [<section>]']];
@@ -151,6 +165,10 @@ final class ManCommandTest extends TestCase
             $answer = self::process($directory, 'man', 'complexity.ccn', '-q');
             self::assertSame([0, ''], [$answer->getExitCode(), $answer->getErrorOutput()]);
             self::assertStringContainsString('**Rule ID:** `complexity.ccn`', $answer->getOutput());
+
+            $option = self::process('/', 'man', '--fail-on=error', '-d', $directory, '-q');
+            self::assertSame([0, ''], [$option->getExitCode(), $option->getErrorOutput()]);
+            self::assertStringContainsString('### `--fail-on`', $option->getOutput());
 
             $miss = self::process($directory, 'man', 'complexity.cnn');
             self::assertSame([3, ''], [$miss->getExitCode(), $miss->getOutput()]);

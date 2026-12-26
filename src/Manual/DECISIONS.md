@@ -36,9 +36,18 @@ has a name from the output and often not its kind. Picking a catalog for them
 would hide the other entry.
 
 **A miss lists close entries and never opens one.** A similar article could pass
-for the answer. Two exceptions open an entry that certainly contains the name, and
-say so: a deeper key when `config` is named, and a name below one that
-also has the address `name.*`, because projects define such names themselves.
+for the answer. An entry that certainly covers the name is opened, and the answer
+says so: for a deeper key when `config` is named; for a name below one that also has
+the address `name.*`, because projects define such names themselves; for an aggregate
+of a metric key; and for the name of a rule asked for in `metric`.
+
+**`metric` holds only the keys without an entry in `rule`.** A key and a rule often
+share a name. In both catalogs, `complexity.ccn` would open neither.
+
+**An option is found by its heading, unlike every other name.** Addresses would turn
+each option into an article of its own and clash with configuration keys. Only a name
+written with dashes opens an option; without them it could be a key or an ordinary
+word, and the option comes first among the close entries.
 
 **Long entries are cut at subheadings, not into numbered pages.** "Page 2" does not
 say what is in it, and its borders move with every edit.

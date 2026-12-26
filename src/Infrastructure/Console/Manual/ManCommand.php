@@ -31,10 +31,17 @@ final class ManCommand extends Command
         return 'Manual: ' . ManualCommandLine::ofCommand($command);
     }
 
+    public function run(InputInterface $input, OutputInterface $output): int
+    {
+        $this->mergeApplicationDefinition();
+
+        return parent::run(OptionWords::in($input, $this->getDefinition()), $output);
+    }
+
     protected function configure(): void
     {
         $this
-            ->addArgument('words', InputArgument::IS_ARRAY, 'A name such as complexity.ccn or failOn, after an optional catalog (rule, config, command, format, guide) and before an optional section')
+            ->addArgument('words', InputArgument::IS_ARRAY, 'A name such as complexity.ccn or failOn, after an optional catalog (rule, metric, config, command, format, guide) and before an optional section, or an option such as --fail-on')
             ->addOption('full', null, InputOption::VALUE_NONE, 'Print a long entry whole')
             ->setHelp('Start with `qmx man`. It works offline and does not read the project.');
     }

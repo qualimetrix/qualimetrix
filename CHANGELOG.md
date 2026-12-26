@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The new page "Metric Keys" explains every key of `--format=metrics` and the levels it is measured at. `qmx man size.lloc` opens it, also for an aggregate such as `size.lloc.sum`.
+- `qmx man --fail-on` describes a command line option.
+- For a name it does not have, `qmx man` lists the entries that contain the word itself first: `CI` leads to `guide other-ci`.
+
 ## [0.36.1] - 2026-12-26
 
 ### Changed

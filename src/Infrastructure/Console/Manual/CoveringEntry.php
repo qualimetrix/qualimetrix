@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Infrastructure\Console\Manual;
+
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
+use Qualimetrix\Manual\Address\Entry;
+use Qualimetrix\Manual\Address\ManualIndex;
+use Qualimetrix\Manual\Contract\Catalog;
+
+/**
+ * An entry that certainly covers a name without one of its own, and the line
+ * that says so. A merely similar entry is never one: it could pass for the answer.
+ */
+final readonly class CoveringEntry
+{
+    private function __construct(
+        public Entry $entry,
+        public string $note,
+        public ?string $section = null,
+    ) {}
+
+    public static function find(ManualIndex $index, ?Catalog $catalog, string $name): ?self
+    {
+        return self::ofAggregate($index, $catalog, $name)
+            ?? self::ofRule($index, $catalog, $name)
+            ?? self::ofFamily($index, $catalog, $name)
+            ?? self::ofEnclosingKey($index, $catalog, $name);
+    }
+
+    /** An option is a section of an entry, below the heading that names it. */
+    public static function ofOption(ManualIndex $index, string $option): ?self
+    {
+        $place = $index->optionPlace($option);
+        if ($place?->section === null) {
+            return null;
+        }
+        $address = $place->article->addresses[0];
+
+        return new self(
+            new Entry($address, $place->article),
+            \sprintf('`%s` is described in `%s`; `qmx <command> --help` shows whether a command accepts it.', $option, ManualCommandLine::to($address)),
+            $place->section->name,
+        );
+    }
+
+    /** `size.loc.avg` is the average of `size.loc`. */
+    private static function ofAggregate(ManualIndex $index, ?Catalog $catalog, string $name): ?self
+    {
+        $base = MetricName::base($name);
+        // Without the dot `size.max` would open the group `size`.
+        if ($base === $name || !str_contains($base, '.') || !\in_array($catalog, [null, Catalog::Metric], true)) {
+            return null;
+        }
+        $entry = $index->find(Catalog::Metric, $base)[0] ?? $index->find(Catalog::Rule, $base)[0] ?? null;
+
+        return $entry === null ? null : new self($entry, \sprintf('`%s` has no entry of its own; the entry of `%s`:', $name, $base));
+    }
+
+    private static function ofRule(ManualIndex $index, ?Catalog $catalog, string $name): ?self
+    {
+        $rule = $catalog === Catalog::Metric ? $index->find(Catalog::Rule, $name)[0] ?? null : null;
+
+        return $rule === null ? null : new self($rule, \sprintf('The catalog `metric` has no `%s`; this is the rule entry of that name:', $name));
+    }
+
+    private static function ofFamily(ManualIndex $index, ?Catalog $catalog, string $name): ?self
+    {
+        $family = $index->family($catalog, $name);
+
+        return $family === null ? null : new self($family, \sprintf(
+            'Projects define the names `%s.*` themselves; the manual cannot tell whether `%s` exists. How they work:',
+            $family->address->name,
+            $name,
+        ));
+    }
+
+    /** Without the catalog a rule group and a key of the same name would compete. */
+    private static function ofEnclosingKey(ManualIndex $index, ?Catalog $catalog, string $name): ?self
+    {
+        $key = $catalog === Catalog::Config ? $index->enclosing($catalog, $name) : null;
+
+        return $key === null ? null : new self($key, \sprintf(
+            '`%s` has no entry of its own, and the manual cannot tell whether the key exists. The nearest key above it is `%s`:',
+            $name,
+            $key->address->name,
+        ));
+    }
+}

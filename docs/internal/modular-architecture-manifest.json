@@ -7292,6 +7292,10 @@
         {
           "owner": "Reporting",
           "source_fqcn": "Qualimetrix\\Reporting\\Health\\InheritanceDepthCompleteness"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Manual\\CoveringEntry"
         }
       ]
     },
@@ -35508,6 +35512,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Manual\\ManualPointer"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Manual\\CoveringEntry"
         }
       ]
     },
@@ -35544,6 +35552,10 @@
         {
           "owner": "Infrastructure.DependencyInjection",
           "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Console\\Manual\\ManualConfigurator"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Manual\\CoveringEntry"
         }
       ]
     },
@@ -35596,6 +35608,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Manual\\ManualDesk"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Manual\\CoveringEntry"
         }
       ]
     },
@@ -35692,6 +35708,20 @@
     },
     "Qualimetrix\\Infrastructure\\Console\\Manual\\ManualPointer": {
       "path": "src/Infrastructure/Console/Manual/ManualPointer.php",
+      "kind": "class",
+      "owner": "Infrastructure.Console",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Console\\Manual\\CoveringEntry": {
+      "path": "src/Infrastructure/Console/Manual/CoveringEntry.php",
+      "kind": "class",
+      "owner": "Infrastructure.Console",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Console\\Manual\\OptionWords": {
+      "path": "src/Infrastructure/Console/Manual/OptionWords.php",
       "kind": "class",
       "owner": "Infrastructure.Console",
       "visibility": "internal",

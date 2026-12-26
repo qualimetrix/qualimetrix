@@ -1470,6 +1470,10 @@ bin/qmx man
 bin/qmx man complexity.ccn
 bin/qmx man failOn
 
+# A metric key, an option
+bin/qmx man size.lloc
+bin/qmx man --fail-on
+
 # One section of an entry
 bin/qmx man complexity.ccn thresholds
 
@@ -1483,12 +1487,15 @@ bin/qmx man rule
 | `man <catalog>`                    | The entries of a catalog                   |
 | `man [<catalog>] <name>`           | The entry                                  |
 | `man [<catalog>] <name> <section>` | One section of the entry                   |
+| `man --<option>`                   | The section that describes the option      |
 
-The catalogs are `rule`, `config`, `command`, `format` and `guide`. Leave the catalog out unless the name is in several: the answer then lists the commands to choose from. Spellings of one key are equal: `failOn`, `fail_on` and `fail-on`.
+The catalogs are `rule`, `metric`, `config`, `command`, `format` and `guide`. Leave the catalog out unless the name is in several: the answer then lists the commands to choose from. Spellings of one key are equal: `failOn`, `fail_on` and `fail-on`.
 
 An entry over 8,000 characters that has subheadings is cut at one of them, and the sections left out are listed with their commands. `--full` prints it whole, with the entries inside it.
 
-An unknown name exits with code 3 and lists close entries; a similar entry is never opened in place of the one you asked for. Two names open the entry that contains them, and the answer says so: a deeper key after `config` (`man config architecture.layers.patterns`) and a metric of your own (`man computed.risk`). The command does not read the project, so it also answers when `qmx.yaml` is broken.
+An unknown name exits with code 3 and lists close entries; a similar entry is never opened in place of the one you asked for. Some names open the entry that covers them, and the answer says so: a deeper key after `config` (`man config architecture.layers.patterns`), a metric of your own (`man computed.risk`), an aggregate of a metric (`man complexity.ccn.avg`), and a rule asked for in the catalog `metric`, which holds only the keys without a rule of that name.
+
+Write an option with its dashes: `man --fail-on` opens the option, `man fail-on` the key `failOn`. Options without a heading of their own are described by `qmx <command> --help`. The command does not read the project, so it also answers when `qmx.yaml` is broken.
 
 ### rules
 <!-- man: command rules -->

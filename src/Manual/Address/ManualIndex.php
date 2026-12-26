@@ -108,6 +108,22 @@ final class ManualIndex
         return ($this->places[$page->value()] ?? null)?->at($anchor);
     }
 
+    /**
+     * The section whose heading names a command line option in a code span,
+     * with or without a value: `--config`, `--baseline=FILE`.
+     */
+    public function optionPlace(string $option): ?Place
+    {
+        foreach ($this->entries() as $entry) {
+            $section = array_find($entry->article->text->descendants(), static fn(Section $section): bool => $section->namesOption($option));
+            if ($section !== null) {
+                return new Place($entry->article, $section);
+            }
+        }
+
+        return null;
+    }
+
     /** @return list<Entry> */
     private function read(): array
     {

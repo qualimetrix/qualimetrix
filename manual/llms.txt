@@ -212,6 +212,7 @@ Each link is a plain markdown page. Load only the page you need: together they e
 - [Rules Overview](https://qualimetrix.dev/rules/index.md): all rule IDs
 - [Default Thresholds](https://qualimetrix.dev/reference/default-thresholds.md): default severity and thresholds of every rule
 - [Health Scores](https://qualimetrix.dev/reference/health-scores.md): formulas, computed metrics
+- [Metric Keys](https://qualimetrix.dev/reference/metrics.md): every key of `--format=metrics`, its meaning and levels
 - [Remediation Time](https://qualimetrix.dev/reference/remediation-time.md): estimated minutes per rule
 - [Complexity](https://qualimetrix.dev/rules/complexity.md): CCN, cognitive, NPath, WMC
 - [Coupling](https://qualimetrix.dev/rules/coupling.md): CBO, Ce (outgoing dependencies only, off by default), instability, distance, ClassRank
