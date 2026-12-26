@@ -12,6 +12,7 @@ use Qualimetrix\Infrastructure\Console\Manual\ArticlePrinter;
 use Qualimetrix\Infrastructure\Console\Manual\ManCommand;
 use Qualimetrix\Infrastructure\Console\Manual\ManualCommandLine;
 use Qualimetrix\Infrastructure\Console\Manual\ManualDesk;
+use Qualimetrix\Infrastructure\Console\Manual\NoAnswer;
 use Qualimetrix\Manual\Address\ManualIndex;
 use Qualimetrix\Manual\ManualLibrary;
 use Qualimetrix\Manual\ManualUnavailable;
@@ -23,6 +24,7 @@ use Symfony\Component\Process\Process;
 /** Asks the published manual, so an answer here is what a user reads. */
 #[CoversClass(ManCommand::class)]
 #[CoversClass(ManualDesk::class)]
+#[CoversClass(NoAnswer::class)]
 #[CoversClass(ArticlePrinter::class)]
 #[CoversClass(ManualCommandLine::class)]
 final class ManCommandTest extends TestCase
@@ -53,7 +55,21 @@ final class ManCommandTest extends TestCase
         yield 'a section' => ['rule coupling.cbo thresholds', ['### Thresholds']];
         yield 'a section without a catalog' => ['coupling.cbo thresholds', ['### Thresholds']];
         yield 'a metric of the project' => ['computed.risk', ['cannot tell whether `computed.risk` exists', '# Health Scores', '`qmx man rule computed --full`']];
-        yield 'a deeper key' => ['config architecture.layers.patterns', ['`architecture.layers.patterns` has no entry of its own', 'above it is `architecture.layers`:', '# Layers', '(`pending:`)']];
+        yield 'names of one article in a catalog' => ['rule', ["- `architecture.layer-overlap`, `architecture.potential-shadow`: Potential-shadow diagnostic\n", '`qmx man rule architecture`']];
+        yield 'a deeper key' => ['config architecture.layers.name', ['`architecture.layers.name` has no entry of its own', 'above it is `architecture.layers`:', '# Layers', 'layer-templates`']];
+        yield 'a deeper key without the catalog' => ['architecture.layers[0].name', ['above it is `architecture.layers`:']];
+        yield 'the end of a key' => ['exposes', ["`exposes` is described under `architecture.layers.exposes`:\n\n## Public surfaces"]];
+        yield 'a longer end of a key' => ['layers.pending', ['is described under `architecture.layers.pending`:']];
+        yield 'a key below a name of the project' => ['architecture.views.contexts.refines', ['## Containment']];
+        yield 'a key of a list element' => ['config architecture.allow.domain[1].relations', ['(`relations:`)']];
+        yield 'an end of a key with an element' => ['layers[0].pending', ['is described under `architecture.layers.pending`:']];
+        yield 'an end of a key with a name of the project' => ['views.contexts.refines', ['## Containment']];
+        yield 'a key inside a view' => ['architecture.views.contexts.layers[0].pending', ['is described under `architecture.layers.pending`; it means the same inside a view:']];
+        yield 'an unknown key of a layer inside a view' => ['architecture.views.contexts.layers[0].bogus', ['`architecture.layers[0].bogus` has no entry of its own, and the manual cannot tell whether the key exists']];
+        yield 'an unknown key that begins like a known one' => ['architecture.views.contexts.coverage-gap', ['cannot tell whether the key exists. The nearest key above it is `architecture.views`:']];
+        yield 'a key that a view does not take' => ['architecture.views.contexts.entry_points', ['above it is `architecture.views`:']];
+        yield 'an unknown key inside a view' => ['architecture.views.contexts.zzz', ['above it is `architecture.views`:']];
+        yield 'a key and the end of another' => ['exclude', ["Another key ends with `exclude`: `qmx man config architecture.layers.exclude`.\n\n### Exclude"]];
         yield 'a section that is an option' => ['guide cli-options include-autoload-dev', ['### `--include-autoload-dev`']];
         yield 'a section with entries inside' => ['guide cli-options other-commands', ['### architecture:test', '`qmx man command directives`']];
         yield 'a section with entries inside, whole' => ['guide cli-options other-commands --full', ['### architecture:test', '### directives', '### hook:install']];
@@ -128,7 +144,13 @@ final class ManCommandTest extends TestCase
         yield 'a typo in a catalog' => ['rule complexity.cnn', ["no rule `complexity.cnn`. Close entries:\n  qmx man rule complexity.ccn\n"]];
         yield 'an unknown health score' => ['health.unknown', ['no entry `health.unknown`', 'qmx man rule health.']];
         yield 'a name of another catalog' => ['guide failOn', ['no guide `failOn`']];
-        yield 'an option described in the text' => ['cache-dir', ["Close entries:\n  qmx man --cache-dir\n  qmx man guide cli-options\n"]];
+        yield 'an option described in the text' => ['cache-dir', ["Close entries:\n  qmx man --cache-dir\n  qmx man guide cli-options cache-dir\n"]];
+        yield 'a word of a heading' => ['templates', ["Close entries:\n  qmx man config architecture.layers layer-templates\n"]];
+        yield 'two words of a heading' => ['layer template', ["no entry `layer`. Close entries:\n  qmx man config architecture.layers layer-templates"]];
+        yield 'two words, one of them the end of a key' => ['pending layer', ['no entry `pending`', 'qmx man rule architecture.pending-layer-matched']];
+        yield 'a typo before a section' => ['complexity.cnn thresholds', ["Close entries:\n  qmx man rule complexity.ccn\n"]];
+        yield 'a word that is a placeholder in addresses' => ['name', ['no entry `name`']];
+        yield 'an unknown key below a root key' => ['architecture.zzz', ['no entry `architecture.zzz`']];
         yield 'a short word' => ['CI', ["Close entries:\n  qmx man guide other-ci\n"]];
         yield 'an option that no command has' => ['--nothing', ['describes no option `--nothing`', 'qmx <command> --help']];
         yield 'an option among the rules' => ['rule --fail-on', ['no rule `--fail-on`']];

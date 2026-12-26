@@ -134,6 +134,7 @@ final class UserPresenter
 - [Will a baseline hide a new dependency?](../../guides/modular-monolith-boundaries.md#c6-will-a-baseline-hide-a-new-dependency) — what an accepted violation covers
 
 ## Same-instance allows (capture-binding in the allow-list)
+<!-- man: config architecture.allow.NAME.allow_cross_instance -->
 
 A wildcard allow like `'app-*': ['domain-*']` lets `app-Order` depend on every `domain-X`, defeating bounded-context isolation. Bind the captured name on both sides instead:
 
@@ -175,6 +176,7 @@ An exact name is accepted as a source or target, and in [`forbid_reach`](reachab
 Loading the configuration cannot tell whether the instance exists. If a complete run does not produce it, [`architecture.empty-template`](coverage.md#empty-template-diagnostic) fails the run and suggests the closest name. In a base configuration shared by projects that may lack the context, use a glob or a capture: a selector that matches no layer is not an error.
 
 ## Exact allow cycles (default policy)
+<!-- man: config architecture.views.NAME.acyclic -->
 
 The load-time check covers exact permissions only. During analysis [group cycles](cycles.md#group-cycle) also cover dependencies allowed by wildcard and captured selectors.
 
@@ -198,6 +200,7 @@ is acyclic. Different `relations:` filters do not make opposing permissions
 acyclic. The refusal names one cycle; another can appear once it is resolved.
 
 ### Intended return direction (`allow_cycle`) { #allow-cycle }
+<!-- man: config architecture.allow.NAME.allow_cycle -->
 
 To keep the check while one module deliberately calls back, mark that direction:
 
@@ -224,6 +227,7 @@ expansion, so projecting the selector strings would invent edges. Wildcard
 self-shaped entries remain legal and retain the warning described above.
 
 ## Restricting allowed dependencies by relation kind (`relations:`)
+<!-- man: config architecture.allow.NAME.relations -->
 
 A plain `allow` entry answers "may A depend on B?". The long form adds an optional `relations:` whitelist that restricts **how** the dependency may be expressed.
 
@@ -327,6 +331,7 @@ Everything referenced inside an attribute's **arguments** — `Repo::class`, `Fo
 
 ## Public surfaces { #internal-access }
 <!-- man: rule architecture.internal-access -->
+<!-- man: config architecture.layers.exposes -->
 
 **Rule ID:** `architecture.internal-access`
 

@@ -18,6 +18,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricDefinitionCatalogIn
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureSection;
+use Qualimetrix\Analysis\Policy\Architecture\Configuration\LongFormAllowEntryNormalizer;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Infrastructure\Console\Application\Application;
@@ -41,6 +42,7 @@ use Qualimetrix\Manual\Page\PageLine;
 use Qualimetrix\Manual\Rendering\CompactRenderer;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use ReflectionClassConstant;
 use SplFileInfo;
 use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Output\NullOutput;
@@ -71,7 +73,7 @@ final class ManualAddressesTest extends TestCase
                 $rules[] = $channel->code;
             }
         }
-        $architecture = array_keys((new ArchitectureSection())->declaration()->schema->fields);
+        $architecture = [...array_keys((new ArchitectureSection())->declaration()->schema->fields), ...self::nestedArchitectureKeys()];
 
         foreach ([
             [Catalog::Rule, [...$rules, 'health', 'computed']],
@@ -92,6 +94,30 @@ final class ManualAddressesTest extends TestCase
                 $catalog->value,
             ));
         }
+    }
+
+    /**
+     * The keys of a layer, of a permission and those only a view has. A name or a
+     * target needs no article; the keys of `forbid_reach` and `entry_points` are
+     * explained with them.
+     *
+     * @return list<string>
+     */
+    private static function nestedArchitectureKeys(): array
+    {
+        $fields = (new ArchitectureSection())->declaration()->schema->fields;
+        $layer = $fields['layers']->element->fields ?? [];
+        $view = $fields['views']->entry->fields ?? [];
+        $permission = (new ReflectionClassConstant(LongFormAllowEntryNormalizer::class, 'KEYS'))->getValue();
+        self::assertIsArray($permission);
+        self::assertNotSame([], $layer);
+        self::assertNotSame([], $view);
+
+        return [
+            ...array_map(static fn(string $key): string => 'layers.' . $key, array_values(array_diff(array_keys($layer), ['name']))),
+            ...array_map(static fn(string $key): string => 'views.NAME.' . $key, array_values(array_diff(array_keys($view), array_keys($fields)))),
+            ...array_map(static fn(string $key): string => 'allow.NAME.' . $key, array_values(array_diff($permission, ['target']))),
+        ];
     }
 
     /** A key a report publishes and no page explains leaves its reader guessing from the name. */

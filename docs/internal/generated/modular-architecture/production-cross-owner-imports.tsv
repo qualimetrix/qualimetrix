@@ -3509,6 +3509,9 @@ Qualimetrix\Infrastructure\Console\Manual\ManualPointer	Infrastructure.Console	Q
 Qualimetrix\Infrastructure\Console\Manual\ManualPointer	Infrastructure.Console	Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface	Analysis.Configuration	contract
 Qualimetrix\Infrastructure\Console\Manual\ManualPointer	Infrastructure.Console	Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition	Analysis.Configuration	contract
 Qualimetrix\Infrastructure\Console\Manual\ManualPointer	Infrastructure.Console	Qualimetrix\Manual\Contract\Catalog	Manual	contract
+Qualimetrix\Infrastructure\Console\Manual\NoAnswer	Infrastructure.Console	Qualimetrix\Manual\Address\Entry	Manual	contract
+Qualimetrix\Infrastructure\Console\Manual\NoAnswer	Infrastructure.Console	Qualimetrix\Manual\Address\ManualIndex	Manual	contract
+Qualimetrix\Infrastructure\Console\Manual\NoAnswer	Infrastructure.Console	Qualimetrix\Manual\Contract\Catalog	Manual	contract
 Qualimetrix\Infrastructure\Console\PolicyTest\ObjectionWeight	Infrastructure.Console	Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	contract
 Qualimetrix\Infrastructure\Console\PolicyTest\ObjectionWeight	Infrastructure.Console	Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\Objection	Analysis.Policy.Architecture	contract
 Qualimetrix\Infrastructure\Console\PolicyTest\ObjectionWeight	Infrastructure.Console	Qualimetrix\Analysis\Run\Contract\ArchitectureJudgement\JudgedArchitecture	Analysis.Run	contract

@@ -164,14 +164,14 @@ The entry is the text up to the next heading of the same or a higher level. An e
 
 A command line option needs no address: `qmx man --fail-on` finds the heading that names it in a code span, or else the table rows whose first cell holds options only. Describe every new option in one of these ways.
 
-| Catalog   | Names                                                                |
-| --------- | -------------------------------------------------------------------- |
-| `rule`    | every rule, rule group and finding code                              |
-| `metric`  | every published metric key that has no entry in `rule`               |
-| `config`  | every root key of `qmx.yaml` and every direct key of `architecture`  |
-| `command` | every command                                                        |
-| `format`  | every output format                                                  |
-| `guide`   | anything else a reader may ask for: a page, a concept, an inline tag |
+| Catalog   | Names                                                                                                                                                            |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rule`    | every rule, rule group and finding code                                                                                                                          |
+| `metric`  | every published metric key that has no entry in `rule`                                                                                                           |
+| `config`  | every root key of `qmx.yaml`, every direct key of `architecture`, and the keys of a layer, a permission and a view; `NAME` stands for a name the project chooses |
+| `command` | every command                                                                                                                                                    |
+| `format`  | every output format                                                                                                                                              |
+| `guide`   | anything else a reader may ask for: a page, a concept, an inline tag                                                                                             |
 
 `ManualAddressesTest` refuses a registered name without an address, an address of the first four catalogs that names nothing registered, and a printed command that opens nothing.
 

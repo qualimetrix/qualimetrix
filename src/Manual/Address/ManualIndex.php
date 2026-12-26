@@ -28,15 +28,29 @@ final class ManualIndex
     public function __construct(private readonly ManualLibrary $library) {}
 
     /**
-     * Exact matches only; spellings of one name are equal.
+     * Exact matches only; spellings of one name are equal. A key may carry the
+     * numbers of list elements, as an error writes it.
      *
      * @return list<Entry> in the order of the catalogs
      */
     public function find(?Catalog $catalog, string $name): array
     {
+        $name = self::withoutElements($name);
+
         return array_values(array_filter(
             $this->entries($catalog),
             static fn(Entry $entry): bool => $entry->address->names($name),
+        ));
+    }
+
+    /** @return list<Entry> the keys that end with the name, such as `architecture.layers.exposes` for `exposes` */
+    public function keysEndingWith(string $name): array
+    {
+        $name = self::withoutElements($name);
+
+        return array_values(array_filter(
+            $this->entries(Catalog::Config),
+            static fn(Entry $entry): bool => $entry->address->endsWith($name),
         ));
     }
 
@@ -64,12 +78,12 @@ final class ManualIndex
      */
     public function enclosing(Catalog $catalog, string $name): ?Entry
     {
-        $wanted = ManualAddress::normalized($name);
+        $wanted = ManualAddress::normalized(self::withoutElements($name));
         $longest = null;
         foreach ($this->entries($catalog) as $entry) {
             $beginning = ManualAddress::normalized($entry->address->name);
             if (str_starts_with($wanted, $beginning)
-                && \in_array($wanted[\strlen($beginning)] ?? '', ['.', '['], true)
+                && \in_array($wanted[\strlen($beginning)] ?? '', ['', '.', '['], true)
                 && \strlen($beginning) > \strlen($longest?->address->name ?? '')
             ) {
                 $longest = $entry;
@@ -82,7 +96,13 @@ final class ManualIndex
     /** @return list<Entry> the closest first; empty when nothing resembles the name */
     public function closeTo(?Catalog $catalog, string $name): array
     {
-        return CloseEntries::to($name, $this->entries($catalog));
+        return CloseEntries::to(self::withoutElements($name), $this->entries($catalog));
+    }
+
+    /** @return list<Entry> those with a heading where every one of the words begins a word */
+    public function withHeading(?Catalog $catalog, string $words): array
+    {
+        return CloseEntries::withHeading($words, $this->entries($catalog));
     }
 
     /** @return list<Entry> sorted by catalog and name */
@@ -189,6 +209,12 @@ final class ManualIndex
         }
 
         return $families;
+    }
+
+    /** `architecture.layers[0].name` is the key `architecture.layers.name` of one element. */
+    private static function withoutElements(string $name): string
+    {
+        return (string) preg_replace('/(?<=[\w\]])\[[^\]]*\]/', '', $name);
     }
 
     /** Orders by catalog, then by name. */

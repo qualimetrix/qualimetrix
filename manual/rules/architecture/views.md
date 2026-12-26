@@ -52,6 +52,7 @@ Within one view a group is a **concrete layer**. A template creates a distinct g
 
 ## Containment { #view-refinement }
 <!-- man: rule architecture.view-refinement -->
+<!-- man: config architecture.views.NAME.refines -->
 
 `architecture.view-refinement` is a project error from `architecture.layer-declaration`. With `subjects.refines: contexts`, all analysed members of each concrete subject must fall in one context. Permissions are independent. If certain members span contexts, each gets a witness from a different context. No majority wins. A missing parent assignment fails individually. An uncertain child assignment or undecidable parent (including an unanswered exclusion) fails only for that member and cannot implicate others. Inspect both assignments before changing criteria.
 
