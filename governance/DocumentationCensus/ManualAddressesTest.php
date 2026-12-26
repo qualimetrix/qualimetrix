@@ -94,15 +94,16 @@ final class ManualAddressesTest extends TestCase
     #[Test]
     public function itExplainsEveryPublishedMetricKeyWithItsLevels(): void
     {
-        $page = (new ManualLibrary(\dirname(__DIR__, 2) . '/manual'))->source(RelativePath::fromString('reference/metrics.md'));
-        preg_match_all('/^\| `([^`]+)` +\| \S.*? \| ([a-z, ]+?) +\|$/m', $page, $rows);
-        $explained = array_combine($rows[1], $rows[2]);
         $published = self::publishedKeys();
-        ksort($explained);
         ksort($published);
+        foreach (['metrics.md', 'metrics.ru.md'] as $page) {
+            preg_match_all('/^\| `([^`]+)` +\| \S.*? \| ([a-z, ]+?) +\|$/m', (string) file_get_contents(\dirname(__DIR__, 2) . '/manual/reference/' . $page), $rows);
+            $explained = array_combine($rows[1], $rows[2]);
+            ksort($explained);
 
-        self::assertCount(\count($rows[1]), $explained, 'A key stands in the page twice.');
-        self::assertSame($published, $explained);
+            self::assertCount(\count($rows[1]), $explained, 'A key stands twice in ' . $page);
+            self::assertSame($published, $explained, $page);
+        }
     }
 
     /** @return array<string, string> the levels by base key */

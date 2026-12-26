@@ -3,7 +3,7 @@
 
 Every key a measurement can have in `--format=metrics`. A key is also what a [computed metric](health-scores.md#available-variables) reads: `m["size.lloc"]`. Which metrics a rule judges, and against which limits, is on the page of the rule.
 
-**Levels** says where the key stands on its own: `callable` is a method, function or closure; `class` also covers interfaces, traits and enums. The levels above carry aggregates of it, named by a suffix:
+**Levels** says where the key stands on its own: `callable` is a method, function, closure or property hook; `class` also covers interfaces, traits and enums. The levels above carry aggregates of it, named by a suffix:
 
 | Suffix                         | Meaning                                   |
 | ------------------------------ | ----------------------------------------- |
@@ -13,7 +13,9 @@ Every key a measurement can have in `--format=metrics`. A key is also what a [co
 
 Not every key has every aggregate, and a key without a value is left out rather than written as 0. A run with `--format=metrics` shows the keys of your project.
 
-A namespace includes the namespaces inside it; a key with `-own` does not.
+Percentiles exist for namespaces and the project only.
+
+What a namespace key covers depends on the key. `coupling.*`, `size.symbol-*` and every aggregate include the namespaces inside it. `coupling.*-own` and the other `size.*` keys without a suffix count only what the namespace itself declares; for the whole subtree use `.sum`, as in `size.class-count.sum`.
 
 The scores `health.*` are described in [Health Scores](health-scores.md).
 
@@ -103,28 +105,28 @@ Rules: [Complexity](../rules/complexity.md).
 <!-- man: metric coupling.rfc-own -->
 <!-- man: metric coupling.rfc-external -->
 
-| Key                         | Meaning                                                                                            | Levels           |
-| --------------------------- | -------------------------------------------------------------------------------------------------- | ---------------- |
-| `coupling.ca`               | Classes outside that depend on this one (afferent)                                                 | class, namespace |
-| `coupling.ce`               | Classes outside that this one depends on (efferent)                                                | class, namespace |
-| `coupling.cbo`              | Distinct coupled classes in either direction                                                       | class, namespace |
-| `coupling.instability`      | `Ce / (Ca + Ce)`: 0 stable, 1 unstable                                                             | class, namespace |
-| `coupling.abstractness`     | Share of abstract classes and interfaces among the types, 0–1                                      | namespace        |
-| `coupling.distance`         | Distance from the main sequence, `abs(A + I - 1)`                                                  | namespace        |
-| `coupling.ca-own`           | `coupling.ca` of the namespace without its children                                                | namespace        |
-| `coupling.ce-own`           | `coupling.ce` of the namespace without its children                                                | namespace        |
-| `coupling.cbo-own`          | `coupling.cbo` of the namespace without its children                                               | namespace        |
-| `coupling.instability-own`  | `coupling.instability` of the namespace without its children                                       | namespace        |
-| `coupling.abstractness-own` | `coupling.abstractness` of the namespace without its children                                      | namespace        |
-| `coupling.distance-own`     | `coupling.distance` of the namespace without its children; the project has its `.avg` and `.count` | namespace        |
-| `coupling.ce-packages`      | Foreign top-level namespaces this class depends on                                                 | class            |
-| `coupling.ce-framework`     | Dependencies on classes of `framework-namespaces`                                                  | class            |
-| `coupling.cbo-app`          | `coupling.cbo` without the classes of `framework-namespaces`                                       | class            |
-| `coupling.class-rank`       | PageRank of the class in the dependency graph                                                      | class            |
-| `coupling.class-rank-share` | The rank relative to the average class                                                             | class            |
-| `coupling.rfc`              | Methods of the class and the methods they call                                                     | class            |
-| `coupling.rfc-own`          | The own methods in `coupling.rfc`                                                                  | class            |
-| `coupling.rfc-external`     | The called methods in `coupling.rfc`                                                               | class            |
+| Key                         | Meaning                                                                                                                                            | Levels           |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `coupling.ca`               | Classes outside that depend on this one (afferent)                                                                                                 | class, namespace |
+| `coupling.ce`               | Classes outside that this one depends on (efferent); PHP built-in classes are not counted                                                          | class, namespace |
+| `coupling.cbo`              | On a class, distinct coupled classes in either direction; on a namespace, distinct coupled namespaces                                              | class, namespace |
+| `coupling.instability`      | `Ce / (Ca + Ce)`: 0 stable, 1 unstable                                                                                                             | class, namespace |
+| `coupling.abstractness`     | Share of abstract classes and interfaces among the types, 0–1; an enum counts only if it implements an interface                                   | namespace        |
+| `coupling.distance`         | Distance from the main sequence, `abs(A + I - 1)`                                                                                                  | namespace        |
+| `coupling.ca-own`           | `coupling.ca` of the namespace without its children                                                                                                | namespace        |
+| `coupling.ce-own`           | `coupling.ce` of the namespace without its children                                                                                                | namespace        |
+| `coupling.cbo-own`          | `coupling.cbo` of the namespace without its children                                                                                               | namespace        |
+| `coupling.instability-own`  | `coupling.instability` of the namespace without its children                                                                                       | namespace        |
+| `coupling.abstractness-own` | `coupling.abstractness` of the namespace without its children                                                                                      | namespace        |
+| `coupling.distance-own`     | `coupling.distance` of the namespace without its children; the project has its `.avg`, weighted by the number of types, and `.count` of namespaces | namespace        |
+| `coupling.ce-packages`      | Foreign top-level namespaces this class depends on                                                                                                 | class            |
+| `coupling.ce-framework`     | Dependencies on classes of `framework-namespaces`                                                                                                  | class            |
+| `coupling.cbo-app`          | `coupling.cbo` without the classes of `framework-namespaces`                                                                                       | class            |
+| `coupling.class-rank`       | PageRank of the class in the dependency graph                                                                                                      | class            |
+| `coupling.class-rank-share` | The rank relative to the average class                                                                                                             | class            |
+| `coupling.rfc`              | Methods of the class plus the methods and functions they call                                                                                      | class            |
+| `coupling.rfc-own`          | The own methods in `coupling.rfc`                                                                                                                  | class            |
+| `coupling.rfc-external`     | The called methods outside the class and functions in `coupling.rfc`                                                                               | class            |
 
 Rules: [Coupling](../rules/coupling.md).
 
@@ -136,15 +138,15 @@ Rules: [Coupling](../rules/coupling.md).
 <!-- man: metric cohesion.pure-method-count -->
 <!-- man: metric cohesion.unread-trait-count -->
 
-| Key                           | Meaning                                                         | Levels |
-| ----------------------------- | --------------------------------------------------------------- | ------ |
-| `cohesion.lcom`               | LCOM4: groups of methods that share nothing; 1 is cohesive      | class  |
-| `cohesion.lcom-method-count`  | Methods `cohesion.lcom` was computed over                       | class  |
-| `cohesion.tcc`                | Share of method pairs directly connected by a property, 0–1     | class  |
-| `cohesion.lcc`                | The same with indirect connections, 0–1                         | class  |
-| `cohesion.tcc-method-count`   | Methods `cohesion.tcc` was computed over                        | class  |
-| `cohesion.pure-method-count`  | Those of them that touch no property                            | class  |
-| `cohesion.unread-trait-count` | Used traits that were not read; above 0 there is no LCOM or TCC | class  |
+| Key                           | Meaning                                                                                  | Levels |
+| ----------------------------- | ---------------------------------------------------------------------------------------- | ------ |
+| `cohesion.lcom`               | LCOM4: groups of methods that share nothing; 1 is cohesive                               | class  |
+| `cohesion.lcom-method-count`  | Methods `cohesion.lcom` was computed over                                                | class  |
+| `cohesion.tcc`                | Share of method pairs directly connected by a property, 0–1                              | class  |
+| `cohesion.lcc`                | The same with indirect connections, 0–1                                                  | class  |
+| `cohesion.tcc-method-count`   | Methods `cohesion.tcc` was computed over                                                 | class  |
+| `cohesion.pure-method-count`  | Those of them that touch no property                                                     | class  |
+| `cohesion.unread-trait-count` | Used traits that were not read; above 0, LCOM and TCC are computed without their methods | class  |
 
 Rules: [Cohesion](../rules/cohesion.md).
 
@@ -169,7 +171,7 @@ Rules: [Cohesion](../rules/cohesion.md).
 
 | Key                                   | Meaning                                                                                                                   | Levels |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------ |
-| `design.dit`                          | Depth of the inheritance chain                                                                                            | class  |
+| `design.dit`                          | Depth of the inheritance chain; a lower bound when `design.dit-unresolved` is 1                                           | class  |
 | `design.dit-unresolved`               | 1 when the chain could not be followed to its root                                                                        | class  |
 | `design.noc`                          | Direct child classes                                                                                                      | class  |
 | `design.woc`                          | Share of the public interface that is behavior rather than data access, 0–100                                             | class  |
@@ -189,7 +191,7 @@ Rules: [Cohesion](../rules/cohesion.md).
 | `design.is-enum`                      | 1 for an enum                                                                                                             | class  |
 | `design.is-exception`                 | 1 when the class reaches `Throwable`; absent when that is unknown                                                         | class  |
 | `design.is-readonly`                  | 1 for a `readonly` class                                                                                                  | class  |
-| `design.is-promoted-properties-only`  | 1 when every property is promoted in the constructor                                                                      | class  |
+| `design.is-promoted-properties-only`  | 1 when the class has properties and all are promoted in the constructor                                                   | class  |
 | `design.is-data-class`                | 1 when the class declares nothing but simple accessors and a constructor; not the verdict of the rule `design.data-class` | class  |
 
 Rules: [Design](../rules/design.md).

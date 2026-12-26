@@ -19,6 +19,8 @@ final class OptionWords
         }
         $own = [];
         $words = [];
+        // An unknown option before the name of the command is a mistake, not a question to the manual.
+        $isAfterCommand = !$definition->hasArgument('command');
         $tokens = $input->getRawTokens();
         while ($tokens !== []) {
             $token = array_shift($tokens);
@@ -26,14 +28,15 @@ final class OptionWords
                 $words = [...$words, ...$tokens];
                 break;
             }
-            if (!str_starts_with($token, '-') || $token === '-') {
+            if (preg_match('/^-./', $token) !== 1) {
                 $words[] = $token;
-            } elseif (self::isUnknown($token, $definition)) {
+                $isAfterCommand = true;
+            } elseif ($isAfterCommand && self::isUnknown($token, $definition)) {
                 $words[] = explode('=', $token, 2)[0];
             } else {
                 $own[] = $token;
-                if ($tokens !== [] && self::takesNext($token, $definition)) {
-                    $own[] = array_shift($tokens);
+                if (self::takesNext($token, $definition)) {
+                    $own = [...$own, ...array_splice($tokens, 0, 1)];
                 }
             }
         }
@@ -50,12 +53,22 @@ final class OptionWords
 
     private static function takesNext(string $token, InputDefinition $definition): bool
     {
-        $name = ltrim($token, '-');
+        if (str_starts_with($token, '--')) {
+            $name = substr($token, 2);
 
-        return match (true) {
-            $definition->hasOption($name) => $definition->getOption($name)->isValueRequired(),
-            $definition->hasShortcut($name) => $definition->getOptionForShortcut($name)->isValueRequired(),
-            default => false,
-        };
+            return $definition->hasOption($name) && $definition->getOption($name)->isValueRequired();
+        }
+
+        // In a set such as `-nd` the first option with a value takes the rest of the set, or the next word after its end.
+        foreach (str_split(substr($token, 1)) as $index => $letter) {
+            if (!$definition->hasShortcut($letter)) {
+                return false;
+            }
+            if ($definition->getOptionForShortcut($letter)->acceptValue()) {
+                return $index === \strlen($token) - 2;
+            }
+        }
+
+        return false;
     }
 }

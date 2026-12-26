@@ -15443,6 +15443,12 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"nothing close"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"too many words without a catalog"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"too many words"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itTellsItsOwnOptionsFromThoseItIsAskedAbout"a global option before the command"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itTellsItsOwnOptionsFromThoseItIsAskedAbout"a set of short options with a value"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itTellsItsOwnOptionsFromThoseItIsAskedAbout"a value attached to its option"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itTellsItsOwnOptionsFromThoseItIsAskedAbout"an option of its own as a question"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itTellsItsOwnOptionsFromThoseItIsAskedAbout"an unknown option before the command"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itTellsItsOwnOptionsFromThoseItIsAskedAbout"help"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itTurnsLinksIntoCommands
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itExplainsAMetricOfTheProjectFromAReport#0
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManualPointerTest::itExplainsAMetricOfTheProjectFromAReport#1

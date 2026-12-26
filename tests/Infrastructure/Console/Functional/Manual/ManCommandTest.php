@@ -180,6 +180,28 @@ final class ManCommandTest extends TestCase
         }
     }
 
+    /** @param list<string> $arguments */
+    #[Test]
+    #[DataProvider('provideCommandLines')]
+    public function itTellsItsOwnOptionsFromThoseItIsAskedAbout(array $arguments, int $exitCode, string $contained): void
+    {
+        $process = self::process(\dirname(__DIR__, 5), ...$arguments);
+
+        self::assertSame($exitCode, $process->getExitCode());
+        self::assertStringContainsString($contained, $process->getOutput() . $process->getErrorOutput());
+    }
+
+    /** @return iterable<string, array{list<string>, int, string}> */
+    public static function provideCommandLines(): iterable
+    {
+        yield 'a set of short options with a value' => [['man', '-nd', '/', 'complexity.ccn'], 0, '## Cyclomatic Complexity'];
+        yield 'a value attached to its option' => [['man', '-nd/', 'complexity.ccn'], 0, '## Cyclomatic Complexity'];
+        yield 'a global option before the command' => [['-d', '/', 'man', '--workers'], 0, '### `--workers`'];
+        yield 'an unknown option before the command' => [['--fail-on', 'man', 'complexity.ccn'], 3, 'The "--fail-on" option does not exist'];
+        yield 'an option of its own as a question' => [['man', '--', '--full'], 3, 'names the option `--full`'];
+        yield 'help' => [['man', '--help'], 0, 'man [options]'];
+    }
+
     private static function ask(string $words, ?string $directory = null): string
     {
         $index = new ManualIndex(new ManualLibrary($directory ?? \dirname(__DIR__, 5) . '/manual'));

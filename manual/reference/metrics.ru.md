@@ -2,7 +2,7 @@
 
 Все ключи измерений, которые бывают в `--format=metrics`. По этим же ключам [вычисляемая метрика](health-scores.md#доступные-переменные) читает значения: `m["size.lloc"]`. Какие метрики судит правило и с какими порогами, написано на странице правила.
 
-**Уровни** показывают, где ключ стоит сам по себе: `callable` — метод, функция или замыкание; `class` включает также интерфейсы, трейты и enum. Уровни выше несут агрегаты, их обозначает окончание:
+**Уровни** показывают, где ключ стоит сам по себе: `callable` — метод, функция, замыкание или хук свойства; `class` включает также интерфейсы, трейты и enum. Уровни выше несут агрегаты, их обозначает окончание:
 
 | Окончание                      | Значение                                         |
 | ------------------------------ | ------------------------------------------------ |
@@ -12,7 +12,9 @@
 
 Не у каждого ключа есть все агрегаты, а ключ без значения пропускается, а не пишется как 0. Ключи вашего проекта покажет запуск с `--format=metrics`.
 
-Пространство имён включает вложенные; ключ с `-own` их не включает.
+Перцентили есть только у пространств имён и проекта.
+
+Что охватывает ключ пространства имён, зависит от ключа. `coupling.*`, `size.symbol-*` и все агрегаты включают вложенные пространства имён. `coupling.*-own` и остальные ключи `size.*` без окончания считают только то, что объявлено в самом пространстве; для всего поддерева берите `.sum`, например `size.class-count.sum`.
 
 Оценки `health.*` описаны в [«Оценках здоровья»](health-scores.md).
 
@@ -63,42 +65,42 @@
 
 ## Связанность
 
-| Ключ                        | Значение                                                                              | Уровни           |
-| --------------------------- | ------------------------------------------------------------------------------------- | ---------------- |
-| `coupling.ca`               | Внешние классы, которые зависят от этого (входящие)                                   | class, namespace |
-| `coupling.ce`               | Внешние классы, от которых зависит этот (исходящие)                                   | class, namespace |
-| `coupling.cbo`              | Разные связанные классы в обе стороны                                                 | class, namespace |
-| `coupling.instability`      | `Ce / (Ca + Ce)`: 0 — стабилен, 1 — нестабилен                                        | class, namespace |
-| `coupling.abstractness`     | Доля абстрактных классов и интерфейсов среди типов, 0–1                               | namespace        |
-| `coupling.distance`         | Расстояние от главной последовательности, `abs(A + I - 1)`                            | namespace        |
-| `coupling.ca-own`           | `coupling.ca` пространства имён без вложенных                                         | namespace        |
-| `coupling.ce-own`           | `coupling.ce` пространства имён без вложенных                                         | namespace        |
-| `coupling.cbo-own`          | `coupling.cbo` пространства имён без вложенных                                        | namespace        |
-| `coupling.instability-own`  | `coupling.instability` пространства имён без вложенных                                | namespace        |
-| `coupling.abstractness-own` | `coupling.abstractness` пространства имён без вложенных                               | namespace        |
-| `coupling.distance-own`     | `coupling.distance` пространства имён без вложенных; у проекта есть `.avg` и `.count` | namespace        |
-| `coupling.ce-packages`      | Чужие пространства имён верхнего уровня, от которых зависит класс                     | class            |
-| `coupling.ce-framework`     | Зависимости от классов из `framework-namespaces`                                      | class            |
-| `coupling.cbo-app`          | `coupling.cbo` без классов из `framework-namespaces`                                  | class            |
-| `coupling.class-rank`       | PageRank класса в графе зависимостей                                                  | class            |
-| `coupling.class-rank-share` | Ранг относительно среднего класса                                                     | class            |
-| `coupling.rfc`              | Методы класса и вызываемые ими методы                                                 | class            |
-| `coupling.rfc-own`          | Собственные методы в `coupling.rfc`                                                   | class            |
-| `coupling.rfc-external`     | Вызываемые методы в `coupling.rfc`                                                    | class            |
+| Ключ                        | Значение                                                                                                                           | Уровни           |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `coupling.ca`               | Внешние классы, которые зависят от этого (входящие)                                                                                | class, namespace |
+| `coupling.ce`               | Внешние классы, от которых зависит этот (исходящие); встроенные классы PHP не считаются                                            | class, namespace |
+| `coupling.cbo`              | У класса — разные связанные классы в обе стороны; у пространства имён — разные связанные пространства имён                         | class, namespace |
+| `coupling.instability`      | `Ce / (Ca + Ce)`: 0 — стабилен, 1 — нестабилен                                                                                     | class, namespace |
+| `coupling.abstractness`     | Доля абстрактных классов и интерфейсов среди типов, 0–1; enum учитывается, только если реализует интерфейс                         | namespace        |
+| `coupling.distance`         | Расстояние от главной последовательности, `abs(A + I - 1)`                                                                         | namespace        |
+| `coupling.ca-own`           | `coupling.ca` пространства имён без вложенных                                                                                      | namespace        |
+| `coupling.ce-own`           | `coupling.ce` пространства имён без вложенных                                                                                      | namespace        |
+| `coupling.cbo-own`          | `coupling.cbo` пространства имён без вложенных                                                                                     | namespace        |
+| `coupling.instability-own`  | `coupling.instability` пространства имён без вложенных                                                                             | namespace        |
+| `coupling.abstractness-own` | `coupling.abstractness` пространства имён без вложенных                                                                            | namespace        |
+| `coupling.distance-own`     | `coupling.distance` пространства имён без вложенных; у проекта есть `.avg`, взвешенное по числу типов, и `.count` пространств имён | namespace        |
+| `coupling.ce-packages`      | Чужие пространства имён верхнего уровня, от которых зависит класс                                                                  | class            |
+| `coupling.ce-framework`     | Зависимости от классов из `framework-namespaces`                                                                                   | class            |
+| `coupling.cbo-app`          | `coupling.cbo` без классов из `framework-namespaces`                                                                               | class            |
+| `coupling.class-rank`       | PageRank класса в графе зависимостей                                                                                               | class            |
+| `coupling.class-rank-share` | Ранг относительно среднего класса                                                                                                  | class            |
+| `coupling.rfc`              | Методы класса плюс вызываемые ими методы и функции                                                                                 | class            |
+| `coupling.rfc-own`          | Собственные методы в `coupling.rfc`                                                                                                | class            |
+| `coupling.rfc-external`     | Вызываемые методы вне класса и функции в `coupling.rfc`                                                                            | class            |
 
 Правила: [Связанность](../rules/coupling.md).
 
 ## Связность (Cohesion)
 
-| Ключ                          | Значение                                                                              | Уровни |
-| ----------------------------- | ------------------------------------------------------------------------------------- | ------ |
-| `cohesion.lcom`               | LCOM4: группы методов без общих данных; 1 — связный класс                             | class  |
-| `cohesion.lcom-method-count`  | Методы, по которым считался `cohesion.lcom`                                           | class  |
-| `cohesion.tcc`                | Доля пар методов, напрямую связанных свойством, 0–1                                   | class  |
-| `cohesion.lcc`                | То же с косвенными связями, 0–1                                                       | class  |
-| `cohesion.tcc-method-count`   | Методы, по которым считался `cohesion.tcc`                                            | class  |
-| `cohesion.pure-method-count`  | Те из них, что не обращаются к свойствам                                              | class  |
-| `cohesion.unread-trait-count` | Используемые трейты, которые не удалось прочитать; если больше 0, нет ни LCOM, ни TCC | class  |
+| Ключ                          | Значение                                                                                              | Уровни |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------- | ------ |
+| `cohesion.lcom`               | LCOM4: группы методов без общих данных; 1 — связный класс                                             | class  |
+| `cohesion.lcom-method-count`  | Методы, по которым считался `cohesion.lcom`                                                           | class  |
+| `cohesion.tcc`                | Доля пар методов, напрямую связанных свойством, 0–1                                                   | class  |
+| `cohesion.lcc`                | То же с косвенными связями, 0–1                                                                       | class  |
+| `cohesion.tcc-method-count`   | Методы, по которым считался `cohesion.tcc`                                                            | class  |
+| `cohesion.pure-method-count`  | Те из них, что не обращаются к свойствам                                                              | class  |
+| `cohesion.unread-trait-count` | Используемые трейты, которые не удалось прочитать; если больше 0, LCOM и TCC посчитаны без их методов | class  |
 
 Правила: [Связность (Cohesion)](../rules/cohesion.md).
 
@@ -106,7 +108,7 @@
 
 | Ключ                                  | Значение                                                                                                 | Уровни |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------ |
-| `design.dit`                          | Глубина цепочки наследования                                                                             | class  |
+| `design.dit`                          | Глубина цепочки наследования; нижняя граница, если `design.dit-unresolved` равен 1                       | class  |
 | `design.dit-unresolved`               | 1, если цепочку не удалось пройти до корня                                                               | class  |
 | `design.noc`                          | Прямые наследники                                                                                        | class  |
 | `design.woc`                          | Доля поведения, а не доступа к данным, в публичном интерфейсе, 0–100                                     | class  |
@@ -126,7 +128,7 @@
 | `design.is-enum`                      | 1 для enum                                                                                               | class  |
 | `design.is-exception`                 | 1, если класс ведёт к `Throwable`; отсутствует, если это неизвестно                                      | class  |
 | `design.is-readonly`                  | 1 для класса `readonly`                                                                                  | class  |
-| `design.is-promoted-properties-only`  | 1, если все свойства объявлены в параметрах конструктора                                                 | class  |
+| `design.is-promoted-properties-only`  | 1, если свойства есть и все объявлены в параметрах конструктора                                          | class  |
 | `design.is-data-class`                | 1, если в классе только простые методы доступа и конструктор; это не вердикт правила `design.data-class` | class  |
 
 Правила: [Проектирование](../rules/design.md).
