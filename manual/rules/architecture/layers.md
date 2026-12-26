@@ -1,6 +1,7 @@
 # Layers
 <!-- man: guide layers -->
 <!-- man: config architecture.layers -->
+<!-- man: config architecture.layers.patterns -->
 
 A layer is a named group of classes. This page covers how classes get into a layer: patterns, attributes, ancestry, templates, exclusions and reserved layers. For who may use whom, see [Allowed dependencies](dependencies.md).
 
@@ -97,6 +98,12 @@ captureless pattern may add a condition. Static layers have no such template
 restriction.
 
 ## Membership beyond namespace patterns
+<!-- man: config architecture.layers.suffix -->
+<!-- man: config architecture.layers.attributes -->
+<!-- man: config architecture.layers.member_attributes -->
+<!-- man: config architecture.layers.implements -->
+<!-- man: config architecture.layers.extends -->
+<!-- man: config architecture.layers.match -->
 
 Layer membership has six criterion kinds. Values within one kind are OR'd;
 `match: any` (default) accepts a hit in any kind, while `match: all` requires
@@ -265,6 +272,7 @@ Captureless **patterns** on a template require `match: all`. They filter observe
 ```
 
 ## Excluding subtrees within a layer (`exclude:`)
+<!-- man: config architecture.layers.exclude -->
 
 A layer can carry an `exclude:` block with the same shape as the membership criteria (`patterns`, `suffix`, `attributes`, `member_attributes`, `implements`, `extends`). Classes that match the exclude block are removed from the layer regardless of positive membership — `exclude:` is a hard filter that runs after the positive criteria.
 
@@ -358,6 +366,7 @@ This is an ordinary project finding of `architecture.layer-declaration`: it foll
 - [Check membership](../../usage/snapshots.md#check-membership-and-compare-revisions) — which layer got a class, and by which criterion
 
 ## Reserving a layer for code not written yet (`pending:`) { #pending-layers }
+<!-- man: config architecture.layers.pending -->
 
 A layer that intentionally matches nothing — a module boundary declared before the module is written, or a layer temporarily emptied by a refactor in flight — would otherwise fire [`architecture.unreachable-layer`](coverage.md#unreachable-layer-diagnostic) on every run. Declare the intent instead of relaxing the diagnostic:
 

@@ -35516,6 +35516,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Manual\\CoveringEntry"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Manual\\NoAnswer"
         }
       ]
     },
@@ -35556,6 +35560,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Manual\\CoveringEntry"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Manual\\NoAnswer"
         }
       ]
     },
@@ -35617,6 +35625,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Manual\\CoveringEntry"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Manual\\NoAnswer"
         }
       ]
     },
@@ -35700,6 +35712,13 @@
           ]
         }
       ]
+    },
+    "Qualimetrix\\Infrastructure\\Console\\Manual\\NoAnswer": {
+      "path": "src/Infrastructure/Console/Manual/NoAnswer.php",
+      "kind": "class",
+      "owner": "Infrastructure.Console",
+      "visibility": "internal",
+      "consumers": []
     },
     "Qualimetrix\\Infrastructure\\DependencyInjection\\Console\\Manual\\ManualConfigurator": {
       "path": "src/Infrastructure/DependencyInjection/Console/Manual/ManualConfigurator.php",

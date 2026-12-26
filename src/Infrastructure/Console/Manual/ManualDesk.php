@@ -7,7 +7,6 @@ namespace Qualimetrix\Infrastructure\Console\Manual;
 use Qualimetrix\Manual\Address\Entry;
 use Qualimetrix\Manual\Address\ManualIndex;
 use Qualimetrix\Manual\Contract\Catalog;
-use Symfony\Component\Console\Exception\InvalidArgumentException;
 
 /**
  * Answers the words of `qmx man`.
@@ -16,8 +15,6 @@ use Symfony\Component\Console\Exception\InvalidArgumentException;
  */
 final readonly class ManualDesk
 {
-    private const int CLOSE_ENTRIES = 10;
-
     private const array CATALOGS = [
         'rule' => 'rules, their groups and every finding code',
         'metric' => 'metric keys that no rule has, such as size.lloc',
@@ -45,6 +42,7 @@ final readonly class ManualDesk
         - `qmx man failOn`: a key of qmx.yaml
         - `qmx man --fail-on`: a command line option
         - `qmx man rule`: all rules
+        - `qmx man rule architecture`: overview of a group, with its settings and guides
 
         A long entry is cut and lists its remaining sections; `--full` prints it whole.
 
@@ -55,11 +53,7 @@ final readonly class ManualDesk
         private ArticlePrinter $printer,
     ) {}
 
-    /**
-     * @param list<string> $words
-     *
-     * @throws InvalidArgumentException when nothing answers to the words
-     */
+    /** @param list<string> $words */
     public function answer(array $words, Extent $extent): string
     {
         if ($words === []) {
@@ -68,11 +62,7 @@ final readonly class ManualDesk
         $catalog = Catalog::tryFrom($words[0]);
         $rest = $catalog === null ? $words : \array_slice($words, 1);
         if (\count($rest) > 2) {
-            throw self::refusal(\sprintf(
-                'too many words: %s. The form is `%s`',
-                implode(' ', $words),
-                ManualCommandLine::ofWords('[<catalog>]', '<name>', '[<section>]'),
-            ));
+            throw NoAnswer::toTooManyWords($words);
         }
         if ($catalog !== null && $rest === []) {
             return $this->catalog($catalog);
@@ -99,10 +89,12 @@ final readonly class ManualDesk
     private function catalog(Catalog $catalog): string
     {
         $text = \sprintf("# %s: %s\n\nOpen one with `%s`.\n", ucfirst($catalog->value), self::CATALOGS[$catalog->value], ManualCommandLine::ofWords($catalog->value, '<name>'));
+        if ($catalog === Catalog::Rule) {
+            $text .= \sprintf("A name without a dot opens the overview of its group: `%s`.\n", ManualCommandLine::ofWords('rule', 'architecture'));
+        }
         $group = null;
-        foreach ($this->index->entries($catalog) as $entry) {
-            $current = $catalog === Catalog::Rule ? explode('.', $entry->address->name)[0] : '';
-            $text .= ($current === $group ? '' : "\n") . \sprintf("- `%s`: %s\n", $entry->address->name, $entry->article->text->title);
+        foreach (self::linesByArticle($this->index->entries($catalog)) as [$current, $line]) {
+            $text .= ($current === $group ? '' : "\n") . $line;
             $group = $current;
         }
         foreach ($this->index->find(null, $catalog->value) as $entry) {
@@ -110,6 +102,35 @@ final readonly class ManualDesk
         }
 
         return $text;
+    }
+
+    /**
+     * Names that open one article share a line.
+     *
+     * @param list<Entry> $entries
+     *
+     * @return list<array{string, string}> the group and the line
+     */
+    private static function linesByArticle(array $entries): array
+    {
+        $same = [];
+        foreach ($entries as $entry) {
+            $same[self::group($entry) . ' ' . spl_object_id($entry->article)][] = $entry;
+        }
+
+        return array_map(static fn(array $entries): array => [
+            self::group($entries[0]),
+            \sprintf(
+                "- %s: %s\n",
+                implode(', ', array_map(static fn(Entry $entry): string => \sprintf('`%s`', $entry->address->name), $entries)),
+                $entries[0]->article->text->title,
+            ),
+        ], array_values($same));
+    }
+
+    private static function group(Entry $entry): string
+    {
+        return $entry->address->catalog === Catalog::Rule ? explode('.', $entry->address->name)[0] : '';
     }
 
     private function entry(?Catalog $catalog, string $name, ?string $section, Extent $extent): string
@@ -122,26 +143,38 @@ final readonly class ManualDesk
             return self::candidates($name, $section, $found);
         }
         if ($found !== []) {
-            return $this->open($found[0], $section, $extent);
+            return self::otherKeys($catalog, $name, $found[0], $this->index->keysEndingWith($name)) . $this->open($found[0], $section, $extent);
         }
 
         $covering = CoveringEntry::find($this->index, $catalog, $name);
         if ($covering === null) {
-            throw self::refusal($this->miss($catalog, $name));
+            throw NoAnswer::toName($this->index, $catalog, $name, $section);
         }
 
         return $covering->note . "\n\n" . $this->open($covering->entry, $section, $extent);
+    }
+
+    /** @param list<Entry> $keys */
+    private static function otherKeys(?Catalog $catalog, string $name, Entry $opened, array $keys): string
+    {
+        $others = array_filter($keys, static fn(Entry $key): bool => $key->article !== $opened->article);
+
+        return $catalog !== null || $others === [] ? '' : \sprintf(
+            "Another key ends with `%s`: %s.\n\n",
+            $name,
+            implode(', ', array_map(static fn(Entry $key): string => \sprintf('`%s`', ManualCommandLine::to($key->address)), $others)),
+        );
     }
 
     /** The section that describes the option, or the list of them. */
     private function option(string $option, ?string $section, Extent $extent): string
     {
         if ($section !== null) {
-            throw self::refusal(\sprintf('an option has no sections: %s', ManualCommandLine::ofWords($option)));
+            throw NoAnswer::toSectionOfOption($option);
         }
         $places = CoveringEntry::ofOption($this->index, $option);
         if ($places === []) {
-            throw self::refusal(\sprintf('the manual describes no option `%s`. `qmx <command> --help` lists the options of a command.', $option));
+            throw NoAnswer::toOption($option);
         }
         if (\count($places) > 1) {
             return \sprintf("Several places describe `%s`:\n\n", $option) . implode('', array_map(
@@ -163,14 +196,7 @@ final readonly class ManualDesk
             return $this->printer->article($entry->address, $part, $extent, $part->text->name);
         }
 
-        $commands = array_map(
-            static fn(string $one): string => ManualCommandLine::to($entry->address, $one),
-            array_column($entry->article->text->descendants(), 'name'),
-        );
-
-        throw self::refusal(\sprintf('`%s` has no section `%s`.', $entry->address->name, $sectionName) . ($commands === []
-            ? \sprintf(' It has no sections: %s', ManualCommandLine::to($entry->address))
-            : " Its sections:\n" . self::listed($commands)));
+        throw NoAnswer::toSection($entry, $sectionName);
     }
 
     /** @param list<Entry> $found */
@@ -184,32 +210,5 @@ final readonly class ManualDesk
             ),
             $found,
         ));
-    }
-
-    private function miss(?Catalog $catalog, string $name): string
-    {
-        $text = \sprintf('the manual has no %s `%s`.', $catalog === null ? 'entry' : $catalog->value, $name);
-        $close = $this->index->closeTo($catalog, $name);
-        $options = $catalog === null && CoveringEntry::ofOption($this->index, '--' . $name) !== [] ? [ManualCommandLine::ofWords('--' . $name)] : [];
-        if ($close === [] && $options === []) {
-            return $text . \sprintf(' Everything it has: %s', ManualCommandLine::ofWords($catalog?->value));
-        }
-
-        $commands = array_map(static fn(Entry $entry): string => ManualCommandLine::to($entry->address), \array_slice($close, 0, self::CLOSE_ENTRIES));
-        $more = \count($close) - \count($commands);
-
-        return $text . " Close entries:\n" . self::listed([...$options, ...$commands])
-            . ($more > 0 ? \sprintf("\n  and %d more; all: %s", $more, ManualCommandLine::ofWords($catalog?->value)) : '');
-    }
-
-    /** @param list<string> $commands */
-    private static function listed(array $commands): string
-    {
-        return implode("\n", array_map(static fn(string $command): string => '  ' . $command, $commands));
-    }
-
-    private static function refusal(string $summary): InvalidArgumentException
-    {
-        return new InvalidArgumentException(ucfirst($summary));
     }
 }

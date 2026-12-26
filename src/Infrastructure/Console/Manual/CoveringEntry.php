@@ -28,6 +28,7 @@ final readonly class CoveringEntry
         return self::ofAggregate($index, $catalog, $name)
             ?? self::ofRule($index, $catalog, $name)
             ?? self::ofFamily($index, $catalog, $name)
+            ?? self::ofNestedKey($index, $catalog, $name)
             ?? self::ofEnclosingKey($index, $catalog, $name);
     }
 
@@ -105,10 +106,21 @@ final readonly class CoveringEntry
         ));
     }
 
-    /** Without the catalog a rule group and a key of the same name would compete. */
+    /** Several keys may end with one name; then none is certain. */
+    private static function ofNestedKey(ManualIndex $index, ?Catalog $catalog, string $name): ?self
+    {
+        $keys = \in_array($catalog, [null, Catalog::Config], true) ? $index->keysEndingWith($name) : [];
+
+        return \count($keys) === 1 ? new self($keys[0], \sprintf('`%s` is the key `%s`:', $name, $keys[0]->address->name)) : null;
+    }
+
+    /** Without the catalog a rule group and a root key of the same name would compete. */
     private static function ofEnclosingKey(ManualIndex $index, ?Catalog $catalog, string $name): ?self
     {
-        $key = $catalog === Catalog::Config ? $index->enclosing($catalog, $name) : null;
+        $key = \in_array($catalog, [null, Catalog::Config], true) ? $index->enclosing(Catalog::Config, $name) : null;
+        if ($catalog === null && !str_contains($key->address->name ?? '', '.')) {
+            return null;
+        }
 
         return $key === null ? null : new self($key, \sprintf(
             '`%s` has no entry of its own, and the manual cannot tell whether the key exists. The nearest key above it is `%s`:',

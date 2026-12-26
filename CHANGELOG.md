@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `qmx man` opens the nested keys of `architecture`: `qmx man exposes`, `qmx man allow_cycle` or a path from an error such as `architecture.layers[0].exclude`.
+- For a word that stands in a heading, such as `templates`, `qmx man` names the section and not only its article. Its catalogs put the names of one article on one line.
+
 ## [0.37.0] - 2026-12-26
 
 ### Changed

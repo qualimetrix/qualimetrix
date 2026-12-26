@@ -524,11 +524,11 @@ Qualimetrix\Infrastructure\Profiler\Contract\ProfileSummary	Infrastructure.Profi
 Qualimetrix\Infrastructure\Rule\Contract\RuleChannelSnapshotFactoryInterface	Infrastructure.Rule	4	2
 Qualimetrix\Infrastructure\Rule\RuleRegistryInterface	Infrastructure.Rule	4	2
 Qualimetrix\Manual\Address\Article	Manual	2	1
-Qualimetrix\Manual\Address\Entry	Manual	2	1
-Qualimetrix\Manual\Address\ManualIndex	Manual	4	2
+Qualimetrix\Manual\Address\Entry	Manual	3	1
+Qualimetrix\Manual\Address\ManualIndex	Manual	5	2
 Qualimetrix\Manual\Address\Place	Manual	1	1
 Qualimetrix\Manual\Address\Section	Manual	1	1
-Qualimetrix\Manual\Contract\Catalog	Manual	4	1
+Qualimetrix\Manual\Contract\Catalog	Manual	5	1
 Qualimetrix\Manual\Contract\ManualAddress	Manual	2	1
 Qualimetrix\Manual\ManualLibrary	Manual	1	1
 Qualimetrix\Manual\Rendering\CompactRenderer	Manual	2	2
