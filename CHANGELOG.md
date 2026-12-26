@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Articles about rules, settings, commands, formats and guides end with "See also": related capabilities, each with the reason to look there. They are links on the website and commands in `qmx man`.
+
 ## [0.36.0] - 2026-12-26
 
 ### Breaking

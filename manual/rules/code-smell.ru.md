@@ -104,6 +104,10 @@ bin/qmx check src/ --rule-opt="code-smell.boolean-argument:allowed_prefixes=is"
 bin/qmx check src/ --rule-opt="code-smell.boolean-argument:flag_promoted_properties=true"
 ```
 
+**См. также:**
+
+- [`code-smell.long-parameter-list`](#длинный-список-параметров-long-parameter-list) — число параметров той же сигнатуры
+
 ---
 
 ## count() в цикле (count() in Loop)
@@ -265,8 +269,13 @@ try {
 
 4. **Подавите находку с причиной,** если исключение игнорируется намеренно: комментарий в `catch` находку не снимает, а `@qmx-ignore code-smell.empty-catch -- <причина>` снимает.
 
----
 <!-- llms:skip-end -->
+
+**См. также:**
+
+- [`code-smell.error-suppression`](#подавление-ошибок-error-suppression) — ещё один способ потерять ошибку
+
+---
 
 ## Подавление ошибок (Error Suppression)
 
@@ -327,6 +336,10 @@ rules:
 # текст после `=` не разбивается. Несколько имён пишутся списком в qmx.yaml.
 bin/qmx check src/ --rule-opt="code-smell.error-suppression:allowed_functions=fopen"
 ```
+
+**См. также:**
+
+- [`code-smell.empty-catch`](#пустой-catch-empty-catch) — ещё один способ потерять ошибку
 
 ---
 
@@ -518,8 +531,13 @@ class UserController
 - **Symfony:** `Request` из HttpFoundation
 - **Laravel:** `Illuminate\Http\Request`
 
----
 <!-- llms:skip-end -->
+
+**См. также:**
+
+- [`security.*`](security.ru.md) — что бывает, когда эти данные попадают в SQL, HTML или командную строку
+
+---
 
 ## Избыточное внедрение в конструктор (Constructor Over-injection)
 
@@ -601,6 +619,12 @@ rules:
 ```bash
 bin/qmx check src/ --rule-opt="code-smell.constructor-overinjection:threshold=8"
 ```
+
+**См. также:**
+
+- [`code-smell.long-parameter-list`](#длинный-список-параметров-long-parameter-list) — тот же счёт для остальных методов
+- [`coupling.cbo`](coupling.ru.md#cbo----связанность-между-объектами) — все зависимости класса, а не только внедрённые
+- [`@qmx-threshold`](../usage/baseline.ru.md#переопределение-порогов-для-символа-с-qmx-threshold) — другой порог для одного класса или метода с причиной в коде
 
 ---
 
@@ -747,6 +771,12 @@ bin/qmx check src/ --rule-opt="code-smell.long-parameter-list:threshold=6"
 bin/qmx check src/ --rule-opt="code-smell.long-parameter-list:vo_threshold=12"
 ```
 
+**См. также:**
+
+- [`code-smell.constructor-overinjection`](#избыточное-внедрение-в-конструктор-constructor-over-injection) — у конструкторов свои пороги
+- [`code-smell.boolean-argument`](#булевые-аргументы-boolean-arguments) — флаги часто стоит убрать первыми
+- [`@qmx-threshold`](../usage/baseline.ru.md#переопределение-порогов-для-символа-с-qmx-threshold) — другой порог для одного класса или метода с причиной в коде
+
 ---
 
 ## Идентичные подвыражения (Identical Sub-expression)
@@ -844,8 +874,13 @@ class OrderService
 
 5. **Дублирующиеся case в switch:** Удалите недостижимый `case` или исправьте его значение.
 
----
 <!-- llms:skip-end -->
+
+**См. также:**
+
+- [`duplication.clone`](duplication.ru.md#дублирование-кода-code-duplication) — повторы блоков, а не выражений
+
+---
 
 ## Неиспользуемые приватные члены (Unused Private Members)
 
@@ -902,8 +937,13 @@ class OrderService
 - **Измените видимость** на `protected` или `public`, если член используется подклассами или внешним кодом.
 - Если член сохранён намеренно, поставь `@qmx-ignore code-smell.unused-private` на сам член. Подавление достигает лишь находок на его строках; продвигаемый параметр также достигает соответствующей находки свойства. См. [границы члена](../usage/baseline.ru.md#привязка-к-декларации-и-границы-члена).
 
----
 <!-- llms:skip-end -->
+
+**См. также:**
+
+- [`architecture.unreached-declaration`](architecture/reachability.ru.md#unreached-declaration) — целые классы, до которых не доходит ни одна точка входа
+
+---
 
 ## Недостижимый код (Unreachable Code)
 
@@ -985,6 +1025,10 @@ rules:
 ```bash
 bin/qmx check src/ --rule-opt="code-smell.unreachable-code:threshold=1"
 ```
+
+**См. также:**
+
+- [`code-smell.unused-private`](#неиспользуемые-приватные-члены-unused-private-members) — мёртвые члены класса, а не мёртвые инструкции
 
 ---
 

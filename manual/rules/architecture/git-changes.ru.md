@@ -35,6 +35,12 @@
 сравнения. В других представлениях переносы по-прежнему видны. `allow`,
 `exposes`, `coverage`, `refines` и `acyclic` не определяют назначение слоя.
 
+**См. также:**
+
+- [`architecture.new-declaration`](#new-declaration) — классы, которых раньше не было
+- [Сравнить принадлежность слоям в Git](../../usage/git-integration.ru.md#movement) — как запустить сравнение
+- [Что если после переноса проверка проходит?](../../guides/modular-monolith-boundaries.ru.md#c7-что-делать-если-после-переноса-класса-проверка-проходит) — почему перенос стоит проверить
+
 ## Новое объявление { #new-declaration }
 
 **Идентификатор правила:** `architecture.new-declaration`
@@ -62,3 +68,7 @@ bin/qmx check src/ --report=git:staged --rule-opt=architecture.new-declaration:r
 У обоих правил фиксированная серьёзность и нет числовых порогов. См.
 [выбор правил](../../getting-started/configuration.ru.md#git-events) и
 [baseline и директивы](../../usage/baseline.ru.md#git-events).
+
+**См. также:**
+
+- [`architecture.membership-change`](#membership-change) — классы, сменившие слой

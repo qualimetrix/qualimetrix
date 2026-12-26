@@ -119,3 +119,8 @@ A case takes up to a millisecond, and leaving `kind` out makes fifteen of each. 
 Notes above the result point out a rule that is switched off, `suppress_paths` in the configuration, a class nobody claims, and two classes that no single view has layers for.
 
 Exit codes: 0 when every expectation is met, 2 when some are not, 3 for an unreadable file or configuration, 4 when `max_reach_work` or `max_reach_output_bytes` was exhausted. `--config`, `--preset`, `--fail-on` and `--format=json` work as in `check`.
+
+**See also:**
+
+- [`architecture.layer-violation`](dependencies.md#layer-violations) — the finding that the policy produces
+- [Check membership](../../usage/snapshots.md#check-membership-and-compare-revisions) — which layer got a class, and by which criterion

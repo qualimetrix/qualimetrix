@@ -10,6 +10,8 @@ use Qualimetrix\Manual\Page\PageLine;
 /** A heading with the text below it, up to the next heading of the same or a higher level. */
 final readonly class Section
 {
+    private const string SEE_ALSO = '**See also:**';
+
     /**
      * @param string $name unique within the article
      * @param list<PageLine> $introduction the heading and the text before the first subheading
@@ -47,6 +49,20 @@ final readonly class Section
     public function lines(): array
     {
         return array_merge($this->introduction, ...array_map(static fn(self $section): array => $section->lines(), $this->subsections));
+    }
+
+    /**
+     * The closing links to related entries: everything from their label to the
+     * end of the section, where the label has to stand.
+     *
+     * @return list<PageLine>
+     */
+    public function seeAlso(): array
+    {
+        $lines = $this->lines();
+        $label = array_find_key($lines, static fn(PageLine $line): bool => $line->text === self::SEE_ALSO);
+
+        return $label === null ? [] : \array_slice($lines, $label);
     }
 
     public function named(string $name): ?self

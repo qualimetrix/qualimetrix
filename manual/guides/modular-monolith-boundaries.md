@@ -285,3 +285,8 @@ before interpreting silence. Neither event decides business ownership.
 Keep the boundary itself from loosening with [policy tests](../rules/architecture/policy-tests.md).
 See [Architecture rules](../rules/architecture/index.md) for the layer grammar and
 [Investigating architecture](architecture-investigation.md) for graph and metric commands.
+
+**See also:**
+
+- [`architecture:test`](../rules/architecture/policy-tests.md) — keep examples of allowed and forbidden dependencies under test
+- [`architecture.layers`](../rules/architecture/layers.md) — every criterion for a layer

@@ -15,6 +15,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\ComputedMetricDefaults;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureSection;
+use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Infrastructure\Console\Application\CommandLoading\ProductCommandLoader;
 use Qualimetrix\Infrastructure\Console\Manual\ArticlePrinter;
 use Qualimetrix\Infrastructure\Console\Manual\Extent;
@@ -28,12 +29,15 @@ use Qualimetrix\Manual\Address\Entry;
 use Qualimetrix\Manual\Address\ManualIndex;
 use Qualimetrix\Manual\Contract\Catalog;
 use Qualimetrix\Manual\ManualLibrary;
+use Qualimetrix\Manual\Page\CompactPage;
+use Qualimetrix\Manual\Page\PageLine;
 use Qualimetrix\Manual\Rendering\CompactRenderer;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
 use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Output\NullOutput;
+use Symfony\Component\Filesystem\Path;
 use Throwable;
 
 /**
@@ -117,6 +121,30 @@ final class ManualAddressesTest extends TestCase
                 self::textOf($name),
             );
         }
+    }
+
+    /** A link into text that only the website shows opens the nearest entry instead, which says nothing about it. */
+    #[Test]
+    public function itPrintsWhatRelatedEntriesLeadTo(): void
+    {
+        $library = new ManualLibrary(\dirname(__DIR__, 2) . '/manual');
+        $links = 0;
+        $left = [];
+        foreach ($library->pages() as $page) {
+            preg_match_all('/^\*\*See also:\*\*\n\n((?:- .*(?:\n|$))+)/m', $library->source($page), $blocks);
+            preg_match_all('/\]\(([^)#]*)#([^)]+)\)/', implode('', $blocks[1]), $targets, \PREG_SET_ORDER);
+            foreach ($targets as [, $path, $anchor]) {
+                ++$links;
+                $target = $path === '' ? $page : RelativePath::fromString(Path::canonicalize(\dirname($page->value()) . '/' . $path));
+                $anchors = array_map(static fn(PageLine $line): ?string => $line->anchor, CompactPage::fromSource($library->source($target))->lines);
+                if (!\in_array($anchor, $anchors, true)) {
+                    $left[] = \sprintf('%s: %s#%s', $page->value(), $target->value(), $anchor);
+                }
+            }
+        }
+
+        self::assertGreaterThan(100, $links);
+        self::assertSame([], $left);
     }
 
     #[Test]

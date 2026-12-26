@@ -390,3 +390,8 @@ vendor/bin/qmx snapshot:export --path=src --path=lib --format=dot
 `Closure(int, int): void` для регистрации номера устройства и inode каждого
 входного файла Composer. Метод возвращает `SnapshotSelection` или строку
 с причиной, по которой нужен повторный анализ.
+
+**См. также:**
+
+- [Границы модульного монолита](../guides/modular-monolith-boundaries.ru.md) — какой запрос отвечает на какой вопрос
+- [Исследование архитектуры](../guides/architecture-investigation.ru.md) — порядок всего исследования

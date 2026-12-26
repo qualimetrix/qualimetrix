@@ -56,3 +56,7 @@ Within one view a group is a **concrete layer**. A template creates a distinct g
 `architecture.view-refinement` is a project error from `architecture.layer-declaration`. With `subjects.refines: contexts`, all analysed members of each concrete subject must fall in one context. Permissions are independent. If certain members span contexts, each gets a witness from a different context. No majority wins. A missing parent assignment fails individually. An uncertain child assignment or undecidable parent (including an unanswered exclusion) fails only for that member and cannot implicate others. Inspect both assignments before changing criteria.
 
 Each logical class counts once, including duplicate declarations. An unassigned child belongs to child coverage; an empty group satisfies containment. Edge-only targets do not establish containment. A narrow run can miss a conflict or introduce uncertainty: verify the full tree. This diagnostic cannot be baselined or suppressed inline.
+
+**See also:**
+
+- [Which part owns a class?](../../guides/modular-monolith-boundaries.md#c3-which-part-of-orders-owns-a-class) — an example of two views

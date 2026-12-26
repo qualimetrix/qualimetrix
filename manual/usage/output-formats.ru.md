@@ -633,6 +633,12 @@ bin/qmx check src/ --format=json --group-by=namespace
 bin/qmx check src/ --format=json --no-progress > report.json
 ```
 
+**См. также:**
+
+- [Автоматический разбор JSON](../guides/architecture-investigation.ru.md#автоматизированный-анализ-через-json) — какие поля читать в первую очередь
+- [Коды выхода](#коды-выхода) — из-за чего падает сборка
+- [`--format=metrics`](#metrics) — сырые метрики вместо находок
+
 ---
 
 ## metrics
@@ -727,6 +733,11 @@ bin/qmx check src/ --format=metrics --no-progress > metrics.json
 !!! info "Строки на уровнях namespace и project считаются по разным популяциям"
     `size.loc`, `size.lloc` и `size.cloc` на двух агрегатных уровнях считают разное. Неймспейс считает строки внутри своей инструкции `namespace`; проект считает каждый проанализированный файл целиком, включая открывающий тег, комментарии-заголовки и `declare` над неймспейсом. Поэтому `size.loc.sum` проекта больше суммы `size.loc` по неймспейсам, и это не ошибка округления или агрегации. Внутри дерева неймспейсов суммы сходятся: `size.loc.sum` неймспейса равен его собственному `size.loc` плюс `size.loc.sum` его детей.
 
+**См. также:**
+
+- [`--format=json`](#json) — находки и оценки здоровья
+- [`snapshot:export`](cli-options.ru.md#snapshot-export) — граф зависимостей
+
 ---
 
 ## checkstyle
@@ -772,6 +783,10 @@ Checkstyle 3.0 XML: `<file name="...">` с вложенными `<error line="" 
 bin/qmx check src/ --format=checkstyle --no-progress > checkstyle.xml
 ```
 <!-- llms:skip-end -->
+
+**См. также:**
+
+- [Другие системы CI](../ci-cd/other-ci.ru.md) — примеры задач
 
 ---
 
@@ -877,6 +892,10 @@ SARIF 2.1.0: `runs[].results[]` с `ruleId`, `ruleIndex` (позиция пра�
 Результаты появятся во вкладке **Security** вашего репозитория и как инлайн-аннотации в пулл-реквестах.
 <!-- llms:skip-end -->
 
+**См. также:**
+
+- [SARIF на вкладке Security в GitHub](../ci-cd/github-actions.ru.md#sarif-вывод-для-вкладки-security-в-github) — готовый workflow
+
 ---
 
 ## gitlab
@@ -931,6 +950,10 @@ code_quality:
 Нарушения появятся инлайн во вкладке **Changes** вашего Merge Request.
 <!-- llms:skip-end -->
 
+**См. также:**
+
+- [Другие системы CI](../ci-cd/other-ci.ru.md) — готовая задача GitLab
+
 ---
 
 ## github
@@ -973,6 +996,10 @@ code_quality:
 !!! tip "Совет"
     Используйте `--format=github` для быстрых инлайн-аннотаций. Используйте `--format=sarif`, если также хотите видеть результаты во вкладке Security на GitHub.
 
+**См. также:**
+
+- [Аннотации в pull request](../ci-cd/github-actions.ru.md#инлайн-аннотации-в-pr-рекомендуется) — готовый workflow
+
 ---
 
 ## health
@@ -1014,6 +1041,10 @@ bin/qmx check src/ --format=health --format-opt=contributors=5
 bin/qmx check src/ --format=health
 bin/qmx check src/ --format=health --namespace='subtree:App\Service'
 ```
+
+**См. также:**
+
+- [Оценки здоровья](../reference/health-scores.ru.md) — формулы и как их изменить
 
 ---
 
@@ -1217,6 +1248,11 @@ xdg-open report.html  # Linux
 ```bash
 bin/qmx check src/ --format=suppressed --no-progress > suppressed.json
 ```
+
+**См. также:**
+
+- [`directives`](cli-options.ru.md#directives) — директивы в коде, которые больше ничего не делают
+- [`@qmx-ignore`](baseline.ru.md#подавление-в-исходниках) — принять одну находку на месте с указанием причины
 
 ---
 

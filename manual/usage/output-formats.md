@@ -631,6 +631,12 @@ bin/qmx check src/ --format=json --group-by=namespace
 bin/qmx check src/ --format=json --no-progress > report.json
 ```
 
+**See also:**
+
+- [Automated analysis with JSON](../guides/architecture-investigation.md#automated-analysis-with-json) — the fields worth reading first
+- [Exit codes](#exit-codes) — what makes the build fail
+- [`--format=metrics`](#metrics) — raw metrics instead of findings
+
 ---
 
 ## metrics
@@ -726,6 +732,11 @@ bin/qmx check src/ --format=metrics --no-progress > metrics.json
 !!! info "Line counts at namespace and project level measure different lines"
     `size.loc`, `size.lloc` and `size.cloc` count different populations at the two aggregate levels. A namespace counts the lines inside its `namespace` statement; the project counts every analysed file in full, including the opening tag, file header comments and `declare` above the namespace. The project's `size.loc.sum` is therefore larger than the sum of the namespaces' `size.loc`, and it is not a rounding or aggregation error. Within the namespace tree the sums do add up: a namespace's `size.loc.sum` equals its own `size.loc` plus its children's `size.loc.sum`.
 
+**See also:**
+
+- [`--format=json`](#json) — findings and health scores
+- [`snapshot:export`](cli-options.md#snapshot-export) — the dependency graph
+
 ---
 
 ## checkstyle
@@ -772,6 +783,10 @@ part of the run.
 bin/qmx check src/ --format=checkstyle --no-progress > checkstyle.xml
 ```
 <!-- llms:skip-end -->
+
+**See also:**
+
+- [Other CI systems](../ci-cd/other-ci.md) — examples of jobs
 
 ---
 
@@ -877,6 +892,10 @@ fingerprint is stable between runs.
 Results appear in the **Security** tab of your repository and as inline annotations on pull requests.
 <!-- llms:skip-end -->
 
+**See also:**
+
+- [SARIF in the GitHub Security tab](../ci-cd/github-actions.md#sarif-output-for-github-security-tab) — a complete workflow
+
 ---
 
 ## gitlab
@@ -933,6 +952,10 @@ code_quality:
 Violations appear inline in the **Changes** tab of your Merge Request.
 <!-- llms:skip-end -->
 
+**See also:**
+
+- [Other CI systems](../ci-cd/other-ci.md) — a complete GitLab job
+
 ---
 
 ## github
@@ -974,6 +997,10 @@ Annotations appear directly on the changed lines in your pull request — no SAR
 
 !!! tip
     Use `--format=github` for quick inline annotations. Use `--format=sarif` if you also want results in the GitHub Security tab.
+
+**See also:**
+
+- [Annotations in a pull request](../ci-cd/github-actions.md#inline-pr-annotations-recommended) — a complete workflow
 
 ---
 
@@ -1017,6 +1044,10 @@ bin/qmx check src/ --format=health --format-opt=contributors=5
 bin/qmx check src/ --format=health
 bin/qmx check src/ --format=health --namespace='subtree:App\Service'
 ```
+
+**See also:**
+
+- [Health scores](../reference/health-scores.md) — the formulas and how to change them
 
 ---
 
@@ -1219,6 +1250,11 @@ reference.
 ```bash
 bin/qmx check src/ --format=suppressed --no-progress > suppressed.json
 ```
+
+**See also:**
+
+- [`directives`](cli-options.md#directives) — directives in the code that no longer do anything
+- [`@qmx-ignore`](baseline.md#inline-suppression) — accept one finding in place, with a reason
 
 ---
 

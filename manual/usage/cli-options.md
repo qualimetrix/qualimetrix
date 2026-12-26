@@ -1272,6 +1272,12 @@ Where a rule publishes no boundary alongside its finding, an `inert` verdict car
 
 On error, `--format=json` prints `{"error": "...", "exit_code": N, "position": ..., "source": ..., "manual": "...", "further_errors": [...]}` to stdout instead of the human `<error>` line.
 
+**See also:**
+
+- [Inline suppression](baseline.md#inline-suppression) — the syntax of `@qmx-ignore` and its reach
+- [`@qmx-threshold`](baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
+- [`annotation.unused-directive`](../rules/annotation.md#the-four-channels) — the same problem reported by an ordinary run
+
 ### Snapshot commands { #snapshot-commands }
 <!-- man: command snapshot:create -->
 <!-- man: command snapshot:list -->
@@ -1394,6 +1400,11 @@ If any discovered file fails parsing or processing, `snapshot:export` exits 4 an
 emits no partial graph. It does not create a missing output file and preserves
 an existing destination byte-for-byte.
 
+**See also:**
+
+- [Visualize the dependency graph](../guides/architecture-investigation.md#visualizing-the-dependency-graph) — from the export to a picture
+- [`--format=metrics`](output-formats.md#metrics) — every metric of every symbol, without the graph
+
 ### hook:install
 <!-- man: command hook:install -->
 
@@ -1405,6 +1416,10 @@ bin/qmx hook:install
 # Overwrite existing hook
 bin/qmx hook:install --force
 ```
+
+**See also:**
+
+- [Pre-commit workflow](git-integration.md#pre-commit-workflow) — what the hook checks and how to change it
 
 ### hook:status
 <!-- man: command hook:status -->
@@ -1516,6 +1531,10 @@ explicit true with `mode: ignore` refuses because the producer would remain inac
 Each CLI alias is listed with the long `--rule-opt` form it expands to. Default
 threshold values are not part of this output — see
 [Default thresholds](../reference/default-thresholds.md).
+
+**See also:**
+
+- [Default thresholds](../reference/default-thresholds.md) — the limits of every rule in one table
 
 ## Typed rule values and final selection
 
