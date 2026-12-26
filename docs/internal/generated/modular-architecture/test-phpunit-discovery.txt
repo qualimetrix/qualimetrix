@@ -1203,6 +1203,8 @@ Available tests:
  - Qualimetrix\Governance\HealthVocabulary\HealthDecompositionAgreesWithFormulasTest::itBandsTheHtmlTooltipAtTheThresholdItAdvertises
  - Qualimetrix\Governance\HealthVocabulary\HealthDecompositionAgreesWithFormulasTest::itKeepsEveryDeclaredDivergenceReal
  - Qualimetrix\Governance\HealthVocabulary\HealthDecompositionAgreesWithFormulasTest::itShowsOnlyInputsTheFormulaAtThatLevelReads
+ - Qualimetrix\Governance\HealthVocabulary\PublishedFormulasTest::itPublishesTheFormulasOfEveryHealthScore#0
+ - Qualimetrix\Governance\HealthVocabulary\PublishedFormulasTest::itPublishesTheFormulasOfEveryHealthScore#1
  - Qualimetrix\Governance\HealthVocabulary\RankedOffenderLevelsAgreeWithTheBuilderTest::itRanksOffendersForExactlyTheLevelsTheUniverseTrustsWithACanonicalName
  - Qualimetrix\Governance\LayerPolicyVocabulary\DependencyTypeAliasCensusTest::itAcceptsEveryDependencyTypeCaseAsADirectToken"attribute"
  - Qualimetrix\Governance\LayerPolicyVocabulary\DependencyTypeAliasCensusTest::itAcceptsEveryDependencyTypeCaseAsADirectToken"attribute_argument"
@@ -1506,6 +1508,7 @@ Available tests:
  - Qualimetrix\Governance\ThresholdKeys\ConfiguredWarningBoundaryMapTest::itReadsNoOptionsMemberByName
  - Qualimetrix\Governance\ThresholdKeys\ConfiguredWarningBoundaryMapTest::itResolvesABoundaryWhoseMemberIsNotSpelledWarning
  - Qualimetrix\Governance\ThresholdKeys\ConfiguredWarningBoundaryMapTest::itResolvesTheBoundaryOfEveryChannelThatHasOne
+ - Qualimetrix\Governance\ThresholdKeys\DocumentedDefaultLimitsTest::itStatesTheLimitsOfTheCode
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itAgreesWithEveryCallSitesLiteralKeys"code-smell.constructor-overinjection::"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itAgreesWithEveryCallSitesLiteralKeys"code-smell.long-parameter-list::"
  - Qualimetrix\Governance\ThresholdKeys\RuleThresholdKeyGroupRegistryCompletenessTest::itAgreesWithEveryCallSitesLiteralKeys"code-smell.unreachable-code::"

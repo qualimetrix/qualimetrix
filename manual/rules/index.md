@@ -99,7 +99,7 @@ These rules measure how tightly your classes depend on each other. Tightly coupl
 
 | Rule                                        | ID                   | What it checks                     | Default Warning | Default Error |
 | ------------------------------------------- | -------------------- | ---------------------------------- | --------------- | ------------- |
-| [Maintainability Index](maintainability.md) | `maintainability.mi` | Overall code maintainability score | &lt;40          | &lt;20        |
+| [Maintainability Index](maintainability.md) | `maintainability.mi` | Overall code maintainability score | 40 (below)      | 20 (below)    |
 
 [Read more about Maintainability rules --&gt;](maintainability.md)
 

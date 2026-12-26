@@ -234,7 +234,7 @@ LCOM4 counts the number of connected components in the method-field graph. A cla
 TCC (Tight Class Cohesion) measures what proportion of method pairs access the same properties. It is meaningful only for classes with 4+ non-constructor methods and 2+ properties. On tiny value objects, AST nodes, events, or DTOs, TCC=0 is expected and not a problem.
 
 !!! note
-    Static utility classes (like `Str` or `Arr`) are skipped from TCC measurement (all methods are static, so there are no instance method pairs to compare). The health formula assigns a neutral value of 0.5 to these classes.
+    Static utility classes (like `Str` or `Arr`) are skipped from TCC measurement (all methods are static, so there are no instance method pairs to compare). Their cohesion score uses LCOM4 alone; without either value there is no score.
 
 ### Data Class Detection
 

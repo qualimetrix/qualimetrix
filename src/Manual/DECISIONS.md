@@ -45,9 +45,10 @@ say what is in it, and its borders move with every edit.
 
 **The texts are the only source of an entry.** `man` does not add defaults or
 options from the rule registry: the website prints the same page, and two sources
-in one entry could contradict each other. Tests hold rule names and options in the
-texts against the code, and the limits of the health scores. Nothing holds the
-limits in the tables of the rule pages.
+in one entry could contradict each other. Tests hold against the code: rule names,
+options, the formulas of the health scores, and the default limits in the
+reference, in the rules index and in some tables of the rule pages. Other tables
+of limits on the rule pages, and limits in prose, are not held.
 
 **`qmx man` reads nothing of the project.** It is needed most when `qmx.yaml` is
 broken.
