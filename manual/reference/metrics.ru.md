@@ -14,41 +14,41 @@
 
 Перцентили есть только у пространств имён и проекта.
 
-Что охватывает ключ пространства имён, зависит от ключа. `coupling.*`, `size.symbol-*` и все агрегаты включают вложенные пространства имён. `coupling.*-own` и остальные ключи `size.*` без окончания считают только то, что объявлено в самом пространстве; для всего поддерева берите `.sum`, например `size.class-count.sum`.
+Что охватывает ключ пространства имён, зависит от ключа. `coupling.*`, `size.symbol-*` и все агрегаты включают вложенные пространства имён. `coupling.*-own` и остальные ключи `size.*` без окончания считают только то, что объявлено в самом пространстве; для всего поддерева берите `.sum`, например `size.class-count.sum`. Для `coupling.*-own` вложенное пространство имён — такое же внешнее, как любое другое, поэтому значение может быть больше, чем без `-own`.
 
 Оценки `health.*` описаны в [«Оценках здоровья»](health-scores.md).
 
 ## Размер
 
-| Ключ                                    | Значение                                                                       | Уровни                    |
-| --------------------------------------- | ------------------------------------------------------------------------------ | ------------------------- |
-| `size.loc`                              | Физические строки                                                              | file, namespace           |
-| `size.lloc`                             | Строки, где есть хотя бы один токен кода                                       | file, namespace           |
-| `size.cloc`                             | Строки, где есть только комментарий                                            | file, namespace           |
-| `size.class-loc`                        | Физические строки одного класса, интерфейса, трейта или enum                   | class                     |
-| `size.method-statement-count`           | Исполняемые операторы и ветви управления; не зависит от форматирования         | callable                  |
-| `size.class-count`                      | Классы, включая абстрактные                                                    | file, namespace           |
-| `size.abstract-class-count`             | Абстрактные классы                                                             | file, namespace           |
-| `size.interface-count`                  | Интерфейсы                                                                     | file, namespace           |
-| `size.trait-count`                      | Трейты                                                                         | file, namespace           |
-| `size.enum-count`                       | Enum                                                                           | file, namespace           |
-| `size.implementing-enum-count`          | Enum, реализующие интерфейс                                                    | file, namespace           |
-| `size.function-count`                   | Функции вне классов                                                            | file, namespace           |
-| `size.method-count`                     | Методы без простых геттеров и сеттеров                                         | class                     |
-| `size.method-count.total`               | Все методы                                                                     | class                     |
-| `size.method-count.public`              | Публичные методы без простых геттеров и сеттеров                               | class                     |
-| `size.method-count.protected`           | То же для protected-методов                                                    | class                     |
-| `size.method-count.private`             | То же для private-методов                                                      | class                     |
-| `size.getter-count`                     | Простые геттеры: названы `get*`, `is*` или `has*` и только возвращают свойство | class                     |
-| `size.setter-count`                     | Простые сеттеры: названы `set*` и только присваивают параметр свойству         | class                     |
-| `size.property-count`                   | Свойства, включая объявленные в конструкторе                                   | class                     |
-| `size.property-count.public`            | Публичные свойства                                                             | class                     |
-| `size.property-count.protected`         | Protected-свойства                                                             | class                     |
-| `size.property-count.private`           | Private-свойства                                                               | class                     |
-| `size.promoted-property-count`          | Свойства, объявленные в параметрах конструктора                                | class                     |
-| `size.symbol-method-count`              | Методы и функции внутри уровня; делитель средних в формулах здоровья           | class, namespace, project |
-| `size.symbol-class-count`               | Классы, интерфейсы, трейты и enum внутри уровня                                | namespace, project        |
-| `size.symbol-declaring-namespace-count` | Пространства имён, где объявлен хотя бы один тип                               | project                   |
+| Ключ                                    | Значение                                                                                                 | Уровни                    |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `size.loc`                              | Физические строки                                                                                        | file, namespace           |
+| `size.lloc`                             | Строки, где есть хотя бы один токен кода                                                                 | file, namespace           |
+| `size.cloc`                             | Строки, где есть только комментарий                                                                      | file, namespace           |
+| `size.class-loc`                        | Физические строки одного класса, интерфейса, трейта или enum                                             | class                     |
+| `size.method-statement-count`           | Исполняемые операторы и ветви управления; не зависит от форматирования                                   | callable                  |
+| `size.class-count`                      | Классы, включая абстрактные                                                                              | file, namespace           |
+| `size.abstract-class-count`             | Абстрактные классы                                                                                       | file, namespace           |
+| `size.interface-count`                  | Интерфейсы                                                                                               | file, namespace           |
+| `size.trait-count`                      | Трейты                                                                                                   | file, namespace           |
+| `size.enum-count`                       | Enum                                                                                                     | file, namespace           |
+| `size.implementing-enum-count`          | Enum, реализующие интерфейс                                                                              | file, namespace           |
+| `size.function-count`                   | Функции вне классов                                                                                      | file, namespace           |
+| `size.method-count`                     | Методы без простых геттеров и сеттеров                                                                   | class                     |
+| `size.method-count.total`               | Все методы                                                                                               | class                     |
+| `size.method-count.public`              | Публичные методы без простых геттеров и сеттеров                                                         | class                     |
+| `size.method-count.protected`           | То же для protected-методов                                                                              | class                     |
+| `size.method-count.private`             | То же для private-методов                                                                                | class                     |
+| `size.getter-count`                     | Простые геттеры: названы `get*`, `is*` или `has*` и только возвращают свойство                           | class                     |
+| `size.setter-count`                     | Простые сеттеры: названы `set*` и только присваивают параметр свойству                                   | class                     |
+| `size.property-count`                   | Свойства, включая объявленные в конструкторе                                                             | class                     |
+| `size.property-count.public`            | Публичные свойства                                                                                       | class                     |
+| `size.property-count.protected`         | Protected-свойства                                                                                       | class                     |
+| `size.property-count.private`           | Private-свойства                                                                                         | class                     |
+| `size.promoted-property-count`          | Свойства, объявленные в параметрах конструктора                                                          | class                     |
+| `size.symbol-method-count`              | Все `callable` внутри уровня; у класса — его методы и хуки свойств. Делитель средних в формулах здоровья | class, namespace, project |
+| `size.symbol-class-count`               | Классы, интерфейсы, трейты и enum внутри уровня                                                          | namespace, project        |
+| `size.symbol-declaring-namespace-count` | Пространства имён, где объявлен хотя бы один тип                                                         | project                   |
 
 Правила: [Размер](../rules/size.md).
 
@@ -96,9 +96,9 @@
 | ----------------------------- | ----------------------------------------------------------------------------------------------------- | ------ |
 | `cohesion.lcom`               | LCOM4: группы методов без общих данных; 1 — связный класс                                             | class  |
 | `cohesion.lcom-method-count`  | Методы, по которым считался `cohesion.lcom`                                                           | class  |
-| `cohesion.tcc`                | Доля пар методов, напрямую связанных свойством, 0–1                                                   | class  |
+| `cohesion.tcc`                | Доля пар публичных методов, напрямую связанных свойством, 0–1                                         | class  |
 | `cohesion.lcc`                | То же с косвенными связями, 0–1                                                                       | class  |
-| `cohesion.tcc-method-count`   | Методы, по которым считался `cohesion.tcc`                                                            | class  |
+| `cohesion.tcc-method-count`   | Публичные нестатические методы, по которым считался `cohesion.tcc`                                    | class  |
 | `cohesion.pure-method-count`  | Те из них, что не обращаются к свойствам                                                              | class  |
 | `cohesion.unread-trait-count` | Используемые трейты, которые не удалось прочитать; если больше 0, LCOM и TCC посчитаны без их методов | class  |
 

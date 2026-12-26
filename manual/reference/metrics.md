@@ -15,7 +15,7 @@ Not every key has every aggregate, and a key without a value is left out rather 
 
 Percentiles exist for namespaces and the project only.
 
-What a namespace key covers depends on the key. `coupling.*`, `size.symbol-*` and every aggregate include the namespaces inside it. `coupling.*-own` and the other `size.*` keys without a suffix count only what the namespace itself declares; for the whole subtree use `.sum`, as in `size.class-count.sum`.
+What a namespace key covers depends on the key. `coupling.*`, `size.symbol-*` and every aggregate include the namespaces inside it. `coupling.*-own` and the other `size.*` keys without a suffix count only what the namespace itself declares; for the whole subtree use `.sum`, as in `size.class-count.sum`. For `coupling.*-own` a child namespace is outside like any other, so the value can be higher than without `-own`.
 
 The scores `health.*` are described in [Health Scores](health-scores.md).
 
@@ -45,35 +45,35 @@ The scores `health.*` are described in [Health Scores](health-scores.md).
 <!-- man: metric size.symbol-class-count -->
 <!-- man: metric size.symbol-declaring-namespace-count -->
 
-| Key                                     | Meaning                                                                              | Levels                    |
-| --------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------- |
-| `size.loc`                              | Physical lines                                                                       | file, namespace           |
-| `size.lloc`                             | Lines with at least one code token                                                   | file, namespace           |
-| `size.cloc`                             | Lines with nothing but a comment                                                     | file, namespace           |
-| `size.class-loc`                        | Physical lines of one class, interface, trait or enum                                | class                     |
-| `size.method-statement-count`           | Executable statements and control-flow clauses; independent of formatting            | callable                  |
-| `size.class-count`                      | Classes, abstract ones included                                                      | file, namespace           |
-| `size.abstract-class-count`             | Abstract classes                                                                     | file, namespace           |
-| `size.interface-count`                  | Interfaces                                                                           | file, namespace           |
-| `size.trait-count`                      | Traits                                                                               | file, namespace           |
-| `size.enum-count`                       | Enums                                                                                | file, namespace           |
-| `size.implementing-enum-count`          | Enums that implement an interface                                                    | file, namespace           |
-| `size.function-count`                   | Functions outside classes                                                            | file, namespace           |
-| `size.method-count`                     | Methods without simple getters and setters                                           | class                     |
-| `size.method-count.total`               | All methods                                                                          | class                     |
-| `size.method-count.public`              | Public methods without simple getters and setters                                    | class                     |
-| `size.method-count.protected`           | The same for protected methods                                                       | class                     |
-| `size.method-count.private`             | The same for private methods                                                         | class                     |
-| `size.getter-count`                     | Simple getters: named `get*`, `is*` or `has*` and only return a property             | class                     |
-| `size.setter-count`                     | Simple setters: named `set*` and only assign their parameter to a property           | class                     |
-| `size.property-count`                   | Properties, promoted ones included                                                   | class                     |
-| `size.property-count.public`            | Public properties                                                                    | class                     |
-| `size.property-count.protected`         | Protected properties                                                                 | class                     |
-| `size.property-count.private`           | Private properties                                                                   | class                     |
-| `size.promoted-property-count`          | Properties promoted in the constructor                                               | class                     |
-| `size.symbol-method-count`              | Methods and functions the level contains; the divisor of averages in health formulas | class, namespace, project |
-| `size.symbol-class-count`               | Classes, interfaces, traits and enums the level contains                             | namespace, project        |
-| `size.symbol-declaring-namespace-count` | Namespaces that declare at least one type                                            | project                   |
+| Key                                     | Meaning                                                                                                              | Levels                    |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `size.loc`                              | Physical lines                                                                                                       | file, namespace           |
+| `size.lloc`                             | Lines with at least one code token                                                                                   | file, namespace           |
+| `size.cloc`                             | Lines with nothing but a comment                                                                                     | file, namespace           |
+| `size.class-loc`                        | Physical lines of one class, interface, trait or enum                                                                | class                     |
+| `size.method-statement-count`           | Executable statements and control-flow clauses; independent of formatting                                            | callable                  |
+| `size.class-count`                      | Classes, abstract ones included                                                                                      | file, namespace           |
+| `size.abstract-class-count`             | Abstract classes                                                                                                     | file, namespace           |
+| `size.interface-count`                  | Interfaces                                                                                                           | file, namespace           |
+| `size.trait-count`                      | Traits                                                                                                               | file, namespace           |
+| `size.enum-count`                       | Enums                                                                                                                | file, namespace           |
+| `size.implementing-enum-count`          | Enums that implement an interface                                                                                    | file, namespace           |
+| `size.function-count`                   | Functions outside classes                                                                                            | file, namespace           |
+| `size.method-count`                     | Methods without simple getters and setters                                                                           | class                     |
+| `size.method-count.total`               | All methods                                                                                                          | class                     |
+| `size.method-count.public`              | Public methods without simple getters and setters                                                                    | class                     |
+| `size.method-count.protected`           | The same for protected methods                                                                                       | class                     |
+| `size.method-count.private`             | The same for private methods                                                                                         | class                     |
+| `size.getter-count`                     | Simple getters: named `get*`, `is*` or `has*` and only return a property                                             | class                     |
+| `size.setter-count`                     | Simple setters: named `set*` and only assign their parameter to a property                                           | class                     |
+| `size.property-count`                   | Properties, promoted ones included                                                                                   | class                     |
+| `size.property-count.public`            | Public properties                                                                                                    | class                     |
+| `size.property-count.protected`         | Protected properties                                                                                                 | class                     |
+| `size.property-count.private`           | Private properties                                                                                                   | class                     |
+| `size.promoted-property-count`          | Properties promoted in the constructor                                                                               | class                     |
+| `size.symbol-method-count`              | Callables the level contains; on a class, its methods and property hooks. The divisor of averages in health formulas | class, namespace, project |
+| `size.symbol-class-count`               | Classes, interfaces, traits and enums the level contains                                                             | namespace, project        |
+| `size.symbol-declaring-namespace-count` | Namespaces that declare at least one type                                                                            | project                   |
 
 Rules: [Size](../rules/size.md).
 
@@ -142,9 +142,9 @@ Rules: [Coupling](../rules/coupling.md).
 | ----------------------------- | ---------------------------------------------------------------------------------------- | ------ |
 | `cohesion.lcom`               | LCOM4: groups of methods that share nothing; 1 is cohesive                               | class  |
 | `cohesion.lcom-method-count`  | Methods `cohesion.lcom` was computed over                                                | class  |
-| `cohesion.tcc`                | Share of method pairs directly connected by a property, 0–1                              | class  |
+| `cohesion.tcc`                | Share of public method pairs directly connected by a property, 0–1                       | class  |
 | `cohesion.lcc`                | The same with indirect connections, 0–1                                                  | class  |
-| `cohesion.tcc-method-count`   | Methods `cohesion.tcc` was computed over                                                 | class  |
+| `cohesion.tcc-method-count`   | Public instance methods `cohesion.tcc` was computed over                                 | class  |
 | `cohesion.pure-method-count`  | Those of them that touch no property                                                     | class  |
 | `cohesion.unread-trait-count` | Used traits that were not read; above 0, LCOM and TCC are computed without their methods | class  |
 
