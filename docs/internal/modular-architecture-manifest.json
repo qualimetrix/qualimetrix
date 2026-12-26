@@ -35563,8 +35563,13 @@
       "path": "src/Manual/Address/Place.php",
       "kind": "class",
       "owner": "Manual",
-      "visibility": "internal",
-      "consumers": []
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Manual\\CoveringEntry"
+        }
+      ]
     },
     "Qualimetrix\\Manual\\Address\\ArticleReader": {
       "path": "src/Manual/Address/ArticleReader.php",

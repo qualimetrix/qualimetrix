@@ -7,6 +7,7 @@ namespace Qualimetrix\Infrastructure\Console\Manual;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
 use Qualimetrix\Manual\Address\Entry;
 use Qualimetrix\Manual\Address\ManualIndex;
+use Qualimetrix\Manual\Address\Place;
 use Qualimetrix\Manual\Contract\Catalog;
 
 /**
@@ -29,20 +30,18 @@ final readonly class CoveringEntry
             ?? self::ofEnclosingKey($index, $catalog, $name);
     }
 
-    /** An option is a section of an entry, below the heading that names it. */
-    public static function ofOption(ManualIndex $index, string $option): ?self
+    /** @return list<self> the sections that describe an option; several when commands describe it on their own */
+    public static function ofOption(ManualIndex $index, string $option): array
     {
-        $place = $index->optionPlace($option);
-        if ($place?->section === null) {
-            return null;
-        }
-        $address = $place->article->addresses[0];
+        return array_map(static function (Place $place) use ($option): self {
+            $address = $place->article->addresses[0];
 
-        return new self(
-            new Entry($address, $place->article),
-            \sprintf('`%s` is described in `%s`; `qmx <command> --help` shows whether a command accepts it.', $option, ManualCommandLine::to($address)),
-            $place->section->name,
-        );
+            return new self(
+                new Entry($address, $place->article),
+                \sprintf('`%s` is described in `%s`; `qmx <command> --help` shows whether a command accepts it.', $option, ManualCommandLine::to($address)),
+                $place->section?->name,
+            );
+        }, $index->optionPlaces($option));
     }
 
     /** `size.loc.avg` is the average of `size.loc`. */

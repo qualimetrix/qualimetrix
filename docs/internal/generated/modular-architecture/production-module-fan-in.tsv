@@ -526,6 +526,7 @@ Qualimetrix\Infrastructure\Rule\RuleRegistryInterface	Infrastructure.Rule	4	2
 Qualimetrix\Manual\Address\Article	Manual	1	1
 Qualimetrix\Manual\Address\Entry	Manual	2	1
 Qualimetrix\Manual\Address\ManualIndex	Manual	4	2
+Qualimetrix\Manual\Address\Place	Manual	1	1
 Qualimetrix\Manual\Address\Section	Manual	1	1
 Qualimetrix\Manual\Contract\Catalog	Manual	4	1
 Qualimetrix\Manual\Contract\ManualAddress	Manual	2	1

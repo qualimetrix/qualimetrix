@@ -3492,6 +3492,7 @@ Qualimetrix\Infrastructure\Console\Manual\ArticlePrinter	Infrastructure.Console	
 Qualimetrix\Infrastructure\Console\Manual\CoveringEntry	Infrastructure.Console	Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName	Analysis.Evidence.Measurement	contract
 Qualimetrix\Infrastructure\Console\Manual\CoveringEntry	Infrastructure.Console	Qualimetrix\Manual\Address\Entry	Manual	contract
 Qualimetrix\Infrastructure\Console\Manual\CoveringEntry	Infrastructure.Console	Qualimetrix\Manual\Address\ManualIndex	Manual	contract
+Qualimetrix\Infrastructure\Console\Manual\CoveringEntry	Infrastructure.Console	Qualimetrix\Manual\Address\Place	Manual	contract
 Qualimetrix\Infrastructure\Console\Manual\CoveringEntry	Infrastructure.Console	Qualimetrix\Manual\Contract\Catalog	Manual	contract
 Qualimetrix\Infrastructure\Console\Manual\ManualCommandLine	Infrastructure.Console	Qualimetrix\Core\ProductIdentity	Core.Neutral	contract
 Qualimetrix\Infrastructure\Console\Manual\ManualCommandLine	Infrastructure.Console	Qualimetrix\Manual\Address\ManualIndex	Manual	contract

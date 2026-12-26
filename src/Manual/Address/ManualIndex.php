@@ -109,19 +109,32 @@ final class ManualIndex
     }
 
     /**
-     * The section whose heading names a command line option in a code span,
-     * with or without a value: `--config`, `--baseline=FILE`.
+     * Where a command line option is described: below a heading that names it,
+     * or else in every section with a table row about it.
+     *
+     * @return list<Place>
      */
-    public function optionPlace(string $option): ?Place
+    public function optionPlaces(string $option): array
     {
+        $articles = [];
         foreach ($this->entries() as $entry) {
-            $section = array_find($entry->article->text->descendants(), static fn(Section $section): bool => $section->namesOption($option));
-            if ($section !== null) {
-                return new Place($entry->article, $section);
+            $articles[spl_object_id($entry->article)] = $entry->article;
+        }
+
+        $rows = [];
+        foreach ($articles as $article) {
+            foreach ([$article->text, ...$article->text->descendants()] as $section) {
+                $place = new Place($article, $section === $article->text ? null : $section);
+                if ($section->isAboutOption($option)) {
+                    return [$place];
+                }
+                if ($section->hasRowAboutOption($option)) {
+                    $rows[] = $place;
+                }
             }
         }
 
-        return null;
+        return $rows;
     }
 
     /** @return list<Entry> */

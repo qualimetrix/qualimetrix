@@ -65,9 +65,26 @@ final readonly class Section
         return $label === null ? [] : \array_slice($lines, $label);
     }
 
-    public function namesOption(string $option): bool
+    /** The heading has the option in a code span, with or without a value: `--config`, `--baseline=FILE`. */
+    public function isAboutOption(string $option): bool
     {
-        return preg_match('/`' . preg_quote($option, '/') . '(?:=[^`]*)?`/', $this->title) === 1;
+        return self::names($option, $this->title);
+    }
+
+    /** A table row before the first subheading begins with a cell of options, this one among them. */
+    public function hasRowAboutOption(string $option): bool
+    {
+        return array_any(
+            $this->introduction,
+            static fn(PageLine $line): bool => !$line->inCode
+                && preg_match('/^\|\s*((?:`-[^`]+`(?:, )?)+)\s*\|/', $line->text, $cell) === 1
+                && self::names($option, $cell[1]),
+        );
+    }
+
+    private static function names(string $option, string $text): bool
+    {
+        return preg_match('/`' . preg_quote($option, '/') . '(?:=[^`]*)?`/', $text) === 1;
     }
 
     public function named(string $name): ?self

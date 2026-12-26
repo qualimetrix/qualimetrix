@@ -1139,6 +1139,7 @@ Available tests:
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itAnswersEveryCommandItPrints
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itAnswersEveryPointerTheProductPrints
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itAnswersForUnknownNamesOnlyWhereProjectsDefineThem
+ - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itDescribesEveryOption
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itExplainsEveryPublishedMetricKeyWithItsLevels
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itGivesAnAddressToEveryRegisteredNameAndToNothingElse
  - Qualimetrix\Governance\DocumentationCensus\ManualAddressesTest::itHasTextBelowEveryHeading
@@ -15413,9 +15414,13 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a section with entries inside, whole"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a section without a catalog"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a section"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"a shortcut flag of a rule"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"an aggregate of a metric with a rule"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"an aggregate of a metric"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"an inline tag"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"an option in a table"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"an option of an entry without sections"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"an option several commands describe"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"an option that shares its heading"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"an option with a value in its heading"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itAnswers"an option"
@@ -15436,8 +15441,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"an aggregate among the rules"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"an option among the rules"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"an option described in the text"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"an option that no command has"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"an option with a section"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"an option without a heading"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"an unknown health score"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"an unknown section"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Manual\ManCommandTest::itRefusesInsteadOfOpeningASimilarEntry"nothing close"

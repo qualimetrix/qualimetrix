@@ -4291,6 +4291,7 @@ Qualimetrix\Manual\Address\ManualIndex	Manual	Qualimetrix\Infrastructure\Console
 Qualimetrix\Manual\Address\ManualIndex	Manual	Qualimetrix\Infrastructure\Console\Manual\ManualCommandLine	Infrastructure.Console	src/Infrastructure/Console/Manual/ManualCommandLine.php	ast-name
 Qualimetrix\Manual\Address\ManualIndex	Manual	Qualimetrix\Infrastructure\Console\Manual\ManualDesk	Infrastructure.Console	src/Infrastructure/Console/Manual/ManualDesk.php	ast-name
 Qualimetrix\Manual\Address\ManualIndex	Manual	Qualimetrix\Infrastructure\DependencyInjection\Console\Manual\ManualConfigurator	Infrastructure.DependencyInjection	src/Infrastructure/DependencyInjection/Console/Manual/ManualConfigurator.php	ast-name
+Qualimetrix\Manual\Address\Place	Manual	Qualimetrix\Infrastructure\Console\Manual\CoveringEntry	Infrastructure.Console	src/Infrastructure/Console/Manual/CoveringEntry.php	ast-name
 Qualimetrix\Manual\Address\Section	Manual	Qualimetrix\Infrastructure\Console\Manual\ArticlePrinter	Infrastructure.Console	src/Infrastructure/Console/Manual/ArticlePrinter.php	ast-name
 Qualimetrix\Manual\Contract\Catalog	Manual	Qualimetrix\Infrastructure\Console\Manual\CoveringEntry	Infrastructure.Console	src/Infrastructure/Console/Manual/CoveringEntry.php	ast-name
 Qualimetrix\Manual\Contract\Catalog	Manual	Qualimetrix\Infrastructure\Console\Manual\ManualCommandLine	Infrastructure.Console	src/Infrastructure/Console/Manual/ManualCommandLine.php	ast-name
