@@ -1,0 +1,171 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Tests\Infrastructure\Console\Functional\Manual;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Qualimetrix\Infrastructure\Console\Manual\ArticlePrinter;
+use Qualimetrix\Infrastructure\Console\Manual\ManCommand;
+use Qualimetrix\Infrastructure\Console\Manual\ManualCommandLine;
+use Qualimetrix\Infrastructure\Console\Manual\ManualDesk;
+use Qualimetrix\Manual\Address\ManualIndex;
+use Qualimetrix\Manual\ManualLibrary;
+use Qualimetrix\Manual\ManualUnavailable;
+use Qualimetrix\Manual\Rendering\CompactRenderer;
+use Symfony\Component\Console\Exception\InvalidArgumentException;
+use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Process\Process;
+
+/** Asks the published manual, so an answer here is what a user reads. */
+#[CoversClass(ManCommand::class)]
+#[CoversClass(ManualDesk::class)]
+#[CoversClass(ArticlePrinter::class)]
+#[CoversClass(ManualCommandLine::class)]
+final class ManCommandTest extends TestCase
+{
+    /** @param list<string> $contained */
+    #[Test]
+    #[DataProvider('provideQuestions')]
+    public function itAnswers(string $words, array $contained): void
+    {
+        $answer = self::ask($words);
+
+        foreach ($contained as $text) {
+            self::assertStringContainsString($text, $answer);
+        }
+    }
+
+    /** @return iterable<string, array{string, list<string>}> */
+    public static function provideQuestions(): iterable
+    {
+        yield 'nothing' => ['', ['# Qualimetrix manual', '`qmx man rule` (', '`qmx man guide capabilities`']];
+        yield 'a catalog' => ['rule', ["- `complexity`: Complexity Rules\n- `complexity.ccn`: Cyclomatic Complexity\n"]];
+        yield 'a catalog that is also an entry' => ['format', ['- `sarif`: sarif', '`qmx man config format`']];
+        yield 'a rule' => ['coupling.cbo', ['## CBO', '### What it measures', '| Error | >= 20 | Error |', 'qmx man rule coupling.cbo configuration', '--full`']];
+        yield 'a rule in its catalog' => ['rule complexity.ccn', ['## Cyclomatic Complexity']];
+        yield 'a group lists its rules' => ['rule complexity', ['# Complexity Rules', '`qmx man rule complexity.npath`']];
+        yield 'a name in two catalogs' => ['architecture', ['`qmx man rule architecture`', '`qmx man config architecture`']];
+        yield 'a name in two catalogs with a section' => ['rules options', ['`qmx man config rules options`', '`qmx man command rules options`']];
+        yield 'a section' => ['rule coupling.cbo thresholds', ['### Thresholds']];
+        yield 'a section without a catalog' => ['coupling.cbo thresholds', ['### Thresholds']];
+        yield 'a metric of the project' => ['computed.risk', ['cannot tell whether `computed.risk` exists', '# Health Scores']];
+        yield 'a deeper key' => ['config architecture.layers.patterns', ['No separate entry for `architecture.layers.patterns`. Showing `architecture.layers`', '## Configuration']];
+        yield 'an inline tag' => ['@qmx-ignore', ['## Inline suppression']];
+        yield 'a finding code without a rule of its own' => ['architecture.cycle-edge', ['`architecture.cycle-edge`']];
+        yield 'the map' => ['guide capabilities', ['# Qualimetrix']];
+    }
+
+    #[Test]
+    public function itReadsThreeSpellingsAsOneName(): void
+    {
+        self::assertSame(self::ask('failOn'), self::ask('fail_on'));
+        self::assertSame(self::ask('failOn'), self::ask('config fail-on'));
+    }
+
+    #[Test]
+    public function itPrintsALongEntryWholeOnRequest(): void
+    {
+        $excerpt = self::ask('coupling.cbo');
+        $whole = self::ask('coupling.cbo --full');
+
+        self::assertStringNotContainsString('### Configuration', $excerpt);
+        self::assertStringContainsString('### Configuration', $whole);
+        self::assertStringNotContainsString('This is an excerpt', $whole);
+        self::assertStringContainsString('## Cyclomatic Complexity', self::ask('rule complexity --full'), 'The entries inside are part of the whole text.');
+        self::assertStringNotContainsString("\n## Cyclomatic Complexity", self::ask('rule complexity'));
+    }
+
+    /** @param list<string> $contained */
+    #[Test]
+    #[DataProvider('provideMisses')]
+    public function itRefusesInsteadOfOpeningASimilarEntry(string $words, array $contained): void
+    {
+        try {
+            self::ask($words);
+        } catch (InvalidArgumentException $refusal) {
+            foreach ($contained as $text) {
+                self::assertStringContainsString($text, $refusal->getMessage());
+            }
+
+            return;
+        }
+        self::fail('The manual answered.');
+    }
+
+    /** @return iterable<string, array{string, list<string>}> */
+    public static function provideMisses(): iterable
+    {
+        yield 'a typo' => ['coupling.cbx', ['no entry `coupling.cbx`', "Close entries:\n  qmx man rule coupling.cbo\n"]];
+        yield 'a typo in a catalog' => ['rule complexity.cnn', ["no rule `complexity.cnn`. Close entries:\n  qmx man rule complexity.ccn\n"]];
+        yield 'an unknown health score' => ['health.unknown', ['no entry `health.unknown`', 'qmx man rule health.']];
+        yield 'a name of another catalog' => ['guide failOn', ['no guide `failOn`']];
+        yield 'nothing close' => ['zzqqxx', ['no entry `zzqqxx`. Everything it has: qmx man']];
+        yield 'an unknown section' => ['coupling.cbo nothing', ['`coupling.cbo` has no section `nothing`', '  qmx man rule coupling.cbo thresholds']];
+        yield 'too many words' => ['rule coupling.cbo thresholds more', ['Too many words', 'qmx man [<catalog>] <name> [<section>]']];
+        yield 'too many words without a catalog' => ['coupling.cbo thresholds more', ['Too many words']];
+    }
+
+    #[Test]
+    public function itTurnsLinksIntoCommands(): void
+    {
+        self::assertStringContainsString('[`coupling.ce`](qmx man rule coupling.ce)', self::ask('coupling.cbo'));
+        self::assertStringNotContainsString('.md)', self::ask('guide capabilities --full'));
+    }
+
+    #[Test]
+    public function itNamesTheDirectoryItCannotRead(): void
+    {
+        $this->expectException(ManualUnavailable::class);
+        $this->expectExceptionMessage('Cannot read the manual in "/nonexistent": it does not exist');
+
+        self::ask('failOn', '/nonexistent');
+    }
+
+    /** The one test of the whole door: exit codes, streams and independence from the project. */
+    #[Test]
+    public function itAnswersInAProjectWithABrokenConfiguration(): void
+    {
+        $directory = sys_get_temp_dir() . '/qmx-man-' . bin2hex(random_bytes(6));
+        mkdir($directory);
+        file_put_contents($directory . '/qmx.yaml', "rules: [\n");
+        chmod($directory, 0o555);
+        try {
+            $answer = self::process($directory, 'man', 'complexity.ccn', '-q');
+            self::assertSame([0, ''], [$answer->getExitCode(), $answer->getErrorOutput()]);
+            self::assertStringContainsString('**Rule ID:** `complexity.ccn`', $answer->getOutput());
+
+            $miss = self::process($directory, 'man', 'complexity.cnn');
+            self::assertSame([3, ''], [$miss->getExitCode(), $miss->getOutput()]);
+            self::assertStringContainsString('qmx man rule complexity.ccn', $miss->getErrorOutput());
+        } finally {
+            chmod($directory, 0o755);
+            unlink($directory . '/qmx.yaml');
+            rmdir($directory);
+        }
+    }
+
+    private static function ask(string $words, ?string $directory = null): string
+    {
+        $index = new ManualIndex(new ManualLibrary($directory ?? \dirname(__DIR__, 5) . '/manual'));
+        $desk = new ManualDesk($index, new ArticlePrinter(new CompactRenderer(new ManualCommandLine($index))));
+        $parts = $words === '' ? [] : explode(' ', $words);
+        $full = \in_array('--full', $parts, true);
+
+        $tester = new CommandTester(new ManCommand($desk));
+        self::assertSame(0, $tester->execute(['words' => array_values(array_diff($parts, ['--full'])), '--full' => $full]));
+
+        return $tester->getDisplay();
+    }
+
+    private static function process(string $directory, string ...$arguments): Process
+    {
+        $process = new Process([\PHP_BINARY, \dirname(__DIR__, 5) . '/bin/qmx', ...$arguments], $directory);
+        $process->run();
+
+        return $process;
+    }
+}

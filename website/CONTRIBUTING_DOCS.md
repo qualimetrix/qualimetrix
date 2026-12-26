@@ -148,13 +148,34 @@ For LLM consumption, every fact should live in **one canonical place**. Other pa
 | Health score formulas and variables                  | `reference/health-scores.md`       |
 | Remediation time estimate per rule                   | `reference/remediation-time.md`    |
 
-When a fact appears in a non-canonical location (e.g., a threshold value inside a rule page), wrap it with skip markers so it only renders on the website and is stripped from the page copy.
+The thresholds of a rule are the one exception: its own page repeats them. When another fact appears in a non-canonical location, wrap it with skip markers so it only renders on the website and is stripped from the page copy.
+
+### Addresses for `qmx man`
+
+The command prints the English pages by address: a catalog and a name. A heading gets one from a comment directly below it, and may have several:
+
+```markdown
+## Cyclomatic Complexity
+<!-- man: rule complexity.ccn -->
+```
+
+The entry is the text up to the next heading of the same or a higher level. An entry inside another one is listed there, not printed. The first heading of a page always has an address. Russian pages have none.
+
+| Catalog   | Names                                                                |
+| --------- | -------------------------------------------------------------------- |
+| `rule`    | every rule, rule group and finding code                              |
+| `config`  | every root key of `qmx.yaml` and every direct key of `architecture`  |
+| `command` | every command                                                        |
+| `format`  | every output format                                                  |
+| `guide`   | anything else a reader may ask for: a page, a concept, an inline tag |
+
+`ManualAddressesTest` refuses a registered name without an address, an address of the first four catalogs that names nothing registered, and a printed command that opens nothing.
 
 ### Skip markers
 
 Two markers control per-section visibility in the page copies. Both are HTML comments — invisible on the rendered website.
 
-**`<!-- llms:skip-begin --> ... <!-- llms:skip-end -->`** — content rendered on the website but stripped from the page copy. Use for tutorial prose, screenshots, duplicate examples and threshold tables, large JSON example blobs, CI variations and "Read more →" cross-links. Keep canonical configuration examples, commands, limitations and interpretation rules visible. Fix guidance stays visible when it depends on the tool (which key to change, which command to run) and is skipped when it is general refactoring advice.
+**`<!-- llms:skip-begin --> ... <!-- llms:skip-end -->`** — content rendered on the website but stripped from the page copy. Use for tutorial prose, screenshots, duplicate examples, large JSON example blobs, CI variations and "Read more →" cross-links. Keep canonical configuration examples, commands, limitations and interpretation rules visible. Fix guidance stays visible when it depends on the tool (which key to change, which command to run) and is skipped when it is general refactoring advice.
 
 ```markdown
 <!-- llms:skip-begin -->
@@ -193,13 +214,13 @@ Compact list for agents. See [Default Thresholds](../reference/default-threshold
 
 - `### Example` — illustrations of the problem
 - `### How to fix` — general refactoring walkthroughs
-- `### Thresholds` (default value tables) — duplicates `reference/default-thresholds.md`
 - Educational page intros and analogies ("Think of complexity like…")
 - "Read more →" cross-links
 
 ### What to keep in rule pages
 
 - `### What it measures` — without it an agent sees a rule ID and no meaning
+- `### Thresholds` — `qmx man` prints one rule at a time, so its limits have to be there
 - `### Implementation notes` — the page is the canonical home of these nuances
 - Rule ID (e.g., `**Rule ID:** complexity.ccn`)
 - Judged metric, where the rule declares one (e.g., `**Judged metric:** complexity.ccn`) — the rule ID and the metric key are separate names in separate vocabularies, and this line is the only place the pair is written down for a reader. Take the keys from `bin/qmx rules`, never from the spelling of the rule ID. RU pages use `**Судимая метрика:**` / `**Судимые метрики:**`

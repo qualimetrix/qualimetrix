@@ -271,6 +271,7 @@ src/Infrastructure/Parallel/WorkerPool.php	Qualimetrix\Infrastructure\Parallel\W
 src/Infrastructure/Profiler/ProfileSession.php	Qualimetrix\Infrastructure\Profiler\ProfileSession	Infrastructure.Profiler	"adapter session or cache"	-	enabled,profiler	-
 src/Infrastructure/Profiler/Profiler.php	Qualimetrix\Infrastructure\Profiler\Profiler	Infrastructure.Profiler	"adapter session or cache"	-	exporters,rootSpans,stack	clear,collectStats
 src/Infrastructure/Profiler/Span.php	Qualimetrix\Infrastructure\Profiler\Span	Infrastructure.Profiler	"adapter session or cache"	-	children,endMemory,endTime,parent,stopped	-
+src/Manual/Address/ManualIndex.php	Qualimetrix\Manual\Address\ManualIndex	Manual	"request scratch or mutable internal value"	-	entries,places	-
 src/Manual/Page/Fence.php	Qualimetrix\Manual\Page\Fence	Manual	"request scratch or mutable internal value"	-	marker	-
 src/Reporting/Contract/Report/Report.php	Qualimetrix\Reporting\Contract\Report\Report	Reporting	"report projection or builder state"	-	debtPer1kLoc,errorCount,healthScores,infoCount,namespaceTree,techDebtMinutes,topIssues,warningCount,worstClasses,worstNamespaces	-
 src/Reporting/Formatter/FormatterRegistry.php	Qualimetrix\Reporting\Formatter\FormatterRegistry	Reporting	"runtime or composition registry"	-	formatters	register

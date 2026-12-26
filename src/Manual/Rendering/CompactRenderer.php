@@ -8,6 +8,7 @@ use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Manual\Page\Fence;
 use Qualimetrix\Manual\Page\LinkSyntax;
 use Qualimetrix\Manual\Page\MalformedPage;
+use Qualimetrix\Manual\Page\PageLine;
 
 /**
  * Turns the syntax of the manual into compact plain markdown: callouts become
@@ -23,7 +24,7 @@ final readonly class CompactRenderer
 
     /**
      * @param RelativePath $page the page the lines come from; relative links start there
-     * @param list<string> $lines
+     * @param list<PageLine> $lines
      *
      * @throws MalformedPage when a link does not stay inside the documentation
      */
@@ -31,7 +32,7 @@ final readonly class CompactRenderer
     {
         $fence = new Fence();
         $result = [];
-        foreach ($this->renderLines($page, $lines) as $line) {
+        foreach ($this->renderLines($page, array_map(static fn(PageLine $line): string => $line->text, $lines)) as $line) {
             if ($fence->covers($line) || $line !== '' || end($result) !== '') {
                 $result[] = $line;
             }

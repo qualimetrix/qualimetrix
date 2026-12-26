@@ -20,6 +20,7 @@ use Qualimetrix\Infrastructure\Console\Directives\DirectivesCommand;
 use Qualimetrix\Infrastructure\Console\Hook\HookInstallCommand;
 use Qualimetrix\Infrastructure\Console\Hook\HookStatusCommand;
 use Qualimetrix\Infrastructure\Console\Hook\HookUninstallCommand;
+use Qualimetrix\Infrastructure\Console\Manual\ManCommand;
 use Qualimetrix\Infrastructure\Console\PolicyTest\PolicyTestCommand;
 use Qualimetrix\Infrastructure\Console\RuleListing\RulesCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand;
@@ -45,7 +46,7 @@ use Symfony\Component\DependencyInjection\Exception\ExceptionInterface as Depend
 use Throwable;
 
 /**
- * @qmx-threshold coupling.cbo 39 -- A single explicit lazy map keeps the full command family discoverable without container construction.
+ * @qmx-threshold coupling.cbo 40 -- A single explicit lazy map keeps the full command family discoverable without container construction.
  */
 final class ProductCommandLoader implements CommandLoaderInterface
 {
@@ -62,6 +63,7 @@ final class ProductCommandLoader implements CommandLoaderInterface
         'hook:install' => HookInstallCommand::class,
         'hook:uninstall' => HookUninstallCommand::class,
         'hook:status' => HookStatusCommand::class,
+        'man' => ManCommand::class,
         'rules' => RulesCommand::class,
         'snapshot:create' => SnapshotCreateCommand::class,
         'snapshot:list' => SnapshotListCommand::class,

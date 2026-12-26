@@ -270,6 +270,12 @@ jobs:
           print(f'analysed {files} files inside the image')
           PY
 
+      - name: Image answers from the built-in manual
+        run: |
+          set -o pipefail
+          docker run --rm qmx man complexity.ccn | tee /tmp/docker-qmx-man.txt > /dev/null
+          grep -q 'Rule ID' /tmp/docker-qmx-man.txt
+
       - name: Image runs process workers on a mounted tree
         run: |
           set -o pipefail
@@ -533,21 +539,33 @@ jobs:
           mkdir -p build/evidence
           php -r '
             $phar = new Phar($argv[1]);
-            $root = "phar://" . $argv[1] . "/src";
+            $root = "phar://" . $argv[1] . "/";
             $carried = [];
-            foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)) as $file) {
-                if ($file->isFile()) {
-                    $carried[] = "src/" . substr($file->getPathname(), strlen($root) + 1);
+            foreach (["src", "manual"] as $directory) {
+                foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . $directory, FilesystemIterator::SKIP_DOTS)) as $file) {
+                    if ($file->isFile()) {
+                        $carried[] = substr($file->getPathname(), strlen($root));
+                    }
                 }
             }
             sort($carried);
-            file_put_contents("build/evidence/phar-src.txt", implode("\n", $carried) . "\n");
+            file_put_contents("build/evidence/phar-files.txt", implode("\n", $carried) . "\n");
           ' build/qmx.phar
-          # box.json's finder leaves dot-files and the module notes (*.md) out of src/.
-          git ls-tree -r --name-only HEAD -- src \
-            | grep -v -E '(^|/)\.' | grep -v -E '\.md$' > build/evidence/head-src.txt
-          test -s build/evidence/phar-src.txt
-          diff -u build/evidence/head-src.txt build/evidence/phar-src.txt
+          # box.json's finders leave out dot-files, the module notes (*.md) of
+          # src/ and the Russian pages of manual/.
+          git ls-tree -r --name-only HEAD -- src manual \
+            | grep -v -E '(^|/)\.' | grep -v -E '^src/.*\.md$|\.ru\.md$' \
+            | LC_ALL=C sort > build/evidence/head-files.txt
+          test -s build/evidence/phar-files.txt
+          diff -u build/evidence/head-files.txt build/evidence/phar-files.txt
+
+      - name: It answers from the built-in manual
+        run: |
+          cd "$(mktemp -d)"
+          php "$GITHUB_WORKSPACE/bin/qmx" man complexity.ccn > tree.txt
+          php "$GITHUB_WORKSPACE/build/qmx.phar" man complexity.ccn > phar.txt
+          grep -q 'complexity.ccn' phar.txt
+          diff -u tree.txt phar.txt
 
       # This step used to assert a refusal. The command refused for two reasons
       # — a symlink cannot point into an archive, and building the script's

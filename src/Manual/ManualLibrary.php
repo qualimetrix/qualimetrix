@@ -8,7 +8,6 @@ use FilesystemIterator;
 use Qualimetrix\Core\Path\RelativePath;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
-use RuntimeException;
 use SplFileInfo;
 
 /**
@@ -19,7 +18,7 @@ final readonly class ManualLibrary
 {
     private const string INDEX = 'llms.txt';
 
-    private string $directory;
+    public string $directory;
 
     public function __construct(string $directory)
     {
@@ -34,7 +33,7 @@ final readonly class ManualLibrary
     public function pages(): array
     {
         if (!is_dir($this->directory)) {
-            throw new RuntimeException(\sprintf('The manual directory "%s" does not exist.', $this->directory));
+            throw ManualUnavailable::in($this->directory, 'it does not exist');
         }
 
         $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->directory, FilesystemIterator::SKIP_DOTS));
@@ -66,7 +65,7 @@ final readonly class ManualLibrary
     {
         $content = @file_get_contents($this->directory . '/' . $path);
         if ($content === false) {
-            throw new RuntimeException(\sprintf('Cannot read "%s" in the manual directory "%s".', $path, $this->directory));
+            throw ManualUnavailable::in($this->directory, \sprintf('cannot read "%s"', $path));
         }
 
         return $content;

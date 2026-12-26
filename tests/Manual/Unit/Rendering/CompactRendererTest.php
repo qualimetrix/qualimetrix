@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Manual\Page\MalformedPage;
+use Qualimetrix\Manual\Page\PageLine;
 use Qualimetrix\Manual\Rendering\CompactRenderer;
 use Qualimetrix\Manual\Rendering\LinkTarget;
 use Qualimetrix\Manual\Rendering\PageLink;
@@ -95,6 +96,6 @@ final class CompactRendererTest extends TestCase
             }
         };
 
-        return new CompactRenderer($links)->render(RelativePath::fromString('rules/page.md'), explode("\n", $source));
+        return new CompactRenderer($links)->render(RelativePath::fromString('rules/page.md'), array_map(static fn(string $text): PageLine => new PageLine($text), explode("\n", $source)));
     }
 }

@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Manual\ManualLibrary;
-use RuntimeException;
+use Qualimetrix\Manual\ManualUnavailable;
 
 #[CoversClass(ManualLibrary::class)]
 final class ManualLibraryTest extends TestCase
@@ -40,8 +40,8 @@ final class ManualLibraryTest extends TestCase
     #[Test]
     public function itNamesWhatItCannotRead(): void
     {
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Cannot read "rules/none.md" in the manual directory "/nonexistent"');
+        $this->expectException(ManualUnavailable::class);
+        $this->expectExceptionMessage('cannot read "rules/none.md"');
 
         new ManualLibrary('/nonexistent')->source(RelativePath::fromString('rules/none.md'));
     }
@@ -49,8 +49,8 @@ final class ManualLibraryTest extends TestCase
     #[Test]
     public function itRefusesAMissingDirectoryInsteadOfAnEmptyManual(): void
     {
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('The manual directory "/nonexistent" does not exist.');
+        $this->expectException(ManualUnavailable::class);
+        $this->expectExceptionMessage('it does not exist');
 
         new ManualLibrary('/nonexistent')->pages();
     }

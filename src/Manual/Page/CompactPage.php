@@ -24,11 +24,11 @@ final readonly class CompactPage
 
     /**
      * @param list<PageLine> $lines
-     * @param list<string> $anchors of all headings of the page, in order, left out or not
+     * @param list<PageLine> $wholePage every line, left out or not
      */
     private function __construct(
         public array $lines,
-        public array $anchors,
+        public array $wholePage,
     ) {}
 
     /** @throws MalformedPage when the markers or the fences of code do not pair up */
@@ -54,7 +54,7 @@ final readonly class CompactPage
             }
         }
 
-        return new self($kept, array_values(array_filter(array_column($lines, 'anchor'), is_string(...))));
+        return new self($kept, $lines);
     }
 
     /** @param list<PageLine> $lines */
@@ -121,7 +121,7 @@ final readonly class CompactPage
 
         $lines = [];
         foreach ($texts as $index => $text) {
-            $lines[] = new PageLine($text, $inCode[$index], $headings[$index] ?? null, $anchors[$index] ?? null);
+            $lines[] = new PageLine($text, $inCode[$index], $headings[$index] ?? null, $anchors[$index] ?? null, $index + 1);
         }
 
         return $lines;

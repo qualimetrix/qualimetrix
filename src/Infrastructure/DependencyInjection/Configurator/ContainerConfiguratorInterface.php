@@ -7,7 +7,7 @@ namespace Qualimetrix\Infrastructure\DependencyInjection\Configurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 /**
- * @qmx-threshold coupling.cbo 36 -- The explicitly enumerated composition subjects implement one internal container registration protocol; splitting that protocol would duplicate the same bootstrap contract.
+ * @qmx-threshold coupling.cbo 37 -- The explicitly enumerated composition subjects implement one internal container registration protocol; splitting that protocol would duplicate the same bootstrap contract.
  */
 interface ContainerConfiguratorInterface
 {

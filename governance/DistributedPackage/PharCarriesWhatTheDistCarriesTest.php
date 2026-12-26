@@ -6,6 +6,8 @@ namespace Qualimetrix\Governance\DistributedPackage;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Core\Path\RelativePath;
+use Qualimetrix\Manual\ManualLibrary;
 use Qualimetrix\Subprocess\ChildProcess;
 use RuntimeException;
 
@@ -125,6 +127,26 @@ final class PharCarriesWhatTheDistCarriesTest extends TestCase
     }
 
     /**
+     * The two lists above can leave out the same page and agree. The manual
+     * would then lack it for every user, and `qmx man` would fail on nothing.
+     */
+    #[Test]
+    public function itCarriesTheWholeManual(): void
+    {
+        $pages = array_map(
+            static fn(RelativePath $page): string => 'manual/' . $page->value(),
+            new ManualLibrary(self::projectRoot() . '/manual')->pages(),
+        );
+        $expected = [...$pages, 'manual/llms.txt'];
+        sort($expected, \SORT_STRING);
+        $isManual = static fn(string $path): bool => str_starts_with($path, 'manual/');
+
+        self::assertGreaterThan(1, \count($expected));
+        self::assertSame($expected, array_values(array_filter(self::pharPayload(), $isManual)));
+        self::assertSame($expected, array_values(array_filter(self::distPayload(), $isManual)));
+    }
+
+    /**
      * Keys this control knows how to resolve. Anything else in `box.json`
      * fails rather than being skipped: a key that adds payload and is not
      * modelled here is invisible in exactly the direction the control exists
@@ -220,10 +242,10 @@ final class PharCarriesWhatTheDistCarriesTest extends TestCase
 
             foreach ($notName as $name) {
                 self::assertMatchesRegularExpression(
-                    '/^[A-Za-z0-9._-]+$/',
+                    '/^(?:\*(?=\.))?[A-Za-z0-9._-]+$/',
                     $name,
-                    'notName is resolved here as a literal file name; a glob or a pattern would be matched by box '
-                    . 'and not by this control.',
+                    'notName is resolved here as a literal file name or as "*" with a literal ending; any other glob '
+                    . 'or pattern would be matched by box and not by this control.',
                 );
             }
 
@@ -265,7 +287,7 @@ final class PharCarriesWhatTheDistCarriesTest extends TestCase
         $paths = [];
 
         foreach ($tracked as $path) {
-            if (self::hasDotSegment($path) || \in_array(basename($path), $notName, true)) {
+            if (self::hasDotSegment($path) || self::isLeftOut(basename($path), $notName)) {
                 continue;
             }
 
@@ -273,6 +295,15 @@ final class PharCarriesWhatTheDistCarriesTest extends TestCase
         }
 
         return $paths;
+    }
+
+    /** @param list<string> $notName literal names, or endings after a leading "*" */
+    private static function isLeftOut(string $name, array $notName): bool
+    {
+        return array_any(
+            $notName,
+            static fn(string $left): bool => $left[0] === '*' ? str_ends_with($name, substr($left, 1)) : $name === $left,
+        );
     }
 
     /**
