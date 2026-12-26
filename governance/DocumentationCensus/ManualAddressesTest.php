@@ -96,7 +96,7 @@ final class ManualAddressesTest extends TestCase
     #[Test]
     public function itAnswersForUnknownNamesOnlyWhereProjectsDefineThem(): void
     {
-        self::assertSame(['computed'], array_map(static fn(Entry $entry): string => $entry->address->name, self::index()->families()));
+        self::assertSame(['rule computed'], array_map(static fn(Entry $entry): string => $entry->address->catalog->value . ' ' . $entry->address->name, self::index()->families()));
     }
 
     #[Test]

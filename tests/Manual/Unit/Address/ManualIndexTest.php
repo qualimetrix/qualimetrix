@@ -174,6 +174,7 @@ final class ManualIndexTest extends TestCase
         yield 'nested lists' => ['architecture.layers[0][1]', 'architecture.layers'];
         yield 'a dot inside brackets' => ['architecture.layers[a.b].name', 'architecture.layers'];
         yield 'another key of the section' => ['architecture.other[0]', 'architecture'];
+        yield 'a longer word' => ['pathsextra.x', null];
         yield 'an unclosed bracket' => ['paths[0', 'paths'];
         yield 'an unknown root' => ['unknown[0].name', null];
         yield 'a stray bracket' => ['unknown]b', null];

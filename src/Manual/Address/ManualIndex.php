@@ -64,14 +64,19 @@ final class ManualIndex
      */
     public function enclosing(Catalog $catalog, string $name): ?Entry
     {
-        for ($end = \strlen($name); $end > 0; --$end) {
-            $found = \in_array($name[$end] ?? '.', ['.', '['], true) ? $this->find($catalog, substr($name, 0, $end)) : [];
-            if ($found !== []) {
-                return $found[0];
+        $wanted = ManualAddress::normalized($name);
+        $longest = null;
+        foreach ($this->entries($catalog) as $entry) {
+            $beginning = ManualAddress::normalized($entry->address->name);
+            if (str_starts_with($wanted, $beginning)
+                && \in_array($wanted[\strlen($beginning)] ?? '', ['.', '['], true)
+                && \strlen($beginning) > \strlen($longest?->address->name ?? '')
+            ) {
+                $longest = $entry;
             }
         }
 
-        return null;
+        return $longest;
     }
 
     /** @return list<Entry> the closest first; empty when nothing resembles the name */

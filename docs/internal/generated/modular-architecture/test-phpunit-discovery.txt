@@ -17586,6 +17586,7 @@ Available tests:
  - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"a dot inside brackets"
  - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"a key below"
  - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"a key of an element"
+ - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"a longer word"
  - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"a stray bracket"
  - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"an element of a key of an element"
  - Qualimetrix\Tests\Manual\Unit\Address\ManualIndexTest::itFindsTheKeyAroundAPlaceNamedInAnError"an element"
