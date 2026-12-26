@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Governance\RepositoryEntrypoints;
+
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Process\Process;
+use Symfony\Component\Yaml\Yaml;
+
+/** What a workflow gets from the action, which the smoke job of this repository takes from its checkout. */
+final class GithubActionTest extends TestCase
+{
+    private const string TWO_FINDINGS = "<?php\nnamespace Shop;\n\nfunction run(string \$code): void\n{\n    eval(\$code);\n    var_dump(\$code);\n}\n";
+
+    private string $project;
+
+    protected function setUp(): void
+    {
+        $this->project = sys_get_temp_dir() . '/qmx-action-' . bin2hex(random_bytes(6));
+        $files = new Filesystem();
+        $files->dumpFile($this->project . '/src/run.php', self::TWO_FINDINGS);
+        $files->dumpFile($this->project . '/vendor/bin/qmx', \sprintf("#!/bin/sh\nexec %s %s \"\$@\" --no-cache --no-snapshot\n", escapeshellarg(\PHP_BINARY), escapeshellarg(self::root() . '/bin/qmx')));
+        $files->chmod($this->project . '/vendor/bin/qmx', 0o755);
+    }
+
+    protected function tearDown(): void
+    {
+        (new Filesystem())->remove($this->project);
+    }
+
+    /** GitHub downloads an action as the archive of its tag, and the archive leaves out what is not let in. */
+    #[Test]
+    public function itIsPartOfTheReleaseArchive(): void
+    {
+        $attribute = new Process(['git', 'check-attr', 'export-ignore', 'action.yml'], self::root());
+
+        self::assertSame("action.yml: export-ignore: unset\n", $attribute->mustRun()->getOutput());
+    }
+
+    #[Test]
+    #[TestWith(['text', '2'])]
+    #[TestWith(['json', '2'])]
+    #[TestWith(['sarif', '2'])]
+    #[TestWith(['gitlab', '2'])]
+    #[TestWith(['github', ''])]
+    #[TestWith(['suppressed', ''])]
+    public function itCountsTheViolationsOfTheReport(string $format, string $violations): void
+    {
+        self::assertSame(['violations' => $violations, 'exit-code' => '2'], $this->outputs($format));
+    }
+
+    #[Test]
+    #[TestWith(['text'])]
+    #[TestWith(['json'])]
+    public function itCountsNothingWithoutAReport(string $format): void
+    {
+        file_put_contents($this->project . '/qmx.yaml', "unknown_key: 1\n");
+
+        self::assertSame(['violations' => '', 'exit-code' => '3'], $this->outputs($format));
+    }
+
+    /** @return array<string, string> */
+    private function outputs(string $format): array
+    {
+        $action = Yaml::parseFile(self::root() . '/action.yml');
+        $steps = array_column($action['runs']['steps'], null, 'id');
+        self::assertSame('bash', $steps['analysis']['shell']);
+
+        $output = $this->project . '/output';
+        // As GitHub starts `shell: bash`.
+        $run = new Process(['bash', '--noprofile', '--norc', '-eo', 'pipefail', '-c', $steps['analysis']['run']], $this->project, [
+            'QMX_PATHS' => 'src/', 'QMX_BASELINE' => '', 'QMX_CONFIG' => '', 'QMX_FORMAT' => $format, 'QMX_ACTION_REF' => '', 'GITHUB_OUTPUT' => $output,
+        ]);
+        $run->run();
+
+        self::assertFileExists($output, $run->getOutput() . $run->getErrorOutput());
+        $outputs = [];
+        foreach (explode("\n", trim((string) file_get_contents($output))) as $line) {
+            [$name, $value] = explode('=', $line, 2);
+            $outputs[$name] = $value;
+        }
+
+        return $outputs;
+    }
+
+    private static function root(): string
+    {
+        return \dirname(__DIR__, 2);
+    }
+}
