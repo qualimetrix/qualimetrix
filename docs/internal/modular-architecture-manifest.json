@@ -40,6 +40,7 @@
     "Infrastructure.Parallel",
     "Infrastructure.Profiler",
     "Infrastructure.Rule",
+    "Manual",
     "Reporting",
     "Reporting.GraphProjection"
   ],
@@ -22575,6 +22576,10 @@
       "visibility": "contract",
       "consumers": [
         {
+          "owner": "Analysis.Configuration",
+          "source_fqcn": "Qualimetrix\\Analysis\\Configuration\\Loader\\ImportSelection"
+        },
+        {
           "owner": "Analysis.Evidence.CodeSmell",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\CodeSmellFinding"
         },
@@ -22600,6 +22605,10 @@
         },
         {
           "owner": "Analysis.Evidence.Cohesion",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\CohesionFactProjectionTrait"
+        },
+        {
+          "owner": "Analysis.Evidence.Cohesion",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\LcomCollector"
         },
         {
@@ -22609,6 +22618,10 @@
         {
           "owner": "Analysis.Evidence.Complexity",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Complexity\\Cognitive\\CognitiveComplexityCollector"
+        },
+        {
+          "owner": "Analysis.Evidence.Complexity",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Complexity\\Cognitive\\CognitiveComplexityVisitor"
         },
         {
           "owner": "Analysis.Evidence.Complexity",
@@ -22631,6 +22644,10 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\ComputedMetrics\\Health\\Contract\\Offender\\WorstOffender"
         },
         {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Rfc\\RfcCollector"
+        },
+        {
           "owner": "Analysis.Evidence.DependencyModel",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\DependencyLocationInterface"
         },
@@ -22644,7 +22661,15 @@
         },
         {
           "owner": "Analysis.Evidence.DependencyModel",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Extraction\\DependencyRecorder"
+        },
+        {
+          "owner": "Analysis.Evidence.DependencyModel",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Extraction\\DependencyVisitor"
+        },
+        {
+          "owner": "Analysis.Evidence.DependencyModel",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Observation\\DeclarationRecord"
         },
         {
           "owner": "Analysis.Evidence.Design",
@@ -22696,6 +22721,10 @@
         },
         {
           "owner": "Analysis.Evidence.Measurement",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Measurement\\Contract\\FileNamespaceIndex"
+        },
+        {
+          "owner": "Analysis.Evidence.Measurement",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Measurement\\Contract\\MetricRepositoryInterface"
         },
         {
@@ -22708,6 +22737,10 @@
         },
         {
           "owner": "Analysis.Evidence.Measurement",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Measurement\\FileMeasurement\\DeclarationBindings"
+        },
+        {
+          "owner": "Analysis.Evidence.Measurement",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Measurement\\FileMeasurement\\DerivedCollectorRunner"
         },
         {
@@ -22716,7 +22749,15 @@
         },
         {
           "owner": "Analysis.Evidence.Measurement",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Measurement\\Repository\\AggregateMetricIndex"
+        },
+        {
+          "owner": "Analysis.Evidence.Measurement",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Measurement\\Repository\\InMemoryMetricRepository"
+        },
+        {
+          "owner": "Analysis.Evidence.Measurement",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Measurement\\Repository\\LogicalClassMetricIndex"
         },
         {
           "owner": "Analysis.Evidence.Measurement",
@@ -22768,6 +22809,14 @@
         },
         {
           "owner": "Analysis.Finding",
+          "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\ProjectScope\\SubjectCoverageFacts"
+        },
+        {
+          "owner": "Analysis.Finding",
+          "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\ProjectScope\\SubjectCoverageObservation"
+        },
+        {
+          "owner": "Analysis.Finding",
           "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\RuleConfigurationInterface"
         },
         {
@@ -22791,6 +22840,42 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\LinkSite"
         },
         {
+          "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\Pairing\\Pairing"
+        },
+        {
+          "owner": "Analysis.Policy.Baseline",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Ceiling\\EntryAbsenceProof"
+        },
+        {
+          "owner": "Analysis.Policy.Baseline",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Ceiling\\EntryComparability"
+        },
+        {
+          "owner": "Analysis.Policy.Baseline",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Ceiling\\ExclusionDelta"
+        },
+        {
+          "owner": "Analysis.Policy.Baseline",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Ceiling\\RecordedRootPresence"
+        },
+        {
+          "owner": "Analysis.Policy.Baseline",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Ceiling\\Region"
+        },
+        {
+          "owner": "Analysis.Policy.Baseline",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Ceiling\\SubjectRegion"
+        },
+        {
+          "owner": "Analysis.Policy.Baseline",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Contract\\RunCoverage"
+        },
+        {
+          "owner": "Analysis.Policy.Baseline",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Explanation\\CurrentAbsentMeasurement"
+        },
+        {
           "owner": "Analysis.Policy.Baseline",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Explanation\\ExplainedSubject"
         },
@@ -22808,11 +22893,19 @@
         },
         {
           "owner": "Analysis.Policy.Inline",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Inline\\Directive\\Audit\\DirectiveMeasurability"
+        },
+        {
+          "owner": "Analysis.Policy.Inline",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Inline\\Directive\\Audit\\DirectiveUsage"
         },
         {
           "owner": "Analysis.Policy.Inline",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Inline\\Directive\\Audit\\StaleDirectiveFinding"
+        },
+        {
+          "owner": "Analysis.Policy.Inline",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Inline\\Directive\\RefusedDirectives"
         },
         {
           "owner": "Analysis.Policy.Inline",
@@ -22823,8 +22916,20 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Inline\\Extraction\\SourceControlExtractor"
         },
         {
+          "owner": "Analysis.Policy.Inline",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Inline\\Suppression\\SuppressionFilter"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Collection\\DeclarationTraversal"
+        },
+        {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Collection\\FileProcessor"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Collection\\SequentialProcessor"
         },
         {
           "owner": "Analysis.Run",
@@ -22840,7 +22945,11 @@
         },
         {
           "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Discovery\\SkippedEntry"
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SourceSlot"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SuccessfulFileProcessing"
         },
         {
           "owner": "Analysis.Run",
@@ -22849,6 +22958,86 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Coverage\\AnalysisFailure"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Discovery\\ProjectTreeQueryInterface"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Discovery\\SkippedEntry"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Movement\\SourceSide"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Observation\\SourceRecord"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\ProjectFiles"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\ProjectTree"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\Selection\\CandidateAddress"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\Selection\\CandidateSelection"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\Selection\\FileAliases"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\Selection\\RootCapture"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\Selection\\SelectionRoots"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\WalkedEntryOutcome"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\WalkedEntrySelection"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\ExcludeBinding\\ExcludeSelectorLedger"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Movement\\PreviousSources"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Movement\\SourceAdmission"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Observation\\CurrentCoverage"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Observation\\Roster\\RosterStream"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Preparation\\DiscoveryResult"
+        },
+        {
+          "owner": "Analysis.Snapshot",
+          "source_fqcn": "Qualimetrix\\Analysis\\Snapshot\\Contract\\Storage\\SnapshotSelection"
         },
         {
           "owner": "Core.Neutral",
@@ -22887,196 +23076,20 @@
           "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Strategy\\AmphpParallelStrategy"
         },
         {
+          "owner": "Manual",
+          "source_fqcn": "Qualimetrix\\Manual\\ManualLibrary"
+        },
+        {
+          "owner": "Manual",
+          "source_fqcn": "Qualimetrix\\Manual\\Rendering\\CompactRenderer"
+        },
+        {
+          "owner": "Manual",
+          "source_fqcn": "Qualimetrix\\Manual\\Rendering\\PageLink"
+        },
+        {
           "owner": "Reporting",
           "source_fqcn": "Qualimetrix\\Reporting\\Contract\\Formatting\\FormatterContext"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Discovery\\ProjectTreeQueryInterface"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\ProjectFiles"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\ProjectTree"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\ExcludeBinding\\ExcludeSelectorLedger"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\WalkedEntryOutcome"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\WalkedEntrySelection"
-        },
-        {
-          "owner": "Analysis.Policy.Inline",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Inline\\Directive\\RefusedDirectives"
-        },
-        {
-          "owner": "Analysis.Policy.Inline",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Inline\\Suppression\\SuppressionFilter"
-        },
-        {
-          "owner": "Analysis.Policy.Baseline",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Ceiling\\ExclusionDelta"
-        },
-        {
-          "owner": "Analysis.Policy.Baseline",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Ceiling\\Region"
-        },
-        {
-          "owner": "Analysis.Policy.Baseline",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Ceiling\\SubjectRegion"
-        },
-        {
-          "owner": "Analysis.Policy.Baseline",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Contract\\RunCoverage"
-        },
-        {
-          "owner": "Analysis.Policy.Baseline",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Ceiling\\EntryComparability"
-        },
-        {
-          "owner": "Analysis.Policy.Baseline",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Explanation\\CurrentAbsentMeasurement"
-        },
-        {
-          "owner": "Analysis.Finding",
-          "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\ProjectScope\\SubjectCoverageFacts"
-        },
-        {
-          "owner": "Analysis.Finding",
-          "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\ProjectScope\\SubjectCoverageObservation"
-        },
-        {
-          "owner": "Analysis.Policy.Baseline",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Ceiling\\EntryAbsenceProof"
-        },
-        {
-          "owner": "Analysis.Policy.Baseline",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Ceiling\\RecordedRootPresence"
-        },
-        {
-          "owner": "Analysis.Policy.Inline",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Inline\\Directive\\Audit\\DirectiveMeasurability"
-        },
-        {
-          "owner": "Analysis.Evidence.DependencyModel",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Extraction\\DependencyRecorder"
-        },
-        {
-          "owner": "Analysis.Evidence.Measurement",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Measurement\\Repository\\AggregateMetricIndex"
-        },
-        {
-          "owner": "Analysis.Evidence.Measurement",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Measurement\\Repository\\LogicalClassMetricIndex"
-        },
-        {
-          "owner": "Analysis.Evidence.Measurement",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Measurement\\Contract\\FileNamespaceIndex"
-        },
-        {
-          "owner": "Analysis.Evidence.Coupling",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Rfc\\RfcCollector"
-        },
-        {
-          "owner": "Analysis.Evidence.Complexity",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Complexity\\Cognitive\\CognitiveComplexityVisitor"
-        },
-        {
-          "owner": "Analysis.Evidence.Cohesion",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\CohesionFactProjectionTrait"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Preparation\\DiscoveryResult"
-        },
-        {
-          "owner": "Analysis.Configuration",
-          "source_fqcn": "Qualimetrix\\Analysis\\Configuration\\Loader\\ImportSelection"
-        },
-        {
-          "owner": "Analysis.Evidence.Measurement",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Measurement\\FileMeasurement\\DeclarationBindings"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Collection\\DeclarationTraversal"
-        },
-        {
-          "owner": "Analysis.Policy.Architecture",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\Pairing\\Pairing"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\Selection\\RootCapture"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\Selection\\FileAliases"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\Selection\\SelectionRoots"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\Selection\\CandidateSelection"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Movement\\SourceSide"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Movement\\PreviousSources"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Movement\\SourceAdmission"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Collection\\SequentialProcessor"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SourceSlot"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SuccessfulFileProcessing"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\Selection\\CandidateAddress"
-        },
-        {
-          "owner": "Analysis.Evidence.DependencyModel",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Observation\\DeclarationRecord"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Observation\\SourceRecord"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Observation\\CurrentCoverage"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Observation\\Roster\\RosterStream"
-        },
-        {
-          "owner": "Analysis.Snapshot",
-          "source_fqcn": "Qualimetrix\\Analysis\\Snapshot\\Contract\\Storage\\SnapshotSelection"
         }
       ]
     },
@@ -23505,12 +23518,12 @@
       "visibility": "contract",
       "consumers": [
         {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Application\\Application"
+          "owner": "Analysis.Finding",
+          "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Selection\\AuthoredSelectionDiagnostics"
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Hook\\AbstractHookCommand"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Application\\Application"
         },
         {
           "owner": "Infrastructure.Console",
@@ -23522,11 +23535,23 @@
         },
         {
           "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Explanation\\BaselineExplanationRenderer"
+        },
+        {
+          "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Check\\CheckCommand"
         },
         {
           "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Directives\\DirectiveAuditPresenter"
+        },
+        {
+          "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Directives\\DirectivesCommand"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Hook\\AbstractHookCommand"
         },
         {
           "owner": "Infrastructure.Console",
@@ -23538,19 +23563,39 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuleListing\\RulesCommand"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Directives\\DirectiveAuditPresenter"
-        },
-        {
-          "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Refusal\\RefusalPresenter"
         },
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuleListing\\RuleListingPresenter"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuleListing\\RulesCommand"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\Document\\ExportDocument"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\Document\\ExportInput"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\History\\SnapshotCommand"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\History\\SnapshotPresenter"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\QueryAnswer"
+        },
+        {
+          "owner": "Manual",
+          "source_fqcn": "Qualimetrix\\Manual\\Rendering\\PageLink"
         },
         {
           "owner": "Reporting",
@@ -23591,34 +23636,6 @@
         {
           "owner": "Reporting.GraphProjection",
           "source_fqcn": "Qualimetrix\\Reporting\\GraphProjection\\JsonGraphExporter"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Explanation\\BaselineExplanationRenderer"
-        },
-        {
-          "owner": "Analysis.Finding",
-          "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Selection\\AuthoredSelectionDiagnostics"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\History\\SnapshotCommand"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\History\\SnapshotPresenter"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\Document\\ExportDocument"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\Document\\ExportInput"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\QueryAnswer"
         }
       ]
     },
@@ -35343,6 +35360,83 @@
       "path": "src/Analysis/Policy/Architecture/LayerAssignment/AssignmentRows.php",
       "owner": "Analysis.Policy.Architecture",
       "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Manual\\ManualLibrary": {
+      "path": "src/Manual/ManualLibrary.php",
+      "kind": "class",
+      "owner": "Manual",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Manual\\Page\\Fence": {
+      "path": "src/Manual/Page/Fence.php",
+      "kind": "class",
+      "owner": "Manual",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Manual\\Page\\CompactPage": {
+      "path": "src/Manual/Page/CompactPage.php",
+      "kind": "class",
+      "owner": "Manual",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Manual\\Page\\Heading": {
+      "path": "src/Manual/Page/Heading.php",
+      "kind": "class",
+      "owner": "Manual",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Manual\\Page\\HeadingAnchors": {
+      "path": "src/Manual/Page/HeadingAnchors.php",
+      "kind": "class",
+      "owner": "Manual",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Manual\\Page\\PageLine": {
+      "path": "src/Manual/Page/PageLine.php",
+      "kind": "class",
+      "owner": "Manual",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Manual\\Page\\MalformedPage": {
+      "path": "src/Manual/Page/MalformedPage.php",
+      "kind": "class",
+      "owner": "Manual",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Manual\\Rendering\\PageLink": {
+      "path": "src/Manual/Rendering/PageLink.php",
+      "kind": "class",
+      "owner": "Manual",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Manual\\Rendering\\CompactRenderer": {
+      "path": "src/Manual/Rendering/CompactRenderer.php",
+      "kind": "class",
+      "owner": "Manual",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Manual\\Rendering\\LinkTarget": {
+      "path": "src/Manual/Rendering/LinkTarget.php",
+      "kind": "interface",
+      "owner": "Manual",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Manual\\Page\\LinkSyntax": {
+      "path": "src/Manual/Page/LinkSyntax.php",
+      "kind": "class",
+      "owner": "Manual",
       "visibility": "internal",
       "consumers": []
     }

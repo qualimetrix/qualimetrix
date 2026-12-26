@@ -109,7 +109,7 @@ Shared configuration section goes at the bottom of the page.
 An agent reads one short index and then only the pages it needs:
 
 - **`llms.txt`** is the index: a hand-written static file in `manual/`. An agent starts here and must learn from it alone everything the tool can do and which page to open. Give each capability one line; leave options and edge cases to the page.
-- **Page copies** are plain markdown versions of the English pages, served under their source paths (`https://qualimetrix.dev/rules/architecture/cycles.md`). `hooks/publish_llm_pages.py` writes them during `mkdocs build`.
+- **Page copies** are plain markdown versions of the English pages, served under their source paths (`https://qualimetrix.dev/rules/architecture/cycles.md`). `hooks/publish_llm_pages.py` writes them during `mkdocs build` with `scripts/publish-manual-pages.php`, so the build needs PHP and `composer install`.
 
 There is no single file with the whole documentation: it exceeds 100,000 tokens and displaces the agent's task from its context.
 
@@ -126,11 +126,13 @@ There is no single file with the whole documentation: it exceeds 100,000 tokens 
 When you add a page to the nav, link its copy from `llms.txt`. The build warns, and fails under `--strict`, when:
 
 - a page in the nav has no link in `llms.txt`;
-- `llms.txt` links to a qualimetrix.dev address that is not a page copy;
-- a page links to a markdown file outside the nav;
-- the markers described below are unbalanced.
+- `llms.txt` links to a qualimetrix.dev address that is not a page copy, or names one outside a complete link;
+- a page links to a markdown file outside the nav, or a relative link leaves the documentation;
+- a code block is never closed, or a link is written in another form than `[text](address "title"){ #id }`, or a comment takes more than one line;
+- the anchors that PHP computes for a page differ from those on the built page, for example after `##Heading` without a space;
+- the markers described below are unbalanced, nested or share a line with text.
 
-Only the home page and `changelog.md` have no copy (`HTML_ONLY_PAGES` in the hook). Fenced code is copied as written.
+Only the home page and `changelog.md` have no copy (`HTML_ONLY_PAGES` in `scripts/manual-publication/PageCopies.php`). Fenced code is copied as written, and markers inside it are not executed.
 
 ### Single-source-of-truth principle
 
@@ -183,9 +185,9 @@ Compact list for agents. See [Default Thresholds](../reference/default-threshold
 
 > **Important — single comment:** the opener `<!-- llms-only` and the closer `-->` must enclose the body inside a **single** HTML comment. Do **not** split it into two markers (`<!-- llms:only-begin --> ... <!-- llms:only-end -->`) — MkDocs treats those as two separate comments and the markdown between them renders on the website.
 
-> **Important — no `-->` inside the body:** the body must not contain `-->`. Browsers and the hook regex both terminate the comment at the first `-->`. If you need to mention the closing sequence, escape it (e.g. `--&gt;`) or wrap it in backticks. The build hook validates marker balance and prints a warning to the build log when something looks off.
+> **Important — no `-->` inside the body:** the body must not contain `-->`, in code either. Browsers and the renderer both terminate the comment at the first `-->`. If you need to mention the closing sequence, escape it (e.g. `--&gt;`). The site build names every block that does not pair up.
 
-> **Important — no nesting:** skip and only blocks cannot be nested. A stray inner end marker terminates the outer block early. Place them sequentially instead.
+> **Important — no nesting:** skip and only blocks cannot be nested, and the build refuses a marker inside a block. A compact body has no headings or ids either: the website would not have their anchors. Place them sequentially instead.
 
 ### What to skip in rule pages
 

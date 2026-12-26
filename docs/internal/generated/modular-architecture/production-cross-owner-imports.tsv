@@ -4274,6 +4274,10 @@ Qualimetrix\Infrastructure\Rule\Contract\RuleChannelSnapshotFactoryInterface	Inf
 Qualimetrix\Infrastructure\Rule\Contract\RuleChannelSnapshotFactoryInterface	Infrastructure.Rule	Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface	Analysis.Finding	contract
 Qualimetrix\Infrastructure\Rule\RuleRegistry	Infrastructure.Rule	Qualimetrix\Analysis\Finding\Contract\Rule\CliAliasReader	Analysis.Finding	contract
 Qualimetrix\Infrastructure\Rule\RuleRegistry	Infrastructure.Rule	Qualimetrix\Analysis\Finding\Contract\Rule\RuleNameReader	Analysis.Finding	contract
+Qualimetrix\Manual\ManualLibrary	Manual	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
+Qualimetrix\Manual\Rendering\CompactRenderer	Manual	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
+Qualimetrix\Manual\Rendering\PageLink	Manual	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
+Qualimetrix\Manual\Rendering\PageLink	Manual	Qualimetrix\Core\ProductIdentity	Core.Neutral	contract
 Qualimetrix\Reporting\Configuration\OutputFormatResolver	Reporting	Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument	Analysis.Configuration	contract
 Qualimetrix\Reporting\Configuration\OutputFormatSection	Reporting	Qualimetrix\Analysis\Configuration\Contract\Document\Schema\DocumentSectionSchemaInterface	Analysis.Configuration	contract
 Qualimetrix\Reporting\Configuration\OutputFormatSection	Reporting	Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeSchema	Analysis.Configuration	contract

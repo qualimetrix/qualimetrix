@@ -129,6 +129,7 @@ const TOOLING_TEST_ROOT_OWNERS = [
     'scripts/suppression-snapshot/tests/' => 'Tooling/SuppressionSnapshot',
     'scripts/health-calibration/tests/' => 'Tooling/HealthCalibration',
     'scripts/benchmark/tests/' => 'Tooling/Benchmark',
+    'scripts/manual-publication/tests/' => 'Tooling/ManualPublication',
     'scripts/modular-architecture/tests/' => 'Tooling/ModularArchitecture',
     'scripts/subprocess/tests/' => 'Tooling/Subprocess',
     'scripts/cross-tool-comparison/tests/' => 'Tooling/CrossToolComparison',
@@ -1136,6 +1137,9 @@ function classifyOwner(string $path): string
     if (str_starts_with($path, 'tests/Reporting/')) {
         return 'Reporting';
     }
+    if (str_starts_with($path, 'tests/Manual/')) {
+        return 'Manual';
+    }
     if (str_contains($path, 'LayerAssignment')) {
         return 'Infrastructure/Console';
     }
@@ -1232,6 +1236,7 @@ function testSuitePrefixTable(): array
         ['prefix' => 'tests/Analysis/Finding/Unit/', 'suite' => 'Unit'],
         ['prefix' => 'tests/Analysis/Run/Unit/', 'suite' => 'Unit'],
         ['prefix' => 'tests/Analysis/Snapshot/Unit/', 'suite' => 'Unit'],
+        ['prefix' => 'tests/Manual/Unit/', 'suite' => 'Unit'],
         ['prefix' => 'tests/Reporting/GraphProjection/Unit/', 'suite' => 'Unit'],
         ['prefix' => 'tests/Reporting/Unit/', 'suite' => 'Unit'],
         ['prefix' => 'tests/Core/FileTarget/Unit/', 'suite' => 'Unit'],
@@ -1296,6 +1301,7 @@ function testSuitePrefixTable(): array
         ['prefix' => 'scripts/suppression-snapshot/tests/', 'suite' => 'Tooling'],
         ['prefix' => 'scripts/health-calibration/tests/', 'suite' => 'Tooling'],
         ['prefix' => 'scripts/benchmark/tests/', 'suite' => 'Tooling'],
+        ['prefix' => 'scripts/manual-publication/tests/', 'suite' => 'Tooling'],
         ['prefix' => 'scripts/modular-architecture/tests/', 'suite' => 'Tooling'],
         ['prefix' => 'scripts/subprocess/tests/', 'suite' => 'Tooling'],
     ];

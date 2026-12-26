@@ -79,6 +79,8 @@
             "Qualimetrix\\HealthCalibration\\Tests\\": "scripts/health-calibration/tests/",
             "Qualimetrix\\Benchmark\\Tests\\": "scripts/benchmark/tests/",
             "Qualimetrix\\ModularArchitecture\\Tests\\": "scripts/modular-architecture/tests/",
+            "Qualimetrix\\ManualPublication\\Tests\\": "scripts/manual-publication/tests/",
+            "Qualimetrix\\ManualPublication\\": "scripts/manual-publication/",
             "Qualimetrix\\Subprocess\\Tests\\": "scripts/subprocess/tests/",
             "Qualimetrix\\Subprocess\\": "scripts/subprocess/"
         },

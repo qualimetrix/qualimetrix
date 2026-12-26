@@ -862,7 +862,6 @@ redirect stdout; redirect stderr as well only if diagnostics are unwanted.
 
 ---
 
-<!-- llms:skip-begin -->
 ## Profiling options
 
 ### `--profile`
@@ -870,8 +869,6 @@ redirect stdout; redirect stderr as well only if diagnostics are unwanted.
 Enable the internal profiler. Optionally specify a file to save the profile:
 
 ```bash
-<!-- llms:skip-end -->
-
 # Show profiling summary on screen
 bin/qmx check src/ --profile
 

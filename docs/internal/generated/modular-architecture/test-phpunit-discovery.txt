@@ -1832,6 +1832,19 @@ Available tests:
  - Qualimetrix\HealthCalibration\Tests\HealthCalibrationBenchTest::itStatesTypingInputCoverageFromExactClassesIncludingMeasuredZero
  - Qualimetrix\HealthCalibration\Tests\HealthCalibrationBenchTest::itUsesTheProductOutcomeForApplicabilityAndRefusal
  - Qualimetrix\HealthCalibration\Tests\HealthCalibrationBenchTest::itWeightsTheAggregateByTheSizeOfEachNamespace
+ - Qualimetrix\ManualPublication\Tests\PageCopiesTest::itLinksToCopiesAndToHtmlPagesThatHaveNone
+ - Qualimetrix\ManualPublication\Tests\PageCopiesTest::itNamesWhatIsInvisibleOnTheSite"absolute link to nothing"
+ - Qualimetrix\ManualPublication\Tests\PageCopiesTest::itNamesWhatIsInvisibleOnTheSite"index names a page without a copy"
+ - Qualimetrix\ManualPublication\Tests\PageCopiesTest::itNamesWhatIsInvisibleOnTheSite"link out of the documentation"
+ - Qualimetrix\ManualPublication\Tests\PageCopiesTest::itNamesWhatIsInvisibleOnTheSite"link to nothing"
+ - Qualimetrix\ManualPublication\Tests\PageCopiesTest::itNamesWhatIsInvisibleOnTheSite"link without an opening bracket in the index"
+ - Qualimetrix\ManualPublication\Tests\PageCopiesTest::itNamesWhatIsInvisibleOnTheSite"navigation names a missing page"
+ - Qualimetrix\ManualPublication\Tests\PageCopiesTest::itNamesWhatIsInvisibleOnTheSite"page missing from the index"
+ - Qualimetrix\ManualPublication\Tests\PageCopiesTest::itNamesWhatIsInvisibleOnTheSite"page the site does not show"
+ - Qualimetrix\ManualPublication\Tests\PageCopiesTest::itNamesWhatIsInvisibleOnTheSite"unbalanced marker"
+ - Qualimetrix\ManualPublication\Tests\PageCopiesTest::itNamesWhatIsInvisibleOnTheSite"unfinished link in the index"
+ - Qualimetrix\ManualPublication\Tests\SiteAnchorsTest::itAcceptsTheAnchorsOfTheSite
+ - Qualimetrix\ManualPublication\Tests\SiteAnchorsTest::itNamesThePageThatIsReadDifferentlyOrMissing
  - Qualimetrix\ModularArchitecture\Tests\ModularArchitectureGeneratorRefusalTest::itFailsWhenACurrentSuiteLiteralHasNoDeclaredDirectory
  - Qualimetrix\ModularArchitecture\Tests\ModularArchitectureGeneratorRefusalTest::itFailsWhenANonRootExclusionNoLongerExcusesAnything
  - Qualimetrix\ModularArchitecture\Tests\ModularArchitectureGeneratorRefusalTest::itFailsWhenAPhpunitTestClassHasNoConfiguredSuite
@@ -17505,6 +17518,63 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Rule\Unit\RuleRegistryTest::itReturnsEmptyResultsForAnEmptyRegistry
  - Qualimetrix\Tests\Infrastructure\Rule\Unit\RuleRegistryTest::itReturnsRegisteredRuleClassNames
  - Qualimetrix\Tests\Infrastructure\Rule\Unit\RuleRegistryTest::itThrowsWhenTwoRulesShareACliAlias
+ - Qualimetrix\Tests\Manual\Unit\ManualLibraryTest::itAcceptsATrailingSeparator
+ - Qualimetrix\Tests\Manual\Unit\ManualLibraryTest::itListsEnglishPagesInAFixedOrder
+ - Qualimetrix\Tests\Manual\Unit\ManualLibraryTest::itNamesWhatItCannotRead
+ - Qualimetrix\Tests\Manual\Unit\ManualLibraryTest::itRefusesAMissingDirectoryInsteadOfAnEmptyManual
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itCountsTheIdOfALinkAsTaken
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itFindsNoHeadingInsideFencedCode
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itLeavesArrowsAndCommentSyntaxInTheTextAlone
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itLeavesMarkersInsideFencedCodeAlone
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itLeavesOutASkipBlockThatBeginsInOneSectionAndEndsInAnother
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itNumbersRepeatedHeadingsOverTheWholePageIncludingSkippedOnes
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itReadsAnyLineEndings
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"code without an end"
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"comment over several lines"
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"compact text closed beside text"
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"compact text closed in code"
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"compact text without a beginning"
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"compact text without an end"
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"end without a beginning"
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"heading in compact text"
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"id in compact text"
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"link by a label"
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"link with a space after the address"
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"link with a title in other quotes"
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"marker beside text"
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"nested block"
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"nested compact text"
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"nested skip block in compact text"
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itRefusesMarkersThatDoNotPairUp"skip block without an end"
+ - Qualimetrix\Tests\Manual\Unit\Page\CompactPageTest::itUnfoldsATextWrittenForAgentsOnly
+ - Qualimetrix\Tests\Manual\Unit\Page\HeadingAnchorsTest::itKeepsTheExplicitIdOutOfTheTitle
+ - Qualimetrix\Tests\Manual\Unit\Page\HeadingAnchorsTest::itNamesHeadingsLikeTheWebsite"a link gives its text"
+ - Qualimetrix\Tests\Manual\Unit\Page\HeadingAnchorsTest::itNamesHeadingsLikeTheWebsite"a type parameter is dropped as a tag"
+ - Qualimetrix\Tests\Manual\Unit\Page\HeadingAnchorsTest::itNamesHeadingsLikeTheWebsite"an explicit id is taken before it appears"
+ - Qualimetrix\Tests\Manual\Unit\Page\HeadingAnchorsTest::itNamesHeadingsLikeTheWebsite"an explicit id wins"
+ - Qualimetrix\Tests\Manual\Unit\Page\HeadingAnchorsTest::itNamesHeadingsLikeTheWebsite"code and emphasis"
+ - Qualimetrix\Tests\Manual\Unit\Page\HeadingAnchorsTest::itNamesHeadingsLikeTheWebsite"punctuation is dropped and spaces stay"
+ - Qualimetrix\Tests\Manual\Unit\Page\HeadingAnchorsTest::itNamesHeadingsLikeTheWebsite"repetitions are numbered"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itAddressesLinksBetweenPages"absolute address of a page"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itAddressesLinksBetweenPages"address of an HTML page is external"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itAddressesLinksBetweenPages"compact id on a link"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itAddressesLinksBetweenPages"id on a link"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itAddressesLinksBetweenPages"link with a title"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itAddressesLinksBetweenPages"mail"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itAddressesLinksBetweenPages"other site"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itAddressesLinksBetweenPages"parent with an anchor"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itAddressesLinksBetweenPages"sibling"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itAddressesLinksBetweenPages"within the page"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itRefusesALinkThatDoesNotStayInside"above the root"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itRefusesALinkThatDoesNotStayInside"from the root of the site"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itRefusesALinkThatDoesNotStayInside"the root itself"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itRendersCompactMarkdown"blank lines collapse outside code only"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itRendersCompactMarkdown"callout with a paragraph break"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itRendersCompactMarkdown"callout without a title"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itRendersCompactMarkdown"fenced code is not touched"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itRendersCompactMarkdown"folded callout with a table"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itRendersCompactMarkdown"rulers and comments go"
+ - Qualimetrix\Tests\Manual\Unit\Rendering\CompactRendererTest::itRendersCompactMarkdown"tab with a code block"
  - Qualimetrix\Tests\Reporting\GraphProjection\Unit\DependencyGraphProjectorTest::itBindsAndProjectsDocumentedEndpointsWithoutAddingNativeShapesOrDegrees
  - Qualimetrix\Tests\Reporting\GraphProjection\Unit\DependencyGraphProjectorTest::itForwardsEveryRequestFieldToDotProjection
  - Qualimetrix\Tests\Reporting\GraphProjection\Unit\DependencyGraphProjectorTest::itForwardsNamespaceFiltersToJsonProjection

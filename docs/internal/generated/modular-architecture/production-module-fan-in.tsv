@@ -451,14 +451,14 @@ Qualimetrix\Core\Graph\StronglyConnectedComponents	Core.Neutral	3	3
 Qualimetrix\Core\Observation\WorseDirection	Core.Neutral	11	8
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	128	14
 Qualimetrix\Core\Path\PathFactory	Core.Path	19	7
-Qualimetrix\Core\Path\RelativePath	Core.Path	126	25
+Qualimetrix\Core\Path\RelativePath	Core.Path	129	26
 Qualimetrix\Core\Pattern\NamespaceMatcher	Core.Neutral	10	5
 Qualimetrix\Core\Pattern\NamespacePattern	Core.Neutral	23	7
 Qualimetrix\Core\Pattern\PathMatcher	Core.Neutral	4	2
 Qualimetrix\Core\Pattern\PathPattern	Core.Neutral	19	6
 Qualimetrix\Core\Pattern\SelectorDefinition	Core.Neutral	11	7
 Qualimetrix\Core\Pattern\SelectorKind	Core.Neutral	14	7
-Qualimetrix\Core\ProductIdentity	Core.Neutral	29	4
+Qualimetrix\Core\ProductIdentity	Core.Neutral	30	5
 Qualimetrix\Core\Profiler\Contract\ProfilerInterface	Core.Profiler	23	8
 Qualimetrix\Core\SourceText\SourceBytes	Core.Neutral	20	10
 Qualimetrix\Core\Symbol\CallableKind	Core.Symbol	10	4

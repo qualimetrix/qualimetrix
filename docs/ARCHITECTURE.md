@@ -10,6 +10,7 @@
 | **Understanding contracts** | [src/Core/README.md](../src/Core/README.md)                                         |
 | **Analysis pipeline**       | [src/Analysis/README.md](../src/Analysis/README.md)                                 |
 | **Formatters**              | [src/Reporting/README.md](../src/Reporting/README.md)                               |
+| **Built-in manual**         | [src/Manual/DECISIONS.md](../src/Manual/DECISIONS.md)                               |
 | **Project manifest**        | [src/Analysis/ProjectManifest/README.md](../src/Analysis/ProjectManifest/README.md) |
 | **Configuration**           | [src/Analysis/Configuration/README.md](../src/Analysis/Configuration/README.md)     |
 | **DI, cache, CLI**          | [src/Infrastructure/README.md](../src/Infrastructure/README.md)                     |
@@ -36,7 +37,8 @@ CircularDependency, ComputedMetrics, CodeSmell, Cohesion, Complexity, Coupling,
 Design, Maintainability, Measurement, Prioritization, Security, and Size.
 Configuration, Finding, Run, Architecture, Baseline, and Inline each retain
 their named policy or orchestration subject. Reporting owns GraphProjection and
-FindingProjection; Infrastructure owns Console, Git, DI, workers, and other
+FindingProjection; Manual owns the structure and compact rendering of the texts
+in `manual/`; Infrastructure owns Console, Git, DI, workers, and other
 delivery/composition adapters. Context and runtime state stay with their named
 owners. The current
 layout has no universal invocation context, generic runtime store, or generic
