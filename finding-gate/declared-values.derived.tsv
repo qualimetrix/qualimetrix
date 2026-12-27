@@ -1,2 +1,0 @@
-kind	key	subject	from	to
-field	baselineVerdict	case:baseline-cycle|check:baseline|record:{"channel":"complexity.ccn","subject":"declaration:callable:Corpus\\BaselineCycle\\Breach::run@src/Breach.php","occurrence":null,"edge":null}	"breached"	"worsened"

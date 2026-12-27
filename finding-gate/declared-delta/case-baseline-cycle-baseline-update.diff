@@ -1,7 +1,0 @@
---- candidate
-+++ reference (mapped)
-@@ -1,2 +1,2 @@
--  refused  declaration:callable:Corpus\BaselineCycle\Breach::run@src/Breach.php complexity.ccn (worsened: the measured group is not accepted against the stored one)
--  skipped  declaration:callable:Corpus\BaselineCycle\Stale::run@src/Stale.php complexity.ccn (stale: not reported by this run)
-+  refused  declaration:callable:Corpus\BaselineCycle\Breach::run@src/Breach.php complexity.ccn (the measured group is not accepted against the stored one)
-+  skipped  declaration:callable:Corpus\BaselineCycle\Stale::run@src/Stale.php complexity.ccn (not reported by this run)
