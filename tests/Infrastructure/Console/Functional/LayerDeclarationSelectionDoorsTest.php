@@ -230,6 +230,8 @@ final class LayerDeclarationSelectionDoorsTest extends TestCase
                 public function api(): Api {}
                 private function load(): Payment { return new Payment(); }
             }
+            namespace Doors\Billing;
+            class Receipt { public Payment $payment; }
             namespace Doors\Orders;
             class Consumer { public \Doors\Billing\Payment $payment; }
             PHP);

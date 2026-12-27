@@ -1,5 +1,7 @@
 # Architecture decisions
 
+Update decisions in place; Git keeps history.
+
 ## Which layer owns a class
 
 **The first matching layer wins, in written order.** The author states intent by

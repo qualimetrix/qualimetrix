@@ -369,7 +369,7 @@ Enabled by default, this rule accepts `enabled` and `severity` (`info`, `warning
 
 An exposed class or interface refers directly to a type outside `exposes` in the **same concrete layer**. The rule reports the reference at its source even if nobody calls the API yet. Each view and each template instance has its own boundary. These references do not participate in group cycles.
 
-Scope the layer to the module namespace. A catch-all pattern such as `**` can also assign external names to the layer, so extending `RuntimeException` can count as a reference to an internal type.
+Scope the layer to the module namespace. A catch-all pattern such as `**` can also assign external names to the layer, so extending `RuntimeException` can count as a reference to an internal type. Both modes use the ordinary dependency graph, which retains only `extends` references to PHP built-in classes and interfaces.
 
 | `encapsulation`      | References reported                                                                       |
 | -------------------- | ----------------------------------------------------------------------------------------- |
