@@ -1071,31 +1071,34 @@ final class SyntheticTree
         if (($record['baselineVerdict'] ?? null) === 'not-compared') {
             return $text . ' (not compared: ' . $record['baselineReason'] . ')';
         }
-        $accepted = $record['acceptedLevel'];
-        if ($accepted === null) {
+        if (($record['baselineVerdict'] ?? null) !== 'worsened') {
             return $text;
         }
-        if (!\is_array($accepted) || array_is_list($accepted) || array_diff(array_keys($accepted), ['shape', 'describe', 'count', 'currentCount']) !== []
-            || \count($accepted) !== (isset($accepted['currentCount']) ? 4 : 3) || !\in_array($accepted['shape'] ?? null, ['magnitude', 'occurrence'], true)
+        $accepted = $record['acceptedLevel'] ?? null;
+        if (!\is_array($accepted) || !\in_array($accepted['shape'] ?? null, ['magnitude', 'occurrence'], true)
             || !\is_string($accepted['describe'] ?? null) || $accepted['describe'] === ''
             || !\is_int($accepted['count'] ?? null) || $accepted['count'] < 1) {
-            throw new GateError('An accepted level requires the exact shape, description, and positive count object.');
+            throw new GateError('A worsened finding requires the accepted shape, description and positive count.');
         }
         $suffix = 'worsened: accepted at ' . $accepted['describe'];
         if ($accepted['shape'] === 'occurrence') {
-            $suffix .= ', now ' . $accepted['currentCount'];
+            if (\count($accepted) !== 4 || !\is_int($accepted['currentCount'] ?? null) || $accepted['currentCount'] <= $accepted['count']) {
+                throw new GateError('A worsened occurrence requires a currentCount above the accepted count.');
+            }
+            return $text . ' (' . $suffix . ', now ' . $accepted['currentCount'] . ')';
         }
-        if ($accepted['shape'] === 'magnitude') {
-            $current = $record['metricValue'];
-            if ($current !== null && !\is_int($current) && !\is_float($current)) {
-                throw new GateError('An accepted magnitude requires a numeric or absent current value.');
-            }
-            if (\is_int($current)) {
-                $suffix .= ', now ' . $current;
-            } elseif (\is_float($current) && is_finite($current)) {
-                $formatted = rtrim(rtrim(\sprintf('%.6F', $current), '0'), '.');
-                $suffix .= ', now ' . ($formatted === '' || $formatted === '-' ? '0' : $formatted);
-            }
+        if (\count($accepted) !== 3) {
+            throw new GateError('An accepted magnitude requires only shape, description and count.');
+        }
+        $current = $record['metricValue'];
+        if ($current !== null && !\is_int($current) && !\is_float($current)) {
+            throw new GateError('An accepted magnitude requires a numeric or absent current value.');
+        }
+        if (\is_int($current)) {
+            $suffix .= ', now ' . $current;
+        } elseif (\is_float($current) && is_finite($current)) {
+            $formatted = rtrim(rtrim(\sprintf('%.6F', $current), '0'), '.');
+            $suffix .= ', now ' . ($formatted === '' || $formatted === '-' ? '0' : $formatted);
         }
         return $text . ' (' . $suffix . ')';
     }
