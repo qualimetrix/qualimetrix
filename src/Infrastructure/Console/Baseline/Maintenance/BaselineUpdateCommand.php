@@ -209,7 +209,12 @@ final class BaselineUpdateCommand extends BaselineCommand
     private static function notComparedLine(BaselineUpdateResult $result, int $index): string
     {
         $outcome = $result->outcomes[$index];
-        return \sprintf('  not compared  %s (%s)', $outcome->identity->describe(), $outcome->reasonCode ?? 'unknown reason');
+        $status = match ($outcome->comparisonStatus) {
+            'unmeasured' => 'unmeasured: ',
+            'outside-coverage' => 'outside coverage: ',
+            default => '',
+        };
+        return \sprintf('  not compared  %s (%s%s)', $outcome->identity->describe(), $status, $outcome->reasonCode ?? 'unknown reason');
     }
 
     private static function skippedLine(BaselineUpdateResult $result, int $index): string

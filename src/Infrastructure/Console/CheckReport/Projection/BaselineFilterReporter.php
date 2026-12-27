@@ -41,17 +41,17 @@ final readonly class BaselineFilterReporter
             return;
         }
         foreach ([
-            'were not measured by this run' => $outcome->unmeasuredEntries,
-            'lie outside this run\'s coverage' => $outcome->outsideCoverageEntries,
-            'were not compared' => $outcome->notComparedEntries,
-        ] as $status => $entries) {
+            'unmeasured' => 'were not measured by this run',
+            'outside-coverage' => "lie outside this run's coverage",
+            'not-compared' => 'were not compared',
+        ] as $status => $description) {
             $counts = [];
-            foreach ($entries as $entry) {
-                $reason = $outcome->reasonFor($entry->identity) ?? 'unknown reason';
+            foreach (array_keys($outcome->statuses, $status, true) as $identity) {
+                $reason = $outcome->reasons[$identity] ?? 'unknown reason';
                 $counts[$reason] = ($counts[$reason] ?? 0) + 1;
             }
             foreach ($counts as $reason => $count) {
-                $this->output->writeln(\sprintf('<comment>%d baseline entries %s: %s.</comment>', $count, $status, $reason));
+                $this->output->writeln(\sprintf('<comment>%d baseline entries %s: %s.</comment>', $count, $description, $reason));
             }
         }
     }

@@ -275,6 +275,7 @@ final class CheckCommandBaselineTest extends TestCase
     public function itPublishesTheSameMeasuredGroupAcrossFormats(): void
     {
         $this->writeFixture('<?php echo @file("a");');
+        file_put_contents('Accepted.php', '<?php echo @file("kept");');
         $this->runGenerate();
         $this->writeFixture('<?php echo @file("a"); echo @file("b");');
         file_put_contents('Other.php', '<?php echo @file("c");');
@@ -282,7 +283,7 @@ final class CheckCommandBaselineTest extends TestCase
         $unjudged = json_decode($plain->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
         self::assertArrayHasKey('baseline', $unjudged);
         self::assertNull($unjudged['baseline']);
-        self::assertSame([null, null, null], array_column($unjudged['violations'], 'baselineVerdict'));
+        self::assertSame([null, null, null, null], array_column($unjudged['violations'], 'baselineVerdict'));
 
         foreach (['json', 'html', 'summary', 'text', 'github', 'gitlab', 'checkstyle', 'sarif', 'metrics', 'health', 'suppressed'] as $format) {
             $options = ['--baseline' => $this->baselinePath, '--format' => $format];
@@ -299,7 +300,7 @@ final class CheckCommandBaselineTest extends TestCase
                 }
                 $data = json_decode($body, true, flags: \JSON_THROW_ON_ERROR);
                 self::assertSame(1, $data['baseline']['worsened']);
-                self::assertSame(0, $data['baseline']['withinAccepted']);
+                self::assertSame(1, $data['baseline']['withinAccepted']);
                 self::assertMatchesRegularExpression('/"baselineVerdict":\s*"no-entry"/', $body);
                 self::assertMatchesRegularExpression('/"baselineVerdict":\s*"worsened"/', $body);
                 self::assertMatchesRegularExpression('/"currentCount":\s*2/', $body);
@@ -309,6 +310,11 @@ final class CheckCommandBaselineTest extends TestCase
                 self::assertStringNotContainsString('baselineVerdict', $body);
                 self::assertStringNotContainsString('withinAccepted', $body);
                 continue;
+            }
+            if (\in_array($format, ['summary', 'text'], true)) {
+                self::assertSame(1, substr_count($body, 'Baseline: 1 entries within accepted levels.'), $format);
+                $without = $this->runCheck(['--format' => $format], captureErrors: true);
+                self::assertStringNotContainsString('within accepted levels', $without->getDisplay(), $format);
             }
             self::assertStringContainsString('worsened: accepted at 1 occurrence, now 2', $body, $format);
             self::assertSame(\in_array($format, ['text', 'summary'], true), str_contains($body, 'not in the baseline'), $format);
@@ -340,16 +346,17 @@ final class CheckCommandBaselineTest extends TestCase
         $bad = $entry;
         unset($bad['count']);
         $bad['magnitudes'] = [1];
-        foreach ([[$entry, $bad], [$bad, $entry]] as $lines) {
-            $file['entries'][$key] = [...$lines, 42];
+        $invalidMode = [...$entry, 'mode' => 'unknown'];
+        foreach ([[$invalidMode, $bad], [$bad, $invalidMode]] as $lines) {
+            $file['entries'][$key] = [...$lines, $entry, 42];
             file_put_contents($this->baselinePath, json_encode($file, \JSON_THROW_ON_ERROR));
             $check = $this->runCheck(['--format' => 'json', '--baseline' => $this->baselinePath], captureErrors: true);
             $data = json_decode($check->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
             self::assertSame('not-compared', $data['violations'][0]['baselineVerdict']);
             self::assertSame('shape-mismatch', $data['violations'][0]['baselineReason']);
-            self::assertSame(3, $data['baseline']['inert']);
+            self::assertSame(4, $data['baseline']['inert']);
             self::assertSame(0, $data['baseline']['notCompared']);
-            self::assertSame(['duplicate-identity' => 1, 'malformed' => 1, 'shape-mismatch' => 1], $data['baseline']['reasons']);
+            self::assertSame(['duplicate-identity' => 1, 'malformed' => 1, 'shape-mismatch' => 1, 'unrecognized-mode' => 1], $data['baseline']['reasons']);
         }
     }
 
@@ -562,10 +569,12 @@ final class CheckCommandBaselineTest extends TestCase
             '--format' => 'json',
         ], captureErrors: true);
         self::assertSame(0, $check->getStatusCode(), $check->getDisplay());
-        /** @var array{summary: array{filesAnalyzed: int, violationCount: int}, projectScope: array{state: string}, violations: list<array{metricValue: int, severity: string, baselineVerdict: string, baselineReason: string}>} $report */
+        /** @var array{baseline: array{notCompared: int}, summary: array{filesAnalyzed: int, violationCount: int}, projectScope: array{state: string}, violations: list<array{metricValue: int, severity: string, baselineVerdict: string, baselineReason: string}>} $report */
         $report = json_decode($check->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
         self::assertSame(1, $report['summary']['filesAnalyzed']);
         self::assertSame('narrowed', $report['projectScope']['state']);
+        self::assertSame(1, $report['baseline']['notCompared']);
+        self::assertStringContainsString('1 baseline entries were not compared: outside-coverage', $check->getErrorOutput());
         self::assertSame(1, $report['summary']['violationCount']);
         self::assertCount(1, $report['violations']);
         self::assertSame($groups, $report['violations'][0]['metricValue']);

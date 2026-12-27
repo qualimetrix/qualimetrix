@@ -119,8 +119,16 @@ final class CheckFindingProjectionBaselineReportingTest extends TestCase
             [$unmeasured],
             [$outside],
             [$uncompared],
+            statuses: [
+                $stale->identity->key() => 'stale',
+                $unmeasured->identity->key() => 'unmeasured',
+                $outside->identity->key() => 'outside-coverage',
+                $uncompared->identity->key() => 'not-compared',
+                'present' => 'not-compared',
+            ],
             reasons: [
-                $unmeasured->identity->key() => 'rule-disabled',
+                'present' => 'analysis-incomplete',
+                $unmeasured->identity->key() => 'producer-not-measured',
                 $outside->identity->key() => 'paths-differ',
                 $uncompared->identity->key() => 'analysis-incomplete',
             ],
@@ -136,9 +144,9 @@ final class CheckFindingProjectionBaselineReportingTest extends TestCase
         $display = $output->fetch();
         self::assertStringContainsString('1 baseline entries are stale', $display);
         self::assertStringContainsString('2 baseline entries are unused (1 stale, 1 inert)', $display);
-        self::assertStringContainsString('1 baseline entries were not measured by this run: rule-disabled', $display);
+        self::assertStringContainsString('1 baseline entries were not measured by this run: producer-not-measured', $display);
         self::assertStringContainsString("1 baseline entries lie outside this run's coverage: paths-differ", $display);
-        self::assertStringContainsString('1 baseline entries were not compared: analysis-incomplete', $display);
+        self::assertStringContainsString('2 baseline entries were not compared: analysis-incomplete', $display);
         foreach ([$stale, $unmeasured, $outside, $uncompared] as $hidden) {
             self::assertStringNotContainsString($hidden->identity->subjectKey, $display);
             self::assertStringNotContainsString($hidden->selector()->value, $display);

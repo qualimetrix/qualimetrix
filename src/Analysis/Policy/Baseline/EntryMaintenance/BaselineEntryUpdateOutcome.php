@@ -15,15 +15,22 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\EntrySelector;
  */
 final readonly class BaselineEntryUpdateOutcome
 {
+    public ?string $comparisonStatus;
+    public ?string $reasonCode;
+
+    /** @param array{code?: ?string, status?: string} $reason */
     private function __construct(
         public BaselineIdentity $identity,
         public BaselineUpdateDisposition $disposition,
         public ?BaselineUpdateRefusalReason $refusalReason = null,
-        public ?string $reasonCode = null,
+        array $reason = [],
         public ?AcceptedLevel $previousLevel = null,
         public ?AcceptedLevel $currentLevel = null,
         public ?EntrySelector $selector = null,
-    ) {}
+    ) {
+        $this->comparisonStatus = $reason['status'] ?? null;
+        $this->reasonCode = $reason['code'] ?? null;
+    }
 
     public static function accepted(BaselineIdentity $identity): self
     {
@@ -55,7 +62,7 @@ final readonly class BaselineEntryUpdateOutcome
         return new self(
             $entry->identity,
             BaselineUpdateDisposition::Removed,
-            reasonCode: $reason->value,
+            reason: ['code' => $reason->value],
             selector: $entry->selector(),
         );
     }
@@ -70,9 +77,9 @@ final readonly class BaselineEntryUpdateOutcome
         return new self($identity, BaselineUpdateDisposition::Unchanged);
     }
 
-    public static function notCompared(BaselineIdentity $identity, string $reasonCode): self
+    public static function notCompared(BaselineIdentity $identity, string $reasonCode, string $comparisonStatus = 'not-compared'): self
     {
-        return new self($identity, BaselineUpdateDisposition::NotCompared, reasonCode: $reasonCode);
+        return new self($identity, BaselineUpdateDisposition::NotCompared, reason: ['code' => $reasonCode, 'status' => $comparisonStatus]);
     }
 
     public static function refused(BaselineIdentity $identity, BaselineUpdateRefusalReason $reason): self
@@ -82,6 +89,6 @@ final readonly class BaselineEntryUpdateOutcome
 
     public static function skipped(BaselineIdentity $identity, ?string $reasonCode = null): self
     {
-        return new self($identity, BaselineUpdateDisposition::Skipped, reasonCode: $reasonCode);
+        return new self($identity, BaselineUpdateDisposition::Skipped, reason: ['code' => $reasonCode]);
     }
 }

@@ -506,7 +506,17 @@ JSON и summary отбирают кандидатов из полной попу
 
 `summary` и `text` показывают число принятых записей и помечают `no-entry`. GitHub, GitLab, Checkstyle и SARIF добавляют в сообщение только превышение или причину пропуска сравнения. Принятые находки скрыты. `metrics`, `health` и `suppressed` не публикуют эти состояния.
 
-При нескольких причинах для одной записи порядок выбора такой: `malformed`, `undeclared-channel`, `level-not-declared`, `baseline-audit-channel`, `change-event-channel`, `shape-mismatch`, `unrecognized-mode`, `configuration-error-channel`, `duplicate-identity`, `retired-closure-identity`.
+`baselineReason` объясняет одну находку. `baseline.reasons` считает записи по причинам, в том числе записи без находки. `suppressed-in-code` относится только к возвращённым находкам. Сравнение может быть недоступно по следующим причинам:
+
+- `analysis-incomplete`: анализ или необходимые для сравнения данные неполны.
+- `producer-not-measured`: в этом прогоне канал не измерялся на данном уровне.
+- `outside-coverage`: субъект вне сопоставимого охвата.
+- `paths-differ`: текущие и записанные пути охватывают разные наборы файлов.
+- `exclusions-differ`: исключения изменили сравниваемый набор файлов.
+- `metadata-unknown`: по метаданным файлов или проекта нельзя установить охват.
+- `magnitude-unavailable`: хотя бы у одного члена группы нет конечного числового значения.
+
+У неприменимой записи есть собственная причина. Порядок важен только для нескольких записей с одним идентификатором: находка получает первый подходящий код из списка, а в счётчиках каждая запись сохраняет свою причину: `malformed`, `undeclared-channel`, `level-not-declared`, `baseline-audit-channel`, `change-event-channel`, `shape-mismatch`, `unrecognized-mode`, `configuration-error-channel`, `duplicate-identity`, `retired-closure-identity`.
 
 `violationsMeta` также сообщает `shown` — число нарушений, фактически
 включённых в этот payload; оно может быть меньше `total`, когда

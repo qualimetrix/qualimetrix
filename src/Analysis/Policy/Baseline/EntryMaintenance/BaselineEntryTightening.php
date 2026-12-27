@@ -47,7 +47,7 @@ final readonly class BaselineEntryTightening
             if (\in_array($reason, [BaselineUpdateRefusalReason::UndeclaredChannel->value, BaselineUpdateRefusalReason::ShapeMismatch->value], true)) {
                 return [$entry, BaselineEntryUpdateOutcome::refused($entry->identity, BaselineUpdateRefusalReason::from($reason))];
             }
-            return [$entry, BaselineEntryUpdateOutcome::notCompared($entry->identity, $reason)];
+            return [$entry, BaselineEntryUpdateOutcome::notCompared($entry->identity, $reason, $status)];
         }
         if ($group === null) {
             return [$entry, BaselineEntryUpdateOutcome::skipped($entry->identity)];

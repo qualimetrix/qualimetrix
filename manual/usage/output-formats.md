@@ -506,7 +506,17 @@ A finding's `baselineVerdict` is `null` without a baseline and for configuration
 
 `summary` and `text` count accepted entries and mark `no-entry`. GitHub, GitLab, Checkstyle and SARIF append only worsening or the reason for skipping comparison to the message. Accepted findings stay hidden. `metrics`, `health` and `suppressed` publish none of these states.
 
-When repeated entries give different reasons for one identity, the first in this order wins: `malformed`, `undeclared-channel`, `level-not-declared`, `baseline-audit-channel`, `change-event-channel`, `shape-mismatch`, `unrecognized-mode`, `configuration-error-channel`, `duplicate-identity`, `retired-closure-identity`.
+`baselineReason` explains one finding. `baseline.reasons` counts entries by reason, including entries without a finding. `suppressed-in-code` applies only to restored findings. The comparison can be unavailable for these reasons:
+
+- `analysis-incomplete`: analysis or the required evidence is incomplete.
+- `producer-not-measured`: the run did not measure the channel at this subject level.
+- `outside-coverage`: the subject falls outside comparable coverage.
+- `paths-differ`: the current and recorded paths cover different populations.
+- `exclusions-differ`: the exclusions changed the population being compared.
+- `metadata-unknown`: file or project metadata cannot establish coverage.
+- `magnitude-unavailable`: at least one group member lacks a finite magnitude.
+
+An inert entry has its own reason. Only when multiple entries claim the same identity does order matter: the finding uses the first applicable code in this list, while each entry keeps its own reason in the counts: `malformed`, `undeclared-channel`, `level-not-declared`, `baseline-audit-channel`, `change-event-channel`, `shape-mismatch`, `unrecognized-mode`, `configuration-error-channel`, `duplicate-identity`, `retired-closure-identity`.
 
 `violationsMeta`
 also reports `shown` — the number of violations actually included in this

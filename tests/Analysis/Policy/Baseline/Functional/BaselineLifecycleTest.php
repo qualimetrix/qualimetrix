@@ -365,7 +365,7 @@ final class BaselineLifecycleTest extends TestCase
 
             $update = self::command(BaselineUpdateCommand::class, $baseline);
             self::assertSame(Command::SUCCESS, $update->getStatusCode(), $update->getDisplay());
-            self::assertStringContainsString('not compared  ns:App coupling.cbo (producer-not-measured)', $update->getDisplay());
+            self::assertStringContainsString('not compared  ns:App coupling.cbo (unmeasured: producer-not-measured)', $update->getDisplay());
             self::assertSame($before, file_get_contents('baseline.json'));
 
             $cleanup = self::command(BaselineCleanupCommand::class, $baseline);

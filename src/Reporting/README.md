@@ -744,7 +744,7 @@ SARIF `uri` encodes the original path bytes, so `%FF` remains an invalid byte
 address and literal percent becomes `%25`. Display `file` is not exact identity;
 use canonical `subject`, whose components also escape reserved separators.
 
-**`acceptedLevel`:** `null` unless a baseline entry accompanies a measured breach or a present incomparable group (see [Accepted level and baseline verdict](#accepted-level-and-baseline-verdict) below), in which case it is `{ "shape": "magnitude" | "occurrence", "describe": "25", "count": 1 }`. The sibling `baselineVerdict` distinguishes `worsened` from `not-compared`. For a `magnitude` channel, the current value is the sibling `metricValue` field — not duplicated here.
+**`acceptedLevel`:** `null` when no accepted level is available. For a magnitude it carries `{ "shape": "magnitude", "describe": "25", "count": 1 }`; the current value is `metricValue`. A worsened occurrence group carries `{ "shape": "occurrence", "describe": "1 occurrence", "count": 1, "currentCount": 2 }`. Only a measured increase in occurrences includes `currentCount`. Read `baselineVerdict` independently (see [Accepted level and baseline verdict](#accepted-level-and-baseline-verdict)).
 
 **Identity fields:** `symbol` remains the logical/display projection. Stable
 machine identity is `channel + subject + optional occurrence + optional edge`:
@@ -1009,7 +1009,7 @@ $finding->code // Stable finding code for identification
 $finding->symbolPath    // SymbolPath object
 $finding->location      // Location object (file, line); check isNone() for architectural findings
 $finding->metricValue   // int|float|null
-$finding->acceptedLevel // ?AcceptedLevel — stored cap for breached or not-compared groups
+$finding->acceptedLevel // ?AcceptedLevel — stored cap for worsened or not-compared groups
 $finding->baselineVerdict // ?string — worsened / not-compared / no-entry
 $finding->uncomparedReason // ?string — scalar comparison reason
 

@@ -267,6 +267,13 @@ final class NamedViewBaselineTest extends TestCase
         $this->configure(exposeInRoles: true);
         $narrow = $this->check(self::SOURCE);
         self::assertSame([], $this->findings($narrow));
+        $counts = json_decode($narrow->getDisplay(), true, flags: \JSON_THROW_ON_ERROR)['baseline'];
+        self::assertSame([
+            'withinAccepted' => 1, 'worsened' => 0, 'stale' => 0, 'unmeasured' => 0,
+            'outsideCoverage' => 1, 'notCompared' => 0, 'inert' => 0, 'reasons' => ['outside-coverage' => 1],
+        ], $counts);
+        unset($counts['reasons']);
+        self::assertSame(2, array_sum($counts));
         self::assertStringContainsString("1 baseline entries lie outside this run's coverage: outside-coverage", $narrow->getErrorOutput());
         self::assertStringNotContainsString('stale', $narrow->getErrorOutput());
         $options = ['paths' => [self::SOURCE], '--force' => true];
