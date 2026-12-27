@@ -202,7 +202,7 @@ final class EvidenceWalkTest extends TestCase
         $graph = self::createStub(DependencyGraphInterface::class);
         $graph->method('getAllDependencies')->willReturn([self::edge('lib\\api'), self::edge('Lib\\Hidden')]);
         $view = self::views()->get('roles');
-        $view->registry()->contextFactory()->bindGraph($graph, [SymbolPath::forClass('Lib', 'Api')]);
+        $view->registry()->contextFactory->bindGraph($graph, [SymbolPath::forClass('Lib', 'Api')]);
         $session = new PopulationSession(static fn(string $producer): bool => $producer === 'architecture.internal-access');
         $context = new AnalysisContext(new InMemoryMetricRepository(), $graph, populationSession: $session);
         $result = (new EdgeEvidenceWalk(new ViewSet([$view]), $context))->collect()['roles'];

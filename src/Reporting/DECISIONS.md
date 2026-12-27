@@ -1,5 +1,9 @@
 # Reporting decisions
 
+**Keep Reporting and Contract/Report mutually dependent.** The builder
+supplies scope and the report carries the original selection. A parallel
+selection model could describe different findings from those published.
+
 Rules in force, each with its reason and the alternatives already rejected.
 Rewrite an entry in place when the decision changes; history is in Git.
 
@@ -27,6 +31,11 @@ debt or the baseline. It also does not say that the change caused the problem;
 that would need a comparison of two analysed versions.
 
 ## What each format may carry
+
+**Formatters declare option keys privately within Reporting.** Only the registry
+asks individual formatters which keys they read. Console consumes the combined
+list, so the optional declaration interface belongs with format options and
+adds no requirement to the public formatter port.
 
 **Every run goes through the chosen formatter, also one with no files or only
 failed files.** A special message for these cases broke the promised format on

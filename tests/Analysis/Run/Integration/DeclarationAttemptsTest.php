@@ -164,7 +164,7 @@ final class DeclarationAttemptsTest extends TestCase
             $binding = $policy->assignmentReference($graph, $classes, $reference, null, $classes);
             $views = $policy->getPreparedConfiguration();
             self::assertNotNull($views);
-            self::assertTrue($binding->coversResolved($views->get('default')->registry()->contextFactory()));
+            self::assertTrue($binding->coversResolved($views->get('default')->registry()->contextFactory));
             self::assertContains('Lib\Second', $binding->context('Valid')->parentClasses);
             $sealed = $attempts->finish();
             self::assertNotNull($sealed);

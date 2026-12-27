@@ -1,5 +1,9 @@
 # Cache decisions
 
+**Keep the reciprocal Cache and Contract references.** Snapshot locations
+return the same clear outcome as the cache implementation. A second outcome
+type would split the meaning of successful removal.
+
 Rules in force, each with its reason and the alternatives already rejected.
 Rewrite an entry in place when the decision changes; history is in Git.
 

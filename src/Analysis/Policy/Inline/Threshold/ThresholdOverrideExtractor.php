@@ -13,8 +13,8 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\Override\OverrideValidatorInterfa
 use Qualimetrix\Analysis\Finding\Contract\Rule\Override\ThresholdOverrideRequest;
 use Qualimetrix\Analysis\Finding\Contract\RuleOptionForms;
 use Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride;
-use Qualimetrix\Analysis\Policy\Inline\Contract\DocumentationRegions;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Threshold\ThresholdDiagnostic;
+use Qualimetrix\Analysis\Policy\Inline\Extraction\Comment\DocumentationRegions;
 use Qualimetrix\Analysis\Policy\Inline\ThresholdOverrideExtractionResult;
 use Qualimetrix\Core\Symbol\MetricSubject;
 

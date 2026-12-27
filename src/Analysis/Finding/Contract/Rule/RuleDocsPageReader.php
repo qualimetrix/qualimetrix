@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Finding\Contract\Rule;
 
 use LogicException;
+use Qualimetrix\Analysis\Finding\RuleMetadata\RuleFamily;
+use Qualimetrix\Analysis\Finding\RuleMetadata\RuleOwnConstantReader;
 
 /**
  * Reads the documentation page a rule class declares for itself.

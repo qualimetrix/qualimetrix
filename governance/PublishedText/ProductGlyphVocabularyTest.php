@@ -32,7 +32,7 @@ final class ProductGlyphVocabularyTest extends TestCase
             self::assertIsString($source, $file->getPathname());
             $nodes = $parser->parse($source) ?? [];
             $inputCharacters = [];
-            if ($file->getPathname() === \dirname(__DIR__, 2) . '/src/Analysis/Policy/Inline/Contract/SuppressionSyntax.php') {
+            if ($file->getPathname() === \dirname(__DIR__, 2) . '/src/Analysis/Policy/Inline/Extraction/Comment/SuppressionSyntax.php') {
                 foreach ($finder->findInstanceOf($nodes, Node\Stmt\ClassConst::class) as $declaration) {
                     foreach ($declaration->consts as $constant) {
                         if ($constant->name->toString() !== 'SPACE_NAMES' || !$constant->value instanceof Node\Expr\Array_) {

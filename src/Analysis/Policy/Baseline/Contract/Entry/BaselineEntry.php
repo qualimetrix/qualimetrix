@@ -7,7 +7,7 @@ namespace Qualimetrix\Analysis\Policy\Baseline\Contract\Entry;
 use InvalidArgumentException;
 
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineEntryValues;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineEntryValues;
 
 /**
  * One accepted group: an identity, how many findings shared it at capture,

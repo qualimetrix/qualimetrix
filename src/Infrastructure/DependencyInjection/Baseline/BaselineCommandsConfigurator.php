@@ -8,9 +8,9 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclarationRegistryInte
 
 use Qualimetrix\Analysis\Policy\Baseline\Capture\BaselineGenerator;
 use Qualimetrix\Analysis\Policy\Baseline\ChannelRename\BaselineChannelRenamer;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineLoader;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineLoader;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineWriter;
 use Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineCleaner;
 use Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineUpdater;
 use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryExplanationService;

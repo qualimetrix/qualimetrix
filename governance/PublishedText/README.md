@@ -24,7 +24,8 @@ looks ASCII in the source. A new literal character requires an ASCII-table
 decision. Runtime-generated glyphs, non-PHP producers and analysed source data
 are outside this census. Comments are not parsed as literals.
 
-The exact `SuppressionSyntax::SPACE_NAMES` array keys are input characters:
+In Inline's `Extraction/Comment/SuppressionSyntax.php`, the exact
+`SuppressionSyntax::SPACE_NAMES` array keys are input characters:
 its diagnostic publishes their ASCII code-point names. They are excluded by
 native constant/key nodes; other literals in that file remain examined. A new
 literal used only as input data can cause a false refusal until its ownership

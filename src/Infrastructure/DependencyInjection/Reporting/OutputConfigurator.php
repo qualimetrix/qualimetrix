@@ -7,7 +7,7 @@ namespace Qualimetrix\Infrastructure\DependencyInjection\Reporting;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclarationRegistryInterface;
 
 use Qualimetrix\Analysis\Finding\Contract\Filter\ChannelFileScope;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineLoader;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineLoader;
 use Qualimetrix\Analysis\Policy\Baseline\EntryBinding\UnusedEntryAudit;
 use Qualimetrix\Analysis\Policy\Inline\Contract\AnnotationSuppressionInterface;
 use Qualimetrix\Infrastructure\DependencyInjection\ChannelCatalog\DeclaredChannelFileScope;

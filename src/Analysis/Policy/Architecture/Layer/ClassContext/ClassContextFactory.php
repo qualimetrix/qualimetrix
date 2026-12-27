@@ -11,7 +11,6 @@ use LogicException;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\KnownTypes;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 /**
@@ -193,7 +192,19 @@ final class ClassContextFactory
         );
     }
 
-    public function knownTypes(): KnownTypes
+    /**
+     * Capture the current binding before another graph or installation is bound.
+     *
+     * @return array{
+     *     graph: ?DependencyFactsInterface,
+     *     analysed: AnalysedDeclarations,
+     *     installDeclares: (Closure(string): bool)|null,
+     *     spellings: ?NameSpellingIndex,
+     *     installSpelling: (Closure(string): ?string)|null,
+     *     work: ?AssignmentWork
+     * }
+     */
+    public function typeSources(): array
     {
         $source = $this->externalSupertypes;
         $installed = $this->relations?->installed;
@@ -208,14 +219,14 @@ final class ClassContextFactory
                 : $installed->spelling(...);
         }
 
-        return new KnownTypes(
-            $this->graph,
-            $this->analysed,
-            $installDeclares,
-            $this->nameSpellings,
-            $declaredSpelling,
-            $this->work,
-        );
+        return [
+            'graph' => $this->graph,
+            'analysed' => $this->analysed,
+            'installDeclares' => $installDeclares,
+            'spellings' => $this->nameSpellings,
+            'installSpelling' => $declaredSpelling,
+            'work' => $this->work,
+        ];
     }
 
     private function rebuildDerivedFacts(): void

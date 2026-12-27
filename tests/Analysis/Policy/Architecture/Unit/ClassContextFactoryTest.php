@@ -30,6 +30,8 @@ use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\AnalysedDeclarations;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Ancestry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
@@ -70,6 +72,50 @@ use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 final class ClassContextFactoryTest extends TestCase
 {
     private const bool INTERFACE_EXTENDS = true;
+
+    #[Test]
+    public function itKeepsKnownTypesBoundToTheOriginalGraphAndInstallAfterRebinding(): void
+    {
+        $factory = new ClassContextFactory();
+        $owner = SymbolPath::fromClassFqn('App\Owner');
+        $target = SymbolPath::fromClassFqn('Lib\Target');
+        $graph = self::graphWith([[$owner, $target, DependencyType::New_]]);
+        $factory->bindGraph($graph, [$owner], static fn(string $name): bool => $name === 'Vendor\Installed');
+        $original = KnownTypes::fromContext($factory);
+        $factory->bindGraph(self::graphWith([]), []);
+        $current = KnownTypes::fromContext($factory);
+
+        $names = ['App\Owner', 'Lib\Target', 'Vendor\Installed'];
+        self::assertSame(array_fill_keys($names, true), $original->among($names));
+        self::assertSame('Lib\Target', $original->suggestedSpelling('lib\target'));
+        self::assertSame([], $current->among($names));
+        self::assertFalse($current->installConsulted());
+        self::assertNull($current->suggestedSpelling('lib\target'));
+    }
+
+    #[Test]
+    public function itDeclinesAnUnobservedMetricClassDuringPrivateBinding(): void
+    {
+        $factory = new ClassContextFactory(new AssignmentWork(1000, 100000));
+        $factory->bindGraph(self::graphWith([]), []);
+        $this->expectException(AssignmentLimit::class);
+        $factory->completeObserved([SymbolPath::fromClassFqn('App\Missing')]);
+    }
+
+    #[Test]
+    public function itDeclinesIncompleteContextCoverageOnlyDuringPrivateBinding(): void
+    {
+        $index = new NameSpellingIndex(self::graphWith([]), [SymbolPath::fromClassFqn('App\A')]);
+        $coverage = new ContextCoverage($index, []);
+        try {
+            $coverage->requireComplete(null);
+            self::fail('An incomplete binding without a budget must report a logic error.');
+        } catch (LogicException $error) {
+            self::assertSame('Assignment contexts do not cover exactly the observed names.', $error->getMessage());
+        }
+        $this->expectException(AssignmentLimit::class);
+        $coverage->requireComplete(new AssignmentWork(1000, 100000));
+    }
 
     #[Test]
     public function itComparesIsolatesByKeyWhenTheMetricSpellingWinnerMovesToTheEnd(): void
@@ -215,7 +261,7 @@ final class ClassContextFactoryTest extends TestCase
         self::assertSame([], $provisional);
         self::assertSame(['module-{module}'], $views->get('modules')->emptyTemplateNames());
         foreach ($views->all() as $view) {
-            self::assertSame($reference, $view->registry()->contextFactory());
+            self::assertSame($reference, $view->registry()->contextFactory);
         }
         self::assertSame(['App\Alpha', 'App\Beta', 'Docs\Only', 'countable'], (new NameSpellingIndex($graph, [$a, $b]))->observedNames());
         self::assertSame('Countable', $reference->cachedObserved('countable')?->fqn);
@@ -366,10 +412,10 @@ final class ClassContextFactoryTest extends TestCase
                 $views = $live->getPreparedConfiguration();
                 self::assertNotNull($views);
                 $registry = $views->get('default')->registry();
-                $accepted = $registry->contextFactory();
+                $accepted = $registry->contextFactory;
                 match ($probe) {
-                    'met' => $accepted->knownTypes()->met('Lib\X'),
-                    'spelling' => $accepted->knownTypes()->suggestedSpelling('Lib\X'),
+                    'met' => KnownTypes::fromContext($accepted)->met('Lib\X'),
+                    'spelling' => KnownTypes::fromContext($accepted)->suggestedSpelling('Lib\X'),
                     'warning' => $live->notJudgedWarning(new ProjectScopeJudgement()),
                     default => null,
                 };
@@ -413,8 +459,8 @@ final class ClassContextFactoryTest extends TestCase
         self::assertSame([DependencyType::Docblock, DependencyType::Docblock, DependencyType::TypeHint], array_column($graph->getAllDependencies(), 'type'));
         self::assertSame([], $factory->build($source)->parentClasses);
         self::assertSame('vendor\upper\base', (new NameSpellingIndex($graph, [$source]))->spellingOf('Vendor\Upper\Base'));
-        self::assertTrue($factory->knownTypes()->met('Docs\Only'));
-        self::assertSame('Docs\**', $factory->knownTypes()->suggestedPattern('docs\**'));
+        self::assertTrue(KnownTypes::fromContext($factory)->met('Docs\Only'));
+        self::assertSame('Docs\**', KnownTypes::fromContext($factory)->suggestedPattern('docs\**'));
         self::assertCount(1, $graph->getClassLikeDeclarations());
     }
 
@@ -974,8 +1020,8 @@ PHP);
         $factory->bindGraph($graph, [$subject]);
 
         self::assertSame('Vendor\\Contract', $index->spellingOf('vendor\\contract'));
-        self::assertTrue($factory->knownTypes()->met('Vendor\\Contract'));
-        self::assertFalse($factory->knownTypes()->met('vendor\\contract'));
+        self::assertTrue(KnownTypes::fromContext($factory)->met('Vendor\\Contract'));
+        self::assertFalse(KnownTypes::fromContext($factory)->met('vendor\\contract'));
     }
 
     #[Test]
@@ -1001,7 +1047,7 @@ PHP);
             [[$subject, $base, DependencyType::Extends]],
             [self::declaration($subject, ClassType::Class_)],
         ), [$subject]);
-        self::assertTrue($factory->knownTypes()->met('Vendor\\Readable'));
+        self::assertTrue(KnownTypes::fromContext($factory)->met('Vendor\\Readable'));
 
         $context = $factory->build($subject);
 

@@ -12,11 +12,11 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineEntry;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineIdentity;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\EntrySelector;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\InertBaselineEntry;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineEntryParser;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineLoader;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineEntryOrder;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineEntryParser;
 
-use Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineEntryOrder;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineLoader;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineWriter;
 
 /**
  * One entry line as the *file* spells it, read without turning it into a

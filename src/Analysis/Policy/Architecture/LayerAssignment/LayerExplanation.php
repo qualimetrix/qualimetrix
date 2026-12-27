@@ -42,7 +42,7 @@ final readonly class LayerExplanation
     public static function forLayer(LayerRegistry $registry, int $index, string $observedFqn): self
     {
         $layer = $registry->definitions()[$index] ?? throw new OutOfBoundsException('Unknown layer index.');
-        $context = $registry->contextFactory()->cachedObserved($observedFqn);
+        $context = $registry->contextFactory->cachedObserved($observedFqn);
         if ($context === null || !$context->graphBacked) {
             throw new LogicException('Layer explanation requires an already resolved class context.');
         }

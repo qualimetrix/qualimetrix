@@ -19,7 +19,7 @@ final readonly class AssignmentReference
         private array $provisional,
     ) {
         foreach ($views->all() as $view) {
-            if (!$contexts->completedForAssignments || $view->registry()->contextFactory() !== $contexts) {
+            if (!$contexts->completedForAssignments || $view->registry()->contextFactory !== $contexts) {
                 throw new LogicException('All views must share the completed assignment binding.');
             }
         }
@@ -170,7 +170,7 @@ final readonly class AssignmentReference
             }
         }
 
-        return $this->coversResolved($accepted->all()[0]->registry()->contextFactory());
+        return $this->coversResolved($accepted->all()[0]->registry()->contextFactory);
     }
 
     private function agreesOnDeclarations(?ClassContextFactory $accepted): bool

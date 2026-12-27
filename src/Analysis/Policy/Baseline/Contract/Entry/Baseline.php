@@ -10,9 +10,9 @@ use InvalidArgumentException;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\RecordedExclusions;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\RunScope;
 
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineFormatVersion;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineLoader;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineFormatVersion;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineLoader;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineWriter;
 
 /**
  * A loaded or freshly captured baseline file: when it was written, over which paths, under which exclusions, and the entries it holds.

@@ -13,9 +13,9 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\Baseline;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineEntry;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineIdentity;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineEntryParser;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineLoader;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineEntryParser;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineLoader;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineWriter;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Tests\Analysis\Finding\Support\StubChannelDeclarationRegistry;
@@ -144,7 +144,7 @@ final class BaselineRoundTripVOTest extends TestCase
         $this->writer->write($this->severalSubjects(), \Qualimetrix\Core\FileTarget\Resolution\TargetPath::resolve($path), $root);
         $first = (string) file_get_contents($path);
 
-        $this->writer->write($this->loader->load((new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader())->preflight($path)), \Qualimetrix\Core\FileTarget\Resolution\TargetPath::resolve($path), $root);
+        $this->writer->write($this->loader->load((new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader())->preflight($path)), \Qualimetrix\Core\FileTarget\Resolution\TargetPath::resolve($path), $root);
 
         self::assertSame($first, (string) file_get_contents($path));
     }
@@ -208,7 +208,7 @@ final class BaselineRoundTripVOTest extends TestCase
         $path = $this->tempDir . '/baseline.json';
         $this->writer->write($baseline, \Qualimetrix\Core\FileTarget\Resolution\TargetPath::resolve($path), AbsolutePath::fromString('/home/user/project'));
 
-        return $this->loader->load((new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader())->preflight($path));
+        return $this->loader->load((new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader())->preflight($path));
     }
 
     private static function fixtureExclusions(): \Qualimetrix\Analysis\Policy\Baseline\Contract\RecordedExclusions

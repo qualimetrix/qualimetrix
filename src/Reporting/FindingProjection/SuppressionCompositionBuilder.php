@@ -138,10 +138,9 @@ final readonly class SuppressionCompositionBuilder
     }
 
     /**
-     * `BaselineIdentity` itself is Baseline-internal (no cross-owner consumer
-     * is declared for it), so its `describe()` is replicated here from the
-     * same public `Finding` fields {@see \Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineIdentity::forFinding()}
-     * builds from, rather than by constructing that type directly.
+     * Reporting receives findings here. The baseline explanation adapter
+     * reads the identity through its declared contract. Use the same fields as
+     * {@see \Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineIdentity::forFinding()}.
      *
      * Must stay byte-for-byte what `describe()` produces: the two occurrence
      * and edge components are what actually distinguishes a baseline entry

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Finding\Contract\Rule;
 
 use LogicException;
+use Qualimetrix\Analysis\Finding\RuleMetadata\RuleFamily;
 
 /**
  * The grammar every registered producer's name obeys.

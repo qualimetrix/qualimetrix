@@ -19,8 +19,8 @@ use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\RuleMetadata;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementSelection;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineEntryParser;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineLoader;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineEntryParser;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineLoader;
 use Qualimetrix\Analysis\Policy\Baseline\EntryBinding\UnusedEntryAudit;
 use Qualimetrix\Analysis\Policy\Baseline\EntryBinding\UnusedEntryRule;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
@@ -206,7 +206,7 @@ final class ConfigurationErrorProjectionTest extends TestCase
         $configurationError = $this->makeConfigurationError();
 
         $result = $this->project([$configurationError], new FindingProjectionOptions(
-            baselineDocument: (new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader())->preflight($this->writeBaselineFile([
+            baselineDocument: (new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader())->preflight($this->writeBaselineFile([
                 $configurationError->subject->toCanonical() => [
                     ['channel' => $configurationError->channel()->code, 'count' => 1],
                 ],

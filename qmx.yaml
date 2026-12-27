@@ -77,7 +77,6 @@ rules:
         - exact: 'Qualimetrix\Core\Pattern'
         - exact: 'Qualimetrix\Core\Symbol'
         - exact: 'Qualimetrix\Reporting\Contract\Report'
-        - exact: 'Qualimetrix\Analysis\Policy\Baseline\Contract\Entry'
         - exact: 'Qualimetrix\Analysis\Run\Contract\Discovery'
         - exact: 'Qualimetrix\Reporting\FindingProjection\Contract'
     suppress_paths:

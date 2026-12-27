@@ -1,5 +1,10 @@
 # Dependency model decisions
 
+**Keep graph construction coupled to Contract/Observation and Projection.**
+Both require the same binding and canonical input. Extraction and Handler
+likewise share one mutable traversal context; duplicating its state would
+make ownership depend on handler order.
+
 Rules in force, each with its reason and the alternatives already rejected.
 Rewrite an entry in place when the decision changes; history is in Git.
 
@@ -28,6 +33,10 @@ admit the kind then reports a violation. Adding a kind to an alias would widen
 existing permissions without a word.
 
 ## Documented types
+
+**Entering a node resolves documented sites immediately.** A deferred walk could
+skip an import outside a class or read bindings after leaving the node. The
+visitor records the sites before native dispatch sets the attribute argument flag.
 
 **Types in PHPDoc are dependencies, but not coupling.** A native `array` hides the
 element type, so layer rules, cycles and exports read documented types. Class and

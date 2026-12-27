@@ -176,7 +176,7 @@ Qualimetrix\Analysis\Finding\Contract\OccurrenceKey	Analysis.Finding	30	9
 Qualimetrix\Analysis\Finding\Contract\Population\ContextGuard	Analysis.Finding	9	4
 Qualimetrix\Analysis\Finding\Contract\Population\FlagExcludes	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Population\GateInput	Analysis.Finding	33	12
-Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation	Analysis.Finding	17	5
+Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation	Analysis.Finding	16	5
 Qualimetrix\Analysis\Finding\Contract\Population\KeyPresent	Analysis.Finding	2	2
 Qualimetrix\Analysis\Finding\Contract\Population\KeyThreshold	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Population\KindIn	Analysis.Finding	1	1
@@ -311,9 +311,9 @@ Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\EntrySelector	Analysis.Polic
 Qualimetrix\Analysis\Policy\Baseline\Contract\RecordedExclusions	Analysis.Policy.Baseline	2	1
 Qualimetrix\Analysis\Policy\Baseline\Contract\RunCoverage	Analysis.Policy.Baseline	3	2
 Qualimetrix\Analysis\Policy\Baseline\Contract\RunScope	Analysis.Policy.Baseline	4	1
-Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader	Analysis.Policy.Baseline	6	2
-Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineLoader	Analysis.Policy.Baseline	8	3
-Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter	Analysis.Policy.Baseline	4	2
+Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader	Analysis.Policy.Baseline	6	2
+Qualimetrix\Analysis\Policy\Baseline\Document\BaselineLoader	Analysis.Policy.Baseline	8	3
+Qualimetrix\Analysis\Policy\Baseline\Document\BaselineWriter	Analysis.Policy.Baseline	4	2
 Qualimetrix\Analysis\Policy\Baseline\EntryBinding\UnusedEntryAudit	Analysis.Policy.Baseline	4	2
 Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineCleaner	Analysis.Policy.Baseline	2	2
 Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineCleanupCandidate	Analysis.Policy.Baseline	1	1

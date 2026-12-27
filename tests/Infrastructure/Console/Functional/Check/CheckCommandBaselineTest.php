@@ -419,9 +419,9 @@ final class CheckCommandBaselineTest extends TestCase
         $container = (new ContainerFactory())->create();
         $declarations = $container->get(\Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclarationRegistryInterface::class);
         self::assertInstanceOf(\Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclarationRegistryInterface::class, $declarations);
-        $baseline = (new \Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineLoader(
-            new \Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineEntryParser($declarations),
-        ))->load((new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader())->preflight($this->baselinePath));
+        $baseline = (new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineLoader(
+            new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineEntryParser($declarations),
+        ))->load((new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader())->preflight($this->baselinePath));
         $selectors = [$baseline->entries[0]->selector()->value, $baseline->inertEntries[0]->selector->value];
         $this->git('git init -q');
         $this->git('git config user.email test@example.com');

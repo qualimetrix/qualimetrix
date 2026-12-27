@@ -22,7 +22,7 @@ use Qualimetrix\Core\Path\AbsolutePath;
  * - the **scope**, as a {@see RunScope} rather than a bare path list, so the
  *   scope guard asks the object that derived the portable form whether it
  *   covers the recorded one instead of two sides deriving it separately;
- * - the **project root**, which {@see \Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter}
+ * - the **project root**, which {@see \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineWriter}
  *   needs to make `file:` keys portable;
  * - the **analysis result**, because `baseline:explain` reads the run's
  *   `@qmx-threshold` overrides off it, and a second analysis to fetch them

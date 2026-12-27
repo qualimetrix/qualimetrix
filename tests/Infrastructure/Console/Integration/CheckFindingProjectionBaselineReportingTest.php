@@ -18,8 +18,8 @@ use Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Finding\SuppressionBinding\UnboundSuppressionAudit;
 use Qualimetrix\Analysis\Finding\SuppressionBinding\UnboundSuppressionOptions;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineEntryParser;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineLoader;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineEntryParser;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineLoader;
 use Qualimetrix\Analysis\Policy\Baseline\EntryBinding\UnusedEntryAudit;
 use Qualimetrix\Analysis\Policy\Inline\Contract\DirectiveObservations;
 use Qualimetrix\Analysis\Policy\Inline\Suppression\SuppressionFilter;
@@ -114,7 +114,7 @@ final class CheckFindingProjectionBaselineReportingTest extends TestCase
         self::assertSame($withoutBaseline, $factory->withRunCoverage($withoutBaseline, $result, $configuration));
 
         $command = $factory->forRun($result, $configuration);
-        $document = (new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader())->preflight($this->writeBaseline([]));
+        $document = (new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader())->preflight($this->writeBaseline([]));
         $projection = $factory->withRunCoverage(new FindingProjectionOptions(baselineDocument: $document), $result, $configuration);
         self::assertSame($rules, $projection->ruleCoverage);
         self::assertNotNull($projection->runCoverage);
@@ -421,7 +421,7 @@ final class CheckFindingProjectionBaselineReportingTest extends TestCase
         );
 
         $options = new FindingProjectionOptions(
-            baselineDocument: \is_string($baselinePath) && $baselinePath !== '' ? (new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader())->preflight($baselinePath) : null,
+            baselineDocument: \is_string($baselinePath) && $baselinePath !== '' ? (new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader())->preflight($baselinePath) : null,
         );
 
         return $orchestrator->project(

@@ -6,9 +6,7 @@ namespace Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Docblock;
 
 use PhpParser\Node;
 use PhpParser\Node\Stmt;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DocumentedTypeSyntaxInterface;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyContext;
 
 /** Attached blocks share a binding scope for the lifetime of their node. */
 final class DocblockScope
@@ -31,16 +29,19 @@ final class DocblockScope
         $this->frames = [];
     }
 
-    public function enter(Node $node, ?DependencyContext $context): void
+    /** @return list<array{string, int}> Resolved targets and source lines in occurrence order. */
+    public function enter(Node $node): array
     {
         if ($node instanceof Stmt) {
             $this->syntax->observe($node);
             $this->enterOwner($node);
         }
 
-        if ($this->owned && $context !== null && !$node instanceof Stmt\Nop && $node->getComments() !== []) {
-            $this->record($node, $context);
+        if (!$this->owned || $node instanceof Stmt\Nop || $node->getComments() === []) {
+            return [];
         }
+
+        return $this->resolve($node);
     }
 
     private function enterOwner(Stmt $node): void
@@ -61,7 +62,8 @@ final class DocblockScope
         }
     }
 
-    private function record(Node $node, DependencyContext $context): void
+    /** @return list<array{string, int}> */
+    private function resolve(Node $node): array
     {
         // All attached blocks share one scope, including a binder after its use.
         $references = [];
@@ -70,7 +72,15 @@ final class DocblockScope
             array_push($references, ...$names);
         }
 
-        $this->emit($context, $references);
+        $sites = [];
+        foreach ($references as [$name, $line]) {
+            $target = DocumentedClassName::resolve($name, $this->syntax, $this->bindings);
+            if ($target !== null) {
+                $sites[] = [$target, $line];
+            }
+        }
+
+        return $sites;
     }
 
     /** @param array<string, true>|null $bindings */
@@ -86,17 +96,6 @@ final class DocblockScope
         }
         foreach ($bindings as $name => $bound) {
             $this->bindings[$name] = $bound;
-        }
-    }
-
-    /** @param list<array{string, int}> $references */
-    private function emit(DependencyContext $context, array $references): void
-    {
-        foreach ($references as [$name, $line]) {
-            $target = DocumentedClassName::resolve($name, $this->syntax, $this->bindings);
-            if ($target !== null) {
-                $context->addDependency($target, DependencyType::Docblock, $line);
-            }
         }
     }
 

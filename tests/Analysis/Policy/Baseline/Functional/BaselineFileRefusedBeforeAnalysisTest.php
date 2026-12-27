@@ -13,9 +13,9 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelIdentityInterface;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\RuleOptionsRegistry;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\Baseline;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineEntryParser;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineLoader;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineEntryParser;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineLoader;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineWriter;
 use Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineCleaner;
 use Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineUpdater;
 use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryExplanationService;
@@ -211,8 +211,8 @@ final class BaselineFileRefusedBeforeAnalysisTest extends TestCase
         $link = $this->tempDir . '/link.json';
         symlink($present, $link);
 
-        (new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader())->assertReadable($link);
-        $baseline = (new BaselineLoader(new BaselineEntryParser(StubChannelDeclarationRegistry::withDefaults())))->load((new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader())->preflight($link));
+        (new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader())->assertReadable($link);
+        $baseline = (new BaselineLoader(new BaselineEntryParser(StubChannelDeclarationRegistry::withDefaults())))->load((new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader())->preflight($link));
 
         self::assertSame([], $baseline->entries);
     }
@@ -227,13 +227,13 @@ final class BaselineFileRefusedBeforeAnalysisTest extends TestCase
         $late = null;
 
         try {
-            (new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader())->assertReadable($this->missing);
+            (new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader())->assertReadable($this->missing);
         } catch (ConfigurationRefusal $refusal) {
             $early = $refusal->getMessage();
         }
 
         try {
-            (new BaselineLoader(new BaselineEntryParser(StubChannelDeclarationRegistry::withDefaults())))->load((new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader())->preflight($this->missing));
+            (new BaselineLoader(new BaselineEntryParser(StubChannelDeclarationRegistry::withDefaults())))->load((new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader())->preflight($this->missing));
         } catch (ConfigurationRefusal $refusal) {
             $late = $refusal->getMessage();
         }
@@ -257,12 +257,12 @@ final class BaselineFileRefusedBeforeAnalysisTest extends TestCase
         $clock = new FixedClock('2026-09-01T00:00:00+00:00');
 
         $command = match ($name) {
-            'cleanup' => new BaselineCleanupCommand($run, $loader, new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader(), new BaselineCleaner($clock), new BaselineWriter(), $declarations, StubRuleCoverage::everyRuleRan()),
-            'update' => new BaselineUpdateCommand($run, $loader, new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader(), new BaselineUpdater($declarations, $clock), new BaselineWriter(), StubRuleCoverage::everyRuleRan()),
+            'cleanup' => new BaselineCleanupCommand($run, $loader, new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader(), new BaselineCleaner($clock), new BaselineWriter(), $declarations, StubRuleCoverage::everyRuleRan()),
+            'update' => new BaselineUpdateCommand($run, $loader, new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader(), new BaselineUpdater($declarations, $clock), new BaselineWriter(), StubRuleCoverage::everyRuleRan()),
             'explain' => new BaselineExplainCommand(
                 $run,
                 $loader,
-                new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader(),
+                new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader(),
                 new BoundaryExplanationService(self::createStub(ChannelIdentityInterface::class), StubRuleCoverage::everyRuleRan(), $declarations),
                 new BaselineConfiguredThresholds(self::emptyRuleRegistry(), new RuleOptionsRegistry()),
                 $declarations,

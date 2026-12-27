@@ -13,11 +13,11 @@ use PhpParser\Node;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DeclarationBinding;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveRefusal;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveRefusalReason;
-use Qualimetrix\Analysis\Policy\Inline\Contract\DocumentationRegions;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\SuppressionTarget;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\SuppressionType;
-use Qualimetrix\Analysis\Policy\Inline\Contract\SuppressionSyntax;
+use Qualimetrix\Analysis\Policy\Inline\Extraction\Comment\DocumentationRegions;
+use Qualimetrix\Analysis\Policy\Inline\Extraction\Comment\SuppressionSyntax;
 use Qualimetrix\Analysis\Policy\Inline\Threshold\ThresholdOverrideExtractor;
 
 /**

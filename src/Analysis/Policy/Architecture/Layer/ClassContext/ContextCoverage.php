@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 
 use LogicException;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 
 /** Point-in-time answers for one binding, independent of subsequent lookups. */
@@ -36,7 +37,7 @@ final readonly class ContextCoverage
             return;
         }
         if ($work !== null) {
-            throw new AssignmentMismatch();
+            throw new AssignmentLimit();
         }
         throw new LogicException('Assignment contexts do not cover exactly the observed names.');
     }

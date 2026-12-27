@@ -7,7 +7,7 @@ namespace Qualimetrix\Tests\Analysis\Policy\Inline\Unit;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Qualimetrix\Analysis\Policy\Inline\Contract\DocumentationRegions;
+use Qualimetrix\Analysis\Policy\Inline\Extraction\Comment\DocumentationRegions;
 
 /** Physical placement controls whether a tag is live; quoting controls its diagnosis. */
 #[CoversClass(DocumentationRegions::class)]

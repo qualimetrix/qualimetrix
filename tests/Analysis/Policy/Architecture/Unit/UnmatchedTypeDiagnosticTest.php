@@ -258,7 +258,7 @@ final class UnmatchedTypeDiagnosticTest extends TestCase
     private function evidence(array $definitions, array $classes = [], bool $install = true, ?array $entries = null): LayerEvidence
     {
         $registry = new LayerRegistry($definitions);
-        $registry->contextFactory()->bindGraph(self::createStub(DependencyGraphInterface::class), $classes, $install ? static fn(string $fqn): bool => false : null);
+        $registry->contextFactory->bindGraph(self::createStub(DependencyGraphInterface::class), $classes, $install ? static fn(string $fqn): bool => false : null);
 
         $sets = ['matched' => [], 'excluded' => [], 'unanswered' => [], 'undecided' => [], 'contended' => [], 'ownsIfExcluded' => []];
         return new LayerEvidence(

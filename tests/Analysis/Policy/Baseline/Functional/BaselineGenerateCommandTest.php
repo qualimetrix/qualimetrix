@@ -13,7 +13,7 @@ use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Baseline\Capture\BaselineGenerator;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineWriter;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\ProductIdentity;
@@ -151,7 +151,7 @@ $command = new \Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineG
         \Qualimetrix\Tests\Analysis\Finding\Support\StubChannelDeclarationRegistry::withDefaults(),
         new \Qualimetrix\Tests\Analysis\Policy\Baseline\Support\FixedClock(),
     ),
-    new \Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter(),
+    new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineWriter(),
     $error,
 );
 $command->setRefusalPresenter(new \Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter($error));

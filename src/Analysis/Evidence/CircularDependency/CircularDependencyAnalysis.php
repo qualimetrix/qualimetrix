@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Evidence\CircularDependency;
 
 use LogicException;
 use Qualimetrix\Analysis\Evidence\CircularDependency\Contract\CircularDependencyPreparationInterface;
+use Qualimetrix\Analysis\Evidence\CircularDependency\Edge\CycleEdgeFilter;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface;
 
