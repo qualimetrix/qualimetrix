@@ -92,15 +92,17 @@ unavailable.
 
 ## `architecture:test-policy`
 
-**It runs the rules of `check` and has no second reading of the policy.** An own
-interpreter would drift. Each case is a separate project, because its facts
-could change a layer or close a cycle in another. Only dependency kinds that
-state no fact and cannot interact share one.
+**Run the rules of `check`.** A separate interpreter would drift. Isolate cases
+to prevent facts changing another case's layers or closing a cycle. Only
+independent kinds stating no facts share a project.
 
-**Project classes are never read; a fact nobody stated is unknown.** Otherwise
-an edit of the code would change what the policy test says. Package classes are
-read, as `check` does. "Undecided" means that `check` would know more on real
-code, not that `check` doubts too.
+**Read packages as `check` does, never project code.** Unstated project facts
+stay unknown across edits. "Undecided" means `check` would know more.
+Comparisons omit cycles only `check` sees through unstated links.
+
+**`given` cannot declare traits.** State implicit `Stringable` on the consuming
+class. Comparisons cannot require a project trait's methods and layer together:
+describing it as a `Stringable` class can change its layer.
 
 **Expectations live separately.** Editing tests in configuration would invalidate snapshots.
 

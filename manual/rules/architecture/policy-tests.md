@@ -113,6 +113,8 @@ A package class is known exactly as `check` knows it: its kind, parents, interfa
 
 A stated class is a class unless you write `interface: true`: `{'App\Port': {interface: true, extends: 'Psr\Log\LoggerInterface'}}`. Stated parents and interfaces have to fit what PHP, a package or `given` says about them. The links you ask about are not checked that way, since the question is whether the policy would allow them.
 
+For `kind: trait_use`, if a project trait supplies `__toString`, state `given: {'App\Printer': {implements: Stringable}}` on the class that uses it. Leave the trait itself unstated: `{}` describes a class, and the trait itself does not implement `Stringable`. If its layer depends on facts beyond its name, the answer can be `undecided`. Use `check` when you need the trait's declaration, for example when a package class also uses it.
+
 A class belongs to the project when its file lies in the configured `paths`, and to a package when it lies in one. Without a file the longest matching PSR-4 prefix decides, and a name nobody claims is judged as a class of the project. Packages are read below `vendor` only: a linked one counts as not installed.
 
 ## Many cases
