@@ -47,9 +47,11 @@ what would otherwise need copying into each. Avoid empty role skeletons.
   leaves private. A port belongs to its consumer. Only neutral primitives
   with no natural owner belong in Core, regardless of import count.
 - An internal type may stay in `Contract/` when a public signature carries it,
-  including through nested values or typed collections. Record actual external
-  readers in the manifest using an exact import or a verified `contract_surface`
-  chain. Keep implementation helpers with their subject outside `Contract/`.
+  including through nested values or typed collections. Register exact imports
+  and document each consuming owner's entry points through verified
+  `contract_surface` chains. Trace downstream property reads and PHPDoc-only
+  transfers separately: the manifest does not enumerate them. Keep implementation
+  helpers with their subject outside `Contract/`.
 - Keep run state with its capability, record each private container reference as
   an exact composition binding, and keep declared layers separate from repository
   governance ([module boundaries](docs/DECISIONS.md#module-boundaries)).

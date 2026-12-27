@@ -72,7 +72,8 @@ vocabulary order: file order should not change the answer. Count each line once.
 ## Removing and adding entries
 
 **Nothing is removed by default.** Remove by selector or use
-`update --remove-stale` for comparable absences. Cleanup also lists entries
+`update --remove-stale` for comparable absences. Removal loses the accepted
+level but preserves findings. Cleanup also lists entries
 never compared, so it has no bulk removal. A percentage limit cannot
 distinguish a large repair from a loosened threshold.
 

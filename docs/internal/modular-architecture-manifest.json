@@ -17504,6 +17504,12 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\LoadedBaselineRun"
+        },
+        {
+          "owner": "Reporting",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Reporting\\FindingProjection\\BaselineFindingProjection",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Document\\BaselineLoader"
         }
       ]
     },
@@ -17530,6 +17536,12 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Generation\\BaselineGenerateCommand"
+        },
+        {
+          "owner": "Reporting",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Reporting\\FindingProjection\\BaselineFindingProjection",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Contract\\Entry\\Baseline"
         }
       ]
     },
@@ -17560,6 +17572,48 @@
           "relation": "contract_surface",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Explanation\\BaselineExplanationRenderer",
           "carrier_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Explanation\\EffectiveBoundary"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Explanation\\BaselineExplainCommand",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Contract\\Entry\\InertBaselineEntry"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Generation\\BaselineGenerateCommand",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Contract\\Entry\\BaselineEntry"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineCleanupCommand",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\RunCoverage\\RunRuleCoverage"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateInvocation",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\RunCoverage\\RunRuleCoverage"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateCommand",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\EntryMaintenance\\BaselineEntryUpdateOutcome"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\StaleRemovalSummary",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\EntryMaintenance\\BaselineEntryUpdateOutcome"
+        },
+        {
+          "owner": "Reporting",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Reporting\\FindingProjection\\BaselineFindingProjection",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Contract\\Entry\\BaselineEntry"
         }
       ]
     },
@@ -17992,8 +18046,21 @@
       "path": "src/Analysis/Policy/Baseline/EntryMaintenance/BaselineEntryUpdateOutcome.php",
       "kind": "class",
       "owner": "Analysis.Policy.Baseline",
-      "visibility": "internal",
-      "consumers": []
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Console",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\BaselineUpdateCommand",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\EntryMaintenance\\BaselineUpdateResult"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Maintenance\\StaleRemovalSummary",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\EntryMaintenance\\BaselineUpdateResult"
+        }
+      ]
     },
     "Qualimetrix\\Analysis\\Policy\\Baseline\\EntryMaintenance\\BaselineUpdateDisposition": {
       "path": "src/Analysis/Policy/Baseline/EntryMaintenance/BaselineUpdateDisposition.php",
@@ -18596,6 +18663,12 @@
           "relation": "contract_surface",
           "source_fqcn": "Qualimetrix\\Reporting\\FindingProjection\\FindingProjector",
           "carrier_fqcn": "Qualimetrix\\Analysis\\Policy\\Inline\\Contract\\AnnotationSuppressionInterface"
+        },
+        {
+          "owner": "Analysis.Run",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Pipeline\\RunPublication",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Policy\\Inline\\Contract\\DirectiveObservations"
         }
       ]
     },

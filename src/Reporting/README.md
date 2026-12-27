@@ -402,7 +402,7 @@ Registry implementation — stores formatters by name, throws `InvalidArgumentEx
 
 ### FormatOptionKeysInterface
 
-Internal to `FormatOptions`: a formatter that reads `--format-opt` keys declares them, and
+Internal to Reporting: a formatter that reads `--format-opt` keys declares them, and
 `FormatterRegistry::declaredFormatOptionKeys()` unites the declarations across
 every registered formatter (hidden ones included). `FormatterContextFactory`
 refuses a key outside that union with exit code 3 instead of dropping it into an

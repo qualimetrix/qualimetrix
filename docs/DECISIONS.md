@@ -60,6 +60,14 @@ them, while the manifest names the exact type and its reader. Rejected: a second
 such as deptrac beside our own rule, because each missed edges the other caught;
 wildcard owners, because a new sibling would join without a decision.
 
+**A contract surface records the caller that takes a typed value across
+the boundary.** Each step must have a real same-owner carrier. The generator
+checks those paths and native imports. It cannot infer every downstream use
+from PHPDoc. For example, Run transports Inline lists through collection and
+preparation; Console takes architecture warnings at prepared configuration
+and reads their fields in RuntimeEffects. Listing those internal handoffs as
+independent imports would grant access the callers do not exercise.
+
 **The container reaches a private class through an exact binding in the manifest.**
 Publishing the class as a contract for the container's sake would open it to
 everybody.

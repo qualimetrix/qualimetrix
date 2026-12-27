@@ -12,6 +12,9 @@ Parsing again would make the wording depend on its caller's namespace.
 `Contract/Rule/ChannelLevel` falls below the namespace size floor, losing
 coupling checks. Its own distance went from 0.636364 (7/4) to 0.583333
 (7/5); the warning disappears because only two types remain.
+Private ChannelLevel (1/0) and RuleMetadata (5/0) have distance 1 below
+that floor. Keep these concrete helpers independent: adding outgoing links
+would couple wording and reflection to their callers.
 
 **Keep reciprocal Contract references** with Channel, Configuration, Rule,
 Selection and Rule's OptionLanguage, including Rule's own return link.

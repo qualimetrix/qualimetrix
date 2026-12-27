@@ -9,7 +9,8 @@ Rewrite an entry in place when the decision changes; history is in Git.
 
 ## What a directive may cover
 
-**Comment syntax stays private to `Extraction/Comment`.** Suppression and
+**Inline shares syntax in `Extraction/Comment`.** Extraction's CBO rises
+from 16 to its existing ceiling of 17. Suppression and
 threshold extraction need the same quotation rules and byte offsets. Keeping
 masking on the extraction coordinator would make the threshold reader depend
 on its caller. Run needs only the extracted controls.
