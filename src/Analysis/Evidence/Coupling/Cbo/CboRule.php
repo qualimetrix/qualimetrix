@@ -123,7 +123,6 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
     public static function channelDeclarations(): array
     {
         return [
-            self::UNMATCHED => self::namespaceLimitAudit(self::UNMATCHED, self::NAME),
             self::NAME => self::judgingHigher(
                 [MetricName::COUPLING_CBO,
                     MetricName::COUPLING_CBO_APP,
@@ -136,6 +135,7 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
                 self::populationGate('own-classes', new FindingChannel(self::NAME), SymbolLevel::Namespace_, 'namespace', self::keyThreshold('own-classes', [MetricName::SIZE_CLASS_COUNT], '>=', 'own-classes', 'zero', true), 'Own classes are below the configured minimum.'),
                 self::populationGate('own-cbo', new FindingChannel(self::NAME), SymbolLevel::Namespace_, 'namespace', self::keyPresent('own-cbo', [MetricName::COUPLING_CBO_OWN]), 'Own CBO was not published.'),
             ),
+            self::UNMATCHED => self::namespaceLimitAudit(self::UNMATCHED, self::NAME),
         ];
     }
 

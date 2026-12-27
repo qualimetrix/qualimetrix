@@ -116,6 +116,8 @@ final class EfferentLimitIntegrationTest extends TestCase
     {
         $this->write('qmx.yaml', "rules:\n  coupling.ce:\n    namespace:\n      limits: $limits\n");
         $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'json', '--only-rule' => ['coupling.ce']], 3);
+        $audit = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'json', '--only-rule' => ['coupling.unmatched-ce-limit']], 3);
+        self::assertStringContainsString('no namespace limits', $audit['error']);
     }
 
     #[Test]
@@ -139,6 +141,45 @@ final class EfferentLimitIntegrationTest extends TestCase
         self::assertSame($rows, $this->findings(0, $options + ['--fail-on' => 'none']));
         self::assertSame([], $this->findings(0, ['--only-rule' => ['coupling.cbo:namespace']]));
         $this->qmx(CheckCommand::class, $options + ['paths' => ['src'], '--format' => 'json', '--rule-opt' => ['coupling.cbo:namespace.enabled=false']], 3);
+    }
+
+    #[Test]
+    #[TestWith(['true', 3])]
+    #[TestWith(['false', 0])]
+    public function itDistinguishesALaterDisableFromAnEnableWithoutLimits(string $switch, int $exit): void
+    {
+        $this->write('base.yaml', "only_rules: [coupling.cbo, coupling.unmatched-ce-limit]\n");
+        $this->write('qmx.yaml', "imports: [base.yaml]\nrules:\n  coupling.ce: {namespace: {enabled: $switch}}\n");
+        $input = ['paths' => ['src'], '--format' => 'json', '--workers' => '0'];
+        $report = $this->qmx(CheckCommand::class, $input, $exit);
+        if ($exit === 3) {
+            self::assertStringContainsString('no namespace limits', $report['error']);
+            self::assertStringNotContainsString('enabled: true', $report['error']);
+        }
+        $only = $this->qmx(CheckCommand::class, $input + ['--only-rule' => ['coupling.unmatched-ce-limit']], 3);
+        self::assertStringContainsString($switch === 'true' ? 'no namespace limits' : 'namespace.enabled: false', $only['error']);
+    }
+
+    #[Test]
+    #[TestWith([''])]
+    #[TestWith([', namespace: {enabled: false}'])]
+    #[TestWith([', namespace: {enabled: false, limits: {}}'])]
+    public function itPreservesThePrimaryClassSwitchInNotRun(string $namespace): void
+    {
+        $this->write('qmx.yaml', <<<YAML
+            rules:
+              coupling.cbo: {class: {enabled: false}$namespace}
+              coupling.ce: {class: {enabled: false}$namespace}
+            YAML);
+        $input = ['paths' => ['src'], '--format' => 'suppressed', '--workers' => '0', '--fail-on' => 'none'];
+        $records = array_column($this->qmx(CheckCommand::class, $input, 0)['notRun'], null, 'producer');
+        foreach (['coupling.cbo', 'coupling.ce'] as $producer) {
+            self::assertSame("rules.$producer.class.enabled: false", $records[$producer]['statement']);
+            self::assertSame('configuration file "qmx.yaml"', $records[$producer]['layer']);
+        }
+        $this->write('qmx.yaml', "disabled_rules: ['coupling.cbo:class']\n");
+        $disabled = array_column($this->qmx(CheckCommand::class, $input, 0)['notRun'], null, 'producer');
+        self::assertSame('disabled_rules[0]: coupling.cbo:class', $disabled['coupling.cbo']['statement']);
     }
 
     #[Test]
@@ -567,6 +608,6 @@ final class EfferentLimitIntegrationTest extends TestCase
             self::assertSame($exit, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
         }
 
-        return ($input['--format'] ?? null) === 'json' ? (array) json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR) : ['display' => $tester->getDisplay()];
+        return \in_array($input['--format'] ?? null, ['json', 'suppressed'], true) ? (array) json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR) : ['display' => $tester->getDisplay()];
     }
 }

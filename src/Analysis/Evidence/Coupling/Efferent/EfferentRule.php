@@ -87,7 +87,6 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
     public static function channelDeclarations(): array
     {
         return [
-            self::UNMATCHED => self::namespaceLimitAudit(self::UNMATCHED, self::NAME),
             self::NAME => self::judgingHigher(
                 [MetricName::COUPLING_CE, MetricName::COUPLING_CE_OWN],
                 SymbolLevel::Class_,
@@ -98,6 +97,7 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
                 self::populationGate('own-types', self::NAME, SymbolLevel::Namespace_, 'namespace', self::keyThreshold('own-types', [MetricName::SIZE_CLASS_COUNT, MetricName::SIZE_TRAIT_COUNT, MetricName::SIZE_INTERFACE_COUNT, MetricName::SIZE_ENUM_COUNT], '>', 0, 'zero', true), 'The namespace declares no type of its own.'),
                 self::populationGate('own-ce', self::NAME, SymbolLevel::Namespace_, 'namespace', self::keyPresent('own-ce', [MetricName::COUPLING_CE_OWN]), 'Own Ce was not published.'),
             ),
+            self::UNMATCHED => self::namespaceLimitAudit(self::UNMATCHED, self::NAME),
         ];
     }
 

@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Finding\RuleConfiguration;
 
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Provenance;
+use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedMapInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedWriteHistoryInterface;
 use Qualimetrix\Analysis\Finding\Contract\Channel\OptionActivity;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
@@ -33,11 +34,29 @@ final class OptionActivityResolution
         if (!$option->namespaceLimitsEnabled()) {
             $switch = $configuration->document->get('rules', $decision->producer, 'enabled')?->plain() === false
                 ? ['rules', $decision->producer, 'enabled'] : [...$path, 'enabled'];
-            return self::activity($configuration, [false, $switch]);
+            return $configuration->document->get(...$switch)?->plain() === false
+                ? self::activity($configuration, [false, $switch])
+                : new OptionActivity(false, 'no namespace limits configured for ' . $decision->producer);
         }
-        $writers = $configuration->document->get(...[...$path, 'limits'])?->contributors() ?? [];
-        $writer = $writers[array_key_last($writers)] ?? null;
+        $limits = $configuration->document->get(...[...$path, 'limits']);
+        $writer = $limits instanceof ResolvedMapInterface ? self::latestPair($limits) : null;
         return new OptionActivity(true, $writer?->displayPath(), $writer);
+    }
+
+    private static function latestPair(ResolvedMapInterface $limits): ?Provenance
+    {
+        $latest = null;
+        foreach ($limits->entries() as $body) {
+            if (!$body instanceof ResolvedMapInterface) {
+                continue;
+            }
+            foreach ($body->contributors() as $writer) {
+                if ($latest === null || $writer->layerIndex >= $latest->layerIndex) {
+                    $latest = $writer;
+                }
+            }
+        }
+        return $latest;
     }
 
     /** @param array{bool, list<string>} $switch */
