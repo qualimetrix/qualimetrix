@@ -273,6 +273,11 @@ provider that touches files, the working directory, the environment or Git, read
 
 ### Efficient validation order
 
+Start with `php -l` and `vendor/bin/phpunit <relative-test-path>` for PHP,
+`composer test:js` for `html-report/`, `composer docs:check` for `manual/`
+or `website/`, and `composer architecture:check` for the manifest, test roots
+or architecture generators. Run the applicable wider checks below afterwards.
+
 1. Before review, inspect the diff and run applicable lint, style, regression
    and integration tests plus static analysis across affected consumers.
    For new or changed checks, demonstrate rejection and acceptance. Expand

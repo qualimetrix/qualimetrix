@@ -19,11 +19,14 @@ use Qualimetrix\Analysis\Evidence\CodeSmell\SuperglobalsRule;
 use Qualimetrix\Analysis\Evidence\Security\DirectSinks\CommandInjectionRule;
 use Qualimetrix\Analysis\Evidence\Security\DirectSinks\SqlInjectionRule;
 use Qualimetrix\Analysis\Evidence\Security\DirectSinks\XssRule;
+use Qualimetrix\Subprocess\ChildProcess;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ReflectionClass;
 use ReflectionMethod;
 use RuntimeException;
+
+require_once \dirname(__DIR__, 2) . '/scripts/subprocess/ChildProcess.php';
 
 /**
  * The sibling {@see OccurrenceKindFreezeGuardTest} guards the six families
@@ -65,8 +68,6 @@ use RuntimeException;
 final class OccurrenceLeafFreezeGuardTest extends TestCase
 {
     private const int EXPECTED_LEAF_COUNT = 12;
-
-    private const string DISCOVERY_ARTIFACT = 'docs/internal/generated/modular-architecture/test-phpunit-discovery.txt';
 
     /**
      * The frozen leaf itself, pinned by literal rather than derived from any
@@ -237,13 +238,9 @@ final class OccurrenceLeafFreezeGuardTest extends TestCase
      * - Reflection proves the method is executable AS A TEST — public,
      *   non-static, on a concrete `TestCase`, carrying `#[Test]`. This is the
      *   half that reddens under `vendor/bin/phpunit` alone.
-     * - The generated discovery listing proves PHPUnit's own run enrols the
+     * - Live discovery proves PHPUnit's own run enrols the
      *   class, which reflection cannot see: a test file outside every suite of
-     *   `phpunit.xml.dist` reflects perfectly and is never executed. That file
-     *   is a snapshot, so it lags an edit made after it was generated —
-     *   `composer architecture:check` is what holds it fresh, and this
-     *   assertion says so in its failure text rather than pretending the
-     *   snapshot is live.
+     *   `phpunit.xml.dist` reflects perfectly and is never executed.
      *
      * This checks REGISTRATION only. It deliberately says nothing about what a
      * pin asserts, and in particular never compares a constant to a rule's
@@ -307,11 +304,8 @@ final class OccurrenceLeafFreezeGuardTest extends TestCase
 
             if (!isset($discovered[$name])) {
                 $unregistered[] = \sprintf(
-                    '%s is not listed in %s. Either the class sits outside every suite of phpunit.xml.dist and'
-                    . ' PHPUnit never runs it, or that generated listing is stale — regenerate it with'
-                    . ' `composer architecture:check` and read this again.',
+                    '%s is missing from `phpunit --list-tests`. Check its suite in phpunit.xml.dist.',
                     $name,
-                    self::DISCOVERY_ARTIFACT,
                 );
             }
         }
@@ -337,8 +331,7 @@ final class OccurrenceLeafFreezeGuardTest extends TestCase
     }
 
     /**
-     * The test names PHPUnit's own `--list-tests` produced when the modular
-     * architecture artifacts were last generated, as a set. Names of cases fed
+     * The test names in the configured suites, as a set. Names of cases fed
      * by a data provider carry a trailing quoted label; pin tests take no
      * arguments, so the bare `Class::method` form is the whole name.
      *
@@ -346,10 +339,11 @@ final class OccurrenceLeafFreezeGuardTest extends TestCase
      */
     private static function discoveredTestNames(string $root): array
     {
-        $path = $root . '/' . self::DISCOVERY_ARTIFACT;
+        $result = ChildProcess::run([\PHP_BINARY, 'vendor/bin/phpunit', '--configuration=phpunit.xml.dist', '--list-tests', '--no-coverage'], $root);
+        self::assertSame(0, $result['exitCode'], $result['stderr'] . $result['stdout']);
         $names = [];
 
-        foreach (explode("\n", self::read($path)) as $line) {
+        foreach (explode("\n", $result['stdout']) as $line) {
             if (!str_starts_with($line, ' - ')) {
                 continue;
             }
@@ -358,11 +352,7 @@ final class OccurrenceLeafFreezeGuardTest extends TestCase
         }
 
         if ($names === []) {
-            throw new RuntimeException(\sprintf(
-                '%s lists no test at all. It is generated from `phpunit --list-tests`; regenerate it with'
-                . ' `composer architecture:check` before reading a verdict out of it.',
-                self::DISCOVERY_ARTIFACT,
-            ));
+            throw new RuntimeException('`phpunit --list-tests` listed no tests.');
         }
 
         return $names;
