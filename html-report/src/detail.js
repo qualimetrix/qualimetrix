@@ -439,16 +439,17 @@ export function findingMessage(finding) {
 
 export function acceptedLevelMessage(finding) {
   const accepted = finding.acceptedLevel;
-  if (!accepted) return '';
+  if (finding.baselineVerdict === 'no-entry') return 'not in the baseline';
   if (finding.baselineVerdict === 'not-compared') {
-    return `accepted at ${accepted.describe}; not compared: ${finding.baselineReason}`;
+    return `not compared: ${finding.baselineReason}`;
   }
-  if (finding.baselineVerdict !== 'breached') return '';
+  if (!accepted || finding.baselineVerdict !== 'worsened') return '';
+  if (accepted.shape === 'occurrence') return `worsened: accepted at ${accepted.describe}, now ${accepted.currentCount}`;
   const current = finding.metricValue;
   const now = accepted.shape === 'magnitude' && Number.isFinite(current)
     ? `, now ${current.toFixed(6).replace(/\.0+$|(\.\d*?[1-9])0+$/, '$1')}`
     : '';
-  return `accepted at ${accepted.describe}${now}`;
+  return `worsened: accepted at ${accepted.describe}${now}`;
 }
 
 function formatMetricValue(value) {

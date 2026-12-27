@@ -464,6 +464,9 @@ final class EfferentLimitIntegrationTest extends TestCase
         $before = $this->entries();
         self::assertCount(1, $before);
         $this->write('tests/T.php', '<?php namespace App\Tests; class T {}');
+        $check = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'json', '--baseline' => 'baseline.json'], 0);
+        self::assertSame(1, $check['baseline']['notCompared']);
+        self::assertSame(['configured-value-unjudged' => 1], $check['baseline']['reasons']);
         $cleanup = $this->qmx(BaselineCleanupCommand::class, $input, 0);
         self::assertStringContainsString('No entry is a removal candidate.', $cleanup['display']);
         $this->qmx(BaselineUpdateCommand::class, $input + ['--remove-stale' => true], 0);
@@ -487,7 +490,7 @@ final class EfferentLimitIntegrationTest extends TestCase
         $this->qmx(BaselineUpdateCommand::class, $input + ['--remove-stale' => true], 0);
         self::assertSame($before, $this->entries());
         $display = $this->qmx(BaselineCleanupCommand::class, $input, 0)['display'];
-        self::assertStringContainsString('not measured', $display);
+        self::assertStringContainsString('unmeasured: this invocation did not run the rule', $display);
     }
 
     #[Test]

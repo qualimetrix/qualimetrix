@@ -747,7 +747,7 @@ Both baseline reconstructions retain the explanation object. Its contents
 do not contribute to occurrence identity.
 
 `Finding::$acceptedLevel` is stored acceptance, not a breach predicate.
-`baselineVerdict` is `breached`, `not-compared` or null; `baselineReason` is a
+`baselineVerdict` is `worsened`, `no-entry`, `not-compared` or null; `baselineReason` is a
 nullable scalar reason. A comparable breach is promoted to Error; an incomparable
 current group keeps its own severity and may retain acceptedLevel.
 

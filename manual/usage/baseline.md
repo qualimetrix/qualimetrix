@@ -40,7 +40,7 @@ replaces the map.
 A run over part of the project reports no entry outside it as stale. It cannot
 compare accepted groups that depend on the whole run, such as `cohesion.*`,
 `coupling.*` or `design.dit`: they come back with their own severity and fail the
-run if the policy says so, marked `accepted entry not compared: narrow run`. That
+run if the policy says so, marked `not compared: outside-coverage`. That
 includes the [generated hook](git-integration.md), which passes staged files as
 paths. Analyse everything and narrow the report instead:
 
@@ -132,7 +132,7 @@ The first two cleanup commands are **read-only reports**. The ordinary report
 can name retired relation entries as inert; an old valid target-subject entry
 can remain outside coverage when exclusions prevent proving its absence.
 The second report deliberately leaves layer violations unmeasured and publishes
-the old layer selectors as not measured or malformed. Copy those selectors from
+the old layer selectors as `unmeasured` or `malformed`. Copy those selectors from
 that report, then run the final command once for each old layer entry you choose
 to remove. Do not reuse hashes from another project or infer a selector from an
 occurrence id. `--accept-new` only adds previously unseen groups; it neither
@@ -200,7 +200,8 @@ whole region. Without a baseline entry, `baseline:explain` instead requires a
 captured source root, a selected containing root and positive directory presence.
 
 A complete comparable missing group is **stale**. An absent unselected producer
-is **unmeasured**; an absent incomparable entry is **outside coverage**. A present
+is **unmeasured**. An absent entry beyond the selected scope is **outside coverage**.
+If exclusions differ or analysis is incomplete, absence can also leave an entry **not-compared**. A present
 incomparable group is **not-compared** and keeps its own severity, accepted level
 and reason. Incomplete analysis never establishes acceptance, breach or staleness.
 One nonfinite magnitude makes the entire group's magnitude vector unavailable;
@@ -295,7 +296,7 @@ bin/qmx baseline:update baseline.json src/ --accept-new=code-smell.debug-code
 2. Remove all of them in one call; it writes version 15 and keeps every other
    entry. Two entries of one duplicated closure identity share one selector,
    which removes both.
-3. The closures now appear as new findings. Fix them, or accept them with
+3. Findings in those closures now have no baseline entry. Fix them, or accept them with
    `--accept-new=<channel>`, which accepts every new identity of that channel:
    review the diff.
 
@@ -371,6 +372,10 @@ levels remain inert rather than becoming zero-count groups. If a selector names
 only inert duplicate-identity contenders for the same identity, removing it
 removes every contender. Other selector collisions still refuse as ambiguous.
 
+`baseline:update` reports the action separately from the comparison. A `not compared`
+line can identify an `unmeasured` entry or one `outside coverage` before the reason code.
+In either case the entry stays unchanged.
+
 A stale entry means nothing is reported for it, not that the code was fixed: a
 loosened threshold silences a finding too. Check which it was first. Then remove
 single entries by selector, or all stale entries with `baseline:update --remove-stale`,
@@ -379,7 +384,7 @@ which also tightens the rest. It prints each removed entry and, per channel,
 means looser settings. Entries that were not compared or cannot be applied stay.
 
 Removing an entry too early loses the record of what was accepted, not the
-finding: if it returns, it is reported as new. Restore the entry from Git.
+finding: if it returns, its verdict is `no-entry`. Restore the entry from Git.
 
 **See also:**
 
@@ -415,10 +420,14 @@ Copy the exact subject from the report. For a measured layer finding, `View:` id
 
 Separate baseline and now lines show independent acceptance and current evidence,
 including without a baseline or with an inert entry. Current states are reported,
-nothing reported, not measured, outside coverage, not compared and level not
+nothing reported, `unmeasured`, outside coverage, not compared and level not
 reported. Undeclared levels list admitted levels. Unknown channel shape stays
 unknown; nonfinite magnitude groups show total/missing counts without inventing a
 partial vector. Stored caps, suppress mode and inert reason stay visible.
+
+For example, if exclusions changed and no finding remains, `baseline: (not compared)`
+describes the comparison decision. `now: outside this run's coverage` explains why
+the current run cannot establish absence. Count this entry under `notCompared`.
 
 ### Intentionally empty excluded input
 
@@ -426,12 +435,15 @@ A complete run with no analysed files but deliberate authored/generated exclusio
 can generate an empty baseline. Incomplete input still takes priority (exit 4).
 Unknown metadata or exclusion is never proof that an accepted subject disappeared.
 
-## Stale, inert, and resolved entries
+## Stale and inert entries
 
---show-resolved counts complete comparable identities that disappeared, not
+`--show-stale` counts complete comparable identities that disappeared, not
 individual members repaired inside a surviving group. Stale and inert entries
-produce the [baseline audit warning](../rules/baseline.md). Unselected audit and
-uncompared entries retain count-only stderr diagnostics, without path dumps.
+produce the [baseline audit warning](../rules/baseline.md). JSON and HTML count entries in `baseline` even with `-q`. A higher threshold
+can make an entry stale while the source stays unchanged. `no-entry` means
+there is no recognised identity; old code and damaged entries can both lead
+to this result. A recognised but inapplicable entry gives `not-compared`.
+For duplicates the first reason in the [reason list](output-formats.md#json) wins.
 Full ceiling judgement precedes Git/hook projection; project audit warnings remain
 visible beside selected file findings. Narrow Run-dependent channels can be
 not-compared rather than accepted or promoted.

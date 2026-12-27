@@ -177,7 +177,7 @@ final class BaselineRecordExclusionsTest extends TestCase
         self::assertSame(0, $cleanup->getStatusCode(), $cleanup->getDisplay() . $cleanup->getErrorOutput());
         self::assertStringContainsString('file:src/Foo.php', $cleanup->getDisplay());
         self::assertStringContainsString('this identity belongs to a file newly excluded from analysis', $cleanup->getDisplay());
-        self::assertStringNotContainsString('nothing reported for this identity', $cleanup->getDisplay());
+        self::assertStringNotContainsString('stale: nothing reported for this identity', $cleanup->getDisplay());
         self::assertSame($before, file_get_contents($this->path));
     }
 

@@ -115,6 +115,16 @@ final class ExecutionFingerprintFieldCoverageTest extends TestCase
         self::assertFalse($before->reproduces($after), \sprintf('moving %s', $field));
     }
 
+    #[Test]
+    public function itDistinguishesBaselineReasonsAndMeasuredOccurrenceCounts(): void
+    {
+        $finding = self::finding();
+        $uncompared = ExecutionFingerprint::of([$finding->reportedUncompared(null, 'analysis-incomplete')]);
+        self::assertFalse($uncompared->reproduces(ExecutionFingerprint::of([$finding->reportedUncompared(null, 'shape-mismatch')])));
+        $worsened = ExecutionFingerprint::of([$finding->reportedAsBreach(new AcceptedLevel(null, 1, 2))]);
+        self::assertFalse($worsened->reproduces(ExecutionFingerprint::of([$finding->reportedAsBreach(new AcceptedLevel(null, 1, 3))])));
+    }
+
     /**
      * @return iterable<string, array{string, callable(Finding): Finding}>
      */
@@ -153,10 +163,7 @@ final class ExecutionFingerprintFieldCoverageTest extends TestCase
             $f,
             acceptedLevel: new AcceptedLevel([7.0], 1),
         )];
-        yield 'uncomparedReason' => ['uncomparedReason', static fn(Finding $f): Finding => self::with(
-            $f,
-            uncomparedReason: 'analysis-incomplete',
-        )];
+        yield 'baseline' => ['baseline', static fn(Finding $f): Finding => $f->withoutBaselineEntry()];
         yield 'occurrenceKey' => ['occurrenceKey', static fn(Finding $f): Finding => self::with(
             $f,
             occurrenceKey: OccurrenceKey::semantic('sample', ['seed' => 'a']),
@@ -234,7 +241,6 @@ final class ExecutionFingerprintFieldCoverageTest extends TestCase
         ?AcceptedLevel $acceptedLevel = null,
         ?OccurrenceKey $occurrenceKey = null,
         ?string $addressedProducer = null,
-        ?string $uncomparedReason = null,
     ): Finding {
         return new Finding(
             location: $location ?? $finding->location,
@@ -253,7 +259,6 @@ final class ExecutionFingerprintFieldCoverageTest extends TestCase
             acceptedLevel: $acceptedLevel ?? $finding->acceptedLevel,
             occurrenceKey: $occurrenceKey ?? $finding->occurrenceKey,
             addressedProducer: $addressedProducer ?? $finding->addressedProducer,
-            uncomparedReason: $uncomparedReason ?? $finding->uncomparedReason,
         );
     }
 

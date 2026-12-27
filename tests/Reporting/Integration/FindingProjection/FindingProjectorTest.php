@@ -360,7 +360,7 @@ final class FindingProjectorTest extends TestCase
         ));
 
         self::assertCount(2, $result->findings);
-        self::assertSame($finding, $result->findings[0]);
+        self::assertEquals($finding->reportedUncompared(null, 'shape-mismatch'), $result->findings[0]);
         $this->assertUnusedAudit($result, 'inert', expectedCount: 2);
         self::assertSame(Severity::Warning, $result->findings[0]->severity);
         self::assertNull($result->findings[0]->acceptedLevel);
@@ -562,7 +562,7 @@ final class FindingProjectorTest extends TestCase
             annotationSuppressionDisabled: true,
         ));
 
-        self::assertSame([$annotated], $result->findings);
+        self::assertEquals([$annotated->reportedUncompared(null, 'suppressed-in-code')], $result->findings);
         self::assertSame(Severity::Warning, $result->findings[0]->severity);
         self::assertNull($result->findings[0]->acceptedLevel);
         self::assertSame([$measured], $result->measuredFindings);

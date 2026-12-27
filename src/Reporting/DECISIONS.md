@@ -50,10 +50,16 @@ carries no metrics. One
 leftover breaks this rule: the Martin diagram computes a missing distance itself,
 which happens for a namespace without coupling edges.
 
-**`metrics` names its counts `violations` and `errors`, its `outOfScope` block
-`violationCount` and `errorCount`.** The block has the same shape in every JSON
-format that has it. A second spelling in either place was rejected; the difference
-is accepted.
+**`metrics` uses the same count keys in `summary` and `outOfScope`.** Adding the
+parts of a narrowed report should not require translating four names.
+
+**A method has no extra link to one of several declarations of its class.**
+Only conditional duplicates need it, and no observed case needed that choice.
+
+**Reports preserve the baseline verdict even when there is no accepted level.**
+Inferring it from a number loses damaged entries and findings restored after
+inline suppression. The run counts entries before selection, so a group with
+several findings still counts once.
 
 ## ASCII output
 

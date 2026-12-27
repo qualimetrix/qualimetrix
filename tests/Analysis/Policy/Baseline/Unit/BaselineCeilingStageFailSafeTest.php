@@ -81,7 +81,10 @@ final class BaselineCeilingStageFailSafeTest extends TestCase
             new StubChannelDeclarationRegistry(),
         );
 
-        self::assertReportedUntouched($stage->apply([$finding])->findings, $finding);
+        $reported = $stage->apply([$finding])->findings;
+        self::assertReportedUntouched($reported, $finding);
+        self::assertSame('not-compared', $reported[0]->baselineVerdict);
+        self::assertSame('undeclared-channel', $reported[0]->uncomparedReason);
     }
 
     /**
@@ -137,7 +140,10 @@ final class BaselineCeilingStageFailSafeTest extends TestCase
         // unbounded growth, so the entry is not applied at all.
         $stage = self::stageOver(self::baselineOf([self::occurrenceEntry($finding, 1)]));
 
-        self::assertReportedUntouched($stage->apply([$finding])->findings, $finding);
+        $reported = $stage->apply([$finding])->findings;
+        self::assertReportedUntouched($reported, $finding);
+        self::assertSame('not-compared', $reported[0]->baselineVerdict);
+        self::assertSame('shape-mismatch', $reported[0]->uncomparedReason);
     }
 
     #[Test]
@@ -147,7 +153,10 @@ final class BaselineCeilingStageFailSafeTest extends TestCase
 
         $stage = self::stageOver(self::baselineOf([self::magnitudeEntry($finding, [1.0])]));
 
-        self::assertReportedUntouched($stage->apply([$finding])->findings, $finding);
+        $reported = $stage->apply([$finding])->findings;
+        self::assertReportedUntouched($reported, $finding);
+        self::assertSame('not-compared', $reported[0]->baselineVerdict);
+        self::assertSame('shape-mismatch', $reported[0]->uncomparedReason);
     }
 
     #[Test]

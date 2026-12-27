@@ -162,7 +162,7 @@ final class SummaryFormatterTest extends TestCase
             recommendation: 'Recommended repair',
         )->reportedUncompared(new \Qualimetrix\Analysis\Finding\Contract\Channel\AcceptedLevel([25.0], 1), 'analysis-incomplete');
         $output = $this->formatter->format($this->createReport(findings: [$finding]), $this->plainContext->withDetail(true))->body;
-        self::assertStringContainsString('accepted at 25; not compared: analysis-incomplete', $output);
+        self::assertStringContainsString('not compared: analysis-incomplete', $output);
         self::assertStringNotContainsString('now 31', $output);
         $ranked = new \Qualimetrix\Analysis\Evidence\Prioritization\Impact\RankedIssue($finding, 1.0, null, 5, 1);
         $report = new Report(
@@ -174,7 +174,7 @@ final class SummaryFormatterTest extends TestCase
             health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(topIssues: [$ranked, $ranked]),
         );
         $topOutput = $this->formatter->format($report, new FormatterContext(useColor: false, topIssuesLimit: 1))->body;
-        self::assertSame(1, substr_count($topOutput, 'accepted at 25; not compared: analysis-incomplete'));
+        self::assertSame(1, substr_count($topOutput, 'not compared: analysis-incomplete'));
         self::assertStringNotContainsString('now 31', $topOutput);
     }
 

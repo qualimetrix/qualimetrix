@@ -34,6 +34,9 @@ final readonly class Baseline
     /** @var array<string, BaselineEntry> identity key => entry */
     private array $byIdentityKey;
 
+    /** @var array<string, InertBaselineEntry> */
+    private array $inertByIdentityKey;
+
     /**
      * The analysed path set that produced this file, in the normal form of
      * {@see RunScope::normalize()} — the normalisation is an invariant of
@@ -94,6 +97,7 @@ final readonly class Baseline
         }
 
         $this->byIdentityKey = $byIdentityKey;
+        $this->inertByIdentityKey = self::indexInert($inertEntries);
     }
 
     /**
@@ -125,20 +129,30 @@ final readonly class Baseline
 
     /**
      * The inert line claiming this identity, when the loader could read the
-     * identity but not apply the entry. The first of several, for a
-     * duplicated identity: all of them carry the same reason.
+     * identity but not apply the entry. Prefer the first reason in vocabulary order.
      */
     public function findInertByIdentity(BaselineIdentity $identity): ?InertBaselineEntry
     {
-        $key = $identity->key();
+        return $this->inertByIdentityKey[$identity->key()] ?? null;
+    }
 
-        foreach ($this->inertEntries as $inert) {
-            if ($inert->identity?->key() === $key) {
-                return $inert;
+    /**
+     * @param list<InertBaselineEntry> $entries
+     *
+     * @return array<string, InertBaselineEntry>
+     */
+    private static function indexInert(array $entries): array
+    {
+        $priority = array_flip(array_column(InertEntryReason::cases(), 'value'));
+        $index = [];
+        foreach ($entries as $entry) {
+            $key = $entry->identity?->key();
+            if ($key !== null && (!isset($index[$key]) || $priority[$entry->reason->value] < $priority[$index[$key]->reason->value])) {
+                $index[$key] = $entry;
             }
         }
 
-        return null;
+        return $index;
     }
 
     public function hasIdentity(BaselineIdentity $identity): bool
@@ -153,7 +167,7 @@ final readonly class Baseline
      * finer identity a repaired finding strands its own entry and leaves its
      * neighbours under the same symbol untouched, which is the whole point
      * of the change. What the caller does with the answer differs by
-     * caller — staleness reports it, `--show-resolved` counts it — but the
+     * caller — staleness reports it, `--show-stale` counts it — but the
      * predicate is one predicate.
      *
      * @param list<string> $measuredIdentityKeys {@see BaselineIdentity::key()} of every

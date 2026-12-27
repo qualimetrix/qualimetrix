@@ -102,15 +102,15 @@ describe('acceptedLevelMessage', () => {
   const base = { message: 'Debt', recommendation: 'Repair it', metricValue: 31, acceptedLevel: { shape: 'magnitude', describe: '25', count: 1 } };
 
   it('states a breach only when the payload explicitly states one', () => {
-    expect(acceptedLevelMessage({ ...base, baselineVerdict: 'breached' })).toBe('accepted at 25, now 31');
-    expect(acceptedLevelMessage({ ...base, metricValue: 31.5, baselineVerdict: 'breached' })).toBe('accepted at 25, now 31.5');
+    expect(acceptedLevelMessage({ ...base, baselineVerdict: 'worsened' })).toBe('worsened: accepted at 25, now 31');
+    expect(acceptedLevelMessage({ ...base, metricValue: 31.5, baselineVerdict: 'worsened' })).toBe('worsened: accepted at 25, now 31.5');
     expect(acceptedLevelMessage(base)).toBe('');
     expect(acceptedLevelMessage({ ...base, acceptedLevel: null })).toBe('');
   });
 
   it('carries the not-compared reason through the actual escaped message', () => {
     const rendered = escapeHtml(acceptedLevelMessage({ ...base, baselineVerdict: 'not-compared', baselineReason: '<unknown & scope>' }));
-    expect(rendered).toBe('accepted at 25; not compared: &lt;unknown &amp; scope&gt;');
+    expect(rendered).toBe('not compared: &lt;unknown &amp; scope&gt;');
     expect(rendered).not.toContain(', now ');
   });
 
@@ -121,19 +121,19 @@ describe('acceptedLevelMessage', () => {
     [30, '30'],
     [31.1234567, '31.123457'],
   ])('preserves the magnitude of %s while trimming fractional zeros', (metricValue, displayed) => {
-    expect(acceptedLevelMessage({ ...base, metricValue, baselineVerdict: 'breached' })).toBe(`accepted at 25, now ${displayed}`);
+    expect(acceptedLevelMessage({ ...base, metricValue, baselineVerdict: 'worsened' })).toBe(`worsened: accepted at 25, now ${displayed}`);
   });
 
   it('never invents a current count on an occurrence or nonfinite breach', () => {
-    expect(acceptedLevelMessage({ ...base, baselineVerdict: 'breached', acceptedLevel: { shape: 'occurrence', describe: '3 occurrences' } })).toBe('accepted at 3 occurrences');
-    expect(acceptedLevelMessage({ ...base, baselineVerdict: 'breached', metricValue: null })).toBe('accepted at 25');
+    expect(acceptedLevelMessage({ ...base, baselineVerdict: 'worsened', acceptedLevel: { shape: 'occurrence', describe: '3 occurrences', currentCount: 4 } })).toBe('worsened: accepted at 3 occurrences, now 4');
+    expect(acceptedLevelMessage({ ...base, baselineVerdict: 'worsened', metricValue: null })).toBe('worsened: accepted at 25');
   });
 });
 
 
 describe('findingMessage', () => {
   it('keeps the diagnostic independent of advice and baseline state', () => {
-    expect(findingMessage({ message: 'Debt', recommendation: 'Repair it', acceptedLevel: { describe: '25' }, baselineVerdict: 'breached' })).toBe('Debt');
+    expect(findingMessage({ message: 'Debt', recommendation: 'Repair it', acceptedLevel: { describe: '25' }, baselineVerdict: 'worsened' })).toBe('Debt');
   });
 });
 

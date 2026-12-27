@@ -54,9 +54,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 final class BaselineCleanupCommand extends BaselineCommand
 {
     private const array FIXED_REASON_DESCRIPTIONS = [
-        BaselineCleanupReason::Stale->value => 'nothing reported for this identity',
+        BaselineCleanupReason::Stale->value => 'stale: nothing reported for this identity',
         BaselineCleanupReason::ExclusionsRemovedPopulation->value => 'this identity belongs to a file newly excluded from analysis',
-        BaselineCleanupReason::ProducerDidNotRun->value => 'not measured: this invocation did not run the rule for this channel at this level',
+        BaselineCleanupReason::ProducerDidNotRun->value => 'unmeasured: this invocation did not run the rule for this channel at this level',
         BaselineCleanupReason::LevelNotDeclared->value => 'level not declared: this channel does not report at the level of this baseline entry',
         BaselineCleanupReason::ChannelNotDeclared->value => 'no rule declares this channel',
         BaselineCleanupReason::ChannelIsConfigurationError->value => 'this channel reports a configuration error and cannot be accepted as debt',
@@ -262,7 +262,7 @@ final class BaselineCleanupCommand extends BaselineCommand
     private static function describeReason(BaselineCleanupCandidate $candidate): string
     {
         if ($candidate->reason === BaselineCleanupReason::Inert) {
-            return 'cannot be applied: ' . ($candidate->inertReason?->description() ?? 'unreadable');
+            return 'inert: ' . ($candidate->inertReason?->description() ?? 'unreadable');
         }
 
         return self::FIXED_REASON_DESCRIPTIONS[$candidate->reason->value]

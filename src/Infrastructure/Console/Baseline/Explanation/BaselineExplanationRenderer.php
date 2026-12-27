@@ -22,29 +22,38 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 final class BaselineExplanationRenderer
 {
+    private const array VERDICTS = [
+        'accepted' => ' (within accepted level)',
+        'worsened' => ' (worsened)',
+        'stale' => ' (stale)',
+        'not-compared' => ' (not compared)',
+        'outside-coverage' => ' (outside coverage)',
+        'unmeasured' => ' (unmeasured)',
+    ];
+
     private function __construct() {}
 
-    public static function render(BoundaryExplanation $explanation, OutputInterface $output): void
+    public static function render(BoundaryExplanation $explanation, OutputInterface $output, bool $hasBaseline): void
     {
-        self::publish($explanation, $output);
+        self::publish($explanation, $output, $hasBaseline ? 'not in the baseline' : '(none)');
     }
 
     public static function renderEmptyScope(OutputInterface $output): void
     {
-        self::publish(null, $output);
+        self::publish(null, $output, '(none)');
     }
 
-    private static function publish(?BoundaryExplanation $explanation, OutputInterface $output): void
+    private static function publish(?BoundaryExplanation $explanation, OutputInterface $output, string $missing): void
     {
         $buffer = new BufferedOutput(OutputInterface::VERBOSITY_NORMAL, $output->isDecorated(), $output->getFormatter());
         if ($explanation !== null) {
-            self::writeExplanation($explanation, $buffer);
+            self::writeExplanation($explanation, $buffer, $missing);
         }
         $buffer->writeln(\sprintf('<comment>%s</comment>', ProductIdentity::pointerText()));
         OutputHelper::write($output, $buffer->fetch());
     }
 
-    private static function writeExplanation(BoundaryExplanation $explanation, OutputInterface $output): void
+    private static function writeExplanation(BoundaryExplanation $explanation, OutputInterface $output, string $missing): void
     {
         $output->writeln(\sprintf('Subject: <info>%s</info>', $explanation->subjectKey));
 
@@ -87,7 +96,7 @@ final class BaselineExplanationRenderer
 
             self::renderOccurrence($boundary, $output);
 
-            $output->writeln(\sprintf('    baseline:      %s', self::describeBaseline($boundary->baseline)));
+            $output->writeln(\sprintf('    baseline:      %s', self::describeBaseline($boundary->baseline, $missing)));
             $output->writeln(\sprintf('    now:           %s', self::describeCurrent($boundary)));
             $output->writeln(\sprintf('    qmx.yaml:      %s', self::describeConfigured($boundary)));
             $output->writeln(\sprintf('    annotation:    %s', self::describeAnnotation($boundary->annotation)));
@@ -116,14 +125,15 @@ final class BaselineExplanationRenderer
         }
     }
 
-    private static function describeBaseline(?EffectiveBoundaryBaselineSource $source): string
+    private static function describeBaseline(?EffectiveBoundaryBaselineSource $source, string $missing): string
     {
         if ($source === null) {
-            return '(none)';
+            return $missing;
         }
         if ($source->inert !== null) {
             return \sprintf(
-                'present but not applied (%s — %s) [%s]',
+                'inert: not compared: %s (%s — %s) [%s]',
+                $source->inert->reason->value,
                 $source->inert->reason->description(),
                 $source->inert->detail,
                 $source->inert->selector->value,
@@ -134,7 +144,7 @@ final class BaselineExplanationRenderer
             'accepted %s%s%s',
             $source->accepted?->describe() ?? '',
             $source->mode === BaselineEntryMode::Suppress ? ' (mode: suppress, accepted whatever is reported)' : '',
-            $source->verdict === 'stale' ? ' (stale)' : '',
+            self::VERDICTS[(string) $source->verdict] ?? '',
         );
     }
 
@@ -144,7 +154,7 @@ final class BaselineExplanationRenderer
 
         return match ($now->state) {
             CurrentMeasurement::NOTHING_REPORTED => 'nothing reported',
-            CurrentMeasurement::NOT_MEASURED => 'not measured (' . self::describeReason($now->reason) . ')',
+            CurrentMeasurement::NOT_MEASURED => 'unmeasured (' . self::describeReason($now->reason) . ')',
             CurrentMeasurement::OUTSIDE_COVERAGE => "outside this run's coverage (" . self::describeReason($now->reason) . ')',
             CurrentMeasurement::LEVEL_NOT_REPORTED => \sprintf(
                 'channel %s reports at %s — not at %s',

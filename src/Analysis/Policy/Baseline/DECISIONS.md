@@ -61,6 +61,11 @@ rejected because the whole group could breach.
 undeclared level never becomes zero, absence or staleness. Dropping the
 unreadable member would compare a group that does not exist.
 
+**An unrecognised identity says nothing about the age of the code.** A damaged
+line can lose its identity. Report `no-entry` in that case, and `not-compared`
+when the identity survives. For repeated identities use the first reason in
+vocabulary order: file order should not change the answer. Count each line once.
+
 ## Removing and adding entries
 
 **Nothing is removed by default.** Plain update and check keep stale entries,

@@ -173,7 +173,7 @@ final class BaselineMeasuredSetSeamTest extends TestCase
         self::assertSame(0, $update->getStatusCode(), $update->getDisplay());
         self::assertMatchesRegularExpression(
             '/not compared  ' . preg_quote($subject . ' ' . self::EVAL_CHANNEL, '/')
-            . ' \[[a-f0-9]{16}\] \(outside-coverage\)/',
+            . ' \[[a-f0-9]{16}\] \(outside coverage: outside-coverage\)/',
             $update->getDisplay(),
         );
         self::assertStringContainsString('0 updated, 0 unchanged, 0 removed, 1 not compared, 0 refused, 0 skipped', $update->getDisplay());
@@ -206,7 +206,7 @@ final class BaselineMeasuredSetSeamTest extends TestCase
         self::assertSame(0, $update->getStatusCode(), $update->getDisplay());
         self::assertMatchesRegularExpression(
             '/not compared  ' . preg_quote($subject . ' ' . self::EVAL_CHANNEL, '/')
-            . ' \[[a-f0-9]{16}\] \(producer-not-measured\)/',
+            . ' \[[a-f0-9]{16}\] \(unmeasured: producer-not-measured\)/',
             $update->getDisplay(),
         );
         self::assertStringContainsString('0 updated, 0 unchanged, 0 removed, 1 not compared, 0 refused, 0 skipped', $update->getDisplay());

@@ -1,1 +1,6 @@
 change	report	view	field	reason
+added	json-document	format:json	baseline	Publish the entry counts before report selection or null without a baseline.
+added	json-document	check:output:file	baseline	Publish the entry counts before report selection or null without a baseline.
+added	json-document	check:parallel	baseline	Publish the entry counts before report selection or null without a baseline.
+added	json-document	check:baseline	baseline	Publish the entry counts before report selection or null without a baseline.
+added	json-document	check:baseline-source	baseline	Publish the entry counts before report selection or null without a baseline.

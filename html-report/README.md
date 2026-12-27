@@ -80,10 +80,11 @@ not a path string.
 
 ## Baseline verdicts
 
-The HTML payload and detail viewer retain acceptedLevel for both breached and
-not-compared findings. baselineVerdict and nullable baselineReason distinguish
-those states; an accepted cap alone never labels a finding as a breach. The
-project-level unused-entry warning remains visible after Git projection.
+The payload's `baseline` counts entries before selection, or is null without a
+baseline. The detail viewer reads `baselineVerdict` directly: `no-entry`,
+`worsened`, `not-compared`, or null for an unjudged finding. Show `baselineReason`
+even without `acceptedLevel`. For occurrence groups use the measured
+`acceptedLevel.currentCount` rather than counting visible rows.
 
 ## Declaration navigation
 

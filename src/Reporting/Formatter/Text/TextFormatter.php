@@ -52,6 +52,7 @@ final class TextFormatter implements FormatterInterface
         $color = new AnsiColor($context->useColor);
 
         $populationLines = ($context->verbose ? RuleAbstentionNarrator::verboseLines($report) : RuleAbstentionNarrator::lines($report));
+        array_push($populationLines, ...$report->selection->baselineLines());
         $reason = $report->health->metricsNotCollectedReason;
         $absenceLines = $reason === null
             ? [...$populationLines, ...ComputedMetricAbsenceNarrator::lines($report), ...$report->inheritanceDepth->lines()]
@@ -154,11 +155,12 @@ final class TextFormatter implements FormatterInterface
     private function compactMessage(Finding $finding, array &$components): string
     {
         $cycle = $finding->cycleExplanation();
+        $missing = $finding->baselineVerdict === 'no-entry' ? ' (not in the baseline)' : '';
         if ($cycle === null) {
-            return PublishedFinding::annotatedMessage($finding);
+            return PublishedFinding::annotatedMessage($finding) . $missing;
         }
 
-        $message = PublishedFinding::interchangeMessage($finding);
+        $message = PublishedFinding::interchangeMessage($finding) . $missing;
         $label = $cycle->label();
         $suffix = $label === '' ? '' : ' ' . $label;
         $key = $cycle->groupingKey();
