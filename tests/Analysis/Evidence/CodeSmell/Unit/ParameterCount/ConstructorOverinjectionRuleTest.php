@@ -93,6 +93,7 @@ final class ConstructorOverinjectionRuleTest extends TestCase
         $abstentions = $session->freeze()->abstentions();
         self::assertCount(1, $abstentions);
         self::assertSame('value-object-constructor', $abstentions[0]->gate);
+        self::assertStringStartsWith('The constructor matches the value-object criteria; code-smell.long-parameter-list owns it.', $abstentions[0]->reason);
         self::assertStringContainsString('Fields', $abstentions[0]->examples[0]);
     }
 

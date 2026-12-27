@@ -374,6 +374,7 @@ PHP;
         yield 'constructor in another letter case' => ['class S { public function __CONSTRUCT(' . $params . ') {} }', 'S::__CONSTRUCT', true, false];
         yield 'readonly service with hidden dependencies' => ['final readonly class S { public function __construct(' . $params . ') {} }', 'S::__construct', true, false];
         yield 'value-object constructor' => ['final readonly class S { public function __construct(public string $a, public string $b) {} }', 'S::__construct', false, true];
+        yield 'one exposed field alongside a private service' => ['final readonly class S { public function __construct(public int $id, private Logger $logger) {} }', 'S::__construct', false, true];
         yield 'abstract constructor' => ['abstract class S { abstract public function __construct(object $a, object $b); }', 'S::__construct', true, false];
         yield 'interface constructor' => ['interface S { public function __construct(object $a, object $b); }', 'S::__construct', true, false];
         yield 'trait constructor' => ['trait S { public function __construct(' . $params . ') {} }', 'S::__construct', true, false];

@@ -67,7 +67,7 @@ final class ConstructorOverinjectionRule extends AbstractRule
                 self::populationGate('constructor-name', self::NAME, SymbolLevel::Callable, 'callable', self::nameMatches('constructor-name'), 'Only constructors are judged.'),
                 self::populationGate('class-context', self::NAME, SymbolLevel::Callable, 'callable', self::contextGuard('callableHasClassContext'), 'The callable has no class context.'),
                 self::populationGate('parameter-count', self::NAME, SymbolLevel::Callable, 'callable', self::keyPresent('parameter-count', [MetricName::CODE_SMELL_PARAMETER_COUNT]), 'Parameter count was not published.'),
-                self::populationGate('value-object-constructor', self::NAME, SymbolLevel::Callable, 'callable', self::flagExcludes('value-object-constructor', MetricName::CODE_SMELL_IS_VO_CONSTRUCTOR), 'A value-object constructor carries fields, not injected dependencies; code-smell.long-parameter-list judges it.'),
+                self::populationGate('value-object-constructor', self::NAME, SymbolLevel::Callable, 'callable', self::flagExcludes('value-object-constructor', MetricName::CODE_SMELL_IS_VO_CONSTRUCTOR), 'The constructor matches the value-object criteria; code-smell.long-parameter-list owns it.'),
             ),
         ];
     }

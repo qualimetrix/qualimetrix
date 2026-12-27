@@ -13,8 +13,8 @@ case:coupling|check:output:file	declared-delta/case-coupling-check-output-file.d
 case:coupling|format:json	declared-delta/case-coupling-format-json.diff	Retain exact JSON escaping of revised diagnostic text after field mapping.
 case:design|check:output:file	declared-delta/case-design-check-output-file.diff	Retain exact JSON escaping of revised diagnostic text after field mapping.
 case:design|format:json	declared-delta/case-design-format-json.diff	Retain exact JSON escaping of revised diagnostic text after field mapping.
-case:detectors-smells|check:output:file	declared-delta/case-detectors-smells-check-output-file.diff	Retain exact JSON escaping of revised diagnostic text after field mapping.
-case:detectors-smells|format:json	declared-delta/case-detectors-smells-format-json.diff	Retain exact JSON escaping of revised diagnostic text after field mapping.
+case:detectors-smells|check:output:file	declared-delta/case-detectors-smells-check-output-file.diff	Describe the value-object classification without inferring parameter roles and retain exact diagnostic escaping.
+case:detectors-smells|format:json	declared-delta/case-detectors-smells-format-json.diff	Describe the value-object classification without inferring parameter roles and retain exact diagnostic escaping.
 case:detectors|check:output:file	declared-delta/case-detectors-check-output-file.diff	Retain exact JSON escaping of revised diagnostic text after field mapping.
 case:detectors|format:json	declared-delta/case-detectors-format-json.diff	Retain exact JSON escaping of revised diagnostic text after field mapping.
 case:directive-placement|check:output:file	declared-delta/case-directive-placement-check-output-file.diff	Retain exact JSON escaping of revised diagnostic text after field mapping.
@@ -33,8 +33,8 @@ case:namespace-limits|format:json	declared-delta/case-namespace-limits-format-js
 case:rule-exclusion-ledger|check:output:file	declared-delta/case-rule-exclusion-ledger-check-output-file.diff	Retain exact JSON escaping of revised diagnostic text after field mapping.
 case:rule-exclusion-ledger|format:json	declared-delta/case-rule-exclusion-ledger-format-json.diff	Retain exact JSON escaping of revised diagnostic text after field mapping.
 case:rule-exclusion-ledger|format:suppressed	declared-delta/case-rule-exclusion-ledger-format-suppressed.diff	Retain exact JSON escaping of revised diagnostic text after field mapping.
-case:smells|check:output:file	declared-delta/case-smells-check-output-file.diff	Retain exact JSON escaping of revised diagnostic text after field mapping.
-case:smells|format:json	declared-delta/case-smells-format-json.diff	Retain exact JSON escaping of revised diagnostic text after field mapping.
+case:smells|check:output:file	declared-delta/case-smells-check-output-file.diff	Describe the value-object classification without inferring parameter roles and retain exact diagnostic escaping.
+case:smells|format:json	declared-delta/case-smells-format-json.diff	Describe the value-object classification without inferring parameter roles and retain exact diagnostic escaping.
 case:stderr-warning|check:output:file	declared-delta/case-stderr-warning-check-output-file.diff	Describe the inclusive maximum Ce target of 30 in Health and retain exact diagnostic text escaping.
 case:stderr-warning|format:json	declared-delta/case-stderr-warning-format-json.diff	Describe the inclusive maximum Ce target of 30 in Health and retain exact diagnostic text escaping.
 case:threshold-raising|check:output:file	declared-delta/case-threshold-raising-check-output-file.diff	Retain exact JSON escaping of revised diagnostic text after field mapping.
