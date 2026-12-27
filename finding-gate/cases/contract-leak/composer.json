@@ -1,0 +1,10 @@
+{
+    "name": "finding-gate-corpus/contract-leak",
+    "description": "An exposed interface returns an internal payment without any consumer.",
+    "type": "project",
+    "autoload": {
+        "psr-4": {
+            "Corpus\\Billing\\": "src/"
+        }
+    }
+}

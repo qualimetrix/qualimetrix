@@ -22,9 +22,21 @@ final class TypeDependencyHelper
         'mixed', 'true', 'false', 'self', 'static', 'parent',
     ];
 
-    public static function processType(Node $type, DependencyType $dependencyType, DependencyContext $context): void
+    public static function processType(Node $type, DependencyType $dependencyType, DependencyContext $context, bool $isSignature): void
     {
-        self::processTypeWithShape($type, $dependencyType, self::shapeOf($type), $context);
+        self::processTypeWithShape($type, $dependencyType, self::shapeOf($type), $context, $isSignature);
+    }
+
+    public static function registerHooks(Node\Stmt\Property|Node\Param $property, DependencyContext $context): void
+    {
+        if ($property->isPrivate() || $property->isPrivateSet()) {
+            return;
+        }
+        foreach ($property->hooks as $hook) {
+            if ($hook->name->toLowerString() === 'set') {
+                $context->registerVisibleSetter($hook);
+            }
+        }
     }
 
     private static function processTypeWithShape(
@@ -32,6 +44,7 @@ final class TypeDependencyHelper
         DependencyType $dependencyType,
         TypeShape $shape,
         DependencyContext $context,
+        bool $isSignature,
     ): void {
         if ($type instanceof Name) {
             if ($type->isSpecialClassName()) {
@@ -39,28 +52,20 @@ final class TypeDependencyHelper
             }
 
             $resolved = $context->getResolver()->resolve($type);
-            $context->addTypeDependency($resolved, $dependencyType, $shape, $type->getStartLine());
+            $context->addTypeDependency($resolved, $dependencyType, $shape, $type->getStartLine(), $isSignature);
 
             return;
         }
 
         if ($type instanceof Node\NullableType) {
-            self::processTypeWithShape($type->type, $dependencyType, $shape, $context);
+            self::processTypeWithShape($type->type, $dependencyType, $shape, $context, $isSignature);
 
             return;
         }
 
-        if ($type instanceof Node\UnionType) {
+        if ($type instanceof Node\UnionType || $type instanceof Node\IntersectionType) {
             foreach ($type->types as $subType) {
-                self::processTypeWithShape($subType, $dependencyType, $shape, $context);
-            }
-
-            return;
-        }
-
-        if ($type instanceof Node\IntersectionType) {
-            foreach ($type->types as $subType) {
-                self::processTypeWithShape($subType, $dependencyType, $shape, $context);
+                self::processTypeWithShape($subType, $dependencyType, $shape, $context, $isSignature);
             }
         }
     }

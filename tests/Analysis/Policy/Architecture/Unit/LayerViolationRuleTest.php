@@ -96,7 +96,7 @@ final class LayerViolationRuleTest extends TestCase
     public function itExposesItsNameCliAliasesChannelsAndDescriptionPerContract(): void
     {
         $options = new LayerViolationOptions();
-        $rule = new LayerViolationRule($options, new LayerEvidenceCollector(static fn() => $options, static fn() => new UnassignedClassOptions(), static fn() => new LayerDeclarationOptions(), $this->processor, static fn() => new InternalAccessOptions(enabled: false), static fn() => new \Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions(enabled: false)));
+        $rule = new LayerViolationRule($options, new LayerEvidenceCollector(static fn() => $options, static fn() => new UnassignedClassOptions(), static fn() => new LayerDeclarationOptions(), $this->processor, static fn() => new InternalAccessOptions(enabled: false), static fn() => new \Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions(enabled: false), static fn() => new \Qualimetrix\Analysis\Policy\Architecture\ContractLeak\ContractLeakOptions(enabled: false)));
 
         self::assertSame('architecture.layer-violation', $rule->getName());
         self::assertSame(LayerViolationOptions::class, LayerViolationRule::getOptionsClass());
@@ -1673,7 +1673,7 @@ final class LayerViolationRuleTest extends TestCase
     public function itAccountsAllowedEdgesAndBothUnassignedEndpointsFromTheSharedWalkOnlyOnce(): void
     {
         $options = new LayerViolationOptions();
-        $collector = new LayerEvidenceCollector(static fn() => $options, static fn() => new UnassignedClassOptions(), static fn() => new LayerDeclarationOptions(), $this->processor, static fn() => new InternalAccessOptions(enabled: false), static fn() => new \Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions(enabled: false));
+        $collector = new LayerEvidenceCollector(static fn() => $options, static fn() => new UnassignedClassOptions(), static fn() => new LayerDeclarationOptions(), $this->processor, static fn() => new InternalAccessOptions(enabled: false), static fn() => new \Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions(enabled: false), static fn() => new \Qualimetrix\Analysis\Policy\Architecture\ContractLeak\ContractLeakOptions(enabled: false));
         $rule = new LayerViolationRule($options, $collector);
         $architecture = $this->buildArchitecture(['controller' => ['App\Controller'], 'repository' => ['App\Repository']], ['controller' => []]);
         $graph = $this->buildGraph([
@@ -1724,7 +1724,7 @@ final class LayerViolationRuleTest extends TestCase
             ], null)))->publishes(...));
             $context = (new AnalysisContext($repository, $graph, projectScope: new ProjectScopeJudgement($doors)))->withPopulationTrace($session);
             $options = new LayerDeclarationOptions();
-            $collector = new LayerEvidenceCollector(static fn() => new LayerViolationOptions(enabled: false), static fn() => new UnassignedClassOptions(), static fn() => $options, $processor, static fn() => new InternalAccessOptions(enabled: false), static fn() => new \Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions(enabled: false));
+            $collector = new LayerEvidenceCollector(static fn() => new LayerViolationOptions(enabled: false), static fn() => new UnassignedClassOptions(), static fn() => $options, $processor, static fn() => new InternalAccessOptions(enabled: false), static fn() => new \Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions(enabled: false), static fn() => new \Qualimetrix\Analysis\Policy\Architecture\ContractLeak\ContractLeakOptions(enabled: false));
             $findings = (new LayerDeclarationRule($options, $collector))->analyze($context);
             $inert = array_values(array_filter($findings, static fn($finding): bool => $finding->code === $channel));
             self::assertCount($doors === [] ? 1 : 0, $inert);
@@ -1750,7 +1750,7 @@ final class LayerViolationRuleTest extends TestCase
         $builder = new DependencyGraphBuilder(new UnplacedExternalClassSpelling());
         foreach ([[], [$dependency, $dependency]] as $dependencies) {
             $options = new LayerViolationOptions();
-            $collector = new LayerEvidenceCollector(static fn() => $options, static fn() => new UnassignedClassOptions(), static fn() => new LayerDeclarationOptions(), $this->processor, static fn() => new InternalAccessOptions(enabled: false), static fn() => new \Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions(enabled: false));
+            $collector = new LayerEvidenceCollector(static fn() => $options, static fn() => new UnassignedClassOptions(), static fn() => new LayerDeclarationOptions(), $this->processor, static fn() => new InternalAccessOptions(enabled: false), static fn() => new \Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions(enabled: false), static fn() => new \Qualimetrix\Analysis\Policy\Architecture\ContractLeak\ContractLeakOptions(enabled: false));
             $rule = new LayerViolationRule($options, $collector);
             $architecture = $this->buildArchitecture(['repository' => ['App\Repository']], []);
             $graph = $builder->build($dependencies, [])->graph;

@@ -121,7 +121,8 @@ final readonly class GraphAdmission
     {
         $file = $edge->location->file();
         $line = $edge->location->line();
-        if ($file === null || $line === null || $line < 1 || !$this->budget->reserve(1, \strlen($file->value()))
+        // The site and signature flag complete the minimum 100 slots charged by OccurrenceRecord.
+        if ($file === null || $line === null || $line < 1 || !$this->budget->reserve(2, \strlen($file->value()))
             || !$file->equals($edge->source->file)
         ) {
             return null;
@@ -137,7 +138,7 @@ final readonly class GraphAdmission
             return Dependency::ofAttribute($edge->source, $edge->target, $site, $edge->attributeSite, $nested);
         }
         if ($edge->shape !== null) {
-            return Dependency::ofType($edge->source, $edge->target, $edge->type, $site, $edge->shape);
+            return Dependency::ofType($edge->source, $edge->target, $edge->type, $site, $edge->shape, isSignature: $edge->isSignature());
         }
 
         return Dependency::ofClassLike($edge->source, $edge->target, $edge->type, $site, $nested, $edge->interfaceExtends);

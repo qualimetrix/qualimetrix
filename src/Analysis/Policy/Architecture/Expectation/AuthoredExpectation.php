@@ -23,5 +23,6 @@ final readonly class AuthoredExpectation
         public string|array $expected,
         public array $given,
         public array $rows,
+        public ?bool $signature,
     ) {}
 }

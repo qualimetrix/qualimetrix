@@ -10,7 +10,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 /** Reads the written form of one entry; what the names mean is judged after substitution. */
 final readonly class EntryReader
 {
-    private const array KEYS = ['edge', 'class', 'expect', 'kind', 'given', 'with'];
+    private const array KEYS = ['edge', 'class', 'expect', 'kind', 'signature', 'given', 'with'];
 
     public function __construct(private ExpectedAnswers $answers) {}
 
@@ -27,7 +27,25 @@ final readonly class EntryReader
         $rows = \array_key_exists('with', $entry) ? Placeholders::rows($entry['with'], $spot) : [[]];
         Placeholders::judge([...$classes, ...array_values((array) $expected), ...StatedFacts::texts($given)], $rows, $spot);
 
-        return new AuthoredExpectation($spot, $classes, $kinds, $expected, $given, $rows);
+        return new AuthoredExpectation($spot, $classes, $kinds, $expected, $given, $rows, self::signature($entry, \count($classes), $spot));
+    }
+
+    /** @param array<array-key, mixed> $entry */
+    private static function signature(array $entry, int $classes, EntrySpot $spot): ?bool
+    {
+        if (!\array_key_exists('signature', $entry)) {
+            return null;
+        }
+        if (!\is_bool($entry['signature'])) {
+            throw $spot->refusal('signature', 'write true or false.');
+        }
+        $native = array_column(CaseLinks::NATIVE_TYPES, 'value');
+        $kinds = (array) ($entry['kind'] ?? []);
+        if ($classes !== 2 || $kinds === [] || !array_is_list($kinds) || array_diff($kinds, $native) !== []) {
+            throw $spot->refusal('signature', 'use an edge between two classes and name only native kinds: ' . implode(', ', $native) . '.');
+        }
+
+        return $entry['signature'];
     }
 
     /** @return array<array-key, mixed> */

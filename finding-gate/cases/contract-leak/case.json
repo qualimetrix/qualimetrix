@@ -1,0 +1,12 @@
+{
+    "id": "contract-leak",
+    "description": "An exposed interface returns an internal payment without any consumer.",
+    "coverage": "authoritative",
+    "paths": [
+        "src"
+    ],
+    "config": "qmx.yaml",
+    "channels": [
+        "architecture.contract-leak@class"
+    ]
+}

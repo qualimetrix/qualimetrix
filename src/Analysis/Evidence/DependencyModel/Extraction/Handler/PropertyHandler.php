@@ -24,8 +24,9 @@ final readonly class PropertyHandler implements NodeDependencyHandlerInterface
     {
         \assert($node instanceof Property);
 
+        TypeDependencyHelper::registerHooks($node, $context);
         if ($node->type !== null) {
-            TypeDependencyHelper::processType($node->type, DependencyType::PropertyType, $context);
+            TypeDependencyHelper::processType($node->type, DependencyType::PropertyType, $context, !$node->isPrivate());
         }
 
         TypeDependencyHelper::processAttributes($node->attrGroups, $node->getStartLine(), AttributeSite::Property, $context);

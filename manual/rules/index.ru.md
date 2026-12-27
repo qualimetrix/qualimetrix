@@ -110,6 +110,7 @@ Qualimetrix содержит набор встроенных правил для
 | [Ссылки внутри циклов классов](architecture/cycles.ru.md#cycle-edge)              | `architecture.cycle-edge`            | Каждая внутренняя ссылка по правилу циклических зависимостей     | —       | Error / Warning |
 | [Нарушения слоёв](architecture/dependencies.ru.md)                                | `architecture.layer-violation`       | Зависимости между слоями, не разрешённые архитектурной политикой | --      | Warning         |
 | [Внутренний доступ](architecture/dependencies.ru.md#internal-access)              | `architecture.internal-access`       | Разрешённые связи вне публичной поверхности цели                 | —       | Warning         |
+| [Утечка в контракте](architecture/dependencies.ru.md#contract-leak)               | `architecture.contract-leak`         | Ссылка из контракта на внутренний тип своего слоя                | —       | Warning         |
 | [Циклы групп](architecture/cycles.ru.md#group-cycle)                              | `architecture.group-cycle`           | Открытые цели в разрешённых циклах между группами                | —       | Warning         |
 | [Запрещённые пути](architecture/reachability.ru.md#forbidden-reach)               | `architecture.forbidden-reach`       | Связанные рёбра выхода и входа                                   | —       | Warning         |
 | [Недостигнутые объявления](architecture/reachability.ru.md#unreached-declaration) | `architecture.unreached-declaration` | Объявления вне статических путей от точек входа                  | —       | Выкл. (Info)    |
@@ -266,6 +267,7 @@ rules:
     - `architecture.circular-dependency`: class cycles, plus one `cycle-edge` finding per reference inside them
     - `architecture.layer-violation`: dependency outside `allow`
     - `architecture.internal-access`: allowed dependency on a class outside the target layer's `exposes`
+    - `architecture.contract-leak`: exposed declaration uses an internal type of its own layer under `encapsulation`
     - `architecture.group-cycle`: allowed dependencies that close a cycle between layers
     - `architecture.forbidden-reach`: indirect route banned by `forbid_reach`
     - `architecture.unreached-declaration`: outside all paths from `entry_points`; off by default

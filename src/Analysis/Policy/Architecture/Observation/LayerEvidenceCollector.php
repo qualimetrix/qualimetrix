@@ -28,6 +28,7 @@ final class LayerEvidenceCollector
      * @param Closure(): RuleOptionsInterface $layerDeclaration
      * @param Closure(): RuleOptionsInterface $internalAccess
      * @param Closure(): RuleOptionsInterface $groupCycle
+     * @param Closure(): RuleOptionsInterface $contractLeak
      */
     public function __construct(
         private readonly Closure $layerViolation,
@@ -36,13 +37,17 @@ final class LayerEvidenceCollector
         private readonly ArchitecturePolicy $processor,
         private readonly Closure $internalAccess,
         private readonly Closure $groupCycle,
+        private readonly Closure $contractLeak,
     ) {
         $this->memo = new WeakMap();
     }
 
     /** @return array<string, LayerEvidence> */
-    public function collect(AnalysisContext $context): array
+    public function collect(AnalysisContext $context, ?string $producer = null): array
     {
+        if ($producer === ArchitectureChannels::CONTRACT_LEAK && !$this->processor->hasEncapsulation()) {
+            return [];
+        }
         return $this->memo[$context] ??= $this->walk($context);
     }
 
@@ -60,11 +65,7 @@ final class LayerEvidenceCollector
     private function walk(AnalysisContext $context, ?ViewSet $architecture = null): array
     {
         $unassigned = ($this->unassignedClass)();
-        $producers = array_keys(array_filter([
-            ArchitectureChannels::PRODUCER_RULE_NAME => ($this->layerViolation)()->isEnabled(),
-            ArchitectureChannels::INTERNAL_ACCESS => ($this->internalAccess)()->isEnabled(),
-            ArchitectureChannels::GROUP_CYCLE => ($this->groupCycle)()->isEnabled(),
-        ]));
+        $producers = $this->edgeProducers();
         if ($architecture === null && $producers === [] && !$unassigned->isEnabled() && !($this->layerDeclaration)()->isEnabled()) {
             return [];
         }
@@ -86,6 +87,17 @@ final class LayerEvidenceCollector
         $schedule?->endEvidence();
 
         return $results;
+    }
+
+    /** @return list<string> */
+    private function edgeProducers(): array
+    {
+        return array_keys(array_filter([
+            ArchitectureChannels::PRODUCER_RULE_NAME => ($this->layerViolation)()->isEnabled(),
+            ArchitectureChannels::INTERNAL_ACCESS => ($this->internalAccess)()->isEnabled(),
+            ArchitectureChannels::CONTRACT_LEAK => $this->processor->hasEncapsulation() && ($this->contractLeak)()->isEnabled(),
+            ArchitectureChannels::GROUP_CYCLE => ($this->groupCycle)()->isEnabled(),
+        ]));
     }
 
     private function preparedArchitecture(): ViewSet

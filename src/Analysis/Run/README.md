@@ -34,7 +34,7 @@ Run/
 │   ├── Observation/            # observed analysis, declaration attempts, request, transfer, evidence and roster
 │   ├── Pipeline/               # main analysis entry point and measured/final results
 │   └── FileSetInspectionParticipantInterface.php
-├── ArchitectureJudgement/      # graph, policy preparation and the five policy rules without discovery or collection
+├── ArchitectureJudgement/      # graph, policy preparation and policy-test rules without discovery or collection
 ├── Collection/                 # per-file processing, DeclarationTraversal, MatchedSourceVersion and private SourceReader;
 │                               # SequentialProcessor resolves requests for both strategies;
 │                               # CollectionPhaseFold and CollectionObservation validate results
