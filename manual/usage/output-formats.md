@@ -339,7 +339,7 @@ formats also publish under quiet and silent; file targets keep their format.
             "decomposition": [
                 {
                     "metric": "complexity.ccn.avg",
-                    "humanName": "Cyclomatic complexity",
+                    "humanName": "Cyclomatic (avg)",
                     "value": 4.12,
                     "coverage": {
                         "state": "measured",
@@ -350,8 +350,8 @@ formats also publish under quiet and silent; file targets keep their format.
                         "basis": "complexity.ccn.count",
                         "reason": null
                     },
-                    "good": true,
-                    "direction": "lower-is-better"
+                    "good": "below 2",
+                    "direction": "lower_is_better"
                 }
             ],
             "worstContributors": [
@@ -483,6 +483,8 @@ The `worstNamespaces` and `worstClasses` entries include a `violationDensity` fi
 `worstNamespaces` includes namespaces declaring at least one own class, interface, trait or enum; containers with only child declarations are excluded. Every numeric field in a namespace record describes its subtree, including `healthOverall`, `healthScores`, `violationCount`, `violationDensity` and `size.class-count.sum`. A class record describes its own exact declaration. The global namespace is an isolated leaf; its counts do not include named namespaces.
 
 `healthScores` contains available complexity, cohesion, coupling, typing and maintainability dimensions; it never contains `overall`. The composite is `healthOverall`. Reasons, labels and summary colors follow the effective computed-metric thresholds.
+
+For custom Health formulas, decomposition inputs use `"good": "unspecified"` and `"direction": "neutral"`. A measured input alone cannot establish the target or direction of the formula.
 
 JSON and summary select from the complete population before ranking and limiting it. JSON/summary `--class` requires a unique exact declaration for the class health heading. A duplicate logical name refuses with exit 3 and lists its exact declarations; use `--namespace` to retain every exact offender record. `--format-opt=rank-by=score` is the default ascending health order; `density` orders density descending. `count` is refused with exit 3. Summary reports the true remaining population, for example `+12 more (use --format-opt=top=15)` after showing three of fifteen candidates. Namespace class counts read "N classes in subtree". HTML displays at most ten local children and names the full local available count; its list is not the global JSON ranking.
 
