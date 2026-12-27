@@ -44,6 +44,90 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 final class GraphQueriesTest extends TestCase
 {
     #[Test]
+    public function itBreaksEveryUnmarkedCycleOnSeededOccurrenceGraphs(): void
+    {
+        for ($seed = 0; $seed < 36; ++$seed) {
+            $size = $seed % 2 === 0 ? 6 : 21;
+            $rows = $remaining = [];
+            $excluded = 0;
+            for ($i = 0; $i < $size * 4; ++$i) {
+                $from = \chr(97 + $i % $size);
+                $draw = crc32("$seed:$i");
+                $offset = $i < $size ? 1 : 1 + $draw % ($size - 1);
+                $to = \chr(97 + ($i + $offset) % $size);
+                $marked = intdiv($draw, 100) % 3 === 0;
+                $rows[] = [$from . '1', $to . '1', $i + 1, $marked ? DependencyType::StaticCall : DependencyType::New_];
+                if ($marked) {
+                    ++$excluded;
+                } else {
+                    $remaining[$from . $to] = true;
+                }
+            }
+            $result = self::query($rows)->proposeCut(
+                'a',
+                static fn(string $name): array => ['groups' => [$name[0]], 'uncertain' => false, 'provisional' => false],
+                static fn(string $from, string $to, string $kind): bool => $kind === 'static_call',
+                100,
+            );
+            self::assertSame($excluded, $result['excludedReferences'], "seed $seed");
+            foreach ($result['cut']['items'] ?? [] as $item) {
+                self::assertSame(['new'], $item['kinds']);
+                unset($remaining[$item['from'] . $item['to']]);
+            }
+            while ($remaining !== []) {
+                $targets = [];
+                foreach ($remaining as $pair => $_) {
+                    $targets[$pair[1]] = true;
+                }
+                $before = \count($remaining);
+                foreach ($remaining as $pair => $_) {
+                    if (!isset($targets[$pair[0]])) {
+                        unset($remaining[$pair]);
+                    }
+                }
+                self::assertLessThan($before, \count($remaining), "seed $seed");
+            }
+        }
+    }
+
+    #[Test]
+    public function itCutsEveryResidualCycleEvenWhenTheSelectedMemberIsInNeither(): void
+    {
+        $rows = [
+            ['a1', 'b1', 1], ['b1', 'a1', 2], ['c1', 'd1', 3], ['d1', 'c1', 4],
+            ['x1', 'a1', 5], ['a1', 'x1', 6], ['x1', 'c1', 7], ['c1', 'x1', 8],
+            ['u1', 'c1', 9], ['e1', 'f1', 10], ['f1', 'e1', 11],
+        ];
+        $mark = static fn(string $from, string $to): bool => $from === 'x' || $to === 'x';
+        $query = self::query($rows);
+        $result = $query->proposeCut('x', self::byLetter(...), $mark, 10);
+        self::assertSame(['a', 'c'], array_column($result['cut']['items'], 'from'));
+        self::assertSame(4, $result['excludedReferences']);
+        self::assertTrue($result['uncertain']);
+        self::assertSame($result, self::query(array_reverse($rows))->proposeCut('x', self::byLetter(...), $mark, 10));
+        $limited = $query->proposeCut('x', self::byLetter(...), $mark, 1);
+        self::assertSame(3, $limited['excluded']['omitted']);
+        self::assertSame($result['cost'], $limited['cost']);
+        self::assertSame('nothing_to_propose', $query->proposeCut('e', self::byLetter(...), static fn(): bool => true, 1)['outcome']);
+        self::assertSame('nothing_to_propose', $query->proposeCut('e', self::byLetter(...), static fn(string $from): bool => $from === 'f', 1)['outcome']);
+        $shared = self::query([['a1', 'b1', 1], ['b1', 'c1', 2], ['c1', 'a1', 3], ['b1', 'd1', 4], ['d1', 'a1', 5]]);
+        $single = $shared->proposeCut('d', self::byLetter(...), static fn(): bool => false, 10);
+        self::assertSame(['a'], array_column($single['cut']['items'], 'from'));
+    }
+
+    #[Test]
+    public function itSelectsAHiddenCycleBeforeApplyingTheLimitAndBreaksTiesByNameBytes(): void
+    {
+        $query = self::query([['a', 'b', 1], ['b', 'a', 2], ['c', 'd', 3], ['d', 'c', 4]]);
+        $groups = static fn(string $name): array => [
+            'groups' => [['a' => '0', 'b' => '1', 'c' => '10', 'd' => '2'][$name]], 'uncertain' => false, 'provisional' => false,
+        ];
+        $result = $query->proposeCut('2', $groups, static fn(): bool => false, 1);
+        self::assertSame(['members' => ['10'], 'omitted' => 1], $result['component']);
+        self::assertSame('10', $result['cut']['items'][0]['from']);
+    }
+
+    #[Test]
     public function itReturnsOnlyDirectCallersWithTheirOwnSitesAtDepthOne(): void
     {
         $query = self::query([

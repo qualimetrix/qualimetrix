@@ -67,7 +67,9 @@ DependencyModel/
 │   ├── NativeGraph.php           # native inventory and coupling
 │   └── OrdinaryGraph.php         # architecture, exports and cycle adjacency
 ├── Query/
+│   ├── Crossings.php             # established directions and occurrence counts
 │   ├── CycleComponents.php       # eligible class and projected group SCCs
+│   ├── CycleCut.php              # one cut across the residual cyclic components
 │   ├── EdgeSelection.php         # directed ordinary occurrence previews
 │   ├── Membership.php            # per-query endpoint labels and uncertainty
 │   ├── OccurrenceSite.php        # directed site order and relative locations
@@ -331,6 +333,13 @@ Both make one pass over the facts and keep one entry per direction and class
 pair. For uncertain owners `edges()` lists links these counts leave out.
 No query produces findings.
 
+`GraphQueries::proposeCut()` selects the original component before partitioning
+its occurrences through the caller's mark predicate. `Crossings` counts each
+partition independently. `CycleComponents::internalLinks()` drops links between
+residual components. `CycleCut` uses endpoint byte order for equal costs and
+returns the combined selection before any preview. Its restoration allowance
+belongs to one question. Keep the ordinary list independent of marks.
+
 For both methods the callback returns `groups`, `uncertain` and `provisional`
 once per distinct class encountered. Top-level flags cover all ordinary
 endpoints, including unassigned classes and hidden rows: a missing assignment
@@ -541,7 +550,7 @@ or allow other modules to import extraction internals.
 The module owns these Unit test classes under
 `tests/Analysis/Evidence/DependencyModel/Unit/`:
 
-- `DependencyTest`, `DependencyGraphTest`, `DependencyGraphBuilderTest`, `GraphObservationTest`, `GraphQueriesTest`, `GraphRecordsTest`,
+- `DependencyTest`, `DependencyGraphTest`, `DependencyGraphBuilderTest`, `GraphObservationTest`, `GraphQueriesTest`, `CycleCutTest`, `GraphRecordsTest`,
   `NamespaceCouplingsTest`, and `StringSetTest` at the root
 - `AttributeSiteTest`, `ClassLikeDeclarationTest`, `DependencyRelationTokensTest`,
   and `TypeShapeTest` in `Contract/`

@@ -129,6 +129,11 @@ bindings, installation answers and discovery proofs stay inside Snapshot.
   established layer.
   Namespace groups exist only for a query. Preserve uncertainty and provisional
   expansion independently of preview limits. No query executes rules.
+  For `cycles` with `proposeCut`, resolve a member as an edge endpoint label.
+  `Grouping::returnMarks()` uses only the saved view's exact marked targets
+  and expanded kinds. A permission without a relation filter covers every
+  kind. Namespace groups supply no marks. `ViewQuery` filters rows after
+  evaluation across all views; reuse the membership map across both passes.
 - `Query/Views/ViewQuery` selects observed names and views before applying
   list limits. `assignment()` returns `hasViews` and `assignments` with
   `items` and `omitted`. `explain()` returns one assignment, empty templates

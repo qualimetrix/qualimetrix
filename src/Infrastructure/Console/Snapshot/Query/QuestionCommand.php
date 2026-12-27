@@ -32,6 +32,9 @@ abstract class QuestionCommand extends SnapshotCommand
 
     abstract protected function question(): void;
 
+    /** @param array<string,mixed> $arguments */
+    protected function validateQuestion(array $arguments): void {}
+
     /**
      * @param array<string,mixed> $answer
      *
@@ -44,6 +47,7 @@ abstract class QuestionCommand extends SnapshotCommand
         $id = CommandLineSpelling::option($input, 'snapshot');
         $operation = substr((string) $this->getName(), (int) strrpos((string) $this->getName(), ':') + 1);
         $arguments = QueryArguments::read($input, $this->getDefinition(), $operation, $id);
+        $this->validateQuestion($arguments);
         $selection = $this->session->resolve($files, $input, $output, $protectInputs, $id);
 
         $question = static fn(): array => $selection->ask($operation, $arguments, (int) $input->getOption('limit'));

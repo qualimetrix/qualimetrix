@@ -25,6 +25,10 @@ final class QueryArguments
         $kind = CommandLineSpelling::option($input, 'kind');
         $level = CommandLineSpelling::option($input, 'level') ?? 'class';
         self::validate($operation, $arguments, $view, $group, $kind, $level);
+        $member = CommandLineSpelling::option($input, 'propose-cut');
+        if ($member !== null) {
+            $arguments['proposeCut'] = $member;
+        }
 
         $arguments += [
             'class' => null, 'view' => $view, 'groupBy' => $group, 'kind' => $kind, 'level' => $level,

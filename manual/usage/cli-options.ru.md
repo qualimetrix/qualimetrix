@@ -1383,6 +1383,7 @@ JSON по-прежнему публикует `file`, `line`, `form` и `target`
 | `--from=GROUP`, `--to=GROUP` | `edges`: две группы; укажите обе или ни одной — тогда матрица всех групп. Нужен `--view` или `--group-by`                                              |
 | `--view=NAME`                | `edges`, `unreached`, `views:assignment`, `views:explain` (обязательно): представление архитектуры                                                     |
 | `--level=LEVEL`              | `cycles`: `class` (по умолчанию), `view:NAME` или `namespace:N`                                                                                        |
+| `--propose-cut=GROUP`        | `cycles`: [предложить связи для удаления](snapshots.ru.md#cycle-cut) в компоненте группы на уровне представления или пространства имён                 |
 | `--by=KIND`                  | `consumers`: `entry-point` (по умолчанию), `class` или `view:NAME`                                                                                     |
 | `--transitive`               | `consumers`: также косвенные потребители, в том числе через интерфейсы                                                                                 |
 | `--max-reach-work=N`         | `consumers`, `unreached`: предел работы для этого ответа                                                                                               |

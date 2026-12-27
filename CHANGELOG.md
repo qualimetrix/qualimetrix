@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `snapshot:graph:cycles --propose-cut=GROUP` suggests links to remove to break unmarked cycles in a view or namespace component. It reports the cost and whether the minimum was proven. Only references covered by `allow_cycle` are excluded.
+
 ### Breaking
 
 - Replace `--show-resolved` with `--show-stale`: changing thresholds alone can silence a finding. JSON and HTML consumers should read the new `baseline` entry counts and `baselineVerdict` (`worsened` replaces `breached`; handle `no-entry`, `not-compared` even without `acceptedLevel`, and `null` for unjudged findings). Read a worsened occurrence group's size from `acceptedLevel.currentCount`.
