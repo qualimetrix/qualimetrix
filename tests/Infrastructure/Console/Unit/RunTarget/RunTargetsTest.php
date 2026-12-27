@@ -38,7 +38,7 @@ final class RunTargetsTest extends TestCase
     protected function setUp(): void
     {
         $this->directory = sys_get_temp_dir() . '/qmx-run-targets-' . bin2hex(random_bytes(6));
-        mkdir($this->directory);
+        mkdir($this->directory, 0o700);
     }
 
     protected function tearDown(): void
@@ -62,11 +62,15 @@ final class RunTargetsTest extends TestCase
 
         $first = realpath($outer);
         $second = realpath($inner);
+        self::assertIsString($first);
+        self::assertIsString($second);
+        // A shared temporary root can contribute warnings before our own directories.
+        $local = array_filter($targets->exposureWarnings(), static fn(string $line): bool => str_contains($line, " passes through {$first}"));
         self::assertSame([
             "File target {$inner}/profile.json (--profile) passes through {$first}, which can be changed by others.",
             "File target {$inner}/profile.json (--profile) passes through {$second}, which can be changed by others.",
             "File target {$outer}/report.json (--output) passes through {$first}, which can be changed by others.",
-        ], $targets->exposureWarnings());
+        ], array_values($local));
         self::assertSame('profile', file_get_contents($inner . '/profile.json'));
         self::assertSame('report', file_get_contents($outer . '/report.json'));
     }

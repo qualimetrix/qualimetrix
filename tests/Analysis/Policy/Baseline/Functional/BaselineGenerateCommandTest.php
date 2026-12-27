@@ -324,10 +324,12 @@ PHP;
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
         $directory = realpath($this->tempDir);
-        self::assertSame(
-            "Baseline destination {$this->baselinePath} passes through {$directory}, which can be changed by others.\n",
-            $tester->getErrorOutput(),
-        );
+        self::assertIsString($directory);
+        $warnings = explode("\n", $tester->getErrorOutput());
+        $local = array_filter($warnings, static fn(string $line): bool => str_contains($line, " passes through {$directory},"));
+        self::assertSame([
+            "Baseline destination {$this->baselinePath} passes through {$directory}, which can be changed by others.",
+        ], array_values($local));
     }
 
     /**
