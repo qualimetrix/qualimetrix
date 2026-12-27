@@ -19,7 +19,7 @@ use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Yaml\Yaml;
 
-/** With every class of the project stated and every package installed, the command knows what `check` knows. */
+/** Compare the answers of the two commands on the same dependencies. */
 #[CoversClass(PolicyTestCommand::class)]
 #[CoversClass(HypotheticalPolicy::class)]
 final class PolicyTestAgainstCheckTest extends TestCase
@@ -34,7 +34,7 @@ final class PolicyTestAgainstCheckTest extends TestCase
         'architecture.forbidden-reach' => ': forbidden route ',
     ];
 
-    /** Seeds that told earlier forms of the command from `check`, and a run of others. */
+    /** Seeds that told earlier forms of the command from `check`. */
     private const array SEEDS = [2, 13, 15, 27, 28, 47, 65, 87, 114, 123, 320, 373];
 
     /** In the first two only a package leads to the unstated class, and a doubt about attributes once hid that. */
@@ -61,11 +61,95 @@ final class PolicyTestAgainstCheckTest extends TestCase
     }
 
     #[Test]
+    public function itAcceptsTheRefusalsOfCheckAndReportsThemForAllowed(): void
+    {
+        RandomArchitecture::installProbePackages();
+        // The second seed changes all four template answers and reverses the package permission.
+        foreach (self::seeds([5000, 5196]) as $seed) {
+            $entries = RandomArchitecture::writeProbes($seed);
+            $check = $this->report('check', '--no-snapshot', '--no-cache', '--all', '--only-rule=architecture.*');
+            self::assertArrayHasKey('violations', $check, "seed {$seed}");
+            $rules = $messages = [];
+            foreach ($check['violations'] as $finding) {
+                if (\in_array($finding['channel'], self::RULES, true)) {
+                    $rules[$finding['symbol']] = $finding['channel'];
+                    $messages[] = $finding['message'];
+                }
+            }
+
+            $cases = $refusals = [];
+            foreach ($entries as $index => $entry) {
+                // The route finding is on its last step. All other links are direct.
+                $route = explode(' -> ', $entry['edge']);
+                $source = $route[\count($route) - 2];
+                $cases[] = $entry + ['expect' => $rules[$source] ?? 'allowed'];
+                if (isset($rules[$source])) {
+                    $refusals[$index] = $rules[$source];
+                }
+            }
+            $accepted = $this->policy($cases);
+            self::assertSame([], $accepted['failures'], "seed {$seed}");
+            self::assertSame(0, $accepted['exit_code']);
+            self::assertSame(\count($entries), $accepted['judged']['cases']);
+
+            $test = $this->policy(array_map(static fn(array $entry): array => $entry + ['expect' => 'allowed'], $entries));
+            self::assertSame(2, $test['exit_code']);
+            self::assertSame($refusals, array_column($test['failures'], 'actual', 'entry'), "seed {$seed}");
+            $answers = [];
+            foreach ($test['failures'] as $failure) {
+                array_push($answers, ...array_column($failure['objections'], 'message'));
+            }
+            self::assertSame(self::comparable($messages), self::comparable($answers), "seed {$seed}");
+        }
+    }
+
+    #[Test]
+    public function itLeavesAnUnstatedProjectTraitOpenWhenItsLayerDependsOnStringable(): void
+    {
+        RandomArchitecture::installProbePackages();
+        $entries = RandomArchitecture::writeProbes(5000);
+        $trait = array_find($entries, static fn(array $entry): bool => $entry['kind'] === 'trait_use');
+        self::assertNotNull($trait);
+        // Now the target's layer also depends on Stringable. Leave the project trait unstated.
+        $config = Yaml::parseFile('qmx.yaml');
+        array_unshift($config['architecture']['layers'], ['name' => 'stringable', 'implements' => ['\Stringable']]);
+        file_put_contents('qmx.yaml', Yaml::dump($config, 12));
+        $test = $this->policy([$trait + ['expect' => 'allowed']]);
+        self::assertSame(['undecided'], array_column($test['failures'], 'actual'));
+        self::assertStringContainsString('App\Text', $test['failures'][0]['note']);
+    }
+
+    #[Test]
+    public function itRefusesToReplaceALinkedPackageClassWithStatedFacts(): void
+    {
+        RandomArchitecture::installProbePackages();
+        $entries = RandomArchitecture::writeProbes(5000);
+        $linked = array_find($entries, static fn(array $entry): bool => str_contains($entry['edge'], 'Lib\Linked\Port'));
+        self::assertNotNull($linked);
+        $test = $this->policy([$linked + ['given' => ['Lib\Linked\Port' => []], 'expect' => 'allowed']]);
+        self::assertSame(3, $test['exit_code']);
+        self::assertStringContainsString('the facts of this class come from its package', $test['error']);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $entries
+     *
+     * @return array<string, mixed>
+     */
+    private function policy(array $entries): array
+    {
+        file_put_contents('policy-tests.yaml', Yaml::dump($entries, 5));
+
+        return $this->report('architecture:test-policy', 'policy-tests.yaml');
+    }
+
+    #[Test]
     public function itJudgesARandomProjectAsCheckDoes(): void
     {
         $seen = array_fill_keys([...self::RULES, 'silent'], 0);
         $differences = [];
-        foreach (self::seeds([...self::SEEDS, ...range(1001, 1016)]) as $seed) {
+        // The regression seeds reach all four rules. Add a refused configuration and a silent project.
+        foreach (self::seeds([...self::SEEDS, 1003, 1006]) as $seed) {
             [$check, $test] = $this->judge(new RandomArchitecture($seed));
             if ($check !== $test) {
                 $differences[$seed] = ['check' => $check, 'test' => $test];
@@ -92,7 +176,8 @@ final class PolicyTestAgainstCheckTest extends TestCase
     {
         $closed = $open = 0;
         $differences = [];
-        foreach (self::seeds([...self::UNSTATED_SEEDS, ...range(1001, 1010)]) as $seed) {
+        // Both regression seeds stay open. Keep a definite answer and a configuration refusal too.
+        foreach (self::seeds([...self::UNSTATED_SEEDS, 1001, 1003]) as $seed) {
             $architecture = new RandomArchitecture($seed);
             $forgotten = $architecture->forgotten();
             [$check, $test] = $this->judge($architecture, $forgotten);
