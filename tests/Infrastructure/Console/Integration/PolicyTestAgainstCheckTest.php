@@ -149,8 +149,8 @@ final class PolicyTestAgainstCheckTest extends TestCase
     {
         $seen = array_fill_keys([...self::RULES, 'silent'], 0);
         $differences = [];
-        // The regression seeds reach all four rules. Add a refused configuration and a silent project.
-        foreach (self::seeds([...self::SEEDS, 1003, 1006]) as $seed) {
+        // Add a refused configuration, a silent project and a contract leak to the regression seeds.
+        foreach (self::seeds([...self::SEEDS, 1003, 1006, 1013]) as $seed) {
             [$check, $test] = $this->judge(new RandomArchitecture($seed));
             if ($check !== $test) {
                 $differences[$seed] = ['check' => $check, 'test' => $test];
