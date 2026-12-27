@@ -33,8 +33,8 @@ final class ComputedMetricFindingBuilder
         $threshold = $severity === Severity::Error ? $error : $warning;
         \assert($threshold !== null);
         $operator = $definition->inverted ? 'below' : 'above';
-        $display = \sprintf('%.1f', $value);
-        $limit = \sprintf('%.1f', $threshold);
+        $display = self::display($value);
+        $limit = self::display($threshold);
         $qualification = $display === $limit ? ' before rounding' : '';
 
         return new Finding(
@@ -48,6 +48,13 @@ final class ComputedMetricFindingBuilder
             metricValue: round($value, 1),
             threshold: $threshold,
         );
+    }
+
+    private static function display(float $value): string
+    {
+        $text = \sprintf('%.1F', $value);
+
+        return $text === '-0.0' ? '0.0' : $text;
     }
 
     /**

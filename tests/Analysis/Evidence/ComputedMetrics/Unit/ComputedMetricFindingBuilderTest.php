@@ -262,7 +262,7 @@ final class ComputedMetricFindingBuilderTest extends TestCase
 
     #[Test]
     #[DataProvider('roundedComparisons')]
-    public function itQualifiesStrictComparisonsHiddenByFormatting(bool $inverted, float $value, string $expected): void
+    public function itQualifiesStrictComparisonsHiddenByFormatting(bool $inverted, float $value, float $warning, string $expected): void
     {
         $definition = new ComputedMetricDefinition(
             name: 'computed.share',
@@ -270,7 +270,7 @@ final class ComputedMetricFindingBuilderTest extends TestCase
             description: 'Share',
             levels: [SymbolLevel::Class_],
             inverted: $inverted,
-            warningThreshold: 25.0,
+            warningThreshold: $warning,
         );
         $repository = self::createStub(MetricRepositoryInterface::class);
         $repository->method('allClassDeclarations')->willReturn([
@@ -279,15 +279,17 @@ final class ComputedMetricFindingBuilderTest extends TestCase
         $repository->method('getSubject')->willReturn((new MetricBag())->with('computed.share', $value));
         [$finding] = $this->createRuleWithDefinitions([$definition])->analyze(new AnalysisContext($repository));
 
-        self::assertSame('App\Test: computed.share = 25.0 (warning threshold: ' . $expected . ')', $finding->message);
-        self::assertSame(25.0, $finding->metricValue);
+        self::assertSame('App\Test: computed.share = ' . $expected, $finding->message);
+        self::assertSame(round($value, 1), $finding->metricValue);
     }
 
-    /** @return iterable<string, array{bool, float, string}> */
+    /** @return iterable<string, array{bool, float, float, string}> */
     public static function roundedComparisons(): iterable
     {
-        yield 'rising' => [false, 25.01, 'above 25.0 before rounding'];
-        yield 'falling' => [true, 24.99, 'below 25.0 before rounding'];
+        yield 'rising' => [false, 25.01, 25.0, '25.0 (warning threshold: above 25.0 before rounding)'];
+        yield 'falling' => [true, 24.99, 25.0, '25.0 (warning threshold: below 25.0 before rounding)'];
+        yield 'negative limit' => [false, 0.04, -0.02, '0.0 (warning threshold: above 0.0 before rounding)'];
+        yield 'negative value' => [true, -0.04, 0.0, '0.0 (warning threshold: below 0.0 before rounding)'];
     }
 
     #[Test]
