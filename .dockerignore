@@ -7,12 +7,11 @@
 #
 # The bare forms are root-anchored, so they miss every nested copy: measured
 # on this tree, benchmarks/vendor/ and website/.venv/ alone put ~238 MB of
-# build artifacts into the context, and the final stage copies /build
-# wholesale. Everything below is reproducible from a manifest and is never
-# needed by an image that installs its own dependencies.
+# build artifacts into the context. An image that installs its own dependencies
+# has no use for these files.
 #
 # composer.lock is deliberately absent from this list. It was excluded here
-# from the repository's first commit while Dockerfile:17 copies it, so
+# from the repository's first commit while the Dockerfile copies it, so
 # `docker build` failed with "CopyIgnoredFile" on every attempt since, and
 # nothing said so until the `docker-image` job in .github/workflows/qmx.yml
 # started building the documented path. The lock is what makes the install

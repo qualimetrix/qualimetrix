@@ -224,18 +224,14 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      # manual/getting-started/quick-start.md tells the reader to run
-      # `docker build -t qmx .` and then `docker run ... qmx check src/`.
-      # Nothing checked that, and both steps had been broken since the
-      # repository's first commit: composer.lock was excluded from the build
-      # context while the Dockerfile copies it, and the authoritative classmap
-      # was dumped before src/ arrived, so the image died on every invocation.
-      # This job is that documented path, run as a reader would run it.
-      - name: Build the image
-        run: docker build -t qmx .
+      - name: Build the image from the checkout
+        run: docker build --build-arg COMPOSER_ROOT_VERSION="dev-$GITHUB_SHA" -t qmx .
 
-      - name: Image answers --version
-        run: docker run --rm qmx --version
+      - name: The packaged PHAR reports the requested version
+        run: |
+          set -o pipefail
+          docker run --rm --entrypoint sh qmx -ec 'test "$(readlink -f "$(command -v qmx)")" = /usr/local/bin/qmx.phar'
+          docker run --rm qmx --version | grep -Fx "Qualimetrix dev-$GITHUB_SHA"
 
       # The default path - no command, nothing mounted - is the one a reader
       # hits first and the one this job never exercised: every other step
