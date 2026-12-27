@@ -201,6 +201,8 @@ bin/qmx check src/ --only-rule='architecture.*' --format=text
 
 `Orders\Checkout` может использовать `Billing\Contract\AmountQuery`. Ссылка на тип `Billing\Internal\Calculator` даёт `architecture.internal-access`. Каждый модуль открывает только собственный контракт. Маска разрешает все пары модулей; `allow_cross_instance` подтверждает этот широкий доступ. Для взаимных портов двух статических слоёв задайте `allow: {orders: [billing], billing: [{target: orders, allow_cycle: true}]}`: [обратное направление](../rules/architecture/dependencies.ru.md#allow-cycle) разрешено, остальные циклы проверяются. С маской из примера обратная зависимость может образовать [цикл групп](../rules/architecture/cycles.ru.md#group-cycle). Для закрытой цели сохраняется находка о внутреннем доступе с пояснением о цикле. Циклы классов проверяются отдельно.
 
+Чтобы проверить сам контракт, добавьте `encapsulation: signature` рядом с `exposes` в шаблоне. Если `AmountQuery` возвращает `Billing\Internal\Amount`, правило [architecture.contract-leak](../rules/architecture/dependencies.ru.md#contract-leak) отметит возвращаемый тип, даже если Orders не вызывает этот метод. Выберите `strict`, если создание `Calculator` внутри контракта тоже должно считаться нарушением.
+
 ## C6. Скроет ли baseline новую зависимость?
 
 С конфигурацией C1 зафиксируйте существующую запрещённую ссылку, измените код

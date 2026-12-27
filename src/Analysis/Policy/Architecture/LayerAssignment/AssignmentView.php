@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Encapsulation;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
@@ -39,6 +40,9 @@ final readonly class AssignmentView
         foreach ($view->layers() as $layer) {
             $work->bytes(\strlen($layer->name));
             $work->bytes(\strlen($layer->declarationName()));
+            if ($layer->encapsulation !== Encapsulation::Default) {
+                $work->bytes(\strlen($layer->encapsulation->value), 3);
+            }
             $membership->evaluation($layer, $names);
         }
         $membership->shadows($view->layers(), $names);
@@ -167,7 +171,13 @@ final readonly class AssignmentView
             }
         }
 
-        return self::membership($entry->membership, $work) + ['exposes' => $exposes];
+        $rules = self::membership($entry->membership, $work) + ['exposes' => $exposes];
+        if ($entry->encapsulation !== Encapsulation::Default) {
+            $work?->bytes(\strlen($entry->encapsulation->value), 3);
+            $rules['encapsulation'] = $entry->encapsulation->value;
+        }
+
+        return $rules;
     }
 
     /**

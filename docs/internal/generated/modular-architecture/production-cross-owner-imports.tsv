@@ -1874,6 +1874,11 @@ Qualimetrix\Analysis\Policy\Architecture\Configuration\SectionSpot	Analysis.Poli
 Qualimetrix\Analysis\Policy\Architecture\Configuration\SectionSpot	Analysis.Policy.Architecture	Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface	Analysis.Configuration	contract
 Qualimetrix\Analysis\Policy\Architecture\Configuration\SectionSpot	Analysis.Policy.Architecture	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	contract
 Qualimetrix\Analysis\Policy\Architecture\Configuration\SectionSpot	Analysis.Policy.Architecture	Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition	Analysis.Configuration	contract
+Qualimetrix\Analysis\Policy\Architecture\ContractLeak\ContractLeakFinding	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\OccurrenceKey	Analysis.Finding	contract
+Qualimetrix\Analysis\Policy\Architecture\ContractLeak\ContractLeakOptions	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet	Analysis.Finding	contract
+Qualimetrix\Analysis\Policy\Architecture\ContractLeak\ContractLeakOptions	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape	Analysis.Finding	contract
+Qualimetrix\Analysis\Policy\Architecture\ContractLeak\ContractLeakOptions	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionWordSet	Analysis.Finding	contract
+Qualimetrix\Analysis\Policy\Architecture\ContractLeak\ContractLeakOptions	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface	Analysis.Finding	contract
 Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitecturePolicyConfiguratorInterface	Analysis.Policy.Architecture	Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument	Analysis.Configuration	contract
 Qualimetrix\Analysis\Policy\Architecture\Contract\EntryPointRequirement	Analysis.Policy.Architecture	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	contract
 Qualimetrix\Analysis\Policy\Architecture\Contract\EntryPointRequirement	Analysis.Policy.Architecture	Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition	Analysis.Configuration	contract
@@ -1916,6 +1921,7 @@ Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseBuilder	Analysis.Policy
 Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseBuilder	Analysis.Policy.Architecture	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration	Analysis.Evidence.DependencyModel	contract
 Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseBuilder	Analysis.Policy.Architecture	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency	Analysis.Evidence.DependencyModel	contract
 Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseBuilder	Analysis.Policy.Architecture	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType	Analysis.Evidence.DependencyModel	contract
+Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseBuilder	Analysis.Policy.Architecture	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\TypeShape	Analysis.Evidence.DependencyModel	contract
 Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseBuilder	Analysis.Policy.Architecture	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
 Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseBuilder	Analysis.Policy.Architecture	Qualimetrix\Core\Symbol\ClassType	Core.Symbol	contract
 Qualimetrix\Analysis\Policy\Architecture\Expectation\CaseBuilder	Analysis.Policy.Architecture	Qualimetrix\Core\Symbol\DeclarationOrdinal	Core.Symbol	contract

@@ -138,7 +138,7 @@ Merged with `suppress_paths` from `qmx.yaml` — both sources are combined.
 
 !!! warning "Declared project-scoped channels remain visible"
     `architecture.circular-dependency` summaries and project-scoped diagnostics remain exempt.
-    The option applies to the source of `architecture.cycle-edge`, `architecture.layer-violation`, `architecture.internal-access` and `architecture.group-cycle` — see [Suppress Paths](../getting-started/configuration.md#suppress-paths)
+    The option applies to the source of `architecture.cycle-edge`, `architecture.layer-violation`, `architecture.internal-access`, `architecture.contract-leak` and `architecture.group-cycle` — see [Suppress Paths](../getting-started/configuration.md#suppress-paths)
     for why and for the alternatives.
 
 ### `--suppress-namespace`
@@ -153,7 +153,7 @@ Merged with `suppress_namespaces` from `qmx.yaml` — both sources are combined.
 
 !!! warning "Declared project-scoped channels remain visible"
     `architecture.circular-dependency` summaries and project-scoped diagnostics remain exempt.
-    The option applies to the source of `architecture.cycle-edge`, `architecture.layer-violation`, `architecture.internal-access` and `architecture.group-cycle` — see [Suppress Namespaces](../getting-started/configuration.md#suppress-namespaces)
+    The option applies to the source of `architecture.cycle-edge`, `architecture.layer-violation`, `architecture.internal-access`, `architecture.contract-leak` and `architecture.group-cycle` — see [Suppress Namespaces](../getting-started/configuration.md#suppress-namespaces)
     for why and for the alternatives.
 
 ---
@@ -710,7 +710,7 @@ bin/qmx check src/ --no-suppression-annotations
 
 ## Git scope options
 
-Publish findings relative to changed files while retaining declared project-scoped diagnostics, including class-cycle summaries. Class-cycle sites, layer violations, internal access and group cycles follow the source file in both modes. See [Git Integration](git-integration.md) for the full guide.
+Publish findings relative to changed files while retaining declared project-scoped diagnostics, including class-cycle summaries. Class-cycle sites, layer violations, internal access, contract leaks and group cycles follow the source file in both modes. See [Git Integration](git-integration.md) for the full guide.
 
 ### `--report`
 
@@ -733,7 +733,7 @@ bin/qmx check src/ --report=git:origin/develop..HEAD
 
 ### `--report-strict`
 
-Limit file-scoped code findings to changed files without namespace/project widening. Declared project-scoped findings, including class-cycle summaries, remain visible even in strict mode. Class-cycle sites, layer violations, internal access and group cycles follow the source file:
+Limit file-scoped code findings to changed files without namespace/project widening. Declared project-scoped findings, including class-cycle summaries, remain visible even in strict mode. Class-cycle sites, layer violations, internal access, contract leaks and group cycles follow the source file:
 
 ```bash
 bin/qmx check src/ --report=git:main..HEAD --report-strict

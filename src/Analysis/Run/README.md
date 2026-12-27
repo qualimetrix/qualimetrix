@@ -34,7 +34,7 @@ Run/
 │   ├── Observation/            # observed analysis, declaration attempts, request, transfer, evidence and roster
 │   ├── Pipeline/               # main analysis entry point and measured/final results
 │   └── FileSetInspectionParticipantInterface.php
-├── ArchitectureJudgement/      # graph, policy preparation and the five policy rules without discovery or collection
+├── ArchitectureJudgement/      # graph, policy preparation and policy-test rules without discovery or collection
 ├── Collection/                 # per-file processing, DeclarationTraversal, MatchedSourceVersion and private SourceReader;
 │                               # SequentialProcessor resolves requests for both strategies;
 │                               # CollectionPhaseFold and CollectionObservation validate results
@@ -599,9 +599,9 @@ and whole-project verdict remain the authority. Selection does not manufacture
 complete coverage or turn a partial run into a project-wide absence statement.
 DoD preserves reset/prepare ordering, independent either-producer participants
 and zero inspection for an inactive producer. Architecture preparation consults
-`ArchitectureChannels::HEAD_PRODUCERS` for forbidden edges, internal access,
-group cycles, declaration diagnostics and unassigned classes; each producer
-retains its own gate. An active Git comparison also requires preparation,
+`ArchitectureChannels::HEAD_PRODUCERS` and each producer's own gate.
+Contract leaks require an active encapsulation mode on a configured layer
+or template before expansion. An active Git comparison also requires preparation,
 even when all head producers are disabled.
 
 ## Population transport

@@ -54,6 +54,9 @@ final readonly class CaseComparison
             return $this->mismatch($view, $expected, self::UNDECIDED, $layers, self::openNote($open), about: array_keys($open));
         }
         $answering = $this->answering($view, $layers);
+        if (array_any($answering, fn(Objection $objection): bool => $this->case->dependsOnSignature($objection, $layers))) {
+            return $this->mismatch($view, $expected, self::UNDECIDED, $layers, 'State the native kind and set "signature" to true for a visible signature or false for a private use.');
+        }
         $holds = $answering === [] ? $this->holdsInSilence($expected, $layers) : $this->isMetBy($expected, $answering);
         if ($holds) {
             return null;
@@ -144,6 +147,10 @@ final readonly class CaseComparison
                 continue;
             }
             $links = array_map(fn(int $link): string => $this->case->project->links[$link - 1], $objection->links);
+            if ($this->case->dependsOnSignature($objection, $layers)) {
+                $mismatches[] = $this->mismatch($view, self::NO_OBJECTION . ' to ' . implode(', ', $links), self::UNDECIDED, $layers, 'Test this step as a pair with an explicit native kind and "signature".');
+                continue;
+            }
             $mismatches[] = $this->mismatch(
                 $view,
                 self::NO_OBJECTION . ' to ' . implode(', ', $links),

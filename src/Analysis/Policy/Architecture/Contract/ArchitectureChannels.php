@@ -9,6 +9,7 @@ final class ArchitectureChannels
 {
     public const string PRODUCER_RULE_NAME = 'architecture.layer-violation';
     public const string INTERNAL_ACCESS = 'architecture.internal-access';
+    public const string CONTRACT_LEAK = 'architecture.contract-leak';
     public const string GROUP_CYCLE = 'architecture.group-cycle';
     public const string FORBIDDEN_REACH = 'architecture.forbidden-reach';
     public const string UNREACHED_DECLARATION = 'architecture.unreached-declaration';
@@ -31,6 +32,7 @@ final class ArchitectureChannels
     public const array HEAD_PRODUCERS = [
         self::PRODUCER_RULE_NAME,
         self::INTERNAL_ACCESS,
+        self::CONTRACT_LEAK,
         self::GROUP_CYCLE,
         self::FORBIDDEN_REACH,
         self::UNREACHED_DECLARATION,
@@ -53,6 +55,7 @@ final class ArchitectureChannels
     public const array EXPECTATION_PRODUCERS = [
         self::PRODUCER_RULE_NAME,
         self::INTERNAL_ACCESS,
+        self::CONTRACT_LEAK,
         self::GROUP_CYCLE,
         self::FORBIDDEN_REACH,
         self::UNASSIGNED_CLASS_DIAGNOSTIC_NAME,

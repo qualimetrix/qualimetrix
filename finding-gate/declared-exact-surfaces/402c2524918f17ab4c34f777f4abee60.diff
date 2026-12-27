@@ -1,0 +1,37 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 853
++visible 264
+@@ -8,12 +8,6 @@
+-
+-Top issues by impact
+-  1. [WRN] 10.5  src/Gateway.php:9  [15min]
+-         architecture.contract-leak: An exposed class of layer "billing" depends on an internal type of the same layer (Corpus\Billing\Gateway → Corpus\Billing\Payment, uses as type hint)
+-         Recommendation: Use an exposed type or move the dependency into the implementation.
+-1 violation (1 warning) | Tech debt: 15min (882.4 min/kLOC to fix)
+-
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | qmx snapshot:views:assignment <FQN> to explain a class assignment | --format=html -o report.html for full report
+-Explain a rule: qmx man rule architecture.contract-leak
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-format:summary 853
++No violations found.
++
++Hints: --format=html -o report.html for full report
++Manual: qmx man · https://qualimetrix.dev
++
++invocation-format:summary 264
+@@ -26,9 +20,3 @@
+-
+-Top issues by impact
+-  1. [WRN] 10.5  src/Gateway.php:9  [15min]
+-         architecture.contract-leak: An exposed class of layer "billing" depends on an internal type of the same layer (Corpus\Billing\Gateway → Corpus\Billing\Payment, uses as type hint)
+-         Recommendation: Use an exposed type or move the dependency into the implementation.
+-1 violation (1 warning) | Tech debt: 15min (882.4 min/kLOC to fix)
+-
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | qmx snapshot:views:assignment <FQN> to explain a class assignment | --format=html -o report.html for full report
+-Explain a rule: qmx man rule architecture.contract-leak
++No violations found.
++
++Hints: --format=html -o report.html for full report

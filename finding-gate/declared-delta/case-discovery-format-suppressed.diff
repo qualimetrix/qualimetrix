@@ -1,0 +1,9 @@
+--- candidate
++++ reference (mapped)
+@@ -320,6 +320,0 @@
+-            "producer": "architecture.contract-leak",
+-            "reason": "filtered",
+-            "statement": "only_rules: [discovery.unmatched-exclude]",
+-            "layer": "configuration file \"qmx.yaml\""
+-        },
+-        {

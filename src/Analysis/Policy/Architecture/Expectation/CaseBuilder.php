@@ -8,6 +8,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\AttributeSite;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\TypeShape;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\ExpectationCase;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation\HypotheticalProject;
 use Qualimetrix\Core\Path\RelativePath;
@@ -61,9 +62,17 @@ final readonly class CaseBuilder
             }
             $steps = \count($classes) - 1;
             foreach (CaseLinks::together(\count($classes), $entry->kinds, $facts) as $kinds) {
-                $project = $this->project($classes, $facts, $kinds);
+                $project = $this->project($classes, $facts, $kinds, $entry->signature);
                 foreach ($kinds as $index => $kind) {
-                    yield new ExpectationCase($entry->spot->entry, $row, $classes, $kind->value, $expected, range($index * $steps + 1, ($index + 1) * $steps), $project);
+                    yield new ExpectationCase(
+                        $entry->spot->entry,
+                        $row,
+                        $classes,
+                        $kind->value,
+                        $expected,
+                        range($index * $steps + 1, ($index + 1) * $steps),
+                        $project,
+                    );
                 }
             }
         }
@@ -74,7 +83,7 @@ final readonly class CaseBuilder
      * @param array<string, StatedFacts> $facts
      * @param list<DependencyType> $kinds
      */
-    private function project(array $classes, array $facts, array $kinds): HypotheticalProject
+    private function project(array $classes, array $facts, array $kinds, ?bool $isSignature = null): HypotheticalProject
     {
         $links = CaseLinks::of($classes, $kinds, $facts);
         $declarations = [];
@@ -83,9 +92,12 @@ final readonly class CaseBuilder
                 $declarations[$name] = self::declaration($name, ($facts[$name] ?? null)?->isInterface === true ? ClassType::Interface_ : ClassType::Class_);
             }
         }
-        $dependencies = [];
+        $dependencies = $unknownSignatures = [];
         foreach ($links as $index => $link) {
-            $dependencies[] = self::dependency($declarations[$link[0]], $link, $index + 1);
+            $dependencies[] = self::dependency($declarations[$link[0]], $link, $index + 1, $isSignature);
+            if ($isSignature === null && \in_array($link[1], CaseLinks::NATIVE_TYPES, true)) {
+                $unknownSignatures[] = $index + 1;
+            }
         }
 
         return new HypotheticalProject(
@@ -95,6 +107,7 @@ final readonly class CaseBuilder
             array_keys($facts),
             array_map(CaseLinks::describe(...), $links),
             \count($kinds) * (\count($classes) - 1),
+            $unknownSignatures,
         );
     }
 
@@ -109,7 +122,7 @@ final readonly class CaseBuilder
     }
 
     /** @param Link $link */
-    private static function dependency(ClassLikeDeclaration $from, array $link, int $number): Dependency
+    private static function dependency(ClassLikeDeclaration $from, array $link, int $number, ?bool $isSignature): Dependency
     {
         [, $kind, $target, $site] = $link;
         $source = $from->declaration;
@@ -118,6 +131,8 @@ final readonly class CaseBuilder
 
         return match (true) {
             $site instanceof AttributeSite => Dependency::ofAttribute($source, $path, $at, $site, false),
+            // Probe the visible case first. Only a signature-dependent objection can leave the answer open.
+            \in_array($kind, CaseLinks::NATIVE_TYPES, true) => Dependency::ofType($source, $path, $kind, $at, TypeShape::Single, isSignature: $isSignature ?? true),
             \in_array($kind, [DependencyType::Extends, DependencyType::Implements, DependencyType::TraitUse], true) => Dependency::ofClassLike($source, $path, $kind, $at, false, $kind === DependencyType::Extends && $from->type === ClassType::Interface_),
             default => Dependency::ofKind($source, $path, $kind, $at),
         };
