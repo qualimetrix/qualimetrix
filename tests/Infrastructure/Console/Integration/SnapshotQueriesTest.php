@@ -6,6 +6,7 @@ namespace Qualimetrix\Tests\Infrastructure\Console\Integration;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Infrastructure\Console\Application\Application;
 use Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics;
@@ -185,6 +186,7 @@ final class SnapshotQueriesTest extends TestCase
         $this->json(3, 'graph:deps', 'App\Reader', '--depth=0');
         $this->json(3, 'graph:deps', 'App\Reader', '--kind=unknown');
         $this->json(3, 'graph:cycles', '--level=namespace:0');
+        $this->json(3, 'graph:cycles', '--propose-cut=App');
         $this->json(3, 'graph:path', 'App\Reader', 'App\Token', '--max-paths=-1');
         $this->json(3, 'graph:edges', '--from=requests', '--to=readers');
         $this->json(3, 'graph:edges');
@@ -192,6 +194,74 @@ final class SnapshotQueriesTest extends TestCase
         $this->json(3, 'views:explain', 'App\Reader');
         $this->json(3, 'views:assignment', '--snapshot=missing', '--verify');
         self::assertDirectoryDoesNotExist($this->root . '/cache/snapshots');
+    }
+
+    #[Test]
+    #[TestWith(['--level=class', '--propose-cut=App'])]
+    #[TestWith(['--level=namespace:1', '--propose-cut= '])]
+    public function itNamesTheProposalOptionInTheRefusalSource(string $level, string $option): void
+    {
+        $refusal = $this->json(3, 'graph:cycles', $level, $option);
+        self::assertSame([['kind' => 'cli', 'name' => '--propose-cut', 'imported_by' => null]], $refusal['source']);
+        self::assertDirectoryDoesNotExist($this->root . '/cache/snapshots');
+    }
+
+    #[Test]
+    public function itReplaysTheRecordedMarksAfterTheLivePolicyChanges(): void
+    {
+        $file = $this->project . '/qmx.yaml';
+        $before = (string) file_get_contents($file);
+        file_put_contents($file, $before . "\n      allow:\n        requests: [readers]\n        readers: [other]\n        other: [{target: requests, allow_cycle: true}]\n");
+        $args = ['graph:cycles', '--level=view:modules', '--propose-cut=REQUESTS'];
+        $live = $this->json(0, ...[...$args, '--workers=0']);
+        self::assertSame('proposed', $live['outcome']);
+        self::assertSame('proven', $live['minimality']);
+        self::assertSame(['classPairs' => 1, 'references' => 1], $live['cost']);
+        self::assertSame([['other', 'requests', 1, 1]], self::directions($live['excluded']));
+        self::assertSame([['readers', 'other', 1, 1]], self::directions($live['cut']));
+        file_put_contents($file, $before);
+        $fixed = '--snapshot=' . $live['id'];
+        $offline = $this->json(0, ...[...$args, $fixed]);
+        foreach (['component', 'cut', 'excluded', 'excludedReferences', 'minimality', 'cost', 'outcome', 'cutScope'] as $field) {
+            self::assertSame($live[$field], $offline[$field]);
+        }
+        $text = $this->runCli(...[...$args, $fixed])['stdout'];
+        self::assertStringContainsString('References excluded by allow_cycle: 1.', $text);
+        self::assertStringContainsString('Minimality: proven.', $text);
+        self::assertStringContainsString('readers -> other  pairs 1, references 1', $text);
+        self::assertCount(4, $this->json(0, 'graph:cycles', '--level=view:modules', $fixed)['items'][0]['crossings']['items']);
+        file_put_contents($this->project . '/src/Bad.php', '<?php class {');
+        $changed = $this->json(0, ...[...$args, '--workers=0']);
+        self::assertSame(0, $changed['excludedReferences']);
+        self::assertFalse($changed['complete']);
+        self::assertSame('proposed', $changed['outcome']);
+    }
+
+    #[Test]
+    public function itVerifiesEveryRemainingComponentAfterAPartialChange(): void
+    {
+        $file = $this->project . '/src/A.php';
+        $code = <<<'PHP'
+            <?php
+            namespace A; class One { function f(\B\Two $b) {new \B\Two;} }
+            namespace B; class Two { function f(\A\One $a, \C\Three $c) {new \A\One; new \C\Three;} }
+            namespace C; class Three { function f(\B\Two $b) {new \B\Two;} }
+            PHP;
+        file_put_contents($file, $code);
+        $args = ['graph:cycles', '--level=namespace:1', '--propose-cut=A', '--limit=1'];
+        $before = $this->json(0, ...[...$args, '--workers=0']);
+        self::assertSame(2, $before['component']['omitted']);
+        self::assertSame(1, $before['cut']['omitted']);
+        self::assertSame(1, $before['cut']['items'][0]['kindsOmitted']);
+        self::assertSame(['classPairs' => 2, 'references' => 4], $before['cost']);
+        $text = $this->runCli(...[...$args, '--snapshot=' . $before['id']])['stdout'];
+        foreach (['members omitted 2; use --limit=3', 'directions omitted 1; use --limit=2', 'kinds omitted 1; use --limit=2', 'incomplete preview'] as $part) {
+            self::assertStringContainsString($part, $text);
+        }
+        file_put_contents($file, str_replace('namespace A; class One { function f(\B\Two $b) {new \B\Two;} }', 'namespace A; class One {}', $code));
+        $after = $this->json(0, ...[...$args, '--workers=0']);
+        self::assertSame('no_cycle', $after['outcome']);
+        self::assertSame('proposed', $this->json(0, 'graph:cycles', '--level=namespace:1', '--propose-cut=B', '--snapshot=' . $after['id'])['outcome']);
     }
 
     #[Test]
@@ -244,11 +314,15 @@ final class SnapshotQueriesTest extends TestCase
         $cycles = $this->json(0, 'graph:cycles', '--level=namespace:1', $fixed);
         self::assertSame([['(global)', 'App']], array_column($cycles['items'], 'members'));
         self::assertSame($matrix['crossings'], $cycles['items'][0]['crossings']);
+        $proposal = $this->json(0, 'graph:cycles', '--level=namespace:1', '--propose-cut=App', $fixed);
+        self::assertSame(['classPairs' => 1, 'references' => 1], $proposal['cost']);
+        self::assertSame(0, $proposal['excludedReferences']);
         // Without the link to Bridge only an external class shares (global): it cannot close the cycle.
         file_put_contents($this->project . '/src/B.php', '<?php namespace App; class Broken extends \RuntimeException {}');
         $open = $this->json(0, 'graph:edges', '--group-by=namespace:1', '--workers=0');
         self::assertSame([['(global)', 'App', 1, 1]], self::directions($open['crossings']));
         self::assertSame([], $this->json(0, 'graph:cycles', '--level=namespace:1', '--snapshot=' . $open['id'])['items']);
+        self::assertSame('no_cycle', $this->json(0, 'graph:cycles', '--level=namespace:1', '--propose-cut=App', '--snapshot=' . $open['id'])['outcome']);
     }
 
     /**

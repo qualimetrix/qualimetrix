@@ -21,8 +21,20 @@ final class Crossings
     /** @var array<string, Row> */
     private array $rows = [];
 
+    /** @var array<string, array<string, true>> */
+    private array $kinds = [];
+
     /** @param array<Dependency> $ordinary */
     public function __construct(Membership $membership, array $ordinary)
+    {
+        $this->countLinks($membership, $ordinary);
+    }
+
+    /**
+     * @param array<Dependency> $ordinary
+     * @param (callable(string,string,string):?self)|null $partition
+     */
+    private function countLinks(Membership $membership, array $ordinary, ?callable $partition = null): void
     {
         foreach ($ordinary as $edge) {
             $source = $edge->sourceLogical()->toString();
@@ -32,14 +44,73 @@ final class Crossings
             if ($from === null || $to === null || $from === $to) {
                 continue;
             }
+            $part = $this;
             $key = $from . "\0" . $to;
-            $this->rows[$key] ??= ['from' => $from, 'to' => $to, 'pairs' => [], 'references' => 0, 'first' => $edge];
-            $this->rows[$key]['pairs'][$source . "\0" . $target] = true;
-            ++$this->rows[$key]['references'];
-            if (OccurrenceSite::compare($edge, $this->rows[$key]['first']) < 0) {
-                $this->rows[$key]['first'] = $edge;
+            if ($partition !== null) {
+                $kind = $edge->type->value;
+                $part = $partition($from, $to, $kind);
+                if ($part === null) {
+                    continue;
+                }
+                $part->kinds[$key][$kind] = true;
+            }
+            $part->rows[$key] ??= ['from' => $from, 'to' => $to, 'pairs' => [], 'references' => 0, 'first' => $edge];
+            $part->rows[$key]['pairs'][$source . "\0" . $target] = true;
+            ++$part->rows[$key]['references'];
+            if (OccurrenceSite::compare($edge, $part->rows[$key]['first']) < 0) {
+                $part->rows[$key]['first'] = $edge;
             }
         }
+    }
+
+    /**
+     * Partition before counting: the same class pair can have both marked and unmarked sites.
+     *
+     * @param array<Dependency> $ordinary
+     * @param list<string> $members
+     * @param callable(string,string,string):bool $marked
+     *
+     * @return array{self,self}
+     */
+    public static function partition(Membership $membership, array $ordinary, array $members, callable $marked): array
+    {
+        $inside = array_fill_keys($members, true);
+        $remaining = new self($membership, []);
+        $excluded = new self($membership, []);
+        $remaining->countLinks($membership, $ordinary, static function (string $from, string $to, string $kind) use ($inside, $marked, $excluded, $remaining): ?self {
+            if (!isset($inside[$from], $inside[$to])) {
+                return null;
+            }
+
+            return $marked($from, $to, $kind) ? $excluded : $remaining;
+        });
+
+        return [$remaining, $excluded];
+    }
+
+    /** @return array<string,array{string,string,int,int}> */
+    public function weights(): array
+    {
+        return array_map(static fn(array $row): array => [$row['from'], $row['to'], \count($row['pairs']), $row['references']], $this->rows);
+    }
+
+    /**
+     * @param array<string,true>|null $selected
+     *
+     * @return array<string,mixed>
+     */
+    public function evidence(int $limit, ?array $selected = null): array
+    {
+        $rows = $selected === null ? $this->rows : array_intersect_key($this->rows, $selected);
+        $preview = self::preview($rows, $limit, self::compareRarity(...));
+        $items = [];
+        foreach ($preview['items'] as $item) {
+            $kinds = array_keys($this->kinds[$item['from'] . "\0" . $item['to']]);
+            sort($kinds, \SORT_STRING);
+            $items[] = $item + ['kinds' => \array_slice($kinds, 0, $limit), 'kindsOmitted' => max(0, \count($kinds) - $limit)];
+        }
+
+        return ['items' => $items, 'omitted' => $preview['omitted']];
     }
 
     /** @return iterable<array{string, string}> */

@@ -29,6 +29,7 @@ It reads source code and never runs or edits it. It does not check types, track 
 | Enforce module and layer boundaries | `architecture` in `qmx.yaml` | [Architecture checks](#architecture-checks) |
 | Keep internal types out of a module's public contract | `encapsulation` on a layer with `exposes` | [Contract leaks](https://qualimetrix.dev/rules/architecture/dependencies.md#contract-leak) |
 | Ask who uses a class, what it depends on, by what path | `snapshot:graph:*` | [Snapshots](https://qualimetrix.dev/usage/snapshots.md) |
+| Find a set of links that breaks all unmarked cycles in one group component | `snapshot:graph:cycles --level=view:NAME --propose-cut=GROUP` | [Snapshots](https://qualimetrix.dev/usage/snapshots.md) |
 | Compare dependencies before and after a refactoring | `snapshot:create` on each version, then `snapshot:diff` | [Snapshots](https://qualimetrix.dev/usage/snapshots.md) |
 | Export the dependency graph | `snapshot:export --format=json` or `dot` | [Snapshots](https://qualimetrix.dev/usage/snapshots.md) |
 | Share configuration between projects | `imports` in `qmx.yaml`, `qmx.dist.yaml` | [Configuration](https://qualimetrix.dev/getting-started/configuration.md#splitting-a-configuration) |
@@ -77,6 +78,7 @@ vendor/bin/qmx snapshot:graph:dependents <class> [paths] # incoming references w
 vendor/bin/qmx snapshot:graph:path <from> <to> [paths] # shortest directed paths, --max-paths=1
 vendor/bin/qmx snapshot:graph:edges --view=NAME [paths]  # matrix of all groups; add --from=A --to=B for every link of one pair
 vendor/bin/qmx snapshot:graph:cycles --level=class [paths]  # --level=view:NAME also lists the links, rarest direction first
+vendor/bin/qmx snapshot:graph:cycles --level=view:NAME --propose-cut=GROUP [paths]  # also namespace:N; cost and minimality for unmarked references
 vendor/bin/qmx snapshot:graph:consumers <class> [paths] [--by=entry-point|class|view:NAME] [--transitive]
 vendor/bin/qmx snapshot:graph:unreached [paths] [--view=NAME]
 vendor/bin/qmx snapshot:views:assignment [class] [paths] [--view=NAME] [--path=src] # repeat --path for live paths without a class

@@ -48,6 +48,17 @@ its whole scope: for a class comment, in all its methods too.
 such a class in the project was rejected: the result would depend on which files
 were selected.
 
+## Group cycle proposals
+
+**Select the component before excluding marked references.** Filtering first
+can strand the selected group and hide cycles among its former neighbours.
+Subtracting distinct pair counts loses a pair with both kinds of reference.
+
+**The original group count decides whether to prove the minimum.** This bounds
+total subset search even when the exclusions split the graph. A time limit
+would change answers across machines. Restoring a redundant link requires
+a completed search: an unfinished search could miss the path back.
+
 ## Reach
 
 **Reach continues from a type to its declared subtypes only when a reached class

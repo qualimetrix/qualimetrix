@@ -141,6 +141,52 @@ final class AnswerTextTest extends TestCase
     }
 
     #[Test]
+    public function itStatesTheScopeAndLimitsOfAProposal(): void
+    {
+        $answer = [
+            'cutScope' => 'unmarked_observed', 'member' => 'a', 'excludedReferences' => 0,
+            'excluded' => self::NONE, 'uncertain' => true, 'provisional' => true,
+        ];
+        $noCycle = self::lines(GraphText::cycles($answer + ['component' => null, 'outcome' => 'no_cycle']));
+        self::assertContains('No observed group cycle containing a.', $noCycle);
+        self::assertContains(self::UNCOUNTED, $noCycle);
+        self::assertContains(self::PROVISIONAL, $noCycle);
+        $answer['component'] = ['members' => ['a', 'b'], 'omitted' => 0];
+        self::assertContains('Nothing to propose: no cycle remains after excluding marked references.', self::lines(GraphText::cycles(
+            $answer + ['outcome' => 'nothing_to_propose'],
+        )));
+        $lines = self::lines(GraphText::cycles($answer + [
+            'outcome' => 'proposed', 'cut' => self::NONE, 'cost' => ['classPairs' => 3, 'references' => 4],
+            'minimality' => 'not_proven', 'lowerBound' => ['classPairs' => 2, 'references' => 7], 'restorationComplete' => false,
+        ]));
+        self::assertContains('Lower bound: pairs 2, references 7 at equal pair count.', $lines);
+        self::assertContains('Restoration budget exhausted; redundant cuts may remain.', $lines);
+    }
+
+    #[Test]
+    public function itLabelsTheCutPreviewWhenOnlyKindsAreMissing(): void
+    {
+        $direction = [
+            'from' => 'a', 'to' => 'b', 'classPairs' => 1, 'references' => 3, 'example' => self::link('A', 'B', 1),
+            'kinds' => ['new', 'static_call'], 'kindsOmitted' => 1,
+        ];
+        $answer = [
+            'cutScope' => 'unmarked_observed', 'member' => 'a', 'component' => ['members' => ['a', 'b'], 'omitted' => 0],
+            'outcome' => 'proposed', 'excludedReferences' => 0, 'excluded' => self::NONE,
+            'cost' => ['classPairs' => 1, 'references' => 3], 'minimality' => 'proven',
+            'cut' => ['items' => [$direction], 'omitted' => 0],
+        ] + self::CERTAIN;
+        $preview = self::lines(GraphText::cycles($answer));
+        self::assertContains('Proposed cut (incomplete preview):', $preview);
+        self::assertContains('    Truncated: kinds omitted 1; use --limit=3.', $preview);
+        $answer['cut']['items'][0]['kinds'][] = 'type_hint';
+        $answer['cut']['items'][0]['kindsOmitted'] = 0;
+        self::assertContains('Proposed cut:', self::lines(GraphText::cycles($answer)));
+        $answer['cut']['omitted'] = 1;
+        self::assertContains('Proposed cut (incomplete preview):', self::lines(GraphText::cycles($answer)));
+    }
+
+    #[Test]
     public function itCountsHiddenCycleMembersAndWarnsAboutUncountedLinks(): void
     {
         self::assertSame(['No cycles.'], self::lines(GraphText::cycles(self::NONE + self::CERTAIN)));

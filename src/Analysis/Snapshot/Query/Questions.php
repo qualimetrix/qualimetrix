@@ -65,7 +65,7 @@ final readonly class Questions
             'deps', 'dependents' => $this->neighbors($question, $arguments),
             'path' => $this->paths($arguments),
             'edges' => $this->edges($arguments),
-            'cycles' => $this->cycles($arguments['level'] ?? 'class'),
+            'cycles' => $this->cycles($arguments),
             'assignment', 'explain' => $this->views($question, $arguments),
             default => throw new InvalidArgumentException('Unknown snapshot question.'),
         };
@@ -144,13 +144,27 @@ final readonly class Questions
         return $this->queries->matrix($this->limit, $groups->projectMembership(...)) + ['unassignedClasses' => $groups->unassigned()];
     }
 
-    /** @return array<string,mixed> */
-    private function cycles(string $level): array
+    /**
+     * @param array<string,mixed> $arguments
+     *
+     * @return array<string,mixed>
+     */
+    private function cycles(array $arguments): array
     {
-        if ($level === 'class') {
+        $level = $arguments['level'] ?? 'class';
+        $member = $arguments['proposeCut'] ?? null;
+        if ($level === 'class' && $member === null) {
             return $this->queries->cycles($this->limit);
         }
         $groups = Grouping::resolve($this->facts, $this->names, $level);
+        if ($member !== null) {
+            return $this->queries->proposeCut(
+                $this->names->label('group', $member, $groups->names()),
+                $groups->projectMembership(...),
+                $groups->returnMarks(),
+                $this->limit,
+            );
+        }
 
         return $this->queries->cycles($this->limit, $groups->projectMembership(...));
     }

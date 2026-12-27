@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `coupling.cbo` and `coupling.ce` accept `namespace.limits` for individual namespaces and subtrees and warn about unmatched selectors. Findings show the applied limit; `baseline:explain` reports an unresolved configured warning when it varies by namespace.
+- `snapshot:graph:cycles --propose-cut=GROUP` suggests links to remove to break unmarked cycles in a view or namespace component. It reports the cost and whether the minimum was proven. Only references covered by `allow_cycle` are excluded.
 
 ### Breaking
 

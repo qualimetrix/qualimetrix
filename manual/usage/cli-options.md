@@ -1379,6 +1379,7 @@ all configured views for the selected rules.
 | `--from=GROUP`, `--to=GROUP` | `edges`: the two groups; name both, or neither for the matrix of all groups. Needs `--view` or `--group-by`                                               |
 | `--view=NAME`                | `edges`, `unreached`, `views:assignment`, `views:explain` (required): the architecture view                                                               |
 | `--level=LEVEL`              | `cycles`: `class` (default), `view:NAME` or `namespace:N`                                                                                                 |
+| `--propose-cut=GROUP`        | `cycles`: [propose links to remove](snapshots.md#cycle-cut) in the group’s component at view or namespace level                                           |
 | `--by=KIND`                  | `consumers`: `entry-point` (default), `class` or `view:NAME`                                                                                              |
 | `--transitive`               | `consumers`: indirect consumers too, also through interfaces                                                                                              |
 | `--max-reach-work=N`         | `consumers`, `unreached`: work limit of this answer                                                                                                       |

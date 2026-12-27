@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation;
 use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Query\Crossings;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Query\CycleComponents;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Query\CycleCut;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Query\EdgeSelection;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Query\Membership;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Query\Reachability;
@@ -91,6 +92,38 @@ final readonly class GraphQueries
         }
 
         return ['items' => $items, 'omitted' => $total - \count($items)] + $membership->coverage();
+    }
+
+    /**
+     * @param callable(string): Assignment $groups
+     * @param callable(string,string,string):bool $markedOccurrence
+     *
+     * @return array<string,mixed>
+     */
+    public function proposeCut(string $member, callable $groups, callable $markedOccurrence, int $limit): array
+    {
+        $membership = new Membership($groups);
+        $ordinary = $this->observation->facts()->getAllDependencies();
+        $components = new CycleComponents((new Crossings($membership, $ordinary))->directions());
+        $answer = ['cutScope' => 'unmarked_observed', 'member' => $member] + $membership->coverage();
+        foreach ($components->components() as $members) {
+            if (!\in_array($member, $members, true)) {
+                continue;
+            }
+            [$remaining, $excluded] = Crossings::partition($membership, $ordinary, $members, $markedOccurrence);
+            $answer['component'] = ['members' => \array_slice($members, 0, $limit), 'omitted' => max(0, \count($members) - $limit)];
+            $answer['excluded'] = $excluded->evidence($limit);
+            $answer['excludedReferences'] = array_sum(array_column($excluded->weights(), 3));
+            $proposal = (new CycleCut())->solve($remaining->weights(), \count($members));
+            if ($proposal === null) {
+                return $answer + ['outcome' => 'nothing_to_propose'];
+            }
+            $proposal['cut'] = $remaining->evidence($limit, $proposal['cut']);
+
+            return $answer + ['outcome' => 'proposed'] + $proposal;
+        }
+
+        return $answer + ['component' => null, 'outcome' => 'no_cycle', 'excluded' => ['items' => [], 'omitted' => 0], 'excludedReferences' => 0];
     }
 
     /**
