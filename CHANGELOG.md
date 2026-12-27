@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Set `encapsulation: signature` on a layer with `exposes` to catch internal types in its public API, or `strict` to catch all direct references from the contract to its internals. `architecture:test-policy` can check `architecture.contract-leak` and `snapshot:export` includes active modes in layer definitions.
+- The Docker image now runs the same PHAR build as standalone installations. Set `COMPOSER_ROOT_VERSION` at build time to report a specific version. Install Git hooks on the host where commits run.
 
 ### Breaking
 
