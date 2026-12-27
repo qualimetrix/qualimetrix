@@ -119,6 +119,7 @@ use Qualimetrix\Analysis\Finding\RuleExecution;
 use Qualimetrix\Analysis\Finding\SuppressionBinding\UnboundSuppressionRule;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitecturePolicyConfiguratorInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
+use Qualimetrix\Analysis\Policy\Architecture\ContractLeak\ContractLeakRule;
 use Qualimetrix\Analysis\Policy\Architecture\EntryPoint\UnreachedDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleRule;
 use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessRule;
@@ -1179,6 +1180,7 @@ PHP;
             ForbiddenReachRule::class,
             UnreachedDeclarationRule::class,
             InternalAccessRule::class,
+            ContractLeakRule::class,
             LayerDeclarationRule::class,
             UnusedDirectiveRule::class,
             UnusedEntryRule::class,

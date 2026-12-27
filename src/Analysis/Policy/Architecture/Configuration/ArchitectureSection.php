@@ -73,6 +73,9 @@ final readonly class ArchitectureSection implements DocumentSectionSchemaInterfa
                 ...$membership,
                 'pending' => NodeSchema::scalar(ScalarForm::Boolean),
                 'exposes' => NodeSchema::list(NodeSchema::scalar(ScalarForm::String)->nonEmpty()),
+                'encapsulation' => NodeSchema::scalar(ScalarForm::String)->words(SchemaWordSet::of(
+                    ...LayerCriterionNormalizer::encapsulationModes(),
+                )),
             ])->judgedInEachLayer(LayerCriterionNormalizer::ofLayerEntry(...)))->judgedInEachLayer(
                 static function (ResolvedValueInterface $layers, array $path): void {
                     (new LayersValidator())->validate(SectionSpot::node($path, $layers));

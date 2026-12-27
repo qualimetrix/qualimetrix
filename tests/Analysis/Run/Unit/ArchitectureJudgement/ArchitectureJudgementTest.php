@@ -45,7 +45,7 @@ final class ArchitectureJudgementTest extends TestCase
         $judged = $this->judgement($rules, self::createStub(HypotheticalPolicyInterface::class))->judge(new HypotheticalProject([], [], ['App\\A'], []));
 
         self::assertSame([
-            'architecture.layer-violation', 'architecture.internal-access', 'architecture.group-cycle',
+            'architecture.layer-violation', 'architecture.internal-access', 'architecture.contract-leak', 'architecture.group-cycle',
             'architecture.forbidden-reach', 'architecture.unassigned-class',
         ], array_map(static fn(Finding $finding): string => $finding->channel()->code, $judged->findings));
     }

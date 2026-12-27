@@ -77,7 +77,7 @@ everything the tool can do. Check `bin/qmx rules` for registered IDs and the
 [rules overview](manual/rules/index.md) for descriptions and thresholds.
 
 - Metrics and rules: complexity, maintainability, coupling, cohesion, size,
-  design, duplication, code smells, security, layer policy, forbidden routes,
+  design, duplication, code smells, security, layer policy, contract leaks, forbidden routes,
   unreached declarations and dependency cycles.
 - Analysis: computed metrics and health, debt and impact ranking, presets,
   parallel collection, AST caching and profiling.

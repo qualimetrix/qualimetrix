@@ -8,7 +8,7 @@ Git reporting сохраняет выбранные пути анализа и �
 ускорение collection и не определяет, что нарушение было внесено именно этим
 коммитом. Находки по изменённым файлам сохраняются вместе с нужными namespace/
 project результатами и объявленными project-scoped диагностическими находками,
-включая сводки циклов классов. `architecture.cycle-edge`, `architecture.layer-violation`, `architecture.internal-access` и `architecture.group-cycle` относятся к source-файлу.
+включая сводки циклов классов. `architecture.cycle-edge`, `architecture.layer-violation`, `architecture.internal-access`, `architecture.contract-leak` и `architecture.group-cycle` относятся к source-файлу.
 
 ---
 
@@ -119,7 +119,7 @@ PHP и его предках и project-находки без location при н
 Объявленные project-scoped каналы сохраняются независимо от changed files в
 обоих режимах. К ним относятся сводки циклов `architecture.circular-dependency`
 и диагностика на уровне проекта, в том числе в strict-режиме.
-`architecture.cycle-edge`, `architecture.layer-violation`, `architecture.internal-access` и `architecture.group-cycle` сохраняются только при изменении файла источника
+`architecture.cycle-edge`, `architecture.layer-violation`, `architecture.internal-access`, `architecture.contract-leak` и `architecture.group-cycle` сохраняются только при изменении файла источника
 в обоих режимах. Изменение только цели не сохраняет исходящее нарушение.
 Список каналов и два вопроса описаны в
 [охвате проекта](output-formats.ru.md#project-scope-in-every-format).
@@ -221,7 +221,7 @@ bin/qmx check src/ --report=git:staged --disable-rule=architecture.membership-ch
 
 Strict ограничивает file-scoped находки изменёнными файлами и убирает
 namespace/project расширение. Объявленные project-scoped находки, включая
-сводки циклов классов, сохраняются. Ссылки внутри циклов классов, нарушения слоёв, внутренний доступ и циклы групп фильтруются по файлу источника:
+сводки циклов классов, сохраняются. Ссылки внутри циклов классов, нарушения слоёв, внутренний доступ, утечки в контрактах и циклы групп фильтруются по файлу источника:
 
 ```bash
 bin/qmx check src/ --report=git:main..HEAD --report-strict

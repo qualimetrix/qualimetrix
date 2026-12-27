@@ -21,7 +21,7 @@ use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 final readonly class LayerEvidence
 {
     /**
-     * @var array{forbidden: list<LayerEdge>, internal: list<LayerEdge>, cyclic: list<LayerEdge>} Disjoint verdicts in graph order.
+     * @var array{forbidden: list<LayerEdge>, internal: list<LayerEdge>, cyclic: list<LayerEdge>, leak: list<LayerEdge>} Disjoint verdicts in graph order.
      */
     public array $edges;
     public ?ViewCycles $cycles;

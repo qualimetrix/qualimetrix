@@ -65,6 +65,9 @@ final readonly class RuleProducerPreparation
         // two left `--only-rule=architecture.unassigned-class` reaching an
         // unprepared policy. The list is the capability's, not the run's.
         foreach (ArchitectureChannels::HEAD_PRODUCERS as $producerRuleName) {
+            if ($producerRuleName === ArchitectureChannels::CONTRACT_LEAK && !$this->layerPolicyPreparation->hasEncapsulation()) {
+                continue;
+            }
             if ($this->producerGate->isEnabled($producerRuleName)) {
                 $enabled = true;
 

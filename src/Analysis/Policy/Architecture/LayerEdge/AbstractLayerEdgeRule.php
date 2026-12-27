@@ -46,7 +46,7 @@ abstract class AbstractLayerEdgeRule extends AbstractRule
         $verdict = $class::verdict();
         $findings = [];
         $ownedTargets = null;
-        foreach ($this->evidence->collect($context) as $evidence) {
+        foreach ($this->evidence->collect($context, static::NAME) as $evidence) {
             $advice = new LayerEdgeAdvice($evidence, $class, $verdict === 'forbidden');
             foreach ($evidence->edges[$verdict] as $edge) {
                 if ($class::COUNT_OWNED_TARGETS) {

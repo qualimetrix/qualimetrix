@@ -99,6 +99,7 @@
 | Ссылки внутри циклов классов | `architecture.cycle-edge`            | 0      |
 | Layer Violations             | `architecture.layer-violation`       | 15     |
 | Внутренний доступ            | `architecture.internal-access`       | 15     |
+| Утечка в контракте           | `architecture.contract-leak`         | 15     |
 | Циклы групп                  | `architecture.group-cycle`           | 15     |
 | Запрещённые пути             | `architecture.forbidden-reach`       | 30     |
 | Недостигнутые объявления     | `architecture.unreached-declaration` | 5      |

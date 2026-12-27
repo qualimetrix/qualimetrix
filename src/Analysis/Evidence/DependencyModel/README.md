@@ -213,6 +213,16 @@ position (`type_hint`, `property_type`, or `constant_type`) and carry a separate
 edges carry an `AttributeSite`; member, promoted-parameter, hook, nested-callable
 and nested-class sites remain distinguishable without inventing relation kinds.
 
+`Dependency::isSignature()` identifies direct named `extends` and `implements`
+and public or protected native member types on each occurrence. A promoted
+type qualifies through either the constructor or the property. An explicit
+setter parameter follows write visibility, including on promoted properties.
+Nested functions, closures and anonymous class members contribute no signature
+to the enclosing declaration. A nested named class starts its own scope.
+The flag survives worker transport, canonicalization and the mandatory last
+field of the private `edge` record. It does not change relation kinds, site
+ordering, coupling counts or the snapshot export schema.
+
 A reference recorded while the traversal is inside an attribute's arguments —
 `Foo::class`, a constant or enum case, `new Foo()`, or a closure's signature and
 body there — has the kind `attribute_argument`, not the kind the same expression

@@ -100,6 +100,7 @@ This page lists every rule's base estimate side by side, so a reader can ask whe
 | Class-cycle sites             | `architecture.cycle-edge`            | 0       |
 | Layer Violations              | `architecture.layer-violation`       | 15      |
 | Internal Access               | `architecture.internal-access`       | 15      |
+| Contract leak                 | `architecture.contract-leak`         | 15      |
 | Group cycles                  | `architecture.group-cycle`           | 15      |
 | Forbidden routes              | `architecture.forbidden-reach`       | 30      |
 | Unreached declarations        | `architecture.unreached-declaration` | 5       |

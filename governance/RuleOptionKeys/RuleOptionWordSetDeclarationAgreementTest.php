@@ -16,6 +16,7 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionShapeMatcher;
+use Qualimetrix\Analysis\Policy\Architecture\ContractLeak\ContractLeakOptions;
 use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions;
 use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions;
@@ -264,6 +265,13 @@ final class RuleOptionWordSetDeclarationAgreementTest extends TestCase
 
         yield 'architecture.internal-access severity' => [
             InternalAccessOptions::class,
+            'severity',
+            static fn(string $word): array => ['severity' => $word],
+            Severity::class,
+        ];
+
+        yield 'architecture.contract-leak severity' => [
+            ContractLeakOptions::class,
             'severity',
             static fn(string $word): array => ['severity' => $word],
             Severity::class,

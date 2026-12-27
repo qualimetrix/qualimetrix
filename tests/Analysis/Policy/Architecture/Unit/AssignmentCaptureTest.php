@@ -183,6 +183,7 @@ final class AssignmentCaptureTest extends TestCase
     #[TestWith(['overlap'])]
     #[TestWith(['permissions'])]
     #[TestWith(['instances'])]
+    #[TestWith(['encapsulation'])]
     public function itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits(string $case): void
     {
         $page = new MembershipSpec(suffix: array_fill(0, 200, 'Page'));
@@ -194,6 +195,9 @@ final class AssignmentCaptureTest extends TestCase
             default => [new MembershipSpec(patterns: $patterns, exclude: new ExcludeSpec(patterns: $patterns))],
         };
         $layers = match ($case) {
+            'encapsulation' => [[
+                'name' => 'app-{m}', 'patterns' => ['App\{m}\**'], 'exposes' => ['App\{m}\Page'], 'encapsulation' => 'signature',
+            ]],
             'overlap' => array_map(static fn(int $i): array => ['name' => 'layer-' . $i, 'suffix' => 'Page'], range(1, 12)),
             'instances' => [['name' => 'app-{m}', 'patterns' => array_map(static fn(int $i): string => 'App\{m}\C' . $i, range(1, 40))]],
             'permissions' => [['name' => 'app', 'suffix' => 'Page']],
@@ -580,6 +584,47 @@ final class AssignmentCaptureTest extends TestCase
         self::assertSame([], $second->definitions('default'));
         self::assertNotSame($first->policy('default')['entries'], $second->policy('default')['entries']);
         self::assertFalse($first->equivalentTo($second));
+    }
+
+    #[Test]
+    public function itRestoresEncapsulationAndRequiresEveryPrivateModeField(): void
+    {
+        $source = self::source();
+        $policy = self::policy($source, [
+            ['name' => 'app-{m}', 'patterns' => ['App\{m}\**'], 'exposes' => ['App\{m}\Api'], 'encapsulation' => 'signature'],
+            ['name' => 'lib', 'patterns' => ['Lib'], 'exposes' => ['Lib\Port'], 'encapsulation' => 'strict'],
+            ['name' => 'other', 'patterns' => ['Other']],
+        ]);
+        $graph = self::graph(['App\Web\Api' => [], 'Lib\Port' => []]);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000);
+        self::assertNotNull($facts);
+        $restored = self::roundTrip($facts);
+        foreach ([$restored->policy('default')['entries'], $restored->definitions('default')] as $layers) {
+            self::assertSame('signature', $layers[0]['encapsulation']);
+            self::assertSame('strict', $layers[1]['encapsulation']);
+            self::assertArrayNotHasKey('encapsulation', $layers[2]);
+        }
+
+        $codec = new AssignmentStream();
+        $rows = iterator_to_array($codec->encode($facts), false);
+        $positions = array_keys(array_column($rows, 0), 'entry', true);
+        self::assertSame(['signature', 'strict', 'default'], array_column(array_intersect_key($rows, array_flip($positions)), 6));
+        foreach ($positions as $position) {
+            $damaged = $rows;
+            array_pop($damaged[$position]);
+            self::refused($damaged);
+            foreach ([null, false, 'private-invalid-value'] as $value) {
+                $damaged[$position][] = $value;
+                self::refused($damaged);
+                array_pop($damaged[$position]);
+            }
+        }
+        array_pop($rows[$positions[0]]);
+        $rows[$positions[0]][] = 'strict';
+        self::assertFalse($facts->equivalentTo($codec->decode($rows, 10000, 100000)));
+        array_pop($rows[$positions[2]]);
+        $rows[$positions[2]][] = 'signature';
+        self::refused($rows);
     }
 
     #[Test]

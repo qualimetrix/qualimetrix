@@ -46,7 +46,7 @@ final class DependencyRecorder
      * Inside attribute arguments the edge no longer names a type position, so
      * the position's syntax shape is not carried onto it.
      */
-    public function addTypeDependency(string $target, DependencyType $position, TypeShape $shape, int $line): void
+    public function addTypeDependency(string $target, DependencyType $position, TypeShape $shape, int $line, bool $isSignature): void
     {
         if ($this->recordsAttributeArguments) {
             $this->addDependency($target, $position, $line);
@@ -60,6 +60,7 @@ final class DependencyRecorder
             $position,
             $location,
             $shape,
+            isSignature: $isSignature,
         ), $line);
     }
 

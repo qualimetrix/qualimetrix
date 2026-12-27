@@ -24,7 +24,7 @@ abstract readonly class LayerEdgeFinding
 
     abstract protected function describeLayers(string $source, string $target): string;
 
-    /** @return 'forbidden'|'internal'|'cyclic' */
+    /** @return 'forbidden'|'internal'|'cyclic'|'leak' */
     abstract public static function verdict(): string;
 
     /** @param list<string> $allowedTargets */

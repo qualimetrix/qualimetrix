@@ -35,6 +35,8 @@ use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureFactoryResult;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
+use Qualimetrix\Analysis\Policy\Architecture\ContractLeak\ContractLeakOptions;
+use Qualimetrix\Analysis\Policy\Architecture\ContractLeak\ContractLeakRule;
 use Qualimetrix\Analysis\Policy\Architecture\EntryPoint\UnreachedDeclarationOptions;
 use Qualimetrix\Analysis\Policy\Architecture\EntryPoint\UnreachedDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions;
@@ -217,6 +219,7 @@ final class RuleProducerPreparationTest extends TestCase
     #[Test]
     #[TestWith([[ArchitectureChannels::PRODUCER_RULE_NAME]])]
     #[TestWith([[ArchitectureChannels::INTERNAL_ACCESS]])]
+    #[TestWith([[ArchitectureChannels::CONTRACT_LEAK]])]
     #[TestWith([[ArchitectureChannels::GROUP_CYCLE]])]
     #[TestWith([[ArchitectureChannels::FORBIDDEN_REACH]])]
     #[TestWith([[ArchitectureChannels::UNREACHED_DECLARATION]])]
@@ -226,6 +229,7 @@ final class RuleProducerPreparationTest extends TestCase
     {
         $graph = self::createStub(DependencyGraphInterface::class);
         $architecture = $this->architectureMock();
+        $architecture->method('hasEncapsulation')->willReturn(true);
         $architecture->expects(self::once())->method('prepare')->with($graph, []);
         $architecture->expects(self::never())->method('reset');
 
@@ -323,6 +327,7 @@ final class RuleProducerPreparationTest extends TestCase
     #[TestWith([[
         ArchitectureChannels::PRODUCER_RULE_NAME => false,
         ArchitectureChannels::INTERNAL_ACCESS => ['enabled' => false],
+        ArchitectureChannels::CONTRACT_LEAK => ['enabled' => false],
         ArchitectureChannels::GROUP_CYCLE => ['enabled' => false],
         ArchitectureChannels::FORBIDDEN_REACH => ['enabled' => false],
         ArchitectureChannels::UNREACHED_DECLARATION => ['enabled' => false],
@@ -468,6 +473,7 @@ final class RuleProducerPreparationTest extends TestCase
             new RuleMetadata(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, LayerDeclarationOptions::class, '', [], false),
             new RuleMetadata(ArchitectureChannels::PRODUCER_RULE_NAME, LayerViolationOptions::class, '', [], false),
             new RuleMetadata(ArchitectureChannels::INTERNAL_ACCESS, InternalAccessOptions::class, '', [], false),
+            new RuleMetadata(ArchitectureChannels::CONTRACT_LEAK, ContractLeakOptions::class, '', [], false),
             new RuleMetadata(ArchitectureChannels::GROUP_CYCLE, GroupCycleOptions::class, '', [], false),
             new RuleMetadata(ArchitectureChannels::FORBIDDEN_REACH, ForbiddenReachOptions::class, '', [], false),
             new RuleMetadata(ArchitectureChannels::UNREACHED_DECLARATION, UnreachedDeclarationOptions::class, '', [], false),
@@ -480,6 +486,7 @@ final class RuleProducerPreparationTest extends TestCase
         $channelsByProducer = [
             ArchitectureChannels::PRODUCER_RULE_NAME => LayerViolationRule::channelDeclarations(),
             ArchitectureChannels::INTERNAL_ACCESS => InternalAccessRule::channelDeclarations(),
+            ArchitectureChannels::CONTRACT_LEAK => ContractLeakRule::channelDeclarations(),
             ArchitectureChannels::GROUP_CYCLE => GroupCycleRule::channelDeclarations(),
             ArchitectureChannels::FORBIDDEN_REACH => ForbiddenReachRule::channelDeclarations(),
             ArchitectureChannels::UNREACHED_DECLARATION => UnreachedDeclarationRule::channelDeclarations(),

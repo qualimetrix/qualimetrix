@@ -2,7 +2,7 @@
 <!-- man: guide allowed-dependencies -->
 <!-- man: config architecture.allow -->
 
-Three questions about one dependency: does `allow` permit the target layer, does `relations` permit this kind of use, and does the target layer expose this class? Layers themselves are described in [Layers](layers.md).
+Between [layers](layers.md), `allow` permits the target layer, `relations` limits the kind of use and `exposes` selects the classes available to callers. Inside one layer, [encapsulation](#contract-leak) can keep internal types out of its contract.
 
 ## Layer Violations
 <!-- man: rule architecture.layer-violation -->
@@ -350,7 +350,7 @@ architecture:
 
 Omit `exposes` to open the whole layer; `exposes: []` closes it to every other layer. The patterns never assign classes to a layer. For a template that gives every module its own contract, see [C5](../../guides/modular-monolith-boundaries.md).
 
-For each dependency with assigned endpoints in different groups, first check `allow`, including instance bindings and `relations`. A denial belongs only to `architecture.layer-violation`. If allowed, the target class must match a pattern in the target group's `exposes` list. Otherwise the source declaration gets an internal-access finding. Use a public contract or agree a wider surface with the owner. This checks direct class references; signatures on exposed classes are not checked for leaks of their own internals.
+For each dependency with assigned endpoints in different groups, first check `allow`, including instance bindings and `relations`. A denial belongs only to `architecture.layer-violation`. If allowed, the target class must match a pattern in the target group's `exposes` list. Otherwise the source declaration gets an internal-access finding. Use a public contract or agree a wider surface with the owner.
 
 Enabled by default, this rule accepts `enabled` and `severity` (`info`, `warning` by default, or `error`). For all boundary checks use `--only-rule='architecture.*'`; selecting only forbidden edges skips internal access. Set `--rule-opt=architecture.internal-access:severity=error` to escalate it. Source suppression and [baseline counts](../../usage/baseline.md) work as for forbidden edges.
 
@@ -358,6 +358,78 @@ Enabled by default, this rule accepts `enabled` and `severity` (`info`, `warning
 
 - [`architecture.layer-violation`](#layer-violations) — the layer itself is not allowed
 - [Allow a public contract](../../guides/modular-monolith-boundaries.md#c5-how-do-i-allow-a-public-contract-and-catch-internal-access) — an example of `exposes`
+
+## Contract leaks { #contract-leak }
+<!-- man: rule architecture.contract-leak -->
+<!-- man: config architecture.layers.encapsulation -->
+
+**Rule ID:** `architecture.contract-leak`
+
+### What it measures
+
+An exposed class or interface refers directly to a type outside `exposes` in the **same concrete layer**. The rule reports the reference at its source even if nobody calls the API yet. Each view and each template instance has its own boundary. These references do not participate in group cycles.
+
+Scope the layer to the module namespace. A catch-all pattern such as `**` can also assign external names to the layer, so extending `RuntimeException` can count as a reference to an internal type. Both modes use the ordinary dependency graph, which retains only `extends` references to PHP built-in classes and interfaces.
+
+| `encapsulation`      | References reported                                                                       |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| `default` or omitted | None                                                                                      |
+| `signature`          | Direct `extends` and `implements`, plus native types in public and protected declarations |
+| `strict`             | Every recorded direct dependency, including private members and method bodies             |
+
+`signature` checks method parameters and returns, properties and typed class constants, including each named type in a union or intersection. Protected members count even in final classes. A promoted parameter counts if either the constructor or the property is public or protected. An explicit `set` hook parameter, including on a promoted property, follows setter visibility: `private(set)` excludes that parameter even when the property type is public.
+
+Private-only types, closures, nested anonymous class declarations, trait uses, attributes, body expressions and PHPDoc fall outside `signature`. Neither mode infers types or follows indirect dependencies.
+
+### Configuration
+
+```yaml
+# qmx.yaml
+architecture:
+  layers:
+    - name: billing
+      patterns: ['App\Billing\**']
+      exposes: ['App\Billing\Contract\**']
+      encapsulation: signature
+rules:
+  architecture.contract-leak: {enabled: true, severity: warning}
+```
+
+```bash
+bin/qmx check src/ --only-rule=architecture.contract-leak --rule-opt=architecture.contract-leak:severity=error
+```
+
+The rule is enabled by default. `severity` accepts `info`, `warning` (default) or `error`. Both active modes require a nonempty `exposes` list. Unknown modes are refused.
+
+!!! warning
+    If a typo in `exposes` leaves no matching class, the rule has no exposed source to check. Widening `exposes` can also hide a leak by making the target public. Pin a known refusal with a [policy test](policy-tests.md#signature-probes). Check source suppressions and [baseline counts](../../usage/baseline.md) when a finding disappears.
+
+<!-- llms:skip-begin -->
+### Example
+
+```php
+namespace App\Billing\Contract;
+
+use App\Billing\Internal\Payment;
+
+interface Checkout
+{
+    public function pay(): Payment; // signature and strict
+}
+
+final class Receipt
+{
+    public function number(): string
+    {
+        return (new Payment())->number(); // strict only
+    }
+}
+```
+
+### How to fix
+
+Return an exposed value object such as `PaymentReceipt` from `Checkout::pay()`. Under `strict`, move the construction of `Payment` into an internal implementation and pass the receipt number to `Receipt` as a string.
+<!-- llms:skip-end -->
 
 ## Suppression
 
@@ -417,7 +489,7 @@ The framework (`RuleOptionsBuild`) extracts `suppress_namespaces` / `suppress_pa
 - **Templates expand by observed binding tuples, after collection.** A template layer like `'domain-{module}'` is expanded by `LayerExpansionStage` (which runs between Collection and RuleExecution), producing one concrete `LayerDefinition` per binding tuple actually observed in the codebase — never the cartesian product of distinct values. Capture-binding in the allow-list (`'app-{m}': ['domain-{m}']`) ships in the same release as the templates themselves, not as a follow-up.
 - **`relations:` is a whitelist; aliases expand reflectively.** Long-form allow targets accept a `relations:` list that constrains which `DependencyType` kinds are permitted. Direct values are validated against `DependencyType::cases()` reflectively, so adding a new dependency kind to the collector automatically becomes accepted in YAML. There is no `forbid_relations:` — whitelist-only avoids resolution ambiguity and the maintenance cost of a parallel enum.
 - **Vendor namespaces are first-class layers.** Name patterns work on external edge ends. `extends` and `implements` follow exactly placed installed declarations as data; missing, conflicting or cut branches remain undecidable. Own attributes of an unanalysed external declaration are not inferred from its ancestry. Place a namespace-pattern fallback before an unresolved criterion when that is the intended policy.
-- **Same-layer dependencies are always allowed.** Use separate layers to enforce a boundary between submodules.
+- **`allow` applies between layers.** Within a layer, [encapsulation](#contract-leak) checks references from its public surface.
 - **Exact source and logical target occurrences.** A forbidden dependency is attributed to its exact source declaration. Zero owned targets gives one count unit; owned targets give one unit per exact target declaration, all sharing the view/source/logical-target/dependency-kind occurrence. A narrowed population does not tighten the accepted count.
 - **Out-of-layer ends are silently ignored** for layer-violation purposes. Their count is reported separately via the `coverage` mode, which splits it: classes every declared criterion answered "no" about, and classes some criterion could not be answered for at all. Assignments that stand on a layer the run could not fully answer are not part of the gap; [`architecture.doubted-assignment`](coverage.md#doubted-assignment) counts them.
 - **Enabled by default.** With no declared layers, the rule reports no layer violations. Other rules can still require the dependency graph.
@@ -428,7 +500,7 @@ The framework (`RuleOptionsBuild`) extracts `suppress_namespaces` / `suppress_pa
 - **No `forbid_relations:`.** `relations:` lists what is permitted; everything else is forbidden. A `forbid_relations:` key is refused.
 - **Instance calls.** The collector records `static_call`. It does not infer a dependency from an instance method call alone. A declared type can supply a separate edge.
 - **Severity.** The `severity` option applies to all violations of this rule. Individual allow entries cannot override it.
-- **Within a layer.** Dependencies inside one layer are allowed. Use distinct layers for submodules whose dependencies you need to restrict.
+- **Submodules.** Use distinct layers to restrict the directions of dependencies between submodules.
 
 ## Reference
 

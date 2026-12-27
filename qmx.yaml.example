@@ -313,6 +313,10 @@
   #   enabled: true
   #   severity: warning          # info | warning | error
 
+  # architecture.contract-leak:
+  #   enabled: true              # requires signature or strict on a layer
+  #   severity: warning          # info | warning | error
+
   # architecture.forbidden-reach:
   #   enabled: true                     # requires a ban to produce findings
   # architecture.unreached-declaration:
@@ -438,6 +442,8 @@
 #
 #     - name: service
 #       patterns: ['App\Service\**']
+#       exposes: ['App\Service\Contract\**']
+#       encapsulation: signature         # default | signature | strict
 #       suffix: ['Service']              # multi-criterion membership
 #       match: any                       # any (default) | all
 #
