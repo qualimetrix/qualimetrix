@@ -7,16 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+
+- Replace `--show-resolved` with `--show-stale`: changing thresholds alone can silence a finding. JSON and HTML consumers should read the new `baseline` entry counts and `baselineVerdict` (`worsened` replaces `breached`; handle `no-entry`, `not-compared` even without `acceptedLevel`, and `null` for unjudged findings). Read a worsened occurrence group's size from `acceptedLevel.currentCount`.
+- Text, SARIF, GitLab, GitHub and Checkstyle messages now label breaches `worsened:` and omit the accepted level for `not compared`. Text adds a baseline summary and marks missing entries. Baseline commands distinguish stale entries from resolved findings, and `outside-coverage` replaces `narrow run` in diagnostics. Use JSON `baselineVerdict` and `baselineReason` instead of matching these strings.
+- In `--format=metrics` version `2.0.0`, read `summary.violationCount`, `errorCount`, `warningCount` and `infoCount` instead of `violations`, `errors`, `warnings` and `info` to match `outOfScope`.
+
+## [0.39.0] - 2026-12-27
+
 ### Changed
 
 - Set `encapsulation: signature` on a layer with `exposes` to catch internal types in its public API, or `strict` to catch all direct references from the contract to its internals. `architecture:test-policy` can check `architecture.contract-leak` and `snapshot:export` includes active modes in layer definitions.
 - The Docker image now runs the same PHAR build as standalone installations. Set `COMPOSER_ROOT_VERSION` at build time to report a specific version. Install Git hooks on the host where commits run.
 
 ### Breaking
-
-- Replace `--show-resolved` with `--show-stale`: changing thresholds alone can silence a finding. JSON and HTML consumers should read the new `baseline` entry counts and `baselineVerdict` (`worsened` replaces `breached`; handle `no-entry`, `not-compared` even without `acceptedLevel`, and `null` for unjudged findings). Read a worsened occurrence group's size from `acceptedLevel.currentCount`.
-- Text, SARIF, GitLab, GitHub and Checkstyle messages now label breaches `worsened:` and omit the accepted level for `not compared`. Text adds a baseline summary and marks missing entries. Baseline commands distinguish stale entries from resolved findings, and `outside-coverage` replaces `narrow run` in diagnostics. Use JSON `baselineVerdict` and `baselineReason` instead of matching these strings.
-- In `--format=metrics` version `2.0.0`, read `summary.violationCount`, `errorCount`, `warningCount` and `infoCount` instead of `violations`, `errors`, `warnings` and `info` to match `outOfScope`.
 
 - `architecture:test` is now `architecture:test-policy`: it tests the configured rules on hypothetical classes, while `check` judges the code. The old name is gone. Replace it in CI jobs and scripts; the options, the expectation files, the report and the exit codes are unchanged. A refusal points to the manual under the new name.
 
@@ -2073,7 +2077,8 @@ Initial release.
 [0.9.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/qualimetrix/qualimetrix/compare/v0.7.0...v0.7.1
-[Unreleased]: https://github.com/qualimetrix/qualimetrix/compare/v0.38.0...HEAD
+[Unreleased]: https://github.com/qualimetrix/qualimetrix/compare/v0.39.0...HEAD
+[0.39.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.36.1...v0.37.0
 [0.36.1]: https://github.com/qualimetrix/qualimetrix/compare/v0.36.0...v0.36.1
