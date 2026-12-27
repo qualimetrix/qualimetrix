@@ -11,6 +11,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
 use Qualimetrix\Analysis\Evidence\CircularDependency\CircularDependencyOptions;
 use Qualimetrix\Analysis\Evidence\CircularDependency\CircularDependencyRule;
+use Qualimetrix\Analysis\Evidence\Coupling\Efferent\EfferentOptions;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
 use Qualimetrix\Analysis\Finding\Contract\Rule\EnablementOptionsTrait;
 use Qualimetrix\Analysis\Finding\Contract\Rule\LevelGatedOptionsInterface;
@@ -27,6 +28,30 @@ use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
 final class OptionActivityResolutionTest extends TestCase
 {
     private const string PRODUCER = CircularDependencyRule::NAME;
+
+    #[Test]
+    public function itCreditsOnlyTheLastLayerSupplyingANamespaceLimitBody(): void
+    {
+        $metadata = [new RuleMetadata('coupling.ce', EfferentOptions::class, '', [], true)];
+        $layer = static fn(string $source, array $limits): array => [
+            'source' => $source, 'values' => ['rules' => ['coupling.ce' => ['namespace' => ['limits' => $limits]]]],
+        ];
+        $pair = ['warning' => 3, 'error' => 5];
+        $document = ResolvedOptionsFixture::document([
+            $layer('preset', ['exact:App' => $pair]),
+            $layer('config', ['exact:App' => [], 'subtree:Other' => $pair]),
+            $layer('config', ['exact:App' => null, 'subtree:Other' => [], 'exact:Unused' => null]),
+        ], AbsolutePath::fromString('/project'), $metadata);
+        $ready = ResolvedOptionsFixture::ready(FindingConfiguration::fromDocument($document), $metadata, channels: ResolvedOptionsFixture::universe(
+            $metadata,
+            ['coupling.ce' => [SymbolLevel::Class_, SymbolLevel::Namespace_, SymbolLevel::Project]],
+        ));
+        $activity = $ready->resolvedOptions?->activityOf('coupling.ce', SymbolLevel::Project);
+        self::assertNotNull($activity);
+        self::assertTrue($activity->active);
+        self::assertSame(1, $activity->rank());
+        self::assertSame('rules.coupling.ce.namespace.limits.subtree:Other', $activity->written);
+    }
 
     #[Test]
     public function itRetainsTheEarlierSwitchAndItsSpellingAcrossANullWrite(): void

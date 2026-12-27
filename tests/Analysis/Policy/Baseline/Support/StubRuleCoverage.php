@@ -88,6 +88,11 @@ final class StubRuleCoverage
         $enablement = new RuleEnablement($decisions, null);
 
         return new readonly class ($disabledEverywhere, $enablement) implements RulePublicationInterface {
+            public function namespaceLimitHeads(): array
+            {
+                return [];
+            }
+
             /** @param list<string> $disabledEverywhere */
             public function __construct(private array $disabledEverywhere, private RuleEnablement $enablement) {}
 

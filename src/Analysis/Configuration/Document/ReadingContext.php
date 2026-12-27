@@ -85,7 +85,7 @@ final readonly class ReadingContext
     public function where(): string
     {
         return $this->positioned && $this->authoredPath !== []
-            ? \sprintf('"%s" in %s', Provenance::display($this->authoredPath), $this->origin->describe())
+            ? \sprintf('"%s" in %s', Provenance::displayForRefusal($this->authoredPath), $this->origin->describe())
             : $this->origin->describe();
     }
 

@@ -154,7 +154,7 @@ bin/qmx check src/ --rule-opt="coupling.cbo:scope=application"
 
 **By default CBO checks only classes.** Full runs still publish namespace
 metrics. Set `namespace.enabled: true` to check `coupling.cbo-own` too.
-Setting `warning`, `error`, `threshold` or `min_class_count` under `namespace`
+Setting `warning`, `error`, `threshold`, `min_class_count` or a [named limit](#namespace-limits) under `namespace`
 also enables the check unless `namespace.enabled` says otherwise.
 See [preset migration](../reference/default-thresholds.md#cbo).
 
@@ -316,6 +316,7 @@ class AccessGuard { /* ... */ }
 A class whose Ce is over the limit gets two findings, one from each rule. If that is a problem, use the first recipe.
 
 **Namespaces.** `coupling.cbo` checks them only on request. To limit only what a namespace depends on, leave that check off and set `coupling.ce.namespace`.
+Use [`namespace.limits`](#namespace-limits) to set separate warning and error thresholds for one namespace or a subtree.
 
 **A stricter cap for one class.** Write the first value you do not accept, as every limit is reached at `>=`:
 
@@ -366,6 +367,29 @@ The set of dependencies is the one CBO uses: see [its implementation notes](#imp
 - [`coupling.cbo`](#cbo----coupling-between-objects) — both directions in one number
 - [Follow a dependency](../usage/snapshots.md#follow-a-dependency) — the references behind the number, with file and line
 - [`architecture.allow`](architecture/dependencies.md) — forbid particular dependencies instead of counting them
+
+---
+
+## Namespace limits { #namespace-limits }
+<!-- man: rule coupling.unmatched-cbo-limit -->
+<!-- man: rule coupling.unmatched-ce-limit -->
+
+Use `namespace.limits` in `coupling.cbo` or `coupling.ce` to change the two thresholds for one namespace or a branch. For example, each namespace under `App\Billing` can depend on up to 49 outside classes without a warning, except `App\Billing\Api`, where the first warning is at 10.
+
+```yaml
+rules:
+  coupling.ce:
+    namespace:
+      limits:
+        'subtree:App\Billing': {warning: 50, error: 70}
+        'exact:App\Billing\Api': {warning: 10, error: 15}
+```
+
+`exact:` wins over the deepest matching `subtree:`. A subtree includes its root and descendants on `\` boundaries. Each namespace is measured separately. Match the case of the reported namespace, including when several spellings collapse to one. Use single quotes in YAML: double quotes interpret backslashes as escapes. Write a PHP namespace without a leading backslash, spaces, control characters, Unicode format characters or empty segments. Each rule accepts up to 256 names of up to 4,096 bytes each.
+
+Give both nonnegative integer edges together, `warning` ≤ `error`. Equal edges give an error immediately. Later layers replace a pair at the same key; other keys survive. An empty map or null keeps the lower value. One pair enables the namespace check for **all** namespaces unless disabled explicitly. Others use the configured fallback (by default CBO 14/20, Ce 40/60). The CBO minimum class count still applies. Findings show the winning selector and threshold.
+
+`coupling.unmatched-cbo-limit` and `coupling.unmatched-ce-limit` warn once per selector matching no namespace with its own named type. A match counts even below the size minimum or behind a more specific limit. The producer selects its audit; `:namespace` alone selects only the measurement. Check `projectScope.unjudgedValues` for limits left undecided, including on partial runs, without usable PSR-4 data, beside possibly relevant excluded or generated code, or for misses written only by installed packages. A compatible unanalysed development root can withhold a check; include it to check the selector. The limits still apply to measured namespaces.
 
 ---
 

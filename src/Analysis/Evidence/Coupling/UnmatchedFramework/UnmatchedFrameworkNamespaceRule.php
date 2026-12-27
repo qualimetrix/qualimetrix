@@ -38,13 +38,8 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  * selector produces the same report as no selector at all, which is what makes
  * this a silent acceptance rather than a subtle one.
  *
- * **A rule of its own rather than a second channel on {@see CboRule}.** That
- * was the first shape tried and the container refuses it: a magnitude producer
- * must give every channel a `WorseDirection`
- * ({@see \Qualimetrix\Infrastructure\DependencyInjection\ChannelCatalog\ChannelDeclarationCompilerPass}),
- * and this finding judges no measured value — it reports that a configured
- * name classified nothing. The subjects differ too: `coupling.cbo` is about
- * one class's coupling, this is about the run's configuration.
+ * Framework classification is independent of the namespace limits on
+ * {@see CboRule}. It has its own occurrence channel and selection switch.
  *
  * **Not a {@see \Qualimetrix\Analysis\Finding\Contract\ConfigurationValidatorInterface}.**
  * A validator's channel fails the run regardless of `fail_on` and can never be

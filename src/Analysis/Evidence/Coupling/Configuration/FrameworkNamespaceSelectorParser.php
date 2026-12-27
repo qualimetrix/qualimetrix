@@ -14,7 +14,6 @@ use Qualimetrix\Core\Pattern\NamespaceMatcher;
 use Qualimetrix\Core\Pattern\NamespacePattern;
 use Qualimetrix\Core\Pattern\SelectorDefinition;
 
-/** @qmx-threshold coupling.instability 0.800001 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies. */
 final class FrameworkNamespaceSelectorParser
 {
     /** @return list<NamespacePattern> */
@@ -56,10 +55,15 @@ final class FrameworkNamespaceSelectorParser
         }
 
         try {
-            return new NamespacePattern(SelectorDefinition::fromKindAndValue($kind, $pattern));
+            return self::pattern($kind, $pattern);
         } catch (InvalidArgumentException $e) {
             throw self::refusalFrom($selector, $e);
         }
+    }
+
+    public static function pattern(string $kind, string $pattern): NamespacePattern
+    {
+        return new NamespacePattern(SelectorDefinition::fromKindAndValue($kind, $pattern));
     }
 
     public static function refusalFrom(ResolvedValueInterface $value, InvalidArgumentException $cause): ConfigurationRefusal

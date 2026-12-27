@@ -15,6 +15,7 @@ final readonly class SubjectCoverageFacts
      * @param array<string, true> $failed
      * @param array<string, true> $channelGaps
      * @param array<string, array<string, true>> $fileGaps
+     * @param array<string, array<string, true>> $withheld
      */
     private function __construct(
         private ProjectScopeJudgement $scope,
@@ -22,6 +23,7 @@ final readonly class SubjectCoverageFacts
         private array $failed,
         private array $channelGaps = [],
         private array $fileGaps = [],
+        private array $withheld = [],
     ) {}
 
     /** @param list<RelativePath> $analyzedFiles
@@ -43,7 +45,7 @@ final readonly class SubjectCoverageFacts
 
     public function withChannelGap(string $channel): self
     {
-        return new self($this->scope, $this->analyzed, $this->failed, $this->channelGaps + [$channel => true], $this->fileGaps);
+        return new self($this->scope, $this->analyzed, $this->failed, $this->channelGaps + [$channel => true], $this->fileGaps, $this->withheld);
     }
 
     /** @param list<RelativePath> $files */
@@ -56,7 +58,25 @@ final readonly class SubjectCoverageFacts
         foreach ($files as $file) {
             $gaps[$channel][$file->value()] = true;
         }
-        return new self($this->scope, $this->analyzed, $this->failed, $this->channelGaps, $gaps);
+        return new self($this->scope, $this->analyzed, $this->failed, $this->channelGaps, $gaps, $this->withheld);
+    }
+
+    /** @param list<array{channel:string, occurrence:string, ...}> $values */
+    public function withWithheldValues(array $values): self
+    {
+        if ($values === []) {
+            return $this;
+        }
+        $withheld = $this->withheld;
+        foreach ($values as $value) {
+            $withheld[$value['channel']][$value['occurrence']] = true;
+        }
+        return new self($this->scope, $this->analyzed, $this->failed, $this->channelGaps, $this->fileGaps, $withheld);
+    }
+
+    public function withheldValue(string $channel, ?string $occurrence): bool
+    {
+        return $occurrence !== null && isset($this->withheld[$channel][$occurrence]);
     }
 
     public function withGapsFrom(self $other): self
@@ -65,7 +85,7 @@ final readonly class SubjectCoverageFacts
         foreach ($other->fileGaps as $channel => $files) {
             $gaps[$channel] = ($gaps[$channel] ?? []) + $files;
         }
-        return new self($this->scope, $this->analyzed, $this->failed, $this->channelGaps + $other->channelGaps, $gaps);
+        return new self($this->scope, $this->analyzed, $this->failed, $this->channelGaps + $other->channelGaps, $gaps, array_replace_recursive($this->withheld, $other->withheld));
     }
 
     /** Evidence only; callers still check producer activity and subject coverage. */

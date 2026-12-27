@@ -21,9 +21,10 @@ final readonly class RuleOptionSchemaProjection
         $schema = match ($shape->kind) {
             RuleOptionShape::PLAIN => $this->plain($shape, $block),
             RuleOptionShape::WORDS => $this->word($shape),
-            RuleOptionShape::LIST => NodeSchema::list($this->project($shape->element ?? throw new LogicException('A list needs an element form.'))),
+            RuleOptionShape::LIST => NodeSchema::list($this->project($shape->item())),
+            RuleOptionShape::RECORD => NodeSchema::map(array_map($this->project(...), $shape->fields())),
             RuleOptionShape::MAP => NodeSchema::namedMap(
-                $this->project($shape->element ?? throw new LogicException('A map needs a value form.')),
+                $this->project($shape->item()),
                 NameVocabulary::predicate(static fn(string $name) => null),
             ),
             RuleOptionShape::UNION => $this->union($shape),
@@ -90,8 +91,8 @@ final readonly class RuleOptionSchemaProjection
             && $alternatives[0]->kind === RuleOptionShape::PLAIN
             && $alternatives[0]->plain === RuleOptionValueForm::Text
             && $alternatives[1]->kind === RuleOptionShape::LIST
-            && $alternatives[1]->element?->kind === RuleOptionShape::PLAIN
-            && $alternatives[1]->element->plain === RuleOptionValueForm::Text;
+            && $alternatives[1]->item()->kind === RuleOptionShape::PLAIN
+            && $alternatives[1]->item()->plain === RuleOptionValueForm::Text;
     }
 
     private function scalarUnion(RuleOptionShape $shape): NodeSchema

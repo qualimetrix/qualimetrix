@@ -4,16 +4,14 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\Coupling\Cbo;
 
+use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\NamespaceBand;
+use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\NamespaceLimits;
 use Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface;
-use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\BandDirection;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape;
-use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionSurface;
-use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdPair;
 use Qualimetrix\Analysis\Finding\Contract\Rule\Override\StandardOverrideValidatorTrait;
 use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface;
-use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdOptionQueries;
 
 /**
  * Options for namespace-level CBO (Coupling Between Objects) checks.
@@ -27,41 +25,37 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdOptionQueries;
  */
 final readonly class NamespaceCboOptions implements LevelOptionsInterface, ThresholdAwareOptionsInterface
 {
-    use ThresholdOptionQueries;
+    use NamespaceBand;
 
     use StandardOverrideValidatorTrait;
 
+    public const int WARNING = 14;
+    public const int ERROR = 20;
+
     public function __construct(
         public bool $enabled = false,
-        public int $warning = 14,
-        public int $error = 20,
+        public int $warning = self::WARNING,
+        public int $error = self::ERROR,
         public int $minClassCount = 3,
+        public NamespaceLimits $limits = new NamespaceLimits(),
+        private ?string $selector = null,
     ) {}
 
-    public static function fromResolved(ResolvedRuleOptionValues $config): self
+    private static function configured(ResolvedRuleOptionValues $config, int $warning, int $error, NamespaceLimits $limits): self
     {
-        $thresholds = ThresholdPair::fromResolved($config, RuleOptionSurface::bandFor(self::class, 'threshold'), 14, 20);
-        // The document has already expanded shared bands and discarded unwritten leaves.
-        $configured = $config->node('warning') !== null
-            || $config->node('error') !== null
-            || $config->node('min-class-count') !== null;
+        $configured = self::limited($config, $limits) || $config->node('min-class-count') !== null;
         return new self(
             enabled: $config->boolean('enabled', $configured),
-            warning: $thresholds->integerWarning(),
-            error: $thresholds->integerError(),
+            warning: $warning,
+            error: $error,
             minClassCount: $config->integer('min-class-count', 3),
+            limits: $limits,
         );
     }
 
     public static function acceptedOptionKeys(): RuleOptionKeySet
     {
-        return RuleOptionKeySet::of([
-            'enabled' => RuleOptionShape::boolean()->orNull(),
-            'error' => RuleOptionShape::integer()->orNull(),
-            'min-class-count' => RuleOptionShape::integer()->orNull(),
-            'threshold' => RuleOptionShape::integer()->orNull(),
-            'warning' => RuleOptionShape::integer()->orNull(),
-        ])->band('threshold', 'warning', 'error', BandDirection::Rising);
+        return NamespaceLimits::keys(['min-class-count' => RuleOptionShape::integer()->orNull()]);
     }
 
     public function withOverride(int|float|null $warning, int|float|null $error): static
@@ -71,12 +65,14 @@ final readonly class NamespaceCboOptions implements LevelOptionsInterface, Thres
             warning: $warning !== null ? (int) $warning : $this->warning,
             error: $error !== null ? (int) $error : $this->error,
             minClassCount: $this->minClassCount,
+            limits: $this->limits,
+            selector: $this->selector,
         );
     }
 
-    protected function thresholdPair(): ThresholdPair
+    private function selected(int $warning, int $error, string $selector): self
     {
-        return new ThresholdPair($this->warning, $this->error);
+        return new self($this->enabled, $warning, $error, $this->minClassCount, selector: $selector);
     }
 
 }

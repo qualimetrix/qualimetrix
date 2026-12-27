@@ -240,8 +240,6 @@ rules:
     suppress_namespaces:
       # Published findings, coverage and health values form one concrete public report snapshot.
       - exact: 'Qualimetrix\Reporting\Contract\Report'
-      # Rule definitions, typed option contracts and their queries form the public authoring language.
-      - exact: 'Qualimetrix\Analysis\Finding\Contract\Rule'
       # Authored selection values form the public decision and trace vocabulary read by execution and adapters.
       - exact: 'Qualimetrix\Analysis\Finding\Contract\Selection'
       # Terminal analysis coverage and failure values form the public run-completion vocabulary read by Console and Baseline.
@@ -328,8 +326,6 @@ rules:
       - exact: src/Analysis/Evidence/Complexity/Cyclomatic/ClassComplexityOptions.php
       - exact: src/Analysis/Evidence/Complexity/Cyclomatic/MethodComplexityOptions.php
       - exact: src/Analysis/Evidence/Complexity/Npath/MethodNpathComplexityOptions.php
-      - exact: src/Analysis/Evidence/Coupling/Cbo/ClassCboOptions.php
-      - exact: src/Analysis/Evidence/Coupling/Cbo/NamespaceCboOptions.php
       - exact: src/Analysis/Evidence/Coupling/Instability/ClassInstabilityOptions.php
       - exact: src/Analysis/Evidence/Coupling/Instability/NamespaceInstabilityOptions.php
       - exact: src/Analysis/Evidence/Design/Inheritance/InheritanceOptions.php

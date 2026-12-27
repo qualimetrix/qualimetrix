@@ -55,6 +55,7 @@ final class ProjectScopeReadersTest extends TestCase
             'src/Analysis/Policy/Architecture/LayerDeclaration/UnmatchedTypeDiagnostic.php' => [ArchitectureChannels::UNMATCHED_TYPE_DIAGNOSTIC_NAME],
             'src/Analysis/Evidence/Coupling/UnmatchedFramework/UnmatchedFrameworkNamespaceRule.php' => [UnmatchedFrameworkNamespaceRule::NAME],
             'src/Analysis/Evidence/Cohesion/LcomExcludedMethods.php' => ['cohesion.unmatched-exclude-method'],
+            'src/Analysis/Evidence/Coupling/NamespaceLimit/LimitMiss.php' => ['coupling.unmatched-cbo-limit', 'coupling.unmatched-ce-limit'],
             'src/Analysis/Run/ExcludeBinding/UnmatchedExcludeAudit.php' => [UnmatchedExcludeOptions::CHANNEL],
             'src/Analysis/Run/Observation/ObservedPreparation.php' => [],
             'src/Analysis/Run/RuleProducerPreparation.php' => [],

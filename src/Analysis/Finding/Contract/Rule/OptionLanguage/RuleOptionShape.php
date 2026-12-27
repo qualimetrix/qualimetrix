@@ -15,9 +15,11 @@ final readonly class RuleOptionShape
     public const string WORDS = 'words';
     public const string LIST = 'list';
     public const string MAP = 'map';
+    public const string RECORD = 'record';
     public const string UNION = 'union';
 
     /**
+     * @param self|array<string, self>|null $element
      * @param list<self> $alternatives
      * @param ?Closure(ResolvedValueInterface, list<string>): void $layerJudge
      *
@@ -28,7 +30,7 @@ final readonly class RuleOptionShape
         public string $kind,
         public ?RuleOptionValueForm $plain = null,
         public ?RuleOptionWordSet $words = null,
-        public ?self $element = null,
+        private self|array|null $element = null,
         public array $alternatives = [],
         public bool $nullable = false,
         public int|float|null $minimum = null,
@@ -73,6 +75,23 @@ final readonly class RuleOptionShape
     public static function mapOf(self $value): self
     {
         return new self(self::MAP, element: $value);
+    }
+
+    /** @param non-empty-array<string, self> $fields */
+    public static function record(array $fields): self
+    {
+        return new self(self::RECORD, element: $fields);
+    }
+
+    public function item(): self
+    {
+        return $this->element instanceof self ? $this->element : throw new LogicException('Expected a collection element.');
+    }
+
+    /** @return array<string, self> */
+    public function fields(): array
+    {
+        return \is_array($this->element) ? $this->element : throw new LogicException('Expected record fields.');
     }
 
     public static function block(): self

@@ -51,7 +51,30 @@ final readonly class Provenance
             $text .= ctype_digit($segment) ? \sprintf('[%s]', $segment) : ($text === '' ? $segment : '.' . $segment);
         }
 
-        return $text;
+        // A path may be printed before the schema has validated its keys.
+        return preg_replace_callback(
+            '/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}<>"]/u',
+            static fn(array $match): string => rawurlencode($match[0]),
+            $text,
+        ) ?? rawurlencode($text);
+    }
+
+    public function refusalPath(): string
+    {
+        return self::displayForRefusal($this->path ?? []);
+    }
+
+    /** @param list<string> $path */
+    public static function displayForRefusal(array $path): string
+    {
+        $escaped = self::display($path);
+        if (\strlen($escaped) <= 256) {
+            return $escaped;
+        }
+
+        // Keep both the option and the failing field. A UTF-8 cut can move
+        // the start of the suffix back by up to three bytes.
+        return mb_strcut($escaped, 0, 190, 'UTF-8') . '…' . mb_strcut($escaped, -60, null, 'UTF-8');
     }
 
     /**

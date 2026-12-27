@@ -6,6 +6,7 @@ namespace Qualimetrix\Reporting\Contract\Report;
 
 use JsonException;
 use LogicException;
+use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeChannels;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeReason;
@@ -88,8 +89,16 @@ final readonly class ReportProjectScope
      * @param list<array{channel: string, option: string, pattern: string}> $unjudgedValues
      * @param list<string> $judgedValueChannels
      */
-    public static function measured(ProjectScopeMeasurement $measurement, array $unjudgedValues, array $judgedValueChannels): self
+    public static function measured(ProjectScopeMeasurement $measurement, array $unjudgedValues, array $judgedValueChannels, ?JudgedPopulation $population = null): self
     {
+        $sources = [];
+        foreach ($population?->withheldValues() ?? [] as $value) {
+            $unjudgedValues[] = ['channel' => $value['channel'], 'option' => $value['option'], 'pattern' => $value['pattern']];
+            foreach ($value['installed'] as $source) {
+                $sources[$source] = ProjectScopeReason::installedConfiguration($source);
+            }
+        }
+        array_push($judgedValueChannels, ...($population?->judgedLimitChannels() ?? []));
         $judgement = $measurement->judgement();
         $withheld = array_diff([
             ...array_column($unjudgedValues, 'channel'),
@@ -101,13 +110,13 @@ final readonly class ReportProjectScope
         $withheld = array_values(array_unique($withheld));
         sort($withheld);
 
-        return new self(
+        return (new self(
             $measurement->state()->value,
             $measurement->uncoveredRoots,
             $withheld,
             $unjudgedValues,
             $measurement->reasons(),
-        );
+        ))->withReasons(array_values($sources));
     }
 
     /**

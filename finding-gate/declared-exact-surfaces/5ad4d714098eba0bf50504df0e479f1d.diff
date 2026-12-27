@@ -1,0 +1,39 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 3058
++visible 2377
+@@ -35,13 +35,6 @@
+-
+-Top issues by impact
+-  1. [WRN] 45.0  [project]  [45min]
+-         coupling.unmatched-cbo-limit: The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-  2. [WRN] 45.0  [project]  [45min]
+-         coupling.unmatched-ce-limit: The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-2 violations (2 warnings) | Tech debt: 1h 30min (12857.1 min/kLOC to fix)
+-
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:App' to drill down | declare architecture views to check module boundaries: qmx man guide modular-monolith-boundaries | --format=html -o report.html for full report
+-Explain a rule: qmx man rule coupling.unmatched-cbo-limit
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-format:summary 3058
++No violations found.
++
++Hints: --namespace='subtree:App' to drill down | declare architecture views to check module boundaries: qmx man guide modular-monolith-boundaries | --format=html -o report.html for full report
++Manual: qmx man · https://qualimetrix.dev
++
++invocation-format:summary 2377
+@@ -81,10 +74,3 @@
+-
+-Top issues by impact
+-  1. [WRN] 45.0  [project]  [45min]
+-         coupling.unmatched-cbo-limit: The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-  2. [WRN] 45.0  [project]  [45min]
+-         coupling.unmatched-ce-limit: The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-2 violations (2 warnings) | Tech debt: 1h 30min (12857.1 min/kLOC to fix)
+-
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:App' to drill down | declare architecture views to check module boundaries: qmx man guide modular-monolith-boundaries | --format=html -o report.html for full report
+-Explain a rule: qmx man rule coupling.unmatched-cbo-limit
++No violations found.
++
++Hints: --namespace='subtree:App' to drill down | declare architecture views to check module boundaries: qmx man guide modular-monolith-boundaries | --format=html -o report.html for full report

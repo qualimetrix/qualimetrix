@@ -32,6 +32,27 @@ use WeakReference;
 final class PopulationSessionTest extends TestCase
 {
     #[Test]
+    public function itKeepsAllWithheldLimitIdentitiesOncePerPartition(): void
+    {
+        $population = JudgedPopulation::empty();
+        $channel = new FindingChannel('fixture.limit');
+        foreach (['first', 'second'] as $name) {
+            $trace = new \Qualimetrix\Analysis\Finding\Population\PopulationTrace();
+            for ($i = 1; $i <= 6; ++$i) {
+                $identity = PopulationIdentity::namespaceLimit("exact:$name$i", 'limits', "$name$i", ['base.yaml']);
+                $trace->record('producer', $channel, SymbolLevel::Project, $identity, 'installed-writer', 'Installed.', false);
+            }
+            $trace->record('producer', $channel, SymbolLevel::Project, PopulationIdentity::namespaceLimit('exact:Found', 'limits', 'found', []), null, null);
+            $population = $population->merge($trace->freeze())->merge($trace->freeze());
+        }
+        self::assertSame(['fixture.limit'], $population->judgedLimitChannels());
+        self::assertSame(2, $population->judgedCount());
+        self::assertCount(5, $population->abstentions()[0]->examples);
+        self::assertCount(12, $population->withheldValues());
+        self::assertSame('second6', $population->withheldValues()[11]['occurrence']);
+    }
+
+    #[Test]
     public function itPublishesPopulationGroupsBySemanticFieldsRatherThanStorageKeys(): void
     {
         $trace = new \Qualimetrix\Analysis\Finding\Population\PopulationTrace();

@@ -61,8 +61,7 @@ use Throwable;
  * than of the method; on a copy from `withOverride()` the same call reports the
  * overridden number.
  *
- * **A channel whose options hold no such number is left out of the map, not
- * guessed.** {@see \Qualimetrix\Analysis\Policy\Baseline\Explanation\EffectiveBoundary::$configuredThreshold}
+ * **An unresolved boundary stays unresolved.** {@see \Qualimetrix\Analysis\Policy\Baseline\Explanation\EffectiveBoundary::$configuredThreshold}
  * is then `null`, which `explain` prints as "not resolvable" — distinct from a
  * configured `0`. Three shapes reach that outcome, and they are different
  * statements even though the column cannot show the difference:
@@ -81,9 +80,9 @@ use Throwable;
  * level being resolved is asked. The level always comes from the declaration,
  * never parsed back out of the channel code: the code spells the level today
  * and will not always, and a reader of the name fails by printing nothing
- * rather than by failing. A level the declaration names and the options do not
- * support yields no row, which is a mismatch worth one missing line and not a
- * failure.
+ * rather than by failing. For a hierarchical rule, keep a `null` row for
+ * every unsupported or ambiguous level so a namespace cannot inherit the
+ * class boundary. Other rules omit unresolved rows.
  *
   * @qmx-threshold coupling.instability 0.818183 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
  */
@@ -95,7 +94,7 @@ final readonly class BaselineConfiguredThresholds
     ) {}
 
     /**
-     * @return array<string, array<string, int|float>> channel key => level value => configured warning boundary
+     * @return array<string, array<string, int|float|null>> channel key => level value => configured warning boundary
      */
     public function resolve(): array
     {
@@ -115,7 +114,7 @@ final readonly class BaselineConfiguredThresholds
     /**
      * @param class-string<RuleDefinitionInterface> $ruleClass
      *
-     * @return array<string, array<string, int|float>>
+     * @return array<string, array<string, int|float|null>>
      */
     private function producerThresholds(string $ruleClass): array
     {
@@ -132,7 +131,8 @@ final readonly class BaselineConfiguredThresholds
             }
             foreach ($declaration->levels as $level) {
                 $threshold = self::thresholdFor($options, $level);
-                if ($threshold !== null) {
+                // Preserve an ambiguous level so an unresolved subject cannot inherit the class number.
+                if ($threshold !== null || $options instanceof HierarchicalRuleOptionsInterface) {
                     $rows[$channelKey][$level->value] = $threshold;
                 }
             }

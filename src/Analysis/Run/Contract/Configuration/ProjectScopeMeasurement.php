@@ -85,7 +85,8 @@ final readonly class ProjectScopeMeasurement
         }
     }
 
-    public function withDiscoveredFiles(DiscoveredProjectFiles $files): self
+    /** @param list<string> $namespaceHeads */
+    public function withDiscoveredFiles(DiscoveredProjectFiles $files, array $namespaceHeads = []): self
     {
         $facts = $files->scopeFacts;
         $pathsMissing = $facts->pathsNarrowed();
@@ -102,10 +103,31 @@ final readonly class ProjectScopeMeasurement
             $this->paths,
             $state,
             $codeMissing ? $this->universe->uncoveredBy($this->paths) : [],
-            new ProjectScopeJudgement(self::uniqueDoors($namespaceDoors), self::uniqueDoors($selectorDoors), $selectors, $facts->removedCode, $this->installedConfigurationSources),
+            new ProjectScopeJudgement(self::uniqueDoors($namespaceDoors), self::uniqueDoors($selectorDoors), $selectors, $facts->removedCode, $this->installedConfigurationSources, $this->captureHeads($namespaceHeads)),
             $reasons,
             $this->installedConfigurationSources,
         );
+    }
+
+    /**
+     * @param list<string> $heads
+     *
+     * @return array{declared: bool, available: array<string, bool>}|null
+     */
+    private function captureHeads(array $heads): ?array
+    {
+        if ($heads === []) {
+            return null;
+        }
+        return [
+            'declared' => $this->universe->namespaceMapUsable,
+            'available' => ValueScopeJudgement::availableHeads(
+                $heads,
+                $this->universe->projectRoot->value(),
+                $this->universe->manifestFacts->psr4Roots(),
+                array_map(static fn(AbsolutePath $path): string => $path->value(), $this->paths),
+            ),
+        ];
     }
 
     private function measuredState(bool $hasMissingPaths, bool $hasUnknownDenominator): ProjectScopeState
@@ -231,12 +253,7 @@ final readonly class ProjectScopeMeasurement
      */
     private static function uniqueDoors(array $doors): array
     {
-        $unique = [];
-        foreach ($doors as $door) {
-            $unique[$door->value] = $door;
-        }
-
-        return array_values($unique);
+        return array_values(array_column($doors, null, 'value'));
     }
 
     /**

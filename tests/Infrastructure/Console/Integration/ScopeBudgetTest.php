@@ -9,8 +9,15 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface;
+use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
+use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionFacts;
+use Qualimetrix\Analysis\Run\Discovery\Scope\ScopeFacts;
+use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
+use Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget;
+use Qualimetrix\Analysis\Run\Observation\Roster\ScopeAdmission;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureRefusal;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
@@ -53,6 +60,38 @@ final class ScopeBudgetTest extends TestCase
     {
         file_put_contents($this->root . '/src/A.php', '<?php class A {}');
         self::assertInstanceOf(AnalysisObservation::class, $this->capture(entries: 100_000));
+    }
+
+    #[Test]
+    public function itCapturesOneAnswerForABroadLimitAcrossManyDevelopmentRoots(): void
+    {
+        $prefixes = [];
+        for ($i = 0; $i < 300; ++$i) {
+            $prefixes["App\\Dev$i\\"] = 'dev/';
+        }
+        mkdir($this->root . '/dev');
+        file_put_contents($this->root . '/composer.json', json_encode([
+            'autoload' => ['psr-4' => ['App\\' => 'src/']],
+            'autoload-dev' => ['psr-4' => $prefixes],
+        ], \JSON_THROW_ON_ERROR));
+        $capture = $this->capture(entries: 500_000, bytes: 100_000_000, configuredNamespaces: [], policy: [
+            'only_rules' => ['coupling.ce'],
+            'rules' => ['coupling.ce' => ['namespace' => ['limits' => ['subtree:App' => ['warning' => 3, 'error' => 4]]]]],
+        ]);
+        self::assertInstanceOf(AnalysisObservation::class, $capture);
+        self::assertSame(['declared' => true, 'available' => ['App' => false]], $capture->roster->scope->namespaceHeads);
+    }
+
+    #[Test]
+    public function itChargesOneEntryAndTheHeadAndAnswerBytesForEachCapturedHead(): void
+    {
+        $files = new DiscoveredProjectFiles([], [], [], [], [], new ScopeFacts([], [], [], false), CandidateSelection::unavailable(0));
+        $facts = new SelectionFacts(AbsolutePath::fromString($this->root), [], null, [], $files);
+        $scope = new ProjectScopeJudgement(namespaceHeads: ['declared' => true, 'available' => ['App' => true, 'Lib' => false]]);
+        // The beyond-root slot costs one further entry, with zero bytes here.
+        self::assertTrue((new ScopeAdmission(new ObservationBudget(3, 8)))->fits($facts, $scope));
+        self::assertFalse((new ScopeAdmission(new ObservationBudget(2, 8)))->fits($facts, $scope));
+        self::assertFalse((new ScopeAdmission(new ObservationBudget(3, 7)))->fits($facts, $scope));
     }
 
     #[Test]
@@ -288,15 +327,16 @@ final class ScopeBudgetTest extends TestCase
     /**
      * @param array<string, list<string>> $options
      * @param list<array{exact: string}> $configuredNamespaces
+     * @param array<string, mixed> $policy
      */
-    private function capture(array $options = [], int $entries = 500, int $bytes = 10000000, bool $early = false, array $configuredNamespaces = [['exact' => 'Removed1']]): AnalysisObservation|CaptureRefusal
+    private function capture(array $options = [], int $entries = 500, int $bytes = 10000000, bool $early = false, array $configuredNamespaces = [['exact' => 'Removed1']], array $policy = []): AnalysisObservation|CaptureRefusal
     {
         $invocation = null;
         $limits = new InstallLimits($entries, $bytes, 1000000);
         $fixture = PreparedAnalysis::start(
             AbsolutePath::fromString($this->root),
             [AbsolutePath::fromString($this->root . '/src')],
-            [
+            $policy + [
                 'only_rules' => ['architecture.layer-violation'],
                 'exclude' => [['exact' => 'src/Excluded.php']],
                 'suppress_namespaces' => $configuredNamespaces,

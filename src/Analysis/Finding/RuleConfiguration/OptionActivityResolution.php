@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Finding\RuleConfiguration;
 
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Provenance;
+use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedMapInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedWriteHistoryInterface;
 use Qualimetrix\Analysis\Finding\Contract\Channel\OptionActivity;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
@@ -13,6 +14,7 @@ use Qualimetrix\Analysis\Finding\Contract\EnablementDecision;
 use Qualimetrix\Analysis\Finding\Contract\Rule\HierarchicalRuleOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\LevelGatedOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\ModeGatedOptionsInterface;
+use Qualimetrix\Analysis\Finding\Contract\Rule\NamespaceLimitOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 
 /** Resolves one cell's option activity and its latest authored cause. */
@@ -20,7 +22,47 @@ final class OptionActivityResolution
 {
     public static function forCell(FindingConfiguration $configuration, EnablementDecision $decision, RuleOptionsInterface $option): OptionActivity
     {
-        [$active, $path] = self::switchFor($decision, $option);
+        if ($option instanceof NamespaceLimitOptionsInterface && $decision->level === $option::AUDIT_LEVEL) {
+            return self::limitAudit($configuration, $decision, $option);
+        }
+        return self::activity($configuration, self::switchFor($decision, $option));
+    }
+
+    private static function limitAudit(FindingConfiguration $configuration, EnablementDecision $decision, NamespaceLimitOptionsInterface $option): OptionActivity
+    {
+        $path = ['rules', $decision->producer, 'namespace'];
+        if (!$option->namespaceLimitsEnabled()) {
+            $switch = $configuration->document->get('rules', $decision->producer, 'enabled')?->plain() === false
+                ? ['rules', $decision->producer, 'enabled'] : [...$path, 'enabled'];
+            return $configuration->document->get(...$switch)?->plain() === false
+                ? self::activity($configuration, [false, $switch])
+                : new OptionActivity(false, 'no namespace limits configured for ' . $decision->producer);
+        }
+        $limits = $configuration->document->get(...[...$path, 'limits']);
+        $writer = $limits instanceof ResolvedMapInterface ? self::latestPair($limits) : null;
+        return new OptionActivity(true, $writer?->displayPath(), $writer);
+    }
+
+    private static function latestPair(ResolvedMapInterface $limits): ?Provenance
+    {
+        $latest = null;
+        foreach ($limits->entries() as $body) {
+            if (!$body instanceof ResolvedMapInterface) {
+                continue;
+            }
+            foreach ($body->contributors() as $writer) {
+                if ($latest === null || $writer->layerIndex >= $latest->layerIndex) {
+                    $latest = $writer;
+                }
+            }
+        }
+        return $latest;
+    }
+
+    /** @param array{bool, list<string>} $switch */
+    private static function activity(FindingConfiguration $configuration, array $switch): OptionActivity
+    {
+        [$active, $path] = $switch;
         $node = $path === [] ? null : $configuration->document->get(...$path);
         $writes = $node instanceof ResolvedWriteHistoryInterface ? $node->writes() : [];
         $last = $writes === [] ? null : $writes[\count($writes) - 1];

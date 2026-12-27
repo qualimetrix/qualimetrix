@@ -107,6 +107,23 @@ final class DeclaredStructuralMapsTest extends TestCase
     }
 
     #[Test]
+    public function itProjectsOnlyTheTwoNamespaceMapsOfTheWitnessedCase(): void
+    {
+        $this->write(DeclaredStructuralMaps::INDEX, DeclaredStructuralMaps::COLUMNS, [
+            ['config', 'rules', 'rules', 'namespace-limits', 'Drop the two limit maps.'],
+        ]);
+        $maps = DeclaredStructuralMaps::load($this->root);
+        $input = Fs::read(\dirname(__DIR__, 3) . '/finding-gate/cases/namespace-limits/qmx.yaml');
+        $expected = Yaml::parse($input);
+        unset($expected['rules']['coupling.cbo']['namespace']['limits'], $expected['rules']['coupling.ce']['namespace']['limits']);
+        self::assertSame($expected, Yaml::parse($maps->reverseDocument('config', $input, 'namespace-limits', 'qmx.yaml')));
+        self::assertSame([], $maps->stale());
+        $this->expectException(GateError::class);
+        $this->expectExceptionMessage('witnessed candidate input changed');
+        $maps->reverseDocument('config', $input . "\n", 'namespace-limits', 'qmx.yaml');
+    }
+
+    #[Test]
     public function itDropsOnlyEncapsulationFromTheWitnessedContractLeakCase(): void
     {
         $this->write(DeclaredStructuralMaps::INDEX, DeclaredStructuralMaps::COLUMNS, [

@@ -1,0 +1,11 @@
+{
+    "id": "namespace-limits",
+    "description": "Two configured namespace limits have no declaring type in the measured project.",
+    "coverage": "authoritative",
+    "paths": ["src"],
+    "config": "qmx.yaml",
+    "channels": [
+        "coupling.unmatched-cbo-limit@project",
+        "coupling.unmatched-ce-limit@project"
+    ]
+}

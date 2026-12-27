@@ -13,7 +13,7 @@ final readonly class ContextGuard implements GatePredicate
         'namedTypesJudged', 'suppressionPathJudged', 'suppressionNamespaceJudged', 'excludeVerdictJudged',
         'directiveScopeMeasured', 'edgeSourceAssigned', 'edgeTargetAssigned', 'edgeAssignmentsCertain', 'directiveProducerRan',
         'namespaceCoordinateKnown', 'callableHasClassContext', 'excludeClauseActive',
-        'namespaceOwnCountExpected', 'configuredValueWrittenHere',
+        'namespaceOwnCountExpected', 'configuredValueWrittenHere', 'namespaceLimitReachable', 'namespaceLimitObserved',
         'movementPairingCertain', 'movementAssignmentsCertain', 'reachCertain',
     ];
 

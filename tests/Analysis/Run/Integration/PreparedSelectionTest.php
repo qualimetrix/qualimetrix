@@ -9,6 +9,14 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorOutcome;
+use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
+use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
+use Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult;
+use Qualimetrix\Analysis\Finding\Contract\Threshold\LimitWatch;
+use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveEffect;
+use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveSweepScope;
+use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\ThresholdDirectiveAuditInput;
+use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\ThresholdDirectiveAuditInterface;
 use Qualimetrix\Analysis\Run\Configuration\ProjectScopeCoverage;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceProof;
@@ -89,6 +97,63 @@ final class PreparedSelectionTest extends TestCase
         $this->preparation = $preparation;
 
         return $this->fixture->prepared()->runConfiguration;
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itCapturesNamespaceReachOnceBeforeRulesAndReplay(bool $exists): void
+    {
+        file_put_contents($this->dir . '/src/A.php', "<?php\nnamespace App;\n/** @qmx-threshold coupling.ce 6 -- keep a tighter class boundary */\nclass A {}");
+        $dev = $this->dir . '/tests';
+        if ($exists) {
+            mkdir($dev);
+        }
+        file_put_contents($this->dir . '/composer.json', json_encode([
+            'autoload' => ['psr-4' => ['App\\' => 'src/']],
+            'autoload-dev' => ['psr-4' => ['App\\Tests\\' => 'tests/']],
+        ], \JSON_THROW_ON_ERROR));
+        $root = AbsolutePath::fromString($this->dir);
+        $this->fixture = PreparedAnalysis::start($root, [AbsolutePath::fromString($this->dir . '/src')], [
+            'only_rules' => ['coupling.ce'],
+            'rules' => ['coupling.ce' => ['class' => ['threshold' => 20], 'namespace' => ['limits' => ['subtree:App\Tests' => ['warning' => 1, 'error' => 2]]]]],
+        ], static function (\Symfony\Component\DependencyInjection\ContainerBuilder $container): void {
+            $container->getAlias(ThresholdDirectiveAuditInterface::class)->setPublic(true);
+        });
+        $preparation = $this->fixture->container()->get(RunPreparation::class);
+        self::assertInstanceOf(RunPreparation::class, $preparation);
+        $run = $this->fixture->prepared()->runConfiguration;
+        self::assertTrue($run->hasLiteralNamespaceSuppression);
+        [$prepared, $measurement] = $preparation->prepare($run, shouldObserveSources: true);
+        $roster = RosterCapture::capture($prepared, 1000, 100000);
+        self::assertNotNull($roster);
+        self::assertSame($measurement->judgement(), $prepared->context->projectScope);
+        self::assertSame($measurement->judgement(), $roster->scope);
+        self::assertSame(['declared' => true, 'available' => ['App\Tests' => !$exists]], $roster->scope->namespaceHeads);
+        $exists ? rmdir($dev) : mkdir($dev);
+        clearstatcache();
+        $executor = $this->fixture->container()->get(RuleExecutionInterface::class);
+        self::assertInstanceOf(RuleExecutionInterface::class, $executor);
+        $audit = $this->fixture->container()->get(ThresholdDirectiveAuditInterface::class);
+        self::assertInstanceOf(ThresholdDirectiveAuditInterface::class, $audit);
+        self::assertCount($exists ? 0 : 1, $prepared->ruleExecution->published);
+        self::assertCount($exists ? 1 : 0, $prepared->ruleExecution->population->withheldValues());
+        foreach ([DirectiveSweepScope::Narrow, DirectiveSweepScope::Full] as $sweep) {
+            $removals = [];
+            $observer = self::createStub(RuleExecutionInterface::class);
+            $observer->method('execute')->willReturnCallback(static function (AnalysisContext $context, ?string $producer, ?LimitWatch $watch) use ($executor, $prepared, &$removals): RuleExecutionResult {
+                self::assertSame($prepared->context->projectScope, $context->projectScope);
+                $result = $executor->execute($context, $producer, $watch);
+                self::assertSame($prepared->ruleExecution->population->withheldValues(), $result->population->withheldValues());
+                if (array_filter($context->thresholdOverrides) === []) {
+                    $removals[] = $producer;
+                }
+                return $result;
+            });
+            $verdicts = $audit->verdicts(new ThresholdDirectiveAuditInput($prepared->context, $observer, $prepared->ruleExecution, $sweep));
+            self::assertSame([DirectiveEffect::Guard], array_column($verdicts, 'effect'));
+            self::assertSame([$sweep === DirectiveSweepScope::Narrow ? 'coupling.ce' : null], $removals);
+        }
     }
 
     #[Test]
