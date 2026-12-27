@@ -71,17 +71,14 @@ final readonly class NamespaceLimits
     private static function location(ResolvedValueInterface $value): string
     {
         $writers = $value->contributors();
-        $path = $writers[array_key_last($writers)]->displayPath();
-        if ($path === '') {
-            return 'namespace.limits';
-        }
-        return \strlen($path) > 256 ? mb_strcut($path, 0, 256, 'UTF-8') . '…' : $path;
+        $path = $writers[array_key_last($writers)]->refusalPath();
+        return $path === '' ? 'namespace.limits' : $path;
     }
 
     private static function pattern(string $key, ResolvedValueInterface $body): NamespacePattern
     {
         $segment = '[a-zA-Z_\x80-\xff][a-zA-Z_0-9\x80-\xff]*';
-        if (preg_match('~[\p{Cc}\p{Z}]~u', $key) !== 0
+        if (preg_match('~[\p{Cc}\p{Cf}\p{Z}]~u', $key) !== 0
             || preg_match('~\A(exact|subtree):(' . $segment . '(?:\\\\' . $segment . ')*)\z~', $key, $parts) !== 1) {
             $body->refuse(self::location($body) . ": Use a namespace limit key such as 'exact:App\Billing' or 'subtree:App' with single quotes in YAML.");
         }

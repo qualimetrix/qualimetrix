@@ -134,6 +134,40 @@ final class EfferentLimitIntegrationTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['coupling.cbo', 'null'])]
+    #[TestWith(['coupling.ce', 'null'])]
+    #[TestWith(['coupling.cbo', '{warning: 1, error: 3}'])]
+    #[TestWith(['coupling.ce', '{warning: 1, error: 3}'])]
+    public function itRefusesUnicodeFormatControlsInImportedLimitKeys(string $rule, string $body): void
+    {
+        $key = "exact:App\u{202E}Name";
+        $this->write('base.yaml', "rules:\n  $rule:\n    namespace:\n      limits:\n        '$key': $body\n");
+        $this->write('qmx.yaml', "imports: [base.yaml]\n");
+        $result = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'json'], 3);
+        self::assertContains($key, $result['position']['path']);
+        self::assertStringContainsString('base.yaml', $result['source'][0]['name']);
+        self::assertStringContainsString('App%E2%80%AEName', $result['error']);
+        self::assertStringNotContainsString($key, $result['error']);
+    }
+
+    #[Test]
+    #[TestWith(['coupling.cbo', '{threshold: 3}', '.threshold'])]
+    #[TestWith(['coupling.ce', '42', ''])]
+    #[TestWith(['coupling.ce', '{warning: bad, error: 3}', '.warning'])]
+    public function itBoundsTheDisplayedPathBeforeJudgingTheLimit(string $rule, string $body, string $suffix): void
+    {
+        $key = 'exact:' . str_repeat('Я', 2049);
+        $this->write('base.yaml', "rules:\n  $rule:\n    namespace:\n      limits:\n        '$key': $body\n");
+        $this->write('qmx.yaml', "imports: [base.yaml]\n");
+        $result = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'json'], 3);
+        self::assertContains($key, $result['position']['path']);
+        self::assertStringContainsString("rules.$rule.namespace.limits.exact:", $result['error']);
+        self::assertStringContainsString('…', $result['error']);
+        self::assertStringContainsString("Я$suffix\"", $result['error']);
+        self::assertLessThan(512, \strlen($result['error']));
+    }
+
+    #[Test]
     #[TestWith(['warning: 1, error: 3'])]
     #[TestWith(['threshold: 3'])]
     public function itDisplaysInvalidLimitPathsOnOneLine(string $body): void

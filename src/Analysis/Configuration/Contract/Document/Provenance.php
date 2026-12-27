@@ -59,6 +59,24 @@ final readonly class Provenance
         ) ?? rawurlencode($text);
     }
 
+    public function refusalPath(): string
+    {
+        return self::displayForRefusal($this->path ?? []);
+    }
+
+    /** @param list<string> $path */
+    public static function displayForRefusal(array $path): string
+    {
+        $escaped = self::display($path);
+        if (\strlen($escaped) <= 256) {
+            return $escaped;
+        }
+
+        // Keep both the option and the failing field. A UTF-8 cut can move
+        // the start of the suffix back by up to three bytes.
+        return mb_strcut($escaped, 0, 190, 'UTF-8') . '…' . mb_strcut($escaped, -60, null, 'UTF-8');
+    }
+
     /**
      * A refusal naming every writer; the position is where the last of them
      * wrote, the spot an author edits first.
