@@ -39,6 +39,7 @@ use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use Qualimetrix\Infrastructure\Console\Baseline\Coverage\BaselineProjectionCoverage;
 use Qualimetrix\Infrastructure\Console\CheckReport\Projection\FindingProjection;
 use Qualimetrix\Infrastructure\Console\CheckScope\ResolvedCheckScope;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
@@ -70,6 +71,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  *
  * A run with no `--baseline` is confirmed to print none of the three.
  */
+#[CoversClass(BaselineProjectionCoverage::class)]
 #[CoversClass(FindingProjection::class)]
 #[CoversClass(\Qualimetrix\Infrastructure\Console\CheckReport\Projection\FindingDiagnostics::class)]
 #[CoversClass(\Qualimetrix\Infrastructure\Console\CheckReport\Projection\CheckFindingProjection::class)]
@@ -89,6 +91,42 @@ final class CheckFindingProjectionBaselineReportingTest extends TestCase
     protected function tearDown(): void
     {
         \Qualimetrix\Tests\Analysis\Policy\Baseline\Support\TempDirectory::remove($this->tempRoot);
+    }
+
+    #[Test]
+    public function itBuildsFreshCoverageFromTheSameRunFactsForCommandsAndProjection(): void
+    {
+        file_put_contents($this->tempRoot . '/composer.json', json_encode([
+            'autoload' => ['psr-4' => ['App\\' => 'src/']],
+            'autoload-dev' => ['psr-4' => ['Tests\\' => 'tests/']],
+        ], \JSON_THROW_ON_ERROR));
+        $result = $this->createAnalysisResult();
+        $scope = $result->measured->projectScope;
+        self::assertNotNull($scope);
+        $configuration = new RunConfiguration([], $scope->universe->projectRoot, GeneratedFilePolicy::Exclude, $scope, [], AutoloadDevPolicy::Exclude);
+        $rules = StubRuleCoverage::everyRuleRan();
+        $factory = new BaselineProjectionCoverage(
+            new \Qualimetrix\Infrastructure\Composer\ComposerManifestReader(),
+            new ProjectTree(new EntryInspector()),
+            $rules,
+        );
+        $withoutBaseline = new FindingProjectionOptions();
+        self::assertSame($withoutBaseline, $factory->withRunCoverage($withoutBaseline, $result, $configuration));
+
+        $command = $factory->forRun($result, $configuration);
+        $document = (new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader())->preflight($this->writeBaseline([]));
+        $projection = $factory->withRunCoverage(new FindingProjectionOptions(baselineDocument: $document), $result, $configuration);
+        self::assertSame($rules, $projection->ruleCoverage);
+        self::assertNotNull($projection->runCoverage);
+        self::assertNotSame($command, $projection->runCoverage);
+        foreach ([$command, $projection->runCoverage] as $coverage) {
+            self::assertSame(['.'], $coverage->scope->paths());
+            self::assertSame($result->measured->coverage, $coverage->analysis);
+            self::assertSame($result->measured->subjectCoverage, $coverage->subjectCoverage);
+            self::assertSame($scope->universe, $coverage->universe);
+            self::assertArrayHasKey('App\\', $coverage->psr4Roots);
+            self::assertArrayHasKey('Tests\\', $coverage->psr4Roots);
+        }
     }
 
     /**
@@ -424,7 +462,7 @@ final class CheckFindingProjectionBaselineReportingTest extends TestCase
         $tree = new ProjectTree(new EntryInspector());
 
         return new \Qualimetrix\Infrastructure\Console\CheckReport\Projection\CheckFindingProjection(
-            new FindingProjection($pipeline, self::silentSuppressionAudit(), new \Qualimetrix\Infrastructure\Console\Baseline\Measurement\BaselineProjectionCoverage($reader, $tree, StubRuleCoverage::everyRuleRan())),
+            new FindingProjection($pipeline, self::silentSuppressionAudit(), new BaselineProjectionCoverage($reader, $tree, StubRuleCoverage::everyRuleRan())),
             new \Qualimetrix\Infrastructure\Console\CheckReport\Projection\FindingDiagnostics(new ErrorStream()),
         );
     }

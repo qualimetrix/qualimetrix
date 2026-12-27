@@ -221,7 +221,7 @@ final class BaselineAcceptNewTest extends TestCase
                 return $this->delegate->analyze($configuration, $requirement, $movement);
             }
         };
-        $run = new BaselineRun($property($run, 'runtimeConfigurator'), new MeasuredFindingSet($pipeline, $property($measured, 'projector')), $property($run, 'ruleInputValidator'), $property($run, 'configurationInputAdapter'), $property($run, 'runConfigurationPreparation'), $property($run, 'findingExclusionsResolver'), $property($run, 'errorStream'), $property($run, 'projectTree'), $property($run, 'composerReader'));
+        $run = new BaselineRun($property($run, 'runtimeConfigurator'), new MeasuredFindingSet($pipeline, $property($measured, 'projector')), $property($run, 'ruleInputValidator'), $property($run, 'configurationInputAdapter'), $property($run, 'runConfigurationPreparation'), $property($run, 'findingExclusionsResolver'), $property($run, 'errorStream'), $property($run, 'baselineCoverage'));
         $loader = $property($original, 'loader');
         \assert($loader instanceof BaselineLoader);
         $command = new BaselineUpdateCommand($run, $loader, new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader(), $property($original, 'updater'), $property($original, 'writer'), $property($original, 'ruleCoverage'));

@@ -43,6 +43,8 @@ Console/
 │   ├── ChannelRename/
 │   │   ├── BaselineRenameChannelsCommand.php
 │   │   └── ChannelRenameReporter.php
+│   ├── Coverage/
+│   │   └── BaselineProjectionCoverage.php
 │   ├── Explanation/
 │   │   ├── BaselineConfiguredThresholds.php
 │   │   ├── BaselineExplainCommand.php
@@ -56,7 +58,6 @@ Console/
 │   │   ├── BaselineUpdateInvocation.php
 │   │   └── StaleRemovalSummary.php # what each channel lost to --remove-stale
 │   ├── Measurement/
-│   │   ├── BaselineProjectionCoverage.php
 │   │   ├── BaselineRun.php
 │   │   └── MeasuredFindingSet.php
 │   ├── BaselineCommand.php
@@ -261,7 +262,9 @@ Baseline's common invocation owns `BaselineRunInterface` and its returned
 `BaselineRunContext`, together with the shared scope guard. Its measurement
 implementation lives in `Measurement`; generation, entry maintenance, channel
 rename and explanation retain their own command operations. The configured
-threshold reader belongs to explanation.
+threshold reader belongs to explanation. `Coverage` builds a fresh `RunCoverage`
+from each measured run for both baseline commands and `check`. A check without
+a baseline skips that step.
 
 `Invocation/CommandDefinition` owns declared command forms and help visibility;
 `AnalysisReportCommandDefinition` supplies shared option groups to `check`,
@@ -494,9 +497,9 @@ refuses an empty value for the five doors whose owners would read it as
 `ProfilePresenter::refuseImpossibleExport()` refuses a `--profile-format` outside
 its closed set and a `--profile` target the export cannot be written to, and
 `ReportPublication::assertOutputIsWritable()` the same for `--output` — all before
-analysis. `RunTargets` owns report, profile and log target judgement, collision
-checks. `TargetAccess` formats directory exposure warnings in path order for
-run targets and baseline generation. Each command escapes them at output.
+analysis. `RunTargets` owns report, profile and log target judgement and collision
+checks. Run targets and baseline generation supply their own labels to
+`ResolvedTarget::exposureWarnings()` and escape the warnings at output.
 `RunTargetClaimLifecycle` coordinates staged publication, signals and
 teardown. `ClaimedTargets` owns the handles and prepared siblings. It supplies
 their identities lazily, in claim-group order. `TargetCollisions` compares

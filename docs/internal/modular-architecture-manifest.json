@@ -11583,10 +11583,6 @@
         },
         {
           "owner": "Infrastructure.DependencyInjection",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Baseline\\BaselineCommandsConfigurator"
-        },
-        {
-          "owner": "Infrastructure.DependencyInjection",
           "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Inline\\InlineConfigurator"
         },
         {
@@ -17588,11 +17584,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineRun"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineProjectionCoverage"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Coverage\\BaselineProjectionCoverage"
         }
       ]
     },
@@ -17604,10 +17596,6 @@
       "consumers": [
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineRun"
-        },
-        {
-          "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\BaselineRunContext"
         },
         {
@@ -17616,7 +17604,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineProjectionCoverage"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Coverage\\BaselineProjectionCoverage"
         }
       ]
     },
@@ -17632,10 +17620,6 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineRun"
-        },
-        {
-          "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\BaselineRunContext"
         },
         {
@@ -17644,7 +17628,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineProjectionCoverage"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Coverage\\BaselineProjectionCoverage"
         }
       ]
     },
@@ -18186,7 +18170,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineProjectionCoverage"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Coverage\\BaselineProjectionCoverage"
         },
         {
           "owner": "Infrastructure.Console",
@@ -19041,11 +19025,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineRun"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineProjectionCoverage"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Coverage\\BaselineProjectionCoverage"
         },
         {
           "owner": "Infrastructure.Composer",
@@ -19966,7 +19946,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineProjectionCoverage"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Coverage\\BaselineProjectionCoverage"
         },
         {
           "owner": "Infrastructure.Console",
@@ -20109,11 +20089,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineRun"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineProjectionCoverage"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Coverage\\BaselineProjectionCoverage"
         },
         {
           "owner": "Infrastructure.DependencyInjection",
@@ -20263,7 +20239,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineProjectionCoverage"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Coverage\\BaselineProjectionCoverage"
         },
         {
           "owner": "Infrastructure.Console",
@@ -27281,15 +27257,15 @@
         }
       ]
     },
-    "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineProjectionCoverage": {
-      "path": "src/Infrastructure/Console/Baseline/Measurement/BaselineProjectionCoverage.php",
+    "Qualimetrix\\Infrastructure\\Console\\Baseline\\Coverage\\BaselineProjectionCoverage": {
+      "path": "src/Infrastructure/Console/Baseline/Coverage/BaselineProjectionCoverage.php",
       "kind": "class",
       "owner": "Infrastructure.Console",
       "visibility": "internal",
       "consumers": [
         {
           "owner": "Infrastructure.DependencyInjection",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Console\\Check\\CheckConfigurator",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Baseline\\BaselineCommandsConfigurator",
           "relation": "composition_binding",
           "operations": [
             "service_registration"
@@ -29942,10 +29918,6 @@
         {
           "owner": "Infrastructure.DependencyInjection",
           "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\RuleCatalog\\RuleConfigurator"
-        },
-        {
-          "owner": "Infrastructure.DependencyInjection",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Baseline\\BaselineCommandsConfigurator"
         }
       ]
     },
@@ -30379,7 +30351,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineProjectionCoverage"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Coverage\\BaselineProjectionCoverage"
         },
         {
           "owner": "Infrastructure.Console",

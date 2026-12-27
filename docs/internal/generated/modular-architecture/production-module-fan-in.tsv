@@ -191,7 +191,7 @@ Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement	Analysi
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\RemovedCodeNamespaces	Analysis.Finding	3	1
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts	Analysis.Finding	11	3
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageObservation	Analysis.Finding	4	2
-Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface	Analysis.Finding	21	7
+Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface	Analysis.Finding	20	7
 Qualimetrix\Analysis\Finding\Contract\RuleEnablement	Analysis.Finding	3	2
 Qualimetrix\Analysis\Finding\Contract\RuleExclusionAttribution	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\RuleExclusionStats	Analysis.Finding	1	1
@@ -308,9 +308,9 @@ Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\Baseline	Analysis.Policy.Bas
 Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineEntry	Analysis.Policy.Baseline	1	1
 Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineEntryMode	Analysis.Policy.Baseline	2	1
 Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\EntrySelector	Analysis.Policy.Baseline	1	1
-Qualimetrix\Analysis\Policy\Baseline\Contract\RecordedExclusions	Analysis.Policy.Baseline	3	1
-Qualimetrix\Analysis\Policy\Baseline\Contract\RunCoverage	Analysis.Policy.Baseline	4	2
-Qualimetrix\Analysis\Policy\Baseline\Contract\RunScope	Analysis.Policy.Baseline	5	1
+Qualimetrix\Analysis\Policy\Baseline\Contract\RecordedExclusions	Analysis.Policy.Baseline	2	1
+Qualimetrix\Analysis\Policy\Baseline\Contract\RunCoverage	Analysis.Policy.Baseline	3	2
+Qualimetrix\Analysis\Policy\Baseline\Contract\RunScope	Analysis.Policy.Baseline	4	1
 Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader	Analysis.Policy.Baseline	6	2
 Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineLoader	Analysis.Policy.Baseline	8	3
 Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter	Analysis.Policy.Baseline	4	2
@@ -350,7 +350,7 @@ Qualimetrix\Analysis\Policy\Inline\Threshold\ThresholdOverrideExtractor	Analysis
 Qualimetrix\Analysis\ProjectManifest\Contract\ComposerAutoloadSection	Analysis.ProjectManifest	3	1
 Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestDecoder	Analysis.ProjectManifest	2	2
 Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestFacts	Analysis.ProjectManifest	10	4
-Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestReaderInterface	Analysis.ProjectManifest	11	6
+Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestReaderInterface	Analysis.ProjectManifest	10	6
 Qualimetrix\Analysis\ProjectManifest\Contract\ManifestIssue	Analysis.ProjectManifest	2	2
 Qualimetrix\Analysis\ProjectManifest\Contract\ManifestIssueKind	Analysis.ProjectManifest	2	1
 Qualimetrix\Analysis\ProjectManifest\Contract\ManifestReadState	Analysis.ProjectManifest	6	4
@@ -383,7 +383,7 @@ Qualimetrix\Analysis\Run\Contract\DirectiveAudit\DirectiveAuditReport	Analysis.R
 Qualimetrix\Analysis\Run\Contract\Discovery\GeneratedFileFilterInterface	Analysis.Run	1	1
 Qualimetrix\Analysis\Run\Contract\Discovery\ProjectEntryPresence	Analysis.Run	6	1
 Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface	Analysis.Run	4	3
-Qualimetrix\Analysis\Run\Contract\Discovery\ProjectTreeQueryInterface	Analysis.Run	4	3
+Qualimetrix\Analysis\Run\Contract\Discovery\ProjectTreeQueryInterface	Analysis.Run	3	3
 Qualimetrix\Analysis\Run\Contract\Discovery\ProjectTreeSnapshot	Analysis.Run	1	1
 Qualimetrix\Analysis\Run\Contract\FileSetInspectionFailure	Analysis.Run	2	1
 Qualimetrix\Analysis\Run\Contract\FileSetInspectionParticipantInterface	Analysis.Run	3	2
@@ -524,7 +524,7 @@ Qualimetrix\Infrastructure\Profiler\Contract\ProfileReportInterface	Infrastructu
 Qualimetrix\Infrastructure\Profiler\Contract\ProfileSessionControlInterface	Infrastructure.Profiler	2	2
 Qualimetrix\Infrastructure\Profiler\Contract\ProfileSummary	Infrastructure.Profiler	1	1
 Qualimetrix\Infrastructure\Rule\Contract\RuleChannelSnapshotFactoryInterface	Infrastructure.Rule	4	2
-Qualimetrix\Infrastructure\Rule\RuleRegistryInterface	Infrastructure.Rule	4	2
+Qualimetrix\Infrastructure\Rule\RuleRegistryInterface	Infrastructure.Rule	3	2
 Qualimetrix\Manual\Address\Article	Manual	2	1
 Qualimetrix\Manual\Address\Entry	Manual	3	1
 Qualimetrix\Manual\Address\ManualIndex	Manual	5	2

@@ -1030,7 +1030,10 @@ marks storage or delivery failures with complete user-facing messages.
 `TargetPath::resolve()` delegates component inspection to internal `PathWalk`.
 `PathInspection` preserves directory identities and exposure facts in each
 `ResolvedTarget`, alongside target kind, resolved path or process descriptor
-and inode identity. `EntryControl` judges placement and replacement from directory and entry
+and inode identity. `ResolvedTarget::exposureWarnings()` describes the saved
+exposures in path order without further inspection. Callers supply the target
+label and escape each warning for its output channel.
+`EntryControl` judges placement and replacement from directory and entry
 facts. `HeldTarget::claim(ResolvedTarget)` uses internal `TargetClaim` to hold
 an unchanged regular file, an exclusively created name or a supplied stream; `write()`, `append()` and `release()` own the
 resource lifecycle. `HeldTarget::writeToStream()` borrows an already opened

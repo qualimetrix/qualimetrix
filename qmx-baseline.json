@@ -215,7 +215,7 @@
       {
         "channel": "code-smell.constructor-overinjection",
         "magnitudes": [
-          9
+          8
         ]
       }
     ],
@@ -386,7 +386,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          21
+          20
         ]
       }
     ],
@@ -410,7 +410,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          29
+          24
         ]
       }
     ],
@@ -908,7 +908,7 @@
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.705882
+          0.696969696969697
         ]
       }
     ],
@@ -940,7 +940,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          24
+          23
         ]
       }
     ],

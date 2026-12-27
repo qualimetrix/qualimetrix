@@ -82,7 +82,8 @@ final class RunTargets
     {
         $warnings = [];
         foreach ($this->judged as $subject => $target) {
-            array_push($warnings, ...TargetAccess::exposureWarnings($target, $subject));
+            $label = \sprintf('File target %s (%s)', $target->spelling, $subject);
+            array_push($warnings, ...$target->exposureWarnings($label));
         }
 
         return $warnings;

@@ -16,7 +16,6 @@ use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommandDefinition;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineRunInterface;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
-use Qualimetrix\Infrastructure\Console\RunTarget\TargetAccess;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Formatter\OutputFormatter;
@@ -124,11 +123,12 @@ final class BaselineGenerateCommand extends BaselineCommand
         }
 
         $destination = $this->writer->destinationSnapshot($baselinePath);
-        foreach (TargetAccess::exposureWarnings($destination['target'], option: null) as $warning) {
+        $target = $destination['target'];
+        foreach ($target->exposureWarnings('Baseline destination ' . $target->spelling) as $warning) {
             $this->errorStream->write($output, \sprintf('<comment>%s</comment>', OutputFormatter::escape($warning)));
         }
 
-        return $this->withPreparedTarget($destination['target'], $output, function ($prepared, $guard) use ($input, $output, $mode, $destination, $baselinePath): int {
+        return $this->withPreparedTarget($target, $output, function ($prepared, $guard) use ($input, $output, $mode, $destination, $baselinePath): int {
             $context = $this->baselineRun->measure($input, $output, self::refusingInputFile($destination['target']));
             if ($context->coverage->subjectCoverage->hasChannelWideGaps()) {
                 $this->errorStream->write($output, '<error>Architecture evidence is incomplete. Resolve uncertain assignments or entry points before generating a baseline.</error>');

@@ -6,7 +6,6 @@ namespace Qualimetrix\Infrastructure\DependencyInjection\Baseline;
 
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclarationRegistryInterface;
 
-use Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface;
 use Qualimetrix\Analysis\Policy\Baseline\Capture\BaselineGenerator;
 use Qualimetrix\Analysis\Policy\Baseline\ChannelRename\BaselineChannelRenamer;
 use Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader;
@@ -18,6 +17,7 @@ use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryExplanationService;
 use Qualimetrix\Analysis\Policy\Baseline\RunCoverage\RunRuleCoverage;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineRunInterface;
 use Qualimetrix\Infrastructure\Console\Baseline\ChannelRename\BaselineRenameChannelsCommand;
+use Qualimetrix\Infrastructure\Console\Baseline\Coverage\BaselineProjectionCoverage;
 use Qualimetrix\Infrastructure\Console\Baseline\Explanation\BaselineConfiguredThresholds;
 use Qualimetrix\Infrastructure\Console\Baseline\Explanation\BaselineExplainCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
@@ -28,7 +28,6 @@ use Qualimetrix\Infrastructure\Console\Baseline\Measurement\MeasuredFindingSet;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\DependencyInjection\Configurator\ContainerConfiguratorInterface;
-use Qualimetrix\Infrastructure\Rule\RuleRegistryInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
 
@@ -39,8 +38,8 @@ final class BaselineCommandsConfigurator implements ContainerConfiguratorInterfa
 {
     public function configure(ContainerBuilder $container): void
     {
-        $container->register(MeasuredFindingSet::class)
-                    ->setAutowired(true);
+        $container->register(BaselineProjectionCoverage::class)->setAutowired(true);
+        $container->register(MeasuredFindingSet::class)->setAutowired(true);
         $this->registerBaselineCommands($container);
     }
 
@@ -59,11 +58,7 @@ final class BaselineCommandsConfigurator implements ContainerConfiguratorInterfa
 
         $container->setAlias(BaselineRunInterface::class, BaselineRun::class);
 
-        $container->register(BaselineConfiguredThresholds::class)
-            ->setArguments([
-                new Reference(RuleRegistryInterface::class),
-                new Reference(RuleConfigurationInterface::class),
-            ]);
+        $container->register(BaselineConfiguredThresholds::class)->setAutowired(true);
 
         $container->register(BaselineGenerateCommand::class)
             ->setArguments([
