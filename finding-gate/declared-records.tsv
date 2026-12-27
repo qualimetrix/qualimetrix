@@ -1,1 +1,3 @@
 change	case	report	view	selector	reason
+introduced	namespace-limits	json	format:json	{"channel":"coupling.unmatched-cbo-limit","subject":"project:"}	The configured selector has no declaring namespace in the complete project.
+introduced	namespace-limits	json	format:json	{"channel":"coupling.unmatched-ce-limit","subject":"project:"}	The configured selector has no declaring namespace in the complete project.

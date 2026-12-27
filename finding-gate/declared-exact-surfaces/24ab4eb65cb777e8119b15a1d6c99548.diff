@@ -1,0 +1,31 @@
+--- candidate
++++ reference (mapped)
+@@ -1,18 +1,10 @@
+-visible 676
+-[project]: warning[coupling.unmatched-cbo-limit]: The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-[project]: warning[coupling.unmatched-ce-limit]: The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-
+-Qualimetrix dev-main: 0 error(s), 2 warning(s) in 1 file(s)
+-Analysis complete: 1 analyzed, 0 generated file(s) excluded.
+-Technical debt: 1h 30min
+-Explain a rule: qmx man rule coupling.unmatched-cbo-limit
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-show-suppressed 676
+-[project]: warning[coupling.unmatched-cbo-limit]: The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-[project]: warning[coupling.unmatched-ce-limit]: The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-
+-Qualimetrix dev-main: 0 error(s), 2 warning(s) in 1 file(s)
+-Analysis complete: 1 analyzed, 0 generated file(s) excluded.
+-Technical debt: 1h 30min
+-Explain a rule: qmx man rule coupling.unmatched-cbo-limit
++visible 185
++Qualimetrix dev-main: 0 error(s), 0 warning(s) in 1 file(s)
++Analysis complete: 1 analyzed, 0 generated file(s) excluded.
++Technical debt: 0min
++Manual: qmx man · https://qualimetrix.dev
++
++invocation-show-suppressed 185
++Qualimetrix dev-main: 0 error(s), 0 warning(s) in 1 file(s)
++Analysis complete: 1 analyzed, 0 generated file(s) excluded.
++Technical debt: 0min
