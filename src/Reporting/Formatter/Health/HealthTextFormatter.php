@@ -10,11 +10,11 @@ use Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Score\HealthSc
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Core\Version;
-use Qualimetrix\Reporting\Contract\Formatting\FormatOptionKeysInterface;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterInterface;
 use Qualimetrix\Reporting\Contract\Formatting\GroupBy;
 use Qualimetrix\Reporting\Contract\Report\Report;
+use Qualimetrix\Reporting\FormatOptions\FormatOptionKeysInterface;
 use Qualimetrix\Reporting\FormatOptions\FormatOptionValue;
 use Qualimetrix\Reporting\Formatter\Ansi\AnsiColor;
 use Qualimetrix\Reporting\Formatter\Prose\ComputedMetricAbsenceNarrator;

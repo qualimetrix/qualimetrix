@@ -13,8 +13,8 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineEntry;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineEntryMode;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineIdentity;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\InertEntryReason;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineEntryRejection;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineEntryValues;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineEntryRejection;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineEntryValues;
 
 #[CoversClass(BaselineEntryValues::class)]
 final class BaselineEntryValuesTest extends TestCase

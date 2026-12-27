@@ -269,7 +269,7 @@ final readonly class LayerEvidence
             $membership = $definition->membership();
             $namedByLayer[$definition->name()] = array_values(array_unique([...$membership->attributes, ...$membership->memberAttributes, ...$membership->implements, ...$membership->extends]));
         }
-        $knownTypes = $this->architecture->registry()->contextFactory()->knownTypes();
+        $knownTypes = $this->architecture->registry()->knownTypes();
         $known = $knownTypes->among(array_values(array_unique(array_merge([], ...array_values($namedByLayer)))));
 
         $contests = [];

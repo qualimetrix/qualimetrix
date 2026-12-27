@@ -195,7 +195,7 @@ final class AssignmentReferenceTest extends TestCase
         ], $reference->metadata('default'));
         self::assertSame($prepared, $policy->getPreparedConfiguration());
         self::assertTrue($movement->compare($head, $head, [], MovementSelection::Both)->isComplete());
-        $factory = $prepared->get('default')->registry()->contextFactory();
+        $factory = $prepared->get('default')->registry()->contextFactory;
         self::assertNotNull($factory->cachedObserved('App\Sales\Order'));
         $this->expectException(LogicException::class);
         new AssignmentReference($factory, $prepared, []);
@@ -218,7 +218,7 @@ final class AssignmentReferenceTest extends TestCase
         $prepared = $policy->getPreparedConfiguration();
         self::assertNotNull($prepared);
         $registry = $prepared->get('default')->registry();
-        $names = $registry->contextFactory()->observedNames();
+        $names = $registry->contextFactory->observedNames();
         self::assertSame(['App\Order', 'App\Other'], $names);
         $subject = SymbolPath::fromClassFqn($names[0]);
         $matches = $registry->resolveAll($subject);

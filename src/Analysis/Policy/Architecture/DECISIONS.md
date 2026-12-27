@@ -108,9 +108,11 @@ describing it as a `Stringable` class can change its layer.
 
 ## Saved assignments
 
-**The snapshot stores an independent recalculation, not the live state.** Live
-lookups happen in an order the file cannot repeat. The recalculation must agree
-with the accepted run, or no snapshot is written.
+**Recalculate assignments independently.** Replay cannot reproduce live lookup
+order. Reject any disagreement with the accepted run.
+
+**Type queries capture their binding.** Reading the factory later could mix
+graphs and installations.
 
 **Private records require the layer mode and signature flag per occurrence.**
 Exact reconstruction cannot infer visibility from relation kinds. Public graph

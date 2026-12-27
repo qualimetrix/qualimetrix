@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Finding\Contract\Rule\ChannelLevel;
 
+use Qualimetrix\Analysis\Finding\ChannelLevel\ChannelLevelRefusalWording;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelIdentityInterface;
 
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
@@ -154,7 +155,13 @@ final readonly class ChannelLevelAddressing
             return ChannelLevelRefusalWording::addressesNoChannel($subject, $raw, $requiredLevel->value);
         }
         if ($parsed->level() !== null && $parsed->level() !== $requiredLevel) {
-            return ChannelLevelRefusalWording::notTheAppliedLevel($subject, (string) $parsed->channel(), $parsed->level()->value, $requiredLevel->value);
+            return ChannelLevelRefusalWording::notTheAppliedLevel(
+                $subject,
+                (string) $parsed->channel(),
+                $parsed->level()->value,
+                $requiredLevel->value,
+                ChannelLevelSelector::LEVEL_SEPARATOR,
+            );
         }
         $addressed = $this->within($parsed->channel(), $candidates);
         if ($addressed === []) {
@@ -243,7 +250,12 @@ final readonly class ChannelLevelAddressing
         $ruleHalf = ChannelLevelSelector::channelHalf($raw);
 
         if ($level === null) {
-            return ChannelLevelRefusalWording::ruleNamesNoLevel($subject, $raw, self::levelWords());
+            return ChannelLevelRefusalWording::ruleNamesNoLevel(
+                $subject,
+                ChannelLevelSelector::levelHalfText($raw) ?? '',
+                self::levelWords(),
+                ChannelLevelSelector::LEVEL_SEPARATOR,
+            );
         }
 
         if (!$this->identity->hasRule($ruleHalf)) {
@@ -262,7 +274,7 @@ final readonly class ChannelLevelAddressing
             return ChannelLevelRefusalWording::thresholdCannotBeRetunedAtAnyLevel($subject, $ruleHalf, $level->value);
         }
 
-        return ChannelLevelRefusalWording::thresholdIgnoresLevels($subject, $ruleHalf, $level->value);
+        return ChannelLevelRefusalWording::thresholdIgnoresLevels($subject, $ruleHalf, $level->value, ChannelLevelSelector::LEVEL_SEPARATOR);
     }
 
     /**
@@ -286,13 +298,13 @@ final readonly class ChannelLevelAddressing
                     return ChannelLevelRefusalWording::misCasedLevel($subject, $raw, $writtenLevel, $declared);
                 }
             }
-            return ChannelLevelRefusalWording::noLevelAfterSeparator($subject, $raw, self::levelWords());
+            return ChannelLevelRefusalWording::noLevelAfterSeparator($subject, $raw, self::levelWords(), ChannelLevelSelector::LEVEL_SEPARATOR);
         }
 
         $channel = NameSelector::tryParse($channelHalf);
 
         if ($channel === null) {
-            return ChannelLevelRefusalWording::channelHalfIsNotASelector($subject, $raw, $channelHalf, $level->value);
+            return ChannelLevelRefusalWording::channelHalfIsNotASelector($subject, $raw, $channelHalf, $level->value, ChannelLevelSelector::LEVEL_SEPARATOR);
         }
 
         $addressed = $this->identity->expand($channel);

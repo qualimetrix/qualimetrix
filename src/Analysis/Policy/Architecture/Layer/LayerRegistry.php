@@ -79,7 +79,8 @@ final class LayerRegistry
      */
     private array $layers;
 
-    private ClassContextFactory $contextFactory;
+    /** Template expansion and assignment must share this binding and its cache. */
+    public readonly ClassContextFactory $contextFactory;
 
     /**
      * Shared cache for {@see resolveLayer()}, {@see resolveAll()} and
@@ -135,16 +136,9 @@ final class LayerRegistry
         $this->contextFactory = $contextFactory ?? new ClassContextFactory();
     }
 
-    /**
-     * Returns the underlying {@see ClassContextFactory} so a caller can hand
-     * the same instance to something that reads contexts outside the registry
-     * — which is what {@see \Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy::prepare()}
-     * does for template expansion, and why a second factory beside this one
-     * is always a defect.
-     */
-    public function contextFactory(): ClassContextFactory
+    public function knownTypes(): KnownTypes
     {
-        return $this->contextFactory;
+        return KnownTypes::fromContext($this->contextFactory);
     }
 
     /**

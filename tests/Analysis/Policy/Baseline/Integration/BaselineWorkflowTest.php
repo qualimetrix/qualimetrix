@@ -18,9 +18,9 @@ use Qualimetrix\Analysis\Policy\Baseline\Capture\BaselineGenerator;
 use Qualimetrix\Analysis\Policy\Baseline\Ceiling\BaselineCeilingStage;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\CurrentMeasurement;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineIdentity;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineEntryParser;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineLoader;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineEntryParser;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineLoader;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineWriter;
 use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryExplanationService;
 use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryRunFacts;
 use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryThresholdSources;
@@ -138,7 +138,7 @@ final class BaselineWorkflowTest extends TestCase
 
         // Step 3: Load baseline from file
         $loader = new BaselineLoader(new BaselineEntryParser($declarations));
-        $loadedBaseline = $loader->load((new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader())->preflight($this->baselinePath));
+        $loadedBaseline = $loader->load((new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader())->preflight($this->baselinePath));
 
         self::assertSame($baseline->count(), $loadedBaseline->count());
         self::assertSame(0, \count($loadedBaseline->inertEntries));
@@ -205,7 +205,7 @@ final class BaselineWorkflowTest extends TestCase
             . 'write a new version 15 baseline (or regenerate and review the accepted state).',
         );
 
-        $loader->load((new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader())->preflight($this->baselinePath));
+        $loader->load((new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader())->preflight($this->baselinePath));
     }
 
     #[Test]
@@ -260,7 +260,7 @@ final class BaselineWorkflowTest extends TestCase
         ], $subjectEntries);
         self::assertArrayNotHasKey('type', $subjectEntries[0]['edge']);
 
-        $loaded = (new BaselineLoader(new BaselineEntryParser($declarations)))->load((new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader())->preflight($this->baselinePath));
+        $loaded = (new BaselineLoader(new BaselineEntryParser($declarations)))->load((new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader())->preflight($this->baselinePath));
         $expectedIdentities = [
             BaselineIdentity::forFinding($untyped),
             BaselineIdentity::forFinding($documented),
@@ -312,7 +312,7 @@ final class BaselineWorkflowTest extends TestCase
 
         // Load baseline
         $loader = new BaselineLoader(new BaselineEntryParser($declarations));
-        $loadedBaseline = $loader->load((new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader())->preflight($this->baselinePath));
+        $loadedBaseline = $loader->load((new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader())->preflight($this->baselinePath));
         $stage = new BaselineCeilingStage($loadedBaseline, $declarations, StubRuleCoverage::completeFor($loadedBaseline), []);
 
         // Current findings: only method1 (method2 was fixed)
@@ -385,7 +385,7 @@ final class BaselineWorkflowTest extends TestCase
 
         // Load baseline — paths kept as-is (relative)
         $loader = new BaselineLoader(new BaselineEntryParser($declarations));
-        $loadedBaseline = $loader->load((new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader())->preflight($this->baselinePath));
+        $loadedBaseline = $loader->load((new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader())->preflight($this->baselinePath));
 
         // The ceiling should accept the original findings
         $stage = new BaselineCeilingStage($loadedBaseline, $declarations, StubRuleCoverage::completeFor($loadedBaseline), []);

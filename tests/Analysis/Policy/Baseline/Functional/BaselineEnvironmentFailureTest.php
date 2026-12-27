@@ -7,10 +7,10 @@ namespace Qualimetrix\Tests\Analysis\Policy\Baseline\Functional;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentWriter;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineLockFailure;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineReadFailure;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentWriter;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineLockFailure;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineReadFailure;
 
 #[CoversClass(BaselineDocumentReader::class)]
 #[CoversClass(BaselineDocumentWriter::class)]

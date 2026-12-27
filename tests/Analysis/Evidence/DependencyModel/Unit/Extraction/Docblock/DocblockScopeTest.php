@@ -23,6 +23,26 @@ use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 final class DocblockScopeTest extends TestCase
 {
     #[Test]
+    public function itResolvesSitesOnEntryEvenWhenNoOneReadsTheImportResult(): void
+    {
+        $scope = new DocblockScope(DocumentedTypeSyntaxFactory::create());
+        $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse(<<<'PHP'
+            <?php
+            use Vendor\Model as Alias;
+            /** @return Alias|Alias|T */
+            /** @template T */
+            class Owner {}
+            PHP) ?? [];
+        $scope->enter($ast[0]);
+        $scope->leave($ast[0]);
+        $sites = $scope->enter($ast[1]);
+        $scope->leave($ast[1]);
+        $scope->reset();
+
+        self::assertSame([['Vendor\Model', 3], ['Vendor\Model', 3]], $sites);
+    }
+
+    #[Test]
     public function itLetsOnlyClassImportsOverridePseudoTypesWithinTheirNamespace(): void
     {
         $source = <<<'PHP'

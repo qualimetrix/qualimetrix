@@ -279,7 +279,7 @@ final class UnmatchedExcludeDiagnostic
             $segments[] = $kind . ': ' . implode(', ', array_map(
                 static function (string $value) use ($kind, $evidence): string {
                     $rendered = '"' . $value . '"';
-                    $known = $evidence->architecture->registry()->contextFactory()->knownTypes();
+                    $known = $evidence->architecture->registry()->knownTypes();
                     $suggestion = match ($kind) {
                         'patterns' => $known->suggestedPattern($value),
                         'suffix' => null,

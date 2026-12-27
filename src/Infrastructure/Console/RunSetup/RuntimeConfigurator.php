@@ -80,7 +80,7 @@ final class RuntimeConfigurator
 
         // These are fallible process/output effects. Failure aborts before
         // analysis; committed stores are reset at the next invocation entry.
-        $this->effects->apply($runtimeLimits, $prepared->architecturePolicy->warnings(), $input, $output);
+        $this->effects->apply($runtimeLimits, $prepared->architectureWarnings(), $input, $output);
         $this->observation()?->bind($document, $run->runConfiguration, $input, $prepared->architecturePolicy);
     }
 

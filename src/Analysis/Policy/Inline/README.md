@@ -41,10 +41,8 @@ Inline/
 │   ├── AnnotationSuppressionInterface.php
 │   ├── AnnotationSuppressionResult.php
 │   ├── DirectiveObservations.php
-│   ├── DocumentationRegions.php
 │   ├── SourceControlExtractorInterface.php
-│   ├── SourceControls.php
-│   └── SuppressionSyntax.php
+│   └── SourceControls.php
 ├── Directive/
 │   ├── Audit/
 │   │   ├── AuthoredDirectiveGroup.php
@@ -71,6 +69,9 @@ Inline/
 │   ├── RefusedDirectives.php
 │   └── UnusedDirectiveRule.php
 ├── Extraction/
+│   ├── Comment/
+│   │   ├── DocumentationRegions.php
+│   │   └── SuppressionSyntax.php
 │   ├── DeclarationControlBindings.php
 │   ├── DeclarationRanges.php
 │   ├── DeclarationSource.php

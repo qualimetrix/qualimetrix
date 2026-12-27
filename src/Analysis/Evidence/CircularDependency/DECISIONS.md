@@ -23,3 +23,7 @@ would make them look repaired.
 is unwanted, and an inclusion list would have to name all the others. Size and
 severity are judged after the filter, so a longer cycle may shrink to a direct one,
 which is an error by default.
+
+**The same edge filter governs traversal, witnesses and reported sites.** A pair
+can survive through one admitted record while another record is ignored. Counting
+all sites between surviving members would bring the ignored record back.

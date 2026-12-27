@@ -1,5 +1,9 @@
 # Computed metric decisions
 
+**Keep Evaluation and formula analysis mutually dependent.** Both need the
+same expression and dependency order. A second parser or graph could accept
+an expression that execution cannot evaluate.
+
 Rules in force, each with its reason and the alternatives already rejected.
 Rewrite an entry in place when the decision changes; history is in Git.
 

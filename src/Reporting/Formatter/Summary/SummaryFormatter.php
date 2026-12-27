@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Qualimetrix\Reporting\Formatter\Summary;
 
 use Qualimetrix\Core\Version;
-use Qualimetrix\Reporting\Contract\Formatting\FormatOptionKeysInterface;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterInterface;
 use Qualimetrix\Reporting\Contract\Formatting\GroupBy;
 use Qualimetrix\Reporting\Contract\Report\Report;
+use Qualimetrix\Reporting\FormatOptions\FormatOptionKeysInterface;
 use Qualimetrix\Reporting\Formatter\Ansi\AnsiColor;
 use Qualimetrix\Reporting\Formatter\Detail\DetailedFindingRenderer;
 use Qualimetrix\Reporting\Formatter\Prose\ComputedMetricAbsenceNarrator;

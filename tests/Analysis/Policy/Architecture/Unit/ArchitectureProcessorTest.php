@@ -162,7 +162,7 @@ final class ArchitectureProcessorTest extends TestCase
         self::assertNotNull($prepared);
         $contexts = $prepared->get('contexts')->registry();
         $roles = $prepared->get('roles')->registry();
-        self::assertSame($contexts->contextFactory(), $roles->contextFactory());
+        self::assertSame($contexts->contextFactory, $roles->contextFactory);
         self::assertSame('same', $contexts->resolveLayer($subject));
         self::assertNull($roles->resolveLayer($subject));
         try {
@@ -175,7 +175,7 @@ final class ArchitectureProcessorTest extends TestCase
         }
         self::assertNull($this->processor->getPreparedConfiguration());
         $this->processor->prepare(self::emptyGraph(), []);
-        self::assertNotSame($contexts->contextFactory(), $this->processor->getPreparedConfiguration()?->get('contexts')->registry()->contextFactory());
+        self::assertNotSame($contexts->contextFactory, $this->processor->getPreparedConfiguration()?->get('contexts')->registry()->contextFactory);
     }
 
     #[Test]
@@ -305,9 +305,9 @@ final class ArchitectureProcessorTest extends TestCase
         $second = SymbolPath::forClass('App', 'Second');
 
         $this->processor->prepare(self::emptyGraph(), [$first]);
-        self::assertSame(['App\\First'], $this->processor->getPreparedConfiguration()?->get('default')->registry()->contextFactory()->observedNames());
+        self::assertSame(['App\\First'], $this->processor->getPreparedConfiguration()?->get('default')->registry()->contextFactory->observedNames());
         $this->processor->prepare(self::emptyGraph(), [$second]);
-        self::assertSame(['App\\Second'], $this->processor->getPreparedConfiguration()?->get('default')->registry()->contextFactory()->observedNames());
+        self::assertSame(['App\\Second'], $this->processor->getPreparedConfiguration()?->get('default')->registry()->contextFactory->observedNames());
     }
 
     #[Test]

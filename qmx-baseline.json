@@ -618,14 +618,6 @@
         ]
       }
     ],
-    "ns:Qualimetrix\\Analysis\\Finding\\Contract\\Rule\\ChannelLevel": [
-      {
-        "channel": "coupling.distance",
-        "magnitudes": [
-          0.6363636363636364
-        ]
-      }
-    ],
     "ns:Qualimetrix\\Analysis\\Finding\\RuleConfiguration": [
       {
         "channel": "coupling.cbo",
@@ -690,7 +682,7 @@
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.5483870967741935
+          0.5333333333333333
         ]
       }
     ],
@@ -724,11 +716,17 @@
         ]
       }
     ],
-    "ns:Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentReading": [
+    "ns:Qualimetrix\\Analysis\\Policy\\Baseline\\Document": [
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          16
+          22
+        ]
+      },
+      {
+        "channel": "size.class-count",
+        "magnitudes": [
+          19
         ]
       }
     ],
@@ -737,14 +735,6 @@
         "channel": "coupling.instability",
         "magnitudes": [
           0.9142857142857143
-        ]
-      }
-    ],
-    "ns:Qualimetrix\\Analysis\\Policy\\Inline\\Contract": [
-      {
-        "channel": "coupling.cbo",
-        "magnitudes": [
-          16
         ]
       }
     ],
@@ -948,7 +938,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          21
+          20
         ]
       },
       {
@@ -962,7 +952,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          18
+          16
         ]
       },
       {

@@ -48,9 +48,9 @@ DependencyModel/
 │   ├── DependencyContext.php     # current declaration shared by native and documented references
 │   ├── DependencyRecorder.php
 │   ├── DependencyResolver.php
-│   ├── DependencyVisitor.php
+│   ├── DependencyVisitor.php     # records documented sites before native dispatch
 │   ├── Docblock/
-│   │   ├── DocblockScope.php      # binding scopes and reference emission
+│   │   ├── DocblockScope.php      # binding scopes and resolved sites in occurrence order
 │   │   ├── DocumentedClassName.php
 │   │   └── DocumentedTypes.php    # admitted tags and local binders
 │   └── Handler/                  # position/site-aware extraction family

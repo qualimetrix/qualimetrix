@@ -314,6 +314,14 @@ final class AssignmentCaptureTest extends TestCase
         $restored->verifyGraph($observation->facts(), $projected, $questions, 10000, 100000);
         self::assertSame($full->reads, $projected->reads);
         self::assertSame($prepared && $views, \in_array('Lib\Absent', $projected->reads, true));
+
+        try {
+            $restored->verifyGraph($observation->facts(), $projected, $questions, 0, 100000);
+            self::fail('Replay must decline an exhausted assignment budget.');
+        } catch (UnexpectedValueException $error) {
+            self::assertSame('Assignment replay failed.', $error->getMessage());
+            self::assertInstanceOf(AssignmentLimit::class, $error->getPrevious());
+        }
     }
 
     #[Test]
@@ -828,10 +836,10 @@ final class AssignmentCaptureTest extends TestCase
         $target = 'Lib\\' . str_repeat('T', 10000);
         $factory = new ClassContextFactory(new AssignmentWork(10000, 500000));
         $factory->bindGraph(self::graph(['App\A' => [[$target, DependencyType::Extends]]]), []);
-        self::assertTrue($factory->knownTypes()->met($target));
+        self::assertTrue(KnownTypes::fromContext($factory)->met($target));
         $this->expectException(AssignmentLimit::class);
         for ($i = 0; $i < 13; ++$i) {
-            $factory->knownTypes()->met($target);
+            KnownTypes::fromContext($factory)->met($target);
         }
     }
 
@@ -856,7 +864,7 @@ final class AssignmentCaptureTest extends TestCase
         self::assertSame([], $known->among([]));
         $ordinary = new ClassContextFactory();
         $ordinary->bindGraph($graph, []);
-        self::assertSame($expected, $ordinary->knownTypes()->among([$source, $target, $ordinaryOnly, 'Absent']));
+        self::assertSame($expected, KnownTypes::fromContext($ordinary)->among([$source, $target, $ordinaryOnly, 'Absent']));
         $short = new KnownTypes($graph, $analysed, work: new AssignmentWork($entries - $missingEntries, $bytes - $missingBytes));
         self::assertTrue($short->met($target));
         $this->expectException(AssignmentLimit::class);

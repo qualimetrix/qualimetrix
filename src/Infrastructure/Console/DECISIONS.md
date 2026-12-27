@@ -1,5 +1,14 @@
 # Console decisions
 
+**Keep Check, CheckReport and CheckScope separate.** Command execution,
+report assembly and input selection change independently. Combining them
+would also change coupling for their clients. Keep Snapshot/Query and Reach
+mutually dependent: reach questions share query answers and text rendering.
+
+**Keep the three-type floor for namespace coupling.** Small composition
+namespaces often contain a single adapter. Their CBO, distance and instability
+remain measurable but outside the ratchet; inspect them directly on moves.
+
 Rules in force, each with its reason and the alternatives already rejected.
 Rewrite an entry in place when the decision changes; history is in Git.
 

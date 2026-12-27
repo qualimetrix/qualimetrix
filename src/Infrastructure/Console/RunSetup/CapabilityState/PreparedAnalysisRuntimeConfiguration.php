@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ResolvedCo
 use Qualimetrix\Analysis\Evidence\Coupling\Contract\Configuration\FrameworkNamespaces;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleChannelRegistryInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureConfigurationWarning;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface;
 
 /** Complete pure analysis preparation, committed only after every owner accepts. */
@@ -22,4 +23,10 @@ final readonly class PreparedAnalysisRuntimeConfiguration
         public FrameworkNamespaces $frameworkNamespaces,
         public RuleChannelRegistryInterface $channels,
     ) {}
+
+    /** @return list<ArchitectureConfigurationWarning> */
+    public function architectureWarnings(): array
+    {
+        return $this->architecturePolicy->warnings();
+    }
 }

@@ -8,13 +8,13 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\BaselineDocument;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\Baseline;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineIdentity;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\InertBaselineEntry;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineConflictException;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentWriter;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineFileShape;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineDocumentLayout;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineEntryOrder;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineConflictException;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentLayout;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentWriter;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineEntryOrder;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineFileShape;
 
-use Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineWriter;
 use RuntimeException;
 
 /**

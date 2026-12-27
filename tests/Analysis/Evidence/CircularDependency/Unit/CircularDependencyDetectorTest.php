@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\CircularDependency\CircularDependencyDetector;
-use Qualimetrix\Analysis\Evidence\CircularDependency\CycleEdgeFilter;
+use Qualimetrix\Analysis\Evidence\CircularDependency\Edge\CycleEdgeFilter;
 use Qualimetrix\Analysis\Evidence\CircularDependency\Edge\SiteFinding;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;

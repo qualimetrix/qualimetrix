@@ -40,9 +40,7 @@ use Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry;
  * reader behind the port caches each file it opens, and the caller asks once
  * per verdict, for the few names a declaration holds.
  *
- * @internal Built by {@see ClassContextFactory::knownTypes()}.
- *
-  * @qmx-threshold coupling.instability 0.833335 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
+ * @internal Built from the current binding by {@see self::fromContext()}.
  */
 final readonly class KnownTypes
 {
@@ -62,6 +60,11 @@ final readonly class KnownTypes
         private ?Closure $installSpelling = null,
         private ?AssignmentWork $work = null,
     ) {}
+
+    public static function fromContext(ClassContextFactory $context): self
+    {
+        return new self(...$context->typeSources());
+    }
 
     public function installConsulted(): bool
     {

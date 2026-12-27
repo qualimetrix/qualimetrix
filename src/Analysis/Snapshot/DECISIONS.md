@@ -5,6 +5,11 @@ Rewrite an entry in place when the decision changes; history is in Git.
 
 ## What is saved
 
+**Format builds the selection summary for both fresh and loaded observations.**
+The two representations store coverage differently. Mapping both beside the
+publication keeps their fields consistent and leaves callers of storage with
+only the summary array on `SnapshotSelection`.
+
 **A snapshot comes from the ordinary analysis, the same one `check` runs.** A
 lighter pass that builds only the graph was rejected: it loses the individual
 places of each dependency, the layer assignments and the coverage, and it would

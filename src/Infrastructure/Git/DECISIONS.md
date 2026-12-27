@@ -1,5 +1,9 @@
 # Git decisions
 
+**Keep Git and Comparison mutually dependent.** The client supplies comparison
+endpoints and both share the same scope refusal so callers can distinguish
+an invalid selection from an empty diff.
+
 Rules in force, each with its reason and the alternatives already rejected.
 Rewrite an entry in place when the decision changes; history is in Git.
 

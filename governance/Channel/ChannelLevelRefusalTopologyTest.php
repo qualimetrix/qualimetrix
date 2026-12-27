@@ -8,8 +8,8 @@ use FilesystemIterator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Finding\ChannelLevel\ChannelLevelRefusalWording;
 use Qualimetrix\Analysis\Finding\Contract\Rule\ChannelLevel\ChannelLevelAddressing;
-use Qualimetrix\Analysis\Finding\Contract\Rule\ChannelLevel\ChannelLevelRefusalWording;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
@@ -64,10 +64,9 @@ use RuntimeException;
  * `call_user_func`, `->$method(` and `ReflectionMethod` yields exactly one hit,
  * `ChannelDeclarationReader` itself, which reflects over a *rule's* declarations
  * — its documented mechanism, not a fourth way to read the universe. Detector
- * two is additionally blind to a seam that names a level while touching neither
- * the selector grammar nor the level separator constant; such a seam has no way
- * to find the `:` it would be ruling on, which is what makes the pairing of the
- * two conditions the recogniser rather than either alone.
+ * two recognises the dedicated wording class by name because it receives the
+ * parsed text and separator. Other files that receive only strings and never
+ * touch the grammar or the wording class are outside its scope.
  *
  * Each detector is held against its own subject twice: the legitimate anchor
  * must be found, or an empty offender list would prove nothing, and a synthetic
@@ -89,7 +88,7 @@ final class ChannelLevelRefusalTopologyTest extends TestCase
             'enumerates configured definition measurement levels after deriving the reporting declaration; it does not judge authored channel:level grammar',
         'src/Analysis/Policy/Baseline/EntryMaintenance/BaselineCleaner.php' =>
             'classifies stored identities for cleanup and does not judge authored channel:level pairs',
-        'src/Analysis/Policy/Baseline/DocumentReading/BaselineEntryParser.php' =>
+        'src/Analysis/Policy/Baseline/Document/BaselineEntryParser.php' =>
             'validates an inert stored identity level against its declaration, not an authored pair',
         'src/Analysis/Policy/Baseline/Ceiling/EntryJudgement.php' =>
             'checks applicability of a measured group at its stored level, not authored pair grammar',
@@ -134,7 +133,7 @@ final class ChannelLevelRefusalTopologyTest extends TestCase
      * @var array<string, string>
      */
     private const array LEVEL_WORDING_AUTHORS = [
-        'src/Analysis/Finding/Contract/Rule/ChannelLevel/ChannelLevelRefusalWording.php' =>
+        'src/Analysis/Finding/ChannelLevel/ChannelLevelRefusalWording.php' =>
             'the seam itself: every sentence a refusal of an authored pair is made of',
         'src/Analysis/Finding/Contract/Channel/FindingChannel.php' =>
             'the channel name authority refusing a code with a level inside it: a statement about one malformed'
@@ -146,7 +145,7 @@ final class ChannelLevelRefusalTopologyTest extends TestCase
 
     /** Detector two has to find the wording half of the seam, for the same reason. */
     private const string LEVEL_WORDING_ANCHOR =
-        'src/Analysis/Finding/Contract/Rule/ChannelLevel/ChannelLevelRefusalWording.php';
+        'src/Analysis/Finding/ChannelLevel/ChannelLevelRefusalWording.php';
 
     #[Test]
     public function itPinsEveryProductionFileThatReadsDeclaredLevelsWithAReason(): void
@@ -325,8 +324,7 @@ final class ChannelLevelRefusalTopologyTest extends TestCase
     }
 
     /**
-     * Prose naming a level, in a file that reads the grammar of the pair a
-     * level belongs to.
+     * Prose naming a level in the wording class or a reader of the pair grammar.
      *
      * String literals are taken from the token stream rather than from the raw
      * text, so a docblock explaining the seam is not mistaken for a sentence
@@ -357,7 +355,7 @@ final class ChannelLevelRefusalTopologyTest extends TestCase
 
                 if (\in_array($token[0], [\T_STRING, \T_NAME_QUALIFIED, \T_NAME_FULLY_QUALIFIED], true)) {
                     $grammar = $grammar
-                        || preg_match('/\b(ChannelLevelSelector|ChannelLevelAddressing|LEVEL_SEPARATOR)\b/', $token[1]) === 1;
+                        || preg_match('/\b(ChannelLevelSelector|ChannelLevelAddressing|ChannelLevelRefusalWording|LEVEL_SEPARATOR)\b/', $token[1]) === 1;
                 }
             }
 

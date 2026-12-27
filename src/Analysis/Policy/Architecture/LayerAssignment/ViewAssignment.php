@@ -59,7 +59,7 @@ final readonly class ViewAssignment
 
     private static function isEdgeEndOnly(ViewDefinition $view, string $name): bool
     {
-        $factory = $view->registry()->contextFactory();
+        $factory = $view->registry()->contextFactory;
         if (!$factory->completedForAssignments || $factory->cachedObserved($name) === null) {
             throw new LogicException('A view assignment requires a completed reference.');
         }

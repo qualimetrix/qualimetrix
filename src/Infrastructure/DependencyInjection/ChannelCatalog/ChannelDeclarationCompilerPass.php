@@ -20,7 +20,6 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\ProducerName;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleDefinitionInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleDescriptionReader;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleDocsPageReader;
-use Qualimetrix\Analysis\Finding\Contract\Rule\RuleFamily;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleNameReader;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleRemediationMinutesReader;
@@ -228,8 +227,7 @@ final class ChannelDeclarationCompilerPass implements CompilerPassInterface, Con
     /**
      * Refuses, at container build, a producer whose name yields no family.
      *
-     * The family is the heading `qmx rules` lists a producer under
-     * ({@see RuleFamily}), and since it is derived rather than declared, a
+     * The family is the heading `qmx rules` derives from a producer name. A
      * name that yields none would otherwise reach the listing as an empty
      * heading — a producer displayed under nothing at all. Checked here
      * because this is the one place both halves of "every registered

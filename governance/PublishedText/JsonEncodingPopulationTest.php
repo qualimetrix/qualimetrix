@@ -38,7 +38,7 @@ final class JsonEncodingPopulationTest extends TestCase
         \Qualimetrix\Analysis\Evidence\Duplication\Matching\DuplicateContentMerger::class => 'Source strings are framed before hashing.',
         \Qualimetrix\Analysis\Finding\Contract\OccurrenceKey::class => 'Source kind, evidence names and values are framed before hashing.',
         \Qualimetrix\Analysis\Policy\Architecture\Layer\UnmatchedTypeOccurrence::class => 'Named types and provenance come from parsed UTF-8 configuration.',
-        \Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineDocumentLayout::class => 'Source identity keys are already escaped; raw scope is validated before publication.',
+        \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentLayout::class => 'Source identity keys are already escaped; raw scope is validated before publication.',
         \Qualimetrix\Analysis\Policy\Baseline\ChannelRename\BaselineEntryPayload::class => 'Input was already accepted by json_decode.',
         \Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\InertBaselineEntry::class => 'Input was already accepted by json_decode.',
         \Qualimetrix\Analysis\Snapshot\Format\RecordLine::class => 'Binary strings and leading NUL are escaped reversibly before the positional record is encoded.',

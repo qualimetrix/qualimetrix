@@ -30,7 +30,7 @@ final readonly class LayerEdge
         if ($target === null) {
             return false;
         }
-        $context = $registry->contextFactory()->build($this->dependency->targetLogical());
+        $context = $registry->contextFactory->build($this->dependency->targetLogical());
 
         return !$target->exposesClass($context->fqn);
     }
@@ -45,7 +45,7 @@ final readonly class LayerEdge
         if ($layer->encapsulation->checksSignaturesOnly() && !$this->dependency->isSignature()) {
             return false;
         }
-        $source = $registry->contextFactory()->build($this->dependency->sourceLogical());
+        $source = $registry->contextFactory->build($this->dependency->sourceLogical());
 
         return $layer->exposesClass($source->fqn) && $this->isInternalTarget($restricted, $registry);
     }

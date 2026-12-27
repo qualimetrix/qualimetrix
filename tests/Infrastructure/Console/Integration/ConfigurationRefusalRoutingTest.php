@@ -345,7 +345,7 @@ final class ConfigurationRefusalRoutingTest extends TestCase
         $command = new BaselineGenerateCommand(
             $this->realBaselineRun(),
             $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Capture\\BaselineGenerator'),
-            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentWriting\\BaselineWriter'),
+            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Document\\BaselineWriter'),
             $errorStream,
         );
         $command->setRefusalPresenter(new RefusalPresenter($errorStream));
@@ -366,10 +366,10 @@ final class ConfigurationRefusalRoutingTest extends TestCase
     {
         $command = new BaselineUpdateCommand(
             $this->realBaselineRun(),
-            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentReading\\BaselineLoader'),
-            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentAccess\\BaselineDocumentReader'),
+            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Document\\BaselineLoader'),
+            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Document\\BaselineDocumentReader'),
             $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\EntryMaintenance\\BaselineUpdater'),
-            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentWriting\\BaselineWriter'),
+            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Document\\BaselineWriter'),
             $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\RunCoverage\\RunRuleCoverage'),
         );
         $command->setRefusalPresenter($this->freshPresenter());
@@ -390,10 +390,10 @@ final class ConfigurationRefusalRoutingTest extends TestCase
     {
         $command = new BaselineCleanupCommand(
             $this->realBaselineRun(),
-            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentReading\\BaselineLoader'),
-            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentAccess\\BaselineDocumentReader'),
+            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Document\\BaselineLoader'),
+            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Document\\BaselineDocumentReader'),
             $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\EntryMaintenance\\BaselineCleaner'),
-            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentWriting\\BaselineWriter'),
+            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Document\\BaselineWriter'),
             $this->inert('Qualimetrix\\Analysis\\Finding\\Contract\\Channel\\ChannelDeclarationRegistryInterface'),
             $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\RunCoverage\\RunRuleCoverage'),
         );
@@ -415,8 +415,8 @@ final class ConfigurationRefusalRoutingTest extends TestCase
     {
         $command = new BaselineExplainCommand(
             $this->realBaselineRun(),
-            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentReading\\BaselineLoader'),
-            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentAccess\\BaselineDocumentReader'),
+            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Document\\BaselineLoader'),
+            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Document\\BaselineDocumentReader'),
             $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Explanation\\BoundaryExplanationService'),
             $this->inert('Qualimetrix\\Infrastructure\\Console\\Baseline\\Explanation\\BaselineConfiguredThresholds'),
             $this->inert('Qualimetrix\\Analysis\\Finding\\Contract\\Channel\\ChannelDeclarationRegistryInterface'),

@@ -1,28 +1,36 @@
 # Finding decisions
 
-Rules in force, each with its reason and the alternatives already rejected.
-Rewrite an entry in place when the decision changes; history is in Git.
+## Contract boundaries
+
+**Keep signature types in `Contract` even when only Finding reads them.**
+`OptionActivity` and `RuleOptionValueForm` describe public values. Family derivation,
+constant ownership checks and channel classification stay private: callers receive
+labels, validated metadata and predicates.
+
+**Addressing passes parsed text and separators to private refusal wording.**
+Parsing again would make the wording depend on its caller's namespace.
+`Contract/Rule/ChannelLevel` falls below the namespace size floor, losing
+coupling checks. Its own distance went from 0.636364 (7/4) to 0.583333
+(7/5); the warning disappears because only two types remain.
+
+**Keep reciprocal Contract references** with Channel, Configuration, Rule,
+Selection and Rule's OptionLanguage, including Rule's own return link.
+They share typed declarations; separating them would duplicate validation.
 
 ## Names and selectors
 
-**`X` selects exactly `X`; `X.*` selects only what lies below it.** A prefix rule
-was rejected: a new channel named below an existing one would silently fall under
-every selector and suppression already written for the parent. A general glob was
-rejected because it would widen every selector at once. A bare prefix that names
-nothing is refused with the exact form to write, not guessed.
+**`X` selects exactly `X`; `X.*` selects only descendants.** Implicit prefixes
+would extend existing suppressions to future children. General globs would
+widen every selector. Refuse an unknown bare prefix with the exact spelling to use.
 
-**A channel name does not tell which metric it judges.** A channel usually takes
-the key of the metric it judges, but not when two channels share a metric or when
-the verdict is wider than one number, as in `design.data-class`. So the metric is
-declared on the channel. Deriving it from the name was rejected: the names agree
-often enough to look right.
+**Declare the judged metric on the channel.** Deriving it from the channel name
+silently fails when channels share a metric or a verdict combines several
+measurements, as in `design.data-class`.
 
-**What users tune separately is a separate rule.** Type coverage is three rules,
-not one with prefixed options, because `@qmx-threshold` and the `rules:` section
-address a rule: one rule would retune all three dimensions together. The rules
-may share an options class. Accepted exception: `code-smell.long-parameter-list`
-keeps a second band for value object constructors in one rule; an inline
-directive retunes the band that applies to its constructor.
+**Give separately tuned dimensions separate rules.** `@qmx-threshold` and
+`rules:` address whole rules, so type coverage needs three rules even with
+shared options. Exception: `code-smell.long-parameter-list` has a second band
+for value object constructors. Inline directives retune the applicable band.
 
 ## Rule options
 
@@ -30,11 +38,9 @@ directive retunes the band that applies to its constructor.
 and at every level below it.** A warning was rejected: the exit code stays zero,
 so CI does not notice.
 
-**An options class declares its keys, and each key carries its form.** Reading
-the set from constructor parameters was rejected: they do not show what the
-method that builds the options reads or accepts. A second method or a central
-registry for the forms was rejected because two lists of keys can disagree. There
-is no form meaning "anything"; add a named form when none fits.
+**Declare each key with its form on the options class.** Constructor parameters
+cannot show what the builder accepts. A separate registry or method would let
+the lists diverge. Add a named form when none fits; there is no catch-all.
 
 **Zero and very large thresholds are legal.** A negative one is refused because
 it inverts a rule nobody meant to invert, but the two extremes are how a user asks

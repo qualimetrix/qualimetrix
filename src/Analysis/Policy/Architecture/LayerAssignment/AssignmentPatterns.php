@@ -6,7 +6,6 @@ namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 
 use Closure;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\AssignmentMismatch;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\PatternEvaluationFailed;
 
 /** PCRE also emits a warning containing private pattern text before the owner reports failure. */
@@ -25,7 +24,7 @@ final class AssignmentPatterns
         }, \E_WARNING);
         try {
             return $operation();
-        } catch (AssignmentLimit|AssignmentMismatch|PatternEvaluationFailed) {
+        } catch (AssignmentLimit|PatternEvaluationFailed) {
             return null;
         } finally {
             restore_error_handler();

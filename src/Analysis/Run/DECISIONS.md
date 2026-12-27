@@ -1,16 +1,16 @@
 # Run decisions
 
-Rules in force, each with its reason and the alternatives already rejected.
-Rewrite an entry in place when the decision changes; history is in Git.
+**Keep Discovery and Observation in their existing cycles.** Selection and
+observation share Discovery's entry kinds; roster capture consumes the
+preparation that current selection verifies. Duplicating those facts would
+let the saved scope diverge from the measured one.
 
 ## Which files a run covers
 
-**An entry the run could not read makes the run incomplete.** This holds for
-unreadable files and directories, for links to a directory or a PHP file met
-during the walk, and for special files named `*.php`. `check` then exits with
-its own code, whatever the findings are. A warning with exit code 0 was
-rejected: automated callers drop it, and a report on unread code would look
-clean.
+**Unreadable entries make a run incomplete.** This includes directories,
+links to directories or PHP files encountered during traversal and special
+`*.php` files. A distinct exit code prevents automation from treating
+unread code as clean.
 
 **A link named by the user is followed; a link met during the walk is not.**
 Naming a path asks for what is behind it. Following a met link would silently
@@ -28,14 +28,10 @@ and only the coverage in the report shows it.
 
 ## What a run can say about absent code
 
-**Without a usable `autoload`, only a run over the project root stands for the
-whole project.** This covers a manifest that is missing, declares no code, has
-damaged entries or declares only missing paths. Such a run may report that a
-layer or a selector matches nothing; a run over a part of the project may not.
-Namespace suppressions stay unjudged when no PSR-4 entry locates them. Staying
-silent on these projects altogether was rejected, because a typo in a layer
-would never be reported. Trusting a part was rejected too: the missing code may
-lie beside it.
+**Without usable `autoload`, only the project root can prove absence.**
+Missing, empty or damaged declarations and missing roots still permit layer
+and selector checks there. A partial selection could miss matching code.
+Namespace suppressions remain unjudged without a locating PSR-4 entry.
 
 **The published scope state is a description, not a permission.** A `covered`
 run can still be unable to prove absence, for example when an exclusion removed
@@ -46,12 +42,9 @@ of the comparison.** One stale `autoload` line must not make every run over
 written paths partial. A run without written paths refuses it, because there the
 directory is an input.
 
-**Declared code outside the project root narrows every run, the one over the root
-included.** It was seen but cannot be selected, so claims about absent code are
-withheld. Unused `exclude` entries are still judged, because a selector names
-project paths and cannot match there. Calling the run `unknown` was rejected: what
-is missing is known. Closing both questions was rejected, because it would silence
-the exclude audit in that layout for good.
+**Declared code outside the project narrows every run.** That code is known
+but unselectable, so withhold absence claims. Continue auditing `exclude`:
+project path selectors cannot match outside the root.
 
 **An excluded directory of the declared project outside the selected paths is
 not opened.** Whether it holds PHP stays unknown, so claims of absence are

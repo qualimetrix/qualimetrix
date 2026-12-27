@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Finding\Contract\Channel;
 
 use InvalidArgumentException;
-
 use LogicException;
+
+use Qualimetrix\Analysis\Finding\Channel\ChannelPurpose;
 use Qualimetrix\Analysis\Finding\Contract\ConfigurationValidatorInterface;
 use Qualimetrix\Analysis\Finding\Contract\Population\GateInput;
 use Qualimetrix\Analysis\Finding\Contract\Population\PopulationGate;

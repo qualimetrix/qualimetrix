@@ -176,7 +176,7 @@ final class LayerExplanationTest extends TestCase
                 return $this->calls;
             }
         };
-        $registry->contextFactory()->bindExternalSupertypeSource($source);
+        $registry->contextFactory->bindExternalSupertypeSource($source);
         $class = SymbolPath::fromClassFqn(self::NAME);
         $registry->bindGraph(AdjacencyGraphBuilder::empty(), [$class]);
         try {
@@ -197,7 +197,7 @@ final class LayerExplanationTest extends TestCase
         self::assertFalse($why->exclusionApplied);
         self::assertTrue($why->exposed);
         $registry->bindGraph(AdjacencyGraphBuilder::empty(), [$class]);
-        self::assertNull($registry->contextFactory()->cachedObserved(self::NAME));
+        self::assertNull($registry->contextFactory->cachedObserved(self::NAME));
         $registry->resolveLayer($class);
         self::assertNotSame($why->context, LayerExplanation::forLayer($registry, 0, self::NAME)->context);
         self::assertTrue($why->membership->matched);

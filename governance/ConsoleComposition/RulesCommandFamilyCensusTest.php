@@ -70,7 +70,7 @@ final class RulesCommandFamilyCensusTest extends TestCase
      * Every family the real container registers, spelled out.
      *
      * The point of the list is that it is **not** derived: an expectation
-     * built by calling {@see \Qualimetrix\Analysis\Finding\Contract\Rule\RuleFamily}
+     * built by calling {@see \Qualimetrix\Analysis\Finding\RuleMetadata\RuleFamily}
      * moves with the derivation it checks — "the family is the whole name"
      * kept such a test green while it grouped 51 producers into 51 groups of
      * one. It is also the review barrier the retired `RuleCategory` enum used

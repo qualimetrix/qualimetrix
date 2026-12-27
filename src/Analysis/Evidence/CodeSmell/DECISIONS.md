@@ -1,5 +1,9 @@
 # Code smell decisions
 
+**Keep the visitor and its smell families together.** BooleanArgument,
+ControlFlow and Debug use the visitor's location vocabulary. Their return
+dependencies keep source coordinates consistent across families.
+
 Rules in force, each with its reason and the alternatives already rejected.
 Rewrite an entry in place when the decision changes; history is in Git.
 

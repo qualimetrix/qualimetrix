@@ -12,6 +12,8 @@ observation assembler to Console and defines the installation evidence
 required from Composer. `Contract/Storage` exposes `Recording`, `CurrentSnapshot`,
 `SnapshotSelection` and `SnapshotHistory` to Console. Infrastructure Cache
 supplies the project-local files through `ProjectFilesInterface`.
+`Format/SnapshotSummary` builds the `SnapshotSelection` summary for both
+`Recording` and `CurrentSnapshot` from the publication and its observation.
 Creation stages one file. Maintenance starts only after successful publication.
 
 ## Detached observation

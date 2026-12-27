@@ -55,9 +55,9 @@ final class PublishedOrder
      * Measured, not assumed: `format:json` is the only formatter that goes
      * through {@see \Qualimetrix\Reporting\Formatter\Json\JsonFindingSection::sort()},
      * and every baseline file view is laid out by
-     * {@see \Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineEntryOrder}:
+     * {@see \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineEntryOrder}:
      * `baseline:generate`, `baseline:cleanup` and `baseline:update` write
-     * through {@see \Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter},
+     * through {@see \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineWriter},
      * and `baseline:rename-channels` lays its file out the same way. Under the
      * the observed six-name rename set, no other corpus surface moves a record
      * because none of their keys is the channel code. Checkstyle and the verbose text report
@@ -183,7 +183,7 @@ final class PublishedOrder
      * The record blocks of one artifact: for `format:json` the `violations`
      * array, and for a baseline file the subject keys of `entries` and the
      * entry list under each of them, which is where
-     * {@see \Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter}
+     * {@see \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineWriter}
      * sorts. A subject key is ordered by byte comparison, as its
      * `ksort(SORT_STRING)` does, and a symbol rename moves it: a closure renamed
      * from `App\F\{closure#1}` to `App\F\Repo::debugInfo::{closure#1}` passes
@@ -575,7 +575,7 @@ final class PublishedOrder
      * string one, because that is the comparison the product performs.
      *
      * The baseline reproduces
-     * {@see \Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineEntryOrder::forComponents()}:
+     * {@see \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineEntryOrder::forComponents()}:
      * one string, compared with `strcmp`, and the `0` prefix that keeps entries
      * with a channel ahead of the ones whose channel could not be read. An entry
      * without a readable channel has no key here at all — the gate refuses
