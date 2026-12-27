@@ -188,28 +188,6 @@
         ]
       }
     ],
-    "declaration:callable:Qualimetrix\\Core\\Path\\AbsolutePath::normalize@src/Core/Path/AbsolutePath.php": [
-      {
-        "channel": "complexity.ccn",
-        "magnitudes": [
-          10
-        ]
-      }
-    ],
-    "declaration:callable:Qualimetrix\\Core\\Path\\RelativePath::normalize@src/Core/Path/RelativePath.php": [
-      {
-        "channel": "complexity.ccn",
-        "magnitudes": [
-          11
-        ]
-      },
-      {
-        "channel": "complexity.npath",
-        "magnitudes": [
-          240
-        ]
-      }
-    ],
     "declaration:callable:Qualimetrix\\Core\\Symbol\\SymbolPath::toString@src/Core/Symbol/SymbolPath.php": [
       {
         "channel": "complexity.ccn",

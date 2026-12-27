@@ -22593,6 +22593,13 @@
         }
       ]
     },
+    "Qualimetrix\\Core\\Path\\PathSegments": {
+      "path": "src/Core/Path/PathSegments.php",
+      "kind": "trait",
+      "owner": "Core.Path",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Core\\Path\\RelativePath": {
       "path": "src/Core/Path/RelativePath.php",
       "kind": "class",

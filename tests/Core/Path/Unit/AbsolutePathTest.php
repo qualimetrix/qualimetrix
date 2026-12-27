@@ -61,6 +61,12 @@ final class AbsolutePathTest extends TestCase
     }
 
     #[Test]
+    public function itPreservesTheRootWhenAllNamedSegmentsCancel(): void
+    {
+        self::assertSame('/', AbsolutePath::fromString('/a//./..')->value());
+    }
+
+    #[Test]
     public function itRejectsEmptyString(): void
     {
         $this->expectException(InvalidArgumentException::class);
