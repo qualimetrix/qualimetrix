@@ -100,12 +100,7 @@ function isDevelopmentNamespace(string $dependency, array $prefixes): bool
  *     fqcn: string,
  *     namespace: string,
  *     kind: string,
- *     abstract: bool,
- *     readonly: bool,
- *     extends: ?string,
  *     implements: list<string>,
- *     properties: list<array{name: string, static: bool, readonly: bool}>,
- *     methods: list<string>,
  *     contract_property_containments: list<string>,
  *     contract_surface_containments: list<string>,
  *     class_string_targets: list<array{source_fqcn: string, member_kind: string, member_name: string, target_fqcn: string}>,
@@ -181,26 +176,15 @@ function declarations(string $root, array $sourceOverrides = []): array
             }
             sort($implements, SORT_STRING);
 
-            $properties = [];
             $contractPropertyContainments = [];
             foreach ($declaration->getProperties() as $property) {
                 foreach (resolvedTypeNames($property->type) as $type) {
                     $contractPropertyContainments[$type] = true;
                 }
-                foreach ($property->props as $item) {
-                    $properties[$item->name->toString()] = [
-                        'name' => $item->name->toString(),
-                        'static' => $property->isStatic(),
-                        'readonly' => $property->isReadonly()
-                            || ($declaration instanceof Node\Stmt\Class_ && $declaration->isReadonly()),
-                    ];
-                }
             }
 
-            $methods = [];
             $nativeMethodReturns = [];
             foreach ($declaration->getMethods() as $method) {
-                $methods[] = $method->name->toString();
                 $nativeMethodReturns[$method->name->toString()] = resolvedTypeNames($method->returnType);
                 foreach ($method->params as $parameter) {
                     if (
@@ -213,17 +197,8 @@ function declarations(string $root, array $sourceOverrides = []): array
                     foreach (resolvedTypeNames($parameter->type) as $type) {
                         $contractPropertyContainments[$type] = true;
                     }
-                    $name = $parameter->var->name;
-                    $properties[$name] = [
-                        'name' => $name,
-                        'static' => false,
-                        'readonly' => ($parameter->flags & Node\Stmt\Class_::MODIFIER_READONLY) !== 0
-                            || ($declaration instanceof Node\Stmt\Class_ && $declaration->isReadonly()),
-                    ];
                 }
             }
-            sort($methods, SORT_STRING);
-            ksort($properties, SORT_STRING);
             $contractPropertyContainments = array_keys($contractPropertyContainments);
             sort($contractPropertyContainments, SORT_STRING);
             $contractSurfaceContainments = array_values(array_unique([
@@ -275,14 +250,7 @@ function declarations(string $root, array $sourceOverrides = []): array
                 'fqcn' => $fqcn,
                 'namespace' => substr($fqcn, 0, (int) strrpos($fqcn, '\\')),
                 'kind' => $kind,
-                'abstract' => $declaration instanceof Node\Stmt\Class_ && $declaration->isAbstract(),
-                'readonly' => $declaration instanceof Node\Stmt\Class_ && $declaration->isReadonly(),
-                'extends' => $declaration instanceof Node\Stmt\Class_ && $declaration->extends !== null
-                    ? $declaration->extends->toString()
-                    : null,
                 'implements' => $implements,
-                'properties' => array_values($properties),
-                'methods' => $methods,
                 'contract_property_containments' => $contractPropertyContainments,
                 'contract_surface_containments' => $contractSurfaceContainments,
                 'class_string_targets' => $classStringTargets,
@@ -610,115 +578,6 @@ function shortName(string $fqcn): string
 }
 
 /**
- * @param array<string, array{fqcn: string, extends: ?string, implements: list<string>}> $byName
- * @param array<string, true> $seen
- */
-function isA(string $class, string $target, array $byName, array $seen = []): bool
-{
-    if ($class === $target) {
-        return true;
-    }
-    if (isset($seen[$class]) || !isset($byName[$class])) {
-        return false;
-    }
-    $seen[$class] = true;
-    $row = $byName[$class];
-
-    foreach (array_filter(
-        array_merge([$row['extends']], $row['implements']),
-        static fn(?string $parent): bool => $parent !== null && $parent !== '',
-    ) as $parent) {
-        if (isA($parent, $target, $byName, $seen)) {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-/** @return array{classification: string, target_owner: string} */
-function reportingDisposition(string $fqcn): array
-{
-    $name = shortName($fqcn);
-
-    if (in_array($name, ['RemediationTimeRegistry', 'ImpactCalculator', 'RankedIssue'], true)) {
-        return ['classification' => 'policy application', 'target_owner' => 'Analysis.Evidence.Prioritization'];
-    }
-    if ($name === 'SummaryEnricher') {
-        return ['classification' => 'run orchestration', 'target_owner' => 'Reporting'];
-    }
-    if (in_array($name, [
-        'DebtCalculator',
-        'DebtSummary',
-        'ClassRankIndex',
-        'ClassRankResolver',
-        'ContributorRanker',
-        'DecompositionItem',
-        'HealthContributor',
-        'HealthScore',
-        'NamespaceDrillDown',
-        'WorstOffender',
-    ], true)) {
-        return [
-            'classification' => 'evidence computation',
-            'target_owner' => str_contains($fqcn, '\\Health\\')
-                ? 'Analysis.Evidence.ComputedMetrics.Health'
-                : 'Analysis.Evidence.Prioritization',
-        ];
-    }
-
-    return ['classification' => 'output projection', 'target_owner' => 'Reporting'];
-}
-
-/** @param list<string> $methods */
-function lifecycleMethods(array $methods): string
-{
-    $selected = array_values(array_filter(
-        $methods,
-        static fn(string $method): bool => $method === 'beginInvocation' || preg_match('/^(reset|clear|set|bind|prepare|execute|detect|collect|configure|build|add|register)/i', $method) === 1,
-    ));
-    sort($selected, SORT_STRING);
-
-    return implode(',', $selected);
-}
-
-/** @param array{fqcn: string, path: string, proposed_owner: string, properties: list<array{name: string, static: bool, readonly: bool}>} $row */
-function stateScope(array $row): string
-{
-    foreach ($row['properties'] as $property) {
-        if ($property['static'] && !$property['readonly']) {
-            return str_ends_with($row['fqcn'], '\\WorkerBootstrap') ? 'worker-process static' : 'process-wide static';
-        }
-    }
-    if (str_contains($row['fqcn'], 'Holder')) {
-        return 'runtime holder';
-    }
-    if (str_contains($row['fqcn'], 'Collector') || str_contains($row['fqcn'], 'Visitor')) {
-        return 'per-file or derivation state';
-    }
-    if (str_contains($row['fqcn'], 'Registry') || str_contains($row['fqcn'], 'Pipeline')) {
-        return 'runtime or composition registry';
-    }
-    if ($row['fqcn'] === 'Qualimetrix\\Analysis\\Evidence\\Coupling\\CouplingAnalysis') {
-        return 'analysis-run configuration';
-    }
-    if (str_starts_with($row['path'], 'src/Analysis/Evidence/Measurement/Repository/')) {
-        return 'analysis-run repository';
-    }
-    if ($row['fqcn'] === 'Qualimetrix\\Infrastructure\\Composer\\ComposerManifestReader') {
-        return 'invocation snapshot cache';
-    }
-    if (str_starts_with($row['path'], 'src/Infrastructure/')) {
-        return 'adapter session or cache';
-    }
-    if (str_starts_with($row['path'], 'src/Reporting/')) {
-        return 'report projection or builder state';
-    }
-
-    return 'request scratch or mutable internal value';
-}
-
-/**
  * @return list<array{phase: string, participant: string, inputs: string, outputs: string, state_owner: string, dependency: string, source: string}>
  */
 function phaseParticipants(): array
@@ -1032,28 +891,6 @@ foreach ($declarations as $entry) {
     $consumerCount += count($entry['consumers']);
 }
 
-$ownershipRows = [];
-$classStringTargetRows = [];
-foreach ($rows as $row) {
-    $ownershipRows[] = [
-        $row['path'],
-        $row['fqcn'],
-        $row['kind'],
-        $row['proposed_owner'],
-        $row['proposed_status'],
-        json_encode($declarations[$row['fqcn']]['consumers'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
-    ];
-    foreach ($row['class_string_targets'] as $target) {
-        $classStringTargetRows[] = [
-            $target['source_fqcn'],
-            $target['member_kind'],
-            $target['member_name'],
-            $target['target_fqcn'],
-        ];
-    }
-}
-usort($classStringTargetRows, static fn(array $left, array $right): int => $left <=> $right);
-
 $compositionBindingRows = [];
 foreach ($authorization['bindings'] as $pair => $binding) {
     [$source, $target] = explode("\0", $pair, 2);
@@ -1113,78 +950,6 @@ if ($productionToTestRows !== []) {
     fail("production source imports a development-only namespace:\n  " . implode("\n  ", $offences));
 }
 
-$extensionDefinitions = [
-    'rule' => ['Qualimetrix\\Analysis\\Finding\\Rule\\RuleInterface', 'qmx.rule', 'capability configurator -> rule compiler passes'],
-    'regular_collector' => ['Qualimetrix\\Analysis\\Evidence\\Measurement\\Contract\\MetricCollectorInterface', 'qmx.collector', 'capability configurator -> CollectorCompilerPass -> CompositeCollector'],
-    'derived_collector' => ['Qualimetrix\\Analysis\\Evidence\\Measurement\\Contract\\DerivedCollectorInterface', 'qmx.derived_collector', 'capability configurator -> CollectorCompilerPass -> CompositeCollector'],
-    'global_collector' => ['Qualimetrix\\Analysis\\Evidence\\Measurement\\Contract\\GlobalContextCollectorInterface', 'qmx.global_collector', 'capability configurator -> GlobalCollectorCompilerPass -> GlobalCollectorRunner'],
-    'formatter' => ['Qualimetrix\\Reporting\\Contract\\Formatting\\FormatterInterface', 'qmx.formatter', 'OutputConfigurator -> FormatterCompilerPass -> FormatterRegistry'],
-    'configuration_stage' => ['Qualimetrix\\Analysis\\Configuration\\Pipeline\\ConfigurationStageInterface', 'qmx.configuration_stage', 'ConfigurationConfigurator -> ConfigurationStageCompilerPass -> ConfigurationPipeline'],
-];
-$extensionRows = [];
-$capabilityConfigurators = [
-    'Analysis.Evidence.CodeSmell' => 'CodeSmellConfigurator',
-    'Analysis.Evidence.Cohesion' => 'CohesionConfigurator',
-    'Analysis.Evidence.Complexity' => 'ComplexityConfigurator',
-    'Analysis.Evidence.Coupling' => 'CouplingConfigurator',
-    'Analysis.Evidence.Design' => 'DesignConfigurator',
-    'Analysis.Evidence.Maintainability' => 'MaintainabilityConfigurator',
-    'Analysis.Evidence.Security' => 'SecurityConfigurator',
-    'Analysis.Evidence.Size' => 'SizeConfigurator',
-];
-$otherRuleConfigurators = [
-    'Analysis.Policy.Architecture' => 'ArchitectureConfigurator',
-    'Analysis.Evidence.CircularDependency' => 'CircularDependencyConfigurator',
-    'Analysis.Evidence.ComputedMetrics' => 'ComputedMetricsConfigurator',
-    'Analysis.Evidence.Duplication' => 'DuplicationConfigurator',
-];
-foreach ($extensionDefinitions as $family => [$target, $tag, $registration]) {
-    $extensionCount = 0;
-    foreach ($rows as $row) {
-        if ($row['kind'] !== 'class' || $row['abstract'] || !isA($row['fqcn'], $target, $byName)) {
-            continue;
-        }
-        $extensionCount++;
-        if ($family === 'regular_collector' && $row['fqcn'] === 'Qualimetrix\\Analysis\\Evidence\\Measurement\\FileMeasurement\\DeclarationBindings') {
-            // Its callable filter belongs to the current file processor, outside the tagged collector list.
-            $extensionRows[] = [$family, $row['fqcn'], $row['path'], '', 'CompositeCollector -> declaration projection'];
-            continue;
-        }
-        $configurator = $capabilityConfigurators[$row['proposed_owner']]
-            ?? ($family === 'rule' ? ($otherRuleConfigurators[$row['proposed_owner']] ?? null) : null);
-        $registrationPath = $configurator === null
-            ? $registration
-            : $configurator . substr($registration, strlen('capability configurator'));
-        $extensionRows[] = [$family, $row['fqcn'], $row['path'], $tag, $registrationPath];
-    }
-}
-usort($extensionRows, static fn(array $left, array $right): int => $left <=> $right);
-
-$reportingRows = [];
-$reportingCounts = [];
-foreach ($rows as $row) {
-    if (!str_starts_with($row['path'], 'src/Reporting/')) {
-        continue;
-    }
-    $disposition = reportingDisposition($row['fqcn']);
-    $reportingCounts[$disposition['classification']] = ($reportingCounts[$disposition['classification']] ?? 0) + 1;
-    $reportingRows[] = [$row['path'], $row['fqcn'], $disposition['classification'], $disposition['target_owner']];
-}
-ksort($reportingCounts, SORT_STRING);
-
-$stateRows = [];
-foreach ($rows as $row) {
-    $mutable = array_values(array_filter($row['properties'], static fn(array $property): bool => !$property['readonly']));
-    if ($mutable === []) {
-        continue;
-    }
-    $static = array_column(array_values(array_filter($mutable, static fn(array $property): bool => $property['static'])), 'name');
-    $instance = array_column(array_values(array_filter($mutable, static fn(array $property): bool => !$property['static'])), 'name');
-    sort($static, SORT_STRING);
-    sort($instance, SORT_STRING);
-    $stateRows[] = [$row['path'], $row['fqcn'], $row['proposed_owner'], stateScope($row), implode(',', $static), implode(',', $instance), lifecycleMethods($row['methods'])];
-}
-
 $phaseRows = phaseParticipants();
 foreach ($phaseRows as $phase) {
     if (!is_file($root . '/' . $phase['source']) && !is_dir($root . '/' . $phase['source'])) {
@@ -1192,19 +957,12 @@ foreach ($phaseRows as $phase) {
     }
 }
 
+validateDocumentationOwnership($root);
 $outputs = [
-    'production-ownership.tsv' => tsv(['path', 'fqcn', 'kind', 'proposed_owner', 'proposed_status', 'consumers'], $ownershipRows),
-    'production-class-string-targets.tsv' => tsv(['source_fqcn', 'member_kind', 'member_name', 'target_fqcn'], $classStringTargetRows),
     'production-composition-bindings.tsv' => tsv(['source_path', 'source_fqcn', 'source_owner', 'target_path', 'target_fqcn', 'target_owner', 'declared_operations', 'observed_operations', 'behavioral_verdict', 'qmx_projection'], $compositionBindingRows),
-    'production-cross-owner-imports.tsv' => tsv(['consumer', 'consumer_owner', 'dependency', 'dependency_owner', 'dependency_visibility'], $crossOwnerImports),
     'production-public-imports.tsv' => tsv(['target_contract_fqcn', 'target_owner', 'consumer_fqcn', 'consumer_owner', 'source_path', 'import_kind'], $publicImportRows),
     'production-module-fan-in.tsv' => tsv(['target_contract_fqcn', 'target_owner', 'distinct_consumer_fqcns', 'distinct_consumer_owners'], $fanInRows),
     'production-to-test-imports.tsv' => tsv(['source_path', 'source_fqcn', 'imported_test_fqcn', 'import_kind'], $productionToTestRows),
-    'production-extension-families.tsv' => tsv(['family', 'implementation', 'path', 'di_tag', 'registration_path'], $extensionRows),
-    'production-state-services.tsv' => tsv(['path', 'fqcn', 'proposed_owner', 'state_scope', 'mutable_static_properties', 'mutable_instance_properties', 'lifecycle_methods'], $stateRows),
-    'production-phase-participants.tsv' => tsv(['phase', 'participant', 'typed_inputs', 'typed_outputs_or_state', 'state_owner', 'actual_dependency', 'source'], array_values(array_map(static fn(array $phase): array => array_values($phase), $phaseRows))),
-    'production-reporting-classification.tsv' => tsv(['path', 'fqcn', 'classification', 'target_owner'], $reportingRows),
-    'documentation-ownership.tsv' => documentationInventory($root),
     'manifest-enforcement-summary.tsv' => tsv(
         ['metric', 'count'],
         [
@@ -2339,7 +2097,7 @@ function emitGenerated(string $path, string $contents, bool $check): void
     writeGenerated($path, $contents);
 }
 
-function documentationInventory(string $root): string
+function validateDocumentationOwnership(string $root): void
 {
     $paths = commandOutputLines([
         'git',
@@ -2365,13 +2123,9 @@ function documentationInventory(string $root): string
     ));
     $paths = array_values(array_unique($paths));
     sort($paths, SORT_STRING);
-    $rows = [];
     foreach ($paths as $path) {
-        [$owner, $disposition] = documentationDisposition($path);
-        $rows[] = [$path, $owner, $disposition];
+        documentationDisposition($path);
     }
-
-    return tsv(['current_path', 'subject_owner', 'disposition'], $rows);
 }
 
 /** @param list<string> $command
