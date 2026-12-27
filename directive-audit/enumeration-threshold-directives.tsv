@@ -107,6 +107,7 @@ src/Analysis/Run/Contract/Pipeline/AnalysisResult.php	18	coupling.cbo	23 -- Auto
 src/Analysis/Run/Preparation/RunPreparation.php	43	coupling.cbo	34 -- Preparation combines discovery, collection retry, measured graph and one rule context. The execution and measurement subjects were separated; further splitting these connected inputs would move the same dependency set to another coordinator.
 src/Core/FileTarget/Resolution/TargetPath.php	16	coupling.cbo	23 -- History selection, absence checks and deletion must use the same path judgement as publication.
 src/Core/Path/PathFactory.php	23	coupling.cbo	23 -- Offline snapshot selection and live arguments share absolute and project-relative path rules.
+src/Core/Pattern/PathPattern.php	13	coupling.cbo	23 -- Discovery, suppression and audit share one path selector; 19 readers and three dependencies account for the current 22.
 src/Core/SourceText/SourceBytes.php	12	coupling.cbo	21 -- Snapshot answers and exports share the byte framing used by publication.
 src/Core/Symbol/ClassType.php	8	coupling.cbo	24 -- Graph and installation records preserve the same declaration kind used by analysis.
 src/Core/Symbol/DeclarationPath.php	19	coupling.cbo	26 -- Restoring occurrence sites requires the exact declaration identity used by the measured graph.

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Cohesion;
 
 use PhpParser\Node;
-use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Trait_;
@@ -13,8 +12,7 @@ use PhpParser\Node\Stmt\Trait_;
 /**
  * Shared scaffolding for structure visitors that track namespace/class context.
  *
- * Provides namespace tracking, class stack management,
- * and property name extraction. Used by LcomVisitor and TccLccVisitor.
+ * Provides namespace tracking and class stack management for LcomVisitor and TccLccVisitor.
  *
  * Expects the using class to call resetClassVisitorStack() in its reset() method
  * and handleNamespaceEnter/Leave + pushClass/popClass from enterNode/leaveNode.
@@ -85,19 +83,6 @@ trait ClassVisitorStackTrait
         return $this->classPositionStack === []
             ? null
             : $this->classPositionStack[array_key_last($this->classPositionStack)];
-    }
-
-    /**
-     * Extract property name from PropertyFetch node.
-     */
-    protected function extractPropertyName(PropertyFetch $node): ?string
-    {
-        if ($node->name instanceof Node\Identifier) {
-            return $node->name->toString();
-        }
-
-        // Dynamic property access like $this->$var - skip
-        return null;
     }
 
     /**

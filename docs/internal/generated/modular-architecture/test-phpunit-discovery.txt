@@ -4276,6 +4276,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\LcomRuleTest::itSkipsClassWithoutLcomMetric
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\LcomRuleTest::itThrowsExceptionForWrongOptionsType
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\LcomRuleTest::itUsesConstructorDefaultsForAnEmptyBodyAndHonoursExplicitDisablement
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\OwnPropertyTest::itKeepsLiteralReadsAndOnlyDefersDynamicReadsOfTheCurrentObjectInLcom
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\OwnPropertyTest::itKeepsOnlyLiteralReadsOfTheCurrentObjectInTcc
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\TccLccClassDataTest::itCalculatesPartialCohesionForFourMethods
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\TccLccClassDataTest::itCalculatesPartialCohesionForThreeMethods
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\TccLccClassDataTest::itCalculatesTransitiveClosureForChainedMethods
@@ -5500,6 +5502,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\ClassRank\ClassRankCollectorTest::itPublishesUniformShareSeparatelyFromTheAcademicProbability
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\ClassRank\ClassRankCollectorTest::itRequiresCaAndCeMetrics
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\ClassRank\ClassRankCollectorTest::itSkipsVendorClassesAbsentFromTheRepository
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\ClassRank\ClassRankCollectorTest::itSplitsVotesEquallyAmongDistinctMeasuredTargets
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\ClassRank\ClassRankCollectorTest::itWritesNoMetricsForAnEmptyGraph
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\ClassRank\ClassRankRuleTest::itAcceptsAKnownEmptyGraphAndDoesNotEnumerateWhenDisabled
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\ClassRank\ClassRankRuleTest::itAppliesAnExactOverrideInShareUnits
@@ -13494,6 +13497,7 @@ Available tests:
  - Qualimetrix\Tests\Core\Path\Unit\AbsolutePathTest::itJoinsRelativeOnto
  - Qualimetrix\Tests\Core\Path\Unit\AbsolutePathTest::itJoinsRelativeOntoRoot
  - Qualimetrix\Tests\Core\Path\Unit\AbsolutePathTest::itPreservesRootPath
+ - Qualimetrix\Tests\Core\Path\Unit\AbsolutePathTest::itPreservesTheRootWhenAllNamedSegmentsCancel
  - Qualimetrix\Tests\Core\Path\Unit\AbsolutePathTest::itReflectsFilesystemPredicates
  - Qualimetrix\Tests\Core\Path\Unit\AbsolutePathTest::itRejectsDeepParentEscape
  - Qualimetrix\Tests\Core\Path\Unit\AbsolutePathTest::itRejectsEmptyString
@@ -13550,6 +13554,7 @@ Available tests:
  - Qualimetrix\Tests\Core\Path\Unit\RelativePathTest::itJoinsAnotherRelativePath
  - Qualimetrix\Tests\Core\Path\Unit\RelativePathTest::itMatchesPrefixBySegment
  - Qualimetrix\Tests\Core\Path\Unit\RelativePathTest::itPreservesLiteralBackslashes
+ - Qualimetrix\Tests\Core\Path\Unit\RelativePathTest::itRejectsAPathThatResolvesToTheBase
  - Qualimetrix\Tests\Core\Path\Unit\RelativePathTest::itRejectsAbsolutePath
  - Qualimetrix\Tests\Core\Path\Unit\RelativePathTest::itRejectsCharacterLevelPrefix
  - Qualimetrix\Tests\Core\Path\Unit\RelativePathTest::itRejectsEmptyString
@@ -14180,6 +14185,7 @@ Available tests:
  - Qualimetrix\Tests\Core\Symbol\Unit\TraitComposition\TraitCompositionTest::itRefusesKnownConflicts"unqualified alias searches original pool after precedence"
  - Qualimetrix\Tests\Core\Symbol\Unit\TraitComposition\TraitCompositionTest::itRefusesKnownConflicts"unqualified missing method is invalid when complete"
  - Qualimetrix\Tests\Core\Unit\Ast\CallTargetNameTest::itAnswersTheFunctionPhpCallsRatherThanTheWrittenName
+ - Qualimetrix\Tests\Core\Unit\Ast\CallTargetNameTest::itPreservesLiteralMemberSpellingsEvenWhenEmptyOrNumeric
  - Qualimetrix\Tests\Core\Unit\Ast\CallTargetNameTest::itReadsALiteralMemberNameInEitherSpelling
  - Qualimetrix\Tests\Core\Unit\Ast\CallTargetNameTest::itReadsAnUnqualifiedCallOfAFunctionTheFileDeclaresAsThatFunction
  - Qualimetrix\Tests\Core\Unit\Ast\CallTargetNameTest::itRefusesANameThatWasNeverResolved
@@ -14280,6 +14286,7 @@ Available tests:
  - Qualimetrix\Tests\Core\Unit\Ast\ResolvedNameTest::itExplainsAnUnannotatedNamespaceOrUseItemName
  - Qualimetrix\Tests\Core\Unit\Ast\ResolvedNameTest::itReadsOnlyAnAnnotatedClassNameAndComparesItCaseInsensitively
  - Qualimetrix\Tests\Core\Unit\Ast\ResolvedNameTest::itRejectsAnUnqualifiedFunctionNameAsARuntimeResolution
+ - Qualimetrix\Tests\Core\Unit\Ast\ResolvedTraitUseTest::itResolvesNamesAndKeepsInterleavedAdaptationsInSourceOrder
  - Qualimetrix\Tests\Core\Unit\Ast\SuperglobalReadTest::itRecognizesOnlyFiniteAstNames"GLOBALS concatenated key"
  - Qualimetrix\Tests\Core\Unit\Ast\SuperglobalReadTest::itRecognizesOnlyFiniteAstNames"GLOBALS direct"
  - Qualimetrix\Tests\Core\Unit\Ast\SuperglobalReadTest::itRecognizesOnlyFiniteAstNames"GLOBALS double quoted key"

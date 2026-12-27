@@ -3030,6 +3030,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Analysis\\Evidence\\Cohesion\\OwnReference\\OwnProperty": {
+      "path": "src/Analysis/Evidence/Cohesion/OwnReference/OwnProperty.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.Cohesion",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Evidence\\Cohesion\\Runtime\\LcomCollectionConfigurationStore": {
       "path": "src/Analysis/Evidence/Cohesion/Runtime/LcomCollectionConfigurationStore.php",
       "kind": "class",
@@ -20760,6 +20767,10 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\OwnReference\\OwnMethod"
         },
         {
+          "owner": "Analysis.Evidence.Cohesion",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\OwnReference\\OwnProperty"
+        },
+        {
           "owner": "Analysis.Evidence.Complexity",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Complexity\\Cognitive\\CognitiveComplexityVisitor"
         },
@@ -21026,10 +21037,6 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\TraitUsageResolver"
         },
         {
-          "owner": "Analysis.Evidence.Cohesion",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\CohesionTraitUses"
-        },
-        {
           "owner": "Analysis.Evidence.Complexity",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Complexity\\Cognitive\\CognitiveComplexityVisitor"
         },
@@ -21052,6 +21059,18 @@
         {
           "owner": "Infrastructure.Composer",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclaredParentReader"
+        }
+      ]
+    },
+    "Qualimetrix\\Core\\Ast\\ResolvedTraitUse": {
+      "path": "src/Core/Ast/ResolvedTraitUse.php",
+      "kind": "class",
+      "owner": "Core.Neutral",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Analysis.Evidence.Cohesion",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\CohesionTraitUses"
         },
         {
           "owner": "Analysis.Evidence.Coupling",

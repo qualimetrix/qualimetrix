@@ -77,8 +77,19 @@ PHP);
     {
         self::assertSame('Run', CallTargetName::literalMember(new Identifier('Run')));
         self::assertSame('run', CallTargetName::literalMember(new String_('run')));
+        self::assertSame('0', CallTargetName::literalMember(new String_('0')));
         self::assertNull(CallTargetName::literalMember(new String_('')));
         self::assertNull(CallTargetName::literalMember(new Variable('name')));
+    }
+
+    #[Test]
+    public function itPreservesLiteralMemberSpellingsEvenWhenEmptyOrNumeric(): void
+    {
+        self::assertSame('Run', CallTargetName::literalMemberSpelling(new Identifier('Run')));
+        self::assertSame('run', CallTargetName::literalMemberSpelling(new String_('run')));
+        self::assertSame('', CallTargetName::literalMemberSpelling(new String_('')));
+        self::assertSame('0', CallTargetName::literalMemberSpelling(new String_('0')));
+        self::assertNull(CallTargetName::literalMemberSpelling(new Variable('name')));
     }
 
     #[Test]

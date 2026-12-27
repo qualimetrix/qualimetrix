@@ -418,7 +418,7 @@ Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface	Analysis.Sn
 Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording	Analysis.Snapshot	3	1
 Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotHistory	Analysis.Snapshot	3	2
 Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection	Analysis.Snapshot	4	1
-Qualimetrix\Core\Ast\CallTargetName	Core.Neutral	12	6
+Qualimetrix\Core\Ast\CallTargetName	Core.Neutral	13	6
 Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	11	6
 Qualimetrix\Core\Ast\CaptureMarking	Core.Neutral	4	3
 Qualimetrix\Core\Ast\ConditionalValue	Core.Neutral	2	1
@@ -428,7 +428,8 @@ Qualimetrix\Core\Ast\OwnCallable	Core.Neutral	3	2
 Qualimetrix\Core\Ast\OwnClass	Core.Neutral	3	2
 Qualimetrix\Core\Ast\OwnObjectVariables	Core.Neutral	3	2
 Qualimetrix\Core\Ast\ParseException	Core.Neutral	2	2
-Qualimetrix\Core\Ast\ResolvedName	Core.Neutral	10	7
+Qualimetrix\Core\Ast\ResolvedName	Core.Neutral	8	6
+Qualimetrix\Core\Ast\ResolvedTraitUse	Core.Neutral	2	2
 Qualimetrix\Core\Ast\SuperglobalRead	Core.Neutral	2	2
 Qualimetrix\Core\Environment\EnvironmentFailureInterface	Core.Environment	16	7
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	31	6

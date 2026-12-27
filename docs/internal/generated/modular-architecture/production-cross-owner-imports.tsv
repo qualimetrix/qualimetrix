@@ -304,7 +304,7 @@ Qualimetrix\Analysis\Evidence\Cohesion\CohesionTraitComposition	Analysis.Evidenc
 Qualimetrix\Analysis\Evidence\Cohesion\CohesionTraitComposition	Analysis.Evidence.Cohesion	Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitDefinitionFacts	Core.Symbol	contract
 Qualimetrix\Analysis\Evidence\Cohesion\CohesionTraitComposition	Analysis.Evidence.Cohesion	Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitMethodSource	Core.Symbol	contract
 Qualimetrix\Analysis\Evidence\Cohesion\CohesionTraitComposition	Analysis.Evidence.Cohesion	Qualimetrix\Core\Symbol\TraitComposition\TraitComposition	Core.Symbol	contract
-Qualimetrix\Analysis\Evidence\Cohesion\CohesionTraitUses	Analysis.Evidence.Cohesion	Qualimetrix\Core\Ast\ResolvedName	Core.Neutral	contract
+Qualimetrix\Analysis\Evidence\Cohesion\CohesionTraitUses	Analysis.Evidence.Cohesion	Qualimetrix\Core\Ast\ResolvedTraitUse	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Cohesion\CohesionTraitUses	Analysis.Evidence.Cohesion	Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitUseFacts	Core.Symbol	contract
 Qualimetrix\Analysis\Evidence\Cohesion\Configuration\LcomCollectionConfigurationResolver	Analysis.Evidence.Cohesion	Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration	Analysis.Finding	contract
 Qualimetrix\Analysis\Evidence\Cohesion\Contract\LcomCollectionConfigurationResolverInterface	Analysis.Evidence.Cohesion	Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration	Analysis.Finding	contract
@@ -365,6 +365,7 @@ Qualimetrix\Analysis\Evidence\Cohesion\OwnReference\OwnMethod	Analysis.Evidence.
 Qualimetrix\Analysis\Evidence\Cohesion\OwnReference\OwnMethod	Analysis.Evidence.Cohesion	Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Cohesion\OwnReference\OwnMethod	Analysis.Evidence.Cohesion	Qualimetrix\Core\Ast\OwnCallable	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Cohesion\OwnReference\OwnMethod	Analysis.Evidence.Cohesion	Qualimetrix\Core\Ast\OwnClass	Core.Neutral	contract
+Qualimetrix\Analysis\Evidence\Cohesion\OwnReference\OwnProperty	Analysis.Evidence.Cohesion	Qualimetrix\Core\Ast\CallTargetName	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Cohesion\TccLccCollector	Analysis.Evidence.Cohesion	Qualimetrix\Analysis\Evidence\Measurement\Contract\AbstractCollector	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\Cohesion\TccLccCollector	Analysis.Evidence.Cohesion	Qualimetrix\Analysis\Evidence\Measurement\Contract\ClassMetricsProviderInterface	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\Cohesion\TccLccCollector	Analysis.Evidence.Cohesion	Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInterface	Analysis.Evidence.Measurement	contract
@@ -1006,7 +1007,7 @@ Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcGlobalCollector	Analysis.Evidence.
 Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcGlobalCollector	Analysis.Evidence.Coupling	Qualimetrix\Core\Symbol\SymbolLevel	Core.Symbol	contract
 Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcReceiverTypes	Analysis.Evidence.Coupling	Qualimetrix\Core\Ast\ResolvedName	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcResponseResolver	Analysis.Evidence.Coupling	Qualimetrix\Core\Symbol\ClassNameSpelling	Core.Symbol	contract
-Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcTraitUseRows	Analysis.Evidence.Coupling	Qualimetrix\Core\Ast\ResolvedName	Core.Neutral	contract
+Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcTraitUseRows	Analysis.Evidence.Coupling	Qualimetrix\Core\Ast\ResolvedTraitUse	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcVisitor	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\Coupling\TopDependencies	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext	Analysis.Finding	contract
 Qualimetrix\Analysis\Evidence\Coupling\TopDependencies	Analysis.Evidence.Coupling	Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	contract

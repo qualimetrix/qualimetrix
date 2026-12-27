@@ -14,8 +14,11 @@ through an edge or refers to without one (any method when only a dynamic name is
 given), reading own-class expressions and callable values through Core's
 `OwnClass` and `OwnCallable`, which unused-private detection shares; `LcomVisitor`
 asks Core's `OwnObjectVariables` per method, closure and arrow function which
-variables hold another object of the class; `CohesionTraitUses` preserves
-resolved trait adaptations across the worker boundary. `CohesionMemberWire`
+variables hold another object of the class. Both visitors use `OwnReference/OwnProperty`
+for ordinary and nullsafe reads on `$this`. A deferred dynamic read on `$this`
+hands off state in LCOM; a read on another receiver does not.
+`CohesionTraitUses` preserves adaptations read by Core's `ResolvedTraitUse`
+across the worker boundary. `CohesionMemberWire`
 encodes declaration member facts, deferred-access and method-reference rows, and
 `CohesionFactWire` owns the exact serializable row format, while
 `CohesionFactProjectionTrait` publishes those rows under declaration subjects.
@@ -58,7 +61,7 @@ Cohesion/
 ├── LcomRule.php
 ├── LcomVisitor.php
 ├── Configuration/           # projection of the prepared typed LCOM options
-├── OwnReference/            # own-method call edges and references (OwnMethod)
+├── OwnReference/            # own-method references (OwnMethod) and property reads (OwnProperty)
 ├── Runtime/                 # invocation-owned LCOM store
 ├── TccLccClassData.php
 ├── TccLccCollector.php
