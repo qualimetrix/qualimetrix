@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\Snapshot\Query;
 
 use InvalidArgumentException;
-use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyRelationTokens;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Reach\ReachQuestion;
@@ -26,7 +25,10 @@ final class QueryArguments
         $kind = CommandLineSpelling::option($input, 'kind');
         $level = CommandLineSpelling::option($input, 'level') ?? 'class';
         self::validate($operation, $arguments, $view, $group, $kind, $level);
-        $arguments += self::proposal($input, $level);
+        $member = CommandLineSpelling::option($input, 'propose-cut');
+        if ($member !== null) {
+            $arguments['proposeCut'] = $member;
+        }
 
         $arguments += [
             'class' => null, 'view' => $view, 'groupBy' => $group, 'kind' => $kind, 'level' => $level,
@@ -40,20 +42,6 @@ final class QueryArguments
         }
 
         return $arguments;
-    }
-
-    /** @return array{proposeCut?:string} */
-    private static function proposal(InputInterface $input, string $level): array
-    {
-        $member = CommandLineSpelling::option($input, 'propose-cut');
-        if ($member === null) {
-            return [];
-        }
-        if ($level === 'class' || trim($member) === '') {
-            throw ConfigurationRefusal::aboutCommandLineInput('--propose-cut', 'Use --propose-cut=GROUP with --level=view:NAME or --level=namespace:N.');
-        }
-
-        return ['proposeCut' => $member];
     }
 
     /** @return array<string,string> */

@@ -5936,9 +5936,12 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Contract\DependencyRelationTokensTest::itListsEveryKindAndAliasAsAcceptedSorted
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Contract\DependencyRelationTokensTest::itReturnsNullForAnUnknownToken
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Contract\TypeShapeTest::itPublishesTheCompleteShapeVocabulary
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\CycleCutTest::itAddsEachReciprocalMinimumAndTheMinimumOfACycleWithoutReciprocalLinks
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\CycleCutTest::itChoosesTheTierOnceAndKeepsTheSameWeightedOrderForLargeCycles
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\CycleCutTest::itMatchesExhaustiveRemovalAndBoundsTheSameOptimumOnSeededGraphs
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\CycleCutTest::itRestoresTheByteLargerOfTwoCompetingEqualCostLinksFirst
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\CycleCutTest::itRestoresTheMostExpensiveRedundantLinkFirstAndStopsSafelyMidSearch
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\CycleCutTest::itStartsAnEqualCostRingAtTheByteSmallestGroup
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itCanonicalizesPhpClassIdentityWithoutChangingExactDeclarations
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itCapturesTheExactInputBeforeFoldingFilteringAndIndexing
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itCountsAnExtendsEdgeToANonPhpClassAsCoupling
@@ -16298,6 +16301,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itComparesBothHeldOperandsAndRefusesAnInvalidOne
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itDoesNotCallTheSameSettingsWrittenElsewhereDifferentSettings
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itKeepsRedirectedLiveAnswersOutOfDependencyInputs
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itNamesTheProposalOptionInTheRefusalSource#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itNamesTheProposalOptionInTheRefusalSource#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itPrintsTheGroupMatrixAndTheLinksOfAGroupCycle
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itRefusesNullRequiredQuestionArgumentsBeforeResolvingLiveInputs
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itRejectsInvalidQuestionsBeforeAnyRefresh
@@ -16852,6 +16857,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itDescribesGroupLinksAndEverythingTheirCountsLeaveOut
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itJoinsSitesOfOneLinkWithoutDroppingRepeatsOrMixingNotes
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itKeepsEveryDoubtTruncationAndTheOrderOfCompetingMatches
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itLabelsTheCutPreviewWhenOnlyKindsAreMissing
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesEveryLayerATemplateDidNotCreate
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesTheCauseOfEveryConsumerGap"grouped rows"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itNamesTheCauseOfEveryConsumerGap"incomplete collection"
