@@ -9,6 +9,7 @@ use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\Cohesion\CohesionCompositionCollector;
 use Qualimetrix\Analysis\Evidence\Cohesion\CohesionFactWire;
@@ -43,6 +44,25 @@ use Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitUseFacts;
 #[CoversClass(CohesionCompositionCollector::class)]
 final class CohesionSemanticCompositionTest extends TestCase
 {
+    #[Test]
+    #[TestWith([false, false])]
+    #[TestWith([false, true])]
+    #[TestWith([true, false])]
+    #[TestWith([true, true])]
+    public function itPreservesNumericPropertyNamesDuringComposition(bool $imported, bool $deferred): void
+    {
+        $reader = 'public function read() { return ' . ($deferred ? 'fn() => ' : '') . '$this->{"0"}; }';
+        $source = $imported ? 'trait Reads { ' . $reader . ' } class Candidate { use Reads; ' : 'class Candidate { ' . $reader;
+        $metrics = self::measureCandidate($source . '
+            public function same() { return $this->{"0"}; }
+            public function other() { return $this->{"00"}; }
+        }');
+
+        self::assertSame(2, $metrics->get('cohesion.lcom'));
+        self::assertSame(0.333, $metrics->get('cohesion.tcc'));
+        self::assertSame(0.333, $metrics->get('cohesion.lcc'));
+    }
+
     #[Test]
     public function itDeclaresRunReachForEveryComposedMetric(): void
     {

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Cohesion analysis now handles numeric property names in classes and traits, including reads inside closures.
 - Baseline commands now report a null byte in the `generated` timestamp as a configuration error (exit 3) instead of an internal error.
 
 ## [0.40.0] - 2026-12-27
