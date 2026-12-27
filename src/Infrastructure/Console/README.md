@@ -779,8 +779,9 @@ observed evidence. Unknown names exit 3 with bounded suggestions.
   pair, without both it prints the group matrix; one of the two is refused.
 - `snapshot:graph:cycles` takes `--level` with `class` (default), `view:NAME`
   or `namespace:N`. Group levels also print the links of each cycle.
-  Only group levels accept `--propose-cut=GROUP`. `QueryArguments` rejects
-  blank names and class mode before selection. `GraphText` distinguishes
+  Only group levels accept `--propose-cut=GROUP`. `QueryArguments` reads the
+  value. `SnapshotCyclesCommand` rejects blank names and class mode before
+  snapshot selection. `GraphText` distinguishes
   absence, an acyclic remainder and a proposal. Show exclusions, uncertainty,
   omitted kinds and any unfinished restoration alongside the full cost.
 - `snapshot:views:assignment` optionally filters by class and `--view`.
