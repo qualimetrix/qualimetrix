@@ -263,6 +263,29 @@ final class ClassRankCollectorTest extends TestCase
     }
 
     #[Test]
+    public function itSplitsVotesEquallyAmongDistinctMeasuredTargets(): void
+    {
+        $graph = $this->graph([
+            $this->dep('App\\A', 'App\\B'),
+            $this->dep('App\\A', 'App\\C'),
+            $this->dep('App\\A', 'App\\B'),
+            $this->dep('App\\A', 'Vendor\\D'),
+            $this->dep('App\\A', 'App\\A'),
+        ]);
+        $repository = new InMemoryMetricRepository($this->collector->getMetricDefinitions());
+        foreach (['App\\A', 'App\\B', 'App\\C'] as $class) {
+            $this->registerClass($repository, $class);
+        }
+
+        $this->collector->calculate($graph, $repository);
+
+        $b = $this->logicalMetrics($repository, SymbolPath::forClass('App', 'B'));
+        $c = $this->logicalMetrics($repository, SymbolPath::forClass('App', 'C'));
+        self::assertSame($b->get('coupling.class-rank'), $c->get('coupling.class-rank'));
+        self::assertEqualsWithDelta(1.425 / 3.85, $b->require('coupling.class-rank'), 1e-6);
+    }
+
+    #[Test]
     public function itGivesIsolatedClassesAUniformRank(): void
     {
         // Two completely isolated classes (no dependencies between them)

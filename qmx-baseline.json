@@ -47,62 +47,6 @@
         "count": 1
       }
     ],
-    "declaration:callable:Qualimetrix\\Analysis\\Evidence\\Coupling\\ClassRank\\ClassRankCollector::calculate@src/Analysis/Evidence/Coupling/ClassRank/ClassRankCollector.php": [
-      {
-        "channel": "complexity.ccn",
-        "magnitudes": [
-          12
-        ]
-      },
-      {
-        "channel": "complexity.cognitive",
-        "magnitudes": [
-          19
-        ]
-      },
-      {
-        "channel": "complexity.npath",
-        "magnitudes": [
-          480
-        ]
-      }
-    ],
-    "declaration:callable:Qualimetrix\\Analysis\\Evidence\\Coupling\\ClassRank\\ClassRankCollector::computePageRank@src/Analysis/Evidence/Coupling/ClassRank/ClassRankCollector.php": [
-      {
-        "channel": "complexity.ccn",
-        "magnitudes": [
-          10
-        ]
-      },
-      {
-        "channel": "complexity.cognitive",
-        "magnitudes": [
-          19
-        ]
-      }
-    ],
-    "declaration:callable:Qualimetrix\\Analysis\\Evidence\\Coupling\\CouplingCollector::computeClassMetrics@src/Analysis/Evidence/Coupling/CouplingCollector.php": [
-      {
-        "channel": "complexity.ccn",
-        "magnitudes": [
-          10
-        ]
-      },
-      {
-        "channel": "complexity.cognitive",
-        "magnitudes": [
-          20
-        ]
-      }
-    ],
-    "declaration:callable:Qualimetrix\\Analysis\\Evidence\\Coupling\\Instability\\InstabilityRule::analyzeNamespaceLevel@src/Analysis/Evidence/Coupling/Instability/InstabilityRule.php": [
-      {
-        "channel": "complexity.cognitive",
-        "magnitudes": [
-          15
-        ]
-      }
-    ],
     "declaration:callable:Qualimetrix\\Analysis\\Evidence\\Design\\GodClass\\GodClassOptions::__construct@src/Analysis/Evidence/Design/GodClass/GodClassOptions.php": [
       {
         "channel": "code-smell.long-parameter-list",
@@ -570,24 +514,6 @@
         "magnitudes": [
           10
         ]
-      }
-    ],
-    "file:src/Analysis/Evidence/Coupling/Distance/DistanceRule.php": [
-      {
-        "channel": "duplication.clone",
-        "magnitudes": [
-          19
-        ],
-        "occurrence": "990a4defe7aaed95"
-      }
-    ],
-    "file:src/Analysis/Evidence/Coupling/Instability/InstabilityRule.php": [
-      {
-        "channel": "duplication.clone",
-        "magnitudes": [
-          19
-        ],
-        "occurrence": "990a4defe7aaed95"
       }
     ],
     "ns:Qualimetrix\\Analysis": [
