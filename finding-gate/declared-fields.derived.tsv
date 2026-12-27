@@ -11,6 +11,7 @@ json-document	check:output:file	baseline	attribute-argument-edges	$	null
 json-document	check:output:file	baseline	baseline-cycle	$	null
 json-document	check:output:file	baseline	complexity	$	null
 json-document	check:output:file	baseline	config-precedence	$	null
+json-document	check:output:file	baseline	contract-leak	$	null
 json-document	check:output:file	baseline	coupling	$	null
 json-document	check:output:file	baseline	cycle	$	null
 json-document	check:output:file	baseline	design	$	null
@@ -56,6 +57,7 @@ json-document	format:json	baseline	attribute-argument-edges	$	null
 json-document	format:json	baseline	baseline-cycle	$	null
 json-document	format:json	baseline	complexity	$	null
 json-document	format:json	baseline	config-precedence	$	null
+json-document	format:json	baseline	contract-leak	$	null
 json-document	format:json	baseline	coupling	$	null
 json-document	format:json	baseline	cycle	$	null
 json-document	format:json	baseline	design	$	null

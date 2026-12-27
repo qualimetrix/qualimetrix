@@ -7,6 +7,7 @@ case:baseline-cycle|baseline:update	declared-delta/case-baseline-cycle-baseline-
 case:baseline-cycle|format:metrics	declared-delta/case-baseline-cycle-format-metrics.diff	Use metrics schema 2 and align the four summary counts with outOfScope.
 case:complexity|format:metrics	declared-delta/case-complexity-format-metrics.diff	Use metrics schema 2 and align the four summary counts with outOfScope.
 case:config-precedence|format:metrics	declared-delta/case-config-precedence-format-metrics.diff	Use metrics schema 2 and align the four summary counts with outOfScope.
+case:contract-leak|format:metrics	declared-delta/case-contract-leak-format-metrics.diff	Use metrics schema 2 and align the four summary counts with outOfScope.
 case:coupling|format:metrics	declared-delta/case-coupling-format-metrics.diff	Use metrics schema 2 and align the four summary counts with outOfScope.
 case:cycle|format:metrics	declared-delta/case-cycle-format-metrics.diff	Use metrics schema 2 and align the four summary counts with outOfScope.
 case:design|format:metrics	declared-delta/case-design-format-metrics.diff	Use metrics schema 2 and align the four summary counts with outOfScope.
