@@ -37,7 +37,7 @@ final readonly class FindingDiagnostics
                 $output->writeln(\sprintf('<comment>Changed lines could not be verified against the analysed source in %d file(s). Markers omitted for those files.</comment>', $missed));
             }
         }
-        (new BaselineFilterReporter($output, $input->getOption('show-resolved') === true))->report($filterResult, $scope->scope->paths, $scope->scope->projectRoot);
+        (new BaselineFilterReporter($output, $input->getOption('show-stale') === true))->report($filterResult, $scope->scope->paths, $scope->scope->projectRoot);
         $this->reportSuppressedFindings($filterResult, $input, $output);
         $this->reportExclusionCounts($filterResult, $output);
         $this->reportRuleExclusions($result, $input, $output);

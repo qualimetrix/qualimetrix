@@ -63,7 +63,7 @@ final class GithubActionsFormatterTest extends TestCase
             recommendation: 'Recommended repair',
         )->reportedUncompared(new \Qualimetrix\Analysis\Finding\Contract\Channel\AcceptedLevel([25.0], 1), 'analysis-incomplete');
         $output = $this->formatter->format(ReportBuilder::create()->addFinding($finding)->filesAnalyzed(1)->build(), new FormatterContext())->body;
-        self::assertStringContainsString('accepted at 25; not compared: analysis-incomplete', $output);
+        self::assertStringContainsString('not compared: analysis-incomplete', $output);
         self::assertStringNotContainsString('now 31', $output);
     }
 
@@ -356,7 +356,7 @@ final class GithubActionsFormatterTest extends TestCase
         $output = $this->formatter->format($report, new FormatterContext())->body;
 
         self::assertSame(
-            "::error file=src/Service/UserService.php,line=42,title=complexity.ccn::Cyclomatic complexity 31 exceeds threshold 25 (accepted at 25, now 31)\n",
+            "::error file=src/Service/UserService.php,line=42,title=complexity.ccn::Cyclomatic complexity 31 exceeds threshold 25 (worsened: accepted at 25, now 31)\n",
             $output,
         );
     }

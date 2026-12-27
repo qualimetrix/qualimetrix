@@ -38,6 +38,7 @@ final class HtmlFormatter implements FormatterInterface, FormatOptionKeysInterfa
         $data['hints'] = $this->hintProjector->project();
         $data['coverage'] = $report->coverage?->toArray();
         $data['inheritanceDepthOutcomes'] = $report->inheritanceDepth->outcomes;
+        $data['baseline'] = $report->selection->baselineDocument();
         $data['abstentions'] = array_map(static fn($absence): array => [
             'producer' => $absence->producer, 'channel' => $absence->channel->code,
             'level' => $absence->level->value, 'gate' => $absence->gate, 'reason' => $absence->reason,

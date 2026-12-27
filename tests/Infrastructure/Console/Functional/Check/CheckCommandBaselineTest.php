@@ -271,6 +271,95 @@ final class CheckCommandBaselineTest extends TestCase
         self::assertStringContainsString('2 errors', $withBaseline->getDisplay());
     }
 
+    #[Test]
+    public function itPublishesTheSameMeasuredGroupAcrossFormats(): void
+    {
+        $this->writeFixture('<?php echo @file("a");');
+        file_put_contents('Accepted.php', '<?php echo @file("kept");');
+        $this->runGenerate();
+        $this->writeFixture('<?php echo @file("a"); echo @file("b");');
+        file_put_contents('Other.php', '<?php echo @file("c");');
+        $plain = $this->runCheck(['--format' => 'json'], captureErrors: true);
+        $unjudged = json_decode($plain->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertArrayHasKey('baseline', $unjudged);
+        self::assertNull($unjudged['baseline']);
+        self::assertSame([null, null, null, null], array_column($unjudged['violations'], 'baselineVerdict'));
+
+        foreach (['json', 'html', 'summary', 'text', 'github', 'gitlab', 'checkstyle', 'sarif', 'metrics', 'health', 'suppressed'] as $format) {
+            $options = ['--baseline' => $this->baselinePath, '--format' => $format];
+            if ($format === 'summary') {
+                $options['--detail'] = 'all';
+            }
+            $check = $this->runCheck($options, captureErrors: true);
+            self::assertSame(2, $check->getStatusCode(), $format);
+            $body = $check->getDisplay();
+            if ($format === 'json' || $format === 'html') {
+                if ($format === 'html') {
+                    self::assertSame(1, preg_match('~<script type="application/json" id="report-data">(.*?)</script>~s', $body, $matches));
+                    $body = $matches[1];
+                }
+                $data = json_decode($body, true, flags: \JSON_THROW_ON_ERROR);
+                self::assertSame(1, $data['baseline']['worsened']);
+                self::assertSame(1, $data['baseline']['withinAccepted']);
+                self::assertMatchesRegularExpression('/"baselineVerdict":\s*"no-entry"/', $body);
+                self::assertMatchesRegularExpression('/"baselineVerdict":\s*"worsened"/', $body);
+                self::assertMatchesRegularExpression('/"currentCount":\s*2/', $body);
+                continue;
+            }
+            if (\in_array($format, ['metrics', 'health', 'suppressed'], true)) {
+                self::assertStringNotContainsString('baselineVerdict', $body);
+                self::assertStringNotContainsString('withinAccepted', $body);
+                continue;
+            }
+            if (\in_array($format, ['summary', 'text'], true)) {
+                self::assertSame(1, substr_count($body, 'Baseline: 1 entries within accepted levels.'), $format);
+                $without = $this->runCheck(['--format' => $format], captureErrors: true);
+                self::assertStringNotContainsString('within accepted levels', $without->getDisplay(), $format);
+            }
+            self::assertStringContainsString('worsened: accepted at 1 occurrence, now 2', $body, $format);
+            self::assertSame(\in_array($format, ['text', 'summary'], true), str_contains($body, 'not in the baseline'), $format);
+        }
+    }
+
+    #[Test]
+    public function itDoesNotCompareAnAcceptedFindingRestoredAfterInlineSuppression(): void
+    {
+        $this->writeFixture('<?php echo @file("a");');
+        $this->runGenerate();
+        $this->writeFixture("<?php\n// @qmx-ignore-next-line code-smell.error-suppression reviewed\necho @file('a');");
+        $check = $this->runCheck(['--format' => 'json', '--baseline' => $this->baselinePath, '--no-suppression-annotations' => true], captureErrors: true);
+        $data = json_decode($check->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame('not-compared', $data['violations'][0]['baselineVerdict']);
+        self::assertSame('suppressed-in-code', $data['violations'][0]['baselineReason']);
+        self::assertNull($data['violations'][0]['acceptedLevel']);
+        self::assertSame(1, $data['baseline']['stale']);
+    }
+
+    #[Test]
+    public function itUsesTheFirstRecognisedReasonAndCountsEveryDamagedLine(): void
+    {
+        $this->writeFixture('<?php echo @file("a");');
+        $this->runGenerate();
+        $file = json_decode((string) file_get_contents($this->baselinePath), true, flags: \JSON_THROW_ON_ERROR);
+        $key = array_key_first($file['entries']);
+        $entry = $file['entries'][$key][0];
+        $bad = $entry;
+        unset($bad['count']);
+        $bad['magnitudes'] = [1];
+        $invalidMode = [...$entry, 'mode' => 'unknown'];
+        foreach ([[$invalidMode, $bad], [$bad, $invalidMode]] as $lines) {
+            $file['entries'][$key] = [...$lines, $entry, 42];
+            file_put_contents($this->baselinePath, json_encode($file, \JSON_THROW_ON_ERROR));
+            $check = $this->runCheck(['--format' => 'json', '--baseline' => $this->baselinePath], captureErrors: true);
+            $data = json_decode($check->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+            self::assertSame('not-compared', $data['violations'][0]['baselineVerdict']);
+            self::assertSame('shape-mismatch', $data['violations'][0]['baselineReason']);
+            self::assertSame(4, $data['baseline']['inert']);
+            self::assertSame(0, $data['baseline']['notCompared']);
+            self::assertSame(['duplicate-identity' => 1, 'malformed' => 1, 'shape-mismatch' => 1, 'unrecognized-mode' => 1], $data['baseline']['reasons']);
+        }
+    }
+
     /**
      * The other half of the ceiling rule: promotion is scoped to a *measured* breach. An
      * entry the mechanism cannot apply — here one storing magnitudes on an
@@ -380,7 +469,7 @@ final class CheckCommandBaselineTest extends TestCase
                 '--only-rule' => ['architecture.circular-dependency'],
                 '--baseline' => $this->baselinePath,
                 '--format' => 'json',
-                '--show-resolved' => true,
+                '--show-stale' => true,
                 ...$options,
             ], captureErrors: true);
             self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
@@ -397,7 +486,7 @@ final class CheckCommandBaselineTest extends TestCase
             '--only-rule' => ['architecture.circular-dependency'],
             '--baseline' => $this->baselinePath,
             '--format' => 'json',
-            '--show-resolved' => true,
+            '--show-stale' => true,
         ], captureErrors: true);
         self::assertSame(4, $incomplete->getStatusCode(), $incomplete->getErrorOutput());
         self::assertStringContainsString('analysis-incomplete', $incomplete->getErrorOutput());
@@ -439,6 +528,8 @@ final class CheckCommandBaselineTest extends TestCase
             if ($format === 'json') {
                 $payload = json_decode($tester->getDisplay(), true, 512, \JSON_THROW_ON_ERROR);
                 self::assertNull($payload['health']);
+                self::assertSame(1, $payload['baseline']['unmeasured']);
+                self::assertSame(['analysis-incomplete' => 1], $payload['baseline']['reasons']);
             }
             self::assertStringNotContainsString('is stale', $tester->getDisplay());
         }
@@ -478,10 +569,12 @@ final class CheckCommandBaselineTest extends TestCase
             '--format' => 'json',
         ], captureErrors: true);
         self::assertSame(0, $check->getStatusCode(), $check->getDisplay());
-        /** @var array{summary: array{filesAnalyzed: int, violationCount: int}, projectScope: array{state: string}, violations: list<array{metricValue: int, severity: string, baselineVerdict: string, baselineReason: string}>} $report */
+        /** @var array{baseline: array{notCompared: int}, summary: array{filesAnalyzed: int, violationCount: int}, projectScope: array{state: string}, violations: list<array{metricValue: int, severity: string, baselineVerdict: string, baselineReason: string}>} $report */
         $report = json_decode($check->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
         self::assertSame(1, $report['summary']['filesAnalyzed']);
         self::assertSame('narrowed', $report['projectScope']['state']);
+        self::assertSame(1, $report['baseline']['notCompared']);
+        self::assertStringContainsString('1 baseline entries were not compared: outside-coverage', $check->getErrorOutput());
         self::assertSame(1, $report['summary']['violationCount']);
         self::assertCount(1, $report['violations']);
         self::assertSame($groups, $report['violations'][0]['metricValue']);
@@ -501,7 +594,7 @@ final class CheckCommandBaselineTest extends TestCase
             self::assertSame([], $wholeReport['violations']);
         } else {
             self::assertSame('error', $wholeReport['violations'][0]['severity']);
-            self::assertSame('breached', $wholeReport['violations'][0]['baselineVerdict']);
+            self::assertSame('worsened', $wholeReport['violations'][0]['baselineVerdict']);
         }
     }
 

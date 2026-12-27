@@ -70,7 +70,7 @@ final readonly class ExecutionFingerprint
         'dependencyTarget',
         'dependencyType',
         'acceptedLevel',
-        'uncomparedReason',
+        'baseline',
         'occurrenceKey',
     ];
 
@@ -136,10 +136,19 @@ final readonly class ExecutionFingerprint
             implode('|', array_map(self::location(...), $finding->relatedLocations)),
             $finding->dependencyTarget?->toCanonical() ?? '',
             $finding->dependencyType->name ?? '',
-            $finding->acceptedLevel?->describe() ?? '',
-            $finding->uncomparedReason ?? '',
+            self::baselineIdentity($finding),
             $finding->occurrenceKey->value ?? '',
             $finding->occurrenceKey->view ?? '',
+        ]);
+    }
+
+    private static function baselineIdentity(Finding $finding): string
+    {
+        return implode("\0", [
+            $finding->acceptedLevel?->describe() ?? '',
+            (string) $finding->acceptedLevel?->currentCount,
+            $finding->baselineVerdict ?? '',
+            $finding->uncomparedReason ?? '',
         ]);
     }
 

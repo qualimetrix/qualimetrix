@@ -5,30 +5,14 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Baseline\Ceiling;
 
 use Qualimetrix\Analysis\Finding\Contract\Channel\AcceptedLevel;
+use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\InertEntryReason;
 
 /**
  * What the ceiling decided about one group of findings sharing an identity.
  *
- * There are four outcomes, and the third is the one a reader is most likely
- * to collapse into the second:
- *
- * - **accepted** — the group is within what an applicable entry accepted, so
- *   every member is removed from the output;
- * - **measured breach** — the group was compared against an applicable entry
- *   and exceeded it, so every member is reported and promoted to Error;
- * - **not compared** — an entry exists, but this invocation did not establish
- *   a complete comparable group. The original severity and recorded level
- *   reach reporting with the reason;
- * - **reported** — nothing bounded this group: there is no entry for it, or
- *   the entry could not be applied. Every member is reported at the severity
- *   its own rule gave it. This is *not* a breach: the governing invariant
- *   is that an entry the mechanism cannot apply says nothing about the debt,
- *   and failing a build on it would punish a user for a stale file rather
- *   than for worsening code.
- *
- * Keeping "reported" and "breached" as separate outcomes rather than "not
- * accepted" is what makes that distinction unforgettable at the one site
- * that acts on it.
+ * A missing entry and a recognised inert entry both preserve severity. Only
+ * the latter has a reason to publish. Events and configuration errors bypass
+ * the judgement even if a caller hands them directly to the ceiling.
  */
 final readonly class GroupCeilingVerdict
 {
@@ -36,7 +20,8 @@ final readonly class GroupCeilingVerdict
         private bool $suppresses,
         public ?AcceptedLevel $breachedLevel,
         public ?AcceptedLevel $uncomparedLevel = null,
-        public ?IncomparabilityReason $uncomparedReason = null,
+        public IncomparabilityReason|InertEntryReason|null $uncomparedReason = null,
+        public bool $missing = false,
     ) {}
 
     /**
@@ -64,7 +49,22 @@ final readonly class GroupCeilingVerdict
         return new self(false, $acceptedLevel);
     }
 
-    public static function uncompared(AcceptedLevel $acceptedLevel, IncomparabilityReason $reason): self
+    public static function undeclared(): self
+    {
+        return self::uncompared(null, InertEntryReason::UndeclaredChannel);
+    }
+
+    public static function shapeMismatch(): self
+    {
+        return self::uncompared(null, InertEntryReason::ShapeMismatch);
+    }
+
+    public static function withoutApplicableEntry(?InertEntryReason $reason): self
+    {
+        return $reason === null ? new self(false, null, missing: true) : self::uncompared(null, $reason);
+    }
+
+    public static function uncompared(?AcceptedLevel $acceptedLevel, IncomparabilityReason|InertEntryReason $reason): self
     {
         return new self(false, null, $acceptedLevel, $reason);
     }
@@ -73,8 +73,8 @@ final readonly class GroupCeilingVerdict
     {
         return match (true) {
             $this->suppresses => 'accepted',
-            $this->breachedLevel !== null => 'breached',
-            $this->uncomparedLevel !== null => 'not-compared',
+            $this->breachedLevel !== null => 'worsened',
+            $this->uncomparedReason !== null => 'not-compared',
             default => 'reported',
         };
     }

@@ -87,7 +87,7 @@ final readonly class FindingProjector
         }
 
         if ($options->annotationSuppressionDisabled) {
-            $findings = array_values([...$findings, ...$restored]);
+            $findings = array_values([...$findings, ...self::restored($restored, $ceiling !== null)]);
         }
 
         $git = null;
@@ -117,6 +117,16 @@ final readonly class FindingProjector
             population: $population,
             changedSites: $git?->changedSites($matchedVersions, array_column($unfilterable, 'code')),
         );
+    }
+
+    /**
+     * @param list<Finding> $findings
+     *
+     * @return list<Finding>
+     */
+    private static function restored(array $findings, bool $hasBaseline): array
+    {
+        return $hasBaseline ? array_map(static fn(Finding $finding): Finding => $finding->reportedUncompared(null, 'suppressed-in-code'), $findings) : $findings;
     }
 
     /**

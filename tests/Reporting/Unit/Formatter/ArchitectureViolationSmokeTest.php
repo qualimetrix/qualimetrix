@@ -187,7 +187,7 @@ final class ArchitectureViolationSmokeTest extends TestCase
         // but the summary block should reflect the finding totals so this
         // assertion proves architecture findings actually flow through.
         self::assertArrayHasKey('summary', $data);
-        self::assertSame($this->expectedViolationCount(), $data['summary']['violations']);
+        self::assertSame($this->expectedViolationCount(), $data['summary']['violationCount']);
         // With no metric repository wired in, symbols is just an empty list
         self::assertArrayHasKey('symbols', $data);
         self::assertSame([], $data['symbols']);

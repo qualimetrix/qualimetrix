@@ -201,10 +201,10 @@ final class CheckCommandDefinition
                 'Path to baseline file for filtering known violations',
             )
             ->addOption(
-                'show-resolved',
+                'show-stale',
                 null,
                 InputOption::VALUE_NONE,
-                'Show count of baseline entries resolved since baseline',
+                'Show the number of stale baseline entries',
             );
     }
 

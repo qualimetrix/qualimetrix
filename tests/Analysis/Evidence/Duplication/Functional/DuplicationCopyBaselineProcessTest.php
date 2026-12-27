@@ -212,9 +212,9 @@ final class DuplicationCopyBaselineProcessTest extends TestCase
 
         self::assertSame(
             [
-                'src/Alpha.php:4' => ['baseline' => 'accepted 19', 'now' => '19'],
-                'src/Beta.php:4' => ['baseline' => 'accepted 19', 'now' => '19'],
-                'src/Gamma.php:4' => ['baseline' => '(none)', 'now' => '19'],
+                'src/Alpha.php:4' => ['baseline' => 'accepted 19 (within accepted level)', 'now' => '19'],
+                'src/Beta.php:4' => ['baseline' => 'accepted 19 (within accepted level)', 'now' => '19'],
+                'src/Gamma.php:4' => ['baseline' => 'not in the baseline', 'now' => '19'],
             ],
             $baselineByFile,
         );

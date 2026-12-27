@@ -1376,7 +1376,7 @@ final class RankingCheckTest extends TestCase
         $issues = self::issues($records, [30, 20]);
         $tree = self::rankedTree($records, $issues, 2);
         $tree['declarations']['cases/alpha/baseline-src/src/Alpha.php'] = "<?php\n";
-        $breach = array_replace($records[0], ['severity' => 'error', 'metricValue' => 4, 'acceptedLevel' => ['shape' => 'magnitude', 'describe' => '3', 'count' => 1]]);
+        $breach = array_replace($records[0], ['severity' => 'error', 'metricValue' => 4, 'baselineVerdict' => 'worsened', 'acceptedLevel' => ['shape' => 'magnitude', 'describe' => '3', 'count' => 1]]);
         $promoted = self::issues([$breach], [60]);
         $baseline = ['stdout' => self::document([$breach], $promoted), 'ranked' => ['stdout' => self::document([$breach], $promoted)]];
         $tree['answers']['case:alpha|check:baseline'] = $baseline;

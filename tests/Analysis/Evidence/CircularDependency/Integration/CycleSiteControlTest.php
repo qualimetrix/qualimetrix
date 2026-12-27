@@ -67,7 +67,7 @@ final class CycleSiteControlTest extends TestCase
         self::assertCount(3, $rows);
         foreach ($rows as $row) {
             self::assertSame(1, $row['line']);
-            self::assertSame('breached', $row['baselineVerdict']);
+            self::assertSame('worsened', $row['baselineVerdict']);
             self::assertSame(2, $row['acceptedLevel']['count']);
             self::assertSame('error', $row['severity']);
             self::assertSame(0, $row['techDebtMinutes']);
@@ -91,13 +91,13 @@ final class CycleSiteControlTest extends TestCase
         $narrow = ['paths' => [self::SOURCE]];
         $this->execute(BaselineCleanupCommand::class, $narrow, 3);
         $cleanup = $this->execute(BaselineCleanupCommand::class, [...$narrow, '--force' => true]);
-        self::assertStringNotContainsString('nothing reported for this identity', $cleanup->getDisplay());
+        self::assertStringNotContainsString('stale: nothing reported for this identity', $cleanup->getDisplay());
         $this->execute(BaselineUpdateCommand::class, [...$narrow, '--force' => true]);
         self::assertSame($before, file_get_contents('baseline.json'));
         $this->execute(BaselineUpdateCommand::class);
         self::assertSame(1, self::entries()[self::SUBJECT][0]['count']);
         $cleanup = $this->execute(BaselineCleanupCommand::class, ['--rule-opt' => [self::RULE . ':max-cycle-size=1']]);
-        self::assertSame(3, substr_count($cleanup->getDisplay(), 'nothing reported for this identity'));
+        self::assertSame(3, substr_count($cleanup->getDisplay(), 'stale: nothing reported for this identity'));
     }
 
     #[Test]

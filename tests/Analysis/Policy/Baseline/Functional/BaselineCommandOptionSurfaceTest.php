@@ -168,7 +168,7 @@ final class BaselineCommandOptionSurfaceTest extends TestCase
 
         self::assertFalse($definition->hasOption('generate-baseline'));
         self::assertTrue($definition->hasOption('baseline'));
-        self::assertTrue($definition->hasOption('show-resolved'));
+        self::assertTrue($definition->hasOption('show-stale'));
     }
 
     /**
