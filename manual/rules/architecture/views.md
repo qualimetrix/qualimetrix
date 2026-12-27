@@ -48,7 +48,7 @@ With a single policy, write `layers`, `allow`, `coverage` and `forbid_reach` dir
 
 A view answers one question about a class. `contexts` can place `Price` in Billing while `roles` places it in Domain. Each view has its own ordered layers, permissions and coverage. One run checks the same graph against all views. A reference can violate both policies, even if the layers have identical names. See the [combined example](../../guides/modular-monolith-boundaries.md) and [configuration](../../getting-started/configuration.md).
 
-Within one view a group is a **concrete layer**. A template creates a distinct group per observed binding tuple. `domain-Billing` and `domain-Orders` therefore need permission to communicate. Overlapping matches in one view compete by order; matches in different views coexist. To limit calls inside a layer, declare a finer view. Same-layer access is always allowed.
+Within one view a group is a **concrete layer**. A template creates a distinct group per observed binding tuple. `domain-Billing` and `domain-Orders` therefore need permission to communicate. Overlapping matches in one view compete by order; matches in different views coexist. Use [`encapsulation`](dependencies.md#contract-leak) to check the contract inside a layer. For boundaries between submodules, declare a finer view.
 
 ## Containment { #view-refinement }
 <!-- man: rule architecture.view-refinement -->

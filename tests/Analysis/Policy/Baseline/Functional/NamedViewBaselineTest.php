@@ -52,6 +52,26 @@ final class NamedViewBaselineTest extends TestCase
     }
 
     #[Test]
+    public function itCountsStrictLeaksAcrossVisibilityAndLayerNameChanges(): void
+    {
+        $options = ['--only-rule' => ['architecture.contract-leak']];
+        $config = <<<'YAML'
+            architecture:
+              layers:
+                - {name: service, patterns: ['App\**'], exposes: ['App\Client'], encapsulation: strict}
+            YAML;
+        file_put_contents('qmx.yaml', $config);
+        file_put_contents(self::SOURCE, '<?php namespace App; class Client { private Hidden $first; }');
+        $this->execute(BaselineGenerateCommand::class, $options);
+        file_put_contents('qmx.yaml', str_replace('service', 'renamed', $config));
+        file_put_contents(self::SOURCE, '<?php namespace App; class Client { public Hidden $first; }');
+        self::assertSame([], $this->findings($this->execute(CheckCommand::class, $options)));
+        file_put_contents(self::SOURCE, '<?php namespace App; class Client { public Hidden $first; private Hidden $second; }');
+        $breaches = $this->findings($this->execute(CheckCommand::class, $options, 2));
+        self::assertSame(['worsened', 'worsened'], array_column($breaches, 'baselineVerdict'));
+    }
+
+    #[Test]
     public function itComparesEverySiteAgainstOnlyItsOwnViewsCount(): void
     {
         $baseline = $this->capture();

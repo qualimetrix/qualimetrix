@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Contract\Expectation;
 
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
+
 /** One question about one hypothetical project, with the answers its author expects. */
 final readonly class ExpectationCase
 {
@@ -23,4 +25,19 @@ final readonly class ExpectationCase
         public array $asked,
         public HypotheticalProject $project,
     ) {}
+
+    /**
+     * Hiding a native type removes a leak only in a layer that checks signatures alone.
+     *
+     * @param array<string, LayerAnswer> $layers
+     */
+    public function dependsOnSignature(Objection $objection, array $layers): bool
+    {
+        if ($objection->rule !== ArchitectureChannels::CONTRACT_LEAK || !\in_array($objection->links[0], $this->project->unknownSignatures, true)) {
+            return false;
+        }
+        $step = array_search($objection->links[0], $this->asked, true);
+
+        return $step !== false && $layers[$this->classes[$step]]->checksSignaturesOnly;
+    }
 }

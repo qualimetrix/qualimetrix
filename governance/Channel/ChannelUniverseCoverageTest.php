@@ -71,7 +71,7 @@ final class ChannelUniverseCoverageTest extends TestCase
      * literal. This file is where it is derived: against the tracked fixture
      * and against the rule classes read directly.
      */
-    public const int DECLARED_CHANNEL_COUNT = 72;
+    public const int DECLARED_CHANNEL_COUNT = 73;
 
     /**
      * Subclasses of `AbstractCodeSmellRule`, `AbstractSecurityPatternRule`,
@@ -81,7 +81,7 @@ final class ChannelUniverseCoverageTest extends TestCase
      * `*Rule.php` files does not see them, which is exactly why this count is
      * pinned separately from the total.
      */
-    private const int CHANNELS_DECLARED_BY_AN_ANCESTOR = 17;
+    private const int CHANNELS_DECLARED_BY_AN_ANCESTOR = 18;
 
     #[Test]
     public function itRequiresEveryDeclaredChannelToHaveAProducer(): void

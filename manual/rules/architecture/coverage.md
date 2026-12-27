@@ -185,8 +185,8 @@ option. It owns six configuration-error channels (`architecture.coverage-gap`,
 `architecture.view-refinement`, `architecture.empty-template`) and four ordinary channels (`architecture.unmatched-exclude`,
 `architecture.doubted-assignment`, `architecture.layer-overlap`, `architecture.unmatched-type`). Configuration errors always fail when published; baseline and
 inline suppression cannot accept them.
-Together with `architecture.layer-violation`, `architecture.internal-access`, `architecture.group-cycle`, `architecture.forbidden-reach`, `architecture.unreached-declaration` and `architecture.unassigned-class`,
-the layer policy has 16 channels available outside Git.
+Together with `architecture.layer-violation`, `architecture.internal-access`, `architecture.contract-leak`, `architecture.group-cycle`, `architecture.forbidden-reach`, `architecture.unreached-declaration` and `architecture.unassigned-class`,
+the layer policy has 17 channels available outside Git.
 Git reports add two independent event channels: `architecture.membership-change` and `architecture.new-declaration`.
 
 `architecture.unmatched-exclude`, `architecture.unreachable-layer` and

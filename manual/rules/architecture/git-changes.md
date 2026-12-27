@@ -31,7 +31,7 @@ Each view expands independently on each side. Changes to ancestry, traits or
 template instances can move untouched declarations. An uncertain earlier
 match or exclusion can prevent a verdict. A template instance supported
 only by uncertain matches makes that view uncertain for comparison. Other
-views can still yield moves. `allow`, `exposes`, `coverage`, `refines` and
+views can still yield moves. `allow`, `exposes`, `encapsulation`, `coverage`, `refines` and
 `acyclic` do not decide membership.
 
 **See also:**

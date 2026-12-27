@@ -84,7 +84,9 @@ bin/qmx baseline:generate candidate.json src/
 bin/qmx check src/ --baseline=candidate.json
 ```
 
-`architecture.layer-violation`, `architecture.internal-access` and `architecture.group-cycle` have separate ceilings per view, exact source declaration (file and ordinal), logical target and dependency kind. Repeated sites increase the count. Multiple declarations of the target multiply the count only for layer violations and internal access. Group cycles count each recorded site once per view. A changed line alone does not reset acceptance. In comparable runs an excess promotes the whole group to Error. Narrow scope can leave present groups `not-compared` at normal severity and absent groups unjudged. Confirm stale entries on a complete run before cleanup. Inline and configuration suppressions by channel still span views.
+`architecture.layer-violation`, `architecture.internal-access`, `architecture.contract-leak` and `architecture.group-cycle` have separate ceilings per view, exact source declaration (file and ordinal), logical target and dependency kind. Repeated sites increase the count. Multiple declarations of the target multiply the count only for layer violations, internal access and contract leaks. Group cycles count each recorded site once per view. A changed line alone does not reset acceptance. In comparable runs an excess promotes the whole group to Error. Narrow scope can leave present groups `not-compared` at normal severity and absent groups unjudged. Confirm stale entries on a complete run before cleanup. Inline and configuration suppressions by channel still span views.
+
+For `architecture.contract-leak`, the layer name, mode and member visibility stay out of the key. Under `strict`, changing `private` to `public` with the same count in the group preserves acceptance even though the API now exposes the type. Under `signature`, that change can add a counted reference.
 
 For [group cycles](../rules/architecture/cycles.md#group-cycle), changing the component, return route or pair totals leaves the key intact. Replacing a class pair in the same direction can leave the total unchanged but produces a stale entry and a new identity on a complete run. An accepted `architecture.internal-access` can therefore stay accepted when only its cycle explanation changes. Before downgrading to a version without group cycles, restore configuration, inline directives and baseline together. A reader that supports the baseline format but lacks `architecture.group-cycle` loads those entries as inert. Enable `baseline.unused-entry` to see them.
 
@@ -309,7 +311,7 @@ bin/qmx baseline:update baseline.json src/ --accept-new=architecture.layer-viola
 bin/qmx baseline:update baseline.json src/ --record-exclusions
 ```
 
-For `architecture.layer-violation` and `architecture.internal-access`, a scan of the source file can show an edge but miss other declarations of the target class. An update covering less than the recorded scope normally exits with code 3. With `--force`, a lower count on that partial run is marked `not compared` and the limit stays unchanged. Run the update over the recorded scope to confirm a reduction.
+For `architecture.layer-violation`, `architecture.internal-access` and `architecture.contract-leak`, a scan of the source file can show an edge but miss other declarations of the target class. An update covering less than the recorded scope normally exits with code 3. With `--force`, a lower count on that partial run is marked `not compared` and the limit stays unchanged. Run the update over the recorded scope to confirm a reduction.
 
 Ordinary update only tightens existing accepted groups. Its recorded-scope guard
 can be bypassed with --force, which cannot establish comparability or permit

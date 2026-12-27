@@ -22,13 +22,14 @@ final class OccurrenceRecord
         return [
             'edge', $source, $edge->targetLogical()->toString(), $edge->type->value, $edge->location->line(),
             $edge->shape?->value, $edge->attributeSite?->value, $edge->describesNestedAnonymousClass, $edge->interfaceExtends,
+            $edge->isSignature(),
         ];
     }
 
     /** @param list<ClassLikeDeclaration> $declarations */
     public static function read(GraphRecordStream $stream, array $declarations): Dependency
     {
-        $row = $stream->take('edge', 9, 99);
+        $row = $stream->take('edge', 10, 100);
         $index = $row->number(1);
         $fact = $declarations[$index] ?? throw new UnexpectedValueException('Unknown graph source.');
         $line = $row->number(4);
@@ -62,6 +63,7 @@ final class OccurrenceRecord
                 $type,
                 $site,
                 $row->choice(5, TypeShape::class),
+                isSignature: $row->flag(9),
             ),
             DependencyType::Extends, DependencyType::Implements, DependencyType::TraitUse => Dependency::ofClassLike(
                 $source,
