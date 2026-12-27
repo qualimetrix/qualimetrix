@@ -182,6 +182,8 @@ final class AnswerTextTest extends TestCase
         $answer['cut']['items'][0]['kinds'][] = 'type_hint';
         $answer['cut']['items'][0]['kindsOmitted'] = 0;
         self::assertContains('Proposed cut:', self::lines(GraphText::cycles($answer)));
+        $answer['cut']['omitted'] = 1;
+        self::assertContains('Proposed cut (incomplete preview):', self::lines(GraphText::cycles($answer)));
     }
 
     #[Test]
