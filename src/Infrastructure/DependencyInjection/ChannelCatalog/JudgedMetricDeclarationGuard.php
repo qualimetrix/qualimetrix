@@ -59,6 +59,8 @@ final class JudgedMetricDeclarationGuard
      * 6. `cohesion.unmatched-exclude-method` — a secondary LCOM channel,
      *    publishes magnitude 1 per unmatched configured method name from
      *    whole-project declaration evidence, not the primary LCOM metric.
+     * 7. The two coupling namespace limit audits report magnitude 1 per
+     *    unmatched selector, independent of the namespace measurement.
      * 7. every channel of the computed-metric family — resolved at run time
      *    from configuration, so no build-time pass can see its keys at all.
      *

@@ -9,7 +9,10 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\Coupling\Efferent\EfferentRule;
+use Qualimetrix\Infrastructure\Console\Baseline\Explanation\BaselineExplainCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
+use Qualimetrix\Infrastructure\Console\Baseline\Maintenance\BaselineCleanupCommand;
+use Qualimetrix\Infrastructure\Console\Baseline\Maintenance\BaselineUpdateCommand;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\Console\Directives\DirectivesCommand;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
@@ -83,6 +86,250 @@ final class EfferentLimitIntegrationTest extends TestCase
             self::assertSame([$severity, 5, $limit], [$row['severity'], $row['metricValue'], $row['threshold']]);
             self::assertStringContainsString($selector, (string) $row['message']);
         }
+    }
+
+    #[Test]
+    #[TestWith(["'regex:App'", '{warning: 1, error: 2}'])]
+    #[TestWith(["'exact:App'", '{warning: 1}'])]
+    #[TestWith(["'exact:App'", '{error: 1}'])]
+    #[TestWith(["'exact:App'", '{error: 1, warning: 2}'])]
+    #[TestWith(["'exact:App'", '{error: 1, warning: -1}'])]
+    #[TestWith(["'exact:App'", '{threshold: 1}'])]
+    #[TestWith(['"exact:App\events"', '{}'])]
+    #[TestWith(['"exact:App\Notify"', 'null'])]
+    #[TestWith(['"exact:App\Payment"', '{}'])]
+    #[TestWith(["'exact: App'", '{}'])]
+    public function itJudgesEachWrittenLimitEvenWhenDisabledOrOverridden(string $key, string $body): void
+    {
+        $this->write('base.yaml', "rules:\n  coupling.ce:\n    namespace:\n      limits:\n        $key: $body\n");
+        $this->write('qmx.yaml', "imports: [base.yaml]\nrules:\n  coupling.ce:\n    enabled: false\n    namespace:\n      limits:\n        'exact:App': {warning: 1, error: 2}\n");
+        $result = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'json'], 3);
+        self::assertStringContainsString('base.yaml', json_encode($result, \JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    #[TestWith(['{}'])]
+    #[TestWith(['null'])]
+    #[TestWith(["{'exact:App': {}}"])]
+    #[TestWith(["{'exact:App': {warning: null, error: null}}"])]
+    public function itLeavesBareOnlyLimitsInactive(string $limits): void
+    {
+        $this->write('qmx.yaml', "rules:\n  coupling.ce:\n    namespace:\n      limits: $limits\n");
+        $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'json', '--only-rule' => ['coupling.ce']], 3);
+    }
+
+    #[Test]
+    public function itAuditsOnlyTheCanonicalSpellingAndBindsShadowedSmallNamespaces(): void
+    {
+        $this->write('src/A.php', '<?php namespace App\Billing; class A {}');
+        $this->write('src/B.php', '<?php namespace App\billing; class B {}');
+        $this->write('qmx.yaml', <<<'YAML'
+            rules:
+              coupling.cbo:
+                namespace:
+                  limits:
+                    'exact:App\billing': {warning: 0, error: 0}
+                    "exact:App\\Billing": {warning: 0, error: 0}
+                    subtree:App\Billing: {warning: 0, error: 0}
+            YAML);
+        $options = ['--only-rule' => ['coupling.unmatched-cbo-limit']];
+        $rows = $this->findings(1, $options + ['--fail-on' => 'warning']);
+        self::assertCount(1, $rows);
+        self::assertStringContainsString('exact:App\billing', (string) array_values($rows)[0]['message']);
+        self::assertSame($rows, $this->findings(0, $options + ['--fail-on' => 'none']));
+        self::assertSame([], $this->findings(0, ['--only-rule' => ['coupling.cbo:namespace']]));
+        $this->qmx(CheckCommand::class, $options + ['paths' => ['src'], '--format' => 'json', '--rule-opt' => ['coupling.cbo:namespace.enabled=false']], 3);
+    }
+
+    #[Test]
+    public function itAuditsADevNamespaceOnlyWhenTheRunIncludesItsRoot(): void
+    {
+        $this->write('composer.json', json_encode(['autoload' => ['classmap' => ['src/']], 'autoload-dev' => ['psr-4' => ['App\\Tests\\' => 'tests/']]], \JSON_THROW_ON_ERROR));
+        $this->write('tests/T.php', '<?php namespace App\Tests; class T {}');
+        $this->limits(['exact:App\Tests\Gone']);
+        $options = ['--format' => 'json', '--fail-on' => 'warning'];
+        $report = $this->qmx(CheckCommand::class, $options, 0);
+        self::assertSame(['exact:App\Tests\Gone'], array_column($report['projectScope']['unjudgedValues'], 'pattern'));
+        $full = $this->qmx(CheckCommand::class, ['--include-autoload-dev' => true] + $options, 1);
+        self::assertSame(['coupling.unmatched-ce-limit'], array_column($full['violations'], 'channel'));
+    }
+
+    #[Test]
+    public function itKeepsALowerExactPairBesideABareKeyAndALaterSubtree(): void
+    {
+        $this->guard(3);
+        $this->write('base.yaml', <<<'YAML'
+            rules:
+              coupling.ce:
+                namespace:
+                  limits:
+                    'exact:App\Access': {warning: 3, error: 3}
+            YAML);
+        $this->write('qmx.yaml', <<<'YAML'
+            imports: [base.yaml]
+            only_rules: [coupling.ce]
+            rules:
+              coupling.ce:
+                namespace:
+                  limits:
+                    'subtree:App': {warning: 8, error: 9}
+                    'exact:App\Access': {}
+            YAML);
+        $findings = $this->findings(2, ['--rule-opt' => ['coupling.ce:namespace.threshold=10']]);
+        self::assertSame(3, $findings['coupling.ce App\Access']['threshold']);
+    }
+
+    #[Test]
+    public function itSharesTheCompleteMainScopeWithBothDirectiveSweeps(): void
+    {
+        $this->write('composer.json', json_encode(['autoload' => ['psr-4' => ['App\\' => 'src/']], 'autoload-dev' => ['psr-4' => ['App\\Tests\\' => 'tests/']]], \JSON_THROW_ON_ERROR));
+        $this->write('tests/T.php', '<?php namespace App\Tests; class T {}');
+        $this->write('src/G.php', "<?php\n// @generated\nnamespace App\\Lib\\Generated; class G {}");
+        $keys = ['exact:App\Lib', 'exact:App\Absent', 'subtree:App\Lib\Generated'];
+        for ($i = 1; $i <= 7; ++$i) {
+            $keys[] = 'exact:App\Tests\T' . $i;
+        }
+        $this->limits($keys);
+        $input = ['paths' => ['src'], '--format' => 'json'];
+        $report = $this->qmx(CheckCommand::class, $input, 0);
+        self::assertCount(1, $report['violations']);
+        self::assertStringContainsString('exact:App\Absent', $report['violations'][0]['message']);
+        $scope = $report['projectScope'];
+        self::assertSame(\array_slice($keys, 2), array_column($scope['unjudgedValues'], 'pattern'));
+        self::assertNotContains('coupling.unmatched-ce-limit', $scope['unjudgedChannels']);
+        foreach (['narrow', 'full'] as $sweep) {
+            $audit = $this->qmx(DirectivesCommand::class, $input + ['--sweep' => $sweep], 0);
+            self::assertSame($scope['unjudgedValues'], $audit['scope']['project_scope']['unjudgedValues']);
+            self::assertStringNotContainsString('App\Tests\T7', $audit['scope']['note']);
+        }
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itPreservesTheClassBoundaryWhenANamespaceAnswerIsAmbiguous(bool $different): void
+    {
+        $warning = $different ? 7 : 40;
+        $this->write('qmx.yaml', "rules:\n  coupling.ce:\n    enabled: true\n    namespace:\n      limits:\n        'exact:App\\Lib': {warning: $warning, error: 60}\n");
+        $this->guard(1);
+        $options = ['paths' => ['src'], '--channel' => 'coupling.ce'];
+        $display = $this->qmx(BaselineExplainCommand::class, $options + ['subject' => 'ns:App\Lib'], 0)['display'];
+        self::assertStringContainsString('qmx.yaml:      ' . ($different ? '(not resolvable from configuration)' : '40'), $display);
+        $class = $this->qmx(BaselineExplainCommand::class, $options + ['subject' => 'declaration:class:App\Access\Guard@src/Access/Guard.php'], 0);
+        self::assertStringContainsString('qmx.yaml:      14', $class['display']);
+    }
+
+    #[Test]
+    public function itCountsDistinctKeysAfterMergingAndChecksTheNameByteLimit(): void
+    {
+        $keys = array_map(static fn(int $i): string => 'exact:App\Lib\N' . $i, range(1, 255));
+        $keys[] = 'exact:' . str_repeat('N', 4096);
+        $this->limits($keys, 'base.yaml');
+        $this->limits([$keys[0]], imports: "imports: [base.yaml]\n");
+        $input = ['paths' => ['src'], '--format' => 'json', '--fail-on' => 'none'];
+        self::assertCount(256, $this->qmx(CheckCommand::class, $input, 0)['violations']);
+        $this->limits(['exact:OneMore'], imports: "imports: [base.yaml]\n");
+        $this->qmx(CheckCommand::class, $input, 3);
+        $this->limits(['exact:' . str_repeat('N', 4097)]);
+        $this->qmx(CheckCommand::class, $input, 3);
+    }
+
+    #[Test]
+    public function itWithholdsAMissWhenTheCollectionIsIncompleteOrNarrowed(): void
+    {
+        $this->limits(['exact:App\Gone']);
+        $input = ['paths' => ['src/Lib'], '--format' => 'json'];
+        $this->guard(1);
+        $partial = $this->qmx(CheckCommand::class, $input, 0);
+        self::assertContains('coupling.unmatched-ce-limit', $partial['projectScope']['unjudgedChannels']);
+        $this->write('src/Invalid.php', '<?php class');
+        $incomplete = $this->qmx(CheckCommand::class, ['paths' => ['src']] + $input, 4);
+        self::assertContains('coupling.unmatched-ce-limit', $incomplete['projectScope']['unjudgedChannels']);
+    }
+
+    #[Test]
+    public function itKeepsTheAcceptedMissWhenACompatibleDevRootAppears(): void
+    {
+        $this->write('composer.json', json_encode(['autoload' => ['psr-4' => ['App\\' => 'src/']], 'autoload-dev' => ['psr-4' => ['App\\Tests\\' => 'tests/']]], \JSON_THROW_ON_ERROR));
+        $this->limits(['exact:App\Tests\Gone']);
+        $input = ['baseline' => 'baseline.json', 'paths' => ['src']];
+        $this->qmx(BaselineGenerateCommand::class, $input, 0);
+        $before = $this->entries();
+        self::assertCount(1, $before);
+        $this->write('tests/T.php', '<?php namespace App\Tests; class T {}');
+        $cleanup = $this->qmx(BaselineCleanupCommand::class, $input, 0);
+        self::assertStringContainsString('No entry is a removal candidate.', $cleanup['display']);
+        $this->qmx(BaselineUpdateCommand::class, $input + ['--remove-stale' => true], 0);
+        self::assertSame($before, $this->entries());
+        unlink($this->root . '/tests/T.php');
+        rmdir($this->root . '/tests');
+        $this->write('src/Gone.php', '<?php namespace App\Tests\Gone; class Found {}');
+        $this->qmx(BaselineUpdateCommand::class, $input + ['--remove-stale' => true], 0);
+        self::assertSame([], $this->entries());
+    }
+
+    #[Test]
+    public function itDistinguishesTheLastRemovedPairFromAnActiveAudit(): void
+    {
+        $this->limits(['exact:App\Gone']);
+        $input = ['baseline' => 'baseline.json', 'paths' => ['src']];
+        $this->qmx(BaselineGenerateCommand::class, $input, 0);
+        $before = $this->entries();
+        self::assertCount(1, $before);
+        $this->write('qmx.yaml', "rules:\n  coupling.ce: {namespace: {enabled: true, limits: {}}}\nonly_rules: [coupling.ce]\n");
+        $this->qmx(BaselineUpdateCommand::class, $input + ['--remove-stale' => true], 0);
+        self::assertSame($before, $this->entries());
+        $display = $this->qmx(BaselineCleanupCommand::class, $input, 0)['display'];
+        self::assertStringContainsString('not measured', $display);
+    }
+
+    #[Test]
+    public function itAttributesMixedWritersAndDeduplicatesInstalledSources(): void
+    {
+        $this->limits(['exact:App\Shared', 'exact:App\First', 'exact:App\Second'], 'vendor/team/base.yaml');
+        $this->limits(['exact:App\Shared'], imports: "imports: [vendor/team/base.yaml]\n");
+        $report = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'json'], 0);
+        self::assertCount(1, $report['violations']);
+        self::assertStringContainsString('base.yaml', $report['violations'][0]['message']);
+        self::assertStringContainsString('qmx.yaml', $report['violations'][0]['message']);
+        self::assertCount(2, $report['projectScope']['unjudgedValues']);
+        self::assertSame(['installed-configuration'], array_column($report['projectScope']['reasons'], 'kind'));
+    }
+
+    #[Test]
+    public function itRemovesOnlyTheDeletedSelectorAfterOneMissMovesToInstalledConfiguration(): void
+    {
+        $this->limits(['exact:App\Moved', 'exact:App\Deleted', 'exact:App\Lib']);
+        $input = ['baseline' => 'baseline.json', 'paths' => ['src']];
+        $this->qmx(BaselineGenerateCommand::class, $input, 0);
+        $before = $this->entries();
+        self::assertCount(2, $before);
+        $this->limits(['exact:App\Moved'], 'vendor/team/base.yaml');
+        $this->limits(['exact:App\Lib'], imports: "imports: [vendor/team/base.yaml]\n");
+        $cleanup = $this->qmx(BaselineCleanupCommand::class, $input, 0);
+        self::assertStringContainsString('1 entry could be removed', $cleanup['display']);
+        $explain = $this->qmx(BaselineExplainCommand::class, ['--baseline' => 'baseline.json', 'paths' => ['src'], 'subject' => 'project:'], 0);
+        self::assertStringContainsString('the audit ran but could not judge this configured value', $explain['display']);
+        $this->qmx(BaselineUpdateCommand::class, $input + ['--remove-stale' => true], 0);
+        $after = $this->entries();
+        self::assertCount(1, $after);
+        self::assertContains($after[0], $before);
+        $this->limits(['exact:App\Moved']);
+        self::assertSame([], $this->findings(0, ['--baseline' => 'baseline.json']));
+    }
+
+    /** @return array<mixed> */
+    private function entries(): array
+    {
+        $entries = json_decode((string) file_get_contents($this->root . '/baseline.json'), true, flags: \JSON_THROW_ON_ERROR)['entries'];
+        return array_merge(...array_values($entries));
+    }
+
+    /** @param list<string> $keys */
+    private function limits(array $keys, string $file = 'qmx.yaml', string $imports = ''): void
+    {
+        $rows = array_map(static fn(string $key): string => "        '$key': {warning: 7, error: 9}", $keys);
+        $this->write($file, $imports . "only_rules: [coupling.ce]\nrules:\n  coupling.ce:\n    namespace:\n      limits:\n" . implode("\n", $rows) . "\n");
     }
 
     #[Test]
@@ -320,6 +567,6 @@ final class EfferentLimitIntegrationTest extends TestCase
             self::assertSame($exit, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
         }
 
-        return ($input['--format'] ?? null) === 'json' ? (array) json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR) : [];
+        return ($input['--format'] ?? null) === 'json' ? (array) json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR) : ['display' => $tester->getDisplay()];
     }
 }

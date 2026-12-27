@@ -202,7 +202,7 @@ final class RunPreparation
             $discovery->measuredScope->judgement(),
             $coverage->analyzedFiles,
             $coverage->failurePaths(),
-        );
+        )->withWithheldValues($ruleExecution->population->withheldValues());
         foreach ($this->ruleProducerPreparation->architectureGaps($ruleExecution->population) as $channel) {
             $subjectCoverage = $subjectCoverage->withChannelGap($channel);
         }
@@ -249,7 +249,7 @@ final class RunPreparation
         if (($movement->changes ?? []) === []) {
             $discoveredFiles = $discoveredFiles->withoutReplay();
         }
-        $measuredScope = $configuration->projectScope->withDiscoveredFiles($discoveredFiles);
+        $measuredScope = $configuration->projectScope->withDiscoveredFiles($discoveredFiles, $this->rulePublication->namespaceLimitHeads());
         $eligiblePaths = [];
         $publishedByInput = [];
         foreach ($discoveredFiles->eligibleFiles as $file) {

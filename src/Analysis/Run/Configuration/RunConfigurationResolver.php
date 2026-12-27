@@ -143,7 +143,7 @@ final class RunConfigurationResolver implements RunConfigurationResolverInterfac
     }
 
     /**
-     * Whether a literal (`exact` or `subtree`) selector stands anywhere in a
+     * Whether a literal (`exact` or `subtree`) selector or limit key stands anywhere in a
      * value other than under `suppress_paths`: the only reader of what removed
      * code declares is a literal namespace suppression value, global or under
      * a rule. Another rule option shaped like a selector only costs the survey.
@@ -159,12 +159,21 @@ final class RunConfigurationResolver implements RunConfigurationResolverInterfac
             return true;
         }
         foreach ($value as $key => $item) {
+            if (self::isNamespaceLimit((string) $key, $item)) {
+                return true;
+            }
             if (!self::spellsPathSuppression((string) $key) && self::hasLiteralNamespaceSelector($item)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    private static function isNamespaceLimit(string $key, mixed $item): bool
+    {
+        return \is_array($item) && isset($item['warning'], $item['error'])
+            && (str_starts_with($key, 'exact:') || str_starts_with($key, 'subtree:'));
     }
 
     private static function spellsPathSuppression(string $key): bool

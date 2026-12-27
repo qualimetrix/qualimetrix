@@ -11,7 +11,7 @@ final readonly class BoundaryThresholdSources
 {
     /**
      * @param array<string, list<ThresholdOverride>> $thresholdOverridesByFile
-     * @param array<string, array<string, int|float>> $configuredThresholds
+     * @param array<string, array<string, int|float|null>> $configuredThresholds
      */
     public function __construct(
         public array $thresholdOverridesByFile,

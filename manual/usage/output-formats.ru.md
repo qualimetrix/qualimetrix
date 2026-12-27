@@ -1456,6 +1456,8 @@ Skips называют запись, не ставшую единицей ана
 
 ## Охват проекта во всех форматах {#project-scope-in-every-format}
 
+Для `coupling.unmatched-cbo-limit` и `coupling.unmatched-ce-limit` команды `check` и `directives` перечисляют пропущенные селекторы в `unjudgedValues`. Канал попадает в `unjudgedChannels`, только если не удалось проверить ни один активный порог. Текстовая сводка показывает до трёх значений. Отдельное предупреждение в stderr об исключённом коде касается только подавлений. Форматы без охвата проекта опускают эту детализацию.
+
 Отчёт публикует итоговое измерение, объединяющее захваченный Composer-состав
 и фактический выбор записей. Initial target-state до обхода не является итогом:
 отсутствующий в selection пустой каталог сам по себе не означает пропущенный PHP.
@@ -1477,7 +1479,8 @@ Skips называют запись, не ставшую единицей ана
 `suppression.unmatched-namespace`.
 Второй используют `discovery.unmatched-exclude`, `suppression.unmatched-path`
 и `suppression.unmatched-rule-ledger`; namespace-значения последнего также
-спрашивают первый. Всего десять каналов.
+спрашивают первый. Ещё два аудита порогов пространств имён проверяют отдельные
+литеральные значения. Всего двенадцать каналов.
 
 Для `suppression.unmatched-namespace` и namespace-значений под
 `suppression.unmatched-rule-ledger` литеральное (`exact`/`subtree`) значение

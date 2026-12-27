@@ -55,6 +55,11 @@ final class FrameworkNamespaceSelectorParser
             );
         }
 
+        return self::pattern($kind, $pattern, $selector);
+    }
+
+    public static function pattern(string $kind, string $pattern, ResolvedValueInterface $selector): NamespacePattern
+    {
         try {
             return new NamespacePattern(SelectorDefinition::fromKindAndValue($kind, $pattern));
         } catch (InvalidArgumentException $e) {

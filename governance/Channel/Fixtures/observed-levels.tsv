@@ -57,6 +57,8 @@ coupling.class-rank#coupling.class-rank	class
 coupling.distance#coupling.distance	namespace
 coupling.instability#coupling.instability.class	class
 coupling.instability#coupling.instability.namespace	namespace
+coupling.unmatched-cbo-limit#coupling.unmatched-cbo-limit	project
+coupling.unmatched-ce-limit#coupling.unmatched-ce-limit	project
 coupling.unmatched-framework-namespace#coupling.unmatched-framework-namespace	project
 design.data-class#design.data-class	class
 design.dit#design.dit	class

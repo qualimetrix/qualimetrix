@@ -698,7 +698,9 @@ file selection cannot make the logical class exact.
 final measured judgement, rather than this enum alone, answers declaration
 absence and selector/path completeness separately. Missing observed PHP, authored
 PHP removal, generated removal and uncertain denominator are named causes.
-All ten project-scoped channels use these measured questions.
+`ReportProjectScope::measured` also projects the main rule population's
+withheld namespace limits and their installed sources. Their channels
+appear only if at least one selector was withheld and none was judged.
 
 Each published skipped value has `{channel, option, pattern}`.
 `unjudgedChannels` lists channels with no judged value; a partially judged channel
@@ -706,7 +708,7 @@ can be absent while its skipped values remain named. This now holds for
 `suppression.unmatched-namespace` too: removed code (excluded PHP, generated files)
 leaves a literal value judged when it cannot declare that namespace, so the channel
 is absent from `unjudgedChannels` once one of its values was judged.
-A caller that computes no values, the directive audit, still names it. The six
+The directive audit computes no suppression values and still names it. The six
 other namespace-claim channels stay all-or-nothing. A file that failed analysis leaves
 every namespace value unjudged, so the channel is named again when none was judged. Reasons retain
 flat named cause fields even on a `covered` run. Namespace location still uses

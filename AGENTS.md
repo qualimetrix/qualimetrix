@@ -79,6 +79,8 @@ everything the tool can do. Check `bin/qmx rules` for registered IDs and the
 - Metrics and rules: complexity, maintainability, coupling, cohesion, size,
   design, duplication, code smells, security, layer policy, forbidden routes,
   unreached declarations and dependency cycles.
+- Named namespace limits and unmatched selector audits: `coupling.cbo` and
+  `coupling.ce` under `namespace.limits`.
 - Analysis: computed metrics and health, debt and impact ranking, presets,
   parallel collection, AST caching and profiling.
 - Workflow: baseline ceilings, inline directives and audits, Git reports and

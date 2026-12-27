@@ -42,7 +42,7 @@ final readonly class ProjectScopePresenter
             $judgedChannels[] = ProjectScopeChannels::WALK_CHANNEL;
         }
 
-        return ReportProjectScope::measured($measurement, $unjudged, $judgedChannels)->withReasons($reasons);
+        return ReportProjectScope::measured($measurement, $unjudged, $judgedChannels, $result->ruleExecution?->population)->withReasons($reasons);
     }
 
     /**

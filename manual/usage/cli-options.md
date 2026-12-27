@@ -1607,6 +1607,7 @@ CSV or a scalar is not that sequence. Null does not become text. Writing the sam
 canonical option twice through aliases or `--rule-opt` in one invocation refuses.
 A dotted option address traverses only a declared level slot, never arbitrary
 channel-keyed dictionaries. Put `suppress_namespace_channels` maps in YAML.
+Use YAML for `namespace.limits` on `coupling.cbo` and `coupling.ce` too. `--rule-opt` can adjust the shared thresholds only.
 
 A bare name selects an exact producer or channel; `X.*` selects strict descendants.
 A pair `channel-name:level` requires that declared channel code to report at the

@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Finding\Contract;
 use LogicException;
 
 use Qualimetrix\Analysis\Finding\Contract\Channel\OptionActivity;
+use Qualimetrix\Analysis\Finding\Contract\Rule\NamespaceLimitOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 
 final readonly class ResolvedRuleOptions
@@ -27,6 +28,13 @@ final readonly class ResolvedRuleOptions
     public function all(): array
     {
         return $this->options;
+    }
+
+    /** @return list<string> */
+    public function namespaceLimitHeads(string $producer): array
+    {
+        $options = $this->options[$producer] ?? null;
+        return $options instanceof NamespaceLimitOptionsInterface ? $options->namespaceLimitHeads() : [];
     }
 
     public function suppressionFor(string $producer): RuleSuppression

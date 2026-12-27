@@ -40,6 +40,11 @@ value did get worse.
 
 ## When absence means something
 
+**A configured value left unjudged by a running audit is not comparable.**
+Coverage keeps the exact channel and occurrence so a move to an installed
+package cannot make an accepted warning stale. Marking the whole producer
+unmeasured would suggest cleanup and hide unrelated repairs.
+
 **A missing finding is not proof of a repair.** A disabled rule, narrower paths,
 a new exclusion or an unreadable file also removes it. An entry is stale only
 when a complete run covered everything that could produce it; otherwise it is

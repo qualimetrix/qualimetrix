@@ -628,6 +628,14 @@ view and never imports file-to-namespace attribution from reporting selection.
 
 ## Selected rule populations
 
+`NamespaceLimitOptionsInterface` adds the project audit switch and requested
+heads to hierarchical options. `RuleOptionShape::record` describes the closed
+fields of a named entry. `ChannelPublication` selects project producers before
+`FindingPublication` asks `ResolvedRuleOptions` for their heads. A bounded list
+of withheld namespace limits accompanies the ordinary `JudgedPopulation`
+partition: examples alone cannot recover every skipped occurrence. Only the
+main execution supplies those facts for reports and `SubjectCoverageFacts`.
+
 `JudgedMetrics` remains exposed through `ChannelDeclaration.judges`. Assembly
 validates its catalog keys and the runtime channel registry reads their reach;
 the manifest records these exact readers through the declaration surface. Rule

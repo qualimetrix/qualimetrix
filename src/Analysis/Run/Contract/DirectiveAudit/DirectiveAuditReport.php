@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Contract\DirectiveAudit;
 
+use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveSweepScope;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveVerdict;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
@@ -46,5 +47,6 @@ final readonly class DirectiveAuditReport
         public int $producedFindings,
         public ProjectScopeMeasurement $projectScope,
         public DirectiveSweepScope $sweep = DirectiveSweepScope::Narrow,
+        public ?JudgedPopulation $population = null,
     ) {}
 }

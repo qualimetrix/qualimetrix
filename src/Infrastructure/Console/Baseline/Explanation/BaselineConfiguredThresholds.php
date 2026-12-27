@@ -95,7 +95,7 @@ final readonly class BaselineConfiguredThresholds
     ) {}
 
     /**
-     * @return array<string, array<string, int|float>> channel key => level value => configured warning boundary
+     * @return array<string, array<string, int|float|null>> channel key => level value => configured warning boundary
      */
     public function resolve(): array
     {
@@ -115,7 +115,7 @@ final readonly class BaselineConfiguredThresholds
     /**
      * @param class-string<RuleDefinitionInterface> $ruleClass
      *
-     * @return array<string, array<string, int|float>>
+     * @return array<string, array<string, int|float|null>>
      */
     private function producerThresholds(string $ruleClass): array
     {
@@ -132,7 +132,8 @@ final readonly class BaselineConfiguredThresholds
             }
             foreach ($declaration->levels as $level) {
                 $threshold = self::thresholdFor($options, $level);
-                if ($threshold !== null) {
+                // Preserve an ambiguous level so an unresolved subject cannot inherit the class number.
+                if ($threshold !== null || $options instanceof HierarchicalRuleOptionsInterface) {
                     $rows[$channelKey][$level->value] = $threshold;
                 }
             }

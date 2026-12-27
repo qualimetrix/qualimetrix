@@ -8,10 +8,11 @@ use InvalidArgumentException;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ConfiguredValueWriters;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedMapInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
+use Qualimetrix\Analysis\Evidence\Coupling\Configuration\FrameworkNamespaceSelectorParser;
+use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape;
-use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdPair;
+use Qualimetrix\Core\Pattern\NamespaceMatcher;
 use Qualimetrix\Core\Pattern\NamespacePattern;
-use Qualimetrix\Core\Pattern\SelectorDefinition;
 use Qualimetrix\Core\Pattern\SelectorKind;
 
 /** Complete bands merge by selector. A bare name never supplies a band. */
@@ -20,7 +21,20 @@ final readonly class NamespaceLimits
     /** @param list<NamespaceLimit> $entries */
     public function __construct(public array $entries = []) {}
 
-    public static function shape(): RuleOptionShape
+    /** @param array<string, RuleOptionShape> $extra */
+    public static function keys(array $extra): RuleOptionKeySet
+    {
+        return RuleOptionKeySet::of([
+            'enabled' => RuleOptionShape::boolean()->orNull(),
+            'error' => RuleOptionShape::integer()->orNull(),
+            'limits' => self::shape(),
+            ...$extra,
+            'threshold' => RuleOptionShape::integer()->orNull(),
+            'warning' => RuleOptionShape::integer()->orNull(),
+        ])->band('threshold', 'warning', 'error');
+    }
+
+    private static function shape(): RuleOptionShape
     {
         return RuleOptionShape::mapOf(RuleOptionShape::record([
             'warning' => RuleOptionShape::integer()->orNull(),
@@ -37,15 +51,19 @@ final readonly class NamespaceLimits
         if ($map === null) {
             return new self();
         }
-        if (\count($map->entries()) > SelectorDefinition::MAX_SELECTOR_COUNT) {
-            $map->refuse('Use at most 256 namespace limit selectors per rule.');
-        }
+        $patterns = [];
         $entries = [];
         foreach ($map->entries() as $key => $body) {
             $pattern = self::pattern((string) $key, $body);
+            $patterns[] = $pattern;
             if ($body instanceof ResolvedMapInterface) {
-                $entries[] = new NamespaceLimit($pattern, self::band($body), ConfiguredValueWriters::fromProvenance($body->contributors()));
+                $entries[] = self::entry($pattern, $body);
             }
+        }
+        try {
+            new NamespaceMatcher($patterns);
+        } catch (InvalidArgumentException $exception) {
+            $map->refuse($exception->getMessage());
         }
         return new self($entries);
     }
@@ -57,21 +75,28 @@ final readonly class NamespaceLimits
             || preg_match('~\A(exact|subtree):(' . $segment . '(?:\\\\' . $segment . ')*)\z~', $key, $parts) !== 1) {
             $body->refuse("Use a namespace limit key such as 'exact:App\Billing' or 'subtree:App' with single quotes in YAML.");
         }
-        try {
-            return new NamespacePattern(SelectorDefinition::fromKindAndValue($parts[1], $parts[2]));
-        } catch (InvalidArgumentException $exception) {
-            $body->refuse($exception->getMessage());
-        }
+        return FrameworkNamespaceSelectorParser::pattern($parts[1], $parts[2], $body);
     }
 
-    private static function band(ResolvedMapInterface $body): ThresholdPair
+    private static function entry(NamespacePattern $pattern, ResolvedMapInterface $body): NamespaceLimit
     {
         $warning = $body->get('warning')?->plain();
         $error = $body->get('error')?->plain();
         if (!\is_int($warning) || !\is_int($error) || $warning > $error) {
             $body->refuse('Supply both warning and error in each namespace limit, with warning less than or equal to error.');
         }
-        return new ThresholdPair($warning, $error);
+        return new NamespaceLimit($pattern, $warning, $error, ConfiguredValueWriters::fromProvenance($body->contributors()));
+    }
+
+    public function hasDifferentWarning(int $warning): bool
+    {
+        return array_any($this->entries, static fn(NamespaceLimit $entry): bool => $entry->warning !== $warning);
+    }
+
+    /** @return list<string> */
+    public function heads(): array
+    {
+        return array_map(static fn(NamespaceLimit $entry): string => $entry->pattern->definition->value, $this->entries);
     }
 
     public function winner(string $namespace): ?NamespaceLimit

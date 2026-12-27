@@ -256,7 +256,7 @@ final class CheckScopeResolverTest extends TestCase
     /** @return list<string> */
     private static function sortedProjectChannels(): array
     {
-        $channels = ProjectScopeChannels::PROJECT_SCOPED_CHANNELS;
+        $channels = array_values(array_diff(ProjectScopeChannels::PROJECT_SCOPED_CHANNELS, ProjectScopeChannels::LIMIT_CHANNELS));
         sort($channels);
 
         return $channels;

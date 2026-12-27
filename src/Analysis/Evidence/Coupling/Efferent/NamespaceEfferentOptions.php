@@ -9,7 +9,6 @@ use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\NamespaceLimits;
 use Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
-use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdPair;
 use Qualimetrix\Analysis\Finding\Contract\Rule\Override\StandardOverrideValidatorTrait;
 use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface;
 
@@ -32,17 +31,17 @@ final readonly class NamespaceEfferentOptions implements LevelOptionsInterface, 
 
     public static function acceptedOptionKeys(): RuleOptionKeySet
     {
-        return self::keys([]);
+        return NamespaceLimits::keys([]);
     }
 
-    private static function configured(ResolvedRuleOptionValues $config, ThresholdPair $band, NamespaceLimits $limits): self
+    private static function configured(ResolvedRuleOptionValues $config, int $warning, int $error, NamespaceLimits $limits): self
     {
-        return new self($config->boolean('enabled', self::limited($config, $limits)), $band->integerWarning(), $band->integerError(), $limits);
+        return new self($config->boolean('enabled', self::limited($config, $limits)), $warning, $error, $limits);
     }
 
-    private function selected(ThresholdPair $band, string $selector): self
+    private function selected(int $warning, int $error, string $selector): self
     {
-        return new self($this->enabled, $band->integerWarning(), $band->integerError(), selector: $selector);
+        return new self($this->enabled, $warning, $error, selector: $selector);
     }
 
     public function withOverride(int|float|null $warning, int|float|null $error): static

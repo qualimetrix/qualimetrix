@@ -54,6 +54,7 @@ use Qualimetrix\Core\Symbol\SymbolType;
 final class CboRule extends AbstractRule implements HierarchicalRuleInterface
 {
     public const string NAME = 'coupling.cbo';
+    public const string UNMATCHED = 'coupling.unmatched-cbo-limit';
 
     public const string DESCRIPTION = 'Checks CBO (Coupling Between Objects) for classes by default and namespaces on request';
     public const string DOCS_PAGE = 'rules/coupling.md';
@@ -122,6 +123,7 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
     public static function channelDeclarations(): array
     {
         return [
+            self::UNMATCHED => self::namespaceLimitAudit(self::UNMATCHED, self::NAME),
             self::NAME => self::judgingHigher(
                 [MetricName::COUPLING_CBO,
                     MetricName::COUPLING_CBO_APP,
@@ -219,7 +221,8 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
             }
         }
 
-        return $findings;
+        $audit = CboOptions::audit(self::NAME, self::UNMATCHED);
+        return [...$findings, ...$audit->findings($context, $this->options->namespace->limits, self::channelDeclarations()[self::UNMATCHED])];
     }
 
     private function namespaceFinding(SymbolInfo $info, AnalysisContext $context, NamespaceCboOptions $options, ChannelDeclaration $declaration): ?Finding

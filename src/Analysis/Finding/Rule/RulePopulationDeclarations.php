@@ -24,6 +24,20 @@ use Qualimetrix\Core\Symbol\SymbolType;
 /** The protected vocabulary for declaring rule eligibility, separate from runtime admission. */
 trait RulePopulationDeclarations
 {
+    protected static function namespaceLimitAudit(string $code, string $producer): ChannelDeclaration
+    {
+        $unit = 'configured-namespace-limit';
+        $level = SymbolLevel::Project;
+        return ChannelDeclaration::magnitude(WorseDirection::Higher, $level)
+            ->withoutConfiguredWarningBoundary()
+            ->describedAs('Reports namespace limits of ' . $producer . ' matching no namespace with its own type declarations')
+            ->withGates(
+                self::populationGate('scope', $code, $level, $unit, self::contextGuard('namespaceLimitReachable'), 'The run cannot locate this namespace limit in fully analysed roots.'),
+                self::populationGate('removed-code', $code, $level, $unit, self::contextGuard('namespaceLimitObserved'), 'Removed code may declare a matching namespace.'),
+                self::populationGate('installed-writer', $code, $level, $unit, self::contextGuard('configuredValueWrittenHere'), 'Only installed configuration supplied this limit.'),
+            );
+    }
+
     protected static function populationGate(string $id, FindingChannel|string $channel, SymbolLevel $level, string $unit, GatePredicate $predicate, string $reason, ?string $failureUnit = null): PopulationGate
     {
         return new PopulationGate($id, \is_string($channel) ? new FindingChannel($channel) : $channel, $level, $unit, $predicate, $reason, $failureUnit);

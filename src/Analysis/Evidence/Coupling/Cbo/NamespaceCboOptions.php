@@ -10,7 +10,6 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape;
-use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdPair;
 use Qualimetrix\Analysis\Finding\Contract\Rule\Override\StandardOverrideValidatorTrait;
 use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface;
 
@@ -42,13 +41,13 @@ final readonly class NamespaceCboOptions implements LevelOptionsInterface, Thres
         private ?string $selector = null,
     ) {}
 
-    private static function configured(ResolvedRuleOptionValues $config, ThresholdPair $thresholds, NamespaceLimits $limits): self
+    private static function configured(ResolvedRuleOptionValues $config, int $warning, int $error, NamespaceLimits $limits): self
     {
         $configured = self::limited($config, $limits) || $config->node('min-class-count') !== null;
         return new self(
             enabled: $config->boolean('enabled', $configured),
-            warning: $thresholds->integerWarning(),
-            error: $thresholds->integerError(),
+            warning: $warning,
+            error: $error,
             minClassCount: $config->integer('min-class-count', 3),
             limits: $limits,
         );
@@ -56,7 +55,7 @@ final readonly class NamespaceCboOptions implements LevelOptionsInterface, Thres
 
     public static function acceptedOptionKeys(): RuleOptionKeySet
     {
-        return self::keys(['min-class-count' => RuleOptionShape::integer()->orNull()]);
+        return NamespaceLimits::keys(['min-class-count' => RuleOptionShape::integer()->orNull()]);
     }
 
     public function withOverride(int|float|null $warning, int|float|null $error): static
@@ -71,9 +70,9 @@ final readonly class NamespaceCboOptions implements LevelOptionsInterface, Thres
         );
     }
 
-    private function selected(ThresholdPair $band, string $selector): self
+    private function selected(int $warning, int $error, string $selector): self
     {
-        return new self($this->enabled, $band->integerWarning(), $band->integerError(), $this->minClassCount, selector: $selector);
+        return new self($this->enabled, $warning, $error, $this->minClassCount, selector: $selector);
     }
 
 }

@@ -137,6 +137,16 @@ final readonly class FindingPublication implements RulePublicationInterface
         return new ChannelPublication($this->readyEnablement());
     }
 
+    public function namespaceLimitHeads(): array
+    {
+        $options = $this->ruleConfiguration->resolvedOptions();
+        $heads = [];
+        foreach ($this->publication()->projectProducers() as $producer) {
+            array_push($heads, ...$options->namespaceLimitHeads($producer));
+        }
+        return array_values(array_unique($heads));
+    }
+
     public function levelActivity(): LevelActivity
     {
         $this->prepareSnapshot();

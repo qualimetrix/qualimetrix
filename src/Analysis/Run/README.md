@@ -144,7 +144,8 @@ a removed directory, an excluded file link, an unlistable child) the namespaces 
 unknown and the descent returns to stopping at the first PHP file. The survey runs
 only when `RunConfiguration::$hasLiteralNamespaceSuppression` is true (computed by
 `RunConfigurationResolver`: a literal global `suppress_namespaces` value or any rule
-option other than `suppress_paths`); otherwise it stays known-empty until a PHP file
+option other than `suppress_paths`, including a selector key with a complete
+namespace limit); otherwise it stays known-empty until a PHP file
 is removed, then unknown (entries without PHP do not close it), and discovery keeps
 its metadata-only cost. `check` adds its `--suppress-namespace` values through
 `RunConfiguration::withNamespaceSuppressionValues()`, so a literal CLI value funds
@@ -287,12 +288,17 @@ is unknown. `judgesExcludeSelectors()` uses path completeness and universe certa
 separately, without Exclude/Generated doors as inputs. Settled `Removed` selectors
 survive a withheld answer.
 Two narrower questions, `judgesExactNamespace()` and `judgesNamespaceSubtree()`,
-serve only literal (`exact`/`subtree`) namespace suppression values: when the sole
+serve literal (`exact`/`subtree`) namespace suppressions and limits: when the sole
 doors are `Exclude` with PHP evidence and `Generated`, they withhold just the values
 the removed code's declared namespaces (and their ancestors) could bind, and they
 consult those namespaces even when no door is open (removal outside the measured
 universe). Every other door, an unknown `RemovedCodeNamespaces` and `regex` values
 withhold as under the first question.
+
+`ProjectScopeMeasurement::withDiscoveredFiles` captures PSR-4 availability for
+each distinct namespace head requested by published audits. `ScopeAdmission`
+charges one entry and the bytes of the head and answer. The judgement stays
+with the live roster and replay; no new snapshot field is needed.
 
 Path coverage compares PHP files: a complete explicit roster can cover a known
 universe. An observed outside-selection regular `.php` is a missing file even

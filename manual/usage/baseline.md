@@ -401,6 +401,8 @@ unknown keys are not carried. Entry selectors change when channel identity chang
 ### Explain a boundary
 <!-- man: command baseline:explain -->
 
+When CBO or Ce warning limits vary by namespace, `baseline:explain` can show `(not resolvable from configuration)`. Read the applied threshold in the finding. An audited selector left unjudged is `not-compared` (`configured-value-unjudged`); cleanup does not suggest removing it. Removing the last pair turns off that audit, leaving its entries unmeasured until explicitly removed.
+
 An empty `--channel=` refuses with exit 3.
 
 ```bash

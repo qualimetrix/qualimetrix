@@ -8,7 +8,10 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Evidence\Coupling\Efferent\EfferentOptions;
+use Qualimetrix\Analysis\Evidence\Coupling\Efferent\EfferentRule;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorOutcome;
+use Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface;
 use Qualimetrix\Analysis\Run\Configuration\ProjectScopeCoverage;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceProof;
@@ -89,6 +92,45 @@ final class PreparedSelectionTest extends TestCase
         $this->preparation = $preparation;
 
         return $this->fixture->prepared()->runConfiguration;
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itCapturesNamespaceReachOnceBeforeRulesAndReplay(bool $exists): void
+    {
+        $dev = $this->dir . '/tests';
+        if ($exists) {
+            mkdir($dev);
+        }
+        file_put_contents($this->dir . '/composer.json', json_encode([
+            'autoload' => ['psr-4' => ['App\\' => 'src/']],
+            'autoload-dev' => ['psr-4' => ['App\\Tests\\' => 'tests/']],
+        ], \JSON_THROW_ON_ERROR));
+        $root = AbsolutePath::fromString($this->dir);
+        $this->fixture = PreparedAnalysis::start($root, [AbsolutePath::fromString($this->dir . '/src')], [
+            'only_rules' => ['coupling.ce'],
+            'rules' => ['coupling.ce' => ['namespace' => ['limits' => ['subtree:App\Tests' => ['warning' => 1, 'error' => 2]]]]],
+        ], static function (\Symfony\Component\DependencyInjection\ContainerBuilder $container): void {
+            $container->getAlias(RuleConfigurationInterface::class)->setPublic(true);
+        });
+        $preparation = $this->fixture->container()->get(RunPreparation::class);
+        self::assertInstanceOf(RunPreparation::class, $preparation);
+        $run = $this->fixture->prepared()->runConfiguration;
+        self::assertTrue($run->hasLiteralNamespaceSuppression);
+        [$prepared, $measurement] = $preparation->prepare($run, shouldObserveSources: true);
+        $roster = RosterCapture::capture($prepared, 1000, 100000);
+        self::assertNotNull($roster);
+        self::assertSame($measurement->judgement(), $prepared->context->projectScope);
+        self::assertSame($measurement->judgement(), $roster->scope);
+        self::assertSame(['declared' => true, 'available' => ['App\Tests' => !$exists]], $roster->scope->namespaceHeads);
+        $exists ? rmdir($dev) : mkdir($dev);
+        clearstatcache();
+        $configuration = $this->fixture->container()->get(RuleConfigurationInterface::class);
+        self::assertInstanceOf(RuleConfigurationInterface::class, $configuration);
+        $options = $configuration->resolvedOptions()->for(EfferentRule::NAME);
+        self::assertInstanceOf(EfferentOptions::class, $options);
+        self::assertCount($exists ? 0 : 1, (new EfferentRule($options))->analyze($prepared->context));
     }
 
     #[Test]

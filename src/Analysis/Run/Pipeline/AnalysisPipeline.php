@@ -125,6 +125,7 @@ final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAudi
             producedFindings: \count($produced),
             sweep: $sweep,
             projectScope: $measuredScope,
+            population: $prepared->ruleExecution->population,
         );
     }
 

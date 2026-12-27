@@ -25,7 +25,7 @@ final class RunConfiguration
     /**
      * @param list<PathPattern> $pathExcludes
      * @param list<AuthoredExclude> $authoredPathExcludes
-     * @param bool $hasLiteralNamespaceSuppression whether a literal namespace suppression value will ask what removed code declares
+     * @param bool $hasLiteralNamespaceSuppression whether a literal namespace suppression or limit will ask what removed code declares
      */
     public function __construct(
         public readonly array $pathExcludes,

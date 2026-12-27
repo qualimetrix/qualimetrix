@@ -79,9 +79,9 @@ dropping configured findings: `@qmx-ignore` already names another mechanism.
 
 **Absence is asked as two questions: is all code known, and are all paths known.** Removed or generated code can hide a declaration, so claims about missing classes and namespaces are withheld beside it. It does not hide a path, so an unused `exclude` is still reported. One shared answer was rejected: it either accused correct configuration or silenced the exclude audit whenever something was excluded. The published scope state answers neither question.
 
-**Of the claims about missing namespaces, only exact and subtree suppressions
-are still judged beside removed code, and only when that code does not declare
-the namespace.** Whether removed code declares such a namespace follows from its
+**Exact and subtree suppressions and namespace limits can still be judged beside
+removed code.** A proven match stands. A miss requires evidence that removed
+code cannot declare that namespace. Whether it does follows from its
 `namespace` statements alone. A regex stays unjudged beside code excluded from
 the run or generated, and so do the other claims about missing classes and
 namespaces: they also depend on class names, methods, references or parents,

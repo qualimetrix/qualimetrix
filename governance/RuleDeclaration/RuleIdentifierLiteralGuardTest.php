@@ -158,6 +158,8 @@ final class RuleIdentifierLiteralGuardTest extends TestCase
             'architecture.unmatched-type' => self::PROJECT_SCOPE_CHANNELS_REASON,
             'architecture.unreachable-layer' => self::PROJECT_SCOPE_CHANNELS_REASON,
             'cohesion.unmatched-exclude-method' => self::PROJECT_SCOPE_CHANNELS_REASON,
+            'coupling.unmatched-cbo-limit' => self::PROJECT_SCOPE_CHANNELS_REASON,
+            'coupling.unmatched-ce-limit' => self::PROJECT_SCOPE_CHANNELS_REASON,
             'coupling.unmatched-framework-namespace' => self::PROJECT_SCOPE_CHANNELS_REASON,
             'discovery.unmatched-exclude' => self::PROJECT_SCOPE_CHANNELS_REASON,
         ],

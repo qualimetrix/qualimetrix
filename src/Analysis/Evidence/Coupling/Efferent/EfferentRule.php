@@ -29,6 +29,7 @@ use Qualimetrix\Core\Symbol\SymbolType;
 final class EfferentRule extends AbstractRule implements HierarchicalRuleInterface
 {
     public const string NAME = 'coupling.ce';
+    public const string UNMATCHED = 'coupling.unmatched-ce-limit';
 
     public const string DESCRIPTION = 'Limits outgoing dependencies (Ce) of classes and namespaces on request';
     public const string DOCS_PAGE = 'rules/coupling.md';
@@ -69,6 +70,8 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
             foreach ($context->metrics->all(SymbolLevel::Namespace_) as $info) {
                 $findings[] = $this->namespaceFinding($info, $context, $this->options->namespace, $declaration);
             }
+            $audit = EfferentOptions::audit(self::NAME, self::UNMATCHED);
+            array_push($findings, ...$audit->findings($context, $this->options->namespace->limits, self::channelDeclarations()[self::UNMATCHED]));
         }
 
         return array_values(array_filter($findings));
@@ -84,6 +87,7 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
     public static function channelDeclarations(): array
     {
         return [
+            self::UNMATCHED => self::namespaceLimitAudit(self::UNMATCHED, self::NAME),
             self::NAME => self::judgingHigher(
                 [MetricName::COUPLING_CE, MetricName::COUPLING_CE_OWN],
                 SymbolLevel::Class_,
