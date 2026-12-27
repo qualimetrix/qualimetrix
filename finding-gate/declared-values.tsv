@@ -1,3 +1,1 @@
 kind	key	level	reason
-field	message	*	Explain measured inputs and effective limits without prescribing refactoring.
-field	recommendation	*	Replace repeated diagnoses and unsupported advice with measured context or no recommendation.

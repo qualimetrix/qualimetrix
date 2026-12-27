@@ -7,12 +7,141 @@
 # intentional contract popularity or structural inapplicability. Keep other
 # accepted quality signals under a finite @qmx-threshold or ratchet ceiling.
 
-# qmx.architecture.yaml is generated from the internal manifest and checked
-# whole by `composer architecture:check`. A key written here overrides it
-# outside that check, and a list replaces a list whole: writing
-# `architecture.layers` or one `architecture.allow.<layer>` here drops the
-# generated list instead of extending it.
+# The generated default view enforces owner boundaries. Views merge by name:
+# keep its lists in the generator and declare the namespace cycle policy here.
 imports: [qmx.architecture.yaml]
+
+architecture:
+  max_expanded_layers: 1000
+  views:
+    namespaces:
+      coverage: error
+      layers:
+        - {name: 'ns-{a}', patterns: ['Qualimetrix\{a}\*']}
+        - {name: 'ns-{a}-{b}', patterns: ['Qualimetrix\{a}\{b}\*']}
+        - {name: 'ns-{a}-{b}-{c}', patterns: ['Qualimetrix\{a}\{b}\{c}\*']}
+        - {name: 'ns-{a}-{b}-{c}-{d}', patterns: ['Qualimetrix\{a}\{b}\{c}\{d}\*']}
+        - {name: 'ns-{a}-{b}-{c}-{d}-{e}', patterns: ['Qualimetrix\{a}\{b}\{c}\{d}\{e}\*']}
+        - {name: 'ns-{a}-{b}-{c}-{d}-{e}-{f}', patterns: ['Qualimetrix\{a}\{b}\{c}\{d}\{e}\{f}\*']}
+        - name: external
+          patterns: ['**']
+          exclude:
+            patterns: ['Qualimetrix\**']
+      allow:
+        '*': [{target: '*', allow_cross_instance: true}]
+        # Each exact mark permits an existing return direction in this view only.
+        ns-Analysis-Configuration:
+          - {target: ns-Analysis-Configuration-Loader, allow_cycle: true}
+        ns-Analysis-Configuration-Contract-Document-Schema:
+          - {target: ns-Analysis-Configuration, allow_cycle: true}
+          - {target: ns-Analysis-Configuration-Contract-Document, allow_cycle: true}
+        ns-Analysis-Evidence-CodeSmell:
+          - {target: ns-Analysis-Evidence-CodeSmell-BooleanArgument, allow_cycle: true}
+          - {target: ns-Analysis-Evidence-CodeSmell-ControlFlow, allow_cycle: true}
+          - {target: ns-Analysis-Evidence-CodeSmell-Debug, allow_cycle: true}
+        ns-Analysis-Evidence-ComputedMetrics-Contract-Definition:
+          - {target: ns-Analysis-Evidence-ComputedMetrics-Contract-Finding, allow_cycle: true}
+        ns-Analysis-Evidence-ComputedMetrics-Evaluation:
+          - {target: ns-Analysis-Evidence-ComputedMetrics, allow_cycle: true}
+          - {target: ns-Analysis-Evidence-ComputedMetrics-Configuration, allow_cycle: true}
+        ns-Analysis-Evidence-ComputedMetrics-Health-Contract-Offender:
+          - {target: ns-Analysis-Evidence-ComputedMetrics-Health-Offender, allow_cycle: true}
+        ns-Analysis-Evidence-DependencyModel:
+          - {target: ns-Analysis-Evidence-DependencyModel-Contract-Observation, allow_cycle: true}
+        ns-Analysis-Evidence-DependencyModel-Extraction:
+          - {target: ns-Analysis-Evidence-DependencyModel-Extraction-Handler, allow_cycle: true}
+        ns-Analysis-Evidence-DependencyModel-Projection:
+          - {target: ns-Analysis-Evidence-DependencyModel, allow_cycle: true}
+        ns-Analysis-Evidence-DependencyModel-Query:
+          - {target: ns-Analysis-Evidence-DependencyModel-Contract-Observation, allow_cycle: true}
+        ns-Analysis-Evidence-DependencyModel-Reach:
+          - {target: ns-Analysis-Evidence-DependencyModel-Contract-Reach, allow_cycle: true}
+        ns-Analysis-Evidence-Measurement-Contract:
+          - {target: ns-Analysis-Evidence-Measurement-Visitor, allow_cycle: true}
+        ns-Analysis-Finding-Contract:
+          - {target: ns-Analysis-Finding-Contract-Configuration, allow_cycle: true}
+          - {target: ns-Analysis-Finding-Contract-Rule, allow_cycle: true}
+          - {target: ns-Analysis-Finding-Selection, allow_cycle: true}
+        ns-Analysis-Finding-Contract-Channel:
+          - {target: ns-Analysis-Finding-Contract, allow_cycle: true}
+          - {target: ns-Analysis-Finding-Contract-Rule, allow_cycle: true}
+          - {target: ns-Analysis-Finding-Contract-Rule-ChannelLevel, allow_cycle: true}
+          - {target: ns-Analysis-Finding-Population, allow_cycle: true}
+          - {target: ns-Analysis-Finding-RuleConfiguration-Selection, allow_cycle: true}
+        ns-Analysis-Finding-Contract-Configuration:
+          - {target: ns-Analysis-Finding-RuleConfiguration, allow_cycle: true}
+        ns-Analysis-Finding-Contract-Population:
+          - {target: ns-Analysis-Finding-Contract-Channel, allow_cycle: true}
+        ns-Analysis-Finding-Contract-Rule:
+          - {target: ns-Analysis-Finding-Rule, allow_cycle: true}
+        ns-Analysis-Finding-Contract-Rule-OptionLanguage:
+          - {target: ns-Analysis-Finding-Contract, allow_cycle: true}
+          - {target: ns-Analysis-Finding-Contract-Rule, allow_cycle: true}
+          - {target: ns-Analysis-Finding-RuleConfiguration, allow_cycle: true}
+          - {target: ns-Analysis-Finding-RuleConfiguration-OptionForms, allow_cycle: true}
+        ns-Analysis-Finding-Contract-Rule-Override:
+          - {target: ns-Analysis-Finding-Rule-Override, allow_cycle: true}
+        ns-Analysis-Finding-Contract-Selection:
+          - {target: ns-Analysis-Finding-Contract, allow_cycle: true}
+          - {target: ns-Analysis-Finding-Selection, allow_cycle: true}
+        ns-Analysis-Finding-Selection:
+          - {target: ns-Analysis-Finding-RuleConfiguration-Selection, allow_cycle: true}
+        ns-Analysis-Policy-Baseline-Contract-Entry:
+          - {target: ns-Analysis-Policy-Baseline-Contract, allow_cycle: true}
+        ns-Analysis-Policy-Inline-Contract-Suppression:
+          - {target: ns-Analysis-Policy-Inline-Contract-Directive, allow_cycle: true}
+        ns-Analysis-Policy-Inline-Directive:
+          - {target: ns-Analysis-Policy-Inline-Directive-Audit, allow_cycle: true}
+        ns-Analysis-Run-Contract-Collection:
+          - {target: ns-Analysis-Run-Collection, allow_cycle: true}
+        ns-Analysis-Run-Contract-Configuration:
+          - {target: ns-Analysis-Run-Contract-Discovery, allow_cycle: true}
+        ns-Analysis-Run-Discovery:
+          - {target: ns-Analysis-Run-Discovery-Observation, allow_cycle: true}
+        ns-Analysis-Run-Discovery-Selection:
+          - {target: ns-Analysis-Run-Discovery, allow_cycle: true}
+          - {target: ns-Analysis-Run-Discovery-Observation, allow_cycle: true}
+        ns-Analysis-Run-Movement:
+          - {target: ns-Analysis-Run-Preparation, allow_cycle: true}
+        ns-Analysis-Run-Observation:
+          - {target: ns-Analysis-Run-Contract-Observation, allow_cycle: true}
+          - {target: ns-Analysis-Run-Observation-Roster, allow_cycle: true}
+        ns-Analysis-Run-Observation-Roster:
+          - {target: ns-Analysis-Run-Contract-Observation, allow_cycle: true}
+        ns-Analysis-Snapshot-Format:
+          - {target: ns-Analysis-Snapshot-Contract-Storage, allow_cycle: true}
+        ns-Infrastructure-Cache:
+          - {target: ns-Infrastructure-Cache-Contract, allow_cycle: true}
+        ns-Infrastructure-Composer:
+          - {target: ns-Infrastructure-Composer-Declaration-Observation, allow_cycle: true}
+        ns-Infrastructure-Composer-Comparison:
+          - {target: ns-Infrastructure-Composer-Declaration, allow_cycle: true}
+        ns-Infrastructure-Composer-Observation:
+          - {target: ns-Infrastructure-Composer, allow_cycle: true}
+          - {target: ns-Infrastructure-Composer-Declaration, allow_cycle: true}
+          - {target: ns-Infrastructure-Composer-Declaration-Observation, allow_cycle: true}
+        ns-Infrastructure-Console-Publication:
+          - {target: ns-Infrastructure-Console-Refusal, allow_cycle: true}
+        ns-Infrastructure-Console-Refusal:
+          - {target: ns-Infrastructure-Console-Exhaustion, allow_cycle: true}
+        ns-Infrastructure-Console-Snapshot-Automatic:
+          - {target: ns-Infrastructure-Console-Application, allow_cycle: true}
+        ns-Infrastructure-Console-Snapshot-Query:
+          - {target: ns-Infrastructure-Console-Snapshot-History, allow_cycle: true}
+          - {target: ns-Infrastructure-Console-Snapshot-Query-Reach, allow_cycle: true}
+        ns-Infrastructure-Git-Comparison:
+          - {target: ns-Infrastructure-Git, allow_cycle: true}
+          - {target: ns-Infrastructure-Git-Base, allow_cycle: true}
+        ns-Infrastructure-Profiler:
+          - {target: ns-Infrastructure-Profiler-Export, allow_cycle: true}
+        ns-Reporting-Contract-Report:
+          - {target: ns-Reporting, allow_cycle: true}
+          - {target: ns-Reporting-Health, allow_cycle: true}
+        ns-Reporting-FindingPublication:
+          - {target: ns-Reporting-Formatter-Json, allow_cycle: true}
+          - {target: ns-Reporting-Formatter-Text, allow_cycle: true}
+        ns-Reporting-Formatter-Detail:
+          - {target: ns-Reporting-Formatter-Text, allow_cycle: true}
 
 # Direct invocations default to error; composer selfcheck judges warnings too.
 failOn: error

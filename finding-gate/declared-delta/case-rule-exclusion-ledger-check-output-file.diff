@@ -1,5 +1,0 @@
---- candidate
-+++ reference (mapped)
-@@ -292,1 +292,1 @@
--            "recommendation": "Parameters: 5 (threshold: 4) — consider introducing a parameter object",
-+            "recommendation": "Parameters: 5 (threshold: 4) \u2014 consider introducing a parameter object",

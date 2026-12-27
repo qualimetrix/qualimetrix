@@ -1,8 +1,0 @@
---- candidate
-+++ reference (mapped)
-@@ -199,1 +199,1 @@
--            "recommendation": "Cyclomatic complexity: 4 (threshold: 2) — high CCN with low cognitive complexity (4) suggests mechanical branching (switch/match). Lower refactoring priority.",
-+            "recommendation": "Cyclomatic complexity: 4 (threshold: 2) \u2014 high CCN with low cognitive complexity (4) suggests mechanical branching (switch/match). Lower refactoring priority.",
-@@ -224,1 +224,1 @@
--            "recommendation": "Cyclomatic complexity: 4 (threshold: 2) — high CCN with low cognitive complexity (4) suggests mechanical branching (switch/match). Lower refactoring priority.",
-+            "recommendation": "Cyclomatic complexity: 4 (threshold: 2) \u2014 high CCN with low cognitive complexity (4) suggests mechanical branching (switch/match). Lower refactoring priority.",
