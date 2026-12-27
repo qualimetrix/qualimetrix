@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `snapshot:graph:cycles --propose-cut=GROUP` suggests links to remove to break unmarked cycles in a view or namespace component. It reports the cost and whether the minimum was proven. Only references covered by `allow_cycle` are excluded.
+
+## [0.39.0] - 2026-12-27
+
+### Changed
+
 - Set `encapsulation: signature` on a layer with `exposes` to catch internal types in its public API, or `strict` to catch all direct references from the contract to its internals. `architecture:test-policy` can check `architecture.contract-leak` and `snapshot:export` includes active modes in layer definitions.
 - The Docker image now runs the same PHAR build as standalone installations. Set `COMPOSER_ROOT_VERSION` at build time to report a specific version. Install Git hooks on the host where commits run.
 
@@ -2070,7 +2075,8 @@ Initial release.
 [0.9.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/qualimetrix/qualimetrix/compare/v0.7.0...v0.7.1
-[Unreleased]: https://github.com/qualimetrix/qualimetrix/compare/v0.38.0...HEAD
+[Unreleased]: https://github.com/qualimetrix/qualimetrix/compare/v0.39.0...HEAD
+[0.39.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.36.1...v0.37.0
 [0.36.1]: https://github.com/qualimetrix/qualimetrix/compare/v0.36.0...v0.36.1

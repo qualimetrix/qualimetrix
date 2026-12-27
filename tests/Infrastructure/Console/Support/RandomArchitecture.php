@@ -62,6 +62,96 @@ final class RandomArchitecture
     }
 
     /**
+     * Disjoint probes share one collection. Each source makes just the link asked
+     * about, so a refusal from check can serve as that entry's expectation.
+     * Keep this stream independent of the historical projects and forgotten().
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function writeProbes(int $seed): array
+    {
+        $draw = new Randomizer(new Mt19937($seed));
+        [$from, $to] = $draw->shuffleArray(['Sales', 'Stock', 'Orders', 'Billing']);
+        [$first, $last] = $draw->shuffleArray(['Api', 'Domain', 'Store']);
+        $source = "App\\{$from}\\{$first}";
+        $target = "App\\{$to}\\{$last}";
+        $kinds = ['extends', 'implements', 'attribute', 'docblock'];
+        $allowed = \array_slice($draw->shuffleArray($kinds), 0, $draw->getInt(1, 4));
+        $layers = [
+            ['name' => 'text', 'patterns' => ['App\Text']],
+            ['name' => 'printable', 'patterns' => ['App\Printer'], 'match' => 'all', 'implements' => ['\Stringable']],
+            ['name' => 'plain', 'patterns' => ['App\Printer', 'App\Plain']],
+            ['name' => '{ctx}-{role}', 'patterns' => ['App\{ctx}\{role}\**'], 'exposes' => ['App\{ctx}\{role}\Contract\**']],
+            ['name' => 'package-{part}', 'patterns' => ['Lib\{part}\**']],
+            ['name' => 'external', 'patterns' => ['Lib\**']],
+        ];
+        $view = [
+            'layers' => $layers,
+            'allow' => [
+                "{$from}-{$first}" => [
+                    ['target' => "{$to}-{$last}", 'relations' => $allowed],
+                    $draw->getInt(0, 1) === 0 ? 'external' : 'package-*',
+                ],
+                'plain' => ['text'],
+            ],
+            'forbid_reach' => [['name' => 'ban', 'from' => "{$from}-{$first}", 'to' => "{$to}-{$last}", 'via' => 'unassigned']],
+        ];
+        file_put_contents('qmx.yaml', Yaml::dump([
+            'paths' => ['src', 'vendor/acme/Inside'],
+            'fail_on' => 'warning',
+            'architecture' => $view,
+        ], 12));
+        $entries = [];
+        $code = '';
+        foreach ($kinds as $index => $kind) {
+            $part = $draw->getInt(0, 1) === 0 ? 'Contract' : 'Internal';
+            $end = "{$target}\\{$part}\\Target{$index}";
+            $code .= "namespace {$target}\\{$part}; " . match ($kind) {
+                'implements' => "interface Target{$index} {}",
+                'attribute' => "#[\\Attribute] class Target{$index} {}",
+                default => "class Target{$index} {}",
+            };
+            $code .= "\nnamespace {$source}; " . match ($kind) {
+                'attribute' => "#[\\{$end}] class Probe{$index} {}",
+                'docblock' => "class Probe{$index} { /** @var \\{$end} */ private \$value; }",
+                default => "class Probe{$index} {$kind} \\{$end} {}",
+            } . "\n";
+            $entries[] = ['edge' => "{$source}\\Probe{$index} -> {$end}", 'kind' => $kind];
+        }
+
+        $code .= "namespace App; trait Text { public function __toString(): string { return ''; } } class Printer { use Text; } class Plain {}\n";
+        $entries[] = ['edge' => 'App\Printer -> App\Text', 'kind' => 'trait_use', 'given' => ['App\Printer' => ['implements' => 'Stringable']]];
+        $code .= "namespace {$source}; class Start { public \\App\\Bridge \$bridge; }\n"
+            . "namespace App; class Bridge { public \\{$target}\\Contract\\Finish \$finish; }\n"
+            . "namespace {$target}\\Contract; class Finish {}\n";
+        $entries[] = ['edge' => "{$source}\\Start -> App\\Bridge -> {$target}\\Contract\\Finish", 'kind' => 'property_type'];
+        foreach (['Missing', 'Linked', 'Inside'] as $package) {
+            $code .= "namespace {$source}; class Use{$package} { public \\Lib\\{$package}\\Port \$port; }\n";
+            $entries[] = ['edge' => "{$source}\\Use{$package} -> Lib\\{$package}\\Port", 'kind' => 'property_type'];
+        }
+        file_put_contents('src/Probes.php', "<?php\n" . $code);
+
+        return $entries;
+    }
+
+    public static function installProbePackages(): void
+    {
+        mkdir('vendor/composer', 0o700, true);
+        mkdir('vendor/acme/Inside', 0o700, true);
+        mkdir('linked');
+        symlink(getcwd() . '/linked', 'vendor/acme/Linked');
+        file_put_contents('linked/Port.php', '<?php namespace Lib\Linked; class Port {}');
+        file_put_contents('vendor/acme/Inside/Port.php', '<?php namespace Lib\Inside; class Port {}');
+        $packages = [];
+        foreach (['Missing', 'Linked', 'Inside'] as $package) {
+            $packages[] = ['install-path' => '../acme/' . $package, 'autoload' => ['psr-4' => ["Lib\\{$package}\\" => '']]];
+        }
+        file_put_contents('vendor/composer/installed.json', json_encode(['packages' => $packages], \JSON_THROW_ON_ERROR));
+        file_put_contents('composer.json', '{"autoload":{"psr-4":{"App\\\\":"src/"}}}');
+        mkdir('src');
+    }
+
+    /**
      * One or two classes of the project an author forgot to state. More of them leave every answer open.
      *
      * @return list<string>
