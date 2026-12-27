@@ -274,61 +274,12 @@
         ]
       }
     ],
-    "declaration:callable:Qualimetrix\\Infrastructure\\Cache\\CacheDirectoryContents::clearShard@src/Infrastructure/Cache/CacheDirectoryContents.php": [
-      {
-        "channel": "code-smell.error-suppression",
-        "occurrence": "7e96c10c05f986fd",
-        "count": 1
-      }
-    ],
-    "declaration:callable:Qualimetrix\\Infrastructure\\Cache\\CacheDirectoryContents::clearVersion@src/Infrastructure/Cache/CacheDirectoryContents.php": [
-      {
-        "channel": "code-smell.error-suppression",
-        "occurrence": "7e96c10c05f986fd",
-        "count": 1
-      }
-    ],
-    "declaration:callable:Qualimetrix\\Infrastructure\\Cache\\CacheDirectoryContents::inspectItem@src/Infrastructure/Cache/CacheDirectoryContents.php": [
-      {
-        "channel": "code-smell.error-suppression",
-        "occurrence": "7e96c10c05f986fd",
-        "count": 1
-      }
-    ],
-    "declaration:callable:Qualimetrix\\Infrastructure\\Cache\\CacheDirectoryContents::inspectResidue@src/Infrastructure/Cache/CacheDirectoryContents.php": [
-      {
-        "channel": "code-smell.error-suppression",
-        "occurrence": "7e96c10c05f986fd",
-        "count": 1
-      }
-    ],
-    "declaration:callable:Qualimetrix\\Infrastructure\\Cache\\CacheLayout::versions@src/Infrastructure/Cache/CacheLayout.php": [
-      {
-        "channel": "code-smell.error-suppression",
-        "occurrence": "7e96c10c05f986fd",
-        "count": 1
-      }
-    ],
-    "declaration:callable:Qualimetrix\\Infrastructure\\Cache\\CacheSweep::entriesIn@src/Infrastructure/Cache/CacheSweep.php": [
-      {
-        "channel": "code-smell.error-suppression",
-        "occurrence": "7e96c10c05f986fd",
-        "count": 1
-      }
-    ],
     "declaration:callable:Qualimetrix\\Infrastructure\\Cache\\CacheSweep::sweepShard@src/Infrastructure/Cache/CacheSweep.php": [
       {
         "channel": "complexity.ccn",
         "magnitudes": [
           10
         ]
-      }
-    ],
-    "declaration:callable:Qualimetrix\\Infrastructure\\Cache\\FileCache::get@src/Infrastructure/Cache/FileCache.php": [
-      {
-        "channel": "code-smell.error-suppression",
-        "occurrence": "0d4a21c464b4bacd",
-        "count": 1
       }
     ],
     "declaration:callable:Qualimetrix\\Infrastructure\\Console\\Baseline\\BaselineCommand::assertScopeCovers@src/Infrastructure/Console/Baseline/BaselineCommand.php": [
