@@ -65,8 +65,8 @@ the boundary.** Each step must have a real same-owner carrier. The generator
 checks those paths and native imports. It cannot infer every downstream use
 from PHPDoc. For example, Run transports Inline lists through collection and
 preparation; Console takes architecture warnings at prepared configuration
-and reads their fields in RuntimeEffects. Listing those internal handoffs as
-independent imports would grant access the callers do not exercise.
+and reads their fields in RuntimeEffects. The generator rejects a direct
+import entry as unused when the type appears only in PHPDoc.
 
 **The container reaches a private class through an exact binding in the manifest.**
 Publishing the class as a contract for the container's sake would open it to
