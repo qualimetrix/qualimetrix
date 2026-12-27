@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `snapshot:graph:cycles --propose-cut=GROUP` suggests links to remove to break unmarked cycles in a view or namespace component. It reports the cost and whether the minimum was proven. Only references covered by `allow_cycle` are excluded.
+- The Docker image now runs the same PHAR build as standalone installations. Set `COMPOSER_ROOT_VERSION` at build time to report a specific version. Install Git hooks on the host where commits run.
 
 ### Breaking
 
