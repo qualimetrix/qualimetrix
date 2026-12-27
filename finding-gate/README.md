@@ -495,7 +495,9 @@ the translated input is validated before reference execution.
 `same` moves a value intact. Each other shape applies only to the
 like-named case's `qmx.yaml` and pins the SHA-256
 of the entire authored input and refuses any preceding vocabulary edit.
-`internal-access` removes only the second layer's empty `exposes` list. `view-refinement`
+`internal-access` removes only the second layer's empty `exposes` list.
+`contract-leak` removes only `encapsulation: signature` from the billing
+layer, preserving its `exposes` list. `view-refinement`
 lifts the complete `contexts` policy, discarding the `subjects` refinement.
 `forbidden-reach` removes only `forbid_reach` from the `domains` view,
 retaining the direct allow policy. `unreached-declaration` removes the entry

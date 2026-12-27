@@ -180,6 +180,115 @@ final class LayerDeclarationSelectionDoorsTest extends TestCase
     }
 
     #[Test]
+    public function itSkipsExpansionWhenOnlyTheInactiveLeakRuleIsSelected(): void
+    {
+        file_put_contents($this->directory . '/src/Example.php', '<?php namespace Doors\order\Domain; class Example {}');
+        file_put_contents($this->directory . '/qmx.yaml', <<<'YAML'
+            architecture:
+              layers:
+                - {name: order-domain, patterns: ['Legacy']}
+                - {name: '{module}-domain', patterns: ['Doors\{module}\Domain\**']}
+            rules:
+              architecture.layer-declaration: {enabled: false}
+            YAML);
+        [$exit, $report, $output] = $this->check(['--only-rule' => ['architecture.contract-leak']]);
+        self::assertSame(0, $exit, $output);
+        self::assertSame([], $report['violations']);
+        [$exit, $output] = $this->display(['--only-rule' => ['architecture.internal-access']]);
+        self::assertSame(3, $exit, $output);
+        self::assertStringContainsString('collides', $output);
+    }
+
+    #[Test]
+    public function itCountsEachDeclarationOfAnInternalTarget(): void
+    {
+        file_put_contents($this->directory . '/src/Example.php', <<<'PHP'
+            <?php namespace Doors;
+            class Example { public Target $value; }
+            if (PHP_VERSION_ID > 80400) { class Target {} } else { class Target {} }
+            PHP);
+        file_put_contents($this->directory . '/qmx.yaml', <<<'YAML'
+            architecture:
+              layers:
+                - {name: app, patterns: ['Doors\**'], exposes: ['Doors\Example'], encapsulation: strict}
+            YAML);
+        [, $report, $output] = $this->check(['--only-rule' => ['architecture.contract-leak']]);
+        self::assertSame([2, 2], array_column($report['violations'], 'line'), $output);
+    }
+
+    #[Test]
+    public function itChecksOnlyExposedToInternalEdgesInTheActiveView(): void
+    {
+        file_put_contents($this->directory . '/src/Example.php', <<<'PHP'
+            <?php
+            namespace Doors\Billing;
+            class Payment { public function api(): Contract\Api {} }
+            namespace Doors\Billing\Contract;
+            use Doors\Billing\Payment;
+            interface Api { public function payment(): Payment; }
+            class Facade {
+                public function api(): Api {}
+                private function load(): Payment { return new Payment(); }
+            }
+            namespace Doors\Billing;
+            class Receipt { public Payment $payment; }
+            namespace Doors\Orders;
+            class Consumer { public \Doors\Billing\Payment $payment; }
+            PHP);
+        $config = <<<'YAML'
+            architecture:
+              views:
+                contracts:
+                  layers:
+                    - name: 'module-{module}'
+                      patterns: ['Doors\{module}\**']
+                      exposes: ['Doors\{module}\Contract\**']
+                      encapsulation: MODE
+                inactive:
+                  layers:
+                    - {name: app, patterns: ['Doors\**'], exposes: ['Doors\Billing\Contract\**']}
+            rules:
+              architecture.layer-declaration: {enabled: false}
+            YAML;
+        foreach (['signature' => [6], 'strict' => [6, 9, 9], 'default' => []] as $mode => $lines) {
+            file_put_contents($this->directory . '/qmx.yaml', str_replace('MODE', $mode, $config));
+            [$exit, $report, $output] = $this->check(['--only-rule' => ['architecture.contract-leak']]);
+            self::assertSame(0, $exit, $output);
+            self::assertEqualsCanonicalizing($lines, array_column($report['violations'], 'line'), $output);
+            foreach ($report['violations'] as $finding) {
+                self::assertSame('contracts', $finding['view']);
+                self::assertSame('architecture.contract-leak', $finding['rule']);
+                self::assertSame('warning', $finding['severity']);
+                self::assertStringContainsString('module-Billing', $finding['message']);
+            }
+        }
+    }
+
+    #[Test]
+    public function itUsesTheDeclaredBoundaryForExternalParentsAndHonoursSourceSuppression(): void
+    {
+        file_put_contents($this->directory . '/src/Example.php', <<<'PHP'
+            <?php namespace Doors;
+            class Example extends \RuntimeException {}
+            /** @qmx-ignore architecture.contract-leak -- Accepted facade */
+            class Suppressed extends \RuntimeException {}
+            PHP);
+        file_put_contents($this->directory . '/qmx.yaml', <<<'YAML'
+            architecture:
+              layers:
+                - {name: all, patterns: ['**'], exposes: ['Doors\**'], encapsulation: signature}
+            rules:
+              architecture.contract-leak: {severity: error}
+            YAML);
+        [$exit, $report, $output] = $this->check(['--only-rule' => ['architecture.contract-leak'], '--fail-on' => 'error']);
+        self::assertSame(2, $exit, $output);
+        self::assertSame([2], array_column($report['violations'], 'line'), $output);
+        self::assertSame('error', $report['violations'][0]['severity']);
+        [, $disabled] = $this->check(['--disable-rule' => ['architecture.contract-leak']]);
+        self::assertNotContains('architecture.contract-leak', array_column($disabled['violations'], 'rule'));
+    }
+
+    #[Test]
     public function itJudgesPrivateAccessAsTheOnlyActiveConsumerAndResetsBetweenRuns(): void
     {
         file_put_contents($this->directory . '/src/Example.php', '<?php namespace Doors; class Example { public function run(): void { new Target(); } } class Target {}');

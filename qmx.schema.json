@@ -19,7 +19,7 @@
                     "$ref": "#/definitions/879f6ddd062d"
                 },
                 "layers": {
-                    "$ref": "#/definitions/176af4cf7ca3"
+                    "$ref": "#/definitions/bae0e44ec296"
                 },
                 "allow": {
                     "$ref": "#/definitions/c9fd30425235"
@@ -64,7 +64,7 @@
                                 "$ref": "#/definitions/879f6ddd062d"
                             },
                             "layers": {
-                                "$ref": "#/definitions/176af4cf7ca3"
+                                "$ref": "#/definitions/bae0e44ec296"
                             },
                             "allow": {
                                 "$ref": "#/definitions/c9fd30425235"
@@ -503,6 +503,14 @@
                         "^<<$": true
                     },
                     "additionalProperties": false
+                },
+                "architecture.contract-leak": {
+                    "description": "Checks whether exposed classes depend on internal types of their own layer.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/e107290c7b4b"
+                        }
+                    ]
                 },
                 "architecture.forbidden-reach": {
                     "description": "Reports indirect static dependencies forbidden by a named reach policy.",
@@ -4946,64 +4954,6 @@
     },
     "additionalProperties": false,
     "definitions": {
-        "10a3fa1581fe": {
-            "type": [
-                "object",
-                "array"
-            ],
-            "maxItems": 0,
-            "properties": {
-                "name": {
-                    "type": [
-                        "string",
-                        "null"
-                    ]
-                },
-                "patterns": {
-                    "description": "The form of this value is judged by its owner."
-                },
-                "suffix": {
-                    "description": "The form of this value is judged by its owner."
-                },
-                "attributes": {
-                    "description": "The form of this value is judged by its owner."
-                },
-                "member_attributes": {
-                    "description": "The form of this value is judged by its owner."
-                },
-                "implements": {
-                    "description": "The form of this value is judged by its owner."
-                },
-                "extends": {
-                    "description": "The form of this value is judged by its owner."
-                },
-                "match": {
-                    "type": [
-                        "string",
-                        "null"
-                    ]
-                },
-                "exclude": {
-                    "$ref": "#/definitions/6659a9f8198b"
-                },
-                "pending": {
-                    "type": [
-                        "boolean",
-                        "null"
-                    ]
-                },
-                "exposes": {
-                    "$ref": "#/definitions/7a60024335a3"
-                }
-            },
-            "patternProperties": {
-                "^(?:member-attributes|memberAttributes)$": {
-                    "description": "The form of this value is judged by its owner."
-                },
-                "^<<$": true
-            },
-            "additionalProperties": false
-        },
         "123eb60ed400": {
             "anyOf": [
                 {
@@ -5067,22 +5017,6 @@
                     "description": "The form of this value is judged by its owner."
                 },
                 "^<<$": true
-            },
-            "additionalProperties": false
-        },
-        "176af4cf7ca3": {
-            "type": [
-                "array",
-                "object",
-                "null"
-            ],
-            "items": {
-                "$ref": "#/definitions/10a3fa1581fe"
-            },
-            "patternProperties": {
-                "^(?:0|-?[1-9][0-9]*)$": {
-                    "$ref": "#/definitions/10a3fa1581fe"
-                }
             },
             "additionalProperties": false
         },
@@ -5151,6 +5085,76 @@
                     }
                 }
             ]
+        },
+        "3c0ff40025b8": {
+            "type": [
+                "object",
+                "array"
+            ],
+            "maxItems": 0,
+            "properties": {
+                "name": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "patterns": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "suffix": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "attributes": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "member_attributes": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "implements": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "extends": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "match": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "exclude": {
+                    "$ref": "#/definitions/6659a9f8198b"
+                },
+                "pending": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "exposes": {
+                    "$ref": "#/definitions/7a60024335a3"
+                },
+                "encapsulation": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "enum": [
+                        "default",
+                        "signature",
+                        "strict",
+                        null
+                    ]
+                }
+            },
+            "patternProperties": {
+                "^(?:member-attributes|memberAttributes)$": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "^<<$": true
+            },
+            "additionalProperties": false
         },
         "3d39ed9a4201": {
             "type": [
@@ -5936,6 +5940,22 @@
             "patternProperties": {
                 "^(?:0|-?[1-9][0-9]*)$": {
                     "$ref": "#/definitions/14f556e54a64"
+                }
+            },
+            "additionalProperties": false
+        },
+        "bae0e44ec296": {
+            "type": [
+                "array",
+                "object",
+                "null"
+            ],
+            "items": {
+                "$ref": "#/definitions/3c0ff40025b8"
+            },
+            "patternProperties": {
+                "^(?:0|-?[1-9][0-9]*)$": {
+                    "$ref": "#/definitions/3c0ff40025b8"
                 }
             },
             "additionalProperties": false

@@ -62,6 +62,11 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         return $this->configured ?? throw new LogicException('ArchitecturePolicy::configuredViews() requires replace() to have been called.');
     }
 
+    public function hasEncapsulation(): bool
+    {
+        return array_any($this->configured?->all() ?? [], static fn($view): bool => $view->hasEncapsulation);
+    }
+
     public function resolve(ConfigurationDocument $document): ResolvedArchitecturePolicyInterface
     {
         return $this->factory->fromResolved($document->resolved());

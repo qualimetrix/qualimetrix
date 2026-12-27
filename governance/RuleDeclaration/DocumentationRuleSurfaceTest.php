@@ -49,6 +49,7 @@ final class DocumentationRuleSurfaceTest extends TestCase
             'architecture.circular-dependency',
             'architecture.layer-violation',
             'architecture.internal-access',
+            'architecture.contract-leak',
             'architecture.group-cycle',
         ];
 
@@ -294,6 +295,7 @@ final class DocumentationRuleSurfaceTest extends TestCase
         $rulesDirs = [
             self::$projectRoot . '/src/Analysis/Policy/Architecture/LayerViolation',
             self::$projectRoot . '/src/Analysis/Policy/Architecture/InternalAccess',
+            self::$projectRoot . '/src/Analysis/Policy/Architecture/ContractLeak',
             self::$projectRoot . '/src/Analysis/Policy/Architecture/GroupCycle',
             self::$projectRoot . '/src/Analysis/Policy/Architecture/Reach',
             self::$projectRoot . '/src/Analysis/Policy/Architecture/EntryPoint',

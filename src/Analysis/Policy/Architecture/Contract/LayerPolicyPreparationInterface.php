@@ -18,6 +18,8 @@ interface LayerPolicyPreparationInterface
 
     public function isConfigured(): bool;
 
+    public function hasEncapsulation(): bool;
+
     /** Only the exact generation returned by prepare or reset can be observed. */
     public function isCurrentBinding(object $binding): bool;
 

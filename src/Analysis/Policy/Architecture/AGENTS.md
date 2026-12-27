@@ -25,7 +25,7 @@ users see them: `manual/rules/architecture/`.
 4. **Observe.** `LayerEvidenceCollector` walks edges (`EdgeEvidenceWalk`,
    `EdgeEvidenceTally`) and classes (`ClassEvidenceWalk`) once per run and hands
    `LayerEvidence` per view to the rules.
-5. **Report.** Edge rules: `LayerViolation/`, `InternalAccess/`, `GroupCycle/`.
+5. **Report.** Edge rules: `LayerViolation/`, `InternalAccess/`, `ContractLeak/`, `GroupCycle/`.
    Declaration checks: `LayerDeclaration/`. Classes outside every layer:
    `UnassignedClass/`. Indirect routes: `Reach/`.
    Unreached classes: `EntryPoint/`. Git comparison: `Movement/`.
@@ -73,7 +73,8 @@ snapshots. `Expectation/` runs the same policy over the invented classes of
   a late lookup changes later answers. Bind a fresh one.
 - **Preparation is gated by producer.** A producer missing from
   `HEAD_PRODUCERS` meets an unprepared policy when it is selected alone. The two
-  Git comparison rules are left out on purpose.
+  Git comparison rules are left out on purpose. Check encapsulation on template
+  entries before expansion; gate contract leaks consistently in Run, collection and reporting.
 - **An identity key holds no text, line of configuration or path of a route.**
   Those change without the finding changing and would make baselines stale.
 - **Zones have a fixed import order.** `ArchitectureInternalTopologyTest` lists

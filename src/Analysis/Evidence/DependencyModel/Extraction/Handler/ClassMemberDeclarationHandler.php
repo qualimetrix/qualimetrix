@@ -23,7 +23,7 @@ final readonly class ClassMemberDeclarationHandler implements NodeDependencyHand
     {
         if ($node instanceof ClassConst) {
             if ($node->type !== null) {
-                TypeDependencyHelper::processType($node->type, DependencyType::ConstantType, $context);
+                TypeDependencyHelper::processType($node->type, DependencyType::ConstantType, $context, !$node->isPrivate());
             }
             TypeDependencyHelper::processAttributes(
                 $node->attrGroups,

@@ -1,1 +1,2 @@
 change	case	report	view	selector	reason
+introduced	contract-leak	json	format:json	{"channel":"architecture.contract-leak","subject":"declaration:class:Corpus\\Billing\\Gateway@src/Gateway.php"}	The exposed gateway returns the internal payment in its public signature.

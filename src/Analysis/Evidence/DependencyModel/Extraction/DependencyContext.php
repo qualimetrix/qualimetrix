@@ -4,17 +4,33 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\DependencyModel\Extraction;
 
+use PhpParser\Node\PropertyHook;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\AttributeSite;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\TypeShape;
 
 final class DependencyContext
 {
+    /** @var array<int, true> Setters are visited after their owning property or promoted parameter. */
+    private array $visibleSetters = [];
+    private bool $insideAnonymousMember = false;
+
     public function __construct(
         private readonly DependencyResolver $resolver,
         private readonly DependencyRecorder $recorder,
         private readonly bool $nestedNamedClass,
+        private readonly int $enclosingAnonymousDepth,
     ) {}
+
+    public function registerVisibleSetter(PropertyHook $hook): void
+    {
+        $this->visibleSetters[spl_object_id($hook)] = true;
+    }
+
+    public function isVisibleSetter(PropertyHook $hook): bool
+    {
+        return isset($this->visibleSetters[spl_object_id($hook)]);
+    }
 
     /**
      * Adds a dependency with an already-resolved target class name.
@@ -30,8 +46,9 @@ final class DependencyContext
         DependencyType $position,
         TypeShape $shape,
         int $line,
+        bool $isSignature,
     ): void {
-        $this->recorder->addTypeDependency($resolvedTargetClass, $position, $shape, $line);
+        $this->recorder->addTypeDependency($resolvedTargetClass, $position, $shape, $line, $isSignature && !$this->insideAnonymousMember);
     }
 
     public function addAttributeDependency(string $resolvedTargetClass, AttributeSite $site, int $line): void
@@ -63,8 +80,10 @@ final class DependencyContext
      * declaration edge of a nested anonymous class. Pair with
      * {@see stopDescribingNestedAnonymousClass()} once that call returns.
      */
-    public function startDescribingNestedAnonymousClass(): void
+    public function startDescribingNestedAnonymousClass(int $depth): void
     {
+        // A named declaration inside an anonymous class owns its own member types.
+        $this->insideAnonymousMember = $depth > $this->enclosingAnonymousDepth;
         $this->recorder->startDescribingNestedAnonymousClass();
     }
 
@@ -74,6 +93,7 @@ final class DependencyContext
      */
     public function stopDescribingNestedAnonymousClass(): void
     {
+        $this->insideAnonymousMember = false;
         $this->recorder->stopDescribingNestedAnonymousClass();
     }
 

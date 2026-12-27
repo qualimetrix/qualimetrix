@@ -31,11 +31,12 @@ final class DeclaredStructuralMaps
     /** The value moves as it is. The forms a value can change into are added with the translation that applies them. */
     public const string SHAPE_SAME = 'same';
 
-    public const array SHAPES = [self::SHAPE_SAME, 'internal-access', 'view-refinement', 'forbidden-reach', 'unreached-declaration', 'efferent', 'namespace-limits'];
+    public const array SHAPES = [self::SHAPE_SAME, 'internal-access', 'contract-leak', 'view-refinement', 'forbidden-reach', 'unreached-declaration', 'efferent', 'namespace-limits'];
 
     // Pin the entire candidate document, including the clauses with no legacy representation.
     private const array PROJECTIONS = [
         'namespace-limits' => ['rules', 'rules', '27e9fcc4280a2da8ecf948917bc1e302dbe2887029eeff8995191b6a8e2e6b0e'],
+        'contract-leak' => ['architecture.layers', 'architecture.layers', '312a72c0d162955094206501f14347fc23bd2e2b442776582a6abb76b4b4c221'],
         'efferent' => ['rules', 'rules', 'e903a7e05741c342c26fb2bfb8b20acb4ddb2103b7e96754ec5c1bd50c46e3d7'],
         'forbidden-reach' => ['architecture.views.domains', 'architecture.views.domains', '9e6284e666643ceec1e9746dfb35d200c865e88ae3b28ba1eaf3ed2ffc9f7d03'],
         'unreached-declaration' => ['architecture.entry_points', 'architecture.entry_points', '2e105ac7e93aa49bcd0394656b9a25004930b5338a2bdf5870bc19f3c393b182'],
@@ -187,6 +188,8 @@ final class DeclaredStructuralMaps
             $item = self::remove($value, explode('.', $row['to']));
             if ($row['shape'] === 'internal-access') {
                 unset($item[1]['exposes']);
+            } elseif ($row['shape'] === 'contract-leak') {
+                unset($item[0]['encapsulation']);
             } elseif ($row['shape'] === 'view-refinement') {
                 $item = $item['contexts'];
             } elseif ($row['shape'] === 'forbidden-reach') {

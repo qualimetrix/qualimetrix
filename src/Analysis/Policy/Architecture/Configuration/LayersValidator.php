@@ -156,6 +156,7 @@ final class LayersValidator
                 $nameTemplate,
                 self::membership($criteria, $mode, $exclude),
                 exposedPatterns: $entry->child('exposes')->value(),
+                encapsulation: LayerCriterionNormalizer::encapsulation($entry),
             );
         } catch (InvalidArgumentException $e) {
             throw $entry->refusal(\sprintf('%s ("%s"): %s', $entry->displayLayerEntry($index), $nameTemplate, $e->getMessage()));
@@ -198,6 +199,7 @@ final class LayersValidator
                 self::membership($criteria, $mode, $exclude),
                 lifecycle: $lifecycle,
                 exposedPatterns: $entry->child('exposes')->value(),
+                encapsulation: LayerCriterionNormalizer::encapsulation($entry),
             );
         } catch (InvalidLayerDefinitionException | InvalidArgumentException $e) {
             throw $entry->refusal(\sprintf('%s ("%s"): %s', $entry->displayLayerEntry($index), $name, $e->getMessage()));
