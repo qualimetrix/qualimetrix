@@ -11,9 +11,6 @@ use Qualimetrix\Core\FileTarget\TargetKind;
 
 use Qualimetrix\Core\Path\AbsolutePath;
 
-/**
- * @qmx-threshold health.cohesion 40.0 -- Independent immutable observations or stateless declaration operations intentionally have no shared instance-field graph; this finite class boundary keeps a further cohesion loss visible.
- */
 final readonly class ResolvedTarget
 {
     /** @var list<array{path: string, identity: FileIdentity}> */
@@ -41,6 +38,22 @@ final readonly class ResolvedTarget
     public function membership(): PrivateGroupMembership
     {
         return $this->membership;
+    }
+
+    /** @return list<string> Plain warnings in the order observed during resolution. */
+    public function exposureWarnings(string $label): array
+    {
+        $warnings = [];
+        foreach ($this->inspection->exposure as $exposure) {
+            $warnings[] = \sprintf(
+                '%s passes through %s, which can be changed by %s.',
+                $label,
+                $exposure->directory,
+                $exposure->changedBy,
+            );
+        }
+
+        return $warnings;
     }
 
     public function sameAs(self $other): bool

@@ -12,7 +12,10 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricDefinition;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricReach;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
+use Qualimetrix\Core\Symbol\LogicalClassPath;
+use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolLevel;
+use Qualimetrix\Core\Symbol\SymbolPath;
 
 /**
  * Computes ClassRank using the PageRank algorithm on the dependency graph.
@@ -102,18 +105,13 @@ final class ClassRankCollector implements GlobalContextCollectorInterface
         DependencyGraphInterface $graph,
         MetricRepositoryInterface $repository,
     ): void {
-        // Build adjacency list from dependency graph, only for project classes
-        $allClasses = $graph->getAllClasses();
-
-        // Filter to only project classes (those in the repository)
         $projectClasses = [];
-        foreach ($allClasses as $symbolPath) {
-            if ($repository->hasSubject(\Qualimetrix\Core\Symbol\MetricSubject::logicalClass(new \Qualimetrix\Core\Symbol\LogicalClassPath($symbolPath)))) {
+        foreach ($graph->getAllClasses() as $symbolPath) {
+            if ($repository->hasSubject(MetricSubject::logicalClass(new LogicalClassPath($symbolPath)))) {
                 $projectClasses[$symbolPath->toCanonical()] = $symbolPath;
             }
         }
 
-        $projectClasses = array_values($projectClasses);
         $n = \count($projectClasses);
 
         // Empty graph: skip, no metrics written
@@ -121,59 +119,35 @@ final class ClassRankCollector implements GlobalContextCollectorInterface
             return;
         }
 
-        // Single class: rank = 1.0
-        if ($n === 1) {
-            $repository->addSubjectScalar(\Qualimetrix\Core\Symbol\MetricSubject::logicalClass(new \Qualimetrix\Core\Symbol\LogicalClassPath($projectClasses[0])), MetricName::COUPLING_CLASS_RANK, 1.0);
-            $repository->addSubjectScalar(\Qualimetrix\Core\Symbol\MetricSubject::logicalClass(new \Qualimetrix\Core\Symbol\LogicalClassPath($projectClasses[0])), MetricName::COUPLING_CLASS_RANK_SHARE, 1.0);
-
-            return;
+        $ranks = $n === 1 ? [1.0] : $this->computePageRank($n, $this->outgoingLinks($graph, $projectClasses));
+        foreach (array_values($projectClasses) as $i => $symbolPath) {
+            $subject = MetricSubject::logicalClass(new LogicalClassPath($symbolPath));
+            $repository->addSubjectScalar($subject, MetricName::COUPLING_CLASS_RANK, $ranks[$i]);
+            $repository->addSubjectScalar($subject, MetricName::COUPLING_CLASS_RANK_SHARE, $ranks[$i] * $n);
         }
+    }
 
-        // Build index: canonical string -> integer index
-        /** @var array<string, int> $classIndex */
-        $classIndex = [];
-        foreach ($projectClasses as $i => $symbolPath) {
-            $classIndex[$symbolPath->toCanonical()] = $i;
-        }
-
-        // Build outgoing links for each node (A depends on B => link A->B)
-        // Only include links where both source and target are project classes
-        /** @var array<int, list<int>> $outLinks */
-        $outLinks = array_fill(0, $n, []);
-
-        foreach ($projectClasses as $i => $symbolPath) {
-            $seen = [];
+    /**
+     * @param array<string, SymbolPath> $projectClasses Indexed by canonical name in rank order
+     *
+     * @return list<list<int>>
+     */
+    private function outgoingLinks(DependencyGraphInterface $graph, array $projectClasses): array
+    {
+        $classIndex = array_flip(array_keys($projectClasses));
+        $outLinks = [];
+        foreach ($projectClasses as $source => $symbolPath) {
+            $targets = [];
             foreach ($graph->getClassDependencies($symbolPath) as $dep) {
                 $targetKey = $dep->targetLogical()->toCanonical();
-
-                // Skip self-dependencies
-                if ($targetKey === $symbolPath->toCanonical()) {
-                    continue;
+                if ($targetKey !== $source && isset($classIndex[$targetKey])) {
+                    $targets[$targetKey] = $classIndex[$targetKey];
                 }
-
-                // Skip targets not in project (vendor/external)
-                if (!isset($classIndex[$targetKey])) {
-                    continue;
-                }
-
-                // Deduplicate
-                if (isset($seen[$targetKey])) {
-                    continue;
-                }
-                $seen[$targetKey] = true;
-
-                $outLinks[$i][] = $classIndex[$targetKey];
             }
+            $outLinks[] = array_values($targets);
         }
 
-        // Compute PageRank
-        $ranks = $this->computePageRank($n, $outLinks);
-
-        // Write metrics to repository
-        foreach ($projectClasses as $i => $symbolPath) {
-            $repository->addSubjectScalar(\Qualimetrix\Core\Symbol\MetricSubject::logicalClass(new \Qualimetrix\Core\Symbol\LogicalClassPath($symbolPath)), MetricName::COUPLING_CLASS_RANK, $ranks[$i]);
-            $repository->addSubjectScalar(\Qualimetrix\Core\Symbol\MetricSubject::logicalClass(new \Qualimetrix\Core\Symbol\LogicalClassPath($symbolPath)), MetricName::COUPLING_CLASS_RANK_SHARE, $ranks[$i] * $n);
-        }
+        return $outLinks;
     }
 
     /**
@@ -193,19 +167,15 @@ final class ClassRankCollector implements GlobalContextCollectorInterface
         $ranks = array_fill(0, $n, 1.0 / $n);
 
         // Pre-compute out-degree for each node
-        /** @var list<int> $outDegree */
-        $outDegree = [];
-        for ($i = 0; $i < $n; $i++) {
-            $outDegree[$i] = \count($outLinks[$i]);
-        }
+        $outDegree = array_map(\count(...), $outLinks);
+        $dangling = array_keys($outDegree, 0, true);
+        $linked = array_filter($outDegree, static fn(int $degree): bool => $degree > 0);
 
         for ($iter = 0; $iter < self::MAX_ITERATIONS; $iter++) {
             // Compute dangling node contribution (nodes with no outgoing links)
             $danglingSum = 0.0;
-            for ($i = 0; $i < $n; $i++) {
-                if ($outDegree[$i] === 0) {
-                    $danglingSum += $ranks[$i];
-                }
+            foreach ($dangling as $i) {
+                $danglingSum += $ranks[$i];
             }
             $danglingContribution = $d * $danglingSum / $n;
 
@@ -214,12 +184,8 @@ final class ClassRankCollector implements GlobalContextCollectorInterface
             $newRanks = array_fill(0, $n, $baseRank + $danglingContribution);
 
             // Add contributions from incoming links
-            for ($i = 0; $i < $n; $i++) {
-                if ($outDegree[$i] === 0) {
-                    continue;
-                }
-
-                $contribution = $d * $ranks[$i] / $outDegree[$i];
+            foreach ($linked as $i => $degree) {
+                $contribution = $d * $ranks[$i] / $degree;
                 foreach ($outLinks[$i] as $target) {
                     $newRanks[$target] += $contribution;
                 }

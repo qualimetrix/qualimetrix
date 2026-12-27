@@ -38,12 +38,41 @@ final class RunTargetsTest extends TestCase
     protected function setUp(): void
     {
         $this->directory = sys_get_temp_dir() . '/qmx-run-targets-' . bin2hex(random_bytes(6));
-        mkdir($this->directory);
+        mkdir($this->directory, 0o700);
     }
 
     protected function tearDown(): void
     {
         self::remove($this->directory);
+    }
+
+    #[Test]
+    public function itListsUnescapedExposureWarningsInTargetAndPathOrderBeforeClaim(): void
+    {
+        $outer = $this->directory . '/<info>outer';
+        $inner = $outer . '/inner';
+        mkdir($inner, 0o700, true);
+        file_put_contents($inner . '/profile.json', 'profile');
+        file_put_contents($outer . '/report.json', 'report');
+        chmod($outer, 0o777);
+        chmod($inner, 0o777);
+        $targets = self::targets();
+        $targets->judge('--profile', $inner . '/profile.json');
+        $targets->judge('--output', $outer . '/report.json');
+
+        $first = realpath($outer);
+        $second = realpath($inner);
+        self::assertIsString($first);
+        self::assertIsString($second);
+        // A shared temporary root can contribute warnings before our own directories.
+        $local = array_filter($targets->exposureWarnings(), static fn(string $line): bool => str_contains($line, " passes through {$first}"));
+        self::assertSame([
+            "File target {$inner}/profile.json (--profile) passes through {$first}, which can be changed by others.",
+            "File target {$inner}/profile.json (--profile) passes through {$second}, which can be changed by others.",
+            "File target {$outer}/report.json (--output) passes through {$first}, which can be changed by others.",
+        ], array_values($local));
+        self::assertSame('profile', file_get_contents($inner . '/profile.json'));
+        self::assertSame('report', file_get_contents($outer . '/report.json'));
     }
 
     #[Test]

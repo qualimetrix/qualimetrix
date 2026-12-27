@@ -172,9 +172,6 @@ rules:
       # NamespacePattern binds the shared selector definition to namespace separators
       # for authored configuration, finding exclusion and reporting drill-down.
       - exact: src/Core/Pattern/NamespacePattern.php
-      # PathPattern binds the shared selector definition to path separators for
-      # discovery excludes, path suppressions and their audits.
-      - exact: src/Core/Pattern/PathPattern.php
       # The closed vocabulary of configuration source kinds: every owner that
       # creates an origin or classifies one by kind must name it.
       - exact: src/Analysis/Configuration/Contract/Refusal/ConfigurationSource.php
@@ -394,10 +391,8 @@ rules:
       - igbinary_unserialize
       - unserialize
 
-  # Applies to methods and functions only: constructors belong to
-  # constructor-overinjection, value-object constructors to the vo-* thresholds.
-  # Many methods here pass independent authored and measured facts as arguments;
-  # the default 4/6 would report about 480 of them.
+  # A warning at four parameters flagged 707 methods; even seven flagged 38.
+  # Keep the signal focused on the longest lists of independent inputs.
   code-smell.long-parameter-list:
     warning: 8
     error: 12

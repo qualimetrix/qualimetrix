@@ -2,12 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Infrastructure\Console\BaselineCommand;
+namespace Qualimetrix\Infrastructure\Console\Baseline\Measurement;
 
 use LogicException;
 
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
+use Qualimetrix\Infrastructure\Console\Baseline\MeasuredAnalysisRun;
 use Qualimetrix\Reporting\FindingProjection\Contract\FindingProjectionOptions;
 use Qualimetrix\Reporting\FindingProjection\FindingProjector;
 

@@ -5,11 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Cohesion;
 
 use LogicException;
-use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\TraitUse;
-use PhpParser\Node\Stmt\TraitUseAdaptation\Alias;
-use PhpParser\Node\Stmt\TraitUseAdaptation\Precedence;
-use Qualimetrix\Core\Ast\ResolvedName;
+use Qualimetrix\Core\Ast\ResolvedTraitUse;
 use Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitUseFacts;
 
 /** Converts one resolved trait-use statement into worker-safe composition facts. */
@@ -121,53 +118,19 @@ final class CohesionTraitUses
 
     public static function fromNode(TraitUse $use): TraitUseFacts
     {
-        $traits = [];
-        foreach ($use->traits as $trait) {
-            $traits[] = ResolvedName::className($trait) ?? $trait->toString();
-        }
+        $traits = ResolvedTraitUse::traits($use);
         $aliases = $precedences = [];
-        foreach ($use->adaptations as $adaptation) {
-            if ($adaptation instanceof Alias) {
-                $aliases[] = self::aliasFromNode($adaptation);
-            } elseif ($adaptation instanceof Precedence) {
-                $precedences[] = self::precedenceFromNode($adaptation);
+        foreach (ResolvedTraitUse::adaptations($use) as $adaptation) {
+            if (!isset($adaptation['insteadOf'])) {
+                $aliases[] = $adaptation;
+                continue;
             }
+            if ($adaptation['trait'] === null) {
+                throw new LogicException('Trait precedence requires a qualified source');
+            }
+            $precedences[] = $adaptation;
         }
 
         return new TraitUseFacts($traits, $aliases, $precedences);
-    }
-
-    /** @return array{trait: ?string, method: string, alias: ?string, visibility: 'public'|'protected'|'private'|null} */
-    private static function aliasFromNode(Alias $adaptation): array
-    {
-        return [
-            'trait' => $adaptation->trait === null ? null : (ResolvedName::className($adaptation->trait) ?? $adaptation->trait->toString()),
-            'method' => $adaptation->method->toString(),
-            'alias' => $adaptation->newName?->toString(),
-            'visibility' => match ($adaptation->newModifier) {
-                Class_::MODIFIER_PUBLIC => 'public',
-                Class_::MODIFIER_PROTECTED => 'protected',
-                Class_::MODIFIER_PRIVATE => 'private',
-                default => null,
-            },
-        ];
-    }
-
-    /** @return array{trait: string, method: string, insteadOf: list<string>} */
-    private static function precedenceFromNode(Precedence $adaptation): array
-    {
-        if ($adaptation->trait === null) {
-            throw new LogicException('Trait precedence requires a qualified source');
-        }
-        $insteadOf = [];
-        foreach ($adaptation->insteadof as $excluded) {
-            $insteadOf[] = ResolvedName::className($excluded) ?? $excluded->toString();
-        }
-
-        return [
-            'trait' => ResolvedName::className($adaptation->trait) ?? $adaptation->trait->toString(),
-            'method' => $adaptation->method->toString(),
-            'insteadOf' => $insteadOf,
-        ];
     }
 }

@@ -123,9 +123,12 @@ final class BaselineGenerateCommand extends BaselineCommand
         }
 
         $destination = $this->writer->destinationSnapshot($baselinePath);
-        $this->reportExposure($destination['target'], $output);
+        $target = $destination['target'];
+        foreach ($target->exposureWarnings('Baseline destination ' . $target->spelling) as $warning) {
+            $this->errorStream->write($output, \sprintf('<comment>%s</comment>', OutputFormatter::escape($warning)));
+        }
 
-        return $this->withPreparedTarget($destination['target'], $output, function ($prepared, $guard) use ($input, $output, $mode, $destination, $baselinePath): int {
+        return $this->withPreparedTarget($target, $output, function ($prepared, $guard) use ($input, $output, $mode, $destination, $baselinePath): int {
             $context = $this->baselineRun->measure($input, $output, self::refusingInputFile($destination['target']));
             if ($context->coverage->subjectCoverage->hasChannelWideGaps()) {
                 $this->errorStream->write($output, '<error>Architecture evidence is incomplete. Resolve uncertain assignments or entry points before generating a baseline.</error>');
@@ -162,21 +165,6 @@ final class BaselineGenerateCommand extends BaselineCommand
 
             return self::SUCCESS;
         });
-    }
-
-    private function reportExposure(\Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget $target, OutputInterface $output): void
-    {
-        foreach ($target->exposure as $exposure) {
-            $this->errorStream->write($output, \sprintf(
-                '<comment>%s</comment>',
-                OutputFormatter::escape(\sprintf(
-                    'Baseline destination %s passes through %s, which can be changed by %s.',
-                    $target->spelling,
-                    $exposure->directory,
-                    $exposure->changedBy,
-                )),
-            ));
-        }
     }
 
     /**

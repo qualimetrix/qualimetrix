@@ -38,7 +38,7 @@ final class FileCache implements CacheInterface
 
             return null;
         }
-        @touch($path);
+        CacheLayout::touchEntry($path);
 
         return $nodes;
     }

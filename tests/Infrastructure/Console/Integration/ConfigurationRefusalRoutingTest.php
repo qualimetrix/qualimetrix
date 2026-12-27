@@ -25,6 +25,7 @@ use Qualimetrix\Infrastructure\Cache\Contract\CacheConfigurationResolverInterfac
 use Qualimetrix\Infrastructure\Console\Answer\AnswerDelivery;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\ChannelRename\BaselineRenameChannelsCommand;
+use Qualimetrix\Infrastructure\Console\Baseline\Coverage\BaselineProjectionCoverage;
 use Qualimetrix\Infrastructure\Console\Baseline\Explanation\BaselineExplainCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Maintenance\BaselineCleanupCommand;
@@ -541,7 +542,7 @@ final class ConfigurationRefusalRoutingTest extends TestCase
 
     private function realBaselineRun(): BaselineRun
     {
-        return new BaselineRun($this->realRuntimeConfigurator(), $this->inert('Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\MeasuredFindingSet'), $this->inert('Qualimetrix\\Infrastructure\\Console\\RunSetup\\Finding\\FindingConfigurationPreparation'), $this->throwingConfigurationInputAdapter(), new \Qualimetrix\Infrastructure\Console\RunSetup\Execution\RunConfigurationPreparation($this->inert(RunConfigurationResolverInterface::class), $this->inert(CacheConfigurationResolverInterface::class), $this->inert(ParallelConfigurationResolverInterface::class), $this->inert(\Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface::class)), $this->inert(ConfiguredFindingExclusionsResolverInterface::class), new ErrorStream(), $this->inert(\Qualimetrix\Analysis\Run\Contract\Discovery\ProjectTreeQueryInterface::class), $this->inert(\Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestReaderInterface::class));
+        return new BaselineRun($this->realRuntimeConfigurator(), $this->inert('Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\MeasuredFindingSet'), $this->inert('Qualimetrix\\Infrastructure\\Console\\RunSetup\\Finding\\FindingConfigurationPreparation'), $this->throwingConfigurationInputAdapter(), new \Qualimetrix\Infrastructure\Console\RunSetup\Execution\RunConfigurationPreparation($this->inert(RunConfigurationResolverInterface::class), $this->inert(CacheConfigurationResolverInterface::class), $this->inert(ParallelConfigurationResolverInterface::class), $this->inert(\Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface::class)), $this->inert(ConfiguredFindingExclusionsResolverInterface::class), new ErrorStream(), $this->inert(BaselineProjectionCoverage::class));
     }
 
     private function nonExistentBaselinePath(): string

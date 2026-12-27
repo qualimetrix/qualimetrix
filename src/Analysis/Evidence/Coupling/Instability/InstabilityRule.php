@@ -180,19 +180,34 @@ final class InstabilityRule extends AbstractRule implements HierarchicalRuleInte
         })(), SymbolLevel::Class_)) {
             return null;
         }
-        $instability = $metrics->get(MetricName::COUPLING_INSTABILITY);
-        $ca = (int) ($metrics->get(MetricName::COUPLING_CA) ?? 0);
 
-        $instabilityValue = (float) $instability;
-        /** @var ClassInstabilityOptions $effectiveOptions */
+        $instabilityValue = (float) $metrics->get(MetricName::COUPLING_INSTABILITY);
         $effectiveOptions = $this->getEffectiveOptions($context, $options, $subject);
         $severity = $effectiveOptions->getSeverity($instabilityValue);
         if ($severity === null) {
             return null;
         }
 
-        $ce = (int) ($metrics->get(MetricName::COUPLING_CE) ?? 0);
-        $threshold = $severity === Severity::Error ? $effectiveOptions->maxError : $effectiveOptions->maxWarning;
+        return $this->instabilityFinding(
+            $location,
+            $subject,
+            $instabilityValue,
+            $severity,
+            $severity === Severity::Error ? $effectiveOptions->maxError : $effectiveOptions->maxWarning,
+            (int) ($metrics->get(MetricName::COUPLING_CA) ?? 0),
+            (int) ($metrics->get(MetricName::COUPLING_CE) ?? 0),
+        );
+    }
+
+    private function instabilityFinding(
+        Location $location,
+        MetricSubject $subject,
+        float $instabilityValue,
+        Severity $severity,
+        float $threshold,
+        int $ca,
+        int $ce,
+    ): Finding {
         [$valueText, $thresholdText, $rounded] = ThresholdCrossing::display($instabilityValue, $threshold);
 
         return new Finding(
@@ -254,39 +269,23 @@ final class InstabilityRule extends AbstractRule implements HierarchicalRuleInte
             })(), SymbolLevel::Namespace_, 'namespace')) {
                 continue;
             }
+
             $instabilityValue = (float) $metrics->require(MetricName::COUPLING_INSTABILITY_OWN);
-
-            /** @var NamespaceInstabilityOptions $effectiveNsOptions */
-            $effectiveNsOptions = $this->getEffectiveOptions($context, $namespaceOptions, $subject);
-            $severity = $effectiveNsOptions->getSeverity($instabilityValue);
-
-            if ($severity !== null) {
-                $ca = (int) $metrics->require(MetricName::COUPLING_CA_OWN);
-                $ce = (int) $metrics->require(MetricName::COUPLING_CE_OWN);
-
-                $threshold = $severity === Severity::Error ? $effectiveNsOptions->maxError : $effectiveNsOptions->maxWarning;
-                [$valueText, $thresholdText, $rounded] = ThresholdCrossing::display($instabilityValue, $threshold);
-
-                $findings[] = new Finding(
-                    location: new Location($nsInfo->file, $nsInfo->line),
-                    subject: $subject,
-                    symbolPath: $nsInfo->symbolPath,
-                    ruleName: $this->getName(),
-                    code: self::NAME,
-                    message: \sprintf(
-                        'Instability is %s (Ca=%d, Ce=%d), ' . ThresholdCrossing::of($instabilityValue, $threshold)->value . ' threshold of %s%s. Reduce outgoing dependencies',
-                        $valueText,
-                        $ca,
-                        $ce,
-                        $thresholdText,
-                        $rounded ? ' (display rounded)' : '',
-                    ),
-                    severity: $severity,
-                    metricValue: $instabilityValue,
-                    recommendation: \sprintf('Instability: %s (threshold: %s%s) — package is highly unstable', $valueText, $thresholdText, $rounded ? ', display rounded' : ''),
-                    threshold: $threshold,
-                );
+            $effectiveOptions = $this->getEffectiveOptions($context, $namespaceOptions, $subject);
+            $severity = $effectiveOptions->getSeverity($instabilityValue);
+            if ($severity === null) {
+                continue;
             }
+
+            $findings[] = $this->instabilityFinding(
+                new Location($nsInfo->file, $nsInfo->line),
+                $subject,
+                $instabilityValue,
+                $severity,
+                $severity === Severity::Error ? $effectiveOptions->maxError : $effectiveOptions->maxWarning,
+                (int) $metrics->require(MetricName::COUPLING_CA_OWN),
+                (int) $metrics->require(MetricName::COUPLING_CE_OWN),
+            );
         }
 
         return $findings;

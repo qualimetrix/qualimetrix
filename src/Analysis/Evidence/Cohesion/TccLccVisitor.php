@@ -5,10 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Cohesion;
 
 use PhpParser\Node;
-use PhpParser\Node\Expr\NullsafePropertyFetch;
-use PhpParser\Node\Expr\PropertyFetch;
-use PhpParser\Node\Expr\Variable;
-use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Enum_;
@@ -16,6 +12,7 @@ use PhpParser\Node\Stmt\Interface_;
 use PhpParser\Node\Stmt\Property;
 use PhpParser\Node\Stmt\Trait_;
 use PhpParser\NodeVisitorAbstract;
+use Qualimetrix\Analysis\Evidence\Cohesion\OwnReference\OwnProperty;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface;
 
 /**
@@ -156,24 +153,12 @@ final class TccLccVisitor extends NodeVisitorAbstract implements ResettableVisit
 
         // Track property access via $this->property
         $currentMethod = $this->getCurrentMethod();
-        if (($node instanceof PropertyFetch || $node instanceof NullsafePropertyFetch) && $currentMethod !== null) {
-            $currentClass = $this->getCurrentClass();
-            if ($currentClass === null) {
-                return null;
+        if ($currentMethod !== null && $currentClass !== null && OwnProperty::isFetch($node)) {
+            $propertyName = OwnProperty::literalName($node);
+            $position = $this->getCurrentClassPosition();
+            if ($propertyName !== null && isset($this->classData[$position])) {
+                $this->classData[$position]->addPropertyAccess($currentMethod, $propertyName);
             }
-
-            // Check if it's $this->property
-            if ($node->var instanceof Variable && $node->var->name === 'this') {
-                $propertyName = $node->name instanceof String_ ? $node->name->value : ($node instanceof PropertyFetch ? $this->extractPropertyName($node) : $this->nullsafePropertyName($node));
-                if ($propertyName !== null) {
-                    $position = $this->getCurrentClassPosition();
-                    if (isset($this->classData[$position])) {
-                        $this->classData[$position]->addPropertyAccess($currentMethod, $propertyName);
-                    }
-                }
-            }
-
-            return null;
         }
 
         return null;
@@ -207,10 +192,5 @@ final class TccLccVisitor extends NodeVisitorAbstract implements ResettableVisit
             || $node instanceof Trait_
             || $node instanceof Interface_
             || $node instanceof Enum_;
-    }
-
-    private function nullsafePropertyName(NullsafePropertyFetch $node): ?string
-    {
-        return $node->name instanceof Node\Identifier ? $node->name->toString() : null;
     }
 }

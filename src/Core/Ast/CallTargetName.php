@@ -66,9 +66,17 @@ final class CallTargetName
     /** The member a literal name, also written as `{'m'}`, names; null for a computed one. */
     public static function literalMember(Node $name): ?string
     {
+        $spelling = self::literalMemberSpelling($name);
+
+        return $spelling === '' ? null : $spelling;
+    }
+
+    /** A literal property can have an empty name. Only a computed name lacks a spelling. */
+    public static function literalMemberSpelling(Node $name): ?string
+    {
         return match (true) {
             $name instanceof Identifier => $name->toString(),
-            $name instanceof String_ && $name->value !== '' => $name->value,
+            $name instanceof String_ => $name->value,
             default => null,
         };
     }

@@ -306,6 +306,8 @@ survive worker serialization, repository merge and AST cache reuse.
 `RfcGlobalCollector` alone declares and publishes `coupling.rfc`,
 `coupling.rfc-own`, and `coupling.rfc-external`. It requires the raw entry key
 and consumes exact callable owners and declaration-level inheritance edges.
+`RfcTraitUseRows` encodes Core's `ResolvedTraitUse` in source order for both
+projections, writing one row per excluded trait in an `insteadof` clause.
 `RfcDeclarationFacts` decodes the rows. `RfcDeclarationIndex` owns the exact
 roster, folded lookup candidates, callable joins and declaration parent edges.
 `RfcEffectiveMembers` owns trait composition and original body/property

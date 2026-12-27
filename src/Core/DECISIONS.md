@@ -5,6 +5,11 @@ Rewrite an entry in place when the decision changes; history is in Git.
 
 ## Paths
 
+**The two path values share a private segment normalizer.** A cancelled tail
+means `/` for an absolute path and an invalid empty value for a relative one.
+Keeping that distinction in each constructor avoids exposing a third path API
+that returns a partially validated string.
+
 **A file path is an `AbsolutePath` or a `RelativePath`, not a string.** As strings,
 absolute, project-relative and Git-relative paths look alike, and comparing two
 kinds gives a right answer only when the project root is also the Git root. One

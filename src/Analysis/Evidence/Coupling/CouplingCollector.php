@@ -244,17 +244,21 @@ final class CouplingCollector implements GlobalContextCollectorInterface
             $coupledAppClasses = [];
             // CE_FRAMEWORK = count of unique framework efferent dependencies
             $frameworkCeTargets = [];
+            $externalPackages = [];
 
             foreach ($graph->getClassDependencies($symbolPath) as $dep) {
-                $targetCanonical = $dep->targetLogical()->toCanonical();
+                $target = $dep->targetLogical();
+                $targetCanonical = $target->toCanonical();
                 $coupledClasses[$targetCanonical] = true;
+                $externalPackages[$this->getTopLevelNamespace($target->namespace)] = true;
 
-                if ($this->isFrameworkSymbol($dep->targetLogical())) {
+                if ($this->isFrameworkSymbol($target)) {
                     $frameworkCeTargets[$targetCanonical] = true;
                 } else {
                     $coupledAppClasses[$targetCanonical] = true;
                 }
             }
+            unset($externalPackages[''], $externalPackages[$this->getTopLevelNamespace($symbolPath->namespace)]);
 
             foreach ($graph->getClassDependents($symbolPath) as $dep) {
                 $sourceCanonical = $dep->sourceLogical()->toCanonical();
@@ -271,19 +275,6 @@ final class CouplingCollector implements GlobalContextCollectorInterface
             $cboApp = \count($coupledAppClasses);
             $ceFramework = \count($frameworkCeTargets);
             $instability = $this->computeInstability($ca, $ce);
-
-            // Count distinct top-level namespaces (vendor packages) among efferent deps,
-            // excluding the source class's own top-level namespace.
-            $sourceTopNs = $this->getTopLevelNamespace($symbolPath->namespace);
-            $externalPackages = [];
-
-            foreach ($graph->getClassDependencies($symbolPath) as $dep) {
-                $targetTopNs = $this->getTopLevelNamespace($dep->targetLogical()->namespace);
-
-                if ($targetTopNs !== '' && $targetTopNs !== $sourceTopNs) {
-                    $externalPackages[$targetTopNs] = true;
-                }
-            }
 
             $cePackages = \count($externalPackages);
 
@@ -413,13 +404,7 @@ final class CouplingCollector implements GlobalContextCollectorInterface
      */
     private function getTopLevelNamespace(?string $namespace): string
     {
-        if ($namespace === null || $namespace === '') {
-            return '';
-        }
-
-        $pos = strpos($namespace, '\\');
-
-        return $pos !== false ? substr($namespace, 0, $pos) : $namespace;
+        return explode('\\', $namespace ?? '', 2)[0];
     }
 
     /**

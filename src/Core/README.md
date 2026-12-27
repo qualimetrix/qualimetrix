@@ -28,6 +28,11 @@ grammar itself. Declaration readers use `resolveNames()` alone. The full
 declares at the top level of its namespace as resolved to that function, as an
 import would: PHP declares such a function before the file runs.
 
+`Ast/CallTargetName::literalMemberSpelling()` preserves literal identifiers and
+strings, including `''` and `'0'`. `literalMember()` excludes the empty string
+for calls. `Ast/ResolvedTraitUse` reads direct trait names and adaptations in
+source order, keeping the exclusions of each precedence together.
+
 `Ast/OwnClass`, `Ast/OwnCallable` and `Ast/CallablePair` answer, for the class
 code is written in, which expressions denote it and which of its methods a
 callable value names. This is language semantics with no subject owner: Cohesion
@@ -63,6 +68,7 @@ Core/
 │   ├── OwnObjectVariables.php  # The variables of a function that hold an object of the class it is written in
 │   ├── ParseException.php  # Parse error value
 │   ├── ResolvedName.php  # Resolved declaration-name query
+│   ├── ResolvedTraitUse.php  # Direct trait names and ordered adaptations
 │   ├── SuperglobalRead.php  # Finite direct superglobal read shapes
 │   └── VariableScope/
 │       ├── LocalScope.php  # The nodes that run in a body's own variable scope, without nested closure, arrow function, function or class bodies
@@ -110,6 +116,7 @@ Core/
 ├── Path/
 │   ├── AbsolutePath.php  # Absolute file path value object
 │   ├── PathFactory.php  # Boundary factory creating absolute/relative paths
+│   ├── PathSegments.php  # Private segment normalization for both path values
 │   └── RelativePath.php  # Relative file path value object
 ├── Pattern/
 │   ├── CompiledSelector.php  # Shared separator-bound PCRE execution
@@ -1023,7 +1030,10 @@ marks storage or delivery failures with complete user-facing messages.
 `TargetPath::resolve()` delegates component inspection to internal `PathWalk`.
 `PathInspection` preserves directory identities and exposure facts in each
 `ResolvedTarget`, alongside target kind, resolved path or process descriptor
-and inode identity. `EntryControl` judges placement and replacement from directory and entry
+and inode identity. `ResolvedTarget::exposureWarnings()` describes the saved
+exposures in path order without further inspection. Callers supply the target
+label and escape each warning for its output channel.
+`EntryControl` judges placement and replacement from directory and entry
 facts. `HeldTarget::claim(ResolvedTarget)` uses internal `TargetClaim` to hold
 an unchanged regular file, an exclusively created name or a supplied stream; `write()`, `append()` and `release()` own the
 resource lifecycle. `HeldTarget::writeToStream()` borrows an already opened

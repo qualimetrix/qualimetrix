@@ -42,6 +42,7 @@ use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use Qualimetrix\Infrastructure\Console\Baseline\Coverage\BaselineProjectionCoverage;
 use Qualimetrix\Infrastructure\Console\CheckReport\Projection\FindingProjection;
 use Qualimetrix\Infrastructure\Console\CheckScope\ResolvedCheckScope;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
@@ -588,7 +589,7 @@ final class CheckFindingProjectionTest extends TestCase
         );
 
         return new \Qualimetrix\Infrastructure\Console\CheckReport\Projection\CheckFindingProjection(
-            new FindingProjection($pipeline, self::silentSuppressionAudit(), new \Qualimetrix\Infrastructure\Console\BaselineCommand\BaselineProjectionCoverage($reader, new ProjectTree(new EntryInspector()), StubRuleCoverage::everyRuleRan())),
+            new FindingProjection($pipeline, self::silentSuppressionAudit(), new BaselineProjectionCoverage($reader, new ProjectTree(new EntryInspector()), StubRuleCoverage::everyRuleRan())),
             new \Qualimetrix\Infrastructure\Console\CheckReport\Projection\FindingDiagnostics(new ErrorStream()),
         );
     }

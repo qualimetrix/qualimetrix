@@ -10,7 +10,6 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\RunScope;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
 use Qualimetrix\Core\Path\AbsolutePath;
-use Qualimetrix\Infrastructure\Console\BaselineCommand\MeasuredAnalysisRun;
 
 /**
  * Everything one run of a baseline command needs from the analysis it just

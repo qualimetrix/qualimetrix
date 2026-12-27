@@ -98,7 +98,7 @@ final readonly class CacheSweep
     private function entriesIn(string $directory): array
     {
         $entries = [];
-        $names = @scandir($directory);
+        $names = CacheLayout::directoryNames($directory);
         foreach ($names === false ? [] : $names as $name) {
             $path = $directory . '/' . $name;
             if ((!CacheLayout::entryName($name) && !TemporarySibling::ownsName($name)) || !is_file($path) || is_link($path)) {
