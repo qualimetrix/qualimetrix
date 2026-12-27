@@ -198,7 +198,8 @@ whole region. Without a baseline entry, `baseline:explain` instead requires a
 captured source root, a selected containing root and positive directory presence.
 
 A complete comparable missing group is **stale**. An absent unselected producer
-is **unmeasured**; an absent incomparable entry is **outside coverage**. A present
+is **unmeasured**. An absent entry beyond the selected scope is **outside coverage**.
+If exclusions differ or analysis is incomplete, absence can also leave an entry **not-compared**. A present
 incomparable group is **not-compared** and keeps its own severity, accepted level
 and reason. Incomplete analysis never establishes acceptance, breach or staleness.
 One nonfinite magnitude makes the entire group's magnitude vector unavailable;
@@ -419,6 +420,10 @@ nothing reported, `unmeasured`, outside coverage, not compared and level not
 reported. Undeclared levels list admitted levels. Unknown channel shape stays
 unknown; nonfinite magnitude groups show total/missing counts without inventing a
 partial vector. Stored caps, suppress mode and inert reason stay visible.
+
+For example, if exclusions changed and no finding remains, `baseline: (not compared)`
+describes the comparison decision. `now: outside this run's coverage` explains why
+the current run cannot establish absence. Count this entry under `notCompared`.
 
 ### Intentionally empty excluded input
 

@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Breaking
 
 - Replace `--show-resolved` with `--show-stale`: changing thresholds alone can silence a finding. JSON and HTML consumers should read the new `baseline` entry counts and `baselineVerdict` (`worsened` replaces `breached`; handle `no-entry`, `not-compared` even without `acceptedLevel`, and `null` for unjudged findings). Read a worsened occurrence group's size from `acceptedLevel.currentCount`.
+- Text, SARIF, GitLab, GitHub and Checkstyle messages now label breaches `worsened:` and omit the accepted level for `not compared`. Text adds a baseline summary and marks missing entries. Baseline commands distinguish stale entries from resolved findings, and `outside-coverage` replaces `narrow run` in diagnostics. Use JSON `baselineVerdict` and `baselineReason` instead of matching these strings.
 - In `--format=metrics` version `2.0.0`, read `summary.violationCount`, `errorCount`, `warningCount` and `infoCount` instead of `violations`, `errors`, `warnings` and `info` to match `outOfScope`.
 
 - `architecture:test` is now `architecture:test-policy`: it tests the configured rules on hypothetical classes, while `check` judges the code. The old name is gone. Replace it in CI jobs and scripts; the options, the expectation files, the report and the exit codes are unchanged. A refusal points to the manual under the new name.
