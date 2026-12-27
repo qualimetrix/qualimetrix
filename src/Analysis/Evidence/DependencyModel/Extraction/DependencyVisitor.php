@@ -161,7 +161,8 @@ final class DependencyVisitor extends NodeVisitorAbstract implements DependencyT
             || $this->enterNamedClassLike($node)
             || $this->consumeAnonymousClass($node);
 
-        $this->docblocks->enter($node, $this->currentContext);
+        $sites = $this->docblocks->enter($node);
+        $this->currentContext?->addDocumentedTypes($sites);
         if (!$handled) {
             $this->dispatchInCurrentContext($node);
         }

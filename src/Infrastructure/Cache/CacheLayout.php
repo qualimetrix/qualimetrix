@@ -38,6 +38,19 @@ final class CacheLayout
         FileReplacement::replace(TargetPath::resolve($path), $bytes, null, NewName::LastWriterWins);
     }
 
+    public static function touchEntry(string $path): void
+    {
+        NativeCall::attempt(static fn() => touch($path));
+    }
+
+    /** @return list<string>|false */
+    public static function directoryNames(string $directory): array|false
+    {
+        [$names] = NativeCall::attempt(static fn() => scandir($directory));
+
+        return $names;
+    }
+
     public static function ensureVersion(string $root): void
     {
         $directory = self::versionDirectory($root);
@@ -53,7 +66,7 @@ final class CacheLayout
         if (!is_dir($root)) {
             return file_exists($root) || is_link($root) ? null : [];
         }
-        $names = @scandir($root);
+        $names = self::directoryNames($root);
         if ($names === false) {
             return null;
         }
@@ -75,7 +88,7 @@ final class CacheLayout
         if ($versions === null || !is_dir($root)) {
             return $versions;
         }
-        [$names] = NativeCall::attempt(static fn() => scandir($root));
+        $names = self::directoryNames($root);
         if ($names === false) {
             return null;
         }

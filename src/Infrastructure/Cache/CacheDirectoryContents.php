@@ -60,7 +60,7 @@ final readonly class CacheDirectoryContents
     /** @return array{int, ?string, ?string} */
     private function clearVersion(string $directory): array
     {
-        $names = @scandir($directory);
+        $names = CacheLayout::directoryNames($directory);
         if ($names === false) {
             return [0, 'Cannot inspect detached cache directory: ' . $directory, null];
         }
@@ -76,7 +76,7 @@ final readonly class CacheDirectoryContents
     /** @return array{int, ?string} */
     private function inspectResidue(string $directory): array
     {
-        $names = @scandir($directory);
+        $names = CacheLayout::directoryNames($directory);
         if ($names === false) {
             return [0, 'Cannot inspect detached cache directory: ' . $directory];
         }
@@ -106,7 +106,7 @@ final readonly class CacheDirectoryContents
         if (!is_dir($path)) {
             return [0, null];
         }
-        $names = @scandir($path);
+        $names = CacheLayout::directoryNames($path);
         if ($names === false) {
             return [0, 'Cannot inspect cache shard: ' . $path];
         }
@@ -141,7 +141,7 @@ final readonly class CacheDirectoryContents
     /** @return array{int, ?string} */
     private function clearShard(string $directory): array
     {
-        $names = @scandir($directory);
+        $names = CacheLayout::directoryNames($directory);
         if ($names === false) {
             return [1, 'Cannot inspect cache shard: ' . $directory];
         }

@@ -14,7 +14,6 @@ rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analy
 rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Finding\Contract\Rule\Override	warning	1
 rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Policy\Architecture\Contract	error	1
 rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Policy\Baseline\Contract	error	1
-rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Policy\Baseline\Contract\Entry	warning	1
 rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Policy\Inline\Contract\Directive	warning	1
 rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Run\Contract\Configuration	error	1
 rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Run\Contract\Discovery	warning	1
@@ -55,7 +54,6 @@ rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/CodeSm
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/CodeSmell/UnusedPrivate/UnusedPrivateVisitor.php	Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateVisitor::enterNode	error	1
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Cohesion/LcomVisitor.php	Qualimetrix\Analysis\Evidence\Cohesion\LcomVisitor::enterNode	warning	1
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Cohesion/LcomVisitor.php	Qualimetrix\Analysis\Evidence\Cohesion\LcomVisitor::isConstantExpression	warning	1
-rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Cohesion/TccLccVisitor.php	Qualimetrix\Analysis\Evidence\Cohesion\TccLccVisitor	warning	1
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Cohesion/TccLccVisitor.php	Qualimetrix\Analysis\Evidence\Cohesion\TccLccVisitor::enterNode	error	1
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Complexity/Cognitive/CognitiveComplexityVisitor.php	Qualimetrix\Analysis\Evidence\Complexity\Cognitive\CognitiveComplexityVisitor::isRecursiveCall	warning	1
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Complexity/Cognitive/CognitiveComplexityVisitor.php	Qualimetrix\Analysis\Evidence\Complexity\Cognitive\CognitiveComplexityVisitor::registerBodies	warning	1
@@ -75,7 +73,7 @@ rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Size/M
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Size/MethodStatementCountVisitor.php	Qualimetrix\Analysis\Evidence\Size\MethodStatementCountVisitor::isCountedStatement	error	1
 rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/CodeSmell/UnusedPrivate/UnusedPrivateVisitor.php	Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateVisitor::enterNode	warning	1
 rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/Cohesion/LcomVisitor.php	Qualimetrix\Analysis\Evidence\Cohesion\LcomVisitor::isConstantExpression	warning	1
-rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/Cohesion/TccLccVisitor.php	Qualimetrix\Analysis\Evidence\Cohesion\TccLccVisitor	error	1
+rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/Cohesion/TccLccVisitor.php	Qualimetrix\Analysis\Evidence\Cohesion\TccLccVisitor	warning	1
 rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/Cohesion/TccLccVisitor.php	Qualimetrix\Analysis\Evidence\Cohesion\TccLccVisitor::enterNode	error	1
 rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/Maintainability/Halstead/HalsteadVisitor.php	Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadVisitor::getOperandName	warning	1
 rule-path-suppression	complexity.npath	complexity.npath	src/Analysis/Evidence/CodeSmell/UnusedPrivate/UnusedPrivateVisitor.php	Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateVisitor::enterClassLike	warning	1
@@ -154,7 +152,6 @@ rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/FileTarget/Resolution/R
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Path/AbsolutePath.php	Qualimetrix\Core\Path\AbsolutePath	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Path/RelativePath.php	Qualimetrix\Core\Path\RelativePath	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Pattern/NamespacePattern.php	Qualimetrix\Core\Pattern\NamespacePattern	warning	1
-rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Pattern/PathPattern.php	Qualimetrix\Core\Pattern\PathPattern	warning	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/ProductIdentity.php	Qualimetrix\Core\ProductIdentity	warning	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Profiler/Contract/ProfilerInterface.php	Qualimetrix\Core\Profiler\Contract\ProfilerInterface	warning	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Symbol/ClassNameSpelling.php	Qualimetrix\Core\Symbol\ClassNameSpelling	error	1
@@ -170,7 +167,7 @@ rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Confi
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Configuration/Contract/Refusal/ConfigurationOrigin.php	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin	error	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Configuration/Contract/Refusal/ConfigurationRefusal.php	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	error	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Configuration/Contract/Refusal/RefusedPosition.php	Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition	error	1
-rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Evidence/Measurement/Contract/MetricBag.php	Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag	error	1
+rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Evidence/Measurement/Contract/MetricBag.php	Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag	warning	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Finding/Contract/Channel/FindingChannel.php	Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel	error	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Finding/Contract/Finding.php	Qualimetrix\Analysis\Finding\Contract\Finding	error	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Finding/Contract/Population/GateInput.php	Qualimetrix\Analysis\Finding\Contract\Population\GateInput	warning	1

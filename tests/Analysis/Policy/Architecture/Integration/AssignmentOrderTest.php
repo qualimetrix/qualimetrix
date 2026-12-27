@@ -114,7 +114,7 @@ final class AssignmentOrderTest extends TestCase
                 self::assertSame($disabled, $views === null);
                 if ($views !== null) {
                     $registry = $views->get('default')->registry();
-                    self::assertTrue($reference->coversResolved($registry->contextFactory()));
+                    self::assertTrue($reference->coversResolved($registry->contextFactory));
                     self::assertSame($valid || $queried ? 'api' : null, $registry->resolveLayer(SymbolPath::fromClassFqn('Lib\Only')));
                 }
                 $rows = iterator_to_array($reference->assignments(), false);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Finding\Contract\Rule;
 
 use LogicException;
+use Qualimetrix\Analysis\Finding\RuleMetadata\RuleOwnConstantReader;
 
 /**
  * Reads the estimated remediation time (in minutes) a rule class declares

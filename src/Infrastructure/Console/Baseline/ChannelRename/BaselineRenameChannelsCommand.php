@@ -12,7 +12,7 @@ use Qualimetrix\Analysis\Policy\Baseline\ChannelRename\ChannelRenameRefusal;
 use Qualimetrix\Analysis\Policy\Baseline\ChannelRename\ChannelRenameReport;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\BaselineDocument;
 
-use Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommandDefinition;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;

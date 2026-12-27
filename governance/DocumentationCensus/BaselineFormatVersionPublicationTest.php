@@ -6,7 +6,7 @@ namespace Qualimetrix\Governance\DocumentationCensus;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineFormatVersion;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineFormatVersion;
 
 /**
  * A version bump can leave the baseline's published instructions on an older

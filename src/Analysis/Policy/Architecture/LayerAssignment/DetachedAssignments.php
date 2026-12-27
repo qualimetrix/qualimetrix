@@ -12,9 +12,9 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvid
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\ExternalAnswerUnavailable;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\AssignmentMismatch;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\KnownTypes;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use UnexpectedValueException;
@@ -72,7 +72,7 @@ final readonly class DetachedAssignments extends AssignmentEvidence
                     throw new UnexpectedValueException('Inconsistent graph context.');
                 }
             }
-        } catch (AssignmentLimit|AssignmentMismatch|ExternalAnswerUnavailable $error) {
+        } catch (AssignmentLimit|ExternalAnswerUnavailable $error) {
             throw new UnexpectedValueException('Assignment replay failed.', previous: $error);
         }
     }
@@ -102,7 +102,7 @@ final readonly class DetachedAssignments extends AssignmentEvidence
                 $work->bytes(\strlen($name));
                 $names[$name] = true;
             }
-            $factory->knownTypes()->among(array_keys($names));
+            KnownTypes::fromContext($factory)->among(array_keys($names));
         }
         $factory->completeObserved($schedule['paths']);
     }

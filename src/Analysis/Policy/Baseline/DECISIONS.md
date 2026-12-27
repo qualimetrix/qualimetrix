@@ -1,7 +1,17 @@
 # Baseline decisions
 
-Rules in force, each with its reason and the alternatives already rejected.
-Rewrite an entry in place when the decision changes; history is in Git.
+**Keep the reciprocal Contract and Entry references.** A ceiling outcome
+identifies entries and the document records their scope. Separate copies
+would let capture and comparison disagree.
+
+## Document lifecycle
+
+**Keep file access, reading and writing together in `Document`.** Validation,
+entry order and preservation of inert payloads must agree on every rewrite.
+Separate folders required reciprocal imports for the same file format. The
+ceiling and maintenance decisions remain independent of file access.
+Baseline owns the combined limits of 19 types and 22 coupled namespaces.
+Retire each warning below 15 types or 16 neighbours respectively.
 
 ## What an entry accepts
 
@@ -40,17 +50,13 @@ value did get worse.
 
 ## When absence means something
 
-**A configured value left unjudged by a running audit is not comparable.**
-Coverage keeps the exact channel and occurrence so a move to an installed
-package cannot make an accepted warning stale. Marking the whole producer
-unmeasured would suggest cleanup and hide unrelated repairs.
+**Only complete, comparable absence establishes staleness.** Rules, paths,
+exclusions and unreadable files can hide findings. A full configuration
+fingerprint invalidates everything on every change; a partial one misleads.
 
-**A missing finding is not proof of a repair.** A disabled rule, narrower paths,
-a new exclusion or an unreadable file also removes it. An entry is stale only
-when a complete run covered everything that could produce it; otherwise it is
-unmeasured or outside coverage and stays. Storing the configuration to explain
-absence was rejected: a full fingerprint invalidates everything on each change,
-a partial one gives false confidence.
+**Keep unjudged settings by channel and occurrence.** Moving to an installed
+package cannot establish staleness. Withholding the producer hides unrelated
+repairs and suggests cleanup.
 
 **A present group can be impossible to compare.** It is then reported at its own
 severity as not compared, neither accepted nor breached. Refusing narrow runs
@@ -68,13 +74,11 @@ vocabulary order: file order should not change the answer. Count each line once.
 
 ## Removing and adding entries
 
-**Nothing is removed by default.** Plain update and check keep stale entries,
-since a loosened threshold silences a finding just as a fix does. The user
-removes entries by selector, or all stale ones with `update --remove-stale`. The
-flag is safe enough to offer: it loses the accepted level, never a finding, and
-the file is in version control. Rejected: a bulk flag on cleanup, whose list
-includes entries never compared; a limit on the share removed, which cannot tell
-a large cleanup from a loosened threshold.
+**Nothing is removed by default.** Remove by selector or use
+`update --remove-stale` for comparable absences. Removal loses the accepted
+level but preserves findings. Cleanup also lists entries
+never compared, so it has no bulk removal. A percentage limit cannot
+distinguish a large repair from a loosened threshold.
 
 **Update only tightens; other intents have their own option.** `--accept-new`
 adds identities of named channels. `--record-exclusions` re-records groups after
@@ -112,11 +116,9 @@ brings the wrong attachments back.
 without the debt changing. It includes the dependency target: otherwise swapping
 one forbidden dependency for another keeps the count and passes.
 
-**The file is read once and replaced under a lock if unchanged.** All judgements
-use the bytes held before analysis, and publication compares their hash, so a
-concurrent edit is refused instead of overwritten. A second read could judge one
-file and replace another.
+**Read once and replace under lock if unchanged.** Judge the original bytes
+and compare their hash before publication to preserve concurrent edits.
 
-**Equal analysis writes equal bytes, except `generated`.** Entry order ignores whether an entry is
-usable, because that depends on configuration; a command with nothing to change
-writes nothing. Otherwise every scheduled run would produce a diff.
+**Equal analysis writes equal bytes, except `generated`.** Usability depends
+on configuration, so it cannot determine entry order. Skip unchanged writes
+to avoid scheduled timestamp churn.

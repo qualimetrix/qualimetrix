@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Qualimetrix\Reporting\Formatter;
 
 use InvalidArgumentException;
-use Qualimetrix\Reporting\Contract\Formatting\FormatOptionKeysInterface;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterInterface;
-
 use Qualimetrix\Reporting\Contract\Formatting\FormatterRegistryInterface;
+
+use Qualimetrix\Reporting\FormatOptions\FormatOptionKeysInterface;
 
 final class FormatterRegistry implements FormatterRegistryInterface
 {

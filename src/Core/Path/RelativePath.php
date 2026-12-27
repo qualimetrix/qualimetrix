@@ -31,6 +31,8 @@ use Stringable;
  */
 final readonly class RelativePath implements JsonSerializable, Stringable
 {
+    use PathSegments;
+
     private string $value;
 
     private function __construct(string $value)
@@ -193,34 +195,19 @@ final readonly class RelativePath implements JsonSerializable, Stringable
             throw new InvalidArgumentException('RelativePath cannot be empty or "."');
         }
 
-        $segments = explode('/', $value);
-        $resolved = [];
-
-        foreach ($segments as $segment) {
-            if ($segment === '' || $segment === '.') {
-                continue;
-            }
-
-            if ($segment === '..') {
-                if ($resolved === []) {
-                    throw new InvalidArgumentException(
-                        \sprintf('RelativePath "%s" escapes the base via leading ".."', $value),
-                    );
-                }
-                array_pop($resolved);
-
-                continue;
-            }
-
-            $resolved[] = $segment;
+        $resolved = self::normalizeSegments($value);
+        if ($resolved === null) {
+            throw new InvalidArgumentException(
+                \sprintf('RelativePath "%s" escapes the base via leading ".."', $value),
+            );
         }
 
-        if ($resolved === []) {
+        if ($resolved === '') {
             throw new InvalidArgumentException(
                 \sprintf('RelativePath "%s" normalizes to empty', $value),
             );
         }
 
-        return implode('/', $resolved);
+        return $resolved;
     }
 }

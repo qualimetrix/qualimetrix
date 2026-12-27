@@ -1,15 +1,15 @@
 # Configuration decisions
 
-Rules in force, each with its reason and the alternatives already rejected. Rewrite
-an entry in place when the decision changes; history is in Git.
+**Keep the shared schema vocabulary.** Root and Loader exchange import
+definitions; Document and Schema share resolved values. Duplicating key
+spelling or merge policy to remove these cycles risks inconsistent reads.
 
 ## Merging layers
 
-**Each node declares how it merges, and one engine applies it.** An owner of a
-section declares its keys, forms and merge policy; it does not fold layers itself.
-When every owner did, `~`, `{}` and lists meant something else in each. An owner
-that needs another merge adds a policy to the engine. Only values the engine cannot
-type, such as architecture criteria, are left to the owner to fold.
+**Each node declares how it merges, and one engine applies it.** Independent
+section readers gave `~`, `{}` and lists different meanings. Add new policies
+to the engine. Owners fold only values the engine cannot type, such as
+architecture criteria.
 
 **`~` means "not written" and `{}` changes nothing.** The layer below decides.
 Neither resets nor deletes: a second meaning would make an ordinary empty value

@@ -47,62 +47,6 @@
         "count": 1
       }
     ],
-    "declaration:callable:Qualimetrix\\Analysis\\Evidence\\Coupling\\ClassRank\\ClassRankCollector::calculate@src/Analysis/Evidence/Coupling/ClassRank/ClassRankCollector.php": [
-      {
-        "channel": "complexity.ccn",
-        "magnitudes": [
-          12
-        ]
-      },
-      {
-        "channel": "complexity.cognitive",
-        "magnitudes": [
-          19
-        ]
-      },
-      {
-        "channel": "complexity.npath",
-        "magnitudes": [
-          480
-        ]
-      }
-    ],
-    "declaration:callable:Qualimetrix\\Analysis\\Evidence\\Coupling\\ClassRank\\ClassRankCollector::computePageRank@src/Analysis/Evidence/Coupling/ClassRank/ClassRankCollector.php": [
-      {
-        "channel": "complexity.ccn",
-        "magnitudes": [
-          10
-        ]
-      },
-      {
-        "channel": "complexity.cognitive",
-        "magnitudes": [
-          19
-        ]
-      }
-    ],
-    "declaration:callable:Qualimetrix\\Analysis\\Evidence\\Coupling\\CouplingCollector::computeClassMetrics@src/Analysis/Evidence/Coupling/CouplingCollector.php": [
-      {
-        "channel": "complexity.ccn",
-        "magnitudes": [
-          10
-        ]
-      },
-      {
-        "channel": "complexity.cognitive",
-        "magnitudes": [
-          20
-        ]
-      }
-    ],
-    "declaration:callable:Qualimetrix\\Analysis\\Evidence\\Coupling\\Instability\\InstabilityRule::analyzeNamespaceLevel@src/Analysis/Evidence/Coupling/Instability/InstabilityRule.php": [
-      {
-        "channel": "complexity.cognitive",
-        "magnitudes": [
-          15
-        ]
-      }
-    ],
     "declaration:callable:Qualimetrix\\Analysis\\Evidence\\Design\\GodClass\\GodClassOptions::__construct@src/Analysis/Evidence/Design/GodClass/GodClassOptions.php": [
       {
         "channel": "code-smell.long-parameter-list",
@@ -232,28 +176,6 @@
         ]
       }
     ],
-    "declaration:callable:Qualimetrix\\Core\\Path\\AbsolutePath::normalize@src/Core/Path/AbsolutePath.php": [
-      {
-        "channel": "complexity.ccn",
-        "magnitudes": [
-          10
-        ]
-      }
-    ],
-    "declaration:callable:Qualimetrix\\Core\\Path\\RelativePath::normalize@src/Core/Path/RelativePath.php": [
-      {
-        "channel": "complexity.ccn",
-        "magnitudes": [
-          11
-        ]
-      },
-      {
-        "channel": "complexity.npath",
-        "magnitudes": [
-          240
-        ]
-      }
-    ],
     "declaration:callable:Qualimetrix\\Core\\Symbol\\SymbolPath::toString@src/Core/Symbol/SymbolPath.php": [
       {
         "channel": "complexity.ccn",
@@ -262,61 +184,12 @@
         ]
       }
     ],
-    "declaration:callable:Qualimetrix\\Infrastructure\\Cache\\CacheDirectoryContents::clearShard@src/Infrastructure/Cache/CacheDirectoryContents.php": [
-      {
-        "channel": "code-smell.error-suppression",
-        "occurrence": "7e96c10c05f986fd",
-        "count": 1
-      }
-    ],
-    "declaration:callable:Qualimetrix\\Infrastructure\\Cache\\CacheDirectoryContents::clearVersion@src/Infrastructure/Cache/CacheDirectoryContents.php": [
-      {
-        "channel": "code-smell.error-suppression",
-        "occurrence": "7e96c10c05f986fd",
-        "count": 1
-      }
-    ],
-    "declaration:callable:Qualimetrix\\Infrastructure\\Cache\\CacheDirectoryContents::inspectItem@src/Infrastructure/Cache/CacheDirectoryContents.php": [
-      {
-        "channel": "code-smell.error-suppression",
-        "occurrence": "7e96c10c05f986fd",
-        "count": 1
-      }
-    ],
-    "declaration:callable:Qualimetrix\\Infrastructure\\Cache\\CacheDirectoryContents::inspectResidue@src/Infrastructure/Cache/CacheDirectoryContents.php": [
-      {
-        "channel": "code-smell.error-suppression",
-        "occurrence": "7e96c10c05f986fd",
-        "count": 1
-      }
-    ],
-    "declaration:callable:Qualimetrix\\Infrastructure\\Cache\\CacheLayout::versions@src/Infrastructure/Cache/CacheLayout.php": [
-      {
-        "channel": "code-smell.error-suppression",
-        "occurrence": "7e96c10c05f986fd",
-        "count": 1
-      }
-    ],
-    "declaration:callable:Qualimetrix\\Infrastructure\\Cache\\CacheSweep::entriesIn@src/Infrastructure/Cache/CacheSweep.php": [
-      {
-        "channel": "code-smell.error-suppression",
-        "occurrence": "7e96c10c05f986fd",
-        "count": 1
-      }
-    ],
     "declaration:callable:Qualimetrix\\Infrastructure\\Cache\\CacheSweep::sweepShard@src/Infrastructure/Cache/CacheSweep.php": [
       {
         "channel": "complexity.ccn",
         "magnitudes": [
           10
         ]
-      }
-    ],
-    "declaration:callable:Qualimetrix\\Infrastructure\\Cache\\FileCache::get@src/Infrastructure/Cache/FileCache.php": [
-      {
-        "channel": "code-smell.error-suppression",
-        "occurrence": "0d4a21c464b4bacd",
-        "count": 1
       }
     ],
     "declaration:callable:Qualimetrix\\Infrastructure\\Console\\Baseline\\BaselineCommand::assertScopeCovers@src/Infrastructure/Console/Baseline/BaselineCommand.php": [
@@ -330,7 +203,7 @@
       {
         "channel": "code-smell.constructor-overinjection",
         "magnitudes": [
-          9
+          8
         ]
       }
     ],
@@ -501,7 +374,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          21
+          20
         ]
       }
     ],
@@ -525,7 +398,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          29
+          24
         ]
       }
     ],
@@ -609,24 +482,6 @@
         ]
       }
     ],
-    "file:src/Analysis/Evidence/Coupling/Distance/DistanceRule.php": [
-      {
-        "channel": "duplication.clone",
-        "magnitudes": [
-          19
-        ],
-        "occurrence": "990a4defe7aaed95"
-      }
-    ],
-    "file:src/Analysis/Evidence/Coupling/Instability/InstabilityRule.php": [
-      {
-        "channel": "duplication.clone",
-        "magnitudes": [
-          19
-        ],
-        "occurrence": "990a4defe7aaed95"
-      }
-    ],
     "ns:Qualimetrix\\Analysis": [
       {
         "channel": "health.coupling",
@@ -685,7 +540,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          26
+          24
         ]
       },
       {
@@ -748,14 +603,6 @@
         "channel": "coupling.distance",
         "magnitudes": [
           0.5
-        ]
-      }
-    ],
-    "ns:Qualimetrix\\Analysis\\Finding\\Contract\\Rule\\ChannelLevel": [
-      {
-        "channel": "coupling.distance",
-        "magnitudes": [
-          0.6363636363636364
         ]
       }
     ],
@@ -823,7 +670,7 @@
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.5483870967741935
+          0.5333333333333333
         ]
       }
     ],
@@ -857,11 +704,17 @@
         ]
       }
     ],
-    "ns:Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentReading": [
+    "ns:Qualimetrix\\Analysis\\Policy\\Baseline\\Document": [
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          16
+          22
+        ]
+      },
+      {
+        "channel": "size.class-count",
+        "magnitudes": [
+          19
         ]
       }
     ],
@@ -870,14 +723,6 @@
         "channel": "coupling.instability",
         "magnitudes": [
           0.9142857142857143
-        ]
-      }
-    ],
-    "ns:Qualimetrix\\Analysis\\Policy\\Inline\\Contract": [
-      {
-        "channel": "coupling.cbo",
-        "magnitudes": [
-          16
         ]
       }
     ],
@@ -993,7 +838,7 @@
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.7
+          0.6666666666666667
         ]
       }
     ],
@@ -1041,7 +886,7 @@
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.705882
+          0.696969696969697
         ]
       }
     ],
@@ -1073,7 +918,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          24
+          23
         ]
       }
     ],
@@ -1081,7 +926,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          21
+          20
         ]
       },
       {
@@ -1095,7 +940,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          18
+          16
         ]
       },
       {

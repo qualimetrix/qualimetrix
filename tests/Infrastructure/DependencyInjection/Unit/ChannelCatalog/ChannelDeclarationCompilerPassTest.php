@@ -33,7 +33,6 @@ use Qualimetrix\Analysis\Finding\Contract\Population\PopulationGate;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
-use Qualimetrix\Analysis\Finding\Contract\Rule\RuleFamily;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Finding\Rule\AbstractRule;
@@ -1089,8 +1088,7 @@ final class FixtureOptionsWithNoChannelDeclarations implements RuleOptionsInterf
 /**
  * @internal
  *
- * A name whose first dot-separated segment is empty — the one shape
- * {@see RuleFamily} cannot answer for, and therefore the shape
+ * A name with an empty first segment has no family, the case that
  * {@see ChannelDeclarationCompilerPassTest::itThrowsWhenAProducerNameIsMalformed()}
  * requires the container build to refuse.
  */

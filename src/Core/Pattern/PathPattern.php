@@ -9,6 +9,8 @@ use Qualimetrix\Core\Path\RelativePath;
 
 /**
  * A selector definition bound once to the project-relative path separator.
+ *
+ * @qmx-threshold coupling.cbo 23 -- Discovery, suppression and audit share one path selector; 19 readers and three dependencies account for the current 22.
  */
 final readonly class PathPattern
 {

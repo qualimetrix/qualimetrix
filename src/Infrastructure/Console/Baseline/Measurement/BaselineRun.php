@@ -10,16 +10,11 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\BaselineAuditChannels;
-use Qualimetrix\Analysis\Policy\Baseline\Contract\RecordedExclusions;
-use Qualimetrix\Analysis\Policy\Baseline\Contract\RunCoverage;
-use Qualimetrix\Analysis\Policy\Baseline\Contract\RunScope;
-use Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestReaderInterface;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
 use Qualimetrix\Analysis\Run\Contract\Coverage\IncompleteAnalysisException;
-use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectTreeQueryInterface;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineRunContext;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineRunInterface;
-use Qualimetrix\Infrastructure\Console\BaselineCommand\MeasuredFindingSet;
+use Qualimetrix\Infrastructure\Console\Baseline\Coverage\BaselineProjectionCoverage;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\ConfigurationInputAdapter;
 use Qualimetrix\Infrastructure\Console\RunSetup\Execution\RunConfigurationPreparation;
@@ -61,8 +56,7 @@ final readonly class BaselineRun implements BaselineRunInterface
         private RunConfigurationPreparation $runConfigurationPreparation,
         private ConfiguredFindingExclusionsResolverInterface $findingExclusionsResolver,
         private ErrorStream $errorStream,
-        private ProjectTreeQueryInterface $projectTree,
-        private ComposerManifestReaderInterface $composerReader,
+        private BaselineProjectionCoverage $baselineCoverage,
     ) {}
 
     public function measure(InputInterface $input, OutputInterface $output, Closure $beforeAnalysis): BaselineRunContext
@@ -103,20 +97,9 @@ final readonly class BaselineRun implements BaselineRunInterface
         $coverage = self::complete($run->result->measured->coverage);
         $this->narrateIntentionallyEmpty($coverage, $output);
 
-        $projectRoot = $configuration->projectRoot;
+        $runCoverage = $this->baselineCoverage->forRun($run->result, $configuration);
 
-        $scope = RunScope::record($configuration->paths, $projectRoot);
-        $runCoverage = new RunCoverage(
-            $scope,
-            $coverage,
-            RecordedExclusions::fromRunConfiguration($configuration),
-            $configuration->projectScope->universe,
-            $this->composerReader->read($projectRoot)->psr4Roots(),
-            $this->projectTree,
-            $run->result->measured->subjectCoverage,
-        );
-
-        return new BaselineRunContext($run, $scope, $projectRoot, $configuration, $runCoverage);
+        return new BaselineRunContext($run, $runCoverage->scope, $configuration->projectRoot, $configuration, $runCoverage);
     }
 
     /**

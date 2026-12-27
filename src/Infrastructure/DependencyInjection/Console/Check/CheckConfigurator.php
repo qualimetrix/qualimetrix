@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\DependencyInjection\Console\Check;
 
-use Qualimetrix\Infrastructure\Console\BaselineCommand\BaselineProjectionCoverage;
-
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\Console\CheckReport\Assembly\ReportAssembler;
 use Qualimetrix\Infrastructure\Console\CheckReport\CheckReportDelivery;
@@ -80,8 +78,6 @@ final class CheckConfigurator implements ContainerConfiguratorInterface
         $container->register(FindingDiagnostics::class)->setAutowired(true);
         $container->register(CheckFindingProjection::class)->setAutowired(true);
         $container->register(FindingFilter::class);
-        $container->register(BaselineProjectionCoverage::class)
-                    ->setAutowired(true);
         $container->register(FindingProjection::class)
                     ->setAutowired(true);
     }

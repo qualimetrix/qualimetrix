@@ -11,6 +11,7 @@ use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Format\ObservationWriter;
 use Qualimetrix\Analysis\Snapshot\Format\Publication;
+use Qualimetrix\Analysis\Snapshot\Format\SnapshotSummary;
 use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
 use RuntimeException;
 

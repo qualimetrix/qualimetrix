@@ -6,10 +6,10 @@ namespace Qualimetrix\Infrastructure\Console\Baseline\Maintenance;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\BaselineDocument;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineLoader;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineLoader;
 
-use Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineWriter;
 use Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineUpdateDisposition;
 use Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineUpdater;
 use Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineUpdateResult;

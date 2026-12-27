@@ -5,6 +5,9 @@ factory `PathFactory`. They replace untyped `string` file paths across the analy
 pipeline so PHPStan rejects mismatched mixes (absolute vs. relative vs. git-relative)
 at compile time.
 
+The private `PathSegments` trait resolves dot segments for both values.
+Each value handles its own root, empty result and error messages.
+
 See [Core decisions](../DECISIONS.md) for the bug class this closes and the design
 decisions.
 

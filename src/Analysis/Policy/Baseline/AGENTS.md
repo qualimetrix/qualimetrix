@@ -14,6 +14,9 @@ Before changing what is accepted, compared, removed or stored, read
 
 ## Flow
 
+`Document/` owns the file grammar, read and write order, locking and replacement.
+Check both the loader and writer when changing the stored format.
+
 - **Capture:** findings → `BaselineGenerator` → `GroupCapture` per identity →
   `BaselineCapture` (entries plus refused groups) → `BaselineWriter`.
 - **Read:** `BaselineDocumentReader::preflight()` holds the bytes and judges the

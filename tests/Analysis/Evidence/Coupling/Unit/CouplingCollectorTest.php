@@ -899,13 +899,14 @@ final class CouplingCollectorTest extends TestCase
     #[Test]
     public function itCountsEachDistinctTopLevelPackageInCePackages(): void
     {
-        // App\Foo depends on PhpParser\Node, PhpParser\Lexer, Symfony\Console, Psr\Log
-        // Top-level namespaces: PhpParser, Symfony, Psr → ce_packages = 3
+        // The global namespace and the source package contribute no external package.
         $deps = [
             $this->dep('App\\Foo', 'PhpParser\\Node'),
             $this->dep('App\\Foo', 'PhpParser\\Lexer'),
             $this->dep('App\\Foo', 'Symfony\\Console'),
             $this->dep('App\\Foo', 'Psr\\Log'),
+            $this->dep('App\\Foo', 'GlobalDependency'),
+            $this->dep('App\\Foo', 'App\\Internal\\Bar'),
         ];
 
         $graph = $this->graph($deps);

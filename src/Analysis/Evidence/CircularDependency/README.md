@@ -72,10 +72,10 @@ CircularDependency/
 ├── CircularDependencyAnalysis.php
 ├── CircularDependencyDetector.php
 ├── Cycle.php
-├── CycleEdgeFilter.php          # Which dependency records may form a cycle
 ├── CycleFinding.php             # Cycle message, recommendation and occurrence projection
 ├── CycleMemberLabels.php
 ├── Edge/
+│   ├── CycleEdgeFilter.php      # Which dependency records may form a cycle
 │   ├── InternalSites.php        # All admitted internal records
 │   ├── SiteExplanation.php      # One heading and recommendation shared by all sites in the component
 │   └── SiteFinding.php          # Exact occurrence identity and location

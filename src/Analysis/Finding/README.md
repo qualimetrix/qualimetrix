@@ -6,11 +6,12 @@ The Finding capability owns analysis-rule vocabulary, rule execution, rule confi
 
 ```text
 Finding/
+├── Channel/              # Private channel classification (ChannelPurpose)
+├── ChannelLevel/         # ChannelLevelRefusalWording renders the addressing verdict
 ├── Contract/             # Published metadata, configuration, finding, channel, and filter contracts
 │   ├── Channel/          # channel identity, declaration, publication and presentation
 │   │   ├── AcceptedLevel.php
 │   │   ├── ChannelDeclaration.php
-│   │   ├── ChannelPurpose.php # Independent finding, aggregate site, change event, configuration error or run audit
 │   │   ├── ChannelDeclarationRegistryInterface.php
 │   │   ├── ChannelIdentityInterface.php
 │   │   ├── ChannelPresentation.php
@@ -90,7 +91,6 @@ Finding/
 │   │   │   └── ThresholdParser.php
 │   │   ├── ChannelLevel/
 │   │   │   ├── ChannelLevelAddressing.php
-│   │   │   ├── ChannelLevelRefusalWording.php
 │   │   │   └── ChannelLevelSelector.php
 │   │   └── Override/     # numeric validation and authored request
 │   │       ├── OverrideValidationFailure.php # public rejected-override value
@@ -119,6 +119,7 @@ Finding/
 │       ├── RuleOptionDocumentForms.php # root/level/framework document forms
 │       ├── RuleOptionDeclarations.php # disjoint recognition states
 │       └── RuleOptionKeyMetadata.php # bands, shorthands, axes and retirements
+├── RuleMetadata/         # RuleFamily derives display groups; RuleOwnConstantReader checks declaration ownership
 ├── Selection/            # private authored selection and retired-name advice
 │   ├── AuthoredSelection.php # every authored writer and its provenance
 │   ├── AuthoredSelectionDiagnostics.php # selector and namespace-channel judgement
@@ -145,7 +146,8 @@ Finding/
 `Contract/Channel/ChannelSelector` holds the one rank by which a more exact
 selector wins; rule selection and Console's `fail_on` policy both read it.
 `Contract/Rule/OptionLanguage` owns the complete declared option vocabulary,
-including its numeric boundary forms; `ChannelLevel` owns channel/level addressing.
+including its numeric boundary forms; `Contract/Rule/ChannelLevel` owns
+channel/level addressing and passes parsed text and separators to `ChannelLevel`.
 These public subsubjects retain Finding as their semantic capability owner.
 
 `RuleMaterialization` owns lazy instance caches and ordered producer metadata;

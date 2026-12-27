@@ -595,7 +595,7 @@ final class LayerRegistryTest extends TestCase
             new LayerDefinition('svc', new MembershipSpec(patterns: ['App\\Service'])),
         ], $factory);
 
-        self::assertSame($factory, $registry->contextFactory());
+        self::assertSame($factory, $registry->contextFactory);
     }
 
     #[Test]

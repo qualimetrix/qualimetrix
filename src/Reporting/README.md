@@ -48,7 +48,6 @@ Reporting/
 │   └── OutputFormatVocabulary.php
 ├── Contract/
 │   ├── Formatting/
-│   │   ├── FormatOptionKeysInterface.php
 │   │   ├── FormatterContext.php
 │   │   ├── FormatterInterface.php
 │   │   ├── FormatterRegistryInterface.php
@@ -96,6 +95,7 @@ Reporting/
 │   ├── FindingRecord.php
 │   └── PublishedFinding.php
 ├── FormatOptions/
+│   ├── FormatOptionKeysInterface.php
 │   └── FormatOptionValue.php
 ├── Formatter/
 │   ├── Ansi/
@@ -402,7 +402,7 @@ Registry implementation — stores formatters by name, throws `InvalidArgumentEx
 
 ### FormatOptionKeysInterface
 
-Opt-in contract: a formatter that reads `--format-opt` keys declares them, and
+Internal to Reporting: a formatter that reads `--format-opt` keys declares them, and
 `FormatterRegistry::declaredFormatOptionKeys()` unites the declarations across
 every registered formatter (hidden ones included). `FormatterContextFactory`
 refuses a key outside that union with exit code 3 instead of dropping it into an
@@ -668,7 +668,7 @@ spells a documentation address itself. `suppressed` publishes the same block,
 and `directives`, `baseline:rename-channels` and the `snapshot:*` commands
 open successful JSON responses with it.
 
-**Options:** `--format-opt=violations=all|0|N` (default: all), `--format-opt=top=N` (default: 10 offenders). An unparsable value is refused with exit code 3 before the analysis runs; the grammar of every key is `Formatter\FormatOptionValue`. `limit` sets the same value as `violations` (with `0` meaning no cap), and `FormatOptionValue::spellingsOf()` says so: the command line refuses both together, or `limit` beside `--all`, and `JsonFormatter` treats receiving both as a wiring defect. A capped list selects severity, then impact ranking, before presentation grouping; unranked findings fall back to place. `--detail` shows findings (default limit: 200, `--detail=all` for unlimited). `--namespace`/`--class` filters findings and worst offenders; the `summary` section keeps its keys under a selection — a selection being a report whose `outOfScope` is set, the one fact the `outOfScope` key publishes too — and counts only the selection, with `debtPer1kLoc: null` (the selection's debt over the whole project's LOC would mix two scopes). `coverage` always states whether the result is complete; policy and health results from an incomplete run are not authoritative.
+**Options:** `--format-opt=violations=all|0|N` (default: all), `--format-opt=top=N` (default: 10 offenders). An unparsable value is refused with exit code 3 before the analysis runs; the grammar of every key is `FormatOptions\FormatOptionValue`. `limit` sets the same value as `violations` (with `0` meaning no cap), and `FormatOptionValue::spellingsOf()` says so: the command line refuses both together, or `limit` beside `--all`, and `JsonFormatter` treats receiving both as a wiring defect. A capped list selects severity, then impact ranking, before presentation grouping; unranked findings fall back to place. `--detail` shows findings (default limit: 200, `--detail=all` for unlimited). `--namespace`/`--class` filters findings and worst offenders; the `summary` section keeps its keys under a selection — a selection being a report whose `outOfScope` is set, the one fact the `outOfScope` key publishes too — and counts only the selection, with `debtPer1kLoc: null` (the selection's debt over the whole project's LOC would mix two scopes). `coverage` always states whether the result is complete; policy and health results from an incomplete run are not authoritative.
 
 **`violationGroups`:** dictionary keys use total SourceBytes percent encoding,
 including a literal `%` as `%25`, keeping byte-distinct groups separate.

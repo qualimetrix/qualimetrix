@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\CircularDependency;
 
 use LogicException;
+use Qualimetrix\Analysis\Evidence\CircularDependency\Edge\CycleEdgeFilter;
 use Qualimetrix\Analysis\Evidence\CircularDependency\Edge\InternalSites;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Core\Graph\ShortestCycle;

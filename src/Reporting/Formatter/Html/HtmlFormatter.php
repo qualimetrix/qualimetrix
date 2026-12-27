@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Reporting\Formatter\Html;
 
-use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
-
-use Qualimetrix\Reporting\Contract\Formatting\FormatOptionKeysInterface;
-
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
+
 use Qualimetrix\Reporting\Contract\Formatting\FormatterInterface;
 use Qualimetrix\Reporting\Contract\Formatting\GroupBy;
 use Qualimetrix\Reporting\Contract\Report\Report;
+use Qualimetrix\Reporting\FormatOptions\FormatOptionKeysInterface;
 use Qualimetrix\Reporting\Formatter\Prose\RuleAbstentionNarrator;
 use Qualimetrix\Reporting\Formatter\Text\CoverageNarrator;
 use Qualimetrix\Reporting\Health\HealthHintProjector;
@@ -50,7 +48,7 @@ final class HtmlFormatter implements FormatterInterface, FormatOptionKeysInterfa
         if ($projectScope !== null) {
             $projectScope = PublishedUtf8::repair($projectScope, $repairs);
         }
-        $populationBanner = $this->populationBanner($report->population, $repairs);
+        $populationBanner = $this->populationBanner($report, $repairs);
         $inheritanceDepth = PublishedUtf8::repair(implode("; ", $report->inheritanceDepth->lines()), $repairs);
         $json = PublishedUtf8::encodeJson(
             $data,
@@ -104,9 +102,9 @@ final class HtmlFormatter implements FormatterInterface, FormatOptionKeysInterfa
         return new FormattedReport($rendered, $repairs);
     }
 
-    private function populationBanner(JudgedPopulation $population, int &$repairs): string
+    private function populationBanner(Report $report, int &$repairs): string
     {
-        $gaps = RuleAbstentionNarrator::dataGaps($population);
+        $gaps = RuleAbstentionNarrator::dataGaps($report->population);
         if ($gaps === []) {
             return '';
         }

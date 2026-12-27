@@ -13,8 +13,8 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineEntry;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineEntryMode;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineIdentity;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\RecordedExclusions;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineLoader;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineLoader;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineWriter;
 use Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineUpdater;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
@@ -27,7 +27,7 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Maintenance\BaselineUpdateCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Measurement\BaselineRun;
-use Qualimetrix\Infrastructure\Console\BaselineCommand\MeasuredFindingSet;
+use Qualimetrix\Infrastructure\Console\Baseline\Measurement\MeasuredFindingSet;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Tests\Analysis\Policy\Baseline\Support\FindingFactory;
 use Qualimetrix\Tests\Analysis\Policy\Baseline\Support\FixedClock;
@@ -91,12 +91,12 @@ final class BaselineAcceptNewTest extends TestCase
                 }
                 $before = (string) file_get_contents($this->path);
                 [$tester, $pipeline, $loader] = $this->command();
-                $loaded = $loader->load((new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader())->preflight($this->path));
+                $loaded = $loader->load((new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader())->preflight($this->path));
                 $tester->execute(['baseline' => $this->path, 'paths' => ['src'], '--accept-new' => ['architecture.layer-violation'], '--only-rule' => $onlyRule ? ['architecture.layer-violation'] : [], '--no-progress' => true], ['capture_stderr_separately' => true]);
                 self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
                 self::assertSame(1, $pipeline->calls);
                 self::assertStringContainsString('accepted', $tester->getDisplay());
-                $after = $loader->load((new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader())->preflight($this->path));
+                $after = $loader->load((new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader())->preflight($this->path));
                 $retained = $after->findByIdentity($entry->identity);
                 self::assertNotNull($retained);
                 self::assertSame($loaded->entries[0]->toArray(), $retained->toArray());
@@ -221,10 +221,10 @@ final class BaselineAcceptNewTest extends TestCase
                 return $this->delegate->analyze($configuration, $requirement, $movement);
             }
         };
-        $run = new BaselineRun($property($run, 'runtimeConfigurator'), new MeasuredFindingSet($pipeline, $property($measured, 'projector')), $property($run, 'ruleInputValidator'), $property($run, 'configurationInputAdapter'), $property($run, 'runConfigurationPreparation'), $property($run, 'findingExclusionsResolver'), $property($run, 'errorStream'), $property($run, 'projectTree'), $property($run, 'composerReader'));
+        $run = new BaselineRun($property($run, 'runtimeConfigurator'), new MeasuredFindingSet($pipeline, $property($measured, 'projector')), $property($run, 'ruleInputValidator'), $property($run, 'configurationInputAdapter'), $property($run, 'runConfigurationPreparation'), $property($run, 'findingExclusionsResolver'), $property($run, 'errorStream'), $property($run, 'baselineCoverage'));
         $loader = $property($original, 'loader');
         \assert($loader instanceof BaselineLoader);
-        $command = new BaselineUpdateCommand($run, $loader, new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader(), $property($original, 'updater'), $property($original, 'writer'), $property($original, 'ruleCoverage'));
+        $command = new BaselineUpdateCommand($run, $loader, new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader(), $property($original, 'updater'), $property($original, 'writer'), $property($original, 'ruleCoverage'));
         $command->setRefusalPresenter((new ReflectionProperty(BaselineCommand::class, 'refusalPresenter'))->getValue($original));
         return [new CommandTester($command), $pipeline, $loader];
     }

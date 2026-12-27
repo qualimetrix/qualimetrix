@@ -41,6 +41,14 @@ final class DependencyContext
         $this->recorder->addDependency($resolvedTargetClass, $type, $line);
     }
 
+    /** @param list<array{string, int}> $sites Resolved targets and source lines. */
+    public function addDocumentedTypes(array $sites): void
+    {
+        foreach ($sites as [$target, $line]) {
+            $this->addDependency($target, DependencyType::Docblock, $line);
+        }
+    }
+
     public function addTypeDependency(
         string $resolvedTargetClass,
         DependencyType $position,

@@ -1,9 +1,19 @@
 # Inline directive decisions
 
+**Keep Directive and Audit mutually dependent.** The policy reports usage
+and the audit reuses its level semantics. A second interpretation could
+classify an effective directive as inert.
+
 Rules in force, each with its reason and the alternatives already rejected.
 Rewrite an entry in place when the decision changes; history is in Git.
 
 ## What a directive may cover
+
+**Inline shares syntax in `Extraction/Comment`.** Extraction's CBO rises
+from 16 to its existing ceiling of 17. Suppression and
+threshold extraction need the same quotation rules and byte offsets. Keeping
+masking on the extraction coordinator would make the threshold reader depend
+on its caller. Run needs only the extracted controls.
 
 **An exact `@qmx-` tag inside a line of text is refused unless it is quoted.** Obeying it
 turns prose about a directive into a directive. Skipping it silently leaves an

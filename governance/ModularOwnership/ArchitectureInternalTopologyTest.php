@@ -82,7 +82,6 @@ final class ArchitectureInternalTopologyTest extends TestCase
         'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\DetachedAssignments',
         'Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit',
         'Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork',
-        'Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\AssignmentMismatch',
         'Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\InstalledFacts',
         'Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\ExpansionWork',
         'Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork',

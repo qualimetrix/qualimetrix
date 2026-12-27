@@ -15,6 +15,7 @@ use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallObservationInterface;
 use Qualimetrix\Analysis\Snapshot\Format\LoadedSnapshot;
 use Qualimetrix\Analysis\Snapshot\Format\ObservationReader;
 use Qualimetrix\Analysis\Snapshot\Format\ScopeRecord;
+use Qualimetrix\Analysis\Snapshot\Format\SnapshotSummary;
 use Qualimetrix\Analysis\Snapshot\Query\Diff\SnapshotDiff;
 use RuntimeException;
 use UnexpectedValueException;

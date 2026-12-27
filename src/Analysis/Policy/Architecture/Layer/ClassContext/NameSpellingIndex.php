@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 
 use InvalidArgumentException;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -150,7 +151,7 @@ final readonly class NameSpellingIndex
             }
         }
         if ($this->work !== null) {
-            throw new AssignmentMismatch();
+            throw new AssignmentLimit();
         }
         throw new InvalidArgumentException('Expected an exact analysed metric class.');
     }

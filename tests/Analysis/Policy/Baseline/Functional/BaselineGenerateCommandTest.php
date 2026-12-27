@@ -13,7 +13,7 @@ use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Baseline\Capture\BaselineGenerator;
-use Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter;
+use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineWriter;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\ProductIdentity;
@@ -151,7 +151,7 @@ $command = new \Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineG
         \Qualimetrix\Tests\Analysis\Finding\Support\StubChannelDeclarationRegistry::withDefaults(),
         new \Qualimetrix\Tests\Analysis\Policy\Baseline\Support\FixedClock(),
     ),
-    new \Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter(),
+    new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineWriter(),
     $error,
 );
 $command->setRefusalPresenter(new \Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter($error));
@@ -312,6 +312,7 @@ PHP;
     #[Test]
     public function itReportsAnExposedWritableDestinationBeforeAnalysis(): void
     {
+        $this->baselinePath = $this->tempDir . '/<info>baseline.json';
         file_put_contents($this->baselinePath, 'do not touch');
         chmod($this->tempDir, 0o777);
 
@@ -322,8 +323,13 @@ PHP;
         }
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
-        self::assertStringContainsString($this->tempDir, $tester->getErrorOutput());
-        self::assertStringContainsString('changed by others', $tester->getErrorOutput());
+        $directory = realpath($this->tempDir);
+        self::assertIsString($directory);
+        $warnings = explode("\n", $tester->getErrorOutput());
+        $local = array_filter($warnings, static fn(string $line): bool => str_contains($line, " passes through {$directory},"));
+        self::assertSame([
+            "Baseline destination {$this->baselinePath} passes through {$directory}, which can be changed by others.",
+        ], array_values($local));
     }
 
     /**

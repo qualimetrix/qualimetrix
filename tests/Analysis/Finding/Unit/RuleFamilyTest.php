@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Qualimetrix\Analysis\Finding\Contract\Rule\RuleFamily;
+use Qualimetrix\Analysis\Finding\RuleMetadata\RuleFamily;
 
 #[CoversClass(RuleFamily::class)]
 final class RuleFamilyTest extends TestCase

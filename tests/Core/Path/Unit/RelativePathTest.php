@@ -41,6 +41,15 @@ final class RelativePathTest extends TestCase
     }
 
     #[Test]
+    public function itRejectsAPathThatResolvesToTheBase(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('RelativePath "a//./.." normalizes to empty');
+
+        RelativePath::fromString('./a//./..');
+    }
+
+    #[Test]
     public function itRejectsEmptyString(): void
     {
         $this->expectException(InvalidArgumentException::class);

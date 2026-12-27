@@ -4,16 +4,10 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 
-use Qualimetrix\Analysis\Policy\Architecture\Layer\CriterionOutcome;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
-
 /**
- * Read-only view of a class consumed by {@see LayerDefinition::matches()} to
- * evaluate the layer's membership criteria.
+ * Read-only facts about a class used to evaluate layer membership.
  *
- * The six fields back the six criterion kinds documented on
- * {@see MembershipSpec}:
+ * The six fields back the six criterion kinds:
  *
  * - {@see fqn} → matched against {@code patterns}.
  * - {@see shortName} → matched against {@code suffix}.
@@ -44,8 +38,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
  * that a bound graph does NOT rule out: the three lists are built from the
  * run's own declaration edges, so they say nothing about a symbol the run never
  * analysed, and the transitive walks stop wherever the next link was not
- * analysed. Both states used to read as a complete answer. See
- * {@see CriterionOutcome}.
+ * analysed. Both states used to read as a complete answer.
  *
  * The cuts are kept in two lists because they reach different criteria. An
  * unread parent class may extend anything and implement anything, so it leaves
@@ -95,8 +88,7 @@ final readonly class ClassContext
     /**
      * @param string $fqn Fully-qualified class name without a leading
      *                    backslash (e.g. {@code App\Service\UserService}).
-     *                    Empty string is permitted; {@see LayerDefinition::matches()}
-     *                    treats it as a non-match.
+     *                    An empty string is permitted and matches no layer.
      * @param string $shortName Class name without the namespace prefix
      *                          (e.g. {@code UserService}). Empty when the
      *                          FQN itself is empty.

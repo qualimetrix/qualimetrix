@@ -70,12 +70,18 @@ final class SourceReader
         return $source === false ? new UnreadableSource('Failed to read file contents') : $source;
     }
 
+    /** Classify the parser input alike for version matches and observation proofs. */
+    public static function isGenerated(string $source): bool
+    {
+        return GeneratedHeader::matches($source);
+    }
+
     private function observed(string $path, SourceSlot $slot, ?SourceProof &$proof): string|false
     {
         $source = SourceStream::read($path, $slot->lexicalPath, $this->readStream, $stable);
         $binding = $slot->binding;
         if ($source !== false && $stable !== null && $binding?->sameAs(new SourceBinding(...$stable)) === true) {
-            $proof = new SourceProof(hash('sha256', $source), \strlen($source), GeneratedHeader::matches($source), $binding);
+            $proof = new SourceProof(hash('sha256', $source), \strlen($source), self::isGenerated($source), $binding);
         }
 
         return $source;

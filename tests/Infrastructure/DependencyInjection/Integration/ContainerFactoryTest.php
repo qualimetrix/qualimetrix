@@ -157,7 +157,7 @@ use Qualimetrix\Infrastructure\Cache\Contract\CacheConfigurationResolverInterfac
 use Qualimetrix\Infrastructure\Composer\Contract\AnalysedInstallAnchorInterface;
 use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeReader;
 use Qualimetrix\Infrastructure\Console\Baseline\Measurement\BaselineRun;
-use Qualimetrix\Infrastructure\Console\BaselineCommand\MeasuredFindingSet;
+use Qualimetrix\Infrastructure\Console\Baseline\Measurement\MeasuredFindingSet;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\Console\CheckScope\CheckScopeResolver;
 use Qualimetrix\Infrastructure\Console\RuleListing\RulesCommand;
@@ -719,7 +719,7 @@ PHP;
         self::assertNotNull($baselineRunConstructor);
         self::assertNotNull($measuredFindingSetConstructor);
         self::assertCount(10, $checkConstructor->getParameters());
-        self::assertCount(9, $baselineRunConstructor->getParameters());
+        self::assertCount(8, $baselineRunConstructor->getParameters());
         self::assertCount(2, $measuredFindingSetConstructor->getParameters());
         $pipelineConstructor = (new ReflectionClass(AnalysisPipeline::class))->getConstructor();
         self::assertNotNull($pipelineConstructor);

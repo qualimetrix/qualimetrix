@@ -25,6 +25,7 @@ use Qualimetrix\Infrastructure\Cache\Contract\CacheConfigurationResolverInterfac
 use Qualimetrix\Infrastructure\Console\Answer\AnswerDelivery;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\ChannelRename\BaselineRenameChannelsCommand;
+use Qualimetrix\Infrastructure\Console\Baseline\Coverage\BaselineProjectionCoverage;
 use Qualimetrix\Infrastructure\Console\Baseline\Explanation\BaselineExplainCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Maintenance\BaselineCleanupCommand;
@@ -344,7 +345,7 @@ final class ConfigurationRefusalRoutingTest extends TestCase
         $command = new BaselineGenerateCommand(
             $this->realBaselineRun(),
             $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Capture\\BaselineGenerator'),
-            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentWriting\\BaselineWriter'),
+            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Document\\BaselineWriter'),
             $errorStream,
         );
         $command->setRefusalPresenter(new RefusalPresenter($errorStream));
@@ -365,10 +366,10 @@ final class ConfigurationRefusalRoutingTest extends TestCase
     {
         $command = new BaselineUpdateCommand(
             $this->realBaselineRun(),
-            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentReading\\BaselineLoader'),
-            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentAccess\\BaselineDocumentReader'),
+            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Document\\BaselineLoader'),
+            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Document\\BaselineDocumentReader'),
             $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\EntryMaintenance\\BaselineUpdater'),
-            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentWriting\\BaselineWriter'),
+            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Document\\BaselineWriter'),
             $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\RunCoverage\\RunRuleCoverage'),
         );
         $command->setRefusalPresenter($this->freshPresenter());
@@ -389,10 +390,10 @@ final class ConfigurationRefusalRoutingTest extends TestCase
     {
         $command = new BaselineCleanupCommand(
             $this->realBaselineRun(),
-            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentReading\\BaselineLoader'),
-            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentAccess\\BaselineDocumentReader'),
+            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Document\\BaselineLoader'),
+            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Document\\BaselineDocumentReader'),
             $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\EntryMaintenance\\BaselineCleaner'),
-            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentWriting\\BaselineWriter'),
+            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Document\\BaselineWriter'),
             $this->inert('Qualimetrix\\Analysis\\Finding\\Contract\\Channel\\ChannelDeclarationRegistryInterface'),
             $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\RunCoverage\\RunRuleCoverage'),
         );
@@ -414,8 +415,8 @@ final class ConfigurationRefusalRoutingTest extends TestCase
     {
         $command = new BaselineExplainCommand(
             $this->realBaselineRun(),
-            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentReading\\BaselineLoader'),
-            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentAccess\\BaselineDocumentReader'),
+            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Document\\BaselineLoader'),
+            $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Document\\BaselineDocumentReader'),
             $this->inert('Qualimetrix\\Analysis\\Policy\\Baseline\\Explanation\\BoundaryExplanationService'),
             $this->inert('Qualimetrix\\Infrastructure\\Console\\Baseline\\Explanation\\BaselineConfiguredThresholds'),
             $this->inert('Qualimetrix\\Analysis\\Finding\\Contract\\Channel\\ChannelDeclarationRegistryInterface'),
@@ -541,7 +542,7 @@ final class ConfigurationRefusalRoutingTest extends TestCase
 
     private function realBaselineRun(): BaselineRun
     {
-        return new BaselineRun($this->realRuntimeConfigurator(), $this->inert('Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\MeasuredFindingSet'), $this->inert('Qualimetrix\\Infrastructure\\Console\\RunSetup\\Finding\\FindingConfigurationPreparation'), $this->throwingConfigurationInputAdapter(), new \Qualimetrix\Infrastructure\Console\RunSetup\Execution\RunConfigurationPreparation($this->inert(RunConfigurationResolverInterface::class), $this->inert(CacheConfigurationResolverInterface::class), $this->inert(ParallelConfigurationResolverInterface::class), $this->inert(\Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface::class)), $this->inert(ConfiguredFindingExclusionsResolverInterface::class), new ErrorStream(), $this->inert(\Qualimetrix\Analysis\Run\Contract\Discovery\ProjectTreeQueryInterface::class), $this->inert(\Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestReaderInterface::class));
+        return new BaselineRun($this->realRuntimeConfigurator(), $this->inert('Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\MeasuredFindingSet'), $this->inert('Qualimetrix\\Infrastructure\\Console\\RunSetup\\Finding\\FindingConfigurationPreparation'), $this->throwingConfigurationInputAdapter(), new \Qualimetrix\Infrastructure\Console\RunSetup\Execution\RunConfigurationPreparation($this->inert(RunConfigurationResolverInterface::class), $this->inert(CacheConfigurationResolverInterface::class), $this->inert(ParallelConfigurationResolverInterface::class), $this->inert(\Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface::class)), $this->inert(ConfiguredFindingExclusionsResolverInterface::class), new ErrorStream(), $this->inert(BaselineProjectionCoverage::class));
     }
 
     private function nonExistentBaselinePath(): string

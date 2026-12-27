@@ -25,6 +25,8 @@ use Stringable;
  */
 final readonly class AbsolutePath implements JsonSerializable, Stringable
 {
+    use PathSegments;
+
     private string $value;
 
     private function __construct(string $value)
@@ -164,32 +166,13 @@ final readonly class AbsolutePath implements JsonSerializable, Stringable
             return $value;
         }
 
-        $segments = explode('/', $value);
-        $resolved = [];
-
-        foreach ($segments as $index => $segment) {
-            if ($index === 0) {
-                continue; // leading "/" produces an empty first segment
-            }
-
-            if ($segment === '' || $segment === '.') {
-                continue;
-            }
-
-            if ($segment === '..') {
-                if ($resolved === []) {
-                    throw new InvalidArgumentException(
-                        \sprintf('AbsolutePath "%s" escapes the root via ".."', $value),
-                    );
-                }
-                array_pop($resolved);
-
-                continue;
-            }
-
-            $resolved[] = $segment;
+        $resolved = self::normalizeSegments($value);
+        if ($resolved === null) {
+            throw new InvalidArgumentException(
+                \sprintf('AbsolutePath "%s" escapes the root via ".."', $value),
+            );
         }
 
-        return $resolved === [] ? '/' : '/' . implode('/', $resolved);
+        return '/' . $resolved;
     }
 }
