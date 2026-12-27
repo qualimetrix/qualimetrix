@@ -19,6 +19,7 @@ use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Tests\Analysis\Policy\Baseline\Support\TempDirectory;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Yaml\Yaml;
 
 /**
  * A class that many others use is accepted; a class that starts to use many
@@ -52,30 +53,25 @@ final class EfferentLimitIntegrationTest extends TestCase
     }
 
     #[Test]
-    #[TestWith(['coupling.cbo'])]
-    #[TestWith(['coupling.ce'])]
-    public function itSelectsOneCompleteNamespaceBandAcrossLayers(string $rule): void
+    #[TestWith(['coupling.cbo', false])]
+    #[TestWith(['coupling.cbo', true])]
+    #[TestWith(['coupling.ce', false])]
+    #[TestWith(['coupling.ce', true])]
+    public function itSelectsOneCompleteNamespaceBandAcrossLayers(string $rule, bool $generalFirst): void
     {
-        $this->write('base.yaml', <<<YAML
-            rules:
-              $rule:
-                namespace:
-                  warning: 6
-                  error: 9
-                  limits:
-                    'exact:App\Billing': {warning: 7, error: 10}
-                    'subtree:App\Deep': {warning: 7, error: 9}
-            YAML);
-        $this->write('qmx.yaml', <<<YAML
-            imports: [base.yaml]
-            only_rules: [$rule]
-            rules:
-              $rule:
-                namespace:
-                  limits:
-                    'exact:App\Billing': {warning: 3, error: 5}
-                    'subtree:App': {warning: 4, error: 8}
-            YAML);
+        $general = ['subtree:App' => ['warning' => 4, 'error' => 8]];
+        $specific = [
+            'exact:App\Billing' => ['warning' => 7, 'error' => 10],
+            'subtree:App\Deep' => ['warning' => 7, 'error' => 9],
+        ];
+        $base = ['warning' => 6, 'error' => 9, 'limits' => $generalFirst ? $general + $specific : $specific];
+        $override = ['exact:App\Billing' => ['warning' => 3, 'error' => 5]];
+        $this->write('base.yaml', Yaml::dump(['rules' => [$rule => ['namespace' => $base]]], 6));
+        $this->write('qmx.yaml', Yaml::dump([
+            'imports' => ['base.yaml'],
+            'only_rules' => [$rule],
+            'rules' => [$rule => ['namespace' => ['limits' => $generalFirst ? $override : $override + $general]]],
+        ], 6));
         foreach (['App\Billing', 'App\Deep\Leaf', 'App\Other', 'AppExtra'] as $name) {
             $this->write(str_replace('\\', '/', "src/$name.php"), "<?php namespace $name; class A { function f(\\One\\X \$a, \\Two\\X \$b, \\Three\\X \$c, \\Four\\X \$d, \\Five\\X \$e): void {} } class B {} class C {}");
         }
@@ -105,6 +101,21 @@ final class EfferentLimitIntegrationTest extends TestCase
         $this->write('qmx.yaml', "imports: [base.yaml]\nrules:\n  coupling.ce:\n    enabled: false\n    namespace:\n      limits:\n        'exact:App': {warning: 1, error: 2}\n");
         $result = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'json'], 3);
         self::assertStringContainsString('base.yaml', json_encode($result, \JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function itNamesTheIncompletePairInTheTextRefusal(): void
+    {
+        $this->write('qmx.yaml', <<<'YAML'
+            rules:
+              coupling.ce:
+                namespace:
+                  limits:
+                    'exact:App\Billing': {warning: 2, error: 5}
+                    'exact:App\Payment': {warning: 3}
+            YAML);
+        $result = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'text'], 3);
+        self::assertStringContainsString('exact:App\Payment', $result['stderr']);
     }
 
     #[Test]
@@ -674,6 +685,6 @@ final class EfferentLimitIntegrationTest extends TestCase
             self::assertSame($exit, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
         }
 
-        return \in_array($input['--format'] ?? null, ['json', 'suppressed'], true) ? (array) json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR) : ['display' => $tester->getDisplay()];
+        return \in_array($input['--format'] ?? null, ['json', 'suppressed'], true) ? (array) json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR) : ['display' => $tester->getDisplay(), 'stderr' => $tester->getErrorOutput()];
     }
 }

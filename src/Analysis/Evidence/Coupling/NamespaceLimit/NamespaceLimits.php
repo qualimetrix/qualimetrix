@@ -63,9 +63,22 @@ final readonly class NamespaceLimits
         try {
             new NamespaceMatcher($patterns);
         } catch (InvalidArgumentException $exception) {
-            $map->refuse($exception->getMessage());
+            $map->refuse(self::location($map) . ': ' . $exception->getMessage());
         }
         return new self($entries);
+    }
+
+    private static function location(ResolvedValueInterface $value): string
+    {
+        $writers = $value->contributors();
+        $path = $writers[array_key_last($writers)]->displayPath();
+        if ($path === '') {
+            return 'namespace.limits';
+        }
+        // Keep ordinary PHP separators readable; escape control bytes and console markup.
+        return preg_match('~[^\x20-\x7e]|[<>"]~', $path) === 0
+            ? $path
+            : json_encode($path, \JSON_HEX_TAG | \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_THROW_ON_ERROR);
     }
 
     private static function pattern(string $key, ResolvedValueInterface $body): NamespacePattern
@@ -73,7 +86,7 @@ final readonly class NamespaceLimits
         $segment = '[a-zA-Z_\x80-\xff][a-zA-Z_0-9\x80-\xff]*';
         if (preg_match('~[\p{Cc}\p{Z}]~u', $key) !== 0
             || preg_match('~\A(exact|subtree):(' . $segment . '(?:\\\\' . $segment . ')*)\z~', $key, $parts) !== 1) {
-            $body->refuse("Use a namespace limit key such as 'exact:App\Billing' or 'subtree:App' with single quotes in YAML.");
+            $body->refuse(self::location($body) . ": Use a namespace limit key such as 'exact:App\Billing' or 'subtree:App' with single quotes in YAML.");
         }
         return FrameworkNamespaceSelectorParser::pattern($parts[1], $parts[2], $body);
     }
@@ -83,7 +96,7 @@ final readonly class NamespaceLimits
         $warning = $body->get('warning')?->plain();
         $error = $body->get('error')?->plain();
         if (!\is_int($warning) || !\is_int($error) || $warning > $error) {
-            $body->refuse('Supply both warning and error in each namespace limit, with warning less than or equal to error.');
+            $body->refuse(self::location($body) . ': Supply both warning and error in each namespace limit, with warning less than or equal to error.');
         }
         return new NamespaceLimit($pattern, $warning, $error, ConfiguredValueWriters::fromProvenance($body->contributors()));
     }

@@ -316,6 +316,7 @@ class AccessGuard { /* ... */ }
 A class whose Ce is over the limit gets two findings, one from each rule. If that is a problem, use the first recipe.
 
 **Namespaces.** `coupling.cbo` checks them only on request. To limit only what a namespace depends on, leave that check off and set `coupling.ce.namespace`.
+Use [`namespace.limits`](#namespace-limits) to set separate warning and error thresholds for one namespace or a subtree.
 
 **A stricter cap for one class.** Write the first value you do not accept, as every limit is reached at `>=`:
 
