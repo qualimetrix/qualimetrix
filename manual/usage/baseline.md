@@ -222,6 +222,10 @@ lock failures, a baseline changed during a write, and an unreadable baseline are
 environment exit 3; unrelated runtime defects exit 5. A refusal before analysis
 starts publishes no profile.
 
+The top-level `generated` timestamp must include a UTC offset, for example
+`2026-08-05T12:00:00+03:00` or `2026-08-05T09:00:00Z`. An invalid timestamp,
+including one containing a null byte, causes a configuration error (exit 3).
+
 Generate, update and writing cleanup prepare a private sibling before analysis.
 The parent must permit creation and replacement even when the final file exists.
 They publish complete bytes atomically after identity and content-hash checks;

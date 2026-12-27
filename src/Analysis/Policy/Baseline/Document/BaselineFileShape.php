@@ -189,6 +189,9 @@ final class BaselineFileShape
         if (!\is_string($generated)) {
             throw ConfigurationRefusal::aboutBaselineFileDocument($path, 'Baseline "generated" must be a string (ISO 8601 datetime)');
         }
+        if (str_contains($generated, "\0")) {
+            throw ConfigurationRefusal::aboutBaselineFileDocument($path, 'Baseline "generated" must be an ISO 8601 datetime without null bytes');
+        }
         foreach (self::GENERATED_FORMATS as $format) {
             $parsed = DateTimeImmutable::createFromFormat($format, $generated);
             $problems = DateTimeImmutable::getLastErrors();
