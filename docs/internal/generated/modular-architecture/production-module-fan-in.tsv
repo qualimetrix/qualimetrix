@@ -444,7 +444,7 @@ Qualimetrix\Core\FileTarget\Publication\HeldTarget	Core.FileTarget	7	3
 Qualimetrix\Core\FileTarget\Publication\NewName	Core.FileTarget	5	3
 Qualimetrix\Core\FileTarget\Publication\PreparedTarget	Core.FileTarget	7	2
 Qualimetrix\Core\FileTarget\Publication\StagedReplacement	Core.FileTarget	2	1
-Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget	Core.FileTarget	12	3
+Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget	Core.FileTarget	11	3
 Qualimetrix\Core\FileTarget\Resolution\TargetPath	Core.FileTarget	10	3
 Qualimetrix\Core\FileTarget\TargetKind	Core.FileTarget	8	3
 Qualimetrix\Core\FileTarget\TemporarySibling	Core.FileTarget	3	1

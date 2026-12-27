@@ -17588,7 +17588,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\BaselineProjectionCoverage"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineProjectionCoverage"
         }
       ]
     },
@@ -17612,7 +17612,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\BaselineProjectionCoverage"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineProjectionCoverage"
         }
       ]
     },
@@ -17640,7 +17640,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\BaselineProjectionCoverage"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineProjectionCoverage"
         }
       ]
     },
@@ -18182,7 +18182,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\BaselineProjectionCoverage"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineProjectionCoverage"
         },
         {
           "owner": "Infrastructure.Console",
@@ -19041,7 +19041,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\BaselineProjectionCoverage"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineProjectionCoverage"
         },
         {
           "owner": "Infrastructure.Composer",
@@ -19651,7 +19651,7 @@
         {
           "owner": "Infrastructure.Console",
           "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\MeasuredFindingSet",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\MeasuredFindingSet",
           "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\RunConfiguration"
         },
         {
@@ -19719,7 +19719,7 @@
         {
           "owner": "Infrastructure.Console",
           "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\MeasuredFindingSet",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\MeasuredFindingSet",
           "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\ProjectScopeUniverse"
         },
         {
@@ -19775,7 +19775,7 @@
         {
           "owner": "Infrastructure.Console",
           "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\MeasuredFindingSet",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\MeasuredFindingSet",
           "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\ProjectScopeReason"
         },
         {
@@ -19829,7 +19829,7 @@
         {
           "owner": "Infrastructure.Console",
           "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\MeasuredFindingSet",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\MeasuredFindingSet",
           "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\ProjectScopeMeasurement"
         },
         {
@@ -19873,7 +19873,7 @@
         {
           "owner": "Infrastructure.Console",
           "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\MeasuredFindingSet",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\MeasuredFindingSet",
           "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\ProjectScopeMeasurement"
         },
         {
@@ -19934,7 +19934,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\MeasuredFindingSet"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\MeasuredFindingSet"
         },
         {
           "owner": "Infrastructure.Console",
@@ -19962,7 +19962,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\BaselineProjectionCoverage"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineProjectionCoverage"
         },
         {
           "owner": "Infrastructure.Console",
@@ -20109,7 +20109,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\BaselineProjectionCoverage"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineProjectionCoverage"
         },
         {
           "owner": "Infrastructure.DependencyInjection",
@@ -20219,7 +20219,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\MeasuredFindingSet"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\MeasuredFindingSet"
         },
         {
           "owner": "Infrastructure.DependencyInjection",
@@ -20251,7 +20251,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\MeasuredAnalysisRun"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\MeasuredAnalysisRun"
         },
         {
           "owner": "Infrastructure.Console",
@@ -20259,7 +20259,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\BaselineProjectionCoverage"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineProjectionCoverage"
         },
         {
           "owner": "Infrastructure.Console",
@@ -21804,10 +21804,6 @@
         {
           "owner": "Analysis.Policy.Baseline",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentWriting\\BaselineWriter"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Generation\\BaselineGenerateCommand"
         },
         {
           "owner": "Infrastructure.Console",
@@ -27281,8 +27277,8 @@
         }
       ]
     },
-    "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\BaselineProjectionCoverage": {
-      "path": "src/Infrastructure/Console/BaselineCommand/BaselineProjectionCoverage.php",
+    "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineProjectionCoverage": {
+      "path": "src/Infrastructure/Console/Baseline/Measurement/BaselineProjectionCoverage.php",
       "kind": "class",
       "owner": "Infrastructure.Console",
       "visibility": "internal",
@@ -27297,15 +27293,15 @@
         }
       ]
     },
-    "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\MeasuredAnalysisRun": {
-      "path": "src/Infrastructure/Console/BaselineCommand/MeasuredAnalysisRun.php",
+    "Qualimetrix\\Infrastructure\\Console\\Baseline\\MeasuredAnalysisRun": {
+      "path": "src/Infrastructure/Console/Baseline/MeasuredAnalysisRun.php",
       "kind": "class",
       "owner": "Infrastructure.Console",
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\MeasuredFindingSet": {
-      "path": "src/Infrastructure/Console/BaselineCommand/MeasuredFindingSet.php",
+    "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\MeasuredFindingSet": {
+      "path": "src/Infrastructure/Console/Baseline/Measurement/MeasuredFindingSet.php",
       "kind": "class",
       "owner": "Infrastructure.Console",
       "visibility": "internal",
@@ -30371,7 +30367,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\MeasuredFindingSet"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\MeasuredFindingSet"
         },
         {
           "owner": "Infrastructure.Console",
@@ -30379,7 +30375,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\BaselineProjectionCoverage"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\BaselineProjectionCoverage"
         },
         {
           "owner": "Infrastructure.Console",
@@ -30510,7 +30506,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\BaselineCommand\\MeasuredFindingSet"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Measurement\\MeasuredFindingSet"
         }
       ]
     },
