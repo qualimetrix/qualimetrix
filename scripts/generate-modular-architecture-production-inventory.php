@@ -2054,33 +2054,35 @@ function renderArchitectureConfiguration(array $projection): string
         '# project declaration fails coverage until the manifest is reviewed. Counts',
         '# live in docs/internal/generated/modular-architecture/, never here.',
         'architecture:',
-        '  layers:',
+        '  views:',
+        '    default:',
+        '      layers:',
     ];
     foreach ($projection['layers'] as $name => $classes) {
-        $lines[] = "    - name: {$name}";
-        $lines[] = '      patterns:';
+        $lines[] = "        - name: {$name}";
+        $lines[] = '          patterns:';
         foreach ($classes as $class) {
-            $lines[] = "        - '" . str_replace("'", "''", $class) . "'";
+            $lines[] = "            - '" . str_replace("'", "''", $class) . "'";
         }
     }
-    $lines[] = '    - name: external';
-    $lines[] = "      patterns: ['**']";
-    $lines[] = '      exclude:';
-    $lines[] = "        patterns: ['Qualimetrix\\**']";
+    $lines[] = '        - name: external';
+    $lines[] = "          patterns: ['**']";
+    $lines[] = '          exclude:';
+    $lines[] = "            patterns: ['Qualimetrix\\**']";
     $lines[] = '';
-    $lines[] = '  allow:';
+    $lines[] = '      allow:';
     foreach ($projection['allow'] as $source => $targets) {
         if ($targets === []) {
-            $lines[] = "    {$source}: []";
+            $lines[] = "        {$source}: []";
             continue;
         }
-        $lines[] = "    {$source}:";
+        $lines[] = "        {$source}:";
         foreach ($targets as $target) {
-            $lines[] = "      - {$target}";
+            $lines[] = "          - {$target}";
         }
     }
     $lines[] = '';
-    $lines[] = '  coverage: error';
+    $lines[] = '      coverage: error';
 
     return implode("\n", $lines) . "\n";
 }

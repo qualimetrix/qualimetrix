@@ -74,6 +74,28 @@ everybody.
 
 ## Self-analysis
 
+**Judge namespace cycles separately from owner permissions.** Twelve new
+cyclic components once passed unnoticed inside owners. The generated `default`
+view keeps the owner policy. The handwritten `namespaces` view permits every
+direction and checks cycles during ordinary analysis, without a second run.
+Coverage fails outside the declared depths; extend the templates deliberately.
+Three interleaved local `selfcheck:analysis` runs per configuration gave
+medians of 40.9 s with owners alone and 40.2 s with both views at 512 MB.
+Host load varied widely (25–48 s); the earlier trial added 4.6 s. Budget
+for that extra work in every self-analysis, including the directive audit.
+
+**Review each marked direction on a full graph including PHPDoc.** Group
+declared classes by exact namespace. Within each cyclic component, minimize
+backward directions over vertex orders, then the number of sites they carry.
+Check that unmarked directions are acyclic and restoring each mark closes a
+cycle. A mark also admits longer cycles through it; templates cannot detect
+stale marks while both names still exist.
+
+**Update exact marks when moving code.** A missing marked instance, an
+empty template or exceeding the expansion budget can fail a harmless rename.
+One new return direction can report many sites in a large component. Inspect
+the cycle before changing permissions; the manifest still governs imports.
+
 **The ratchet is for warnings; an error is to be refactored.** Accepting an error says
 that a serious design problem is normal. Error entries still in `qmx-baseline.json`
 are debt, not precedent.
