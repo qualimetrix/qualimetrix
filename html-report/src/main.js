@@ -71,6 +71,16 @@ export function init() {
     }
   }
 
+  const baseline = document.getElementById('baseline-summary');
+  if (baseline && DATA.baseline) {
+    const { withinAccepted, worsened, stale, unmeasured, outsideCoverage, notCompared, inert, reasons } = DATA.baseline;
+    const details = Object.entries(reasons).map(([reason, count]) => `${reason}: ${count}`);
+    baseline.textContent = `Baseline entries: ${withinAccepted} within accepted levels, ${worsened} worsened, ${stale} stale, ` +
+      `${unmeasured} unmeasured, ${outsideCoverage} outside coverage, ${notCompared} not compared, ${inert} inert.` +
+      (details.length ? ` Reasons: ${details.join(', ')}.` : '');
+    baseline.hidden = false;
+  }
+
   // Build tree data for D3
   const treeData = buildTreeData(DATA.tree);
 

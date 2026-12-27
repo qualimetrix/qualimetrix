@@ -219,8 +219,10 @@ final class ReportBuilder
 
     /**
      * Builds the Report instance.
+     *
+     * @param ?array{withinAccepted: int, worsened: int, stale: int, unmeasured: int, outsideCoverage: int, notCompared: int, inert: int, reasons: array<string, int>} $baseline
      */
-    public function build(?string $metricsNotCollectedReason = null, ChangedSites $changedSites = new ChangedSites()): Report
+    public function build(?string $metricsNotCollectedReason = null, ChangedSites $changedSites = new ChangedSites(), ?array $baseline = null): Report
     {
         return new Report(
             fileNamespaces: $this->fileNamespaces ?? \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex::fromRepository($this->metrics),
@@ -230,7 +232,7 @@ final class ReportBuilder
             duration: $this->duration,
             metrics: $metricsNotCollectedReason === null ? $this->metrics : null,
             coverage: $this->coverage,
-            selection: new ReportSelection($this->suppressionComposition, $this->outOfScope, $changedSites),
+            selection: new ReportSelection($this->suppressionComposition, $this->outOfScope, $changedSites, $baseline),
             projectScope: $this->projectScope,
             configurationDiagnostics: $this->configurationDiagnostics,
             computedMetricEvaluation: $this->computedMetricEvaluation ?? new ComputedMetricEvaluationSummary(),

@@ -1,0 +1,14 @@
+--- candidate
++++ reference (mapped)
+@@ -2,1 +2,1 @@
+-    "version": "2.0.0",
++    "version": "1.0.0",
+@@ -1379,4 +1379,4 @@
+-        "violationCount": 23,
+-        "errorCount": 13,
+-        "warningCount": 10,
+-        "infoCount": 0
++        "violations": 23,
++        "errors": 13,
++        "warnings": 10,
++        "info": 0

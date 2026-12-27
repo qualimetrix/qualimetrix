@@ -74,7 +74,7 @@ final class HtmlFindingPartitionerTest extends TestCase
         self::assertNull($node->findings[0]['acceptedLevel']);
         self::assertNull($node->findings[0]['baselineVerdict']);
         self::assertNull($node->findings[0]['baselineReason']);
-        self::assertSame('breached', $node->findings[1]['baselineVerdict']);
+        self::assertSame('worsened', $node->findings[1]['baselineVerdict']);
         self::assertNull($node->findings[1]['baselineReason']);
         self::assertSame('error', $node->findings[1]['severity']);
         self::assertSame($node->findings[1]['acceptedLevel'], $node->findings[2]['acceptedLevel']);

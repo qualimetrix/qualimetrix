@@ -744,7 +744,7 @@ SARIF `uri` encodes the original path bytes, so `%FF` remains an invalid byte
 address and literal percent becomes `%25`. Display `file` is not exact identity;
 use canonical `subject`, whose components also escape reserved separators.
 
-**`acceptedLevel`:** `null` unless a baseline entry accompanies a measured breach or a present incomparable group (see [Accepted level and baseline verdict](#accepted-level-and-baseline-verdict) below), in which case it is `{ "shape": "magnitude" | "occurrence", "describe": "25", "count": 1 }`. The sibling `baselineVerdict` distinguishes `breached` from `not-compared`. For a `magnitude` channel, the current value is the sibling `metricValue` field — not duplicated here.
+**`acceptedLevel`:** `null` when no accepted level is available. For a magnitude it carries `{ "shape": "magnitude", "describe": "25", "count": 1 }`; the current value is `metricValue`. A worsened occurrence group carries `{ "shape": "occurrence", "describe": "1 occurrence", "count": 1, "currentCount": 2 }`. Only a measured increase in occurrences includes `currentCount`. Read `baselineVerdict` independently (see [Accepted level and baseline verdict](#accepted-level-and-baseline-verdict)).
 
 **Identity fields:** `symbol` remains the logical/display projection. Stable
 machine identity is `channel + subject + optional occurrence + optional edge`:
@@ -890,7 +890,7 @@ Exports raw metric values for all symbols (methods, classes, namespaces, files) 
 
 ```json
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
   "toolVersion": "0.26.0",
   "package": "qmx",
   "timestamp": "2025-01-15T10:30:00+00:00",
@@ -915,9 +915,10 @@ Exports raw metric values for all symbols (methods, classes, namespaces, files) 
     "filesAnalyzed": 42,
     "filesSkipped": 0,
     "duration": 1.234,
-    "violations": 3,
-    "errors": 2,
-    "warnings": 1
+    "violationCount": 3,
+    "errorCount": 2,
+    "warningCount": 1,
+    "infoCount": 0
   }
 }
 ```
@@ -1008,9 +1009,9 @@ $finding->code // Stable finding code for identification
 $finding->symbolPath    // SymbolPath object
 $finding->location      // Location object (file, line); check isNone() for architectural findings
 $finding->metricValue   // int|float|null
-$finding->acceptedLevel // ?AcceptedLevel — stored cap for breached or not-compared groups
-$finding->baselineVerdict // ?string — breached / not-compared
-$finding->baselineReason  // ?string — scalar comparison reason
+$finding->acceptedLevel // ?AcceptedLevel — stored cap for worsened or not-compared groups
+$finding->baselineVerdict // ?string — worsened / not-compared / no-entry
+$finding->uncomparedReason // ?string — scalar comparison reason
 
 $report->findings       // list<Finding>
 $report->filesAnalyzed    // int
@@ -1070,13 +1071,15 @@ empty results. Export also uses it to explain incomplete evidence.
 
 `Finding::$acceptedLevel` can accompany a measured breach or a present
 incomparable group. `baselineVerdict` and nullable scalar `baselineReason`
-provide the judgement: `breached` promotes to Error, `not-compared` keeps normal
-severity, null establishes neither. AcceptedLevel alone is never a breach flag.
+provide the judgement: `worsened` promotes to Error, `not-compared` keeps normal
+severity, `no-entry` means no recognised identity, and null marks unjudged
+findings. For occurrence breaches `acceptedLevel.currentCount` is measured
+before selection; a single member cannot tell the size of its group.
 
 `AcceptedLevelNarrator` renders accepted/current breach values or the explicit
 not-compared reason. Text/detail, Summary/detail, Checkstyle, GitLab, GitHub and
 SARIF carry that narration. JSON and HTML carry structured acceptedLevel,
-baselineVerdict and baselineReason; the HTML viewer renders both states.
+baselineVerdict and baselineReason; the HTML viewer also marks `no-entry`. The `baseline` block counts entries before selection.
 Metrics, Health and Suppressed do not publish this baseline audit.
 
 `EntryBinding\UnusedEntryAudit` emits `baseline.unused-entry` project-level

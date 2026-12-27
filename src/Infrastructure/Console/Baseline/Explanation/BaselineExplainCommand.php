@@ -160,7 +160,7 @@ final class BaselineExplainCommand extends BaselineCommand
             );
         }
 
-        BaselineExplanationRenderer::render($explanation, $output);
+        BaselineExplanationRenderer::render($explanation, $output, $baseline !== null);
 
         return self::SUCCESS;
     }

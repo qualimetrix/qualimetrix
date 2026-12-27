@@ -366,7 +366,7 @@ final class DetailedFindingRendererTest extends TestCase
         $output = $this->detailRenderer->render($findings, $context, \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex::fromRepository(null));
 
         self::assertStringContainsString('Complexity is 31  [complexity.ccn]', $output);
-        self::assertStringContainsString('    accepted at 25, now 31', $output);
+        self::assertStringContainsString('    worsened: accepted at 25, now 31', $output);
     }
 
     #[Test]

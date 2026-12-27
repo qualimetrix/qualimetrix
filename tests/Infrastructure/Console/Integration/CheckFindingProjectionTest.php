@@ -467,7 +467,7 @@ final class CheckFindingProjectionTest extends TestCase
     }
 
     /**
-     * --show-resolved counts only identities proven absent from the complete
+     * --show-stale counts only identities proven absent from the complete
      * comparable measured set.
      */
     #[Test]
@@ -485,12 +485,12 @@ final class CheckFindingProjectionTest extends TestCase
         $this->filterAndReport(
             $this->createOrchestrator(),
             $this->createAnalysisResult([$stillFiring]),
-            $this->createInput(['--baseline' => $baselinePath, '--show-resolved' => true]),
+            $this->createInput(['--baseline' => $baselinePath, '--show-stale' => true]),
             self::diagnosticConsole($output),
             $this->createScopeResolution(),
         );
 
-        self::assertStringContainsString('1 baseline entries have been resolved!', $output->fetch());
+        self::assertStringContainsString('1 baseline entries are stale.', $output->fetch());
     }
 
     private static function finding(string $file, string $namespace, string $class): Finding
@@ -629,7 +629,7 @@ final class CheckFindingProjectionTest extends TestCase
             new InputOption('suppress-namespace', mode: InputOption::VALUE_IS_ARRAY | InputOption::VALUE_OPTIONAL, default: []),
             new InputOption('report-strict', mode: InputOption::VALUE_NONE),
             new InputOption('no-suppression-annotations', mode: InputOption::VALUE_NONE),
-            new InputOption('show-resolved', mode: InputOption::VALUE_NONE),
+            new InputOption('show-stale', mode: InputOption::VALUE_NONE),
             new InputOption('show-suppressed', mode: InputOption::VALUE_NONE),
             new InputOption('namespace', mode: InputOption::VALUE_REQUIRED),
             new InputOption('class', mode: InputOption::VALUE_REQUIRED),

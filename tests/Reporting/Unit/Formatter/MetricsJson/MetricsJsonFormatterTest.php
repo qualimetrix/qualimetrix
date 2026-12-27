@@ -58,7 +58,7 @@ final class MetricsJsonFormatterTest extends TestCase
             ['version', 'toolVersion', 'package', 'timestamp', 'docs', 'llmsTxt'],
             \array_slice(array_keys($data), 0, 6),
         );
-        self::assertSame('1.0.0', $data['version']);
+        self::assertSame('2.0.0', $data['version']);
         self::assertSame(Version::get(), $data['toolVersion']);
         self::assertSame(ProductIdentity::docsUrl(), $data['docs']);
         self::assertSame(ProductIdentity::llmsTxtUrl(), $data['llmsTxt']);
@@ -91,16 +91,18 @@ final class MetricsJsonFormatterTest extends TestCase
         $output = $this->formatter->format($report, new FormatterContext())->body;
         $data = json_decode($output, true, 512, \JSON_THROW_ON_ERROR);
 
-        self::assertSame('1.0.0', $data['version']);
+        self::assertSame('2.0.0', $data['version']);
         self::assertSame('qmx', $data['package']);
         self::assertArrayHasKey('timestamp', $data);
         self::assertSame([], $data['symbols']);
         self::assertSame(1, $data['summary']['filesAnalyzed']);
         self::assertSame(0, $data['summary']['filesSkipped']);
         self::assertSame(0.5, $data['summary']['duration']);
-        self::assertSame(0, $data['summary']['violations']);
-        self::assertSame(0, $data['summary']['errors']);
-        self::assertSame(0, $data['summary']['warnings']);
+        self::assertSame(0, $data['summary']['violationCount']);
+        self::assertSame(0, $data['summary']['errorCount']);
+        self::assertSame(0, $data['summary']['warningCount']);
+        self::assertSame(0, $data['summary']['infoCount']);
+        self::assertSame([], array_intersect(['violations', 'errors', 'warnings', 'info'], array_keys($data['summary'])));
     }
 
     #[Test]

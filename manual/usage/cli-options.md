@@ -592,15 +592,15 @@ Use a baseline file to apply accepted ceilings to live findings:
 bin/qmx check src/ --baseline=baseline.json
 ```
 
-### `--show-resolved`
+### `--show-stale`
 
 Count complete comparable identities that no longer appear in the measured set:
 
 ```bash
-bin/qmx check src/ --baseline=baseline.json --show-resolved
+bin/qmx check src/ --baseline=baseline.json --show-stale
 ```
 
-Stale requires complete comparable absence. Stale and inert entries publish the project-level baseline.unused-entry Warning, subject to ordinary --fail-on policy. A group that still fires with fewer members is not resolved.
+Stale requires complete comparable absence. Stale and inert entries publish the project-level baseline.unused-entry Warning, subject to ordinary --fail-on policy. A group that still fires with fewer members is not stale. A higher threshold alone can make an entry stale.
 
 ### Baseline lifecycle commands
 

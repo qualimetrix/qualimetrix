@@ -122,7 +122,7 @@ final class TextFormatterTest extends TestCase
             recommendation: 'Recommended repair',
         )->reportedUncompared(new \Qualimetrix\Analysis\Finding\Contract\Channel\AcceptedLevel([25.0], 1), 'analysis-incomplete');
         $output = $this->formatter->format(ReportBuilder::create()->addFinding($finding)->filesAnalyzed(1)->build(), $this->plainContext)->body;
-        self::assertStringContainsString('accepted at 25; not compared: analysis-incomplete', $output);
+        self::assertStringContainsString('not compared: analysis-incomplete', $output);
         self::assertStringNotContainsString('now 31', $output);
     }
 
@@ -222,7 +222,7 @@ final class TextFormatterTest extends TestCase
         $output = $this->formatter->format($report, $this->plainContext)->body;
 
         self::assertStringContainsString(
-            'Cyclomatic complexity of 31 exceeds threshold (accepted at 25, now 31) (UserService::calculateDiscount)',
+            'Cyclomatic complexity of 31 exceeds threshold (worsened: accepted at 25, now 31) (UserService::calculateDiscount)',
             $output,
         );
     }

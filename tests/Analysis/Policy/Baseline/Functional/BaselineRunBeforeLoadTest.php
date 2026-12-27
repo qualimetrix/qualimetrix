@@ -175,7 +175,7 @@ final class BaselineRunBeforeLoadTest extends TestCase
 
         if ($command === 'explain') {
             self::assertStringContainsString(
-                'baseline:      present but not applied (channel is not declared by any rule',
+                'baseline:      inert: not compared: undeclared-channel (channel is not declared by any rule',
                 $tester->getDisplay(),
             );
 

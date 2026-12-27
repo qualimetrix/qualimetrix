@@ -81,6 +81,7 @@ final class FindingFieldCensusTest extends TestCase
         self::assertSame('roles', $reported->view());
         self::assertSame($acceptedLevel, $reported->acceptedLevel);
         self::assertSame($method === 'reportedAsBreach' ? null : 'different-reason', $reported->uncomparedReason);
+        self::assertSame($method === 'reportedAsBreach' ? 'worsened' : 'not-compared', $reported->baselineVerdict);
         $accounted = [...array_keys($copied), ...$rewritten];
         $parameters = self::constructorParametersOfFinding();
 
@@ -99,8 +100,8 @@ final class FindingFieldCensusTest extends TestCase
     /** @return iterable<string, array{string, list<string>}> */
     public static function provideReports(): iterable
     {
-        yield 'breach' => ['reportedAsBreach', ['severity', 'acceptedLevel', 'uncomparedReason']];
-        yield 'uncompared' => ['reportedUncompared', ['acceptedLevel', 'uncomparedReason']];
+        yield 'breach' => ['reportedAsBreach', ['severity', 'acceptedLevel', 'baseline']];
+        yield 'uncompared' => ['reportedUncompared', ['acceptedLevel', 'baseline']];
     }
 
     /**
@@ -154,7 +155,7 @@ final class FindingFieldCensusTest extends TestCase
             acceptedLevel: new AcceptedLevel([7.0], 1),
             occurrenceKey: OccurrenceKey::semantic('kind', ['k' => 'v', 'view' => 'roles']),
             addressedProducer: 'complexity.ccn',
-            uncomparedReason: 'analysis-incomplete',
+            baseline: ['verdict' => 'not-compared', 'reason' => 'analysis-incomplete'],
         );
     }
 
