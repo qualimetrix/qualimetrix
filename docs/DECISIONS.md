@@ -88,6 +88,14 @@ hard to maintain. Compiler passes and guards are judged as ordinary code.
 
 ## Tools and tests
 
+**Keep generated architecture tables only when a check reads them.** Rewriting
+inventories on unrelated branches caused merge conflicts. A diff no longer
+lists every change of owner or every disappeared PHPUnit case. Review the
+manifest and test changes directly. The generator still validates ownership,
+imports and suite registration. The occurrence guard queries PHPUnit live.
+Reachability checks catch a lost test attribute, but deleting a case or a
+provider row can still reduce coverage without a separate inventory diff.
+
 **The tool that builds the phar has no `composer.json` of its own.** It would be
 another install and another development root to maintain; `scripts/build-phar.sh` pins
 the tool instead.

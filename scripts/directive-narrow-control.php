@@ -59,9 +59,9 @@ use Throwable;
  * threshold verdicts used to be spelled out here and there in byte-identical
  * words, which is a pair that drifts apart the first time one of them is fixed.
  *
- * Not part of `composer check`: it pays both sweeps' cost on top of what
- * `directives:audit` already pays once. Run it when the audit or the sweep
- * scopes change.
+ * `composer check` compares both sweeps on the seeded fixture. Run
+ * `composer directives:narrow-control` when the audit or sweep scopes change
+ * to cover the Silenced subset and the full source tree too.
  *
  * Usage:
  *   php scripts/directive-narrow-control.php --target=<path> --config=<path>
