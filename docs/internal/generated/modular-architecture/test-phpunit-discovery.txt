@@ -706,6 +706,7 @@ Available tests:
  - QmxFindingGate\Tests\SyntheticTreeTest::itPublishesOneSortedSarifCatalogEntryPerCode
  - QmxFindingGate\Tests\SyntheticTreeTest::itReplaysFullRankingsAndPhysicalFindingsSeparatelyFromTheOriginalSlice
  - QmxFindingGate\Tests\SyntheticTreeTest::itRequiresAnExactKnownInvocationAndExposesTheChildEnvironment
+ - QmxFindingGate\Tests\SyntheticTreeTest::itRequiresAnExplicitVerdictAndUsesTheMeasuredOccurrenceCount
  - QmxFindingGate\Tests\SyntheticTreeTest::itRetainsFilelessFindingsOnlyOnFormatsThatPublishThem
  - QmxFindingGate\Tests\TupleCheckTest::itAcceptsATrackedTupleThatIsWhatThePublisherPublishes
  - QmxFindingGate\Tests\TupleCheckTest::itLoadsATupleOnlyWhileEverySourceNamesAFileAndAMethodTheTreeStillHas
