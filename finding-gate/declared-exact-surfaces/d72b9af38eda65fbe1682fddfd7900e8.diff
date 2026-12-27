@@ -1,0 +1,51 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 18238
++visible 18561
+@@ -28,1 +28,1 @@
+-::error file=src/x70/A/X.php,line=23,title=code-smell.long-parameter-list::Method has 8 parameters, exceeds threshold of 6.
++::error file=src/x70/A/X.php,line=23,title=code-smell.long-parameter-list::Method has 8 parameters, exceeds threshold of 6. Consider introducing a parameter object
+@@ -89,5 +89,5 @@
+-::warning file=src/dbg/D.php,line=3,title=cohesion.lcom::LCOM4 connected components: 3 (graph vertices: 3), reaches threshold of 3.
+-::error file=src/sgforms/S.php,line=3,title=cohesion.lcom::LCOM4 connected components: 21 (graph vertices: 21), exceeds threshold of 5.
+-::warning file=src/x70/A/X.php,line=19,title=cohesion.lcom::LCOM4 connected components: 3 (graph vertices: 3), reaches threshold of 3.
+-::warning file=src/x70/A/X.php,line=3,title=design.type-coverage.param::Parameter type coverage is 75%25 (minimum: 80%25).
+-::error file=src/x70/A/X.php,line=19,title=design.type-coverage.param::Parameter type coverage is 18.18%25 (minimum: 50%25).
++::warning file=src/dbg/D.php,line=3,title=cohesion.lcom::LCOM (Lack of Cohesion) is 3, reaches threshold of 3. Class could be split into 3 cohesive parts
++::error file=src/sgforms/S.php,line=3,title=cohesion.lcom::LCOM (Lack of Cohesion) is 21, exceeds threshold of 5. Class could be split into 21 cohesive parts
++::warning file=src/x70/A/X.php,line=19,title=cohesion.lcom::LCOM (Lack of Cohesion) is 3, reaches threshold of 3. Class could be split into 3 cohesive parts
++::warning file=src/x70/A/X.php,line=3,title=design.type-coverage.param::Parameter type coverage is 75.0%25 (minimum: 80.0%25). Add type declarations to method parameters
++::error file=src/x70/A/X.php,line=19,title=design.type-coverage.param::Parameter type coverage is 18.2%25 (minimum: 50.0%25). Add type declarations to method parameters
+@@ -131,5 +131,5 @@
+-::error title=size.class-count::App\Big: Class count is 30, exceeds threshold of 25.
+-::warning title=size.class-count::App\Small: Class count is 16, exceeds threshold of 15.
+-::warning file=src/sgforms/S.php,line=3,title=size.method-count::Method count is 21, exceeds threshold of 20.
+-
+-invocation-format:github 18238
++::error title=size.class-count::App\Big: Class count is 30, exceeds threshold of 25. Consider splitting into sub-namespaces
++::warning title=size.class-count::App\Small: Class count is 16, exceeds threshold of 15. Consider splitting into sub-namespaces
++::warning file=src/sgforms/S.php,line=3,title=size.method-count::Method count is 21, exceeds threshold of 20. Consider splitting into smaller focused classes
++
++invocation-format:github 18561
+@@ -162,1 +162,1 @@
+-::error file=src/x70/A/X.php,line=23,title=code-smell.long-parameter-list::Method has 8 parameters, exceeds threshold of 6.
++::error file=src/x70/A/X.php,line=23,title=code-smell.long-parameter-list::Method has 8 parameters, exceeds threshold of 6. Consider introducing a parameter object
+@@ -223,5 +223,5 @@
+-::warning file=src/dbg/D.php,line=3,title=cohesion.lcom::LCOM4 connected components: 3 (graph vertices: 3), reaches threshold of 3.
+-::error file=src/sgforms/S.php,line=3,title=cohesion.lcom::LCOM4 connected components: 21 (graph vertices: 21), exceeds threshold of 5.
+-::warning file=src/x70/A/X.php,line=19,title=cohesion.lcom::LCOM4 connected components: 3 (graph vertices: 3), reaches threshold of 3.
+-::warning file=src/x70/A/X.php,line=3,title=design.type-coverage.param::Parameter type coverage is 75%25 (minimum: 80%25).
+-::error file=src/x70/A/X.php,line=19,title=design.type-coverage.param::Parameter type coverage is 18.18%25 (minimum: 50%25).
++::warning file=src/dbg/D.php,line=3,title=cohesion.lcom::LCOM (Lack of Cohesion) is 3, reaches threshold of 3. Class could be split into 3 cohesive parts
++::error file=src/sgforms/S.php,line=3,title=cohesion.lcom::LCOM (Lack of Cohesion) is 21, exceeds threshold of 5. Class could be split into 21 cohesive parts
++::warning file=src/x70/A/X.php,line=19,title=cohesion.lcom::LCOM (Lack of Cohesion) is 3, reaches threshold of 3. Class could be split into 3 cohesive parts
++::warning file=src/x70/A/X.php,line=3,title=design.type-coverage.param::Parameter type coverage is 75.0%25 (minimum: 80.0%25). Add type declarations to method parameters
++::error file=src/x70/A/X.php,line=19,title=design.type-coverage.param::Parameter type coverage is 18.2%25 (minimum: 50.0%25). Add type declarations to method parameters
+@@ -265,3 +265,3 @@
+-::error title=size.class-count::App\Big: Class count is 30, exceeds threshold of 25.
+-::warning title=size.class-count::App\Small: Class count is 16, exceeds threshold of 15.
+-::warning file=src/sgforms/S.php,line=3,title=size.method-count::Method count is 21, exceeds threshold of 20.
++::error title=size.class-count::App\Big: Class count is 30, exceeds threshold of 25. Consider splitting into sub-namespaces
++::warning title=size.class-count::App\Small: Class count is 16, exceeds threshold of 15. Consider splitting into sub-namespaces
++::warning file=src/sgforms/S.php,line=3,title=size.method-count::Method count is 21, exceeds threshold of 20. Consider splitting into smaller focused classes

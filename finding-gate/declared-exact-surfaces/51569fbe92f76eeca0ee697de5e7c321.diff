@@ -1,0 +1,176 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 33203
++visible 33282
+@@ -34,4 +34,4 @@
+-                                "text": "Checks class PageRank relative to the average rank in this dependency graph"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks class PageRank relative to the average rank in this dependency graph"
++                                "text": "Checks ClassRank (PageRank on dependency graph) to identify critical hub classes"
++                            },
++                            "fullDescription": {
++                                "text": "Checks ClassRank (PageRank on dependency graph) to identify critical hub classes"
+@@ -95,1 +95,1 @@
+-                        "text": "CBO: 2 distinct classes (threshold: 2); observed for this class name: 2 incoming (Ca), 0 outgoing (Ce)"
++                        "text": "Afferent coupling too high: 2 classes depend on this (CBO: 2, threshold: 2)"
+@@ -123,1 +123,1 @@
+-                        "text": "CBO: 2 distinct classes (threshold: 2); observed for this class name: 2 incoming (Ca), 0 outgoing (Ce)"
++                        "text": "Afferent coupling too high: 2 classes depend on this (CBO: 2, threshold: 2)"
+@@ -151,1 +151,1 @@
+-                        "text": "CBO: 4 distinct classes (threshold: 2); observed for this class name: 4 incoming (Ca), 0 outgoing (Ce)"
++                        "text": "Afferent coupling too high: 4 classes depend on this (CBO: 4, threshold: 2)"
+@@ -179,1 +179,1 @@
+-                        "text": "CBO: 3 distinct classes (threshold: 2); observed for this class name: 3 incoming (Ca), 0 outgoing (Ce)"
++                        "text": "Afferent coupling too high: 3 classes depend on this (CBO: 3, threshold: 2)"
+@@ -207,1 +207,1 @@
+-                        "text": "CBO: 2 distinct classes (threshold: 2); observed for this class name: 2 incoming (Ca), 0 outgoing (Ce)"
++                        "text": "Afferent coupling too high: 2 classes depend on this (CBO: 2, threshold: 2)"
+@@ -235,1 +235,1 @@
+-                        "text": "CBO: 4 distinct classes (threshold: 2); observed for this class name: 1 incoming (Ca), 3 outgoing (Ce)"
++                        "text": "Efferent coupling too high: depends on 3 classes (CBO: 4, threshold: 2)"
+@@ -263,1 +263,1 @@
+-                        "text": "CBO: 4 distinct classes (threshold: 2); observed for this class name: 1 incoming (Ca), 3 outgoing (Ce)"
++                        "text": "Efferent coupling too high: depends on 3 classes (CBO: 4, threshold: 2)"
+@@ -291,1 +291,1 @@
+-                        "text": "CBO: 8 distinct classes (threshold: 5); observed for this class name: 2 incoming (Ca), 6 outgoing (Ce)"
++                        "text": "Efferent coupling too high: depends on 6 classes (CBO: 8, threshold: 5)"
+@@ -319,1 +319,1 @@
+-                        "text": "CBO: 2 distinct classes (threshold: 2); observed for this class name: 0 incoming (Ca), 2 outgoing (Ce)"
++                        "text": "Efferent coupling too high: depends on 2 classes (CBO: 2, threshold: 2)"
+@@ -347,1 +347,1 @@
+-                        "text": "CBO: 4 distinct classes (threshold: 2); observed for this class name: 1 incoming (Ca), 3 outgoing (Ce)"
++                        "text": "Efferent coupling too high: depends on 3 classes (CBO: 4, threshold: 2)"
+@@ -375,1 +375,1 @@
+-                        "text": "CBO: 2 distinct classes (threshold: 2); observed for this class name: 0 incoming (Ca), 2 outgoing (Ce)"
++                        "text": "Efferent coupling too high: depends on 2 classes (CBO: 2, threshold: 2)"
+@@ -403,1 +403,1 @@
+-                        "text": "Corpus\\Coupling\\Kernel: CBO: 2 namespaces (threshold: 2); outside classes linked to own declarations: 5 incoming (Ca), 0 outgoing (Ce)"
++                        "text": "Corpus\\Coupling\\Kernel: Afferent coupling too high: 5 classes depend on this (CBO: 2 namespaces, threshold: 2)"
+@@ -417,1 +417,1 @@
+-                        "text": "Corpus\\Coupling\\Service: CBO: 3 namespaces (threshold: 2); outside classes linked to own declarations: 2 incoming (Ca), 6 outgoing (Ce)"
++                        "text": "Corpus\\Coupling\\Service: Efferent coupling too high: depends on 6 classes (CBO: 3 namespaces, threshold: 2)"
+@@ -431,1 +431,1 @@
+-                        "text": "Corpus\\Coupling\\Wiring: CBO: 2 namespaces (threshold: 2); outside classes linked to own declarations: 0 incoming (Ca), 5 outgoing (Ce)"
++                        "text": "Corpus\\Coupling\\Wiring: Efferent coupling too high: depends on 5 classes (CBO: 2 namespaces, threshold: 2)"
+@@ -445,1 +445,1 @@
+-                        "text": "ClassRank share is 1.58\u00d7 uniform, exceeds threshold of 1.00\u00d7"
++                        "text": "ClassRank share is 1.58\u00d7 uniform, exceeds threshold of 1.00\u00d7. This class is a critical hub \u2014 changes have wide impact"
+@@ -473,1 +473,1 @@
+-                        "text": "ClassRank share is 1.31\u00d7 uniform, exceeds threshold of 1.00\u00d7"
++                        "text": "ClassRank share is 1.31\u00d7 uniform, exceeds threshold of 1.00\u00d7. This class is a critical hub \u2014 changes have wide impact"
+@@ -501,1 +501,1 @@
+-                        "text": "ClassRank share is 1.07\u00d7 uniform, exceeds threshold of 1.00\u00d7"
++                        "text": "ClassRank share is 1.07\u00d7 uniform, exceeds threshold of 1.00\u00d7. This class is a critical hub \u2014 changes have wide impact"
+@@ -529,1 +529,1 @@
+-                        "text": "ClassRank share is 1.16\u00d7 uniform, exceeds threshold of 1.00\u00d7"
++                        "text": "ClassRank share is 1.16\u00d7 uniform, exceeds threshold of 1.00\u00d7. This class is a critical hub \u2014 changes have wide impact"
+@@ -557,1 +557,1 @@
+-                        "text": "Corpus\\Coupling\\Kernel: Distance from main sequence is 1.00 (A=0.00, I=0.00), exceeds threshold of 0.90"
++                        "text": "Corpus\\Coupling\\Kernel: Distance from main sequence is 1.00 (A=0.00, I=0.00), exceeds threshold of 0.90. Balance abstractness and stability"
+@@ -571,1 +571,1 @@
+-                        "text": "Corpus\\Coupling\\Service: Distance from main sequence is 0.25 (A=0.00, I=0.75), exceeds threshold of 0.05"
++                        "text": "Corpus\\Coupling\\Service: Distance from main sequence is 0.25 (A=0.00, I=0.75), exceeds threshold of 0.05. Balance abstractness and stability"
+@@ -585,1 +585,1 @@
+-                        "text": "Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40"
++                        "text": "Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40. Reduce outgoing dependencies"
+@@ -613,1 +613,1 @@
+-                        "text": "Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40"
++                        "text": "Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40. Reduce outgoing dependencies"
+@@ -641,1 +641,1 @@
+-                        "text": "Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40"
++                        "text": "Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40. Reduce outgoing dependencies"
+@@ -669,1 +669,1 @@
+-                        "text": "Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40"
++                        "text": "Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40. Reduce outgoing dependencies"
+@@ -697,1 +697,1 @@
+-                        "text": "Corpus\\Coupling\\Service: Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40"
++                        "text": "Corpus\\Coupling\\Service: Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40. Reduce outgoing dependencies"
+@@ -735,1 +735,1 @@
+-invocation-format:sarif 33203
++invocation-format:sarif 33282
+@@ -768,4 +768,4 @@
+-                                "text": "Checks class PageRank relative to the average rank in this dependency graph"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks class PageRank relative to the average rank in this dependency graph"
++                                "text": "Checks ClassRank (PageRank on dependency graph) to identify critical hub classes"
++                            },
++                            "fullDescription": {
++                                "text": "Checks ClassRank (PageRank on dependency graph) to identify critical hub classes"
+@@ -829,1 +829,1 @@
+-                        "text": "CBO: 2 distinct classes (threshold: 2); observed for this class name: 2 incoming (Ca), 0 outgoing (Ce)"
++                        "text": "Afferent coupling too high: 2 classes depend on this (CBO: 2, threshold: 2)"
+@@ -857,1 +857,1 @@
+-                        "text": "CBO: 2 distinct classes (threshold: 2); observed for this class name: 2 incoming (Ca), 0 outgoing (Ce)"
++                        "text": "Afferent coupling too high: 2 classes depend on this (CBO: 2, threshold: 2)"
+@@ -885,1 +885,1 @@
+-                        "text": "CBO: 4 distinct classes (threshold: 2); observed for this class name: 4 incoming (Ca), 0 outgoing (Ce)"
++                        "text": "Afferent coupling too high: 4 classes depend on this (CBO: 4, threshold: 2)"
+@@ -913,1 +913,1 @@
+-                        "text": "CBO: 3 distinct classes (threshold: 2); observed for this class name: 3 incoming (Ca), 0 outgoing (Ce)"
++                        "text": "Afferent coupling too high: 3 classes depend on this (CBO: 3, threshold: 2)"
+@@ -941,1 +941,1 @@
+-                        "text": "CBO: 2 distinct classes (threshold: 2); observed for this class name: 2 incoming (Ca), 0 outgoing (Ce)"
++                        "text": "Afferent coupling too high: 2 classes depend on this (CBO: 2, threshold: 2)"
+@@ -969,1 +969,1 @@
+-                        "text": "CBO: 4 distinct classes (threshold: 2); observed for this class name: 1 incoming (Ca), 3 outgoing (Ce)"
++                        "text": "Efferent coupling too high: depends on 3 classes (CBO: 4, threshold: 2)"
+@@ -997,1 +997,1 @@
+-                        "text": "CBO: 4 distinct classes (threshold: 2); observed for this class name: 1 incoming (Ca), 3 outgoing (Ce)"
++                        "text": "Efferent coupling too high: depends on 3 classes (CBO: 4, threshold: 2)"
+@@ -1025,1 +1025,1 @@
+-                        "text": "CBO: 8 distinct classes (threshold: 5); observed for this class name: 2 incoming (Ca), 6 outgoing (Ce)"
++                        "text": "Efferent coupling too high: depends on 6 classes (CBO: 8, threshold: 5)"
+@@ -1053,1 +1053,1 @@
+-                        "text": "CBO: 2 distinct classes (threshold: 2); observed for this class name: 0 incoming (Ca), 2 outgoing (Ce)"
++                        "text": "Efferent coupling too high: depends on 2 classes (CBO: 2, threshold: 2)"
+@@ -1081,1 +1081,1 @@
+-                        "text": "CBO: 4 distinct classes (threshold: 2); observed for this class name: 1 incoming (Ca), 3 outgoing (Ce)"
++                        "text": "Efferent coupling too high: depends on 3 classes (CBO: 4, threshold: 2)"
+@@ -1109,1 +1109,1 @@
+-                        "text": "CBO: 2 distinct classes (threshold: 2); observed for this class name: 0 incoming (Ca), 2 outgoing (Ce)"
++                        "text": "Efferent coupling too high: depends on 2 classes (CBO: 2, threshold: 2)"
+@@ -1137,1 +1137,1 @@
+-                        "text": "Corpus\\Coupling\\Kernel: CBO: 2 namespaces (threshold: 2); outside classes linked to own declarations: 5 incoming (Ca), 0 outgoing (Ce)"
++                        "text": "Corpus\\Coupling\\Kernel: Afferent coupling too high: 5 classes depend on this (CBO: 2 namespaces, threshold: 2)"
+@@ -1151,1 +1151,1 @@
+-                        "text": "Corpus\\Coupling\\Service: CBO: 3 namespaces (threshold: 2); outside classes linked to own declarations: 2 incoming (Ca), 6 outgoing (Ce)"
++                        "text": "Corpus\\Coupling\\Service: Efferent coupling too high: depends on 6 classes (CBO: 3 namespaces, threshold: 2)"
+@@ -1165,1 +1165,1 @@
+-                        "text": "Corpus\\Coupling\\Wiring: CBO: 2 namespaces (threshold: 2); outside classes linked to own declarations: 0 incoming (Ca), 5 outgoing (Ce)"
++                        "text": "Corpus\\Coupling\\Wiring: Efferent coupling too high: depends on 5 classes (CBO: 2 namespaces, threshold: 2)"
+@@ -1179,1 +1179,1 @@
+-                        "text": "ClassRank share is 1.58\u00d7 uniform, exceeds threshold of 1.00\u00d7"
++                        "text": "ClassRank share is 1.58\u00d7 uniform, exceeds threshold of 1.00\u00d7. This class is a critical hub \u2014 changes have wide impact"
+@@ -1207,1 +1207,1 @@
+-                        "text": "ClassRank share is 1.31\u00d7 uniform, exceeds threshold of 1.00\u00d7"
++                        "text": "ClassRank share is 1.31\u00d7 uniform, exceeds threshold of 1.00\u00d7. This class is a critical hub \u2014 changes have wide impact"
+@@ -1235,1 +1235,1 @@
+-                        "text": "ClassRank share is 1.07\u00d7 uniform, exceeds threshold of 1.00\u00d7"
++                        "text": "ClassRank share is 1.07\u00d7 uniform, exceeds threshold of 1.00\u00d7. This class is a critical hub \u2014 changes have wide impact"
+@@ -1263,1 +1263,1 @@
+-                        "text": "ClassRank share is 1.16\u00d7 uniform, exceeds threshold of 1.00\u00d7"
++                        "text": "ClassRank share is 1.16\u00d7 uniform, exceeds threshold of 1.00\u00d7. This class is a critical hub \u2014 changes have wide impact"
+@@ -1291,1 +1291,1 @@
+-                        "text": "Corpus\\Coupling\\Kernel: Distance from main sequence is 1.00 (A=0.00, I=0.00), exceeds threshold of 0.90"
++                        "text": "Corpus\\Coupling\\Kernel: Distance from main sequence is 1.00 (A=0.00, I=0.00), exceeds threshold of 0.90. Balance abstractness and stability"
+@@ -1305,1 +1305,1 @@
+-                        "text": "Corpus\\Coupling\\Service: Distance from main sequence is 0.25 (A=0.00, I=0.75), exceeds threshold of 0.05"
++                        "text": "Corpus\\Coupling\\Service: Distance from main sequence is 0.25 (A=0.00, I=0.75), exceeds threshold of 0.05. Balance abstractness and stability"
+@@ -1319,1 +1319,1 @@
+-                        "text": "Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40"
++                        "text": "Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40. Reduce outgoing dependencies"
+@@ -1347,1 +1347,1 @@
+-                        "text": "Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40"
++                        "text": "Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40. Reduce outgoing dependencies"
+@@ -1375,1 +1375,1 @@
+-                        "text": "Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40"
++                        "text": "Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40. Reduce outgoing dependencies"
+@@ -1403,1 +1403,1 @@
+-                        "text": "Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40"
++                        "text": "Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40. Reduce outgoing dependencies"
+@@ -1431,1 +1431,1 @@
+-                        "text": "Corpus\\Coupling\\Service: Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40"
++                        "text": "Corpus\\Coupling\\Service: Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40. Reduce outgoing dependencies"

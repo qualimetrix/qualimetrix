@@ -42,7 +42,7 @@ final class MaintainabilityRule extends AbstractRule
 {
     public const string NAME = 'maintainability.mi';
 
-    public const string DESCRIPTION = 'Checks Maintainability Index (lower values indicate harder to maintain code)';
+    public const string DESCRIPTION = 'Checks the Maintainability Index against its lower limits';
     public const string DOCS_PAGE = 'rules/maintainability.md';
 
     public const int REMEDIATION_MINUTES = 60;
@@ -99,6 +99,9 @@ final class MaintainabilityRule extends AbstractRule
         }
 
         $threshold = $severity === Severity::Error ? $options->error : $options->warning;
+        $display = \sprintf('%.1f', $miValue);
+        $limit = \sprintf('%.1f', $threshold);
+        $qualification = $display === $limit ? ' before rounding' : '';
 
         return new Finding(
             location: new Location($methodInfo->file, $methodInfo->line),
@@ -106,14 +109,10 @@ final class MaintainabilityRule extends AbstractRule
             symbolPath: $subject->toSymbolPath(),
             ruleName: $this->getName(),
             code: self::NAME,
-            message: \sprintf(
-                'Maintainability Index is %.1f, below threshold of %.1f. Reduce complexity and size to improve maintainability',
-                $miValue,
-                $threshold,
-            ),
+            message: "Maintainability Index is {$display}, below threshold of {$limit}{$qualification}.",
             severity: $severity,
             metricValue: round($miValue, 1),
-            recommendation: \sprintf('MI: %.1f (threshold: %.1f) — code is hard to change safely', $miValue, $threshold),
+            recommendation: 'MI already includes CCN, statement count and Halstead volume.',
             threshold: $threshold,
         );
     }

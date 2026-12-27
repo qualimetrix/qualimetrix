@@ -1,0 +1,54 @@
+--- candidate
++++ reference (mapped)
+@@ -1,11 +1,14 @@
+-visible 890
+-src/ClassScoped.php (2 violations)
+-  WARN  ClassScoped
+-    Maximum cognitive complexity among methods and property hooks is 3, exceeds threshold of 1.  [complexity.cognitive]
+-
+-  WARN  ClassScoped::walk
+-    Cognitive complexity is 3, exceeds threshold of 1. Top: nested if +2 L21, foreach +1 L20.  [complexity.cognitive]
+-
+-src/Retuned.php (1 violation)
+-  WARN  Retuned::classify
+-    Cyclomatic complexity is 3, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 2. NPath: 4.  [complexity.ccn]
++visible 1344
++src/ClassScoped.php (2 violations)
++  WARN  ClassScoped
++    Maximum method cognitive complexity is 3, exceeds threshold of 1. Refactor the most complex methods  [complexity.cognitive]
++    Recommendation: Max cognitive complexity: 3 (threshold: 1) — deeply nested, hard to follow
++
++  WARN  ClassScoped::walk
++    Cognitive complexity is 3, exceeds threshold of 1. Top: nested if +2 L21, foreach +1 L20. Reduce nesting and break into smaller methods  [complexity.cognitive]
++    Recommendation: Cognitive complexity: 3 (threshold: 1). Top: nested if +2 L21, foreach +1 L20 — deeply nested, hard to follow
++
++src/Retuned.php (1 violation)
++  WARN  Retuned::classify
++    Cyclomatic complexity is 3, exceeds threshold of 2. Consider extracting methods or simplifying conditions  [complexity.ccn]
++    Recommendation: Cyclomatic complexity: 3 (threshold: 2) — high CCN with low cognitive complexity (2) suggests mechanical branching (switch/match). Lower refactoring priority.
+@@ -22,11 +25,14 @@
+-invocation-format:text-detail 890
+-src/ClassScoped.php (2 violations)
+-  WARN  ClassScoped
+-    Maximum cognitive complexity among methods and property hooks is 3, exceeds threshold of 1.  [complexity.cognitive]
+-
+-  WARN  ClassScoped::walk
+-    Cognitive complexity is 3, exceeds threshold of 1. Top: nested if +2 L21, foreach +1 L20.  [complexity.cognitive]
+-
+-src/Retuned.php (1 violation)
+-  WARN  Retuned::classify
+-    Cyclomatic complexity is 3, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 2. NPath: 4.  [complexity.ccn]
++invocation-format:text-detail 1344
++src/ClassScoped.php (2 violations)
++  WARN  ClassScoped
++    Maximum method cognitive complexity is 3, exceeds threshold of 1. Refactor the most complex methods  [complexity.cognitive]
++    Recommendation: Max cognitive complexity: 3 (threshold: 1) — deeply nested, hard to follow
++
++  WARN  ClassScoped::walk
++    Cognitive complexity is 3, exceeds threshold of 1. Top: nested if +2 L21, foreach +1 L20. Reduce nesting and break into smaller methods  [complexity.cognitive]
++    Recommendation: Cognitive complexity: 3 (threshold: 1). Top: nested if +2 L21, foreach +1 L20 — deeply nested, hard to follow
++
++src/Retuned.php (1 violation)
++  WARN  Retuned::classify
++    Cyclomatic complexity is 3, exceeds threshold of 2. Consider extracting methods or simplifying conditions  [complexity.ccn]
++    Recommendation: Cyclomatic complexity: 3 (threshold: 2) — high CCN with low cognitive complexity (2) suggests mechanical branching (switch/match). Lower refactoring priority.

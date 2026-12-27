@@ -445,6 +445,10 @@ Each `WorstOffender` carries its exact subject and overall threshold pair.
 Its symbol and source file derive from that subject; the six constructor
 arguments are subject, score, label, reason, evidence and thresholds.
 Reasons use the same captured catalog thresholds as labels and console colors.
+The reason lists up to two dimensions at or below their catalog warning,
+including equality. This ranking context cannot establish a finding: the
+rule uses strict comparisons, formula direction and applicable overrides.
+Formula names alone do not justify advice about the source.
 Its `healthScores` has only available component dimensions, never overall.
 `WorstClassDrillDown` selects captured records without repository access or a
 second ranking; a later report captures the newly resolved catalog again.

@@ -219,12 +219,8 @@ class User
 
 ### Interpretation
 
-| Property Count | Quality                        |
-| -------------- | ------------------------------ |
-| 0-5            | Normal                         |
-| 6-10           | Moderate complexity            |
-| 11-15          | Too much state (SRP?)          |
-| 15+            | Too many, refactoring required |
+The default property count warning starts at 15 and the error at 20.
+Check whether the properties represent a single record or several independently changing groups.
 
 ---
 
@@ -333,9 +329,9 @@ new MetricDefinition(
 
 **Class Count** — number of classes in the project. Useful for understanding the architecture and code organization.
 
-**Property Count** — indicator of class state complexity. A high value may indicate an SRP violation.
+**Property Count** — number of declared properties, including promoted properties.
 
-**Method Count** — shows the class API surface. Many methods (especially public) may indicate overly broad responsibility.
+**Method Count** — counts methods after accessor exclusions. Visibility counts describe the API separately.
 
 ---
 

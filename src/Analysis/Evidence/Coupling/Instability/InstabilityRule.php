@@ -26,11 +26,8 @@ use Qualimetrix\Core\Symbol\SymbolType;
  * Hierarchical rule that checks instability at class and namespace levels.
  *
  * Instability = Ce / (Ca + Ce), range [0, 1]
- * - 0: maximally stable (only incoming dependencies)
+ * - 0: no outgoing dependencies, including isolated vertices
  * - 1: maximally unstable (only outgoing dependencies)
- *
- * Classes/namespaces with high instability are fragile — they depend on many
- * other components, so changes in dependencies may break them.
  *
  * A class is judged on `coupling.instability`, a namespace on
  * `coupling.instability-own`. Besides it the rule reads the matching Ca and
@@ -194,8 +191,8 @@ final class InstabilityRule extends AbstractRule implements HierarchicalRuleInte
             $instabilityValue,
             $severity,
             $severity === Severity::Error ? $effectiveOptions->maxError : $effectiveOptions->maxWarning,
-            (int) ($metrics->get(MetricName::COUPLING_CA) ?? 0),
-            (int) ($metrics->get(MetricName::COUPLING_CE) ?? 0),
+            $metrics->get(MetricName::COUPLING_CA),
+            $metrics->get(MetricName::COUPLING_CE),
         );
     }
 
@@ -205,8 +202,8 @@ final class InstabilityRule extends AbstractRule implements HierarchicalRuleInte
         float $instabilityValue,
         Severity $severity,
         float $threshold,
-        int $ca,
-        int $ce,
+        int|float|null $ca,
+        int|float|null $ce,
     ): Finding {
         [$valueText, $thresholdText, $rounded] = ThresholdCrossing::display($instabilityValue, $threshold);
 
@@ -217,16 +214,15 @@ final class InstabilityRule extends AbstractRule implements HierarchicalRuleInte
             ruleName: $this->getName(),
             code: self::NAME,
             message: \sprintf(
-                'Instability is %s (Ca=%d, Ce=%d), ' . ThresholdCrossing::of($instabilityValue, $threshold)->value . ' threshold of %s%s. Reduce outgoing dependencies',
+                'Instability is %s (Ca=%s, Ce=%s), ' . ThresholdCrossing::of($instabilityValue, $threshold)->value . ' threshold of %s%s',
                 $valueText,
-                $ca,
-                $ce,
+                $ca ?? 'unknown',
+                $ce ?? 'unknown',
                 $thresholdText,
                 $rounded ? ' (display rounded)' : '',
             ),
             severity: $severity,
             metricValue: $instabilityValue,
-            recommendation: \sprintf('Instability: %s (threshold: %s%s) — package is highly unstable', $valueText, $thresholdText, $rounded ? ', display rounded' : ''),
             threshold: $threshold,
         );
     }

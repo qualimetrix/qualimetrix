@@ -1,0 +1,29 @@
+--- candidate
++++ reference (mapped)
+@@ -1,13 +1,13 @@
+-visible 238
+-<?xml version="1.0" encoding="UTF-8"?>
+-<checkstyle version="3.0">
+-  <file name="src/Child.php">
+-    <error line="7" severity="warning" message="DIT is at least 1, reaches threshold of 1." source="qmx.design.dit"/>
+-  </file>
+-</checkstyle>
+-
+-invocation-format:checkstyle 238
+-<?xml version="1.0" encoding="UTF-8"?>
+-<checkstyle version="3.0">
+-  <file name="src/Child.php">
+-    <error line="7" severity="warning" message="DIT is at least 1, reaches threshold of 1." source="qmx.design.dit"/>
++visible 279
++<?xml version="1.0" encoding="UTF-8"?>
++<checkstyle version="3.0">
++  <file name="src/Child.php">
++    <error line="7" severity="warning" message="DIT is at least 1, reaches threshold of 1. Prefer composition over deep inheritance" source="qmx.design.dit"/>
++  </file>
++</checkstyle>
++
++invocation-format:checkstyle 279
++<?xml version="1.0" encoding="UTF-8"?>
++<checkstyle version="3.0">
++  <file name="src/Child.php">
++    <error line="7" severity="warning" message="DIT is at least 1, reaches threshold of 1. Prefer composition over deep inheritance" source="qmx.design.dit"/>

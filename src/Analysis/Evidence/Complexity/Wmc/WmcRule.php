@@ -29,9 +29,8 @@ use Qualimetrix\Core\Symbol\SymbolType;
  * It combines size and complexity into a single metric. The warning and
  * error thresholds are owned by {@see WmcOptions}.
  *
- * Besides the published `complexity.wmc` value, also reads
- * `design.is-data-class` (skip data classes when configured) and
- * `size.method-count` (skip trivial classes).
+ * `design.is-data-class` controls the optional exclusion. Only the methods
+ * contributing to the sum supply the count and maximum in the finding.
  */
 #[CliAlias('wmc-warning', 'warning')]
 #[CliAlias('wmc-error', 'error')]
@@ -91,7 +90,6 @@ final class WmcRule extends AbstractRule
         }
 
         $threshold = $severity === Severity::Error ? $effectiveOptions->error : $effectiveOptions->warning;
-        $methodCount = $metrics->get(MetricName::SIZE_METHOD_COUNT);
 
         return new Finding(
             location: new Location($classInfo->file, $classInfo->line),
@@ -100,52 +98,30 @@ final class WmcRule extends AbstractRule
             ruleName: $this->getName(),
             code: self::NAME,
             message: \sprintf(
-                'WMC (Weighted Methods per Class) is %d, ' . ThresholdCrossing::of($wmcValue, $threshold)->value . ' threshold of %d. Simplify methods or split the class',
+                'WMC (Weighted Methods per Class) is %d, ' . ThresholdCrossing::of($wmcValue, $threshold)->value . ' threshold of %d.',
                 $wmcValue,
                 $threshold,
-            ),
+            ) . self::contributions($metrics),
             severity: $severity,
             metricValue: $wmcValue,
-            recommendation: $this->buildRecommendation($wmcValue, $threshold, $methodCount !== null ? (int) $methodCount : null),
             threshold: $threshold,
         );
     }
 
-    /**
-     * Builds a contextual recommendation based on avg method complexity.
-     */
-    private function buildRecommendation(int $wmcValue, int $threshold, ?int $methodCount): string
+    private static function contributions(MetricBag $metrics): string
     {
-        if ($methodCount === null || $methodCount === 0) {
-            return \sprintf('WMC: %d (threshold: %d) — weighted method complexity is high', $wmcValue, $threshold);
+        $methods = $metrics->entries('wmc.methods')[0] ?? [];
+        if (!isset($methods['count'], $methods['max'], $methods['ties'])) {
+            return '';
         }
 
-        $avgCcn = $wmcValue / $methodCount;
-
-        if ($avgCcn < 3.0) {
-            return \sprintf(
-                'WMC: %d across %d methods (avg %.1f) — many methods, consider splitting the class',
-                $wmcValue,
-                $methodCount,
-                $avgCcn,
-            );
+        $location = isset($methods['line']) ? ' at line ' . $methods['line'] : '';
+        if ($methods['ties'] > 1) {
+            $first = $location === '' ? '' : ', first' . $location;
+            $location = \sprintf(' (%d methods%s)', $methods['ties'], $first);
         }
 
-        if ($avgCcn >= 5.0) {
-            return \sprintf(
-                'WMC: %d across %d methods (avg %.1f) — some methods are very complex',
-                $wmcValue,
-                $methodCount,
-                $avgCcn,
-            );
-        }
-
-        return \sprintf(
-            'WMC: %d across %d methods (avg %.1f) — weighted method complexity is high',
-            $wmcValue,
-            $methodCount,
-            $avgCcn,
-        );
+        return \sprintf(' Contributing methods: %d. Maximum CCN: %d%s.', $methods['count'], $methods['max'], $location);
     }
 
     /**

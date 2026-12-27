@@ -19,10 +19,7 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdOptionQueries;
 /**
  * Options for class-level CBO (Coupling Between Objects) checks.
  *
- * CBO = |Ca ∪ Ce|
- * - Low CBO (<14): weakly coupled, easy to test
- * - Medium CBO (14-19): acceptable (warning)
- * - High CBO (>=20): tightly coupled, hard to isolate (error)
+ * A class linked in both directions counts once.
  *
  * The `scope` option controls which metric is checked:
  * - 'all' (default): uses CBO (original Chidamber & Kemerer, includes all dependencies)

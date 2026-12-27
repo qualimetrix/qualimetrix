@@ -24,12 +24,10 @@ use Qualimetrix\Core\Symbol\SymbolType;
 /**
  * Hierarchical rule that checks complexity at callable and class levels.
  *
- * - Callable level: checks the CCN of one method or global function
- * - Class level: checks maximum CCN among class methods
+ * - Callable level: checks the CCN of one callable
+ * - Class level: checks maximum CCN among methods and property hooks
  *
- * Besides the published `complexity.ccn` value, also reads
- * `complexity.cognitive` to enrich the callable-level recommendation text;
- * it does not gate the finding.
+ * Decision contributions, Cognitive and NPath provide optional callable context.
  */
 #[CliAlias('cyclomatic-warning', 'callable.warning')]
 #[CliAlias('cyclomatic-error', 'callable.error')]
@@ -39,20 +37,12 @@ final class ComplexityRule extends AbstractRule implements HierarchicalRuleInter
 {
     public const string NAME = 'complexity.ccn';
 
-    public const string DESCRIPTION = 'Checks cyclomatic complexity at method and class levels';
+    public const string DESCRIPTION = 'Checks cyclomatic complexity at callable and class levels';
     public const string DOCS_PAGE = 'rules/complexity.md';
 
     public const int REMEDIATION_MINUTES = 30;
 
     public const ChannelShape SHAPE = ChannelShape::Magnitude;
-
-    /**
-     * Default cognitive complexity warning threshold.
-     *
-     * Used to detect divergence: high CCN with low cognitive complexity
-     * suggests mechanical branching (switch/match) rather than truly complex logic.
-     */
-    private const int COGNITIVE_WARNING_THRESHOLD = 15;
 
     /**
      * @return list<SymbolLevel>
@@ -111,11 +101,11 @@ final class ComplexityRule extends AbstractRule implements HierarchicalRuleInter
 
     /**
      * One channel at two levels, and both report a raw CCN as `metricValue`
-     * judged worse the higher it goes: the method's own (`$ccnValue` — see
+     * judged worse the higher it goes: the callable's own (`$ccnValue` — see
      * {@see analyzeMethodLevel()}), per
      * {@see MethodComplexityOptions::getSeverity()}'s `$value >= $this->error`
      * / `$value >= $this->warning`, and the maximum among
-     * a class's methods (`$maxCcnValue` — see {@see analyzeClassLevel()}), per
+     * methods and property hooks (`$maxCcnValue` — see {@see analyzeClassLevel()}), per
      * {@see ClassComplexityOptions::getSeverity()}'s `$value >=
      * $this->maxError` / `$value >= $this->maxWarning`.
      * One direction for both, which is why one declaration carries both
@@ -153,7 +143,6 @@ final class ComplexityRule extends AbstractRule implements HierarchicalRuleInter
 
         foreach ($this->admittedDeclarations($context, self::channelDeclarations()[self::NAME], $context->metrics->allCallables(), SymbolLevel::Callable, 'callable-value', unit: 'callable') as [$methodInfo, $subject, $metrics]) {
             $ccn = $metrics->get(MetricName::COMPLEXITY_CCN);
-            $cognitive = $metrics->get(MetricName::COMPLEXITY_COGNITIVE);
 
             $ccnValue = (int) $ccn;
 
@@ -163,11 +152,7 @@ final class ComplexityRule extends AbstractRule implements HierarchicalRuleInter
 
             if ($severity !== null) {
                 $threshold = $severity === Severity::Error ? $effectiveMethodOptions->error : $effectiveMethodOptions->warning;
-                $recommendation = $this->buildMethodRecommendation(
-                    $ccnValue,
-                    $threshold,
-                    $cognitive === null ? null : (int) $cognitive,
-                );
+                $decisions = $metrics->entries('cyclomatic-complexity.decisions')[0] ?? [];
 
                 $findings[] = new Finding(
                     location: new Location($methodInfo->file, $methodInfo->line),
@@ -175,10 +160,16 @@ final class ComplexityRule extends AbstractRule implements HierarchicalRuleInter
                     symbolPath: $subject->toSymbolPath(),
                     ruleName: $this->getName(),
                     code: self::NAME,
-                    message: \sprintf('Cyclomatic complexity is %d, ' . ThresholdCrossing::of($ccnValue, $threshold)->value . ' threshold of %d. Consider extracting methods or simplifying conditions', $ccnValue, $threshold),
+                    message: \sprintf('Cyclomatic complexity is %d, ' . ThresholdCrossing::of($ccnValue, $threshold)->value . ' threshold of %d.', $ccnValue, $threshold)
+                        . self::callableContext(
+                            $decisions,
+                            $metrics->get(MetricName::COMPLEXITY_COGNITIVE),
+                            $metrics->get(MetricName::COMPLEXITY_NPATH),
+                            $metrics->entries('npath-complexity.cap')[0]['value'] ?? null,
+                        ),
                     severity: $severity,
                     metricValue: $ccnValue,
-                    recommendation: $recommendation,
+                    recommendation: self::branchAdvice($decisions),
                     threshold: $threshold,
                 );
             }
@@ -188,24 +179,34 @@ final class ComplexityRule extends AbstractRule implements HierarchicalRuleInter
     }
 
     /**
-     * Builds recommendation text for callable-level CCN findings.
-     *
-     * When CCN is high but cognitive complexity is low, this indicates
-     * mechanical branching (e.g., switch/match statements) rather than
-     * genuinely complex logic — a lower refactoring priority.
+     * @param array<string, scalar> $decisions
+     * @param scalar|null $npathCap
      */
-    private function buildMethodRecommendation(int $ccnValue, int $threshold, ?int $cognitive): string
+    private static function callableContext(array $decisions, int|float|null $cognitive, int|float|null $npath, mixed $npathCap): string
     {
-        if ($cognitive !== null && $cognitive < self::COGNITIVE_WARNING_THRESHOLD) {
-            return \sprintf(
-                'Cyclomatic complexity: %d (threshold: %d) — high CCN with low cognitive complexity (%d) suggests mechanical branching (switch/match). Lower refactoring priority.',
-                $ccnValue,
-                $threshold,
-                $cognitive,
-            );
+        $context = '';
+        if (isset($decisions['switch'], $decisions['match'])) {
+            $context = \sprintf(' Switch cases: +%d; match conditions: +%d.', $decisions['switch'], $decisions['match']);
+        }
+        if ($cognitive !== null) {
+            $context .= " Cognitive: {$cognitive}.";
+        }
+        if ($npath !== null) {
+            $cap = $npath === $npathCap ? ' (cap)' : '';
+            $context .= " NPath: {$npath}{$cap}.";
         }
 
-        return \sprintf('Cyclomatic complexity: %d (threshold: %d) — too many code paths', $ccnValue, $threshold);
+        return $context;
+    }
+
+    /** @param array<string, scalar> $decisions */
+    private static function branchAdvice(array $decisions): ?string
+    {
+        if (!isset($decisions['switch'], $decisions['match']) || max((int) $decisions['switch'], (int) $decisions['match']) < 2) {
+            return null;
+        }
+
+        return 'Check the branch bodies before extracting methods.';
     }
 
     /**
@@ -258,10 +259,9 @@ final class ComplexityRule extends AbstractRule implements HierarchicalRuleInter
             symbolPath: $subject->toSymbolPath(),
             ruleName: $this->getName(),
             code: self::NAME,
-            message: \sprintf('Maximum method cyclomatic complexity is %d, ' . ThresholdCrossing::of($maximum, $threshold)->value . ' threshold of %d. Refactor the most complex methods', $maximum, $threshold),
+            message: \sprintf('Maximum cyclomatic complexity among methods and property hooks is %d, ' . ThresholdCrossing::of($maximum, $threshold)->value . ' threshold of %d.', $maximum, $threshold),
             severity: $severity,
             metricValue: $maximum,
-            recommendation: \sprintf('Max cyclomatic complexity: %d (threshold: %d) — too many code paths', $maximum, $threshold),
             threshold: $threshold,
         );
     }

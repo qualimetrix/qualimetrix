@@ -1,0 +1,5 @@
+--- candidate
++++ reference (mapped)
+@@ -261,1 +261,1 @@
+-            "recommendation": "DIT: 2 (threshold: 1) — deep inheritance, fragile hierarchy",
++            "recommendation": "DIT: 2 (threshold: 1) \u2014 deep inheritance, fragile hierarchy",

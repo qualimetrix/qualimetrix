@@ -33,6 +33,7 @@ Complexity/
 ├── Npath/
 │   ├── ClassNpathComplexityOptions.php
 │   ├── MethodNpathComplexityOptions.php
+│   ├── NpathArithmetic.php
 │   ├── NpathComplexityCollector.php
 │   ├── NpathComplexityOptions.php
 │   ├── NpathComplexityRule.php
@@ -81,32 +82,37 @@ CCN = 1 + number of branching points
 
 ### Branching Points
 
-| Construct                 | Contribution |
-| ------------------------- | ------------ |
-| `if`                      | +1           |
-| `elseif`                  | +1           |
-| `while`, `for`, `foreach` | +1           |
-| `case` (in switch)        | +1           |
-| `catch`                   | +1           |
-| `&&`, `\|\|`, `and`, `or` | +1           |
-| `xor`                     | +1           |
-| `?:` (ternary)            | +1           |
-| `??` (null coalescing)    | +1           |
-| `??=` (coalescing assign) | +1           |
-| `?->` (nullsafe)          | +1           |
+| Construct                       | Contribution |
+| ------------------------------- | ------------ |
+| `if`                            | +1           |
+| `elseif`                        | +1           |
+| `while`, `do`, `for`, `foreach` | +1           |
+| `case` label in `switch`        | +1           |
+| `match` condition value         | +1           |
+| `catch`                         | +1           |
+| `&&`, `\|\|`, `and`, `or`       | +1           |
+| `xor`                           | +1           |
+| `?:` (ternary)                  | +1           |
+| `??` (null coalescing)          | +1           |
+| `??=` (coalescing assign)       | +1           |
+| `?->` (nullsafe)                | +1           |
 
-> **Note:** `??`, `??=`, `?->` and `xor` deviate from McCabe's original, which
+> **Note:** `match`, `??`, `??=`, `?->` and `xor` deviate from McCabe's original, which
 > has no counterpart for them (the CCN2+ reading). The visitor docblock and the
 > website rule page document the deviation.
 
 ### Interpretation
 
-| CCN   | Quality                         |
-| ----- | ------------------------------- |
-| 1-5   | Simple function                 |
-| 6-10  | Moderate complexity             |
-| 11-20 | Complex function                |
-| 21+   | Very complex, needs refactoring |
+The visitor records two contributions in `cyclomatic-complexity.decisions`
+for each callable. Each non-default `switch` label and each `match` condition
+counts once, even in grouped arms. Operators such as `&&` inside a condition
+contribute separately. The counts show how much these constructs add above the
+base of one. Missing entries leave both counts unknown.
+
+Callable findings include measured Cognitive and NPath values for the same
+declaration when available, marking the NPath cap at 1,000,000,000. The
+class maximum covers methods and property hooks. Maxima of different metrics
+can come from different callables, so the class finding reports only CCN.
 
 ---
 
@@ -185,12 +191,8 @@ function processItems(array $data): void {
 
 ### Interpretation
 
-| Cognitive | Quality                            |
-| --------- | ---------------------------------- |
-| 0-10      | Simple code                        |
-| 11-15     | Moderate complexity                |
-| 16-25     | Complex code                       |
-| 25+       | Very complex, refactoring required |
+Inspect the recorded increments and locations. Several shallow decisions
+and a nested block can produce the same score.
 
 ---
 
@@ -252,9 +254,11 @@ Bare blocks and `declare` bodies retain their statement-sequence products.
 Expression slots in `unset`, dynamic `global`, and `static` initializers are
 counted like other expression-bearing statements.
 
-> **Note:** Arithmetic saturates at 1,000,000,000. A value at that cap is a
-> lower bound, not an exact path count; the text label `> 1M (extreme)` names
-> a display category rather than the saturation limit.
+> **Note:** `NpathArithmetic` bounds sums and products at 1,000,000,000.
+> The rule marks that bound as capped. Later statements may be absent from
+> the reported top factors because sequence evaluation stops at the cap.
+> The internal `npath-complexity.cap` entry carries the same observation
+> to the CCN finding without coupling its rule to the NPath evaluator.
 
 ### Examples
 
@@ -288,12 +292,8 @@ function manyIfs(bool $a, bool $b, bool $c, bool $d): int {
 
 ### Interpretation
 
-| NPath  | Quality                                  |
-| ------ | ---------------------------------------- |
-| 1-10   | Simple function                          |
-| 11-50  | Moderate complexity                      |
-| 51-200 | Complex function                         |
-| 200+   | Practically impossible to test all paths |
+The model combines statement factors. Check whether the conditions permit
+each combination before drawing conclusions about test coverage.
 
 ---
 
@@ -322,8 +322,12 @@ declaration ordinal. Every named class, interface, trait and enum starts with
 WMC zero, including those with no callables. Only methods owned by that exact
 declaration contribute CCN; hooks and anonymous-class methods do not. The
 roster and namespace state reset between files without another AST traversal.
-`WmcRule` consumes this value with data-class and method-count evidence; its
-warning/error thresholds and `excludeDataClasses` option are unchanged.
+The same sum records `wmc.methods` for nonempty populations: contributor
+count, maximum method CCN, number sharing it and first such method's line
+when known. This shows how much one method contributes and where to look.
+Accessors contribute even when omitted from `size.method-count`. Neither
+that count nor the class CCN maximum can recover the WMC breakdown.
+`WmcRule` retains its thresholds and `excludeDataClasses` option.
 
 Threshold messages compare the raw metric with the selected effective boundary:
 equality "reaches" it, while a greater value "exceeds" it. A rounded display

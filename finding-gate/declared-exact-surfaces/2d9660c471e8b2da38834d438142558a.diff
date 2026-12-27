@@ -1,0 +1,49 @@
+--- candidate
++++ reference (mapped)
+@@ -1,23 +1,23 @@
+-visible 1130
+-::warning file=src/Consumer.php,line=6,title=design.dit::DIT (Depth of Inheritance) is 3, exceeds threshold of 1.
+-::warning file=src/Middle.php,line=5,title=design.dit::DIT (Depth of Inheritance) is 1, reaches threshold of 1.
+-::warning file=src/ShimNative.php,line=6,title=design.dit::DIT (Depth of Inheritance) is 2, exceeds threshold of 1.
+-::warning file=src/ShimPolyfill.php,line=9,title=design.dit::DIT (Depth of Inheritance) is 1, reaches threshold of 1.
+-::warning file=src/TwinA.php,line=7,title=design.dit::DIT (Depth of Inheritance) is 1, reaches threshold of 1.
+-::warning file=src/TwinB.php,line=5,title=design.dit::DIT (Depth of Inheritance) is 1, reaches threshold of 1.
+-::warning file=src/Base.php,line=5,title=design.noc::NOC (Number of Children) is 3, exceeds threshold of 1.
+-::warning file=src/Middle.php,line=5,title=design.noc::NOC (Number of Children) is 1, reaches threshold of 1.
+-::warning file=src/ShimNative.php,line=6,title=design.noc::NOC (Number of Children) is 1, reaches threshold of 1.
+-::warning file=src/ShimPolyfill.php,line=9,title=design.noc::NOC (Number of Children) is 1, reaches threshold of 1.
+-
+-invocation-format:github 1130
+-::warning file=src/Consumer.php,line=6,title=design.dit::DIT (Depth of Inheritance) is 3, exceeds threshold of 1.
+-::warning file=src/Middle.php,line=5,title=design.dit::DIT (Depth of Inheritance) is 1, reaches threshold of 1.
+-::warning file=src/ShimNative.php,line=6,title=design.dit::DIT (Depth of Inheritance) is 2, exceeds threshold of 1.
+-::warning file=src/ShimPolyfill.php,line=9,title=design.dit::DIT (Depth of Inheritance) is 1, reaches threshold of 1.
+-::warning file=src/TwinA.php,line=7,title=design.dit::DIT (Depth of Inheritance) is 1, reaches threshold of 1.
+-::warning file=src/TwinB.php,line=5,title=design.dit::DIT (Depth of Inheritance) is 1, reaches threshold of 1.
+-::warning file=src/Base.php,line=5,title=design.noc::NOC (Number of Children) is 3, exceeds threshold of 1.
+-::warning file=src/Middle.php,line=5,title=design.noc::NOC (Number of Children) is 1, reaches threshold of 1.
+-::warning file=src/ShimNative.php,line=6,title=design.noc::NOC (Number of Children) is 1, reaches threshold of 1.
+-::warning file=src/ShimPolyfill.php,line=9,title=design.noc::NOC (Number of Children) is 1, reaches threshold of 1.
++visible 1572
++::warning file=src/Consumer.php,line=6,title=design.dit::DIT (Depth of Inheritance) is 3, exceeds threshold of 1. Prefer composition over deep inheritance
++::warning file=src/Middle.php,line=5,title=design.dit::DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance
++::warning file=src/ShimNative.php,line=6,title=design.dit::DIT (Depth of Inheritance) is 2, exceeds threshold of 1. Prefer composition over deep inheritance
++::warning file=src/ShimPolyfill.php,line=9,title=design.dit::DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance
++::warning file=src/TwinA.php,line=7,title=design.dit::DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance
++::warning file=src/TwinB.php,line=5,title=design.dit::DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance
++::warning file=src/Base.php,line=5,title=design.noc::NOC (Number of Children) is 3, exceeds threshold of 1. Consider using interfaces instead of inheritance
++::warning file=src/Middle.php,line=5,title=design.noc::NOC (Number of Children) is 1, reaches threshold of 1. Consider using interfaces instead of inheritance
++::warning file=src/ShimNative.php,line=6,title=design.noc::NOC (Number of Children) is 1, reaches threshold of 1. Consider using interfaces instead of inheritance
++::warning file=src/ShimPolyfill.php,line=9,title=design.noc::NOC (Number of Children) is 1, reaches threshold of 1. Consider using interfaces instead of inheritance
++
++invocation-format:github 1572
++::warning file=src/Consumer.php,line=6,title=design.dit::DIT (Depth of Inheritance) is 3, exceeds threshold of 1. Prefer composition over deep inheritance
++::warning file=src/Middle.php,line=5,title=design.dit::DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance
++::warning file=src/ShimNative.php,line=6,title=design.dit::DIT (Depth of Inheritance) is 2, exceeds threshold of 1. Prefer composition over deep inheritance
++::warning file=src/ShimPolyfill.php,line=9,title=design.dit::DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance
++::warning file=src/TwinA.php,line=7,title=design.dit::DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance
++::warning file=src/TwinB.php,line=5,title=design.dit::DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance
++::warning file=src/Base.php,line=5,title=design.noc::NOC (Number of Children) is 3, exceeds threshold of 1. Consider using interfaces instead of inheritance
++::warning file=src/Middle.php,line=5,title=design.noc::NOC (Number of Children) is 1, reaches threshold of 1. Consider using interfaces instead of inheritance
++::warning file=src/ShimNative.php,line=6,title=design.noc::NOC (Number of Children) is 1, reaches threshold of 1. Consider using interfaces instead of inheritance
++::warning file=src/ShimPolyfill.php,line=9,title=design.noc::NOC (Number of Children) is 1, reaches threshold of 1. Consider using interfaces instead of inheritance

@@ -1,0 +1,26 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 1077
++visible 1157
+@@ -12,4 +12,4 @@
+-         Recommendation: Only declarations in this namespace contribute. Subnamespaces count as outside.
+-  2. [WRN] 24.6  src/Dispatch/Dispatcher.php  [45min]
+-         coupling.ce: Class depends on 5 classes (Ce: 5, threshold: 5)
+-         Recommendation: The graph groups declarations by class name. Top dependencies: Alpha, Beta, Gamma, Delta, Epsilon.
++         Recommendation: Split the namespace by subject, or move the classes that bring in most of these dependencies closer to what they use
++  2. [WRN] 24.6  src/Dispatch/Dispatcher.php  [45min]
++         coupling.ce: Class depends on 5 classes (Ce: 5, threshold: 5)
++         Recommendation: Top dependencies: Alpha, Beta, Gamma, Delta, Epsilon. Split the class by responsibility, or let a collaborator own part of these dependencies
+@@ -22,1 +22,1 @@
+-invocation-format:summary 1077
++invocation-format:summary 1157
+@@ -33,4 +33,4 @@
+-         Recommendation: Only declarations in this namespace contribute. Subnamespaces count as outside.
+-  2. [WRN] 24.6  src/Dispatch/Dispatcher.php  [45min]
+-         coupling.ce: Class depends on 5 classes (Ce: 5, threshold: 5)
+-         Recommendation: The graph groups declarations by class name. Top dependencies: Alpha, Beta, Gamma, Delta, Epsilon.
++         Recommendation: Split the namespace by subject, or move the classes that bring in most of these dependencies closer to what they use
++  2. [WRN] 24.6  src/Dispatch/Dispatcher.php  [45min]
++         coupling.ce: Class depends on 5 classes (Ce: 5, threshold: 5)
++         Recommendation: Top dependencies: Alpha, Beta, Gamma, Delta, Epsilon. Split the class by responsibility, or let a collaborator own part of these dependencies

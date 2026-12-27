@@ -116,7 +116,7 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
 
             return [
                 \sprintf('Class depends on %s (Ce: %d, threshold: %d)', self::classes($ce), $ce, $threshold),
-                ($top === '' ? '' : $top . '. ') . 'Split the class by responsibility, or let a collaborator own part of these dependencies',
+                'The graph groups declarations by class name.' . ($top === '' ? '' : ' ' . $top . '.'),
             ];
         });
     }
@@ -136,7 +136,7 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
 
         return $this->thresholdFinding(new SymbolInfo($subject, $info->file, $info->line), $ce, $options->getSeverity($ce), ['warning' => $options->warning, 'error' => $options->error], static fn(int|float $threshold): array => [
             \sprintf('Namespace depends on %s outside it (Ce: %d, threshold: %d)', self::classes($ce), $ce, $threshold),
-            'Split the namespace by subject, or move the classes that bring in most of these dependencies closer to what they use',
+            'Only declarations in this namespace contribute. Subnamespaces count as outside.',
         ]);
     }
 

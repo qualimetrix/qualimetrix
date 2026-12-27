@@ -55,7 +55,7 @@ use ReflectionClass;
  * split is that the three no longer answer to one setting, and that can only
  * be shown by configuring them differently in one run.
  *
- * @phpstan-type Dimension array{class: class-string<AbstractTypeCoverageRule>, name: string, description: string, total: string, coverage: string, alias: string, label: string, hint: string}
+ * @phpstan-type Dimension array{class: class-string<AbstractTypeCoverageRule>, name: string, description: string, total: string, coverage: string, alias: string, label: string}
  */
 #[CoversClass(AbstractTypeCoverageRule::class)]
 #[CoversClass(ParamTypeCoverageRule::class)]
@@ -140,7 +140,6 @@ final class TypeCoverageRuleTest extends TestCase
             'coverage' => 'design.type-coverage.param',
             'alias' => 'param-type-coverage',
             'label' => 'Parameter',
-            'hint' => 'Add type declarations to method parameters',
         ]];
         yield 'return' => [[
             'class' => ReturnTypeCoverageRule::class,
@@ -150,7 +149,6 @@ final class TypeCoverageRuleTest extends TestCase
             'coverage' => 'design.type-coverage.return',
             'alias' => 'return-type-coverage',
             'label' => 'Return',
-            'hint' => 'Add return type declarations to methods',
         ]];
         yield 'property' => [[
             'class' => PropertyTypeCoverageRule::class,
@@ -160,7 +158,6 @@ final class TypeCoverageRuleTest extends TestCase
             'coverage' => 'design.type-coverage.property',
             'alias' => 'property-type-coverage',
             'label' => 'Property',
-            'hint' => 'Add type declarations to properties',
         ]];
     }
 
@@ -302,8 +299,7 @@ final class TypeCoverageRuleTest extends TestCase
     public function itReportsItsOwnCodeSeverityAndMessage(array $dimension): void
     {
         $label = $dimension['label'];
-        $hint = $dimension['hint'];
-        $findings = self::analyze($dimension['class'], [$dimension['total'] => 10, $dimension['coverage'] => 20.0]);
+        $findings = self::analyze($dimension['class'], [$dimension['total'] => 10, $dimension['coverage'] . '.typed' => 2, $dimension['coverage'] => 20.0]);
 
         self::assertCount(1, $findings);
         self::assertSame($dimension['name'], $findings[0]->ruleName);
@@ -311,14 +307,25 @@ final class TypeCoverageRuleTest extends TestCase
         self::assertSame(Severity::Error, $findings[0]->severity);
         self::assertSame(20.0, $findings[0]->metricValue);
         self::assertSame(50.0, $findings[0]->threshold);
-        self::assertSame(
-            \sprintf('%s type coverage is 20.0%% (minimum: 50.0%%). %s', $label, $hint),
-            $findings[0]->message,
-        );
-        self::assertSame(
-            \sprintf('%s type coverage: 20.0%% (threshold: 50.0%%) — missing type declarations', $label),
-            $findings[0]->recommendation,
-        );
+        self::assertSame($label . ' type coverage is 20% (minimum: 50%).', $findings[0]->message);
+        self::assertSame('Typed declarations: 2 of 10 eligible.', $findings[0]->recommendation);
+    }
+
+    /** @param Dimension $dimension */
+    #[Test]
+    #[DataProvider('dimensions')]
+    public function itKeepsTheJudgedPrecisionAndMeasuredZero(array $dimension): void
+    {
+        $finding = self::analyze($dimension['class'], [
+            $dimension['total'] => 3,
+            $dimension['coverage'] . '.typed' => 1,
+            $dimension['coverage'] => 33.33,
+        ], new TypeCoverageOptions(warning: 33.335, error: 30.0))[0];
+        self::assertSame($dimension['label'] . ' type coverage is 33.33% (minimum: 33.335%).', $finding->message);
+        self::assertSame('Typed declarations: 1 of 3 eligible.', $finding->recommendation);
+        $zero = self::analyze($dimension['class'], [$dimension['total'] => 1, $dimension['coverage'] . '.typed' => 0, $dimension['coverage'] => 0.0])[0];
+        self::assertSame('Typed declarations: 0 of 1 eligible.', $zero->recommendation);
+        self::assertSame($dimension['label'] . ' type coverage is 0% (minimum: 50%).', $zero->message);
     }
 
     /**
@@ -333,6 +340,8 @@ final class TypeCoverageRuleTest extends TestCase
         self::assertCount(1, $findings);
         self::assertSame(Severity::Error, $findings[0]->severity);
         self::assertSame(0.0, $findings[0]->metricValue);
+        self::assertSame($dimension['label'] . ' type coverage unavailable; using 0% (minimum: 50%).', $findings[0]->message);
+        self::assertNull($findings[0]->recommendation);
     }
 
     /**

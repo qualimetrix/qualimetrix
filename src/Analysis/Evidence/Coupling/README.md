@@ -162,9 +162,11 @@ a type the run analysed)
 > project fold, and `min_class_count` counts that namespace's own
 > classes. The finding's direction reads `coupling.ca-own`/`coupling.ce-own`.
 > The subtree `coupling.cbo` is still published on every namespace.
-> `CboRule` decides whether there is a finding; `CboFindingText` words it —
-> the dominant direction, the message and the recommendation with a class's
-> top dependencies. The five selected target identities keep their occurrence
+> `CboRule` decides whether there is a finding. `CboFindingText` shows both
+> counts so readers can distinguish consumers from outgoing dependencies.
+> A class in both sets contributes once to class CBO. Class CBO and Ce
+> list outgoing targets for the logical name across all its declarations.
+> The five selected target identities keep their occurrence
 > ordering; colliding short names expand to the shortest distinguishing
 > namespace suffix, with full names as the final fallback.
 
@@ -201,13 +203,16 @@ a type the run analysed)
 | 0.5   | Balanced                                                                                                              |
 | 1.0   | Maximally unstable (only outgoing dependencies)                                                                       |
 
-**Stable classes (I ~ 0):** Used by many, depend on few. Difficult to change.
-
-**Unstable classes (I ~ 1):** Used by few, depend on many. Easy to change.
+The ratio alone says little about volume: one outgoing dependency and no
+incoming dependencies already give 1. Class findings show `unknown` for a
+missing count so a measured zero remains visible.
 
 ### Framework CBO Distinction
 
-The `coupling.cbo-app` and `coupling.ce-framework` metrics separate framework coupling (structural, can't be eliminated without changing framework) from application coupling (architectural, should be minimized).
+`coupling.cbo-app` excludes framework names in both directions.
+`coupling.ce-framework` counts only outgoing framework targets. The finding
+shows that count when available and labels Ca, Ce and the top targets as
+unfiltered. They cannot establish which direction dominates the filtered union.
 
 **Configuration:**
 
@@ -501,30 +506,9 @@ admission and warnings cannot silently disappear through constructor defaults.
 
 ### Main Sequence
 
-Ideal packages lie on the line `A + I = 1`:
-- **High abstraction (A=1) + Stability (I=0)** = abstract interfaces
-- **Low abstraction (A=0) + Instability (I=1)** = concrete implementation details
-
-### Distance Interpretation
-
-| Value   | Description                  |
-| ------- | ---------------------------- |
-| 0.0     | On the main sequence (ideal) |
-| 0.1-0.3 | Acceptable                   |
-| 0.3-0.5 | Needs attention              |
-| 0.5+    | Problem zone                 |
-
-### Problem Zones
-
-**Zone of Pain (A~0, I~0):**
-- Concrete and stable classes
-- Many dependencies, difficult to change
-- Example: God classes, legacy code
-
-**Zone of Uselessness (A~1, I~1):**
-- Abstract but unstable
-- Useless abstractions without real usage
-- Example: Over-engineering
+The main sequence is the line `A + I = 1`. The same distance can occur on
+either side. The finding shows both inputs, marking missing values as
+`unknown`. A threshold crossing alone gives no reason to add an interface.
 
 ---
 
@@ -615,33 +599,6 @@ new MetricDefinition(
 ```
 
 ---
-
-## Example
-
-```php
-// Stable interface (I = 0.0, A = 1.0, D = 0.0)
-interface PaymentGateway  // Ca = 10, Ce = 0
-{
-    public function process(Payment $p): Result;
-}
-
-// Unstable implementation (I = 1.0, A = 0.0, D = 0.0)
-class StripeGateway implements PaymentGateway  // Ca = 0, Ce = 5
-{
-    public function __construct(
-        private HttpClient $client,
-        private Logger $logger,
-        private Config $config,
-    ) {}
-}
-
-// Problematic class in the Zone of Pain (I ~ 0, A ~ 0, D ~ 1)
-class GodClass  // Ca = 20, Ce = 0 — everything depends on it
-{
-    // 1000+ lines of concrete logic
-}
-```
-
 
 ## Declared options and effective bands
 

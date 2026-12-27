@@ -14,15 +14,6 @@ namespace Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Metadata;
  */
 final class HealthDimensionCatalog
 {
-    /** @var array<string, array{bad: string, good: string}> */
-    private const array LABELS = [
-        'complexity' => ['bad' => 'high complexity', 'good' => 'low complexity'],
-        'cohesion' => ['bad' => 'low cohesion', 'good' => 'good cohesion'],
-        'coupling' => ['bad' => 'high coupling', 'good' => 'low coupling'],
-        'typing' => ['bad' => 'low type safety', 'good' => 'good type safety'],
-        'maintainability' => ['bad' => 'hard to maintain', 'good' => 'maintainable'],
-    ];
-
     public function getScoreLabel(float $score, float $warning, float $error): string
     {
         $range = 100 - $warning;
@@ -36,22 +27,9 @@ final class HealthDimensionCatalog
         };
     }
 
-    public function getUnhealthyDimensionLabel(string $dimension): string
+    /** @param list<string> $dimensions */
+    public function rankingReason(array $dimensions): string
     {
-        return $this->dimensionLabel($dimension, 'bad');
+        return $dimensions === [] ? '' : 'Ranking (at or below catalog warning): ' . implode(', ', $dimensions);
     }
-
-    public function getHealthyDimensionLabel(string $dimension): string
-    {
-        return $this->dimensionLabel($dimension, 'good');
-    }
-
-    /** @param 'bad'|'good' $quality */
-    private function dimensionLabel(string $dimension, string $quality): string
-    {
-        $labels = self::LABELS[$dimension] ?? null;
-
-        return $labels === null ? $dimension : $labels[$quality];
-    }
-
 }

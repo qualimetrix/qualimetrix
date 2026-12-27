@@ -1,0 +1,113 @@
+--- candidate
++++ reference (mapped)
+@@ -1,55 +1,55 @@
+-visible 1687
+-<?xml version="1.0" encoding="UTF-8"?>
+-<checkstyle version="3.0">
+-  <file name="src/Consumer.php">
+-    <error line="6" severity="warning" message="DIT (Depth of Inheritance) is 3, exceeds threshold of 1." source="qmx.design.dit"/>
+-  </file>
+-  <file name="src/Middle.php">
+-    <error line="5" severity="warning" message="DIT (Depth of Inheritance) is 1, reaches threshold of 1." source="qmx.design.dit"/>
+-    <error line="5" severity="warning" message="NOC (Number of Children) is 1, reaches threshold of 1." source="qmx.design.noc"/>
+-  </file>
+-  <file name="src/ShimNative.php">
+-    <error line="6" severity="warning" message="DIT (Depth of Inheritance) is 2, exceeds threshold of 1." source="qmx.design.dit"/>
+-    <error line="6" severity="warning" message="NOC (Number of Children) is 1, reaches threshold of 1." source="qmx.design.noc"/>
+-  </file>
+-  <file name="src/ShimPolyfill.php">
+-    <error line="9" severity="warning" message="DIT (Depth of Inheritance) is 1, reaches threshold of 1." source="qmx.design.dit"/>
+-    <error line="9" severity="warning" message="NOC (Number of Children) is 1, reaches threshold of 1." source="qmx.design.noc"/>
+-  </file>
+-  <file name="src/TwinA.php">
+-    <error line="7" severity="warning" message="DIT (Depth of Inheritance) is 1, reaches threshold of 1." source="qmx.design.dit"/>
+-  </file>
+-  <file name="src/TwinB.php">
+-    <error line="5" severity="warning" message="DIT (Depth of Inheritance) is 1, reaches threshold of 1." source="qmx.design.dit"/>
+-  </file>
+-  <file name="src/Base.php">
+-    <error line="5" severity="warning" message="NOC (Number of Children) is 3, exceeds threshold of 1." source="qmx.design.noc"/>
+-  </file>
+-</checkstyle>
+-
+-invocation-format:checkstyle 1687
+-<?xml version="1.0" encoding="UTF-8"?>
+-<checkstyle version="3.0">
+-  <file name="src/Consumer.php">
+-    <error line="6" severity="warning" message="DIT (Depth of Inheritance) is 3, exceeds threshold of 1." source="qmx.design.dit"/>
+-  </file>
+-  <file name="src/Middle.php">
+-    <error line="5" severity="warning" message="DIT (Depth of Inheritance) is 1, reaches threshold of 1." source="qmx.design.dit"/>
+-    <error line="5" severity="warning" message="NOC (Number of Children) is 1, reaches threshold of 1." source="qmx.design.noc"/>
+-  </file>
+-  <file name="src/ShimNative.php">
+-    <error line="6" severity="warning" message="DIT (Depth of Inheritance) is 2, exceeds threshold of 1." source="qmx.design.dit"/>
+-    <error line="6" severity="warning" message="NOC (Number of Children) is 1, reaches threshold of 1." source="qmx.design.noc"/>
+-  </file>
+-  <file name="src/ShimPolyfill.php">
+-    <error line="9" severity="warning" message="DIT (Depth of Inheritance) is 1, reaches threshold of 1." source="qmx.design.dit"/>
+-    <error line="9" severity="warning" message="NOC (Number of Children) is 1, reaches threshold of 1." source="qmx.design.noc"/>
+-  </file>
+-  <file name="src/TwinA.php">
+-    <error line="7" severity="warning" message="DIT (Depth of Inheritance) is 1, reaches threshold of 1." source="qmx.design.dit"/>
+-  </file>
+-  <file name="src/TwinB.php">
+-    <error line="5" severity="warning" message="DIT (Depth of Inheritance) is 1, reaches threshold of 1." source="qmx.design.dit"/>
+-  </file>
+-  <file name="src/Base.php">
+-    <error line="5" severity="warning" message="NOC (Number of Children) is 3, exceeds threshold of 1." source="qmx.design.noc"/>
++visible 2129
++<?xml version="1.0" encoding="UTF-8"?>
++<checkstyle version="3.0">
++  <file name="src/Consumer.php">
++    <error line="6" severity="warning" message="DIT (Depth of Inheritance) is 3, exceeds threshold of 1. Prefer composition over deep inheritance" source="qmx.design.dit"/>
++  </file>
++  <file name="src/Middle.php">
++    <error line="5" severity="warning" message="DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance" source="qmx.design.dit"/>
++    <error line="5" severity="warning" message="NOC (Number of Children) is 1, reaches threshold of 1. Consider using interfaces instead of inheritance" source="qmx.design.noc"/>
++  </file>
++  <file name="src/ShimNative.php">
++    <error line="6" severity="warning" message="DIT (Depth of Inheritance) is 2, exceeds threshold of 1. Prefer composition over deep inheritance" source="qmx.design.dit"/>
++    <error line="6" severity="warning" message="NOC (Number of Children) is 1, reaches threshold of 1. Consider using interfaces instead of inheritance" source="qmx.design.noc"/>
++  </file>
++  <file name="src/ShimPolyfill.php">
++    <error line="9" severity="warning" message="DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance" source="qmx.design.dit"/>
++    <error line="9" severity="warning" message="NOC (Number of Children) is 1, reaches threshold of 1. Consider using interfaces instead of inheritance" source="qmx.design.noc"/>
++  </file>
++  <file name="src/TwinA.php">
++    <error line="7" severity="warning" message="DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance" source="qmx.design.dit"/>
++  </file>
++  <file name="src/TwinB.php">
++    <error line="5" severity="warning" message="DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance" source="qmx.design.dit"/>
++  </file>
++  <file name="src/Base.php">
++    <error line="5" severity="warning" message="NOC (Number of Children) is 3, exceeds threshold of 1. Consider using interfaces instead of inheritance" source="qmx.design.noc"/>
++  </file>
++</checkstyle>
++
++invocation-format:checkstyle 2129
++<?xml version="1.0" encoding="UTF-8"?>
++<checkstyle version="3.0">
++  <file name="src/Consumer.php">
++    <error line="6" severity="warning" message="DIT (Depth of Inheritance) is 3, exceeds threshold of 1. Prefer composition over deep inheritance" source="qmx.design.dit"/>
++  </file>
++  <file name="src/Middle.php">
++    <error line="5" severity="warning" message="DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance" source="qmx.design.dit"/>
++    <error line="5" severity="warning" message="NOC (Number of Children) is 1, reaches threshold of 1. Consider using interfaces instead of inheritance" source="qmx.design.noc"/>
++  </file>
++  <file name="src/ShimNative.php">
++    <error line="6" severity="warning" message="DIT (Depth of Inheritance) is 2, exceeds threshold of 1. Prefer composition over deep inheritance" source="qmx.design.dit"/>
++    <error line="6" severity="warning" message="NOC (Number of Children) is 1, reaches threshold of 1. Consider using interfaces instead of inheritance" source="qmx.design.noc"/>
++  </file>
++  <file name="src/ShimPolyfill.php">
++    <error line="9" severity="warning" message="DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance" source="qmx.design.dit"/>
++    <error line="9" severity="warning" message="NOC (Number of Children) is 1, reaches threshold of 1. Consider using interfaces instead of inheritance" source="qmx.design.noc"/>
++  </file>
++  <file name="src/TwinA.php">
++    <error line="7" severity="warning" message="DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance" source="qmx.design.dit"/>
++  </file>
++  <file name="src/TwinB.php">
++    <error line="5" severity="warning" message="DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance" source="qmx.design.dit"/>
++  </file>
++  <file name="src/Base.php">
++    <error line="5" severity="warning" message="NOC (Number of Children) is 3, exceeds threshold of 1. Consider using interfaces instead of inheritance" source="qmx.design.noc"/>

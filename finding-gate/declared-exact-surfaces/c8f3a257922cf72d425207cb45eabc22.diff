@@ -1,0 +1,19 @@
+--- candidate
++++ reference (mapped)
+@@ -1,8 +1,8 @@
+-visible 632
+-::warning file=src/Placed.php,line=33,title=complexity.ccn::Cyclomatic complexity is 3, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 4. NPath: 4.
+-::warning file=src/Placed.php,line=43,title=complexity.ccn::Cyclomatic complexity is 5, reaches threshold of 5. Switch cases: +0; match conditions: +0. Cognitive: 4. NPath: 16.
+-::error file=src/Placed.php,line=42,title=annotation.unresolved-directive::Threshold "@qmx-threshold complexity.ccn" is written in a line or block comment, and a threshold is read only from a docblock. Write it in the /** */ docblock of the class, method or function it retunes.
+-
+-invocation-format:github 632
+-::warning file=src/Placed.php,line=33,title=complexity.ccn::Cyclomatic complexity is 3, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 4. NPath: 4.
+-::warning file=src/Placed.php,line=43,title=complexity.ccn::Cyclomatic complexity is 5, reaches threshold of 5. Switch cases: +0; match conditions: +0. Cognitive: 4. NPath: 16.
++visible 611
++::warning file=src/Placed.php,line=33,title=complexity.ccn::Cyclomatic complexity is 3, exceeds threshold of 2. Consider extracting methods or simplifying conditions
++::warning file=src/Placed.php,line=43,title=complexity.ccn::Cyclomatic complexity is 5, reaches threshold of 5. Consider extracting methods or simplifying conditions
++::error file=src/Placed.php,line=42,title=annotation.unresolved-directive::Threshold "@qmx-threshold complexity.ccn" is written in a line or block comment, and a threshold is read only from a docblock. Write it in the /** */ docblock of the class, method or function it retunes.
++
++invocation-format:github 611
++::warning file=src/Placed.php,line=33,title=complexity.ccn::Cyclomatic complexity is 3, exceeds threshold of 2. Consider extracting methods or simplifying conditions
++::warning file=src/Placed.php,line=43,title=complexity.ccn::Cyclomatic complexity is 5, reaches threshold of 5. Consider extracting methods or simplifying conditions

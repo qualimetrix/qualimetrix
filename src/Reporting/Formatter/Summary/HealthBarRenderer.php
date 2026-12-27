@@ -243,7 +243,7 @@ final class HealthBarRenderer
             return null;
         }
 
-        return $color->dim('  * Labels reflect per-dimension scales (e.g., Typing requires >80% for Acceptable)');
+        return $color->dim('  * Labels reflect per-dimension scales. See findings for rule comparisons.');
     }
 
     private function renderHealthBar(

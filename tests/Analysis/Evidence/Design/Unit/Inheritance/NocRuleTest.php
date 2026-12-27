@@ -97,7 +97,7 @@ final class NocRuleTest extends TestCase
         $rule = new NocRule(new NocOptions());
 
         self::assertSame(
-            'Checks Number of Children (many direct subclasses indicate wide impact)',
+            'Checks the number of distinct direct subclass names (NOC)',
             $rule::getDescription(),
         );
     }
@@ -196,7 +196,7 @@ final class NocRuleTest extends TestCase
         self::assertSame(Severity::Warning, $findings[0]->severity);
         self::assertStringContainsString('NOC (Number of Children) is 12', $findings[0]->message);
         self::assertStringContainsString('exceeds threshold of 10', $findings[0]->message);
-        self::assertStringContainsString('Consider using interfaces instead of inheritance', $findings[0]->message);
+        self::assertSame('Each distinct direct subclass name counts once across the analyzed files.', $findings[0]->recommendation);
         self::assertSame(12, $findings[0]->metricValue);
         self::assertSame('design.noc', $findings[0]->ruleName);
     }
@@ -293,7 +293,7 @@ final class NocRuleTest extends TestCase
         self::assertCount(1, $findings);
         self::assertSame(Severity::Error, $findings[0]->severity);
         self::assertSame(6, $findings[0]->threshold);
-        self::assertSame('NOC (Number of Children) is 6, reaches threshold of 6. Consider using interfaces instead of inheritance', $findings[0]->message);
+        self::assertSame('NOC (Number of Children) is 6, reaches threshold of 6.', $findings[0]->message);
         self::assertSame($subject->toCanonical(), $findings[0]->subject->toCanonical());
     }
 

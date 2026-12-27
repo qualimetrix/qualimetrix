@@ -1,7 +1,7 @@
 # Design Rules
 <!-- man: rule design -->
 
-Design rules analyze the internal structure of your classes -- how focused they are, how inheritance is used, and whether classes have taken on too many responsibilities. These rules help you catch structural problems before they become expensive to fix.
+Design rules examine inheritance, declared types and combinations of class metrics. Check the members involved before changing a contract.
 
 ---
 
@@ -18,32 +18,19 @@ NOC counts how many classes **directly extend** (inherit from) a given class.
 
 For example, if 12 classes all write `extends BaseRepository`, then `BaseRepository` has NOC = 12.
 
-**How to read the value:**
-
-| NOC   | Interpretation                              |
-| ----- | ------------------------------------------- |
-| 0     | Leaf class (no subclasses)                  |
-| 1--5  | Normal inheritance                          |
-| 6--10 | Many subclasses -- review base class design |
-| 10+   | Heavy base class -- consider composition    |
+A count of zero means no direct subclasses were observed within the analysed graph. Consumers outside the project may still extend the class.
 
 ### Why it matters
 
-A class with many children is a **high-impact change point**. Any modification to the parent class -- changing a method signature, altering behavior, or adding abstract methods -- affects every child class. The more children, the riskier any change becomes.
-
-High NOC can also indicate:
-
-- Over-reliance on inheritance instead of composition
-- Potential violation of the Liskov Substitution Principle -- do all children truly behave like the parent?
-- Difficulty refactoring -- changing the base class requires updating all subclasses
+A change to an inherited method can reach several children. Check which children inherit the implementation, override it or call it through `parent::`.
 
 ### Thresholds
 
-| Value  | Severity | Meaning                                              |
-| ------ | -------- | ---------------------------------------------------- |
-| 0--9   | OK       | Manageable number of subclasses                      |
-| 10--14 | Warning  | Many children, changes will have wide impact         |
-| 15+    | Error    | Too many children, consider using interfaces instead |
+| Value  | Severity | Meaning                                     |
+| ------ | -------- | ------------------------------------------- |
+| 0--9   | OK       | Below the default warning limit             |
+| 10--14 | Warning  | At least ten observed direct subclasses     |
+| 15+    | Error    | At least fifteen observed direct subclasses |
 
 <!-- llms:skip-begin -->
 ### Example
@@ -69,9 +56,7 @@ class CreateOrderHandler extends BaseHandler { /* ... */ }
 <!-- llms:skip-begin -->
 ### How to fix
 
-- **Use an interface instead of a base class.** Each class implements the interface independently, so changing one does not affect the others.
-- **Use the Strategy pattern.** Instead of many subclasses, parameterize behavior through constructor dependencies.
-- **Move shared logic to a trait** if you still need common functionality without the tight coupling of inheritance.
+Before changing `BaseHandler`, compare the handlers that need the change with those relying on the current behavior. A change used by only one handler may belong in that handler.
 <!-- llms:skip-end -->
 
 ### Implementation notes
@@ -147,28 +132,19 @@ This rule counts how many levels of parent classes a class has. This metric is c
 - `class C extends B {}` -- DIT = 2
 - `class D extends C {}` -- DIT = 3
 
-**How to read the value:**
-
-| DIT  | Interpretation                           |
-| ---- | ---------------------------------------- |
-| 0    | Root class (no parent)                   |
-| 1--3 | Normal depth                             |
-| 4--6 | Deep hierarchy -- may be fragile         |
-| 6+   | Very deep -- fragile, hard to understand |
+Check whether the depth is exact or a lower bound. An unread parent can hide additional levels.
 
 ### Why it matters
 
-When you read a class deep in an inheritance tree, you need to understand **all of its parent classes** to know what it does. Each level adds more implicit behavior: inherited methods, overridden methods, shared state, constructor side effects.
-
-A class with DIT = 6 means you potentially need to read 7 classes to understand its full behavior. This is hard, error-prone, and makes the code resistant to change.
+A chain of six parents can contain several overrides of one method or none. Trace the implementation reached by the operation you are changing.
 
 ### Thresholds
 
-| DIT  | Severity | Meaning                                            |
-| ---- | -------- | -------------------------------------------------- |
-| 0--3 | OK       | Reasonable inheritance depth                       |
-| 4--5 | Warning  | Getting deep, review whether inheritance is needed |
-| 6+   | Error    | Too deep, likely a design problem                  |
+| DIT  | Severity | Meaning                            |
+| ---- | -------- | ---------------------------------- |
+| 0--3 | OK       | Below the default warning limit    |
+| 4--5 | Warning  | Four or five observed parent links |
+| 6+   | Error    | At least six observed parent links |
 
 <!-- llms:skip-begin -->
 ### Example
@@ -183,39 +159,13 @@ class TenantEntity extends VersionedEntity {}             // DIT = 5  -> Warning
 class UserEntity extends TenantEntity {}                  // DIT = 6  -> Error!
 ```
 
-To understand `UserEntity`, you need to read all 7 classes in the chain.
+`UserEntity` has six parent links, even though the example declares no methods.
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### How to fix
 
-- **Prefer composition over inheritance.** Instead of extending a chain of base classes, inject behavior through dependencies:
-
-    ```php
-    class UserEntity
-    {
-        public function __construct(
-            private Timestamps $timestamps,
-            private SoftDelete $softDelete,
-            private AuditLog $auditLog,
-        ) {}
-    }
-    ```
-
-- **Use interfaces + traits** for shared behavior that does not require deep hierarchies:
-
-    ```php
-    class UserEntity implements Timestamped, SoftDeletable
-    {
-        use TimestampsTrait;
-        use SoftDeleteTrait;
-    }
-    ```
-
-- **Flatten the hierarchy.** Ask whether each intermediate class is really necessary or if it can be merged with its parent or child.
-
-!!! note
-    Framework base classes (like Doctrine entities or Symfony controllers) count toward DIT. If your framework forces 2--3 levels of inheritance, adjust the thresholds accordingly.
+If a change to timestamps also affects auditing, trace calls between the two implementations and check their ordering. A framework parent can add depth even when it plays no part in that operation.
 <!-- llms:skip-end -->
 
 ### Implementation notes
@@ -244,8 +194,7 @@ The result separates three outcomes:
 - **Exact:** the chain reaches a root; `design.dit-unresolved` is 0.
 - **Floor:** a source cannot be placed or read, no install supplies it, or the
   external walk reaches its 64-step cap. `design.dit` retains the known lower
-  bound and `design.dit-unresolved` is 1. Findings and recommendations say
-  "DIT is at least N" when this lower bound reaches a configured threshold.
+  bound and `design.dit-unresolved` is 1. A finding reports the lower bound when it reaches the configured limit.
 - **Loop:** the chain reaches a canonical inheritance cycle, including a
   class extending itself. No numeric `design.dit` is published, and
   `design.dit-unresolved` is 1. The class and its descendants have no numeric
@@ -317,22 +266,14 @@ bin/qmx check src/ --rule-opt="design.dit:threshold=5"
 
 ### What it measures
 
-The percentage of method and function parameters in a class that carry a type declaration.
+The percentage of typed parameters among declared method parameters (including private methods) and explicit property hook parameters. Promoted parameters also count as properties.
 
 The raw parameter, return and property typed/total counters retain measured 0.
 If the combined typeable total is zero, percentage metrics are absent rather
 than 100%; a positive total with zero typed declarations publishes 0%. Builtin
 [typing health](../reference/health-scores.md) uses the actual summed denominator.
 
-Like the two rules below, this one uses **inverted thresholds**: lower values are worse. A warning is reported when coverage drops below the warning threshold, and an error when it drops below the error threshold. A class with no parameters at all has nothing to type and is never reported.
-
-**How to read the value:**
-
-| Coverage | Interpretation         |
-| -------- | ---------------------- |
-| 0--49%   | Low type coverage      |
-| 50--79%  | Moderate type coverage |
-| 80--100% | Good type coverage     |
+All three coverage rules use **inverted thresholds**: a percentage strictly below the warning or error limit reaches that level. Compare the typed count with the eligible count for the same category. For example, one typed parameter out of three gives 33.33% after rounding. No eligible parameters means no parameter percentage. Counts alone cannot tell you which values callers pass.
 
 !!! info "Three rules, not one"
     Parameters, return types and properties used to be three channels of a single `design.type-coverage` rule, tuned by one set of options. They are now three rules with a threshold, a suppression and a baseline entry each, because a codebase usually types them at different speeds — see the [migration note](../changelog.md).
@@ -367,7 +308,7 @@ class LegacyService
 <!-- llms:skip-begin -->
 ### How to fix
 
-Add type declarations to the parameters:
+If `process` accepts only arrays, check callers and inherited signatures before declaring that contract:
 
 ```php
 public function process(array $data)
@@ -425,7 +366,7 @@ bin/qmx check src/ --rule-opt="design.type-coverage.param:threshold=80"
 
 ### What it measures
 
-The percentage of methods and functions in a class that declare a return type. Inverted thresholds, exactly as for [parameter type coverage](#parameter-type-coverage): lower is worse.
+The percentage of eligible methods with a return type, including private methods. `__construct`, `__destruct`, `__clone` and property hooks do not contribute. As with [parameter type coverage](#parameter-type-coverage), the rule checks for values below the configured limits.
 
 ### Thresholds
 
@@ -457,7 +398,7 @@ class LegacyService
 <!-- llms:skip-begin -->
 ### How to fix
 
-Declare what the method returns; use `void` when it returns nothing and `never` when it always throws or exits.
+Check all return paths and inherited signatures before choosing a type. For example, distinguish a method that returns without a value (`void`) from one that always throws or exits (`never`).
 <!-- llms:skip-end -->
 
 ### Configuration
@@ -505,7 +446,7 @@ bin/qmx check src/ --rule-opt="design.type-coverage.return:threshold=80"
 
 ### What it measures
 
-The percentage of declared properties in a class that carry a type. Inverted thresholds, exactly as for [parameter type coverage](#parameter-type-coverage): lower is worse.
+The percentage of typed properties among declared properties, including promoted ones. As with [parameter type coverage](#parameter-type-coverage), the rule checks for values below the configured limits.
 
 ### Thresholds
 
@@ -529,11 +470,7 @@ class LegacyService
 <!-- llms:skip-begin -->
 ### How to fix
 
-Type the properties, and prefer constructor promotion for the ones a constructor assigns:
-
-```php
-public function __construct(private readonly CacheInterface $cache) {}
-```
+Check initial values and later writes to `$cache`, including resets to `null`, before choosing a compatible type.
 <!-- llms:skip-end -->
 
 ### Configuration
@@ -582,9 +519,9 @@ bin/qmx check src/ --rule-opt="design.type-coverage.property:threshold=80"
 
 ### What it measures
 
-Detects classes whose public interface is mostly data access rather than behavior. WOC (Weight of Class, Lanza & Marinescu) is the share of the public interface that carries behavior: functional public methods divided by all public members -- public methods, accessors included, plus public properties. A Data Class combines a **low** WOC with a low WMC (Weighted Methods per Class): it exposes state and does little with it.
+The rule checks two upper bounds: WOC (Weight of Class, Lanza & Marinescu) and WMC (Weighted Methods per Class). WOC is the share of functional public methods among public methods and public properties.
 
-Intentional DTOs are excluded: readonly classes and promoted-properties-only classes are not flagged, along with interfaces, abstract classes, exception classes and classes without properties. Traits are not excluded: a trait carrying fields and their accessors is a Data Class spread across a reuse unit.
+Default exclusions include readonly classes, classes with only promoted properties, interfaces, abstract classes, exceptions and classes without properties. Traits can be evaluated. A record intended for data transfer can meet both limits.
 
 !!! info "How a method is classified"
     Accessor classification requires both a `get*`/`is*`/`has*`/`set*` name (including the bare prefix) and a simple property-read or property-write body. A forwarding or computed `get*` method is behavior; a prefix alone does not remove it from WOC's functional numerator. WOC describes the shape of the public interface, not the weight of the work behind it. The constructor counts on neither side, whatever the letter case of its name (`__CONSTRUCT`), and a getter reading `$this?->p` is still an accessor: Lanza & Marinescu define a functional method as neither accessor nor constructor. A class with no public members at all scores 100 and is never flagged. Only members declared by the class itself are counted — inherited and trait-imported ones are invisible.
@@ -634,9 +571,7 @@ readonly class UserDTO
 <!-- llms:skip-begin -->
 ### How to fix
 
-1. **Encapsulate behavior** -- move operations that use this data into the class itself. Replacing a getter/setter pair with a method that expresses the operation raises WOC directly.
-2. **Convert to a DTO** -- if the class is intentionally just data, make it `readonly` to signal intent.
-3. **Merge with its consumer** -- if a class only holds data for another class, consider inlining it.
+Check how consumers use the record. If it mirrors a payload and consumers update its fields, `readonly` would change the contract. If several consumers enforce the same invariant, consider where to maintain that check.
 <!-- llms:skip-end -->
 
 Exception exclusion follows resolved ancestry to PHP's `Throwable`, including
@@ -683,7 +618,7 @@ bin/qmx check src/ --rule-opt="design.data-class:exclude_exceptions=false"
 
 ### What it measures
 
-Detects God Classes -- overly complex, large classes with low cohesion. Uses Lanza & Marinescu's multi-criteria approach: a class is flagged when it matches at least `minCriteria` out of up to 4 evaluable criteria.
+The rule counts matched criteria among those it can evaluate. It checks class declarations that pass the `exclude_readonly` and `min_methods` filters.
 
 Criteria (4 total):
 
@@ -694,7 +629,7 @@ Criteria (4 total):
 | TCC       | < threshold | 0.33    | Tight Class Cohesion (inverted) |
 | Class LOC | ≥ threshold | 300     | Physical lines of code          |
 
-Missing metrics reduce the evaluable count (e.g., if TCC is unavailable, 3 criteria are evaluated). If fewer criteria are evaluable than `minCriteria`, no violation is raised.
+Missing metrics reduce the denominator. TCC ≥ 0.5 also removes LCOM4 from this evaluation, even when measured. Below `min_criteria` evaluable criteria there is no finding. With the defaults, 3/3 is an error (all evaluable criteria matched), while 3/4 is a warning. Check which criteria matched before interpreting the count.
 
 <!-- llms:skip-begin -->
 ### Example
@@ -718,9 +653,7 @@ class ApplicationManager
 <!-- llms:skip-begin -->
 ### How to fix
 
-1. **Extract classes by responsibility** -- identify method clusters that work on the same data and extract them into separate classes.
-2. **Apply Single Responsibility Principle** -- each class should have one reason to change.
-3. **Use composition** -- replace inheritance hierarchies with composed objects.
+Compare the methods contributing most to WMC with the groups sharing state. For instance, check whether session management and response formatting change together and which data would need to cross a new boundary.
 <!-- llms:skip-end -->
 
 ### Configuration

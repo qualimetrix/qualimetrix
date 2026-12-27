@@ -1,0 +1,24 @@
+--- candidate
++++ reference (mapped)
+@@ -1,5 +1,5 @@
+-visible 616
+-src/Child.php (1 violation)
+-  WARN  Child
+-    DIT is at least 1, reaches threshold of 1.  [design.dit]
+-    Recommendation: The parent chain is incomplete; see design.dit-unresolved.
++visible 671
++src/Child.php (1 violation)
++  WARN  Child
++    DIT is at least 1, reaches threshold of 1. Prefer composition over deep inheritance  [design.dit]
++    Recommendation: DIT is at least 1 (threshold: 1) — deep inheritance, fragile hierarchy
+@@ -16,5 +16,5 @@
+-invocation-format:text-detail 616
+-src/Child.php (1 violation)
+-  WARN  Child
+-    DIT is at least 1, reaches threshold of 1.  [design.dit]
+-    Recommendation: The parent chain is incomplete; see design.dit-unresolved.
++invocation-format:text-detail 671
++src/Child.php (1 violation)
++  WARN  Child
++    DIT is at least 1, reaches threshold of 1. Prefer composition over deep inheritance  [design.dit]
++    Recommendation: DIT is at least 1 (threshold: 1) — deep inheritance, fragile hierarchy

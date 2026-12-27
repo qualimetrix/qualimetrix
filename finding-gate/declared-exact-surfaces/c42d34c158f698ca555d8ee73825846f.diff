@@ -1,0 +1,46 @@
+--- candidate
++++ reference (mapped)
+@@ -1,12 +1,12 @@
+-visible 503
+-
+-3 violation(s) suppressed by per-rule suppress_namespaces/suppress_namespace_channels/suppress_paths:
+-  src/Excluded/SilencedByNamespace.php
+-    line 9 — Method has 5 parameters, exceeds threshold of 4. [code-smell.long-parameter-list]
+-  src/Excluded/SuppressedInsideExcluded.php
+-    line 14 — Method has 5 parameters, exceeds threshold of 4. [code-smell.long-parameter-list]
+-  src/SilencedByPath.php
+-    line 9 — Method has 5 parameters, exceeds threshold of 4. [code-smell.long-parameter-list]
+-
+-invocation-show-suppressed 371
+-src/Reported.php: warning[code-smell.long-parameter-list]: Method has 5 parameters, exceeds threshold of 4. (Reported::run)
++visible 623
++
++3 violation(s) suppressed by per-rule suppress_namespaces/suppress_namespace_channels/suppress_paths:
++  src/Excluded/SilencedByNamespace.php
++    line 9 — Method has 5 parameters, exceeds threshold of 4. Consider introducing a parameter object [code-smell.long-parameter-list]
++  src/Excluded/SuppressedInsideExcluded.php
++    line 14 — Method has 5 parameters, exceeds threshold of 4. Consider introducing a parameter object [code-smell.long-parameter-list]
++  src/SilencedByPath.php
++    line 9 — Method has 5 parameters, exceeds threshold of 4. Consider introducing a parameter object [code-smell.long-parameter-list]
++
++invocation-show-suppressed 411
++src/Reported.php: warning[code-smell.long-parameter-list]: Method has 5 parameters, exceeds threshold of 4. Consider introducing a parameter object (Reported::run)
+@@ -20,9 +20,9 @@
+-invocation-stderr 503
+-
+-3 violation(s) suppressed by per-rule suppress_namespaces/suppress_namespace_channels/suppress_paths:
+-  src/Excluded/SilencedByNamespace.php
+-    line 9 — Method has 5 parameters, exceeds threshold of 4. [code-smell.long-parameter-list]
+-  src/Excluded/SuppressedInsideExcluded.php
+-    line 14 — Method has 5 parameters, exceeds threshold of 4. [code-smell.long-parameter-list]
+-  src/SilencedByPath.php
+-    line 9 — Method has 5 parameters, exceeds threshold of 4. [code-smell.long-parameter-list]
++invocation-stderr 623
++
++3 violation(s) suppressed by per-rule suppress_namespaces/suppress_namespace_channels/suppress_paths:
++  src/Excluded/SilencedByNamespace.php
++    line 9 — Method has 5 parameters, exceeds threshold of 4. Consider introducing a parameter object [code-smell.long-parameter-list]
++  src/Excluded/SuppressedInsideExcluded.php
++    line 14 — Method has 5 parameters, exceeds threshold of 4. Consider introducing a parameter object [code-smell.long-parameter-list]
++  src/SilencedByPath.php
++    line 9 — Method has 5 parameters, exceeds threshold of 4. Consider introducing a parameter object [code-smell.long-parameter-list]

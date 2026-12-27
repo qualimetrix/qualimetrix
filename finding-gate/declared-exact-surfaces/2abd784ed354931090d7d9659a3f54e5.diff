@@ -1,0 +1,222 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 6306
++visible 8066
+@@ -11,15 +11,15 @@
+-                   ↳ Cyclomatic (avg): 3.1 (target: below 2) — mean across measured callables
+-                   ↳ Cognitive (avg): 3.4 (target: below 1) — mean across measured callables
+-                   ↳ Cyclomatic (p95): 11.1 (target: below 5) — 95th percentile across measured callables
+-                   ↳ Cognitive (p95): 16.5 (target: below 6) — 95th percentile across measured callables
+-                   ↳ Cyclomatic (max): 13 (target: below 20) — highest measured callable score
+-  Cohesion        █████████████████████████████░ 97.9% Critical
+-                   computed over 8 of 8 classes (100%)
+-                   ↳ TCC: 0.9 (target: above 0.5) — mean share of directly connected method pairs across measured classes
+-                   ↳ LCOM4 (avg): 1 (target: 1 or less) — mean component count across measured classes
+-  Coupling        ████████████████████████░░░░░░ 80.8% Critical
+-                   computed over 4 of 5 namespaces declaring a type (80%)
+-                   ↳ Distance (own): 0.7 (target: below 0.3) — mean namespace distance weighted by eligible type count
+-                   ↳ Ce pkg (avg): 0.5 (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average outgoing class dependencies
+-                   ↳ Ce (avg): 1.2 (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average package dependencies
+-                   ↳ Ce (max): 5 (target: 30 or less) — no class exceeds the outgoing dependency ceiling
++                   ↳ Cyclomatic (avg): 3.1 (target: below 2) — too many code paths per method
++                   ↳ Cognitive (avg): 3.4 (target: below 1) — deeply nested, hard to follow
++                   ↳ Cyclomatic (p95): 11.1 (target: below 5) — the worst twentieth of methods branch heavily
++                   ↳ Cognitive (p95): 16.5 (target: below 6) — the worst twentieth of methods are hard to follow
++                   ↳ Cyclomatic (max): 13 (target: below 20) — no single method dominates
++  Cohesion        █████████████████████████████░ 97.9% Critical
++                   computed over 8 of 8 classes (100%)
++                   ↳ TCC: 0.9 (target: above 0.5) — methods share common fields
++                   ↳ LCOM4 (avg): 1 (target: 1 or less) — classes are cohesive
++  Coupling        ████████████████████████░░░░░░ 80.8% Critical
++                   computed over 4 of 5 namespaces declaring a type (80%)
++                   ↳ Distance (own): 0.7 (target: below 0.3) — poor balance of abstraction and stability in its own classes
++                   ↳ Ce pkg (avg): 0.5 (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average outgoing class dependencies
++                   ↳ Ce (avg): 1.2 (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average package dependencies
++                   ↳ Ce (max): 5 (target: below 30) — no class exceeds the outgoing dependency ceiling
+@@ -33,14 +33,14 @@
+-                   ↳ MI (avg): 80.0 (target: above 85) — mean across measured callables
+-                   ↳ MI (p5): 51.2 (target: above 65) — 5th percentile across measured callables
+-                   ↳ MI (min): 50.4 (target: above 5) — lowest measured callable index
+-
+-Worst namespaces
+-  72.0 Corpus\Health\Engine (3 classes in subtree, 30 violations, 19.9/100 LOC) — Ranking (at or below catalog warning): complexity, typing
+-  74.5 CorpusHttp (1 classes in subtree, 11 violations, 34.4/100 LOC) — Ranking (at or below catalog warning): typing, complexity
+-  81.7 Corpus\Health\Support (3 classes in subtree, 21 violations, 24.1/100 LOC) — Ranking (at or below catalog warning): typing, coupling
+-  +2 more (use --format-opt=top=5)
+-
+-Worst classes
+-  79.9 Corpus\Health\Engine\Dispatcher (6 violations, 11.3/100 LOC) — Ranking (at or below catalog warning): typing, complexity
+-  83.9 Corpus\Health\Engine\Stage\Normalizer (5 violations, 19.2/100 LOC) — Ranking (at or below catalog warning): typing, maintainability
+-  85.6 Corpus\Health\Engine\Pipeline (7 violations, 12.7/100 LOC) — Ranking (at or below catalog warning): typing, maintainability
++                   ↳ MI (avg): 80.0 (target: above 85) — code is hard to change safely
++                   ↳ MI (p5): 51.2 (target: above 65) — worst methods are hard to maintain
++                   ↳ MI (min): 50.4 (target: above 5) — no method sits on the floor
++
++Worst namespaces
++  72.0 Corpus\Health\Engine (3 classes in subtree, 30 violations, 19.9/100 LOC) — high complexity, low type safety
++  74.5 CorpusHttp (1 classes in subtree, 11 violations, 34.4/100 LOC) — low type safety, high complexity
++  81.7 Corpus\Health\Support (3 classes in subtree, 21 violations, 24.1/100 LOC) — low type safety, high coupling
++  +2 more (use --format-opt=top=5)
++
++Worst classes
++  79.9 Corpus\Health\Engine\Dispatcher (6 violations, 11.3/100 LOC) — low type safety, high complexity
++  83.9 Corpus\Health\Engine\Stage\Normalizer (5 violations, 19.2/100 LOC) — low type safety, hard to maintain
++  85.6 Corpus\Health\Engine\Pipeline (7 violations, 12.7/100 LOC) — low type safety, hard to maintain
+@@ -53,18 +53,28 @@
+-  2. [ERR] 50.1  CorpusHttp  [15min]
+-         health.complexity: CorpusHttp: health.complexity = 66.8 (error threshold: below 100.0) (namespace: CorpusHttp)
+-  3. [ERR] 50.1  Corpus\Health  [15min]
+-         health.complexity: Corpus\Health: health.complexity = 65.2 (error threshold: below 100.0) (namespace: Corpus\Health)
+-  4. [ERR] 50.1  Corpus\Health\Support  [15min]
+-         health.complexity: Corpus\Health\Support: health.complexity = 87.8 (error threshold: below 100.0) (namespace: Corpus\Health\Support)
+-  5. [ERR] 50.1  Corpus  [15min]
+-         health.cohesion: Corpus: health.cohesion = 97.1 (error threshold: below 100.0) (namespace: Corpus)
+-  6. [ERR] 50.1  Corpus\Health  [15min]
+-         health.cohesion: Corpus\Health: health.cohesion = 97.1 (error threshold: below 100.0) (namespace: Corpus\Health)
+-  7. [ERR] 50.1  Corpus\Health\Support  [15min]
+-         health.cohesion: Corpus\Health\Support: health.cohesion = 97.1 (error threshold: below 100.0) (namespace: Corpus\Health\Support)
+-  8. [ERR] 50.1  CorpusHttp  [15min]
+-         health.coupling: CorpusHttp: health.coupling = 75.0 (error threshold: below 100.0) (namespace: CorpusHttp)
+-  9. [ERR] 50.1  CorpusStore  [15min]
+-         health.coupling: CorpusStore: health.coupling = 75.0 (error threshold: below 100.0) (namespace: CorpusStore)
+-  10. [ERR] 50.1  Corpus\Health\Support  [15min]
+-          health.coupling: Corpus\Health\Support: health.coupling = 75.0 (error threshold: below 100.0) (namespace: Corpus\Health\Support)
++         Recommendation: Complexity health: 65.2 (threshold: 100.0) — Reduce complexity by extracting methods, simplifying conditional logic, and breaking large classes into focused components.
++  2. [ERR] 50.1  CorpusHttp  [15min]
++         health.complexity: CorpusHttp: health.complexity = 66.8 (error threshold: below 100.0) (namespace: CorpusHttp)
++         Recommendation: Complexity health: 66.8 (threshold: 100.0) — Reduce complexity by extracting methods, simplifying conditional logic, and breaking large classes into focused components.
++  3. [ERR] 50.1  Corpus\Health  [15min]
++         health.complexity: Corpus\Health: health.complexity = 65.2 (error threshold: below 100.0) (namespace: Corpus\Health)
++         Recommendation: Complexity health: 65.2 (threshold: 100.0) — Reduce complexity by extracting methods, simplifying conditional logic, and breaking large classes into focused components.
++  4. [ERR] 50.1  Corpus\Health\Support  [15min]
++         health.complexity: Corpus\Health\Support: health.complexity = 87.8 (error threshold: below 100.0) (namespace: Corpus\Health\Support)
++         Recommendation: Complexity health: 87.8 (threshold: 100.0) — Reduce complexity by extracting methods, simplifying conditional logic, and breaking large classes into focused components.
++  5. [ERR] 50.1  Corpus  [15min]
++         health.cohesion: Corpus: health.cohesion = 97.1 (error threshold: below 100.0) (namespace: Corpus)
++         Recommendation: Cohesion health: 97.1 (threshold: 100.0) — Improve class cohesion by grouping related methods and fields; consider splitting classes that serve multiple unrelated responsibilities.
++  6. [ERR] 50.1  Corpus\Health  [15min]
++         health.cohesion: Corpus\Health: health.cohesion = 97.1 (error threshold: below 100.0) (namespace: Corpus\Health)
++         Recommendation: Cohesion health: 97.1 (threshold: 100.0) — Improve class cohesion by grouping related methods and fields; consider splitting classes that serve multiple unrelated responsibilities.
++  7. [ERR] 50.1  Corpus\Health\Support  [15min]
++         health.cohesion: Corpus\Health\Support: health.cohesion = 97.1 (error threshold: below 100.0) (namespace: Corpus\Health\Support)
++         Recommendation: Cohesion health: 97.1 (threshold: 100.0) — Improve class cohesion by grouping related methods and fields; consider splitting classes that serve multiple unrelated responsibilities.
++  8. [ERR] 50.1  CorpusHttp  [15min]
++         health.coupling: CorpusHttp: health.coupling = 75.0 (error threshold: below 100.0) (namespace: CorpusHttp)
++         Recommendation: Coupling health: 75.0 (threshold: 100.0) — Reduce coupling by applying dependency inversion, introducing interfaces, and limiting the number of direct dependencies.
++  9. [ERR] 50.1  CorpusStore  [15min]
++         health.coupling: CorpusStore: health.coupling = 75.0 (error threshold: below 100.0) (namespace: CorpusStore)
++         Recommendation: Coupling health: 75.0 (threshold: 100.0) — Reduce coupling by applying dependency inversion, introducing interfaces, and limiting the number of direct dependencies.
++  10. [ERR] 50.1  Corpus\Health\Support  [15min]
++          health.coupling: Corpus\Health\Support: health.coupling = 75.0 (error threshold: below 100.0) (namespace: Corpus\Health\Support)
++          Recommendation: Coupling health: 75.0 (threshold: 100.0) — Reduce coupling by applying dependency inversion, introducing interfaces, and limiting the number of direct dependencies.
+@@ -77,1 +87,1 @@
+-invocation-format:summary 6306
++invocation-format:summary 8066
+@@ -87,15 +97,15 @@
+-                   ↳ Cyclomatic (avg): 3.1 (target: below 2) — mean across measured callables
+-                   ↳ Cognitive (avg): 3.4 (target: below 1) — mean across measured callables
+-                   ↳ Cyclomatic (p95): 11.1 (target: below 5) — 95th percentile across measured callables
+-                   ↳ Cognitive (p95): 16.5 (target: below 6) — 95th percentile across measured callables
+-                   ↳ Cyclomatic (max): 13 (target: below 20) — highest measured callable score
+-  Cohesion        █████████████████████████████░ 97.9% Critical
+-                   computed over 8 of 8 classes (100%)
+-                   ↳ TCC: 0.9 (target: above 0.5) — mean share of directly connected method pairs across measured classes
+-                   ↳ LCOM4 (avg): 1 (target: 1 or less) — mean component count across measured classes
+-  Coupling        ████████████████████████░░░░░░ 80.8% Critical
+-                   computed over 4 of 5 namespaces declaring a type (80%)
+-                   ↳ Distance (own): 0.7 (target: below 0.3) — mean namespace distance weighted by eligible type count
+-                   ↳ Ce pkg (avg): 0.5 (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average outgoing class dependencies
+-                   ↳ Ce (avg): 1.2 (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average package dependencies
+-                   ↳ Ce (max): 5 (target: 30 or less) — no class exceeds the outgoing dependency ceiling
++                   ↳ Cyclomatic (avg): 3.1 (target: below 2) — too many code paths per method
++                   ↳ Cognitive (avg): 3.4 (target: below 1) — deeply nested, hard to follow
++                   ↳ Cyclomatic (p95): 11.1 (target: below 5) — the worst twentieth of methods branch heavily
++                   ↳ Cognitive (p95): 16.5 (target: below 6) — the worst twentieth of methods are hard to follow
++                   ↳ Cyclomatic (max): 13 (target: below 20) — no single method dominates
++  Cohesion        █████████████████████████████░ 97.9% Critical
++                   computed over 8 of 8 classes (100%)
++                   ↳ TCC: 0.9 (target: above 0.5) — methods share common fields
++                   ↳ LCOM4 (avg): 1 (target: 1 or less) — classes are cohesive
++  Coupling        ████████████████████████░░░░░░ 80.8% Critical
++                   computed over 4 of 5 namespaces declaring a type (80%)
++                   ↳ Distance (own): 0.7 (target: below 0.3) — poor balance of abstraction and stability in its own classes
++                   ↳ Ce pkg (avg): 0.5 (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average outgoing class dependencies
++                   ↳ Ce (avg): 1.2 (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average package dependencies
++                   ↳ Ce (max): 5 (target: below 30) — no class exceeds the outgoing dependency ceiling
+@@ -109,14 +119,14 @@
+-                   ↳ MI (avg): 80.0 (target: above 85) — mean across measured callables
+-                   ↳ MI (p5): 51.2 (target: above 65) — 5th percentile across measured callables
+-                   ↳ MI (min): 50.4 (target: above 5) — lowest measured callable index
+-
+-Worst namespaces
+-  72.0 Corpus\Health\Engine (3 classes in subtree, 30 violations, 19.9/100 LOC) — Ranking (at or below catalog warning): complexity, typing
+-  74.5 CorpusHttp (1 classes in subtree, 11 violations, 34.4/100 LOC) — Ranking (at or below catalog warning): typing, complexity
+-  81.7 Corpus\Health\Support (3 classes in subtree, 21 violations, 24.1/100 LOC) — Ranking (at or below catalog warning): typing, coupling
+-  +2 more (use --format-opt=top=5)
+-
+-Worst classes
+-  79.9 Corpus\Health\Engine\Dispatcher (6 violations, 11.3/100 LOC) — Ranking (at or below catalog warning): typing, complexity
+-  83.9 Corpus\Health\Engine\Stage\Normalizer (5 violations, 19.2/100 LOC) — Ranking (at or below catalog warning): typing, maintainability
+-  85.6 Corpus\Health\Engine\Pipeline (7 violations, 12.7/100 LOC) — Ranking (at or below catalog warning): typing, maintainability
++                   ↳ MI (avg): 80.0 (target: above 85) — code is hard to change safely
++                   ↳ MI (p5): 51.2 (target: above 65) — worst methods are hard to maintain
++                   ↳ MI (min): 50.4 (target: above 5) — no method sits on the floor
++
++Worst namespaces
++  72.0 Corpus\Health\Engine (3 classes in subtree, 30 violations, 19.9/100 LOC) — high complexity, low type safety
++  74.5 CorpusHttp (1 classes in subtree, 11 violations, 34.4/100 LOC) — low type safety, high complexity
++  81.7 Corpus\Health\Support (3 classes in subtree, 21 violations, 24.1/100 LOC) — low type safety, high coupling
++  +2 more (use --format-opt=top=5)
++
++Worst classes
++  79.9 Corpus\Health\Engine\Dispatcher (6 violations, 11.3/100 LOC) — low type safety, high complexity
++  83.9 Corpus\Health\Engine\Stage\Normalizer (5 violations, 19.2/100 LOC) — low type safety, hard to maintain
++  85.6 Corpus\Health\Engine\Pipeline (7 violations, 12.7/100 LOC) — low type safety, hard to maintain
+@@ -129,18 +139,28 @@
+-  2. [ERR] 50.1  CorpusHttp  [15min]
+-         health.complexity: CorpusHttp: health.complexity = 66.8 (error threshold: below 100.0) (namespace: CorpusHttp)
+-  3. [ERR] 50.1  Corpus\Health  [15min]
+-         health.complexity: Corpus\Health: health.complexity = 65.2 (error threshold: below 100.0) (namespace: Corpus\Health)
+-  4. [ERR] 50.1  Corpus\Health\Support  [15min]
+-         health.complexity: Corpus\Health\Support: health.complexity = 87.8 (error threshold: below 100.0) (namespace: Corpus\Health\Support)
+-  5. [ERR] 50.1  Corpus  [15min]
+-         health.cohesion: Corpus: health.cohesion = 97.1 (error threshold: below 100.0) (namespace: Corpus)
+-  6. [ERR] 50.1  Corpus\Health  [15min]
+-         health.cohesion: Corpus\Health: health.cohesion = 97.1 (error threshold: below 100.0) (namespace: Corpus\Health)
+-  7. [ERR] 50.1  Corpus\Health\Support  [15min]
+-         health.cohesion: Corpus\Health\Support: health.cohesion = 97.1 (error threshold: below 100.0) (namespace: Corpus\Health\Support)
+-  8. [ERR] 50.1  CorpusHttp  [15min]
+-         health.coupling: CorpusHttp: health.coupling = 75.0 (error threshold: below 100.0) (namespace: CorpusHttp)
+-  9. [ERR] 50.1  CorpusStore  [15min]
+-         health.coupling: CorpusStore: health.coupling = 75.0 (error threshold: below 100.0) (namespace: CorpusStore)
+-  10. [ERR] 50.1  Corpus\Health\Support  [15min]
+-          health.coupling: Corpus\Health\Support: health.coupling = 75.0 (error threshold: below 100.0) (namespace: Corpus\Health\Support)
++         Recommendation: Complexity health: 65.2 (threshold: 100.0) — Reduce complexity by extracting methods, simplifying conditional logic, and breaking large classes into focused components.
++  2. [ERR] 50.1  CorpusHttp  [15min]
++         health.complexity: CorpusHttp: health.complexity = 66.8 (error threshold: below 100.0) (namespace: CorpusHttp)
++         Recommendation: Complexity health: 66.8 (threshold: 100.0) — Reduce complexity by extracting methods, simplifying conditional logic, and breaking large classes into focused components.
++  3. [ERR] 50.1  Corpus\Health  [15min]
++         health.complexity: Corpus\Health: health.complexity = 65.2 (error threshold: below 100.0) (namespace: Corpus\Health)
++         Recommendation: Complexity health: 65.2 (threshold: 100.0) — Reduce complexity by extracting methods, simplifying conditional logic, and breaking large classes into focused components.
++  4. [ERR] 50.1  Corpus\Health\Support  [15min]
++         health.complexity: Corpus\Health\Support: health.complexity = 87.8 (error threshold: below 100.0) (namespace: Corpus\Health\Support)
++         Recommendation: Complexity health: 87.8 (threshold: 100.0) — Reduce complexity by extracting methods, simplifying conditional logic, and breaking large classes into focused components.
++  5. [ERR] 50.1  Corpus  [15min]
++         health.cohesion: Corpus: health.cohesion = 97.1 (error threshold: below 100.0) (namespace: Corpus)
++         Recommendation: Cohesion health: 97.1 (threshold: 100.0) — Improve class cohesion by grouping related methods and fields; consider splitting classes that serve multiple unrelated responsibilities.
++  6. [ERR] 50.1  Corpus\Health  [15min]
++         health.cohesion: Corpus\Health: health.cohesion = 97.1 (error threshold: below 100.0) (namespace: Corpus\Health)
++         Recommendation: Cohesion health: 97.1 (threshold: 100.0) — Improve class cohesion by grouping related methods and fields; consider splitting classes that serve multiple unrelated responsibilities.
++  7. [ERR] 50.1  Corpus\Health\Support  [15min]
++         health.cohesion: Corpus\Health\Support: health.cohesion = 97.1 (error threshold: below 100.0) (namespace: Corpus\Health\Support)
++         Recommendation: Cohesion health: 97.1 (threshold: 100.0) — Improve class cohesion by grouping related methods and fields; consider splitting classes that serve multiple unrelated responsibilities.
++  8. [ERR] 50.1  CorpusHttp  [15min]
++         health.coupling: CorpusHttp: health.coupling = 75.0 (error threshold: below 100.0) (namespace: CorpusHttp)
++         Recommendation: Coupling health: 75.0 (threshold: 100.0) — Reduce coupling by applying dependency inversion, introducing interfaces, and limiting the number of direct dependencies.
++  9. [ERR] 50.1  CorpusStore  [15min]
++         health.coupling: CorpusStore: health.coupling = 75.0 (error threshold: below 100.0) (namespace: CorpusStore)
++         Recommendation: Coupling health: 75.0 (threshold: 100.0) — Reduce coupling by applying dependency inversion, introducing interfaces, and limiting the number of direct dependencies.
++  10. [ERR] 50.1  Corpus\Health\Support  [15min]
++          health.coupling: Corpus\Health\Support: health.coupling = 75.0 (error threshold: below 100.0) (namespace: Corpus\Health\Support)
++          Recommendation: Coupling health: 75.0 (threshold: 100.0) — Reduce coupling by applying dependency inversion, introducing interfaces, and limiting the number of direct dependencies.

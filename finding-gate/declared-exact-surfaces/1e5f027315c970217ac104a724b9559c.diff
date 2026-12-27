@@ -1,0 +1,80 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 178090
++visible 178437
+@@ -202,4 +202,4 @@
+-                                "text": "Checks the number of connected components in the LCOM4 method graph"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks the number of connected components in the LCOM4 method graph"
++                                "text": "Checks Lack of Cohesion of Methods (high values indicate class should be split)"
++                            },
++                            "fullDescription": {
++                                "text": "Checks Lack of Cohesion of Methods (high values indicate class should be split)"
+@@ -1061,1 +1061,1 @@
+-                        "text": "Method has 8 parameters, exceeds threshold of 6."
++                        "text": "Method has 8 parameters, exceeds threshold of 6. Consider introducing a parameter object"
+@@ -2769,1 +2769,1 @@
+-                        "text": "LCOM4 connected components: 3 (graph vertices: 3), reaches threshold of 3."
++                        "text": "LCOM (Lack of Cohesion) is 3, reaches threshold of 3. Class could be split into 3 cohesive parts"
+@@ -2797,1 +2797,1 @@
+-                        "text": "LCOM4 connected components: 21 (graph vertices: 21), exceeds threshold of 5."
++                        "text": "LCOM (Lack of Cohesion) is 21, exceeds threshold of 5. Class could be split into 21 cohesive parts"
+@@ -2825,1 +2825,1 @@
+-                        "text": "LCOM4 connected components: 3 (graph vertices: 3), reaches threshold of 3."
++                        "text": "LCOM (Lack of Cohesion) is 3, reaches threshold of 3. Class could be split into 3 cohesive parts"
+@@ -2853,1 +2853,1 @@
+-                        "text": "Parameter type coverage is 75% (minimum: 80%)."
++                        "text": "Parameter type coverage is 75.0% (minimum: 80.0%). Add type declarations to method parameters"
+@@ -2881,1 +2881,1 @@
+-                        "text": "Parameter type coverage is 18.18% (minimum: 50%)."
++                        "text": "Parameter type coverage is 18.2% (minimum: 50.0%). Add type declarations to method parameters"
+@@ -3945,1 +3945,1 @@
+-                        "text": "App\\Big: Class count is 30, exceeds threshold of 25."
++                        "text": "App\\Big: Class count is 30, exceeds threshold of 25. Consider splitting into sub-namespaces"
+@@ -3959,1 +3959,1 @@
+-                        "text": "App\\Small: Class count is 16, exceeds threshold of 15."
++                        "text": "App\\Small: Class count is 16, exceeds threshold of 15. Consider splitting into sub-namespaces"
+@@ -3973,1 +3973,1 @@
+-                        "text": "Method count is 21, exceeds threshold of 20."
++                        "text": "Method count is 21, exceeds threshold of 20. Consider splitting into smaller focused classes"
+@@ -4011,1 +4011,1 @@
+-invocation-format:sarif 178090
++invocation-format:sarif 178437
+@@ -4212,4 +4212,4 @@
+-                                "text": "Checks the number of connected components in the LCOM4 method graph"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks the number of connected components in the LCOM4 method graph"
++                                "text": "Checks Lack of Cohesion of Methods (high values indicate class should be split)"
++                            },
++                            "fullDescription": {
++                                "text": "Checks Lack of Cohesion of Methods (high values indicate class should be split)"
+@@ -5071,1 +5071,1 @@
+-                        "text": "Method has 8 parameters, exceeds threshold of 6."
++                        "text": "Method has 8 parameters, exceeds threshold of 6. Consider introducing a parameter object"
+@@ -6779,1 +6779,1 @@
+-                        "text": "LCOM4 connected components: 3 (graph vertices: 3), reaches threshold of 3."
++                        "text": "LCOM (Lack of Cohesion) is 3, reaches threshold of 3. Class could be split into 3 cohesive parts"
+@@ -6807,1 +6807,1 @@
+-                        "text": "LCOM4 connected components: 21 (graph vertices: 21), exceeds threshold of 5."
++                        "text": "LCOM (Lack of Cohesion) is 21, exceeds threshold of 5. Class could be split into 21 cohesive parts"
+@@ -6835,1 +6835,1 @@
+-                        "text": "LCOM4 connected components: 3 (graph vertices: 3), reaches threshold of 3."
++                        "text": "LCOM (Lack of Cohesion) is 3, reaches threshold of 3. Class could be split into 3 cohesive parts"
+@@ -6863,1 +6863,1 @@
+-                        "text": "Parameter type coverage is 75% (minimum: 80%)."
++                        "text": "Parameter type coverage is 75.0% (minimum: 80.0%). Add type declarations to method parameters"
+@@ -6891,1 +6891,1 @@
+-                        "text": "Parameter type coverage is 18.18% (minimum: 50%)."
++                        "text": "Parameter type coverage is 18.2% (minimum: 50.0%). Add type declarations to method parameters"
+@@ -7955,1 +7955,1 @@
+-                        "text": "App\\Big: Class count is 30, exceeds threshold of 25."
++                        "text": "App\\Big: Class count is 30, exceeds threshold of 25. Consider splitting into sub-namespaces"
+@@ -7969,1 +7969,1 @@
+-                        "text": "App\\Small: Class count is 16, exceeds threshold of 15."
++                        "text": "App\\Small: Class count is 16, exceeds threshold of 15. Consider splitting into sub-namespaces"
+@@ -7983,1 +7983,1 @@
+-                        "text": "Method count is 21, exceeds threshold of 20."
++                        "text": "Method count is 21, exceeds threshold of 20. Consider splitting into smaller focused classes"

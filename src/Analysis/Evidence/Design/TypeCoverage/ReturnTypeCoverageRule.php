@@ -8,7 +8,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
 use Qualimetrix\Analysis\Finding\Contract\Rule\Attribute\CliAlias;
 
 /**
- * How many of a class's method and function return types carry a type declaration, against a
+ * How many of a class's eligible methods carry a type declaration, against a
  * configured minimum.
  *
  * Sibling of {@see ParamTypeCoverageRule} and
@@ -48,11 +48,6 @@ final class ReturnTypeCoverageRule extends AbstractTypeCoverageRule
     protected function label(): string
     {
         return 'Return';
-    }
-
-    protected function hint(): string
-    {
-        return 'Add return type declarations to methods';
     }
 
     public const string DOCS_PAGE = 'rules/design.md';

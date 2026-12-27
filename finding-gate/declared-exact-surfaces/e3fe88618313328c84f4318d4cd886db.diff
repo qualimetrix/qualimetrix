@@ -1,0 +1,30 @@
+--- candidate
++++ reference (mapped)
+@@ -1,5 +1,5 @@
+-visible 777
+-Corpus\Efferent\Dispatch (1 violation)
+-  WARN
+-    Namespace depends on 5 classes outside it (Ce: 5, threshold: 5)  [coupling.ce]
+-    Recommendation: Only declarations in this namespace contribute. Subnamespaces count as outside.
++visible 857
++Corpus\Efferent\Dispatch (1 violation)
++  WARN
++    Namespace depends on 5 classes outside it (Ce: 5, threshold: 5)  [coupling.ce]
++    Recommendation: Split the namespace by subject, or move the classes that bring in most of these dependencies closer to what they use
+@@ -10,1 +10,1 @@
+-    Recommendation: The graph groups declarations by class name. Top dependencies: Alpha, Beta, Gamma, Delta, Epsilon.
++    Recommendation: Top dependencies: Alpha, Beta, Gamma, Delta, Epsilon. Split the class by responsibility, or let a collaborator own part of these dependencies
+@@ -20,5 +20,5 @@
+-invocation-format:text-detail 777
+-Corpus\Efferent\Dispatch (1 violation)
+-  WARN
+-    Namespace depends on 5 classes outside it (Ce: 5, threshold: 5)  [coupling.ce]
+-    Recommendation: Only declarations in this namespace contribute. Subnamespaces count as outside.
++invocation-format:text-detail 857
++Corpus\Efferent\Dispatch (1 violation)
++  WARN
++    Namespace depends on 5 classes outside it (Ce: 5, threshold: 5)  [coupling.ce]
++    Recommendation: Split the namespace by subject, or move the classes that bring in most of these dependencies closer to what they use
+@@ -29,1 +29,1 @@
+-    Recommendation: The graph groups declarations by class name. Top dependencies: Alpha, Beta, Gamma, Delta, Epsilon.
++    Recommendation: Top dependencies: Alpha, Beta, Gamma, Delta, Epsilon. Split the class by responsibility, or let a collaborator own part of these dependencies

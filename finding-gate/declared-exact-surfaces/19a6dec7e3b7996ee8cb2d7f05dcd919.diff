@@ -1,0 +1,69 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 21591
++visible 21914
+@@ -14,1 +14,1 @@
+-    <error line="23" severity="error" message="Method has 8 parameters, exceeds threshold of 6." source="qmx.code-smell.long-parameter-list"/>
++    <error line="23" severity="error" message="Method has 8 parameters, exceeds threshold of 6. Consider introducing a parameter object" source="qmx.code-smell.long-parameter-list"/>
+@@ -20,3 +20,3 @@
+-    <error line="19" severity="warning" message="LCOM4 connected components: 3 (graph vertices: 3), reaches threshold of 3." source="qmx.cohesion.lcom"/>
+-    <error line="3" severity="warning" message="Parameter type coverage is 75% (minimum: 80%)." source="qmx.design.type-coverage.param"/>
+-    <error line="19" severity="error" message="Parameter type coverage is 18.18% (minimum: 50%)." source="qmx.design.type-coverage.param"/>
++    <error line="19" severity="warning" message="LCOM (Lack of Cohesion) is 3, reaches threshold of 3. Class could be split into 3 cohesive parts" source="qmx.cohesion.lcom"/>
++    <error line="3" severity="warning" message="Parameter type coverage is 75.0% (minimum: 80.0%). Add type declarations to method parameters" source="qmx.design.type-coverage.param"/>
++    <error line="19" severity="error" message="Parameter type coverage is 18.2% (minimum: 50.0%). Add type declarations to method parameters" source="qmx.design.type-coverage.param"/>
+@@ -39,1 +39,1 @@
+-    <error line="3" severity="warning" message="LCOM4 connected components: 3 (graph vertices: 3), reaches threshold of 3." source="qmx.cohesion.lcom"/>
++    <error line="3" severity="warning" message="LCOM (Lack of Cohesion) is 3, reaches threshold of 3. Class could be split into 3 cohesive parts" source="qmx.cohesion.lcom"/>
+@@ -75,1 +75,1 @@
+-    <error line="3" severity="error" message="LCOM4 connected components: 21 (graph vertices: 21), exceeds threshold of 5." source="qmx.cohesion.lcom"/>
++    <error line="3" severity="error" message="LCOM (Lack of Cohesion) is 21, exceeds threshold of 5. Class could be split into 21 cohesive parts" source="qmx.cohesion.lcom"/>
+@@ -94,1 +94,1 @@
+-    <error line="3" severity="warning" message="Method count is 21, exceeds threshold of 20." source="qmx.size.method-count"/>
++    <error line="3" severity="warning" message="Method count is 21, exceeds threshold of 20. Consider splitting into smaller focused classes" source="qmx.size.method-count"/>
+@@ -191,8 +191,8 @@
+-    <error line="1" severity="error" message="App\Big: Class count is 30, exceeds threshold of 25." source="qmx.size.class-count"/>
+-  </file>
+-  <file name="src/m45/Small">
+-    <error line="1" severity="warning" message="App\Small: Class count is 16, exceeds threshold of 15." source="qmx.size.class-count"/>
+-  </file>
+-</checkstyle>
+-
+-invocation-format:checkstyle 21591
++    <error line="1" severity="error" message="App\Big: Class count is 30, exceeds threshold of 25. Consider splitting into sub-namespaces" source="qmx.size.class-count"/>
++  </file>
++  <file name="src/m45/Small">
++    <error line="1" severity="warning" message="App\Small: Class count is 16, exceeds threshold of 15. Consider splitting into sub-namespaces" source="qmx.size.class-count"/>
++  </file>
++</checkstyle>
++
++invocation-format:checkstyle 21914
+@@ -211,1 +211,1 @@
+-    <error line="23" severity="error" message="Method has 8 parameters, exceeds threshold of 6." source="qmx.code-smell.long-parameter-list"/>
++    <error line="23" severity="error" message="Method has 8 parameters, exceeds threshold of 6. Consider introducing a parameter object" source="qmx.code-smell.long-parameter-list"/>
+@@ -217,3 +217,3 @@
+-    <error line="19" severity="warning" message="LCOM4 connected components: 3 (graph vertices: 3), reaches threshold of 3." source="qmx.cohesion.lcom"/>
+-    <error line="3" severity="warning" message="Parameter type coverage is 75% (minimum: 80%)." source="qmx.design.type-coverage.param"/>
+-    <error line="19" severity="error" message="Parameter type coverage is 18.18% (minimum: 50%)." source="qmx.design.type-coverage.param"/>
++    <error line="19" severity="warning" message="LCOM (Lack of Cohesion) is 3, reaches threshold of 3. Class could be split into 3 cohesive parts" source="qmx.cohesion.lcom"/>
++    <error line="3" severity="warning" message="Parameter type coverage is 75.0% (minimum: 80.0%). Add type declarations to method parameters" source="qmx.design.type-coverage.param"/>
++    <error line="19" severity="error" message="Parameter type coverage is 18.2% (minimum: 50.0%). Add type declarations to method parameters" source="qmx.design.type-coverage.param"/>
+@@ -236,1 +236,1 @@
+-    <error line="3" severity="warning" message="LCOM4 connected components: 3 (graph vertices: 3), reaches threshold of 3." source="qmx.cohesion.lcom"/>
++    <error line="3" severity="warning" message="LCOM (Lack of Cohesion) is 3, reaches threshold of 3. Class could be split into 3 cohesive parts" source="qmx.cohesion.lcom"/>
+@@ -272,1 +272,1 @@
+-    <error line="3" severity="error" message="LCOM4 connected components: 21 (graph vertices: 21), exceeds threshold of 5." source="qmx.cohesion.lcom"/>
++    <error line="3" severity="error" message="LCOM (Lack of Cohesion) is 21, exceeds threshold of 5. Class could be split into 21 cohesive parts" source="qmx.cohesion.lcom"/>
+@@ -291,1 +291,1 @@
+-    <error line="3" severity="warning" message="Method count is 21, exceeds threshold of 20." source="qmx.size.method-count"/>
++    <error line="3" severity="warning" message="Method count is 21, exceeds threshold of 20. Consider splitting into smaller focused classes" source="qmx.size.method-count"/>
+@@ -388,4 +388,4 @@
+-    <error line="1" severity="error" message="App\Big: Class count is 30, exceeds threshold of 25." source="qmx.size.class-count"/>
+-  </file>
+-  <file name="src/m45/Small">
+-    <error line="1" severity="warning" message="App\Small: Class count is 16, exceeds threshold of 15." source="qmx.size.class-count"/>
++    <error line="1" severity="error" message="App\Big: Class count is 30, exceeds threshold of 25. Consider splitting into sub-namespaces" source="qmx.size.class-count"/>
++  </file>
++  <file name="src/m45/Small">
++    <error line="1" severity="warning" message="App\Small: Class count is 16, exceeds threshold of 15. Consider splitting into sub-namespaces" source="qmx.size.class-count"/>

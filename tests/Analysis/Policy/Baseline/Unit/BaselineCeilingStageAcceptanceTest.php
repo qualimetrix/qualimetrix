@@ -385,11 +385,11 @@ final class BaselineCeilingStageAcceptanceTest extends TestCase
         $stage = self::stageOver(self::baselineOf([self::magnitudeEntry($recorded, [3])]), $declarations);
 
         self::assertSame(
-            'God Class detected (3/4 criteria): high WMC (50 >= 47), high LCOM (4 >= 3), low TCC (0.20 < 0.33)',
+            'God Class: 3/4 evaluable criteria matched: WMC 50 >= 47, LCOM4 4 >= 3, TCC 0.2 < 0.33.',
             $recorded->message,
         );
         self::assertSame(
-            'God Class detected (3/4 criteria): high WMC (100 >= 47), high LCOM (4 >= 3), low TCC (0.20 < 0.33)',
+            'God Class: 3/4 evaluable criteria matched: WMC 100 >= 47, LCOM4 4 >= 3, TCC 0.2 < 0.33.',
             $current->message,
         );
         self::assertNotSame($recorded->message, $current->message);

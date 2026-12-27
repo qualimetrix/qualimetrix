@@ -1,0 +1,12 @@
+--- candidate
++++ reference (mapped)
+@@ -1,2 +1,2 @@
+-visible 340
+-src/LocalWidget.php: warning[design.dit]: DIT (Depth of Inheritance) is 2, exceeds threshold of 1. (LocalWidget)
++visible 381
++src/LocalWidget.php: warning[design.dit]: DIT (Depth of Inheritance) is 2, exceeds threshold of 1. Prefer composition over deep inheritance (LocalWidget)
+@@ -10,2 +10,2 @@
+-invocation-format:text 340
+-src/LocalWidget.php: warning[design.dit]: DIT (Depth of Inheritance) is 2, exceeds threshold of 1. (LocalWidget)
++invocation-format:text 381
++src/LocalWidget.php: warning[design.dit]: DIT (Depth of Inheritance) is 2, exceeds threshold of 1. Prefer composition over deep inheritance (LocalWidget)

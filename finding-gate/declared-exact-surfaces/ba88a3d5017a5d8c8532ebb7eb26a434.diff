@@ -1,0 +1,20 @@
+--- candidate
++++ reference (mapped)
+@@ -1,4 +1,4 @@
+-visible 341
+-[
+-    {
+-        "description": "DIT is at least 1, reaches threshold of 1.",
++visible 382
++[
++    {
++        "description": "DIT is at least 1, reaches threshold of 1. Prefer composition over deep inheritance",
+@@ -16,4 +16,4 @@
+-invocation-format:gitlab 341
+-[
+-    {
+-        "description": "DIT is at least 1, reaches threshold of 1.",
++invocation-format:gitlab 382
++[
++    {
++        "description": "DIT is at least 1, reaches threshold of 1. Prefer composition over deep inheritance",

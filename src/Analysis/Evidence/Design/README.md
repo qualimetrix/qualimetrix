@@ -140,8 +140,8 @@ unknown exception status when duplicate parent declarations disagree.
   absent Composer installation, unread or unplaced source, or a cycle member.
   Missing installation includes a `composer install` hint. Disabling the rule silences this
   warning while collection still publishes the metric evidence. A numeric
-  floor can cross the unchanged thresholds; both its finding and recommendation
-  say the DIT is at least the published value. A loop emits no numeric finding.
+  floor can cross the unchanged thresholds; its message says "at least" and
+  the recommendation points to the unresolved chain. A loop emits no numeric finding.
 - `NocCollector` derives direct-child counts from the same DependencyModel
   graph and retains its collector name, definitions, ordering, and aggregation
   semantics. It counts distinct child **names**: a subclass declared in two
@@ -178,6 +178,7 @@ unknown exception status when duplicate parent declarations disagree.
   `excludeExceptions=true`, proven exceptions and unknown exception status
   cannot be judged; `false` ignores that classification and applies the
   remaining criteria. Readonly and promoted-only exclusions remain configurable.
+  Findings show both inclusive limits and label the zero fallback for missing WMC.
 - Each rule's full channel declaration owns its ordered population gates. The
   same declaration evaluates eligibility in direct calls and during traced
   execution; publication selection controls accounting only. Admitted classes
@@ -193,13 +194,18 @@ unknown exception status when duplicate parent declarations disagree.
   the method floor and enough evaluable criteria. Criteria are evaluated once
   after the earlier gates, and their results are reused for the finding. Enough
   evaluable but unmatched criteria is a healthy judgement, not an abstention.
+  The message lists matched comparisons. The recommendation separates unmatched
+  comparisons from missing values and LCOM4 excluded by TCC >= 0.5. The method
+  floor and readonly filter never enter the denominator.
 - DIT zero is a judged root depth; missing DIT is an abstention and retains the
   independently published exact/floor/loop diagnostic. NOC absence and measured
   zero have separate gates; negative direct-child counts refuse judgement.
 - Each type-coverage dimension distinguishes a missing total from a measured
   nonpositive total. A positive total admits judgement even when coverage is
   absent, preserving the substantive 0% fallback. Parameter, return and property
-  totals are never substituted for each other.
+  totals are never substituted for each other. Findings label the fallback
+  and show typed and eligible counts when available. Private methods count;
+  explicit hook parameters contribute to parameter coverage only.
 - Per-file visitors implement Measurement reset semantics. Global collectors
   are stateless across runs; the worker wire payload remains Measurement-owned.
 

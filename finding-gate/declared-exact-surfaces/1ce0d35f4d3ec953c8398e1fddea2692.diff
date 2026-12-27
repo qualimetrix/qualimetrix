@@ -1,0 +1,20 @@
+--- candidate
++++ reference (mapped)
+@@ -1,4 +1,4 @@
+-visible 733
+-src/Complex.php: error[complexity.ccn]: Cyclomatic complexity is 8, exceeds threshold of 3. Switch cases: +0; match conditions: +0. Cognitive: 7. NPath: 128. (Complex::score)
+-src/Complex.php: error[complexity.cognitive]: Cognitive complexity is 7, exceeds threshold of 3. Top: if +1 L10, if +1 L11, if +1 L12. (Complex::score)
+-src/Complex.php: warning[complexity.npath]: NPath complexity is 128 (moderate), exceeds threshold of 100. Top factors: ×2 if L10, ×2 if L11, ×2 if L12. (Complex::score)
++visible 815
++src/Complex.php: error[complexity.ccn]: Cyclomatic complexity is 8, exceeds threshold of 3. Consider extracting methods or simplifying conditions (Complex::score)
++src/Complex.php: error[complexity.cognitive]: Cognitive complexity is 7, exceeds threshold of 3. Top: if +1 L10, if +1 L11, if +1 L12. Reduce nesting and break into smaller methods (Complex::score)
++src/Complex.php: warning[complexity.npath]: NPath complexity (execution paths) is 128 (moderate), exceeds threshold of 100. Chain: ×2 if L10, ×2 if L11, ×2 if L12. Reduce branching or extract methods (Complex::score)
+@@ -12,4 +12,4 @@
+-invocation-show-suppressed 733
+-src/Complex.php: error[complexity.ccn]: Cyclomatic complexity is 8, exceeds threshold of 3. Switch cases: +0; match conditions: +0. Cognitive: 7. NPath: 128. (Complex::score)
+-src/Complex.php: error[complexity.cognitive]: Cognitive complexity is 7, exceeds threshold of 3. Top: if +1 L10, if +1 L11, if +1 L12. (Complex::score)
+-src/Complex.php: warning[complexity.npath]: NPath complexity is 128 (moderate), exceeds threshold of 100. Top factors: ×2 if L10, ×2 if L11, ×2 if L12. (Complex::score)
++invocation-show-suppressed 815
++src/Complex.php: error[complexity.ccn]: Cyclomatic complexity is 8, exceeds threshold of 3. Consider extracting methods or simplifying conditions (Complex::score)
++src/Complex.php: error[complexity.cognitive]: Cognitive complexity is 7, exceeds threshold of 3. Top: if +1 L10, if +1 L11, if +1 L12. Reduce nesting and break into smaller methods (Complex::score)
++src/Complex.php: warning[complexity.npath]: NPath complexity (execution paths) is 128 (moderate), exceeds threshold of 100. Chain: ×2 if L10, ×2 if L11, ×2 if L12. Reduce branching or extract methods (Complex::score)

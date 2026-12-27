@@ -1,0 +1,20 @@
+--- candidate
++++ reference (mapped)
+@@ -1,4 +1,4 @@
+-visible 884
+-src/Placed.php:42: error[annotation.unresolved-directive]: Threshold "@qmx-threshold complexity.ccn" is written in a line or block comment, and a threshold is read only from a docblock. Write it in the /** */ docblock of the class, method or function it retunes.
+-src/Placed.php: warning[complexity.ccn]: Cyclomatic complexity is 3, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 4. NPath: 4. (Placed::apply::{closure#1})
+-src/Placed.php: warning[complexity.ccn]: Cyclomatic complexity is 5, reaches threshold of 5. Switch cases: +0; match conditions: +0. Cognitive: 4. NPath: 16. (Placed::outsideDocblock)
++visible 863
++src/Placed.php:42: error[annotation.unresolved-directive]: Threshold "@qmx-threshold complexity.ccn" is written in a line or block comment, and a threshold is read only from a docblock. Write it in the /** */ docblock of the class, method or function it retunes.
++src/Placed.php: warning[complexity.ccn]: Cyclomatic complexity is 3, exceeds threshold of 2. Consider extracting methods or simplifying conditions (Placed::apply::{closure#1})
++src/Placed.php: warning[complexity.ccn]: Cyclomatic complexity is 5, reaches threshold of 5. Consider extracting methods or simplifying conditions (Placed::outsideDocblock)
+@@ -12,4 +12,4 @@
+-invocation-format:text 884
+-src/Placed.php:42: error[annotation.unresolved-directive]: Threshold "@qmx-threshold complexity.ccn" is written in a line or block comment, and a threshold is read only from a docblock. Write it in the /** */ docblock of the class, method or function it retunes.
+-src/Placed.php: warning[complexity.ccn]: Cyclomatic complexity is 3, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 4. NPath: 4. (Placed::apply::{closure#1})
+-src/Placed.php: warning[complexity.ccn]: Cyclomatic complexity is 5, reaches threshold of 5. Switch cases: +0; match conditions: +0. Cognitive: 4. NPath: 16. (Placed::outsideDocblock)
++invocation-format:text 863
++src/Placed.php:42: error[annotation.unresolved-directive]: Threshold "@qmx-threshold complexity.ccn" is written in a line or block comment, and a threshold is read only from a docblock. Write it in the /** */ docblock of the class, method or function it retunes.
++src/Placed.php: warning[complexity.ccn]: Cyclomatic complexity is 3, exceeds threshold of 2. Consider extracting methods or simplifying conditions (Placed::apply::{closure#1})
++src/Placed.php: warning[complexity.ccn]: Cyclomatic complexity is 5, reaches threshold of 5. Consider extracting methods or simplifying conditions (Placed::outsideDocblock)

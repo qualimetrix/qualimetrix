@@ -22,13 +22,7 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Core\Symbol\SymbolType;
 
 /**
- * Rule that detects Data Classes — classes whose public interface is mostly
- * data access and whose logic is thin.
- *
- * Follows Lanza & Marinescu: a Data Class exposes its state through accessors
- * and public properties instead of behaviour, so the share of functional
- * public methods (WOC) is low while complexity (WMC) stays low too. DTOs
- * declared as such (readonly or promoted-properties-only) are excluded.
+ * The Data Class criteria compare WOC and WMC with inclusive upper limits.
  *
  * Besides the published `design.woc` value, also reads `complexity.wmc`
  * (the composite gate's other criterion), `size.method-count.total` and
@@ -47,7 +41,7 @@ final class DataClassRule extends AbstractRule
 {
     public const string NAME = 'design.data-class';
 
-    public const string DESCRIPTION = 'Detects classes whose public interface is mostly data access rather than behavior (Data Classes)';
+    public const string DESCRIPTION = 'Checks the Data Class limits for public behavior share (WOC) and complexity (WMC)';
     public const string DOCS_PAGE = 'rules/design.md';
 
     public const int REMEDIATION_MINUTES = 30;
@@ -105,7 +99,8 @@ final class DataClassRule extends AbstractRule
         }
 
         $wocValue = (int) $metrics->require(MetricName::DESIGN_WOC);
-        $wmcValue = (int) ($metrics->get(MetricName::COMPLEXITY_WMC) ?? 0);
+        $wmc = $metrics->get(MetricName::COMPLEXITY_WMC);
+        $wmcValue = (int) ($wmc ?? 0);
 
         if ($wocValue > $effectiveOptions->wocThreshold || $wmcValue > $effectiveOptions->wmcThreshold) {
             return null;
@@ -118,15 +113,14 @@ final class DataClassRule extends AbstractRule
             ruleName: $this->getName(),
             code: self::NAME,
             message: \sprintf(
-                'Data Class detected: only %d%% of the public interface is behavior (WOC, threshold %d%%) and complexity is low (WMC=%d, threshold %d). Consider encapsulating behavior or using a DTO pattern',
+                'Data Class criteria: WOC %d%% <= %d%%, WMC %s <= %d.',
                 $wocValue,
                 $effectiveOptions->wocThreshold,
-                $wmcValue,
+                $wmc === null ? 'unavailable (using 0)' : $wmcValue,
                 $effectiveOptions->wmcThreshold,
             ),
             severity: Severity::Warning,
             metricValue: $wocValue,
-            recommendation: 'Add behavior methods that operate on the data, or confirm this is intentionally a DTO.',
         );
     }
 

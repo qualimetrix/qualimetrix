@@ -120,7 +120,7 @@ final class OffenderSelectionTest extends TestCase
             foreach (['worstNamespaces', 'worstClasses'] as $kind) {
                 self::assertCount(15, $global[$kind]);
                 self::assertSame($global[$kind], $scoped[$kind]);
-                self::assertSame('high complexity', $global[$kind][0]['reason']);
+                self::assertSame('Ranking (at or below catalog warning): complexity', $global[$kind][0]['reason']);
                 self::assertCount(5, $global[$kind][0]['healthScores']);
                 self::assertArrayNotHasKey('overall', $global[$kind][0]['healthScores']);
             }
@@ -128,7 +128,7 @@ final class OffenderSelectionTest extends TestCase
             self::assertStringContainsString("\033[31m82.8\033[0m", $summary);
             file_put_contents($config, str_replace("formula: '82.8'", "formula: 'min(m[\"health.complexity\"], 82.8)'", $definitions));
             $minimum = $this->json(['--config=' . $config]);
-            self::assertSame('high complexity', $minimum['worstClasses'][0]['reason']);
+            self::assertSame('Ranking (at or below catalog warning): complexity', $minimum['worstClasses'][0]['reason']);
             self::assertSame(array_keys($global['worstClasses'][0]['healthScores']), array_keys($minimum['worstClasses'][0]['healthScores']));
         } finally {
             unlink($config);

@@ -31,6 +31,26 @@ final readonly class HealthDecompositionBuilder
         );
     }
 
+    /**
+     * An input alone cannot establish its role or target in an authored formula.
+     *
+     * @param list<string> $keys
+     *
+     * @return list<DecompositionItem>
+     */
+    public function authoredInputs(string $dimension, MetricBag $metrics, array $keys): array
+    {
+        return array_map(fn(string $key): DecompositionItem => new DecompositionItem(
+            metricKey: $key,
+            humanName: $this->hintProvider->getLabel($key) ?? $key,
+            value: $metrics->get($key),
+            goodValue: 'unspecified',
+            direction: 'neutral',
+            explanation: '',
+            coverage: $this->coverage->forInput($dimension, $key, $metrics->get(...)),
+        ), $keys);
+    }
+
     private function input(string $dimension, string $key, MetricBag $metrics): DecompositionItem
     {
         $value = $metrics->get($key);

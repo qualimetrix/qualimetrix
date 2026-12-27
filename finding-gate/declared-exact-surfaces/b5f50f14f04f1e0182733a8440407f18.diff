@@ -1,0 +1,166 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 3515
++visible 3781
+@@ -9,38 +9,40 @@
+-    Class count is 6, exceeds threshold of 1.  [size.class-count]
+-    Recommendation: This count covers classes declared directly in the namespace. Check dependency boundaries before moving them.
+-
+-Corpus\NameCase\Web (1 violation)
+-  WARN
+-    Class count is 2, exceeds threshold of 1.  [size.class-count]
+-    Recommendation: This count covers classes declared directly in the namespace. Check dependency boundaries before moving them.
+-
+-src/B.php (1 violation)
+-  WARN  B
+-    CBO: 1 distinct class (threshold: 1); observed for this class name: 1 incoming (Ca), 1 outgoing (Ce)  [coupling.cbo]
+-    Recommendation: Top dependencies: FOO.
+-
+-src/Base.php (1 violation)
+-  WARN  Base
+-    CBO: 1 distinct class (threshold: 1); observed for this class name: 1 incoming (Ca), 0 outgoing (Ce)  [coupling.cbo]
+-
+-src/FooFirst.php (1 violation)
+-  WARN  Foo
+-    CBO: 3 distinct classes (threshold: 1); observed for this class name: 2 incoming (Ca), 2 outgoing (Ce)  [coupling.cbo]
+-
+-src/FooSecond.php (2 violations)
+-  WARN  FOO
+-    CBO: 3 distinct classes (threshold: 1); observed for this class name: 2 incoming (Ca), 2 outgoing (Ce)  [coupling.cbo]
+-    Recommendation: Top dependencies: B, Base.
+-
+-  WARN  FOO
+-    DIT (Depth of Inheritance) is 1, reaches threshold of 1.  [design.dit]
+-    Recommendation: Depth counts parent links to the root; the longest resolved chain determines the value.
+-
+-src/Leaf.php (2 violations)
+-  WARN  Leaf
+-    CBO: 1 distinct class (threshold: 1); observed for this class name: 0 incoming (Ca), 1 outgoing (Ce)  [coupling.cbo]
+-    Recommendation: Top dependencies: FOO.
+-
+-  WARN  Leaf
+-    DIT (Depth of Inheritance) is 2, exceeds threshold of 1.  [design.dit]
+-    Recommendation: Depth counts parent links to the root; the longest resolved chain determines the value.
++    Class count is 6, exceeds threshold of 1. Consider splitting into sub-namespaces  [size.class-count]
++    Recommendation: Classes: 6 (threshold: 1) — too many classes in namespace
++
++Corpus\NameCase\Web (1 violation)
++  WARN
++    Class count is 2, exceeds threshold of 1. Consider splitting into sub-namespaces  [size.class-count]
++    Recommendation: Classes: 2 (threshold: 1) — too many classes in namespace
++
++src/B.php (1 violation)
++  WARN  B
++    Coupling too high: 1 inbound + 1 outbound (CBO: 1, threshold: 1)  [coupling.cbo]
++    Recommendation: Top dependencies: FOO. CBO: 1 (threshold: 1) — reduce both inbound and outbound coupling
++
++src/Base.php (1 violation)
++  WARN  Base
++    Afferent coupling too high: 1 classes depend on this (CBO: 1, threshold: 1)  [coupling.cbo]
++    Recommendation: CBO: 1 (threshold: 1) — this class is a coupling magnet, consider if it is a healthy abstraction point
++
++src/FooFirst.php (1 violation)
++  WARN  Foo
++    Coupling too high: 2 inbound + 2 outbound (CBO: 3, threshold: 1)  [coupling.cbo]
++    Recommendation: CBO: 3 (threshold: 1) — reduce both inbound and outbound coupling
++
++src/FooSecond.php (2 violations)
++  WARN  FOO
++    Coupling too high: 2 inbound + 2 outbound (CBO: 3, threshold: 1)  [coupling.cbo]
++    Recommendation: Top dependencies: B, Base. CBO: 3 (threshold: 1) — reduce both inbound and outbound coupling
++
++  WARN  FOO
++    DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance  [design.dit]
++    Recommendation: DIT: 1 (threshold: 1) — deep inheritance, fragile hierarchy
++
++src/Leaf.php (2 violations)
++  WARN  Leaf
++    Efferent coupling too high: depends on 1 classes (CBO: 1, threshold: 1)  [coupling.cbo]
++    Recommendation: Top dependencies: FOO. CBO: 1 (threshold: 1) — extract dependencies to reduce outbound coupling
++
++  WARN  Leaf
++    DIT (Depth of Inheritance) is 2, exceeds threshold of 1. Prefer composition over deep inheritance  [design.dit]
++    Recommendation: DIT: 2 (threshold: 1) — deep inheritance, fragile hierarchy
+@@ -74,1 +76,1 @@
+-invocation-format:text-detail 3515
++invocation-format:text-detail 3781
+@@ -82,38 +84,40 @@
+-    Class count is 6, exceeds threshold of 1.  [size.class-count]
+-    Recommendation: This count covers classes declared directly in the namespace. Check dependency boundaries before moving them.
+-
+-Corpus\NameCase\Web (1 violation)
+-  WARN
+-    Class count is 2, exceeds threshold of 1.  [size.class-count]
+-    Recommendation: This count covers classes declared directly in the namespace. Check dependency boundaries before moving them.
+-
+-src/B.php (1 violation)
+-  WARN  B
+-    CBO: 1 distinct class (threshold: 1); observed for this class name: 1 incoming (Ca), 1 outgoing (Ce)  [coupling.cbo]
+-    Recommendation: Top dependencies: FOO.
+-
+-src/Base.php (1 violation)
+-  WARN  Base
+-    CBO: 1 distinct class (threshold: 1); observed for this class name: 1 incoming (Ca), 0 outgoing (Ce)  [coupling.cbo]
+-
+-src/FooFirst.php (1 violation)
+-  WARN  Foo
+-    CBO: 3 distinct classes (threshold: 1); observed for this class name: 2 incoming (Ca), 2 outgoing (Ce)  [coupling.cbo]
+-
+-src/FooSecond.php (2 violations)
+-  WARN  FOO
+-    CBO: 3 distinct classes (threshold: 1); observed for this class name: 2 incoming (Ca), 2 outgoing (Ce)  [coupling.cbo]
+-    Recommendation: Top dependencies: B, Base.
+-
+-  WARN  FOO
+-    DIT (Depth of Inheritance) is 1, reaches threshold of 1.  [design.dit]
+-    Recommendation: Depth counts parent links to the root; the longest resolved chain determines the value.
+-
+-src/Leaf.php (2 violations)
+-  WARN  Leaf
+-    CBO: 1 distinct class (threshold: 1); observed for this class name: 0 incoming (Ca), 1 outgoing (Ce)  [coupling.cbo]
+-    Recommendation: Top dependencies: FOO.
+-
+-  WARN  Leaf
+-    DIT (Depth of Inheritance) is 2, exceeds threshold of 1.  [design.dit]
+-    Recommendation: Depth counts parent links to the root; the longest resolved chain determines the value.
++    Class count is 6, exceeds threshold of 1. Consider splitting into sub-namespaces  [size.class-count]
++    Recommendation: Classes: 6 (threshold: 1) — too many classes in namespace
++
++Corpus\NameCase\Web (1 violation)
++  WARN
++    Class count is 2, exceeds threshold of 1. Consider splitting into sub-namespaces  [size.class-count]
++    Recommendation: Classes: 2 (threshold: 1) — too many classes in namespace
++
++src/B.php (1 violation)
++  WARN  B
++    Coupling too high: 1 inbound + 1 outbound (CBO: 1, threshold: 1)  [coupling.cbo]
++    Recommendation: Top dependencies: FOO. CBO: 1 (threshold: 1) — reduce both inbound and outbound coupling
++
++src/Base.php (1 violation)
++  WARN  Base
++    Afferent coupling too high: 1 classes depend on this (CBO: 1, threshold: 1)  [coupling.cbo]
++    Recommendation: CBO: 1 (threshold: 1) — this class is a coupling magnet, consider if it is a healthy abstraction point
++
++src/FooFirst.php (1 violation)
++  WARN  Foo
++    Coupling too high: 2 inbound + 2 outbound (CBO: 3, threshold: 1)  [coupling.cbo]
++    Recommendation: CBO: 3 (threshold: 1) — reduce both inbound and outbound coupling
++
++src/FooSecond.php (2 violations)
++  WARN  FOO
++    Coupling too high: 2 inbound + 2 outbound (CBO: 3, threshold: 1)  [coupling.cbo]
++    Recommendation: Top dependencies: B, Base. CBO: 3 (threshold: 1) — reduce both inbound and outbound coupling
++
++  WARN  FOO
++    DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance  [design.dit]
++    Recommendation: DIT: 1 (threshold: 1) — deep inheritance, fragile hierarchy
++
++src/Leaf.php (2 violations)
++  WARN  Leaf
++    Efferent coupling too high: depends on 1 classes (CBO: 1, threshold: 1)  [coupling.cbo]
++    Recommendation: Top dependencies: FOO. CBO: 1 (threshold: 1) — extract dependencies to reduce outbound coupling
++
++  WARN  Leaf
++    DIT (Depth of Inheritance) is 2, exceeds threshold of 1. Prefer composition over deep inheritance  [design.dit]
++    Recommendation: DIT: 2 (threshold: 1) — deep inheritance, fragile hierarchy

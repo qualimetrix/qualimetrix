@@ -42,7 +42,7 @@ use Qualimetrix\Core\Path\RelativePath;
  *
  * Decision points:
  * - if, elseif, while, do-while, for, foreach: +1
- * - case (in switch): +1
+ * - switch case label or match condition value: +1 each, excluding default
  * - catch: +1
  * - && (BooleanAnd), and (LogicalAnd): +1
  * - || (BooleanOr), or (LogicalOr): +1
@@ -55,7 +55,7 @@ use Qualimetrix\Core\Path\RelativePath;
  * are PHP operators the original has no counterpart for; each skips an
  * evaluation on null the way a condition does, so each counts as a decision
  * point. `xor` counts with the other logical operators although it does not
- * short-circuit.
+ * short-circuit. PHP match groups count each condition like a case label.
  */
 final class CyclomaticComplexityVisitor extends NodeVisitorAbstract implements DeclarationIndexAwareInterface, ResettableVisitorInterface
 {
@@ -63,6 +63,9 @@ final class CyclomaticComplexityVisitor extends NodeVisitorAbstract implements D
 
     /** @var array<string, int> Method/function FQN => complexity */
     private array $complexities = [];
+
+    /** @var array<string, array{switch: int, match: int}> */
+    private array $decisions = [];
 
     /** @var array<string, VisitorCallableScope> */
     private array $scopes = [];
@@ -79,6 +82,7 @@ final class CyclomaticComplexityVisitor extends NodeVisitorAbstract implements D
     public function reset(): void
     {
         $this->complexities = [];
+        $this->decisions = [];
         $this->scopes = [];
         $this->methodStack = [];
         $this->namespaceStack = [];
@@ -107,7 +111,8 @@ final class CyclomaticComplexityVisitor extends NodeVisitorAbstract implements D
         $result = [];
 
         foreach ($this->scopes as $fqn => $scope) {
-            $metrics = (new MetricBag())->with('complexity.ccn', $this->complexities[$fqn] ?? 1);
+            $metrics = (new MetricBag())->with('complexity.ccn', $this->complexities[$fqn])
+                ->withEntry('cyclomatic-complexity.decisions', $this->decisions[$fqn]);
 
             $result[] = $this->createCallableWithMetrics($scope, $file, $metrics);
         }
@@ -169,6 +174,7 @@ final class CyclomaticComplexityVisitor extends NodeVisitorAbstract implements D
         $this->methodStack[] = ['fqn' => $fqn, 'depth' => \count($this->methodStack)];
         // Initialize with base complexity of 1
         $this->complexities[$fqn] = 1;
+        $this->decisions[$fqn] = ['switch' => 0, 'match' => 0];
         $this->scopes[$fqn] = $scope;
     }
 
@@ -186,8 +192,13 @@ final class CyclomaticComplexityVisitor extends NodeVisitorAbstract implements D
         $increment = $this->getDecisionPointWeight($node);
 
         if ($increment > 0) {
-            $currentMethod = $this->methodStack[array_key_last($this->methodStack)];
-            $this->complexities[$currentMethod['fqn']] += $increment;
+            $key = $this->methodStack[array_key_last($this->methodStack)]['fqn'];
+            $this->complexities[$key] += $increment;
+            if ($node instanceof Case_) {
+                $this->decisions[$key]['switch'] += $increment;
+            } elseif ($node instanceof MatchArm) {
+                $this->decisions[$key]['match'] += $increment;
+            }
         }
     }
 

@@ -63,34 +63,4 @@ final class HealthDimensionCatalogTest extends TestCase
     {
         self::assertSame($expected, $this->provider->getScoreLabel($score, $warnThreshold, $errThreshold));
     }
-
-    // --- getHealthDimensionLabel ---
-
-    #[Test]
-    public function itGetHealthDimensionLabelBad(): void
-    {
-        self::assertSame('high complexity', $this->provider->getUnhealthyDimensionLabel('complexity'));
-        self::assertSame('low cohesion', $this->provider->getUnhealthyDimensionLabel('cohesion'));
-        self::assertSame('high coupling', $this->provider->getUnhealthyDimensionLabel('coupling'));
-        self::assertSame('low type safety', $this->provider->getUnhealthyDimensionLabel('typing'));
-        self::assertSame('hard to maintain', $this->provider->getUnhealthyDimensionLabel('maintainability'));
-    }
-
-    #[Test]
-    public function itGetHealthDimensionLabelGood(): void
-    {
-        self::assertSame('low complexity', $this->provider->getHealthyDimensionLabel('complexity'));
-        self::assertSame('good cohesion', $this->provider->getHealthyDimensionLabel('cohesion'));
-        self::assertSame('low coupling', $this->provider->getHealthyDimensionLabel('coupling'));
-        self::assertSame('good type safety', $this->provider->getHealthyDimensionLabel('typing'));
-        self::assertSame('maintainable', $this->provider->getHealthyDimensionLabel('maintainability'));
-    }
-
-    #[Test]
-    public function itGetHealthDimensionLabelUnknown(): void
-    {
-        self::assertSame('unknown', $this->provider->getUnhealthyDimensionLabel('unknown'));
-        self::assertSame('unknown', $this->provider->getHealthyDimensionLabel('unknown'));
-    }
-
 }

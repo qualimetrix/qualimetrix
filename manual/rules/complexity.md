@@ -1,7 +1,7 @@
 # Complexity Rules
 <!-- man: rule complexity -->
 
-Complexity rules measure how tangled and branching your code is. The more branches, loops, and conditions a method has, the harder it is to understand, test, and change without introducing bugs.
+Complexity rules measure decisions, changes in control flow and path growth. Test coverage requires separate evidence.
 
 Think of it like directions to someone's house: "go straight, then turn left" is easy. "Go straight, but if there is construction turn right, unless it is a Tuesday, in which case..." -- that is complex.
 
@@ -18,17 +18,7 @@ Think of it like directions to someone's house: "go straight, then turn left" is
 
 Cyclomatic Complexity (often abbreviated CCN) counts the number of **decision points** in a method. Every `if`, `elseif`, `while`, `for`, `foreach`, `case`, `catch`, `&&`, `||`, `??`, and `?:` adds 1 to the count. A method with no branches at all has a complexity of 1.
 
-The number roughly tells you the minimum number of test cases you need to fully cover the method.
-
-**How to read the value:**
-
-| CCN    | Interpretation                          |
-| ------ | --------------------------------------- |
-| 1--4   | Simple, easy to test                    |
-| 5--10  | Moderate -- typical for business logic  |
-| 11--20 | Complex -- consider refactoring         |
-| 21--50 | Very complex, hard to maintain and test |
-| 50+    | Extremely complex -- split immediately  |
+Subtract the base of 1 to read the decision count. For example, with CCN 12 and eight `match` conditions, those conditions account for eight of eleven decisions. Check the other three in the same callable. A condition in `match (true)` can itself contain more decisions. Neither the number of tests needed nor the purpose of the branches follows from CCN.
 
 ### Thresholds
 
@@ -39,7 +29,7 @@ The number roughly tells you the minimum number of test cases you need to fully 
 | Warning | >= 10     | Warning  |
 | Error   | >= 20     | Error    |
 
-**Class level** (enabled by default) -- checks the maximum CCN among all methods in the class:
+**Class level** (enabled by default) -- checks the maximum CCN among methods and property hooks in the class:
 
 | Level   | Threshold | Severity |
 | ------- | --------- | -------- |
@@ -71,10 +61,7 @@ function processOrder(Order $order): void
 <!-- llms:skip-begin -->
 ### How to fix
 
-- **Extract methods.** Move nested logic into well-named helper methods. Each method becomes simpler and easier to test.
-- **Use early returns.** Instead of nesting `if` blocks, check for invalid conditions first and return early.
-- **Replace conditionals with polymorphism.** If you have a long `switch` or chain of `if/elseif`, consider using the Strategy or State pattern.
-- **Simplify boolean expressions.** Complex conditions like `if ($a && ($b || $c) && !$d)` can often be broken into named boolean variables or separate methods.
+In `processOrder`, check whether applying a discount can affect item processing. If these steps share state, keep their order visible when moving either step.
 <!-- llms:skip-end -->
 
 ### Implementation notes
@@ -138,8 +125,8 @@ bin/qmx check src/ --rule-opt="complexity.ccn:class.enabled=false"
 
 **See also:**
 
-- [`complexity.cognitive`](#cognitive-complexity) — how hard the code is to read, not how many paths it has
-- [What a gap between the metrics means](../guides/architecture-investigation.md#reading-the-divergence-between-metrics) — one metric high and another low points at the kind of problem
+- [`complexity.cognitive`](#cognitive-complexity) — increments for control flow and nesting
+- [What a gap between the metrics means](../guides/architecture-investigation.md#reading-the-divergence-between-metrics) — what to inspect in the same callable
 - [`@qmx-threshold`](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
 - [Baseline](../usage/baseline.md) — accept what is there now and fail only on new or worse findings
 
@@ -154,22 +141,9 @@ bin/qmx check src/ --rule-opt="complexity.ccn:class.enabled=false"
 
 ### What it measures
 
-Cognitive Complexity measures how hard the code is to **read and understand** by a human. Unlike cyclomatic complexity, which counts decision points mechanically, cognitive complexity considers how the code *feels* to the reader.
+Cognitive Complexity scores breaks in linear control flow and adds a nesting penalty for certain constructs. Ten consecutive top-level `if` statements with simple conditions add ten points without any nesting. A top-level `switch` adds one for the structure; statements inside its cases can add more.
 
-Key differences from cyclomatic complexity:
-
-- **Nesting increases the penalty.** An `if` inside another `if` scores higher than two `if` blocks at the same level, because nested logic is harder to follow mentally.
-- **Shorthand structures score less.** A `switch` with 10 cases adds only 1 point (it is a single mental structure), while 10 separate `if` statements add 10 points each plus nesting.
-- **Breaks in linear flow add points.** `goto` and `break`/`continue` with a level number (`break 2`) cost points because they disrupt the reading flow.
-
-**How to read the value:**
-
-| Cognitive | Interpretation                              |
-| --------- | ------------------------------------------- |
-| 0--5      | Simple, easy to understand                  |
-| 6--15     | Moderate complexity                         |
-| 16--30    | Complex, hard to follow                     |
-| 30+       | Very hard to follow -- refactoring required |
+Use the reported increments and locations to distinguish repeated decisions from nested ones. The score alone cannot establish how hard a particular reader will find the code.
 
 ### Thresholds
 
@@ -180,7 +154,7 @@ Key differences from cyclomatic complexity:
 | Warning | >= 15     | Warning  |
 | Error   | >= 30     | Error    |
 
-**Class level** (enabled by default) -- checks the maximum cognitive complexity among all methods:
+**Class level** (enabled by default) -- checks the maximum cognitive complexity among methods and property hooks:
 
 | Level   | Threshold | Severity |
 | ------- | --------- | -------- |
@@ -191,7 +165,7 @@ Key differences from cyclomatic complexity:
 ### Example
 
 ```php
-function calculate(array $items): float  // cognitive complexity: 9
+function calculate(array $items): float  // cognitive complexity: 7
 {
     $total = 0;
     foreach ($items as $item) {                  // +1 (nesting 0)
@@ -213,10 +187,7 @@ Notice how nesting makes the penalty grow. The deeply nested `if ($item->hasDisc
 <!-- llms:skip-begin -->
 ### How to fix
 
-- **Reduce nesting depth.** This is the single most effective fix. Use early returns to "flatten" the code.
-- **Extract deeply nested blocks** into separate methods with descriptive names.
-- **Avoid `else` after `return`.** If the `if` branch returns, you do not need `else`.
-- **Replace loops with collection methods** (e.g., `array_filter`, `array_map`) when appropriate.
+In the example, inactive items do no work. A `continue` for those items could make the two pricing branches easier to compare. Check for any work at the end of the loop that `continue` would skip.
 <!-- llms:skip-end -->
 
 ### Implementation notes
@@ -315,8 +286,8 @@ bin/qmx check src/ --rule-opt="complexity.cognitive:callable.error=40"
 
 **See also:**
 
-- [`complexity.ccn`](#cyclomatic-complexity) — how many paths need a test
-- [What a gap between the metrics means](../guides/architecture-investigation.md#reading-the-divergence-between-metrics) — one metric high and another low points at the kind of problem
+- [`complexity.ccn`](#cyclomatic-complexity) — decision points in a callable
+- [What a gap between the metrics means](../guides/architecture-investigation.md#reading-the-divergence-between-metrics) — what to inspect in the same callable
 - [`@qmx-threshold`](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
 
 ---
@@ -330,22 +301,9 @@ bin/qmx check src/ --rule-opt="complexity.cognitive:callable.error=40"
 
 ### What it measures
 
-NPath Complexity counts the total number of **unique execution paths** through a method. While cyclomatic complexity adds 1 for each decision point, NPath *multiplies* across branches.
+NPath models acyclic paths through a callable. Three successive simple `if` statements give 2 × 2 × 2 = 8, even if they all test the same unchanged flag. CCN is 4. Some combinations can be unreachable, and neither score measures test coverage.
 
-Think of it this way: if a method has 3 independent `if` statements, each can be true or false. That gives 2 x 2 x 2 = 8 possible paths. NPath would be 8, while cyclomatic complexity would be 4.
-
-This makes NPath grow very fast. It reflects the true testing burden: to fully test all paths, you would need one test case per unique path.
-
-**How to read the value:**
-
-| NPath             | Label     | Interpretation                           |
-| ----------------- | --------- | ---------------------------------------- |
-| 1--1,000          | moderate  | Minor refactoring (extract 1--2 methods) |
-| 1,001--10,000     | high      | Significant refactoring needed           |
-| 10,001--1,000,000 | very high | Major restructuring required             |
-| > 1,000,000       | extreme   | Fundamental redesign needed              |
-
-The category label is included in violation messages (e.g., "NPath complexity is 36120 (very high)") to help prioritize without memorizing the NPath scale.
+A reported factor locates a statement. Inspect its expressions and branches to see what contributes. The list can be partial, especially when arithmetic reaches the cap and collection stops early.
 
 ### Thresholds
 
@@ -356,7 +314,7 @@ The category label is included in violation messages (e.g., "NPath complexity is
 | Warning | >= 200    | Warning  |
 | Error   | >= 1000   | Error    |
 
-**Class level** (disabled by default) -- checks the maximum NPath among methods. The limits once you enable it:
+**Class level** (disabled by default) -- checks the maximum NPath among methods and property hooks. The limits once you enable it:
 
 | Level   | Threshold | Severity |
 | ------- | --------- | -------- |
@@ -387,9 +345,7 @@ Just 8 independent `if` statements already produce 256 paths.
 <!-- llms:skip-begin -->
 ### How to fix
 
-- **Extract groups of related checks** into separate methods. Splitting validation into `validateContactInfo()` and `validateAddress()` cuts the path count dramatically.
-- **Reduce independent branches.** Combine related conditions or use data-driven validation (e.g., loop over a list of required fields).
-- **Break up long runs of independent decisions.** Sequential decisions multiply NPath, while a decision nested inside a branch only adds its paths to that branch: two `if` statements in a row give 4, the same two nested give 3.
+Check whether address fields can be provided independently. If the request contract links them, compare those constraints with the combinations the code accepts. Moving checks to helpers can lower the local NPath while leaving the combinations unchanged.
 <!-- llms:skip-end -->
 
 ### Implementation notes
@@ -408,8 +364,7 @@ Qualimetrix follows Nejmeh (1988) with PHP-specific extensions:
 Bare `{ ... }` blocks and `declare(...) { ... }` retain the product of their
 child statements. Expressions in `unset`, dynamic `global`, and `static`
 initializers contribute paths too. Arithmetic saturates at **1,000,000,000**;
-a published value at that cap is a lower bound, not an exact count. The text
-label `> 1M (extreme)` is a display category, not the saturation limit.
+a published value at that cap is a lower bound. The report shows the recorded number and marks the cap. Counting can stop before later factors are recorded.
 
 **`match` expressions:** Qualimetrix uses an **additive** approach, consistent with Nejmeh's original formula for `switch`:
 
@@ -478,8 +433,8 @@ bin/qmx check src/ --rule-opt="complexity.npath:class.enabled=true"
 
 **See also:**
 
-- [`complexity.ccn`](#cyclomatic-complexity) — the same decisions added up, not multiplied
-- [What a gap between the metrics means](../guides/architecture-investigation.md#reading-the-divergence-between-metrics) — one metric high and another low points at the kind of problem
+- [`complexity.ccn`](#cyclomatic-complexity) — decision count above a base of one
+- [What a gap between the metrics means](../guides/architecture-investigation.md#reading-the-divergence-between-metrics) — what to inspect in the same callable
 - [`@qmx-threshold`](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
 
 ---
@@ -493,18 +448,7 @@ bin/qmx check src/ --rule-opt="complexity.npath:class.enabled=true"
 
 ### What it measures
 
-WMC (Weighted Methods per Class) is the **sum of cyclomatic complexity of all methods** in a class. It tells you the overall complexity burden of the entire class.
-
-A class with 20 simple getter/setter methods (each with complexity 1) has WMC = 20. A class with 5 methods where each has complexity 10 also has WMC = 50. Both are "heavy" in different ways: the first has too many methods, the second has too-complex methods.
-
-**How to read the value:**
-
-| WMC    | Interpretation                                  |
-| ------ | ----------------------------------------------- |
-| 1--20  | Manageable class                                |
-| 21--50 | Large class -- review for single responsibility |
-| 51--80 | Very large class                                |
-| 80+    | Excessive -- strongly consider splitting        |
+WMC (Weighted Methods per Class) sums the CCN of contributing methods. A total of 50 could come from 50 methods at 1 each or five at 10 each. Compare the contributor count and largest contribution, allowing for ties. Accessors contribute even when a separate method-count metric excludes them.
 
 ### Thresholds
 
@@ -534,9 +478,7 @@ class OrderProcessor
 <!-- llms:skip-begin -->
 ### How to fix
 
-- **Split the class** into smaller, focused classes. If WMC is high because of many methods, the class likely has too many responsibilities.
-- **Simplify individual methods.** If WMC is high because a few methods are very complex, refactor those methods first.
-- **Consider the Single Responsibility Principle.** A class should have only one reason to change.
+Check the largest contributors for repeated decisions. If many small methods account for the total, inspect how callers use them together before considering a split.
 <!-- llms:skip-end -->
 
 ### Implementation notes
@@ -569,7 +511,7 @@ bin/qmx check src/ --rule-opt="complexity.wmc:error=100"
 
 **See also:**
 
-- [`size.method-count`](size.md#method-count) — tells many simple methods from a few complex ones
+- [`size.method-count`](size.md#method-count) — a separate method population; use the WMC contributor count for WMC
 - [`design.god-class`](design.md#god-class) — size, complexity and cohesion judged together
 - [`@qmx-threshold`](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
 

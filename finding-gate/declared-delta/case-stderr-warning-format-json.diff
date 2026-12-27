@@ -1,0 +1,8 @@
+--- candidate
++++ reference (mapped)
+@@ -281,1 +281,1 @@
+-                    "good": "30 or less",
++                    "good": "below 30",
+@@ -456,1 +456,1 @@
+-            "recommendation": "DIT is at least 1 (threshold: 1) — deep inheritance, fragile hierarchy",
++            "recommendation": "DIT is at least 1 (threshold: 1) \u2014 deep inheritance, fragile hierarchy",

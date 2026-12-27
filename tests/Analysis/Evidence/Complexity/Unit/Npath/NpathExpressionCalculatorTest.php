@@ -11,9 +11,11 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Evidence\Complexity\Npath\NpathArithmetic;
 use Qualimetrix\Analysis\Evidence\Complexity\Npath\NpathExpressionCalculator;
 
 #[CoversClass(NpathExpressionCalculator::class)]
+#[CoversClass(NpathArithmetic::class)]
 final class NpathExpressionCalculatorTest extends TestCase
 {
     private NpathExpressionCalculator $calculator;
@@ -161,12 +163,12 @@ final class NpathExpressionCalculatorTest extends TestCase
     public function itSaturatesAdditionAndMultiplicationAtTheMaximum(): void
     {
         self::assertSame(
-            NpathExpressionCalculator::MAX_NPATH,
-            $this->calculator->saturatingAdd(NpathExpressionCalculator::MAX_NPATH - 1, 2),
+            NpathArithmetic::LIMIT,
+            NpathArithmetic::add(NpathArithmetic::LIMIT - 1, 2),
         );
         self::assertSame(
-            NpathExpressionCalculator::MAX_NPATH,
-            $this->calculator->saturatingMultiply(50_000, 50_000),
+            NpathArithmetic::LIMIT,
+            NpathArithmetic::multiply(50_000, 50_000),
         );
     }
 

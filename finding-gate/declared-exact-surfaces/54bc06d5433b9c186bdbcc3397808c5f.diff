@@ -1,0 +1,38 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 4229
++visible 4204
+@@ -20,4 +20,4 @@
+-                                "text": "Checks cyclomatic complexity at callable and class levels"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks cyclomatic complexity at callable and class levels"
++                                "text": "Checks cyclomatic complexity at method and class levels"
++                            },
++                            "fullDescription": {
++                                "text": "Checks cyclomatic complexity at method and class levels"
+@@ -39,1 +39,1 @@
+-                        "text": "Cyclomatic complexity is 3, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 2. NPath: 4."
++                        "text": "Cyclomatic complexity is 3, exceeds threshold of 2. Consider extracting methods or simplifying conditions"
+@@ -67,1 +67,1 @@
+-                        "text": "Cyclomatic complexity is 6, exceeds threshold of 5. Switch cases: +0; match conditions: +0. Cognitive: 5. NPath: 32."
++                        "text": "Cyclomatic complexity is 6, exceeds threshold of 5. Consider extracting methods or simplifying conditions"
+@@ -105,1 +105,1 @@
+-invocation-format:sarif 4229
++invocation-format:sarif 4204
+@@ -124,4 +124,4 @@
+-                                "text": "Checks cyclomatic complexity at callable and class levels"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks cyclomatic complexity at callable and class levels"
++                                "text": "Checks cyclomatic complexity at method and class levels"
++                            },
++                            "fullDescription": {
++                                "text": "Checks cyclomatic complexity at method and class levels"
+@@ -143,1 +143,1 @@
+-                        "text": "Cyclomatic complexity is 3, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 2. NPath: 4."
++                        "text": "Cyclomatic complexity is 3, exceeds threshold of 2. Consider extracting methods or simplifying conditions"
+@@ -171,1 +171,1 @@
+-                        "text": "Cyclomatic complexity is 6, exceeds threshold of 5. Switch cases: +0; match conditions: +0. Cognitive: 5. NPath: 32."
++                        "text": "Cyclomatic complexity is 6, exceeds threshold of 5. Consider extracting methods or simplifying conditions"

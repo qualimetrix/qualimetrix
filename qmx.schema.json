@@ -855,7 +855,7 @@
                     "additionalProperties": false
                 },
                 "code-smell.constructor-overinjection": {
-                    "description": "Checks number of constructor parameters (dependencies)",
+                    "description": "Checks the parameter count of constructors outside the value-object rule",
                     "allOf": [
                         {
                             "$ref": "#/definitions/c000cd445bb5"
@@ -1270,7 +1270,7 @@
                     ]
                 },
                 "cohesion.lcom": {
-                    "description": "Checks Lack of Cohesion of Methods (high values indicate class should be split)",
+                    "description": "Checks the number of connected components in the LCOM4 method graph",
                     "type": [
                         "object",
                         "boolean",
@@ -1419,7 +1419,7 @@
                     ]
                 },
                 "complexity.ccn": {
-                    "description": "Checks cyclomatic complexity at method and class levels",
+                    "description": "Checks cyclomatic complexity at callable and class levels",
                     "allOf": [
                         {
                             "$ref": "#/definitions/61e1a96fc6f0"
@@ -1427,7 +1427,7 @@
                     ]
                 },
                 "complexity.cognitive": {
-                    "description": "Checks cognitive complexity at method and class levels",
+                    "description": "Checks cognitive complexity at callable and class levels",
                     "allOf": [
                         {
                             "$ref": "#/definitions/61e1a96fc6f0"
@@ -1435,7 +1435,7 @@
                     ]
                 },
                 "complexity.npath": {
-                    "description": "Checks NPath complexity at method and class levels",
+                    "description": "Checks NPath complexity at callable and class levels",
                     "allOf": [
                         {
                             "$ref": "#/definitions/61e1a96fc6f0"
@@ -2462,7 +2462,7 @@
                     "additionalProperties": false
                 },
                 "coupling.class-rank": {
-                    "description": "Checks ClassRank (PageRank on dependency graph) to identify critical hub classes",
+                    "description": "Checks class PageRank relative to the average rank in this dependency graph",
                     "allOf": [
                         {
                             "$ref": "#/definitions/7d3342adf9d1"
@@ -3980,7 +3980,7 @@
                     ]
                 },
                 "design.data-class": {
-                    "description": "Detects classes whose public interface is mostly data access rather than behavior (Data Classes)",
+                    "description": "Checks the Data Class limits for public behavior share (WOC) and complexity (WMC)",
                     "type": [
                         "object",
                         "boolean",
@@ -4110,7 +4110,7 @@
                     "additionalProperties": false
                 },
                 "design.dit": {
-                    "description": "Checks Depth of Inheritance Tree (deep hierarchies increase complexity)",
+                    "description": "Checks inheritance depth in parent links (DIT)",
                     "allOf": [
                         {
                             "$ref": "#/definitions/c000cd445bb5"
@@ -4118,7 +4118,7 @@
                     ]
                 },
                 "design.god-class": {
-                    "description": "Detects God Classes (overly complex, large, low cohesion)",
+                    "description": "Checks God Class criteria for WMC, LCOM4, TCC and class LOC",
                     "type": [
                         "object",
                         "boolean",
@@ -4266,7 +4266,7 @@
                     "additionalProperties": false
                 },
                 "design.noc": {
-                    "description": "Checks Number of Children (many direct subclasses indicate wide impact)",
+                    "description": "Checks the number of distinct direct subclass names (NOC)",
                     "allOf": [
                         {
                             "$ref": "#/definitions/c000cd445bb5"
@@ -4441,7 +4441,7 @@
                     ]
                 },
                 "maintainability.mi": {
-                    "description": "Checks Maintainability Index (lower values indicate harder to maintain code)",
+                    "description": "Checks the Maintainability Index against its lower limits",
                     "type": [
                         "object",
                         "boolean",
@@ -4640,7 +4640,7 @@
                     ]
                 },
                 "size.property-count": {
-                    "description": "Checks if classes have too many properties",
+                    "description": "Checks the number of properties declared in a class",
                     "type": [
                         "object",
                         "boolean",

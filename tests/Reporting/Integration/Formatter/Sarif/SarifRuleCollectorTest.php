@@ -65,7 +65,7 @@ final class SarifRuleCollectorTest extends TestCase
         self::assertSame('complexity.ccn', $rule['id']);
         self::assertSame('Complexity Ccn', $rule['name']);
         self::assertArrayHasKey('text', $rule['shortDescription']);
-        self::assertSame('Checks cyclomatic complexity at method and class levels', $rule['shortDescription']['text']);
+        self::assertSame('Checks cyclomatic complexity at callable and class levels', $rule['shortDescription']['text']);
         self::assertArrayHasKey('text', $rule['fullDescription']);
         self::assertSame('https://qualimetrix.dev/rules/complexity/', $rule['helpUri']);
         self::assertSame('warning', $rule['defaultConfiguration']['level']);
@@ -246,7 +246,7 @@ final class SarifRuleCollectorTest extends TestCase
     public function itReturnsDescriptionsForKnownChannelsFromTheRealPresentation(): void
     {
         self::assertSame(
-            'Checks cyclomatic complexity at method and class levels',
+            'Checks cyclomatic complexity at callable and class levels',
             $this->collector->getRuleDescription('complexity.ccn'),
         );
         self::assertSame(
@@ -262,7 +262,7 @@ final class SarifRuleCollectorTest extends TestCase
             $this->collector->getRuleDescription('duplication.clone'),
         );
         self::assertSame(
-            'Checks number of constructor parameters (dependencies)',
+            'Checks the parameter count of constructors outside the value-object rule',
             $this->collector->getRuleDescription('code-smell.constructor-overinjection'),
         );
     }

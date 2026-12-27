@@ -15,14 +15,6 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface;
  * Configuration options for NOC (Number of Children) rule.
  *
  * NOC measures how many classes directly extend a given class.
- * High NOC indicates:
- * - Wide reuse/inheritance
- * - High impact of changes (affects many subclasses)
- * - Potential violation of Liskov Substitution Principle
- *
- * Thresholds based on Chidamber & Kemerer research:
- * - Warning: 10 (many direct children, changes affect many classes)
- * - Error: 15 (too many children, consider using interfaces or composition)
  */
 final readonly class NocOptions implements RuleOptionsInterface, ThresholdAwareOptionsInterface
 {

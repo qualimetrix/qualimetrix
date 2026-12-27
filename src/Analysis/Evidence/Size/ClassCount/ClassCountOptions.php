@@ -17,8 +17,8 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface;
  * Checks the number of classes in a namespace.
  * Thresholds based on package cohesion principles:
  * - fewer than 15 classes: below the warning boundary
- * - 15-24 classes: warning, namespace may be doing too much
- * - 25 or more classes: error, namespace should be split into subnamespaces
+ * - 15-24 classes: warning
+ * - 25 or more classes: error
  */
 final readonly class ClassCountOptions implements RuleOptionsInterface, ThresholdAwareOptionsInterface
 {

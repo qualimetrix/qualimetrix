@@ -121,9 +121,11 @@ final readonly class ProjectHealthScoreBuilder
             return $authored ? [] : $this->decompositionBuilder->buildTyping($metrics);
         }
 
-        if (!$authored) {
-            $inputs = $this->decomposition->inputsFor($dimension->value, SymbolLevel::Project);
+        if ($authored) {
+            return $this->decompositionBuilder->authoredInputs($dimension->value, $metrics, array_column($inputs, 'key'));
         }
+
+        $inputs = $this->decomposition->inputsFor($dimension->value, SymbolLevel::Project);
 
         return $this->decompositionBuilder->build($dimension->value, $metrics, $inputs);
     }

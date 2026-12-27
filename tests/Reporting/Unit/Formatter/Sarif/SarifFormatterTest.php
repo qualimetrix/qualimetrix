@@ -250,7 +250,7 @@ final class SarifFormatterTest extends TestCase
         $rule = $run['tool']['driver']['rules'][0];
         self::assertSame('complexity.ccn', $rule['id']);
         self::assertSame('Complexity Ccn', $rule['name']);
-        self::assertSame('Checks cyclomatic complexity at method and class levels', $rule['shortDescription']['text']);
+        self::assertSame('Checks cyclomatic complexity at callable and class levels', $rule['shortDescription']['text']);
         // Max severity is Error, so defaultConfiguration level should be 'error'
         self::assertSame('error', $rule['defaultConfiguration']['level']);
 
@@ -463,8 +463,8 @@ final class SarifFormatterTest extends TestCase
 
         self::assertNotNull($lcomRule);
         self::assertNotNull($inheritanceRule);
-        self::assertSame('Checks Lack of Cohesion of Methods (high values indicate class should be split)', $lcomRule['shortDescription']['text']);
-        self::assertSame('Checks Depth of Inheritance Tree (deep hierarchies increase complexity)', $inheritanceRule['shortDescription']['text']);
+        self::assertSame('Checks the number of connected components in the LCOM4 method graph', $lcomRule['shortDescription']['text']);
+        self::assertSame('Checks inheritance depth in parent links (DIT)', $inheritanceRule['shortDescription']['text']);
     }
 
     #[Test]
@@ -692,7 +692,7 @@ final class SarifFormatterTest extends TestCase
 
         $rule = $data['runs'][0]['tool']['driver']['rules'][0];
         // Should use the description matching 'complexity.ccn', not 'cyclomatic-complexity'
-        self::assertSame('Checks cyclomatic complexity at method and class levels', $rule['shortDescription']['text']);
+        self::assertSame('Checks cyclomatic complexity at callable and class levels', $rule['shortDescription']['text']);
     }
 
     /**

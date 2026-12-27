@@ -1,0 +1,224 @@
+--- candidate
++++ reference (mapped)
+@@ -1,55 +1,55 @@
+-visible 5602
+-<?xml version="1.0" encoding="UTF-8"?>
+-<checkstyle version="3.0">
+-  <file name="src/Contract/CacheInterface.php">
+-    <error line="5" severity="warning" message="CBO: 2 distinct classes (threshold: 2); observed for this class name: 2 incoming (Ca), 0 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-  </file>
+-  <file name="src/Contract/RepositoryInterface.php">
+-    <error line="5" severity="warning" message="CBO: 2 distinct classes (threshold: 2); observed for this class name: 2 incoming (Ca), 0 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-  </file>
+-  <file name="src/Kernel/Clock.php">
+-    <error line="5" severity="warning" message="CBO: 4 distinct classes (threshold: 2); observed for this class name: 4 incoming (Ca), 0 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-    <error line="5" severity="warning" message="ClassRank share is 1.58× uniform, exceeds threshold of 1.00×" source="qmx.coupling.class-rank"/>
+-  </file>
+-  <file name="src/Kernel/Logger.php">
+-    <error line="5" severity="warning" message="CBO: 3 distinct classes (threshold: 2); observed for this class name: 3 incoming (Ca), 0 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-    <error line="5" severity="warning" message="ClassRank share is 1.31× uniform, exceeds threshold of 1.00×" source="qmx.coupling.class-rank"/>
+-  </file>
+-  <file name="src/Kernel/Uuid.php">
+-    <error line="5" severity="warning" message="CBO: 2 distinct classes (threshold: 2); observed for this class name: 2 incoming (Ca), 0 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-    <error line="5" severity="warning" message="ClassRank share is 1.07× uniform, exceeds threshold of 1.00×" source="qmx.coupling.class-rank"/>
+-  </file>
+-  <file name="src/Service/CacheService.php">
+-    <error line="9" severity="warning" message="CBO: 4 distinct classes (threshold: 2); observed for this class name: 1 incoming (Ca), 3 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-    <error line="9" severity="warning" message="Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40" source="qmx.coupling.instability"/>
+-  </file>
+-  <file name="src/Service/ReportService.php">
+-    <error line="9" severity="warning" message="CBO: 4 distinct classes (threshold: 2); observed for this class name: 1 incoming (Ca), 3 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-    <error line="9" severity="warning" message="Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40" source="qmx.coupling.instability"/>
+-  </file>
+-  <file name="src/Service/UserService.php">
+-    <error line="12" severity="error" message="CBO: 8 distinct classes (threshold: 5); observed for this class name: 2 incoming (Ca), 6 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-    <error line="12" severity="warning" message="ClassRank share is 1.16× uniform, exceeds threshold of 1.00×" source="qmx.coupling.class-rank"/>
+-    <error line="12" severity="warning" message="Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40" source="qmx.coupling.instability"/>
+-  </file>
+-  <file name="src/Wiring/Bootstrap.php">
+-    <error line="7" severity="warning" message="CBO: 2 distinct classes (threshold: 2); observed for this class name: 0 incoming (Ca), 2 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-  </file>
+-  <file name="src/Wiring/Container.php">
+-    <error line="9" severity="warning" message="CBO: 4 distinct classes (threshold: 2); observed for this class name: 1 incoming (Ca), 3 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-    <error line="9" severity="warning" message="Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40" source="qmx.coupling.instability"/>
+-  </file>
+-  <file name="src/Wiring/Factory.php">
+-    <error line="8" severity="warning" message="CBO: 2 distinct classes (threshold: 2); observed for this class name: 0 incoming (Ca), 2 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-  </file>
+-  <file name="src/Kernel">
+-    <error line="1" severity="warning" message="Corpus\Coupling\Kernel: CBO: 2 namespaces (threshold: 2); outside classes linked to own declarations: 5 incoming (Ca), 0 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-    <error line="1" severity="error" message="Corpus\Coupling\Kernel: Distance from main sequence is 1.00 (A=0.00, I=0.00), exceeds threshold of 0.90" source="qmx.coupling.distance"/>
+-  </file>
+-  <file name="src/Service">
+-    <error line="1" severity="warning" message="Corpus\Coupling\Service: CBO: 3 namespaces (threshold: 2); outside classes linked to own declarations: 2 incoming (Ca), 6 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-    <error line="1" severity="warning" message="Corpus\Coupling\Service: Distance from main sequence is 0.25 (A=0.00, I=0.75), exceeds threshold of 0.05" source="qmx.coupling.distance"/>
+-    <error line="1" severity="warning" message="Corpus\Coupling\Service: Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40" source="qmx.coupling.instability"/>
+-  </file>
+-  <file name="src/Wiring">
+-    <error line="1" severity="warning" message="Corpus\Coupling\Wiring: CBO: 2 namespaces (threshold: 2); outside classes linked to own declarations: 0 incoming (Ca), 5 outgoing (Ce)" source="qmx.coupling.cbo"/>
++visible 5659
++<?xml version="1.0" encoding="UTF-8"?>
++<checkstyle version="3.0">
++  <file name="src/Contract/CacheInterface.php">
++    <error line="5" severity="warning" message="Afferent coupling too high: 2 classes depend on this (CBO: 2, threshold: 2)" source="qmx.coupling.cbo"/>
++  </file>
++  <file name="src/Contract/RepositoryInterface.php">
++    <error line="5" severity="warning" message="Afferent coupling too high: 2 classes depend on this (CBO: 2, threshold: 2)" source="qmx.coupling.cbo"/>
++  </file>
++  <file name="src/Kernel/Clock.php">
++    <error line="5" severity="warning" message="Afferent coupling too high: 4 classes depend on this (CBO: 4, threshold: 2)" source="qmx.coupling.cbo"/>
++    <error line="5" severity="warning" message="ClassRank share is 1.58× uniform, exceeds threshold of 1.00×. This class is a critical hub — changes have wide impact" source="qmx.coupling.class-rank"/>
++  </file>
++  <file name="src/Kernel/Logger.php">
++    <error line="5" severity="warning" message="Afferent coupling too high: 3 classes depend on this (CBO: 3, threshold: 2)" source="qmx.coupling.cbo"/>
++    <error line="5" severity="warning" message="ClassRank share is 1.31× uniform, exceeds threshold of 1.00×. This class is a critical hub — changes have wide impact" source="qmx.coupling.class-rank"/>
++  </file>
++  <file name="src/Kernel/Uuid.php">
++    <error line="5" severity="warning" message="Afferent coupling too high: 2 classes depend on this (CBO: 2, threshold: 2)" source="qmx.coupling.cbo"/>
++    <error line="5" severity="warning" message="ClassRank share is 1.07× uniform, exceeds threshold of 1.00×. This class is a critical hub — changes have wide impact" source="qmx.coupling.class-rank"/>
++  </file>
++  <file name="src/Service/CacheService.php">
++    <error line="9" severity="warning" message="Efferent coupling too high: depends on 3 classes (CBO: 4, threshold: 2)" source="qmx.coupling.cbo"/>
++    <error line="9" severity="warning" message="Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40. Reduce outgoing dependencies" source="qmx.coupling.instability"/>
++  </file>
++  <file name="src/Service/ReportService.php">
++    <error line="9" severity="warning" message="Efferent coupling too high: depends on 3 classes (CBO: 4, threshold: 2)" source="qmx.coupling.cbo"/>
++    <error line="9" severity="warning" message="Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40. Reduce outgoing dependencies" source="qmx.coupling.instability"/>
++  </file>
++  <file name="src/Service/UserService.php">
++    <error line="12" severity="error" message="Efferent coupling too high: depends on 6 classes (CBO: 8, threshold: 5)" source="qmx.coupling.cbo"/>
++    <error line="12" severity="warning" message="ClassRank share is 1.16× uniform, exceeds threshold of 1.00×. This class is a critical hub — changes have wide impact" source="qmx.coupling.class-rank"/>
++    <error line="12" severity="warning" message="Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40. Reduce outgoing dependencies" source="qmx.coupling.instability"/>
++  </file>
++  <file name="src/Wiring/Bootstrap.php">
++    <error line="7" severity="warning" message="Efferent coupling too high: depends on 2 classes (CBO: 2, threshold: 2)" source="qmx.coupling.cbo"/>
++  </file>
++  <file name="src/Wiring/Container.php">
++    <error line="9" severity="warning" message="Efferent coupling too high: depends on 3 classes (CBO: 4, threshold: 2)" source="qmx.coupling.cbo"/>
++    <error line="9" severity="warning" message="Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40. Reduce outgoing dependencies" source="qmx.coupling.instability"/>
++  </file>
++  <file name="src/Wiring/Factory.php">
++    <error line="8" severity="warning" message="Efferent coupling too high: depends on 2 classes (CBO: 2, threshold: 2)" source="qmx.coupling.cbo"/>
++  </file>
++  <file name="src/Kernel">
++    <error line="1" severity="warning" message="Corpus\Coupling\Kernel: Afferent coupling too high: 5 classes depend on this (CBO: 2 namespaces, threshold: 2)" source="qmx.coupling.cbo"/>
++    <error line="1" severity="error" message="Corpus\Coupling\Kernel: Distance from main sequence is 1.00 (A=0.00, I=0.00), exceeds threshold of 0.90. Balance abstractness and stability" source="qmx.coupling.distance"/>
++  </file>
++  <file name="src/Service">
++    <error line="1" severity="warning" message="Corpus\Coupling\Service: Efferent coupling too high: depends on 6 classes (CBO: 3 namespaces, threshold: 2)" source="qmx.coupling.cbo"/>
++    <error line="1" severity="warning" message="Corpus\Coupling\Service: Distance from main sequence is 0.25 (A=0.00, I=0.75), exceeds threshold of 0.05. Balance abstractness and stability" source="qmx.coupling.distance"/>
++    <error line="1" severity="warning" message="Corpus\Coupling\Service: Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40. Reduce outgoing dependencies" source="qmx.coupling.instability"/>
++  </file>
++  <file name="src/Wiring">
++    <error line="1" severity="warning" message="Corpus\Coupling\Wiring: Efferent coupling too high: depends on 5 classes (CBO: 2 namespaces, threshold: 2)" source="qmx.coupling.cbo"/>
+@@ -62,55 +62,55 @@
+-invocation-format:checkstyle 5602
+-<?xml version="1.0" encoding="UTF-8"?>
+-<checkstyle version="3.0">
+-  <file name="src/Contract/CacheInterface.php">
+-    <error line="5" severity="warning" message="CBO: 2 distinct classes (threshold: 2); observed for this class name: 2 incoming (Ca), 0 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-  </file>
+-  <file name="src/Contract/RepositoryInterface.php">
+-    <error line="5" severity="warning" message="CBO: 2 distinct classes (threshold: 2); observed for this class name: 2 incoming (Ca), 0 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-  </file>
+-  <file name="src/Kernel/Clock.php">
+-    <error line="5" severity="warning" message="CBO: 4 distinct classes (threshold: 2); observed for this class name: 4 incoming (Ca), 0 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-    <error line="5" severity="warning" message="ClassRank share is 1.58× uniform, exceeds threshold of 1.00×" source="qmx.coupling.class-rank"/>
+-  </file>
+-  <file name="src/Kernel/Logger.php">
+-    <error line="5" severity="warning" message="CBO: 3 distinct classes (threshold: 2); observed for this class name: 3 incoming (Ca), 0 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-    <error line="5" severity="warning" message="ClassRank share is 1.31× uniform, exceeds threshold of 1.00×" source="qmx.coupling.class-rank"/>
+-  </file>
+-  <file name="src/Kernel/Uuid.php">
+-    <error line="5" severity="warning" message="CBO: 2 distinct classes (threshold: 2); observed for this class name: 2 incoming (Ca), 0 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-    <error line="5" severity="warning" message="ClassRank share is 1.07× uniform, exceeds threshold of 1.00×" source="qmx.coupling.class-rank"/>
+-  </file>
+-  <file name="src/Service/CacheService.php">
+-    <error line="9" severity="warning" message="CBO: 4 distinct classes (threshold: 2); observed for this class name: 1 incoming (Ca), 3 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-    <error line="9" severity="warning" message="Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40" source="qmx.coupling.instability"/>
+-  </file>
+-  <file name="src/Service/ReportService.php">
+-    <error line="9" severity="warning" message="CBO: 4 distinct classes (threshold: 2); observed for this class name: 1 incoming (Ca), 3 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-    <error line="9" severity="warning" message="Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40" source="qmx.coupling.instability"/>
+-  </file>
+-  <file name="src/Service/UserService.php">
+-    <error line="12" severity="error" message="CBO: 8 distinct classes (threshold: 5); observed for this class name: 2 incoming (Ca), 6 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-    <error line="12" severity="warning" message="ClassRank share is 1.16× uniform, exceeds threshold of 1.00×" source="qmx.coupling.class-rank"/>
+-    <error line="12" severity="warning" message="Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40" source="qmx.coupling.instability"/>
+-  </file>
+-  <file name="src/Wiring/Bootstrap.php">
+-    <error line="7" severity="warning" message="CBO: 2 distinct classes (threshold: 2); observed for this class name: 0 incoming (Ca), 2 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-  </file>
+-  <file name="src/Wiring/Container.php">
+-    <error line="9" severity="warning" message="CBO: 4 distinct classes (threshold: 2); observed for this class name: 1 incoming (Ca), 3 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-    <error line="9" severity="warning" message="Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40" source="qmx.coupling.instability"/>
+-  </file>
+-  <file name="src/Wiring/Factory.php">
+-    <error line="8" severity="warning" message="CBO: 2 distinct classes (threshold: 2); observed for this class name: 0 incoming (Ca), 2 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-  </file>
+-  <file name="src/Kernel">
+-    <error line="1" severity="warning" message="Corpus\Coupling\Kernel: CBO: 2 namespaces (threshold: 2); outside classes linked to own declarations: 5 incoming (Ca), 0 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-    <error line="1" severity="error" message="Corpus\Coupling\Kernel: Distance from main sequence is 1.00 (A=0.00, I=0.00), exceeds threshold of 0.90" source="qmx.coupling.distance"/>
+-  </file>
+-  <file name="src/Service">
+-    <error line="1" severity="warning" message="Corpus\Coupling\Service: CBO: 3 namespaces (threshold: 2); outside classes linked to own declarations: 2 incoming (Ca), 6 outgoing (Ce)" source="qmx.coupling.cbo"/>
+-    <error line="1" severity="warning" message="Corpus\Coupling\Service: Distance from main sequence is 0.25 (A=0.00, I=0.75), exceeds threshold of 0.05" source="qmx.coupling.distance"/>
+-    <error line="1" severity="warning" message="Corpus\Coupling\Service: Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40" source="qmx.coupling.instability"/>
+-  </file>
+-  <file name="src/Wiring">
+-    <error line="1" severity="warning" message="Corpus\Coupling\Wiring: CBO: 2 namespaces (threshold: 2); outside classes linked to own declarations: 0 incoming (Ca), 5 outgoing (Ce)" source="qmx.coupling.cbo"/>
++invocation-format:checkstyle 5659
++<?xml version="1.0" encoding="UTF-8"?>
++<checkstyle version="3.0">
++  <file name="src/Contract/CacheInterface.php">
++    <error line="5" severity="warning" message="Afferent coupling too high: 2 classes depend on this (CBO: 2, threshold: 2)" source="qmx.coupling.cbo"/>
++  </file>
++  <file name="src/Contract/RepositoryInterface.php">
++    <error line="5" severity="warning" message="Afferent coupling too high: 2 classes depend on this (CBO: 2, threshold: 2)" source="qmx.coupling.cbo"/>
++  </file>
++  <file name="src/Kernel/Clock.php">
++    <error line="5" severity="warning" message="Afferent coupling too high: 4 classes depend on this (CBO: 4, threshold: 2)" source="qmx.coupling.cbo"/>
++    <error line="5" severity="warning" message="ClassRank share is 1.58× uniform, exceeds threshold of 1.00×. This class is a critical hub — changes have wide impact" source="qmx.coupling.class-rank"/>
++  </file>
++  <file name="src/Kernel/Logger.php">
++    <error line="5" severity="warning" message="Afferent coupling too high: 3 classes depend on this (CBO: 3, threshold: 2)" source="qmx.coupling.cbo"/>
++    <error line="5" severity="warning" message="ClassRank share is 1.31× uniform, exceeds threshold of 1.00×. This class is a critical hub — changes have wide impact" source="qmx.coupling.class-rank"/>
++  </file>
++  <file name="src/Kernel/Uuid.php">
++    <error line="5" severity="warning" message="Afferent coupling too high: 2 classes depend on this (CBO: 2, threshold: 2)" source="qmx.coupling.cbo"/>
++    <error line="5" severity="warning" message="ClassRank share is 1.07× uniform, exceeds threshold of 1.00×. This class is a critical hub — changes have wide impact" source="qmx.coupling.class-rank"/>
++  </file>
++  <file name="src/Service/CacheService.php">
++    <error line="9" severity="warning" message="Efferent coupling too high: depends on 3 classes (CBO: 4, threshold: 2)" source="qmx.coupling.cbo"/>
++    <error line="9" severity="warning" message="Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40. Reduce outgoing dependencies" source="qmx.coupling.instability"/>
++  </file>
++  <file name="src/Service/ReportService.php">
++    <error line="9" severity="warning" message="Efferent coupling too high: depends on 3 classes (CBO: 4, threshold: 2)" source="qmx.coupling.cbo"/>
++    <error line="9" severity="warning" message="Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40. Reduce outgoing dependencies" source="qmx.coupling.instability"/>
++  </file>
++  <file name="src/Service/UserService.php">
++    <error line="12" severity="error" message="Efferent coupling too high: depends on 6 classes (CBO: 8, threshold: 5)" source="qmx.coupling.cbo"/>
++    <error line="12" severity="warning" message="ClassRank share is 1.16× uniform, exceeds threshold of 1.00×. This class is a critical hub — changes have wide impact" source="qmx.coupling.class-rank"/>
++    <error line="12" severity="warning" message="Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40. Reduce outgoing dependencies" source="qmx.coupling.instability"/>
++  </file>
++  <file name="src/Wiring/Bootstrap.php">
++    <error line="7" severity="warning" message="Efferent coupling too high: depends on 2 classes (CBO: 2, threshold: 2)" source="qmx.coupling.cbo"/>
++  </file>
++  <file name="src/Wiring/Container.php">
++    <error line="9" severity="warning" message="Efferent coupling too high: depends on 3 classes (CBO: 4, threshold: 2)" source="qmx.coupling.cbo"/>
++    <error line="9" severity="warning" message="Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40. Reduce outgoing dependencies" source="qmx.coupling.instability"/>
++  </file>
++  <file name="src/Wiring/Factory.php">
++    <error line="8" severity="warning" message="Efferent coupling too high: depends on 2 classes (CBO: 2, threshold: 2)" source="qmx.coupling.cbo"/>
++  </file>
++  <file name="src/Kernel">
++    <error line="1" severity="warning" message="Corpus\Coupling\Kernel: Afferent coupling too high: 5 classes depend on this (CBO: 2 namespaces, threshold: 2)" source="qmx.coupling.cbo"/>
++    <error line="1" severity="error" message="Corpus\Coupling\Kernel: Distance from main sequence is 1.00 (A=0.00, I=0.00), exceeds threshold of 0.90. Balance abstractness and stability" source="qmx.coupling.distance"/>
++  </file>
++  <file name="src/Service">
++    <error line="1" severity="warning" message="Corpus\Coupling\Service: Efferent coupling too high: depends on 6 classes (CBO: 3 namespaces, threshold: 2)" source="qmx.coupling.cbo"/>
++    <error line="1" severity="warning" message="Corpus\Coupling\Service: Distance from main sequence is 0.25 (A=0.00, I=0.75), exceeds threshold of 0.05. Balance abstractness and stability" source="qmx.coupling.distance"/>
++    <error line="1" severity="warning" message="Corpus\Coupling\Service: Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40. Reduce outgoing dependencies" source="qmx.coupling.instability"/>
++  </file>
++  <file name="src/Wiring">
++    <error line="1" severity="warning" message="Corpus\Coupling\Wiring: Efferent coupling too high: depends on 5 classes (CBO: 2 namespaces, threshold: 2)" source="qmx.coupling.cbo"/>

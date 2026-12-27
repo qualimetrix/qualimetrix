@@ -109,7 +109,7 @@ final class ConstructorOverinjectionRuleTest extends TestCase
     {
         $rule = new ConstructorOverinjectionRule(new ConstructorOverinjectionOptions());
 
-        self::assertSame('Checks number of constructor parameters (dependencies)', $rule::getDescription());
+        self::assertSame('Checks the parameter count of constructors outside the value-object rule', $rule::getDescription());
     }
 
     #[Test]
@@ -248,7 +248,8 @@ final class ConstructorOverinjectionRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Warning, $findings[0]->severity);
-        self::assertSame('Constructor of UserService has 8 parameters (threshold 8). Consider using a parameter object or splitting responsibilities', $findings[0]->message);
+        self::assertSame('Constructor of UserService has 8 parameters (threshold 8).', $findings[0]->message);
+        self::assertSame('The count includes all parameters. Check which are collaborators and which are values.', $findings[0]->recommendation);
         self::assertSame(8, $findings[0]->metricValue);
         self::assertSame('code-smell.constructor-overinjection', $findings[0]->ruleName);
         self::assertSame('code-smell.constructor-overinjection', $findings[0]->code);
@@ -291,7 +292,7 @@ final class ConstructorOverinjectionRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Error, $findings[0]->severity);
-        self::assertSame('Constructor of UserService has 12 parameters (threshold 12). Consider using a parameter object or splitting responsibilities', $findings[0]->message);
+        self::assertSame('Constructor of UserService has 12 parameters (threshold 12).', $findings[0]->message);
     }
 
     #[Test]

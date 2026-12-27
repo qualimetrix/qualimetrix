@@ -1,0 +1,62 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 5479
++visible 5473
+@@ -64,1 +64,1 @@
+-        "description": "CBO: 1 distinct class (threshold: 1); observed for this class name: 1 incoming (Ca), 1 outgoing (Ce)",
++        "description": "Coupling too high: 1 inbound + 1 outbound (CBO: 1, threshold: 1)",
+@@ -76,1 +76,1 @@
+-        "description": "CBO: 1 distinct class (threshold: 1); observed for this class name: 1 incoming (Ca), 0 outgoing (Ce)",
++        "description": "Afferent coupling too high: 1 classes depend on this (CBO: 1, threshold: 1)",
+@@ -88,1 +88,1 @@
+-        "description": "CBO: 3 distinct classes (threshold: 1); observed for this class name: 2 incoming (Ca), 2 outgoing (Ce)",
++        "description": "Coupling too high: 2 inbound + 2 outbound (CBO: 3, threshold: 1)",
+@@ -100,1 +100,1 @@
+-        "description": "CBO: 3 distinct classes (threshold: 1); observed for this class name: 2 incoming (Ca), 2 outgoing (Ce)",
++        "description": "Coupling too high: 2 inbound + 2 outbound (CBO: 3, threshold: 1)",
+@@ -112,1 +112,1 @@
+-        "description": "CBO: 1 distinct class (threshold: 1); observed for this class name: 0 incoming (Ca), 1 outgoing (Ce)",
++        "description": "Efferent coupling too high: depends on 1 classes (CBO: 1, threshold: 1)",
+@@ -124,1 +124,1 @@
+-        "description": "DIT (Depth of Inheritance) is 1, reaches threshold of 1.",
++        "description": "DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance",
+@@ -136,1 +136,1 @@
+-        "description": "DIT (Depth of Inheritance) is 2, exceeds threshold of 1.",
++        "description": "DIT (Depth of Inheritance) is 2, exceeds threshold of 1. Prefer composition over deep inheritance",
+@@ -148,1 +148,1 @@
+-        "description": "Corpus\\NameCase: Class count is 6, exceeds threshold of 1.",
++        "description": "Corpus\\NameCase: Class count is 6, exceeds threshold of 1. Consider splitting into sub-namespaces",
+@@ -160,1 +160,1 @@
+-        "description": "Corpus\\NameCase\\Web: Class count is 2, exceeds threshold of 1.",
++        "description": "Corpus\\NameCase\\Web: Class count is 2, exceeds threshold of 1. Consider splitting into sub-namespaces",
+@@ -172,1 +172,1 @@
+-invocation-format:gitlab 5479
++invocation-format:gitlab 5473
+@@ -235,1 +235,1 @@
+-        "description": "CBO: 1 distinct class (threshold: 1); observed for this class name: 1 incoming (Ca), 1 outgoing (Ce)",
++        "description": "Coupling too high: 1 inbound + 1 outbound (CBO: 1, threshold: 1)",
+@@ -247,1 +247,1 @@
+-        "description": "CBO: 1 distinct class (threshold: 1); observed for this class name: 1 incoming (Ca), 0 outgoing (Ce)",
++        "description": "Afferent coupling too high: 1 classes depend on this (CBO: 1, threshold: 1)",
+@@ -259,1 +259,1 @@
+-        "description": "CBO: 3 distinct classes (threshold: 1); observed for this class name: 2 incoming (Ca), 2 outgoing (Ce)",
++        "description": "Coupling too high: 2 inbound + 2 outbound (CBO: 3, threshold: 1)",
+@@ -271,1 +271,1 @@
+-        "description": "CBO: 3 distinct classes (threshold: 1); observed for this class name: 2 incoming (Ca), 2 outgoing (Ce)",
++        "description": "Coupling too high: 2 inbound + 2 outbound (CBO: 3, threshold: 1)",
+@@ -283,1 +283,1 @@
+-        "description": "CBO: 1 distinct class (threshold: 1); observed for this class name: 0 incoming (Ca), 1 outgoing (Ce)",
++        "description": "Efferent coupling too high: depends on 1 classes (CBO: 1, threshold: 1)",
+@@ -295,1 +295,1 @@
+-        "description": "DIT (Depth of Inheritance) is 1, reaches threshold of 1.",
++        "description": "DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance",
+@@ -307,1 +307,1 @@
+-        "description": "DIT (Depth of Inheritance) is 2, exceeds threshold of 1.",
++        "description": "DIT (Depth of Inheritance) is 2, exceeds threshold of 1. Prefer composition over deep inheritance",
+@@ -319,1 +319,1 @@
+-        "description": "Corpus\\NameCase: Class count is 6, exceeds threshold of 1.",
++        "description": "Corpus\\NameCase: Class count is 6, exceeds threshold of 1. Consider splitting into sub-namespaces",
+@@ -331,1 +331,1 @@
+-        "description": "Corpus\\NameCase\\Web: Class count is 2, exceeds threshold of 1.",
++        "description": "Corpus\\NameCase\\Web: Class count is 2, exceeds threshold of 1. Consider splitting into sub-namespaces",

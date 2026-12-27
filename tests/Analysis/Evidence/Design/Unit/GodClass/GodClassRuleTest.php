@@ -95,7 +95,7 @@ final class GodClassRuleTest extends TestCase
     {
         $rule = new GodClassRule(new GodClassOptions());
 
-        self::assertSame('Detects God Classes (overly complex, large, low cohesion)', $rule::getDescription());
+        self::assertSame('Checks God Class criteria for WMC, LCOM4, TCC and class LOC', $rule::getDescription());
     }
 
     #[Test]
@@ -250,6 +250,8 @@ final class GodClassRuleTest extends TestCase
         self::assertCount(1, $findings);
         self::assertSame(Severity::Warning, $findings[0]->severity);
         self::assertSame(3, $findings[0]->metricValue);
+        self::assertSame('God Class: 3/4 evaluable criteria matched: WMC 50 >= 47, LCOM4 4 >= 3, TCC 0.2 < 0.33.', $findings[0]->message);
+        self::assertSame('Unmatched: class LOC 100 < 300.', $findings[0]->recommendation);
     }
 
     #[Test]
@@ -336,6 +338,9 @@ final class GodClassRuleTest extends TestCase
         $context = new AnalysisContext($repository);
 
         self::assertSame([], $rule->analyze($context));
+        $findings = (new GodClassRule(new GodClassOptions(minCriteria: 2)))->analyze($context);
+        self::assertSame('God Class: 2/3 evaluable criteria matched: WMC 50 >= 47, class LOC 350 >= 300.', $findings[0]->message);
+        self::assertSame('LCOM4 excluded by TCC >= 0.5. Unmatched: TCC 0.5 >= 0.33.', $findings[0]->recommendation);
     }
 
     #[Test]
@@ -371,6 +376,20 @@ final class GodClassRuleTest extends TestCase
     }
 
     #[Test]
+    public function itReportsNoMatchesWithoutAnEmptyListAtTheZeroBoundary(): void
+    {
+        $info = self::subjectInfo(SymbolPath::forClass('App', 'Small'), RelativePath::fromString('Small.php'), 1);
+        $repository = self::createStub(MetricRepositoryInterface::class);
+        $repository->method('allClassDeclarations')->willReturn([$info]);
+        $repository->method('getSubject')->willReturn((new MetricBag())->with('size.method-count', 3)->with('complexity.wmc', 0));
+        $rule = new GodClassRule(new GodClassOptions(minCriteria: 0));
+
+        $finding = $rule->analyze(new AnalysisContext($repository))[0];
+        self::assertSame('God Class: 0/1 evaluable criteria matched.', $finding->message);
+        self::assertSame('LCOM4 unavailable. TCC unavailable. Class LOC unavailable. Unmatched: WMC 0 < 47.', $finding->recommendation);
+    }
+
+    #[Test]
     public function itAdjustsEvaluableCountWhenTccIsMissing(): void
     {
         $rule = new GodClassRule(new GodClassOptions());
@@ -398,6 +417,8 @@ final class GodClassRuleTest extends TestCase
         self::assertCount(1, $findings);
         self::assertSame(Severity::Error, $findings[0]->severity);
         self::assertSame(3, $findings[0]->metricValue);
+        self::assertSame('God Class: 3/3 evaluable criteria matched: WMC 50 >= 47, LCOM4 4 >= 3, class LOC 350 >= 300.', $findings[0]->message);
+        self::assertSame('TCC unavailable.', $findings[0]->recommendation);
     }
 
     #[Test]
@@ -471,7 +492,7 @@ final class GodClassRuleTest extends TestCase
         $metricBag = (new MetricBag())
             ->with('complexity.wmc', 50)
             ->with('cohesion.lcom', 4)
-            ->with('cohesion.tcc', 0.1)
+            ->with('cohesion.tcc', 0.329)
             ->with('size.class-loc', 350)
             ->with('size.method-count', 10)
             ->with('design.is-readonly', 0);
@@ -486,11 +507,8 @@ final class GodClassRuleTest extends TestCase
         $findings = $rule->analyze($context);
 
         self::assertCount(1, $findings);
-        self::assertStringContainsString('high WMC (50 >= 47)', $findings[0]->message);
-        self::assertStringContainsString('high LCOM (4 >= 3)', $findings[0]->message);
-        self::assertStringContainsString('low TCC (0.10 < 0.33)', $findings[0]->message);
-        self::assertStringContainsString('large size (350 >= 300 LOC)', $findings[0]->message);
-        self::assertStringContainsString('4/4 criteria', $findings[0]->message);
+        self::assertSame('God Class: 4/4 evaluable criteria matched: WMC 50 >= 47, LCOM4 4 >= 3, TCC 0.329 < 0.33, class LOC 350 >= 300.', $findings[0]->message);
+        self::assertNull($findings[0]->recommendation);
     }
 
     #[Test]

@@ -1,0 +1,8 @@
+--- candidate
++++ reference (mapped)
+@@ -460,1 +460,1 @@
+-            "recommendation": "Constructor parameters: 9 (threshold: 8) — consider splitting responsibilities",
++            "recommendation": "Constructor parameters: 9 (threshold: 8) \u2014 consider splitting responsibilities",
+@@ -885,1 +885,1 @@
+-            "recommendation": "Parameters: 5 (threshold: 4) — consider introducing a parameter object",
++            "recommendation": "Parameters: 5 (threshold: 4) \u2014 consider introducing a parameter object",

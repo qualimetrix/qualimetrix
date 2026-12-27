@@ -577,8 +577,8 @@ Health █████████████████████░░░�
   Maintainability ██████████████████████░░░░░░░░ 74% Fair
 
 Worst namespaces
-  46 App\Metrics\Halstead (3 classes, 29 findings) — high coupling, high complexity
-  49 App\Metrics\Complexity (6 classes, 51 findings) — high coupling
+  46 App\Metrics\Halstead (3 classes, 29 findings) — Ranking (at or below catalog warning): coupling, complexity
+  49 App\Metrics\Complexity (6 classes, 51 findings) — Ranking (at or below catalog warning): coupling
 
 1251 findings (384 errors, 867 warnings) | Tech debt: 63d 5h 35min
 
@@ -657,7 +657,7 @@ Summary-oriented JSON for AI agents, CI/CD, and programmatic consumption. Includ
   "computedMetricOutcomes": [],
   "abstentions": [],
   "health": { "complexity": { "score": 65, "label": "Fair", "threshold": { "warning": 50, "error": 25 }, "coverage": { "state": "measured", "measured": 2263, "eligible": 2263, "ratio": 1.0, "unit": "callables", "basis": "complexity.ccn.count", "reason": null }, "decomposition": [...] } },
-  "worstNamespaces": [{ "symbolPath": "App\\Payment", "healthOverall": 31, "reason": "low cohesion, high complexity" }],
+  "worstNamespaces": [{ "symbolPath": "App\\Payment", "healthOverall": 31, "reason": "Ranking (at or below catalog warning): cohesion, complexity" }],
   "worstClasses": [{ "symbolPath": "App\\Payment\\PaymentService", "file": "src/...", "healthOverall": 28, "metrics": {...} }],
   "violations": [{ "file": "src/...", "line": 42, "symbol": "...", "namespace": "App\\Service", "rule": "complexity.ccn", "code": "complexity.ccn", "severity": "error", "message": "...", "metricValue": 15, "threshold": 10, "acceptedLevel": null }]
 }

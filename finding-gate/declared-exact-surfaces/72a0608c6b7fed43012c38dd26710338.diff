@@ -1,0 +1,52 @@
+--- candidate
++++ reference (mapped)
+@@ -1,11 +1,13 @@
+-visible 1014
+-src/Complex.php (3 violations)
+-  ERROR  Complex::score
+-    Cyclomatic complexity is 8, exceeds threshold of 3. Switch cases: +0; match conditions: +0. Cognitive: 7. NPath: 128.  [complexity.ccn]
+-
+-  ERROR  Complex::score
+-    Cognitive complexity is 7, exceeds threshold of 3. Top: if +1 L10, if +1 L11, if +1 L12.  [complexity.cognitive]
+-
+-  WARN  Complex::score
+-    NPath complexity is 128 (moderate), exceeds threshold of 100. Top factors: ×2 if L10, ×2 if L11, ×2 if L12.  [complexity.npath]
+-    Recommendation: Check which combinations of these branches can occur together.
++visible 1467
++src/Complex.php (3 violations)
++  ERROR  Complex::score
++    Cyclomatic complexity is 8, exceeds threshold of 3. Consider extracting methods or simplifying conditions  [complexity.ccn]
++    Recommendation: Cyclomatic complexity: 8 (threshold: 3) — high CCN with low cognitive complexity (7) suggests mechanical branching (switch/match). Lower refactoring priority.
++
++  ERROR  Complex::score
++    Cognitive complexity is 7, exceeds threshold of 3. Top: if +1 L10, if +1 L11, if +1 L12. Reduce nesting and break into smaller methods  [complexity.cognitive]
++    Recommendation: Cognitive complexity: 7 (threshold: 3). Top: if +1 L10, if +1 L11, if +1 L12 — deeply nested, hard to follow
++
++  WARN  Complex::score
++    NPath complexity (execution paths) is 128 (moderate), exceeds threshold of 100. Chain: ×2 if L10, ×2 if L11, ×2 if L12. Reduce branching or extract methods  [complexity.npath]
++    Recommendation: NPath complexity: 128 (threshold: 100). Chain: ×2 if L10, ×2 if L11, ×2 if L12 — explosive number of execution paths
+@@ -23,11 +25,13 @@
+-invocation-format:text-detail 1014
+-src/Complex.php (3 violations)
+-  ERROR  Complex::score
+-    Cyclomatic complexity is 8, exceeds threshold of 3. Switch cases: +0; match conditions: +0. Cognitive: 7. NPath: 128.  [complexity.ccn]
+-
+-  ERROR  Complex::score
+-    Cognitive complexity is 7, exceeds threshold of 3. Top: if +1 L10, if +1 L11, if +1 L12.  [complexity.cognitive]
+-
+-  WARN  Complex::score
+-    NPath complexity is 128 (moderate), exceeds threshold of 100. Top factors: ×2 if L10, ×2 if L11, ×2 if L12.  [complexity.npath]
+-    Recommendation: Check which combinations of these branches can occur together.
++invocation-format:text-detail 1467
++src/Complex.php (3 violations)
++  ERROR  Complex::score
++    Cyclomatic complexity is 8, exceeds threshold of 3. Consider extracting methods or simplifying conditions  [complexity.ccn]
++    Recommendation: Cyclomatic complexity: 8 (threshold: 3) — high CCN with low cognitive complexity (7) suggests mechanical branching (switch/match). Lower refactoring priority.
++
++  ERROR  Complex::score
++    Cognitive complexity is 7, exceeds threshold of 3. Top: if +1 L10, if +1 L11, if +1 L12. Reduce nesting and break into smaller methods  [complexity.cognitive]
++    Recommendation: Cognitive complexity: 7 (threshold: 3). Top: if +1 L10, if +1 L11, if +1 L12 — deeply nested, hard to follow
++
++  WARN  Complex::score
++    NPath complexity (execution paths) is 128 (moderate), exceeds threshold of 100. Chain: ×2 if L10, ×2 if L11, ×2 if L12. Reduce branching or extract methods  [complexity.npath]
++    Recommendation: NPath complexity: 128 (threshold: 100). Chain: ×2 if L10, ×2 if L11, ×2 if L12 — explosive number of execution paths

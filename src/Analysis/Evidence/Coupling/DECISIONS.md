@@ -93,9 +93,9 @@ raw value stays published. The multiple still belongs to one graph: do not compa
 it between runs over different code.
 
 **Only classes are judged; interfaces, traits and enums still take part in the
-graph.** The advice is to split a class or extract an interface. A central
-interface is the result of that advice, a central enum is a shared vocabulary, and
-a trait is copied into its users. Reporting them would report the cure.
+graph.** Interfaces and enums can intentionally provide shared vocabulary,
+and traits are composed into their users. The class finding reports the
+observed graph position; it cannot establish the impact of a particular edit.
 
 ## RFC
 

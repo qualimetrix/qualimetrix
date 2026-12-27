@@ -127,6 +127,13 @@ configuration, and Cohesion projects its exact value to
 worker payload; it is Cohesion-owned invocation state with an explicit reset
 point.
 
+`LcomRule` reports connected components and graph vertices for the exact
+declaration. The vertex count accounts for exclusions and stateless merging.
+The recommendation gives the separate eligible public-method count and available
+TCC/LCC scores. Two such methods yield just one pair. An unread trait can
+change the graph, so the finding flags known gaps. Component counts alone
+cannot establish how many responsibilities a class has.
+
 LCOM4 counts connected groups of instance methods through shared property
 access or calls to instance methods through `$this`, `self`, `static`, the own
 class name or `$this::` (a non-static call through the own name forwards `$this`

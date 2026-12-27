@@ -266,7 +266,7 @@ final class DataClassDetectionTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(0, $findings[0]->metricValue);
-        self::assertStringContainsString('only 0% of the public interface is behavior', $findings[0]->message);
+        self::assertStringContainsString('WOC 0% <=', $findings[0]->message);
     }
 
     #[Test]

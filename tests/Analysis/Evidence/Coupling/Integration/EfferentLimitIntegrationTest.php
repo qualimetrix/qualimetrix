@@ -60,7 +60,37 @@ final class EfferentLimitIntegrationTest extends TestCase
         $finding = $this->findings(2)['coupling.ce App\Access\Guard'];
         self::assertSame(['error', 6, 6], [$finding['severity'], $finding['metricValue'], $finding['threshold']]);
         self::assertSame('Class depends on 6 classes (Ce: 6, threshold: 6)', $finding['message']);
-        self::assertStringStartsWith('Top dependencies: L1, L2', (string) $finding['recommendation']);
+        self::assertSame('The graph groups declarations by class name. Top dependencies: L1, L2, L3, L4, L5.', $finding['recommendation']);
+    }
+
+    #[Test]
+    public function itReportsTheSameGraphForTwoDeclarationsWithDifferentOutgoingTargets(): void
+    {
+        $this->write('qmx.yaml', <<<'YAML'
+            coupling:
+              framework-namespaces: [{subtree: Vendor}]
+            rules:
+              coupling.cbo: { scope: application, class: { warning: 1, error: 5 } }
+              coupling.ce: { class: { warning: 2, error: 5 } }
+            only_rules: [coupling.cbo, coupling.ce]
+            YAML);
+        $this->guard(1);
+        $this->write('src/Other.php', '<?php namespace App\Access; class Guard { public \Vendor\Base $base; }');
+        $payload = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'json', '--workers' => '0', '--no-cache' => true], Command::SUCCESS);
+        self::assertIsList($payload['violations']);
+        $rows = array_filter($payload['violations'], static fn(array $row): bool => $row['symbol'] === 'App\Access\Guard');
+        self::assertEqualsCanonicalizing(['coupling.ce', 'coupling.ce', 'coupling.cbo', 'coupling.cbo'], array_column($rows, 'channel'));
+        foreach ($rows as $row) {
+            if ($row['channel'] === 'coupling.ce') {
+                self::assertSame('Class depends on 2 classes (Ce: 2, threshold: 2)', $row['message']);
+                self::assertStringStartsWith('The graph groups declarations by class name.', $row['recommendation']);
+            } else {
+                self::assertSame('CBO_APP: 1 distinct class (threshold: 1), framework excluded; unfiltered graph for this class name: 0 incoming (Ca), 2 outgoing (Ce), 1 outgoing framework target', $row['message']);
+                self::assertStringStartsWith('Unfiltered graph. Top dependencies:', $row['recommendation']);
+            }
+            self::assertStringContainsString('Base', $row['recommendation']);
+            self::assertStringContainsString('L1', $row['recommendation']);
+        }
     }
 
     #[Test]
@@ -103,6 +133,7 @@ final class EfferentLimitIntegrationTest extends TestCase
         $this->guard(4);
         $before = $this->findings(Command::SUCCESS);
         self::assertSame('Namespace depends on 4 classes outside it (Ce: 4, threshold: 4)', $before['coupling.ce App\Access']['message']);
+        self::assertSame('Only declarations in this namespace contribute. Subnamespaces count as outside.', $before['coupling.ce App\Access']['recommendation']);
 
         for ($i = 1; $i <= 4; $i++) {
             unlink($this->root . "/src/Lib/L{$i}.php");

@@ -24,8 +24,8 @@ use Qualimetrix\Core\Symbol\SymbolType;
 /**
  * Hierarchical rule that checks cognitive complexity at callable and class levels.
  *
- * - Callable level: checks the cognitive complexity of one method or global function
- * - Class level: checks maximum cognitive complexity among class methods
+ * - Callable level: checks the cognitive complexity of one callable
+ * - Class level: checks maximum cognitive complexity among methods and property hooks
  */
 #[CliAlias('cognitive-warning', 'callable.warning')]
 #[CliAlias('cognitive-error', 'callable.error')]
@@ -35,7 +35,7 @@ final class CognitiveComplexityRule extends AbstractRule implements Hierarchical
 {
     public const string NAME = 'complexity.cognitive';
 
-    public const string DESCRIPTION = 'Checks cognitive complexity at method and class levels';
+    public const string DESCRIPTION = 'Checks cognitive complexity at callable and class levels';
     public const string DOCS_PAGE = 'rules/complexity.md';
 
     public const int REMEDIATION_MINUTES = 30;
@@ -178,10 +178,9 @@ final class CognitiveComplexityRule extends AbstractRule implements Hierarchical
             symbolPath: $subject->toSymbolPath(),
             ruleName: $this->getName(),
             code: self::NAME,
-            message: \sprintf('Cognitive complexity is %d, ' . ThresholdCrossing::of($cognitiveValue, $threshold)->value . ' threshold of %d.%s Reduce nesting and break into smaller methods', $cognitiveValue, $threshold, $breakdown !== '' ? " {$breakdown}." : ''),
+            message: \sprintf('Cognitive complexity is %d, ' . ThresholdCrossing::of($cognitiveValue, $threshold)->value . ' threshold of %d.%s', $cognitiveValue, $threshold, $breakdown !== '' ? " {$breakdown}." : ''),
             severity: $severity,
             metricValue: $cognitiveValue,
-            recommendation: \sprintf('Cognitive complexity: %d (threshold: %d)%s — deeply nested, hard to follow', $cognitiveValue, $threshold, $breakdown !== '' ? ". {$breakdown}" : ''),
             threshold: $threshold,
         );
     }
@@ -231,10 +230,9 @@ final class CognitiveComplexityRule extends AbstractRule implements Hierarchical
             symbolPath: $subject->toSymbolPath(),
             ruleName: $this->getName(),
             code: self::NAME,
-            message: \sprintf('Maximum method cognitive complexity is %d, ' . ThresholdCrossing::of($maximum, $threshold)->value . ' threshold of %d. Refactor the most complex methods', $maximum, $threshold),
+            message: \sprintf('Maximum cognitive complexity among methods and property hooks is %d, ' . ThresholdCrossing::of($maximum, $threshold)->value . ' threshold of %d.', $maximum, $threshold),
             severity: $severity,
             metricValue: $maximum,
-            recommendation: \sprintf('Max cognitive complexity: %d (threshold: %d) — deeply nested, hard to follow', $maximum, $threshold),
             threshold: $threshold,
         );
     }

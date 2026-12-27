@@ -19,10 +19,7 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Core\Symbol\SymbolType;
 
 /**
- * Rule that checks number of methods per class.
- *
- * Too many methods indicate a class may be doing too much
- * and should be split into smaller focused classes.
+ * Checks the method count after excluding simple getters and setters.
  */
 #[CliAlias('method-count-warning', 'warning')]
 #[CliAlias('method-count-error', 'error')]
@@ -105,8 +102,10 @@ final class MethodCountRule extends AbstractRule
             $options->getSeverity($methodCount),
             ['warning' => $options->warning, 'error' => $options->error],
             static fn(int|float $threshold, ThresholdCrossing $crossing): array => [
-                \sprintf('Method count is %d, %s threshold of %d. Consider splitting into smaller focused classes', $methodCount, $crossing->value, $threshold),
-                \sprintf('Methods: %d (threshold: %d) — too many methods', $methodCount, $threshold),
+                \sprintf('Method count is %d, %s threshold of %d.', $methodCount, $crossing->value, $threshold),
+                $methodCount > 1
+                    ? 'Simple accessors are excluded. Check which methods share state or call one another.'
+                    : 'Simple accessors are excluded.',
             ],
         );
     }

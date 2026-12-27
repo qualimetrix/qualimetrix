@@ -133,6 +133,9 @@ final class NpathComplexityVisitor extends NodeVisitorAbstract implements Declar
 
         foreach ($this->scopes as $fqn => $scope) {
             $metrics = (new MetricBag())->with('complexity.npath', $this->npath[$fqn] ?? 1);
+            if (($this->npath[$fqn] ?? 1) >= NpathArithmetic::LIMIT) {
+                $metrics = $metrics->withEntry('npath-complexity.cap', ['value' => NpathArithmetic::LIMIT]);
+            }
 
             foreach ($this->factors[$fqn] ?? [] as $factor) {
                 $metrics = $metrics->withEntry('npath-complexity.factors', [
@@ -186,7 +189,7 @@ final class NpathComplexityVisitor extends NodeVisitorAbstract implements Declar
     {
         $fqn = $scope->traversalKey;
         $this->methodStack[] = ['fqn' => $fqn, 'depth' => \count($this->methodStack)];
-        $this->npath[$fqn] = min($npath, NpathExpressionCalculator::MAX_NPATH);
+        $this->npath[$fqn] = min($npath, NpathArithmetic::LIMIT);
         $this->scopes[$fqn] = $scope;
     }
 
@@ -215,14 +218,14 @@ final class NpathComplexityVisitor extends NodeVisitorAbstract implements Declar
                 $this->factors[$this->calculatingFqn][] = [
                     'type' => $this->getStmtTypeLabel($stmt),
                     'line' => $stmt->getStartLine(),
-                    'factor' => min($stmtNpath, NpathExpressionCalculator::MAX_NPATH),
+                    'factor' => min($stmtNpath, NpathArithmetic::LIMIT),
                 ];
             }
 
-            $npath = $this->expressionCalculator->saturatingMultiply($npath, $stmtNpath);
+            $npath = NpathArithmetic::multiply($npath, $stmtNpath);
 
-            if ($npath >= NpathExpressionCalculator::MAX_NPATH) {
-                return NpathExpressionCalculator::MAX_NPATH;
+            if ($npath >= NpathArithmetic::LIMIT) {
+                return NpathArithmetic::LIMIT;
             }
         }
 
@@ -261,7 +264,7 @@ final class NpathComplexityVisitor extends NodeVisitorAbstract implements Declar
     {
         $contributions = $this->expressionCalculator->calculateContributions($expression);
 
-        return $this->expressionCalculator->saturatingAdd(
+        return NpathArithmetic::add(
             max(1, $contributions['ordinary']),
             $contributions['nullsafe'],
         );
@@ -275,11 +278,11 @@ final class NpathComplexityVisitor extends NodeVisitorAbstract implements Declar
 
         foreach ($expressions as $expression) {
             $contributions = $this->expressionCalculator->calculateContributions($expression);
-            $ordinary = $this->expressionCalculator->saturatingAdd($ordinary, $contributions['ordinary']);
-            $nullsafe = $this->expressionCalculator->saturatingAdd($nullsafe, $contributions['nullsafe']);
+            $ordinary = NpathArithmetic::add($ordinary, $contributions['ordinary']);
+            $nullsafe = NpathArithmetic::add($nullsafe, $contributions['nullsafe']);
         }
 
-        return $this->expressionCalculator->saturatingAdd(max(1, $ordinary), $nullsafe);
+        return NpathArithmetic::add(max(1, $ordinary), $nullsafe);
     }
 
     private function calculateIfNpath(If_ $if): int
@@ -290,10 +293,10 @@ final class NpathComplexityVisitor extends NodeVisitorAbstract implements Declar
         // - if with else: NPath = NPath(cond) + NPath(then) + NPath(else)
         // - if-elseif-...-else: NPath(cond) + sum of all branches
         $npath = $this->expressionCalculator->calculate($if->cond);
-        $npath = $this->expressionCalculator->saturatingAdd($npath, $this->calculateSequenceNpath($if->stmts));
+        $npath = NpathArithmetic::add($npath, $this->calculateSequenceNpath($if->stmts));
 
         foreach ($if->elseifs as $elseif) {
-            $npath = $this->expressionCalculator->saturatingAdd(
+            $npath = NpathArithmetic::add(
                 $npath,
                 $this->expressionCalculator->calculate($elseif->cond),
                 $this->calculateSequenceNpath($elseif->stmts),
@@ -301,10 +304,10 @@ final class NpathComplexityVisitor extends NodeVisitorAbstract implements Declar
         }
 
         if ($if->else !== null) {
-            $npath = $this->expressionCalculator->saturatingAdd($npath, $this->calculateSequenceNpath($if->else->stmts));
+            $npath = NpathArithmetic::add($npath, $this->calculateSequenceNpath($if->else->stmts));
         } else {
             // Implicit else path (skip-path)
-            $npath = $this->expressionCalculator->saturatingAdd($npath, 1);
+            $npath = NpathArithmetic::add($npath, 1);
         }
 
         return $npath;
@@ -316,7 +319,7 @@ final class NpathComplexityVisitor extends NodeVisitorAbstract implements Declar
     private function calculateLoopNpath(?Expr $cond, array $stmts): int
     {
         // NPath(loop) = NPath(cond) + NPath(body) + 1 (exit path)
-        return $this->expressionCalculator->saturatingAdd(
+        return NpathArithmetic::add(
             $cond !== null ? $this->expressionCalculator->calculate($cond) : 0,
             $this->calculateSequenceNpath($stmts),
             1,
@@ -327,7 +330,7 @@ final class NpathComplexityVisitor extends NodeVisitorAbstract implements Declar
     {
         // Nejmeh 1988: NPath(for) = NPath(cond) + NPath(body) + 1
         // Same as while: condition paths + body paths + exit path
-        return $this->expressionCalculator->saturatingAdd(
+        return NpathArithmetic::add(
             $this->calculateExpressions($for->init),
             $this->calculateExpressions($for->cond),
             $this->calculateExpressions($for->loop),
@@ -338,7 +341,7 @@ final class NpathComplexityVisitor extends NodeVisitorAbstract implements Declar
 
     private function calculateForeachNpath(Foreach_ $foreach): int
     {
-        return $this->expressionCalculator->saturatingAdd(
+        return NpathArithmetic::add(
             $this->expressionCalculator->calculate($foreach->expr),
             $foreach->keyVar instanceof Expr ? $this->expressionCalculator->calculate($foreach->keyVar) : 0,
             $this->expressionCalculator->calculate($foreach->valueVar),
@@ -353,11 +356,11 @@ final class NpathComplexityVisitor extends NodeVisitorAbstract implements Declar
         $npath = $this->expressionCalculator->calculate($switch->cond);
 
         if (!array_any($switch->cases, static fn(Case_ $case): bool => $case->cond === null)) {
-            $npath = $this->expressionCalculator->saturatingAdd($npath, 1);
+            $npath = NpathArithmetic::add($npath, 1);
         }
 
         foreach ($switch->cases as $case) {
-            $npath = $this->expressionCalculator->saturatingAdd(
+            $npath = NpathArithmetic::add(
                 $npath,
                 $case->cond !== null ? $this->expressionCalculator->calculate($case->cond) : 0,
                 max(1, $this->calculateSequenceNpath($case->stmts)),
@@ -377,14 +380,14 @@ final class NpathComplexityVisitor extends NodeVisitorAbstract implements Declar
         $npath = $this->calculateSequenceNpath($try->stmts);
 
         foreach ($try->catches as $catch) {
-            $npath = $this->expressionCalculator->saturatingAdd($npath, $this->calculateSequenceNpath($catch->stmts));
+            $npath = NpathArithmetic::add($npath, $this->calculateSequenceNpath($catch->stmts));
         }
 
-        $npath = $this->expressionCalculator->saturatingAdd($npath, 1);
+        $npath = NpathArithmetic::add($npath, 1);
 
         if ($try->finally !== null) {
             // Finally always executes, multiplicative with all paths
-            $npath = $this->expressionCalculator->saturatingMultiply(
+            $npath = NpathArithmetic::multiply(
                 $npath,
                 $this->calculateSequenceNpath($try->finally->stmts),
             );
@@ -399,7 +402,7 @@ final class NpathComplexityVisitor extends NodeVisitorAbstract implements Declar
         $npath = 0;
 
         foreach ($expressions as $expression) {
-            $npath = $this->expressionCalculator->saturatingAdd(
+            $npath = NpathArithmetic::add(
                 $npath,
                 $this->expressionCalculator->calculate($expression),
             );
