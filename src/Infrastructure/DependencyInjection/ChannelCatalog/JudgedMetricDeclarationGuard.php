@@ -39,9 +39,8 @@ final class JudgedMetricDeclarationGuard
      * body actually reads: that is a property of an observed run, and only a
      * run comparing published magnitudes against the declaration can say it.
      *
-     * **The channels this check says nothing about — seven, named, so the set
-     * cannot grow in silence.** Six are static channels that declare no
-     * judged metric at all, and the seventh is a whole run-time family:
+     * **Channels outside this check.** Eight static channels declare no
+     * judged metric. A further family resolves its channels at run time:
      *
      * 1. `architecture.circular-dependency` — magnitude, publishes a cycle's
      *    member count from the dependency graph.
@@ -59,9 +58,9 @@ final class JudgedMetricDeclarationGuard
      * 6. `cohesion.unmatched-exclude-method` — a secondary LCOM channel,
      *    publishes magnitude 1 per unmatched configured method name from
      *    whole-project declaration evidence, not the primary LCOM metric.
-     * 7. The two coupling namespace limit audits report magnitude 1 per
-     *    unmatched selector, independent of the namespace measurement.
-     * 7. every channel of the computed-metric family — resolved at run time
+     * 7. `coupling.unmatched-cbo-limit` — magnitude 1 per unmatched CBO selector.
+     * 8. `coupling.unmatched-ce-limit` — magnitude 1 per unmatched Ce selector.
+     * 9. every channel of the computed-metric family — resolved at run time
      *    from configuration, so no build-time pass can see its keys at all.
      *
      * @param class-string $class

@@ -221,6 +221,69 @@ final class EfferentLimitIntegrationTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['cbo'])]
+    #[TestWith(['ce'])]
+    public function itJudgesOnlyAbsencesProvedBesideAnAuthoredExclude(string $metric): void
+    {
+        $channel = "coupling.unmatched-$metric-limit";
+        $this->write('qmx.yaml', <<<YAML
+            only_rules: [coupling.$metric]
+            exclude: [{subtree: src/Legacy}]
+            rules:
+              coupling.$metric:
+                namespace:
+                  limits:
+                    'exact:App\Hidden': {warning: 7, error: 9}
+                    'subtree:App\Gone': {warning: 7, error: 9}
+            YAML);
+        $input = ['paths' => ['src'], '--format' => 'json', '--workers' => '0'];
+        $this->write('src/Legacy/H.php', '<?php namespace App\Hidden; class H {}');
+        $mixed = $this->qmx(CheckCommand::class, $input, 0);
+        self::assertSame([$channel], array_column($mixed['violations'], 'channel'));
+        self::assertStringContainsString('subtree:App\Gone', $mixed['violations'][0]['message']);
+        self::assertSame(['exact:App\Hidden'], array_column($mixed['projectScope']['unjudgedValues'], 'pattern'));
+        self::assertNotContains($channel, $mixed['projectScope']['unjudgedChannels']);
+        $baseline = ['paths' => ['src'], 'baseline' => 'baseline.json'];
+        $this->qmx(BaselineGenerateCommand::class, $baseline, 0);
+        $entries = $this->entries();
+        self::assertCount(1, $entries);
+
+        $file = $this->root . '/src/Legacy/H.php';
+        chmod($file, 0o000);
+        try {
+            // Privileged runners can read mode 000. An invalid declaration also closes the survey.
+            if (is_readable($file)) {
+                chmod($file, 0o600);
+                $this->write('src/Legacy/H.php', '<?php namespace ???;');
+            }
+            $unknown = $this->qmx(CheckCommand::class, $input, 0);
+            $this->qmx(BaselineUpdateCommand::class, $baseline + ['--remove-stale' => true], 0);
+        } finally {
+            chmod($file, 0o600);
+        }
+        self::assertSame([], $unknown['violations']);
+        self::assertEqualsCanonicalizing(['exact:App\Hidden', 'subtree:App\Gone'], array_column($unknown['projectScope']['unjudgedValues'], 'pattern'));
+        self::assertContains($channel, $unknown['projectScope']['unjudgedChannels']);
+        self::assertSame($entries, $this->entries());
+
+        $off = $this->qmx(CheckCommand::class, $input + ['--only-rule' => ["coupling.$metric:namespace"]], 0);
+        self::assertSame([], $off['violations']);
+        self::assertSame([], $off['projectScope']['unjudgedValues']);
+        self::assertNotContains($channel, $off['projectScope']['unjudgedChannels']);
+    }
+
+    #[Test]
+    public function itWithholdsAMissWithoutAnAcceptedNamespaceMap(): void
+    {
+        $this->write('composer.json', '{"autoload":{"classmap":["src/"]}}');
+        $this->limits(['exact:App\Absent']);
+        $report = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'json'], 0);
+        self::assertSame([], $report['violations']);
+        self::assertSame(['exact:App\Absent'], array_column($report['projectScope']['unjudgedValues'], 'pattern'));
+        self::assertContains('coupling.unmatched-ce-limit', $report['projectScope']['unjudgedChannels']);
+    }
+
+    #[Test]
     public function itSharesTheCompleteMainScopeWithBothDirectiveSweeps(): void
     {
         $this->write('composer.json', json_encode(['autoload' => ['psr-4' => ['App\\' => 'src/']], 'autoload-dev' => ['psr-4' => ['App\\Tests\\' => 'tests/']]], \JSON_THROW_ON_ERROR));
@@ -230,7 +293,9 @@ final class EfferentLimitIntegrationTest extends TestCase
         for ($i = 1; $i <= 7; ++$i) {
             $keys[] = 'exact:App\Tests\T' . $i;
         }
-        $this->limits($keys);
+        $this->guard(5, "/** @qmx-threshold coupling.ce 6 -- keep a tighter class boundary */\n");
+        $this->limits($keys, 'limits.yaml');
+        $this->write('qmx.yaml', "imports: [limits.yaml]\nrules:\n  coupling.ce: {class: {threshold: 20}}\n");
         $input = ['paths' => ['src'], '--format' => 'json'];
         $report = $this->qmx(CheckCommand::class, $input, 0);
         self::assertCount(1, $report['violations']);
@@ -240,6 +305,7 @@ final class EfferentLimitIntegrationTest extends TestCase
         self::assertNotContains('coupling.unmatched-ce-limit', $scope['unjudgedChannels']);
         foreach (['narrow', 'full'] as $sweep) {
             $audit = $this->qmx(DirectivesCommand::class, $input + ['--sweep' => $sweep], 0);
+            self::assertSame(['guard'], array_column($audit['directives'], 'effect'));
             self::assertSame($scope['unjudgedValues'], $audit['scope']['project_scope']['unjudgedValues']);
             self::assertStringNotContainsString('App\Tests\T7', $audit['scope']['note']);
         }

@@ -314,11 +314,14 @@ paths, so such code cannot hide its match. The walk counts those
 files in `BeyondRoot`, since they have no project-relative path.
 Removed-entry and generated-PHP counts keep their different units.
 
-Seven declaration-absence channels ask the first question:
+Nine declaration-absence channels ask the first question:
 `architecture.empty-template`, `architecture.unmatched-exclude`,
 `architecture.unreachable-layer`, `architecture.unmatched-type`,
 `cohesion.unmatched-exclude-method`,
-`coupling.unmatched-framework-namespace` and `suppression.unmatched-namespace`.
+`coupling.unmatched-framework-namespace`, `coupling.unmatched-cbo-limit`,
+`coupling.unmatched-ce-limit` and `suppression.unmatched-namespace`.
+The two limit audits report individual unjudged selectors and name the
+channel as unjudged only when all its configured selectors were withheld.
 `discovery.unmatched-exclude`, `suppression.unmatched-path` and
 `suppression.unmatched-rule-ledger` use selector/path completeness; rule-ledger
 namespace values also ask the first question. Finding owns this vocabulary.
