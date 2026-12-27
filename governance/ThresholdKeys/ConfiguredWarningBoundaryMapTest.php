@@ -103,7 +103,7 @@ final class ConfiguredWarningBoundaryMapTest extends TestCase
     }
 
     /**
-     * @return array<string, array<string, int|float>>
+     * @return array<string, array<string, int|float|null>>
      */
     private static function realMap(): array
     {

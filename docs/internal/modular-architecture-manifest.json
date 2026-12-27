@@ -546,6 +546,14 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\ExitPolicy"
+        },
+        {
+          "owner": "Analysis.Finding",
+          "source_fqcn": "Qualimetrix\\Analysis\\Finding\\RuleConfiguration\\OptionActivityResolution"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\NamespaceLimits"
         }
       ]
     },
@@ -690,6 +698,10 @@
         {
           "owner": "Reporting",
           "source_fqcn": "Qualimetrix\\Reporting\\FindingProjection\\Configuration\\ConfiguredFindingExclusionsResolver"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\NamespaceLimits"
         }
       ]
     },
@@ -778,6 +790,14 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Observation\\Roster\\RosterSelector"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\NamespaceLimit"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\NamespaceLimits"
         }
       ]
     },
@@ -8708,6 +8728,10 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Observation\\ReachPopulation"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\LimitAudit"
         }
       ]
     },
@@ -9476,6 +9500,10 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Observation\\ReachPopulation"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\LimitAudit"
         }
       ]
     },
@@ -10273,6 +10301,10 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Reach\\ForbiddenReachRule"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\LimitMiss"
         }
       ]
     },
@@ -10485,6 +10517,10 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Reach\\ForbiddenReachRule"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\LimitMiss"
         }
       ]
     },
@@ -10613,6 +10649,10 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Reach\\ForbiddenReachRule"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\LimitMiss"
         }
       ]
     },
@@ -10809,6 +10849,10 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Observation\\ReachPopulation"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\LimitAudit"
         }
       ]
     },
@@ -10943,6 +10987,14 @@
         {
           "owner": "Reporting",
           "source_fqcn": "Qualimetrix\\Reporting\\Formatter\\Prose\\RuleAbstentionNarrator"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\DirectiveAudit\\DirectiveAuditReport"
+        },
+        {
+          "owner": "Reporting",
+          "source_fqcn": "Qualimetrix\\Reporting\\Contract\\Report\\ReportProjectScope"
         }
       ]
     },
@@ -11177,6 +11229,10 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Reach\\ForbiddenReachRule"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\LimitMiss"
         }
       ]
     },
@@ -12105,6 +12161,14 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Reach\\ForbiddenReachRule"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\LimitAudit"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\LimitMiss"
         }
       ]
     },
@@ -12451,14 +12515,6 @@
         },
         {
           "owner": "Analysis.Evidence.Coupling",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Cbo\\CboOptions"
-        },
-        {
-          "owner": "Analysis.Evidence.Coupling",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Efferent\\EfferentOptions"
-        },
-        {
-          "owner": "Analysis.Evidence.Coupling",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Instability\\InstabilityOptions"
         },
         {
@@ -12559,10 +12615,6 @@
         },
         {
           "owner": "Analysis.Evidence.Coupling",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Cbo\\CboOptions"
-        },
-        {
-          "owner": "Analysis.Evidence.Coupling",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Cbo\\ClassCboOptions"
         },
         {
@@ -12592,6 +12644,14 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Explanation\\BaselineConfiguredThresholds"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Cbo\\CboOptions"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Efferent\\EfferentOptions"
         }
       ]
     },
@@ -12719,10 +12779,6 @@
         },
         {
           "owner": "Analysis.Evidence.Coupling",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Cbo\\NamespaceCboOptions"
-        },
-        {
-          "owner": "Analysis.Evidence.Coupling",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Instability\\NamespaceInstabilityOptions"
         },
         {
@@ -12790,6 +12846,10 @@
         {
           "owner": "Analysis.Evidence.CodeSmell",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\ParameterCount\\LongParameterListOptions"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\NamespaceBand"
         }
       ]
     },
@@ -12934,6 +12994,14 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Reach\\ForbiddenReachOptions"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Efferent\\NamespaceEfferentOptions"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\NamespaceBand"
         }
       ]
     },
@@ -12982,12 +13050,6 @@
         {
           "owner": "Analysis.Evidence.Coupling",
           "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Cbo\\ClassCboOptions",
-          "carrier_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\Rule\\OptionLanguage\\RuleOptionSurface"
-        },
-        {
-          "owner": "Analysis.Evidence.Coupling",
-          "relation": "contract_surface",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Instability\\ClassInstabilityOptions",
           "carrier_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\Rule\\OptionLanguage\\RuleOptionSurface"
         },
@@ -13001,12 +13063,6 @@
           "owner": "Analysis.Evidence.Coupling",
           "relation": "contract_surface",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Distance\\DistanceOptions",
-          "carrier_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\Rule\\OptionLanguage\\RuleOptionSurface"
-        },
-        {
-          "owner": "Analysis.Evidence.Coupling",
-          "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Cbo\\NamespaceCboOptions",
           "carrier_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\Rule\\OptionLanguage\\RuleOptionSurface"
         },
         {
@@ -13031,6 +13087,12 @@
           "owner": "Analysis.Evidence.Size",
           "relation": "contract_surface",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Size\\PropertyCount\\PropertyCountOptions",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\Rule\\OptionLanguage\\RuleOptionSurface"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\NamespaceBand",
           "carrier_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\Rule\\OptionLanguage\\RuleOptionSurface"
         }
       ]
@@ -13292,6 +13354,14 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Reach\\ForbiddenReachOptions"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Efferent\\NamespaceEfferentOptions"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\NamespaceLimits"
         }
       ]
     },
@@ -13528,6 +13598,10 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\NewDeclarationOptions"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\NamespaceLimits"
         }
       ]
     },
@@ -13575,10 +13649,6 @@
         },
         {
           "owner": "Analysis.Evidence.Coupling",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Cbo\\NamespaceCboOptions"
-        },
-        {
-          "owner": "Analysis.Evidence.Coupling",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Instability\\NamespaceInstabilityOptions"
         },
         {
@@ -13608,6 +13678,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Invocation\\RuleOptions\\CliRuleOptionAddressing"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\NamespaceBand"
         }
       ]
     },
@@ -13710,10 +13784,6 @@
         },
         {
           "owner": "Analysis.Evidence.Coupling",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Cbo\\NamespaceCboOptions"
-        },
-        {
-          "owner": "Analysis.Evidence.Coupling",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\ClassRank\\ClassRankOptions"
         },
         {
@@ -13743,6 +13813,10 @@
         {
           "owner": "Analysis.Evidence.Size",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Size\\PropertyCount\\PropertyCountOptions"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\NamespaceBand"
         }
       ]
     },
@@ -13993,10 +14067,6 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Inline\\Threshold\\RuleValidatorMapFactory"
         },
         {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Explanation\\BaselineConfiguredThresholds"
-        },
-        {
           "owner": "Infrastructure.DependencyInjection",
           "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Parallel\\ParallelCollectorClassesCompilerPass"
         },
@@ -14027,6 +14097,10 @@
         {
           "owner": "Infrastructure.Rule",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Rule\\RuleRegistryInterface"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Baseline\\Explanation\\BaselineConfiguredThresholds"
         }
       ]
     },
@@ -14516,10 +14590,6 @@
         },
         {
           "owner": "Analysis.Evidence.Coupling",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Cbo\\NamespaceCboOptions"
-        },
-        {
-          "owner": "Analysis.Evidence.Coupling",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\ClassRank\\ClassRankOptions"
         },
         {
@@ -14549,6 +14619,10 @@
         {
           "owner": "Analysis.Evidence.Size",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Size\\PropertyCount\\PropertyCountOptions"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\NamespaceBand"
         }
       ]
     },
@@ -15173,6 +15247,10 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Reach\\ForbiddenReachRule"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\LimitMiss"
         }
       ]
     },
@@ -23397,6 +23475,10 @@
         {
           "owner": "Analysis.Evidence.Coupling",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Configuration\\FrameworkNamespaceSelectorParser"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\NamespaceLimits"
         }
       ]
     },
@@ -23497,6 +23579,14 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\Document\\DotInput"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\NamespaceLimit"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\NamespaceLimits"
         }
       ]
     },
@@ -23753,6 +23843,14 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Invocation\\CliSelectorDecoder"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\NamespaceLimits"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\LimitMiss"
         }
       ]
     },
@@ -24960,6 +25058,10 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Reach\\ForbiddenReachRule"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\LimitMiss"
         }
       ]
     },
@@ -25964,6 +26066,14 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Observation\\ReachPopulation"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\LimitAudit"
+        },
+        {
+          "owner": "Analysis.Finding",
+          "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\Rule\\NamespaceLimitOptionsInterface"
         }
       ]
     },
@@ -26412,6 +26522,10 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\View\\ViewBinding"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\LimitMiss"
         }
       ]
     },
@@ -35981,6 +36095,57 @@
       "path": "src/Infrastructure/Console/Manual/OptionWords.php",
       "kind": "class",
       "owner": "Infrastructure.Console",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\NamespaceBand": {
+      "path": "src/Analysis/Evidence/Coupling/NamespaceLimit/NamespaceBand.php",
+      "kind": "trait",
+      "owner": "Analysis.Evidence.Coupling",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\NamespaceLimit": {
+      "path": "src/Analysis/Evidence/Coupling/NamespaceLimit/NamespaceLimit.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.Coupling",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\NamespaceLimits": {
+      "path": "src/Analysis/Evidence/Coupling/NamespaceLimit/NamespaceLimits.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.Coupling",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Finding\\Contract\\Rule\\NamespaceLimitOptionsInterface": {
+      "path": "src/Analysis/Finding/Contract/Rule/NamespaceLimitOptionsInterface.php",
+      "kind": "interface",
+      "owner": "Analysis.Finding",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Cbo\\CboOptions"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Efferent\\EfferentOptions"
+        }
+      ]
+    },
+    "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\LimitMiss": {
+      "path": "src/Analysis/Evidence/Coupling/NamespaceLimit/LimitMiss.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.Coupling",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\Coupling\\NamespaceLimit\\LimitAudit": {
+      "path": "src/Analysis/Evidence/Coupling/NamespaceLimit/LimitAudit.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.Coupling",
       "visibility": "internal",
       "consumers": []
     }

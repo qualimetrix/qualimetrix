@@ -28,6 +28,8 @@ case:layered-threshold|check:output:file	declared-delta/case-layered-threshold-c
 case:layered-threshold|format:json	declared-delta/case-layered-threshold-format-json.diff	Retain exact JSON escaping of revised diagnostic text after field mapping.
 case:name-case|check:output:file	declared-delta/case-name-case-check-output-file.diff	Retain exact JSON escaping of revised diagnostic text after field mapping.
 case:name-case|format:json	declared-delta/case-name-case-format-json.diff	Retain exact JSON escaping of revised diagnostic text after field mapping.
+case:namespace-limits|check:output:file	declared-delta/case-namespace-limits-check-output-file.diff	Clarify the inclusive Ce target.
+case:namespace-limits|format:json	declared-delta/case-namespace-limits-format-json.diff	Clarify the inclusive Ce target.
 case:rule-exclusion-ledger|check:output:file	declared-delta/case-rule-exclusion-ledger-check-output-file.diff	Retain exact JSON escaping of revised diagnostic text after field mapping.
 case:rule-exclusion-ledger|format:json	declared-delta/case-rule-exclusion-ledger-format-json.diff	Retain exact JSON escaping of revised diagnostic text after field mapping.
 case:rule-exclusion-ledger|format:suppressed	declared-delta/case-rule-exclusion-ledger-format-suppressed.diff	Retain exact JSON escaping of revised diagnostic text after field mapping.

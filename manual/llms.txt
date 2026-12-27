@@ -40,6 +40,8 @@ It reads source code and never runs or edits it. It does not check types, track 
 
 ## Rules
 
+For `coupling.cbo` and `coupling.ce`, set `namespace.limits` by `'exact:App\Billing'` or `'subtree:App'` with both `warning` and `error`. Exact wins, then deepest subtree. Each namespace is measured separately; others use the shared limits. Check `coupling.unmatched-cbo-limit`, `coupling.unmatched-ce-limit` and `projectScope.unjudgedValues`.
+
 Rules run by default unless marked *off*. Your own rules are limited to computed metrics; there is no plugin API for them. Thresholds are in [Default Thresholds](https://qualimetrix.dev/reference/default-thresholds.md). `qmx rules` prints the options of each rule.
 
 - **Complexity** ([page](https://qualimetrix.dev/rules/complexity.md)): `complexity.ccn` cyclomatic, `complexity.cognitive` nesting-aware, `complexity.npath` execution paths (class level *off*), `complexity.wmc` sum of a class's method complexities.

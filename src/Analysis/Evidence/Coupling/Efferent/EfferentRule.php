@@ -29,6 +29,7 @@ use Qualimetrix\Core\Symbol\SymbolType;
 final class EfferentRule extends AbstractRule implements HierarchicalRuleInterface
 {
     public const string NAME = 'coupling.ce';
+    public const string UNMATCHED = 'coupling.unmatched-ce-limit';
 
     public const string DESCRIPTION = 'Limits outgoing dependencies (Ce) of classes and namespaces on request';
     public const string DOCS_PAGE = 'rules/coupling.md';
@@ -69,6 +70,8 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
             foreach ($context->metrics->all(SymbolLevel::Namespace_) as $info) {
                 $findings[] = $this->namespaceFinding($info, $context, $this->options->namespace, $declaration);
             }
+            $audit = EfferentOptions::audit(self::NAME, self::UNMATCHED);
+            array_push($findings, ...$audit->findings($context, $this->options->namespace->limits, self::channelDeclarations()[self::UNMATCHED]));
         }
 
         return array_values(array_filter($findings));
@@ -94,6 +97,7 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
                 self::populationGate('own-types', self::NAME, SymbolLevel::Namespace_, 'namespace', self::keyThreshold('own-types', [MetricName::SIZE_CLASS_COUNT, MetricName::SIZE_TRAIT_COUNT, MetricName::SIZE_INTERFACE_COUNT, MetricName::SIZE_ENUM_COUNT], '>', 0, 'zero', true), 'The namespace declares no type of its own.'),
                 self::populationGate('own-ce', self::NAME, SymbolLevel::Namespace_, 'namespace', self::keyPresent('own-ce', [MetricName::COUPLING_CE_OWN]), 'Own Ce was not published.'),
             ),
+            self::UNMATCHED => self::namespaceLimitAudit(self::UNMATCHED, self::NAME),
         ];
     }
 
@@ -133,9 +137,10 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
         }
 
         $ce = (int) $metrics->require(MetricName::COUPLING_CE_OWN);
+        $options = $this->getEffectiveOptions($context, $options->forNamespace($info->symbolPath->namespace ?? ''), $subject);
 
         return $this->thresholdFinding(new SymbolInfo($subject, $info->file, $info->line), $ce, $options->getSeverity($ce), ['warning' => $options->warning, 'error' => $options->error], static fn(int|float $threshold): array => [
-            \sprintf('Namespace depends on %s outside it (Ce: %d, threshold: %d)', self::classes($ce), $ce, $threshold),
+            \sprintf('Namespace depends on %s outside it (Ce: %d, threshold: %d)', self::classes($ce), $ce, $threshold) . $options->suffix(),
             'Only declarations in this namespace contribute. Subnamespaces count as outside.',
         ]);
     }

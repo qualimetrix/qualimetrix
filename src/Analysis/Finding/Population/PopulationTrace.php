@@ -21,6 +21,9 @@ final class PopulationTrace
 
     private ?JudgedPopulation $frozen = null;
 
+    /** @var list<array{channel:string, option:string, pattern:string, occurrence:string, installed:list<string>}> */
+    private array $withheld = [];
+
     public function record(string $producer, FindingChannel $channel, SymbolLevel $level, PopulationIdentity $identity, ?string $gate, ?string $reason, bool $dataGap = true): void
     {
         if ($this->frozen !== null) {
@@ -34,11 +37,19 @@ final class PopulationTrace
         if ($reason === null) {
             throw new LogicException('An unjudged population member requires its declared reason.');
         }
+        if ($identity->configured !== null) {
+            $this->withheld[] = ['channel' => $channel->code, 'pattern' => $identity->canonical, ...$identity->configured];
+        }
         $key = \strlen($producer) . ":" . $producer . \strlen($channel->code) . ":" . $channel->code . "\0" . $level->value . "\0" . \strlen($gate) . ":" . $gate . "\0" . $identity->unit . "\0" . ($dataGap ? "1" : "0") . $reason;
         if (!isset($this->abstentions[$key])) {
             $this->abstentions[$key] = ['producer' => $producer, 'channel' => $channel, 'level' => $level, 'gate' => $gate,
                 'reason' => $reason, 'unit' => $identity->unit, 'count' => 0, 'examples' => [], 'dataGap' => $dataGap];
         }
+        $this->addExample($key, $identity);
+    }
+
+    private function addExample(string $key, PopulationIdentity $identity): void
+    {
         $group = &$this->abstentions[$key];
         ++$group['count'];
         if (!isset($group['examples'][$identity->canonical])
@@ -64,6 +75,6 @@ final class PopulationTrace
 
     public function freeze(): JudgedPopulation
     {
-        return $this->frozen ??= JudgedPopulation::fromSummary($this->summary());
+        return $this->frozen ??= JudgedPopulation::fromSummary($this->summary(), $this->withheld);
     }
 }

@@ -50,10 +50,13 @@ value did get worse.
 
 ## When absence means something
 
-**Only complete, comparable absence establishes staleness.** Disabled rules,
-narrow paths, exclusions or unreadable files can hide findings. Keep unjudged
-entries. A full configuration fingerprint invalidates everything on every
-change; a partial one gives false confidence.
+**Only complete, comparable absence establishes staleness.** Rules, paths,
+exclusions and unreadable files can hide findings. A full configuration
+fingerprint invalidates everything on every change; a partial one misleads.
+
+**Keep unjudged settings by channel and occurrence.** Moving to an installed
+package cannot establish staleness. Withholding the producer hides unrelated
+repairs and suggests cleanup.
 
 **A present group can be impossible to compare.** It is then reported at its own
 severity as not compared, neither accepted nor breached. Refusing narrow runs
@@ -113,11 +116,9 @@ brings the wrong attachments back.
 without the debt changing. It includes the dependency target: otherwise swapping
 one forbidden dependency for another keeps the count and passes.
 
-**The file is read once and replaced under a lock if unchanged.** All judgements
-use the bytes held before analysis, and publication compares their hash, so a
-concurrent edit is refused instead of overwritten. A second read could judge one
-file and replace another.
+**Read once and replace under lock if unchanged.** Judge the original bytes
+and compare their hash before publication to preserve concurrent edits.
 
-**Equal analysis writes equal bytes, except `generated`.** Entry order ignores whether an entry is
-usable, because that depends on configuration; a command with nothing to change
-writes nothing. Otherwise every scheduled run would produce a diff.
+**Equal analysis writes equal bytes, except `generated`.** Usability depends
+on configuration, so it cannot determine entry order. Skip unchanged writes
+to avoid scheduled timestamp churn.

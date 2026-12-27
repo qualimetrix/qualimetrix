@@ -46,6 +46,7 @@ use Qualimetrix\Core\Symbol\SymbolType;
 final class CboRule extends AbstractRule implements HierarchicalRuleInterface
 {
     public const string NAME = 'coupling.cbo';
+    public const string UNMATCHED = 'coupling.unmatched-cbo-limit';
 
     public const string DESCRIPTION = 'Checks CBO (Coupling Between Objects) for classes by default and namespaces on request';
     public const string DOCS_PAGE = 'rules/coupling.md';
@@ -126,6 +127,7 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
                 self::populationGate('own-classes', new FindingChannel(self::NAME), SymbolLevel::Namespace_, 'namespace', self::keyThreshold('own-classes', [MetricName::SIZE_CLASS_COUNT], '>=', 'own-classes', 'zero', true), 'Own classes are below the configured minimum.'),
                 self::populationGate('own-cbo', new FindingChannel(self::NAME), SymbolLevel::Namespace_, 'namespace', self::keyPresent('own-cbo', [MetricName::COUPLING_CBO_OWN]), 'Own CBO was not published.'),
             ),
+            self::UNMATCHED => self::namespaceLimitAudit(self::UNMATCHED, self::NAME),
         ];
     }
 
@@ -211,14 +213,15 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
             }
         }
 
-        return $findings;
+        $audit = CboOptions::audit(self::NAME, self::UNMATCHED);
+        return [...$findings, ...$audit->findings($context, $this->options->namespace->limits, self::channelDeclarations()[self::UNMATCHED])];
     }
 
     private function namespaceFinding(SymbolInfo $info, AnalysisContext $context, NamespaceCboOptions $options, ChannelDeclaration $declaration): ?Finding
     {
         $subject = $info->subject ?? MetricSubject::aggregate($info->symbolPath);
         $metrics = $context->metrics->get($info->symbolPath);
-        $options = $this->getEffectiveOptions($context, $options, $subject);
+        $options = $this->getEffectiveOptions($context, $options->forNamespace($info->symbolPath->namespace ?? ''), $subject);
         $cbo = $metrics->get(MetricName::COUPLING_CBO_OWN);
         if (!$context->admit(self::NAME, new FindingChannel(self::NAME), SymbolLevel::Namespace_, PopulationIdentity::aggregate($info->symbolPath), $declaration, (static function () use ($metrics, $options): iterable {
             yield GateInput::metrics('own-classes', $metrics, $options->minClassCount);
@@ -250,8 +253,6 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
         AnalysisContext $context,
         array $presentation,
     ): ?Finding {
-        /** @var ClassCboOptions|NamespaceCboOptions $options */
-        $options = $this->getEffectiveOptions($context, $options, $subject);
         $metrics = $presentation['namespaceLevel']
             ? $context->metrics->get($symbolInfo->symbolPath)
             : $context->metrics->getSubject($subject);
@@ -272,7 +273,8 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
             symbolPath: $symbolInfo->symbolPath,
             ruleName: $this->getName(),
             code: self::NAME,
-            message: CboFindingText::message($cbo, $ca, $ce, $threshold, $presentation),
+            message: CboFindingText::message($cbo, $ca, $ce, $threshold, $presentation)
+                . ($options instanceof NamespaceCboOptions ? $options->suffix() : ''),
             severity: $severity,
             metricValue: (float) $cbo,
             recommendation: CboFindingText::recommendation($symbolInfo->symbolPath, $context, $presentation),

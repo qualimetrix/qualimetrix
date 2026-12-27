@@ -27,6 +27,16 @@ final readonly class ScopeAdmission
             && $this->selectors($facts->selectorVerdicts) && $this->selectors($scope->excludeSelectors());
     }
 
+    private function namespaceHeads(ProjectScopeJudgement $scope): bool
+    {
+        foreach (array_keys($scope->namespaceHeads['available'] ?? []) as $head) {
+            if (!$this->budget->reserve(1, 1, $head)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private function judgement(SelectionFacts $facts, ProjectScopeJudgement $scope): bool
     {
         foreach ([$scope->withheldBy(), $scope->selectorDoors()] as $doors) {
@@ -39,7 +49,7 @@ final readonly class ScopeAdmission
         $removed = $scope->removedCode();
         $walk = $facts->scopeFacts->removedCode;
 
-        return $this->names($removed->recordedNames())
+        return $this->namespaceHeads($scope) && $this->names($removed->recordedNames())
             && ($walk === null || $walk === $removed || $this->names($walk->recordedNames()));
     }
 

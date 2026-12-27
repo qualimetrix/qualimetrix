@@ -9,6 +9,7 @@ enum IncomparabilityReason: string
 {
     case AnalysisIncomplete = 'analysis-incomplete';
     case ProducerNotMeasured = 'producer-not-measured';
+    case ConfiguredValueUnjudged = 'configured-value-unjudged';
     case OutsideCoverage = 'outside-coverage';
     case PathsDiffer = 'paths-differ';
     case ExclusionsDiffer = 'exclusions-differ';

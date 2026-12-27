@@ -146,6 +146,9 @@ name-case	format:text	declared-exact-surfaces/829a2c0b07a8ad57231915517333758a.d
 name-case	format:text-detail	declared-exact-surfaces/b5f50f14f04f1e0182733a8440407f18.diff	Show measured finding context and distinguish Health ranking from rule judgments.
 name-case	rules	declared-exact-surfaces/8a3d25854b32ca035fe03cbe6f309480.diff	Describe the measured rule criteria and callable scope in the rule catalogue.
 name-case	show-suppressed	declared-exact-surfaces/7ed9b567884798c97f50900a011084b1.diff	Render revised finding text with suppressed findings enabled.
+namespace-limits	format:health	declared-exact-surfaces/a3fff4371d5dd49bb98293b9cbe0203d.diff	Clarify the inclusive Ce target and separate Health ranking from rule judgments.
+namespace-limits	format:summary	declared-exact-surfaces/5ad4d714098eba0bf50504df0e479f1d.diff	Clarify the inclusive Ce target and separate Health ranking from rule judgments.
+namespace-limits	rules	declared-exact-surfaces/9308145d53b8b160aa7f732bead06739.diff	Describe the measured rule criteria and callable scope in the rule catalogue.
 only-rules	rules	declared-exact-surfaces/50cc08fd2ef165f688b16d0a7f15f7e9.diff	Describe the measured rule criteria and callable scope in the rule catalogue.
 parallel-files	check:output:file	declared-exact-surfaces/09bd8662d089caac43b7a38ef0c52925.diff	Measure the complete JSON report including diagnostic text escaping and Health explanations beyond the structural diff limit.
 parallel-files	check:parallel	declared-exact-surfaces/7b72e7db147d5c07b0fc1df0f9364a27.diff	Measure the complete JSON report including diagnostic text escaping and Health explanations beyond the structural diff limit.

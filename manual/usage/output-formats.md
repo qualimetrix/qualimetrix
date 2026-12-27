@@ -510,6 +510,7 @@ A finding's `baselineVerdict` is `null` without a baseline and for configuration
 
 - `analysis-incomplete`: analysis or the required evidence is incomplete.
 - `producer-not-measured`: the run did not measure the channel at this subject level.
+- `configured-value-unjudged`: the audit ran but could not judge this particular configured selector.
 - `outside-coverage`: the subject falls outside comparable coverage.
 - `paths-differ`: the current and recorded paths cover different populations.
 - `exclusions-differ`: the exclusions changed the population being compared.
@@ -1467,6 +1468,8 @@ means incomplete input rather than a reason to discard the whole document.
 
 ## Project scope in every format {#project-scope-in-every-format}
 
+For `coupling.unmatched-cbo-limit` and `coupling.unmatched-ce-limit`, `check` and `directives` list every skipped selector in `unjudgedValues` and list the channel in `unjudgedChannels` only if all its active limits went unchecked. Human summaries show at most three skipped values. The separate stderr warning for removed code concerns suppressions only. Formats without project scope omit this detail.
+
 Reports publish final measurement combining the captured Composer universe and
 actual entry selection. The initial target state before discovery is not the
 result: omitting an empty directory alone does not establish missing PHP.
@@ -1489,7 +1492,8 @@ Seven channels ask the first question:
 `suppression.unmatched-namespace`.
 `discovery.unmatched-exclude`, `suppression.unmatched-path` and
 `suppression.unmatched-rule-ledger` use the second; namespace values under the
-last also ask the first. There are ten channels in total.
+last also ask the first. The two namespace limit audits ask about individual
+literal values, bringing the total to twelve.
 
 For `suppression.unmatched-namespace` and namespace values under
 `suppression.unmatched-rule-ledger`, a literal (`exact`/`subtree`) value is judged

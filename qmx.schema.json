@@ -1718,6 +1718,9 @@
                                     ],
                                     "minimum": 0
                                 },
+                                "limits": {
+                                    "$ref": "#/definitions/c30ebe99eb46"
+                                },
                                 "min-class-count": {
                                     "type": [
                                         "integer",
@@ -2417,7 +2420,104 @@
                             "$ref": "#/definitions/66172b12be90"
                         },
                         "namespace": {
-                            "$ref": "#/definitions/66172b12be90"
+                            "type": [
+                                "object",
+                                "array",
+                                "null"
+                            ],
+                            "maxItems": 0,
+                            "properties": {
+                                "enabled": {
+                                    "type": [
+                                        "boolean",
+                                        "null"
+                                    ]
+                                },
+                                "error": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "minimum": 0
+                                },
+                                "limits": {
+                                    "$ref": "#/definitions/c30ebe99eb46"
+                                },
+                                "warning": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "minimum": 0
+                                },
+                                "threshold": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ],
+                                    "minimum": 0
+                                }
+                            },
+                            "patternProperties": {
+                                "^(?:exclude_namespace_channels|exclude-namespace-channels|excludeNamespaceChannels)$": {
+                                    "description": "The \"exclude-namespace-channels\" option was retired. To suppress findings the analysis already produces, use \"suppress-namespace-channels\". To exclude files from analysis entirely (the finding is never produced), use the \"exclude\" option instead — it is a different mechanism, not a renamed one.",
+                                    "not": {}
+                                },
+                                "^(?:exclude_namespaces|exclude-namespaces|excludeNamespaces)$": {
+                                    "description": "The \"exclude-namespaces\" option was retired. To suppress findings the analysis already produces, use \"suppress-namespaces\". To exclude files from analysis entirely (the finding is never produced), use the \"exclude\" option instead — it is a different mechanism, not a renamed one.",
+                                    "not": {}
+                                },
+                                "^(?:exclude_paths|exclude-paths|excludePaths)$": {
+                                    "description": "The \"exclude-paths\" option was retired. To suppress findings the analysis already produces, use \"suppress-paths\". To exclude files from analysis entirely (the finding is never produced), use the \"exclude\" option instead — it is a different mechanism, not a renamed one.",
+                                    "not": {}
+                                },
+                                "^<<$": true
+                            },
+                            "additionalProperties": false,
+                            "allOf": [
+                                {
+                                    "if": {
+                                        "required": [
+                                            "warning"
+                                        ],
+                                        "properties": {
+                                            "warning": {
+                                                "not": {
+                                                    "type": "null"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "then": {
+                                        "properties": {
+                                            "threshold": {
+                                                "type": "null"
+                                            }
+                                        }
+                                    }
+                                },
+                                {
+                                    "if": {
+                                        "required": [
+                                            "error"
+                                        ],
+                                        "properties": {
+                                            "error": {
+                                                "not": {
+                                                    "type": "null"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "then": {
+                                        "properties": {
+                                            "threshold": {
+                                                "type": "null"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
                         },
                         "enabled": {
                             "type": [
@@ -5975,6 +6075,45 @@
                     }
                 }
             ]
+        },
+        "c30ebe99eb46": {
+            "type": [
+                "object",
+                "array",
+                "null"
+            ],
+            "maxItems": 0,
+            "patternProperties": {
+                "^<<$": true
+            },
+            "additionalProperties": {
+                "type": [
+                    "object",
+                    "array",
+                    "null"
+                ],
+                "maxItems": 0,
+                "properties": {
+                    "warning": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0
+                    },
+                    "error": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0
+                    }
+                },
+                "patternProperties": {
+                    "^<<$": true
+                },
+                "additionalProperties": false
+            }
         },
         "c9fd30425235": {
             "type": [

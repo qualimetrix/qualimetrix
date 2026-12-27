@@ -1,0 +1,20 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 3052
++visible 3058
+@@ -25,1 +25,1 @@
+-                   ↳ Ce (max): 0 (target: 30 or less) — no class exceeds the outgoing dependency ceiling
++                   ↳ Ce (max): 0 (target: below 30) — no class exceeds the outgoing dependency ceiling
+@@ -33,1 +33,1 @@
+-  * Labels reflect per-dimension scales. See findings for rule comparisons.
++  * Labels reflect per-dimension scales (e.g., Typing requires >80% for Acceptable)
+@@ -47,1 +47,1 @@
+-invocation-format:summary 3052
++invocation-format:summary 3058
+@@ -71,1 +71,1 @@
+-                   ↳ Ce (max): 0 (target: 30 or less) — no class exceeds the outgoing dependency ceiling
++                   ↳ Ce (max): 0 (target: below 30) — no class exceeds the outgoing dependency ceiling
+@@ -79,1 +79,1 @@
+-  * Labels reflect per-dimension scales. See findings for rule comparisons.
++  * Labels reflect per-dimension scales (e.g., Typing requires >80% for Acceptable)

@@ -15,13 +15,14 @@ final readonly class PopulationIdentity
 {
     private const array UNITS = [
         'authored-type-occurrence', 'baseline-diagnostic-record', 'callable', 'configuration-site',
-        'configured-discovery-selector', 'configured-framework-selector', 'configured-method-selector',
+        'configured-discovery-selector', 'configured-framework-selector', 'configured-method-selector', 'configured-namespace-limit',
         'configured-suppression-value-occurrence', 'copy-occurrence', 'cycle', 'declaration',
         'declared-exclude-clause', 'dependency-edge', 'directive-site', 'invocation', 'logical-class',
         'namespace', 'occurrence', 'precedence-pair', 'project',
     ];
 
-    private function __construct(public string $canonical, public string $unit)
+    /** @param ?array{option:string, occurrence:string, installed:list<string>} $configured */
+    private function __construct(public string $canonical, public string $unit, public ?array $configured = null)
     {
         if ($canonical === '' || !self::knowsUnit($unit)) {
             throw new LogicException('Population identity requires a canonical member and declared unit.');
@@ -85,6 +86,12 @@ final readonly class PopulationIdentity
     public static function selector(string $canonical, string $unit): self
     {
         return new self($canonical, $unit);
+    }
+
+    /** @param list<string> $installed */
+    public static function namespaceLimit(string $canonical, string $option, string $occurrence, array $installed): self
+    {
+        return new self($canonical, 'configured-namespace-limit', compact('option', 'occurrence', 'installed'));
     }
 
     public static function clause(string $canonical): self

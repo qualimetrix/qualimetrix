@@ -66,6 +66,8 @@ final class ScopeConditionedChannelGuardTest extends TestCase
         'architecture.unmatched-exclude',
         'architecture.unmatched-type',
         'cohesion.unmatched-exclude-method',
+        'coupling.unmatched-cbo-limit',
+        'coupling.unmatched-ce-limit',
         'coupling.unmatched-framework-namespace',
         'discovery.unmatched-exclude',
         'suppression.unmatched-namespace',
@@ -74,7 +76,7 @@ final class ScopeConditionedChannelGuardTest extends TestCase
     ];
 
     /** The one channel whose every value here is a namespace, which a project without a declared autoload cannot place. */
-    private const string UNLOCATED_WITHOUT_AUTOLOAD = 'suppression.unmatched-namespace';
+    private const array UNLOCATED_WITHOUT_AUTOLOAD = ['coupling.unmatched-cbo-limit', 'coupling.unmatched-ce-limit', 'suppression.unmatched-namespace'];
 
     private string $fixture = '';
 
@@ -162,6 +164,14 @@ final class ScopeConditionedChannelGuardTest extends TestCase
                   exclude:
                     suffix: ['NothingLikeThis']
             rules:
+              coupling.cbo:
+                namespace:
+                  limits:
+                    'exact:Sample\Absent': {warning: 2, error: 4}
+              coupling.ce:
+                namespace:
+                  limits:
+                    'subtree:Sample\Absent': {warning: 2, error: 4}
               cohesion.lcom:
                 exclude-methods: [brigde]
               complexity.ccn:
@@ -215,7 +225,7 @@ final class ScopeConditionedChannelGuardTest extends TestCase
         $spoke = $this->channelsOf($this->check($autoload, $paths));
 
         self::assertSame(
-            $namespaceMapUsable ? self::SCOPE_CONDITIONED : array_values(array_diff(self::SCOPE_CONDITIONED, [self::UNLOCATED_WITHOUT_AUTOLOAD])),
+            $namespaceMapUsable ? self::SCOPE_CONDITIONED : array_values(array_diff(self::SCOPE_CONDITIONED, self::UNLOCATED_WITHOUT_AUTOLOAD)),
             $spoke,
             'The fixture must be able to produce every channel, or the partial half proves nothing.',
         );
@@ -301,7 +311,7 @@ final class ScopeConditionedChannelGuardTest extends TestCase
     {
         $tester = $this->checkWithRawManifest($manifest, ['.']);
 
-        $unavailable = $namespaceMapUsable ? [] : [self::UNLOCATED_WITHOUT_AUTOLOAD];
+        $unavailable = $namespaceMapUsable ? [] : self::UNLOCATED_WITHOUT_AUTOLOAD;
         if ($manifest === null) {
             $unavailable[] = 'architecture.unmatched-type';
         }
@@ -318,7 +328,7 @@ final class ScopeConditionedChannelGuardTest extends TestCase
         self::assertIsArray($scope);
         self::assertSame('unknown', $scope['state'] ?? null);
         self::assertIsList($scope['unjudgedChannels'] ?? null);
-        self::assertSame($namespaceMapUsable ? [] : [self::UNLOCATED_WITHOUT_AUTOLOAD], $scope['unjudgedChannels']);
+        self::assertSame($namespaceMapUsable ? [] : self::UNLOCATED_WITHOUT_AUTOLOAD, $scope['unjudgedChannels']);
     }
 
     /** @return iterable<string, array{?string, bool}> */

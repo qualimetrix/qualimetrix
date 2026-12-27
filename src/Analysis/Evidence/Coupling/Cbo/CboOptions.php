@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\Coupling\Cbo;
 
+use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\LimitAudit;
 use Qualimetrix\Analysis\Finding\Contract\Rule\HierarchicalOptionsQueries;
 
-use Qualimetrix\Analysis\Finding\Contract\Rule\HierarchicalRuleOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface;
+use Qualimetrix\Analysis\Finding\Contract\Rule\NamespaceLimitOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionRefusal;
@@ -20,9 +21,24 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
  *
  * Supports class and namespace levels for CBO thresholds.
  */
-final readonly class CboOptions implements HierarchicalRuleOptionsInterface
+final readonly class CboOptions implements NamespaceLimitOptionsInterface
 {
     use HierarchicalOptionsQueries;
+
+    public static function audit(string $producer, string $channel): LimitAudit
+    {
+        return new LimitAudit($producer, $channel);
+    }
+
+    public function namespaceLimitsEnabled(): bool
+    {
+        return $this->namespace->enabled && $this->namespace->limits->entries !== [];
+    }
+
+    public function namespaceLimitHeads(): array
+    {
+        return $this->namespace->limits->heads();
+    }
 
     public function __construct(
         public ClassCboOptions $class = new ClassCboOptions(),
@@ -43,7 +59,7 @@ final readonly class CboOptions implements HierarchicalRuleOptionsInterface
         }
         if (!$config->boolean('enabled', true)) {
             $class = new ClassCboOptions(enabled: false, warning: $class->warning, error: $class->error, scope: $class->scope);
-            $namespace = new NamespaceCboOptions(enabled: false, warning: $namespace->warning, error: $namespace->error, minClassCount: $namespace->minClassCount);
+            $namespace = new NamespaceCboOptions(enabled: false, warning: $namespace->warning, error: $namespace->error, minClassCount: $namespace->minClassCount, limits: $namespace->limits);
         }
         return new self(class: $class, namespace: $namespace);
     }

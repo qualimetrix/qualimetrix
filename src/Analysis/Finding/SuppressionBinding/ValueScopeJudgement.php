@@ -89,7 +89,7 @@ final readonly class ValueScopeJudgement
             $candidate = \dirname($candidate);
         }
 
-        return $this->isWithinAnalysed($candidate);
+        return self::contains($candidate, $this->analyzedPaths);
     }
 
     /**
@@ -113,7 +113,7 @@ final readonly class ValueScopeJudgement
         $head = trim($pattern->definition->value, '\\');
 
         return $this->judgesLiteral($pattern, $head)
-            && !$this->hasUnanalysedNamespaceRoot($head, $this->projectRoot, $this->psr4Roots);
+            && !self::hasUnanalysedNamespaceRoot($head, $this->projectRoot, $this->psr4Roots, $this->analyzedPaths);
     }
 
     /**
@@ -133,7 +133,7 @@ final readonly class ValueScopeJudgement
 
         return $this->scope->judgesBesideRemovedCode()
             && !$this->judgesLiteral($pattern, $head)
-            && !$this->hasUnanalysedNamespaceRoot($head, $this->projectRoot, $this->psr4Roots);
+            && !self::hasUnanalysedNamespaceRoot($head, $this->projectRoot, $this->psr4Roots, $this->analyzedPaths);
     }
 
     private function judgesLiteral(NamespacePattern $pattern, string $head): bool
@@ -143,15 +143,34 @@ final readonly class ValueScopeJudgement
             : $this->scope->judgesExactNamespace($head);
     }
 
-    /** @param array<string, list<string>> $psr4Roots */
-    private function hasUnanalysedNamespaceRoot(string $head, string $projectRoot, array $psr4Roots): bool
+    /**
+     * @param list<string> $heads
+     * @param array<string, list<string>> $psr4Roots
+     * @param list<string> $analyzedPaths
+     *
+     * @return array<string, bool>
+     */
+    public static function availableHeads(array $heads, string $projectRoot, array $psr4Roots, array $analyzedPaths): array
+    {
+        $heads = array_unique($heads);
+        return array_combine($heads, array_map(
+            static fn(string $head): bool => !self::hasUnanalysedNamespaceRoot($head, $projectRoot, $psr4Roots, $analyzedPaths),
+            $heads,
+        ));
+    }
+
+    /**
+     * @param array<string, list<string>> $psr4Roots
+     * @param list<string> $analyzedPaths
+     */
+    private static function hasUnanalysedNamespaceRoot(string $head, string $projectRoot, array $psr4Roots, array $analyzedPaths): bool
     {
         foreach ($psr4Roots as $prefix => $paths) {
             if (!self::compatible($head, trim($prefix, '\\'))) {
                 continue;
             }
 
-            if ($this->hasUnanalysedDirectory($paths, $projectRoot)) {
+            if (self::hasUnanalysedDirectory($paths, $projectRoot, $analyzedPaths)) {
                 return true;
             }
         }
@@ -159,12 +178,15 @@ final readonly class ValueScopeJudgement
         return false;
     }
 
-    /** @param list<string> $paths */
-    private function hasUnanalysedDirectory(array $paths, string $projectRoot): bool
+    /**
+     * @param list<string> $paths
+     * @param list<string> $analyzedPaths
+     */
+    private static function hasUnanalysedDirectory(array $paths, string $projectRoot, array $analyzedPaths): bool
     {
         foreach ($paths as $path) {
             $directory = self::normalize($projectRoot) . '/' . trim($path, '/');
-            if (file_exists($directory) && !$this->isWithinAnalysed($directory)) {
+            if (file_exists($directory) && !self::contains($directory, $analyzedPaths)) {
                 return true;
             }
         }
@@ -174,13 +196,7 @@ final readonly class ValueScopeJudgement
 
     private function hasAuthoredRemoval(): bool
     {
-        foreach ($this->scope->excludeSelectors() as $selector) {
-            if ($selector->removedEntries !== []) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($this->scope->excludeSelectors(), static fn($selector): bool => $selector->removedEntries !== []);
     }
 
     private function underRemovedEntry(string $path): bool
@@ -217,11 +233,12 @@ final readonly class ValueScopeJudgement
             || str_starts_with($prefix . '\\', $head . '\\');
     }
 
-    private function isWithinAnalysed(string $location): bool
+    /** @param list<string> $analyzedPaths */
+    private static function contains(string $location, array $analyzedPaths): bool
     {
         $target = self::resolve($location);
 
-        foreach ($this->analyzedPaths as $analyzedPath) {
+        foreach ($analyzedPaths as $analyzedPath) {
             $analyzed = self::resolve($analyzedPath);
 
             if ($target === $analyzed || str_starts_with($target, $analyzed . '/')) {

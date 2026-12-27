@@ -7,6 +7,7 @@ namespace Qualimetrix\Governance\ThresholdKeys;
 use FilesystemIterator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\NamespaceLimits;
 use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -148,6 +149,7 @@ final class ThresholdAwareOptionsFieldPreservationTest extends TestCase
         $default = $param->isDefaultValueAvailable() ? $param->getDefaultValue() : null;
 
         return match ($typeName) {
+            NamespaceLimits::class => new NamespaceLimits(), // assertSame checks object identity across copies.
             'bool' => $default !== false ? false : true,
             'int' => $default !== 99 ? 99 : 98,
             'float' => $default !== 99.9 ? 99.9 : 98.8,

@@ -9,9 +9,10 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use stdClass;
 
+/** @phpstan-type WithheldValue array{channel:string, option:string, pattern:string, occurrence:string, installed:list<string>} */
 final readonly class JudgedPopulation
 {
-    /** @param list<array{token: object, judged: array<string, array{producer: string, channel: FindingChannel, level: SymbolLevel, unit: string, count: int}>, abstentions: list<RuleAbstention>}> $partitions */
+    /** @param list<array{token: object, judged: array<string, array{producer: string, channel: FindingChannel, level: SymbolLevel, unit: string, count: int}>, abstentions: list<RuleAbstention>, withheld:list<WithheldValue>}> $partitions */
     private function __construct(private array $partitions) {}
 
     public static function empty(): self
@@ -22,14 +23,35 @@ final readonly class JudgedPopulation
     /**
      * @internal Finding accounting only
      *
+     * @param list<WithheldValue> $withheld
      * @param array{judged: array<string, array{producer: string, channel: FindingChannel, level: SymbolLevel, unit: string, count: int}>, abstentions: list<RuleAbstention>} $summary
      */
-    public static function fromSummary(array $summary): self
+    public static function fromSummary(array $summary, array $withheld = []): self
     {
         if ($summary['judged'] === [] && $summary['abstentions'] === []) {
             return self::empty();
         }
-        return new self([['token' => new stdClass(), ...$summary]]);
+        return new self([['token' => new stdClass(), 'withheld' => $withheld, ...$summary]]);
+    }
+
+    /** @return list<WithheldValue> */
+    public function withheldValues(): array
+    {
+        return array_merge(...array_column($this->partitions, 'withheld'));
+    }
+
+    /** @return list<string> */
+    public function judgedLimitChannels(): array
+    {
+        $channels = [];
+        foreach ($this->partitions as $partition) {
+            foreach ($partition['judged'] as $row) {
+                if ($row['unit'] === 'configured-namespace-limit') {
+                    $channels[$row['channel']->code] = true;
+                }
+            }
+        }
+        return array_keys($channels);
     }
 
     public function merge(self $other): self

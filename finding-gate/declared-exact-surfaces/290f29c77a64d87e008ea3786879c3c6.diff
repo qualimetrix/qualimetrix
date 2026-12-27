@@ -1,8 +1,8 @@
 --- candidate
 +++ reference (mapped)
 @@ -1,1 +1,1 @@
--visible 17312
-+visible 17367
+-visible 17328
++visible 17383
 @@ -36,1 +36,1 @@
 -  code-smell.constructor-overinjection     Checks the parameter count of constructors outside the value-object rule
 +  code-smell.constructor-overinjection     Checks number of constructor parameters (dependencies)
@@ -40,8 +40,8 @@
 -  size.property-count                      Checks the number of properties declared in a class
 +  size.property-count                      Checks if classes have too many properties
 @@ -243,1 +243,1 @@
--invocation-rules 17312
-+invocation-rules 17367
+-invocation-rules 17328
++invocation-rules 17383
 @@ -278,1 +278,1 @@
 -  code-smell.constructor-overinjection     Checks the parameter count of constructors outside the value-object rule
 +  code-smell.constructor-overinjection     Checks number of constructor parameters (dependencies)

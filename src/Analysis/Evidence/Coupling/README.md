@@ -52,6 +52,12 @@ Coupling/
 │   ├── InstabilityOptions.php
 │   ├── InstabilityRule.php
 │   └── NamespaceInstabilityOptions.php
+├── NamespaceLimit/
+│   ├── LimitAudit.php
+│   ├── LimitMiss.php
+│   ├── NamespaceBand.php
+│   ├── NamespaceLimit.php
+│   └── NamespaceLimits.php
 ├── Rfc/
 │   ├── RfcBodyResponses.php
 │   ├── RfcClassFacts.php
@@ -251,10 +257,8 @@ none and the sentence is omitted; the occurrence key never depends on it.
 
 Two facts about the shape, both measured rather than chosen:
 
-- **It is its own rule, not a second channel on `CboRule`.** A magnitude
-  producer must give every channel a `WorseDirection`
-  (`ChannelDeclarationCompilerPass`), and this finding judges no measured
-  value; declaring it on `CboRule` is refused at container build.
+- **Framework classification has its own occurrence rule.** It runs independently
+  of the class and namespace CBO switches.
 - **It is a rule and not a `ConfigurationValidatorInterface`.** A validator's
   channel bypasses `fail_on` and can never be accepted by a baseline. A prefix
   that binds nothing is ordinary debt — a shared `qmx.yaml` may name a
@@ -601,6 +605,14 @@ new MetricDefinition(
 ---
 
 ## Declared options and effective bands
+
+`NamespaceBand` reads the fallback with the ordinary threshold parser.
+`NamespaceLimits` validates complete pairs in every layer and picks exact
+before deepest subtree. A resolved pair opts the namespace level in, unless
+disabled. `LimitAudit` tests every selector against the canonical aggregates
+owning named declarations. `LimitMiss` keeps occurrence identity stable across
+writer changes. Each producer declares its own project warning; the active
+selectors request scope evidence via `NamespaceLimitOptionsInterface`.
 
 Class CBO is active by default. `NamespaceCboOptions` defaults to inactive
 without changing either namespace measurement in a full run. An explicit
