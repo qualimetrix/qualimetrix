@@ -26,18 +26,14 @@ use PhpParser\Node\Stmt\Class_;
  * enclosing callable statement contributes its base path in the visitor.
  * Nested callable and anonymous-class bodies belong to separate analysis
  * scopes and are deliberately opaque.
- *
- * @qmx-threshold complexity.wmc warning=52 error=52 -- Finite php-parser expression algebra keeps exact NPath composition and saturation together (grew by one arm for the `??=` assignment-coalesce operator).
  */
 final class NpathExpressionCalculator
 {
-    public const int MAX_NPATH = 1_000_000_000;
-
     public function calculate(Expr $expr): int
     {
         $contributions = $this->calculateContributions($expr);
 
-        return $this->saturatingAdd($contributions['ordinary'], $contributions['nullsafe']);
+        return NpathArithmetic::add($contributions['ordinary'], $contributions['nullsafe']);
     }
 
     /**
@@ -78,38 +74,6 @@ final class NpathExpressionCalculator
             $expr instanceof New_ => $this->calculateNewContributions($expr),
             default => $this->calculateTransparentChildrenContributions($expr),
         };
-    }
-
-    public function saturatingAdd(int ...$values): int
-    {
-        $sum = 0;
-
-        foreach ($values as $value) {
-            if ($value >= self::MAX_NPATH - $sum) {
-                return self::MAX_NPATH;
-            }
-
-            $sum += $value;
-        }
-
-        return $sum;
-    }
-
-    public function saturatingMultiply(int $left, int $right): int
-    {
-        if ($left === 0 || $right === 0) {
-            return 0;
-        }
-
-        if ($left >= self::MAX_NPATH || $right >= self::MAX_NPATH) {
-            return self::MAX_NPATH;
-        }
-
-        if ($left > intdiv(self::MAX_NPATH, $right)) {
-            return self::MAX_NPATH;
-        }
-
-        return $left * $right;
     }
 
     /** @return array{ordinary: int, nullsafe: int} */
@@ -231,8 +195,8 @@ final class NpathExpressionCalculator
         $nullsafe = 0;
 
         foreach ($contributions as $contribution) {
-            $ordinary = $this->saturatingAdd($ordinary, $contribution['ordinary']);
-            $nullsafe = $this->saturatingAdd($nullsafe, $contribution['nullsafe']);
+            $ordinary = NpathArithmetic::add($ordinary, $contribution['ordinary']);
+            $nullsafe = NpathArithmetic::add($nullsafe, $contribution['nullsafe']);
         }
 
         return ['ordinary' => $ordinary, 'nullsafe' => $nullsafe];

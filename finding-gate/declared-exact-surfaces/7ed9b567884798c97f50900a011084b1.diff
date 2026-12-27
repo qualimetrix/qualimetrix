@@ -1,0 +1,46 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 2254
++visible 2248
+@@ -7,9 +7,9 @@
+-Corpus\NameCase: warning[size.class-count]: Class count is 6, exceeds threshold of 1. (namespace: Corpus\NameCase)
+-Corpus\NameCase\Web: warning[size.class-count]: Class count is 2, exceeds threshold of 1. (namespace: Corpus\NameCase\Web)
+-src/B.php: warning[coupling.cbo]: CBO: 1 distinct class (threshold: 1); observed for this class name: 1 incoming (Ca), 1 outgoing (Ce) (B)
+-src/Base.php: warning[coupling.cbo]: CBO: 1 distinct class (threshold: 1); observed for this class name: 1 incoming (Ca), 0 outgoing (Ce) (Base)
+-src/FooFirst.php: warning[coupling.cbo]: CBO: 3 distinct classes (threshold: 1); observed for this class name: 2 incoming (Ca), 2 outgoing (Ce) (Foo)
+-src/FooSecond.php: warning[coupling.cbo]: CBO: 3 distinct classes (threshold: 1); observed for this class name: 2 incoming (Ca), 2 outgoing (Ce) (FOO)
+-src/FooSecond.php: warning[design.dit]: DIT (Depth of Inheritance) is 1, reaches threshold of 1. (FOO)
+-src/Leaf.php: warning[coupling.cbo]: CBO: 1 distinct class (threshold: 1); observed for this class name: 0 incoming (Ca), 1 outgoing (Ce) (Leaf)
+-src/Leaf.php: warning[design.dit]: DIT (Depth of Inheritance) is 2, exceeds threshold of 1. (Leaf)
++Corpus\NameCase: warning[size.class-count]: Class count is 6, exceeds threshold of 1. Consider splitting into sub-namespaces (namespace: Corpus\NameCase)
++Corpus\NameCase\Web: warning[size.class-count]: Class count is 2, exceeds threshold of 1. Consider splitting into sub-namespaces (namespace: Corpus\NameCase\Web)
++src/B.php: warning[coupling.cbo]: Coupling too high: 1 inbound + 1 outbound (CBO: 1, threshold: 1) (B)
++src/Base.php: warning[coupling.cbo]: Afferent coupling too high: 1 classes depend on this (CBO: 1, threshold: 1) (Base)
++src/FooFirst.php: warning[coupling.cbo]: Coupling too high: 2 inbound + 2 outbound (CBO: 3, threshold: 1) (Foo)
++src/FooSecond.php: warning[coupling.cbo]: Coupling too high: 2 inbound + 2 outbound (CBO: 3, threshold: 1) (FOO)
++src/FooSecond.php: warning[design.dit]: DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance (FOO)
++src/Leaf.php: warning[coupling.cbo]: Efferent coupling too high: depends on 1 classes (CBO: 1, threshold: 1) (Leaf)
++src/Leaf.php: warning[design.dit]: DIT (Depth of Inheritance) is 2, exceeds threshold of 1. Prefer composition over deep inheritance (Leaf)
+@@ -23,1 +23,1 @@
+-invocation-show-suppressed 2254
++invocation-show-suppressed 2248
+@@ -29,9 +29,9 @@
+-Corpus\NameCase: warning[size.class-count]: Class count is 6, exceeds threshold of 1. (namespace: Corpus\NameCase)
+-Corpus\NameCase\Web: warning[size.class-count]: Class count is 2, exceeds threshold of 1. (namespace: Corpus\NameCase\Web)
+-src/B.php: warning[coupling.cbo]: CBO: 1 distinct class (threshold: 1); observed for this class name: 1 incoming (Ca), 1 outgoing (Ce) (B)
+-src/Base.php: warning[coupling.cbo]: CBO: 1 distinct class (threshold: 1); observed for this class name: 1 incoming (Ca), 0 outgoing (Ce) (Base)
+-src/FooFirst.php: warning[coupling.cbo]: CBO: 3 distinct classes (threshold: 1); observed for this class name: 2 incoming (Ca), 2 outgoing (Ce) (Foo)
+-src/FooSecond.php: warning[coupling.cbo]: CBO: 3 distinct classes (threshold: 1); observed for this class name: 2 incoming (Ca), 2 outgoing (Ce) (FOO)
+-src/FooSecond.php: warning[design.dit]: DIT (Depth of Inheritance) is 1, reaches threshold of 1. (FOO)
+-src/Leaf.php: warning[coupling.cbo]: CBO: 1 distinct class (threshold: 1); observed for this class name: 0 incoming (Ca), 1 outgoing (Ce) (Leaf)
+-src/Leaf.php: warning[design.dit]: DIT (Depth of Inheritance) is 2, exceeds threshold of 1. (Leaf)
++Corpus\NameCase: warning[size.class-count]: Class count is 6, exceeds threshold of 1. Consider splitting into sub-namespaces (namespace: Corpus\NameCase)
++Corpus\NameCase\Web: warning[size.class-count]: Class count is 2, exceeds threshold of 1. Consider splitting into sub-namespaces (namespace: Corpus\NameCase\Web)
++src/B.php: warning[coupling.cbo]: Coupling too high: 1 inbound + 1 outbound (CBO: 1, threshold: 1) (B)
++src/Base.php: warning[coupling.cbo]: Afferent coupling too high: 1 classes depend on this (CBO: 1, threshold: 1) (Base)
++src/FooFirst.php: warning[coupling.cbo]: Coupling too high: 2 inbound + 2 outbound (CBO: 3, threshold: 1) (Foo)
++src/FooSecond.php: warning[coupling.cbo]: Coupling too high: 2 inbound + 2 outbound (CBO: 3, threshold: 1) (FOO)
++src/FooSecond.php: warning[design.dit]: DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance (FOO)
++src/Leaf.php: warning[coupling.cbo]: Efferent coupling too high: depends on 1 classes (CBO: 1, threshold: 1) (Leaf)
++src/Leaf.php: warning[design.dit]: DIT (Depth of Inheritance) is 2, exceeds threshold of 1. Prefer composition over deep inheritance (Leaf)

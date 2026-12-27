@@ -16,10 +16,7 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface;
 /**
  * Options for namespace-level CBO (Coupling Between Objects) checks.
  *
- * CBO = |Ca ∪ Ce|
- * - Low CBO (<14): weakly coupled
- * - Medium CBO (14-19): acceptable (warning)
- * - High CBO (>=20): tightly coupled (error)
+ * Limits count distinct namespaces linked to this namespace's own declarations.
  *
   * @qmx-threshold coupling.instability 0.833335 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
  */

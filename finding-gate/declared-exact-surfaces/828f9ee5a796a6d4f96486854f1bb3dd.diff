@@ -1,0 +1,78 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 3700
++visible 3835
+@@ -11,9 +11,9 @@
+-                   ↳ Cyclomatic (avg): 4 (target: below 2) — mean across measured callables
+-                   ↳ Cognitive (avg): 3 (target: below 1) — mean across measured callables
+-                   ↳ Cyclomatic (p95): 4 (target: below 5) — 95th percentile across measured callables
+-                   ↳ Cognitive (p95): 3 (target: below 6) — 95th percentile across measured callables
+-                   ↳ Cyclomatic (max): 4 (target: below 20) — highest measured callable score
+-  Cohesion        ██████████████████████████████ 100% Excellent
+-                   computed over 1 of 1 classes (100%)
+-                   TCC: not measured 0/1
+-                   ↳ LCOM4 (avg): 1 (target: 1 or less) — mean component count across measured classes
++                   ↳ Cyclomatic (avg): 4 (target: below 2) — too many code paths per method
++                   ↳ Cognitive (avg): 3 (target: below 1) — deeply nested, hard to follow
++                   ↳ Cyclomatic (p95): 4 (target: below 5) — even the worst methods branch modestly
++                   ↳ Cognitive (p95): 3 (target: below 6) — even the worst methods stay readable
++                   ↳ Cyclomatic (max): 4 (target: below 20) — no single method dominates
++  Cohesion        ██████████████████████████████ 100% Excellent
++                   computed over 1 of 1 classes (100%)
++                   TCC: not measured 0/1
++                   ↳ LCOM4 (avg): 1 (target: 1 or less) — classes are cohesive
+@@ -25,1 +25,1 @@
+-                   ↳ Ce (max): 0 (target: 30 or less) — no class exceeds the outgoing dependency ceiling
++                   ↳ Ce (max): 0 (target: below 30) — no class exceeds the outgoing dependency ceiling
+@@ -32,4 +32,4 @@
+-                   ↳ MI (avg): 66.4 (target: above 85) — mean across measured callables
+-                   ↳ MI (p5): 66.4 (target: above 65) — 5th percentile across measured callables
+-                   ↳ MI (min): 66.4 (target: above 5) — lowest measured callable index
+-  * Labels reflect per-dimension scales. See findings for rule comparisons.
++                   ↳ MI (avg): 66.4 (target: above 85) — code is hard to change safely
++                   ↳ MI (p5): 66.4 (target: above 65) — even worst methods are maintainable
++                   ↳ MI (min): 66.4 (target: above 5) — no method sits on the floor
++  * Labels reflect per-dimension scales (e.g., Typing requires >80% for Acceptable)
+@@ -40,1 +40,2 @@
+-         complexity.ccn: Cyclomatic complexity is 4, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 3. NPath: 8. (Breach::run)
++         complexity.ccn: Cyclomatic complexity is 4, exceeds threshold of 2. Consider extracting methods or simplifying conditions (Breach::run)
++         Recommendation: Cyclomatic complexity: 4 (threshold: 2) — high CCN with low cognitive complexity (3) suggests mechanical branching (switch/match). Lower refactoring priority.
+@@ -47,1 +48,1 @@
+-invocation-format:summary 3700
++invocation-format:summary 3835
+@@ -57,9 +58,9 @@
+-                   ↳ Cyclomatic (avg): 4 (target: below 2) — mean across measured callables
+-                   ↳ Cognitive (avg): 3 (target: below 1) — mean across measured callables
+-                   ↳ Cyclomatic (p95): 4 (target: below 5) — 95th percentile across measured callables
+-                   ↳ Cognitive (p95): 3 (target: below 6) — 95th percentile across measured callables
+-                   ↳ Cyclomatic (max): 4 (target: below 20) — highest measured callable score
+-  Cohesion        ██████████████████████████████ 100% Excellent
+-                   computed over 1 of 1 classes (100%)
+-                   TCC: not measured 0/1
+-                   ↳ LCOM4 (avg): 1 (target: 1 or less) — mean component count across measured classes
++                   ↳ Cyclomatic (avg): 4 (target: below 2) — too many code paths per method
++                   ↳ Cognitive (avg): 3 (target: below 1) — deeply nested, hard to follow
++                   ↳ Cyclomatic (p95): 4 (target: below 5) — even the worst methods branch modestly
++                   ↳ Cognitive (p95): 3 (target: below 6) — even the worst methods stay readable
++                   ↳ Cyclomatic (max): 4 (target: below 20) — no single method dominates
++  Cohesion        ██████████████████████████████ 100% Excellent
++                   computed over 1 of 1 classes (100%)
++                   TCC: not measured 0/1
++                   ↳ LCOM4 (avg): 1 (target: 1 or less) — classes are cohesive
+@@ -71,1 +72,1 @@
+-                   ↳ Ce (max): 0 (target: 30 or less) — no class exceeds the outgoing dependency ceiling
++                   ↳ Ce (max): 0 (target: below 30) — no class exceeds the outgoing dependency ceiling
+@@ -78,4 +79,4 @@
+-                   ↳ MI (avg): 66.4 (target: above 85) — mean across measured callables
+-                   ↳ MI (p5): 66.4 (target: above 65) — 5th percentile across measured callables
+-                   ↳ MI (min): 66.4 (target: above 5) — lowest measured callable index
+-  * Labels reflect per-dimension scales. See findings for rule comparisons.
++                   ↳ MI (avg): 66.4 (target: above 85) — code is hard to change safely
++                   ↳ MI (p5): 66.4 (target: above 65) — even worst methods are maintainable
++                   ↳ MI (min): 66.4 (target: above 5) — no method sits on the floor
++  * Labels reflect per-dimension scales (e.g., Typing requires >80% for Acceptable)
+@@ -86,1 +87,2 @@
+-         complexity.ccn: Cyclomatic complexity is 4, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 3. NPath: 8. (Breach::run)
++         complexity.ccn: Cyclomatic complexity is 4, exceeds threshold of 2. Consider extracting methods or simplifying conditions (Breach::run)
++         Recommendation: Cyclomatic complexity: 4 (threshold: 2) — high CCN with low cognitive complexity (3) suggests mechanical branching (switch/match). Lower refactoring priority.

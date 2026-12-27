@@ -72,26 +72,26 @@ Analysis complete: 62 analyzed, 0 generated file(s) excluded.
 Health █████████████████████░░░░░░░░░ 71.4% Fair
 
   Complexity      ████████████████████████░░░░░░ 79.2% Good
-                   ↳ Cyclomatic (avg): 3.1 (target: below 4) — manageable branching
-                   ↳ Cognitive (avg): 2.4 (target: below 5) — straightforward control flow
-                   ↳ Cyclomatic: 14 (target: below 4) — too many code paths
-                   ↳ Cognitive: 18 (target: below 5) — deeply nested, hard to follow
+                   ↳ Cyclomatic (avg): 3.1 (target: below 2) — mean across measured callables
+                   ↳ Cognitive (avg): 2.4 (target: below 1) — mean across measured callables
+                   ↳ Cyclomatic (max): 14 (target: below 20) — highest measured callable score
+                   ↳ Cognitive (p95): 8 (target: below 6) — 95th percentile across measured callables
   Cohesion        ████████████████░░░░░░░░░░░░░░ 54.8% Poor
-                   ↳ TCC: 0.4 (target: above 0.5) — methods rarely share fields
-                   ↳ LCOM4: 3 (target: 1 or less) — class splits into unrelated clusters
+                   ↳ TCC: 0.4 (target: above 0.5) — mean share of directly connected method pairs across measured classes
+                   ↳ LCOM4 (avg): 3 (target: 1 or less) — mean component count across measured classes
   Coupling        ███████████████████░░░░░░░░░░░ 63.1% Fair
-                   ↳ Ce (avg): 4.7 (target: below 3) — elevated outgoing coupling
-                   ↳ Ce pkg (avg): 1.8 (target: below 1) — wide package dependencies
-                   ↳ Distance: 0.52 (target: below 0.3) — poor balance of abstraction and stability
+                   ↳ Ce (avg): 4.7 (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average package dependencies
+                   ↳ Ce pkg (avg): 1.8 (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average outgoing class dependencies
+                   ↳ Distance (own): 0.52 (target: below 0.3) — mean namespace distance weighted by eligible type count
   Typing          ███████████████████████████░░░ 91.3% Excellent
                    ↳ Parameter types: 91 (target: 100%) — 251 of 275 typed (91.3%)
                    ↳ Return types: 88 (target: 100%) — 231 of 262 typed (88.2%)
                    ↳ Property types: 95 (target: 100%) — 118 of 124 typed (95.2%)
   Maintainability █████████████████████████░░░░░ 82.0% Good
-                   ↳ MI (avg): 71.4 (target: above 65) — code is maintainable
-                   ↳ MI (p5): 52.6 (target: above 50) — even worst methods are maintainable
-                   ↳ MI: 41.8 (target: above 65) — code is hard to change safely
-  * Labels reflect per-dimension scales (e.g., Typing requires >80% for Acceptable)
+                   ↳ MI (avg): 71.4 (target: above 85) — mean across measured callables
+                   ↳ MI (p5): 52.6 (target: above 65) — 5th percentile across measured callables
+                   ↳ MI (min): 41.8 (target: above 5) — lowest measured callable index
+  * Labels reflect per-dimension scales. See findings for rule comparisons.
 
 Worst namespaces
   48.2 App\Billing\Invoice (6 classes in subtree, 11 violations, 3.8/100 LOC)
@@ -100,19 +100,19 @@ Worst namespaces
   +5 more (use --format-opt=top=8)
 
 Worst classes
-  38.4 App\Billing\Invoice\InvoiceCalculator — low cohesion
-  45.1 App\Service\Order\OrderService — high coupling
+  38.4 App\Billing\Invoice\InvoiceCalculator — Ranking (at or below catalog warning): cohesion
+  45.1 App\Service\Order\OrderService — Ranking (at or below catalog warning): coupling
   52.7 App\Repository\OrderRepository
   +9 more (use --format-opt=top=12)
 
 
 Top issues by impact
   1. [ERR] 4.12  src/Billing/Invoice/InvoiceCalculator.php  [45min]
-         complexity.cognitive: Cognitive complexity: 24 (threshold: 15). Top: nested if +4 L88, nested foreach +3 L74, nested if +2 L91 — deeply nested, hard to follow (InvoiceCalculator::recalculate)
+         complexity.cognitive: Cognitive complexity is 24, exceeds threshold of 15. Top: nested if +4 L88, nested foreach +3 L74, nested if +2 L91. (InvoiceCalculator::recalculate)
   2. [ERR] 3.65  src/Service/Order/OrderService.php  [30min]
-         coupling.cbo: CBO is 21 (threshold: 15) — too many collaborators (OrderService)
+         coupling.cbo: CBO: 21 distinct classes (threshold: 15); observed for this class name: 18 incoming (Ca), 4 outgoing (Ce) (OrderService)
   3. [WRN] 2.90  src/Repository/OrderRepository.php  [20min]
-         complexity.ccn: Cyclomatic complexity: 13 (threshold: 10) — too many code paths (OrderRepository::findByCriteria)
+         complexity.ccn: Cyclomatic complexity is 13, exceeds threshold of 10. Switch cases: +0; match conditions: +0. Cognitive: 16. NPath: 384. (OrderRepository::findByCriteria)
 82 violations (19 errors, 63 warnings) | Tech debt: 6h 20min (54.3 min/kLOC to fix)
 
 Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:App\Billing\Invoice' to drill down | declare architecture views to check module boundaries: qmx man guide modular-monolith-boundaries | --format=html -o report.html for full report
@@ -213,10 +213,10 @@ Compact, one-line-per-violation output. Compatible with GCC/Clang error format, 
 **Example output:**
 
 ```
-src/Repository/OrderRepository.php: error[coupling.class-rank]: ClassRank share is 12.98× uniform, exceeds threshold of 10.00×. This class is a critical hub — changes have wide impact (OrderRepository)
-src/Repository/OrderRepository.php: warning[complexity.ccn]: Cyclomatic complexity is 10, reaches threshold of 10. Consider extracting methods or simplifying conditions (OrderRepository::findByCriteria)
+src/Repository/OrderRepository.php: error[coupling.class-rank]: ClassRank share is 12.98× uniform, exceeds threshold of 10.00× (OrderRepository)
+src/Repository/OrderRepository.php: warning[complexity.ccn]: Cyclomatic complexity is 10, reaches threshold of 10. Switch cases: +0; match conditions: +0. Cognitive: 9. NPath: 256. (OrderRepository::findByCriteria)
 src/Service/UserService.php:9: warning[code-smell.error-suppression]: Error suppression (@) on file_get_contents() - handle errors explicitly
-src/Service/UserService.php: warning[complexity.ccn]: Cyclomatic complexity is 14, exceeds threshold of 10. Consider extracting methods or simplifying conditions (UserService::calculate)
+src/Service/UserService.php: warning[complexity.ccn]: Cyclomatic complexity is 14, exceeds threshold of 10. Switch cases: +0; match conditions: +12. Cognitive: 2. NPath: 26. (UserService::calculate)
 
 Qualimetrix 0.26.0: 1 error(s), 3 warning(s) in 2 file(s)
 Analysis complete: 2 analyzed, 0 generated file(s) excluded.
@@ -339,7 +339,7 @@ formats also publish under quiet and silent; file targets keep their format.
             "decomposition": [
                 {
                     "metric": "complexity.ccn.avg",
-                    "humanName": "Cyclomatic complexity",
+                    "humanName": "Cyclomatic (avg)",
                     "value": 4.12,
                     "coverage": {
                         "state": "measured",
@@ -350,8 +350,8 @@ formats also publish under quiet and silent; file targets keep their format.
                         "basis": "complexity.ccn.count",
                         "reason": null
                     },
-                    "good": true,
-                    "direction": "lower-is-better"
+                    "good": "below 2",
+                    "direction": "lower_is_better"
                 }
             ],
             "worstContributors": [
@@ -389,11 +389,11 @@ formats also publish under quiet and silent; file targets keep their format.
             "symbolPath": "App\\Service",
             "healthOverall": 52.0,
             "label": "Fair",
-            "reason": "high coupling",
+            "reason": "Ranking (at or below catalog warning): coupling",
             "violationCount": 15,
             "violationDensity": 7.5,
             "size.class-count.sum": 8,
-            "healthScores": {}
+            "healthScores": {"coupling": 22.0}
         }
     ],
     "worstClasses": [
@@ -401,12 +401,12 @@ formats also publish under quiet and silent; file targets keep their format.
             "symbolPath": "App\\Service\\UserService",
             "healthOverall": 45.0,
             "label": "Poor",
-            "reason": "low cohesion",
+            "reason": "Ranking (at or below catalog warning): cohesion",
             "violationCount": 8,
             "violationDensity": 4.0,
             "file": "src/Service/UserService.php",
             "metrics": {},
-            "healthScores": {}
+            "healthScores": {"cohesion": 22.0}
         }
     ],
     "topIssues": [
@@ -425,7 +425,7 @@ formats also publish under quiet and silent; file targets keep their format.
             "rule": "complexity.ccn",
             "code": "complexity.ccn",
             "severity": "error",
-            "message": "Cyclomatic complexity: 15 (threshold: 10) — too many code paths",
+            "message": "Cyclomatic complexity is 15, exceeds threshold of 10. Switch cases: +0; match conditions: +0. Cognitive: 16. NPath: 512.",
             "recommendation": null,
             "metricValue": 15,
             "threshold": 10,
@@ -453,7 +453,7 @@ formats also publish under quiet and silent; file targets keep their format.
             "rule": "complexity.ccn",
             "code": "complexity.ccn",
             "severity": "error",
-            "message": "Cyclomatic complexity: 15 (threshold: 10) — too many code paths",
+            "message": "Cyclomatic complexity is 15, exceeds threshold of 10. Switch cases: +0; match conditions: +0. Cognitive: 16. NPath: 512.",
             "recommendation": null,
             "metricValue": 15,
             "threshold": 10,
@@ -483,6 +483,8 @@ The `worstNamespaces` and `worstClasses` entries include a `violationDensity` fi
 `worstNamespaces` includes namespaces declaring at least one own class, interface, trait or enum; containers with only child declarations are excluded. Every numeric field in a namespace record describes its subtree, including `healthOverall`, `healthScores`, `violationCount`, `violationDensity` and `size.class-count.sum`. A class record describes its own exact declaration. The global namespace is an isolated leaf; its counts do not include named namespaces.
 
 `healthScores` contains available complexity, cohesion, coupling, typing and maintainability dimensions; it never contains `overall`. The composite is `healthOverall`. Reasons, labels and summary colors follow the effective computed-metric thresholds.
+
+For custom Health formulas, decomposition inputs use `"good": "unspecified"` and `"direction": "neutral"`. A measured input alone cannot establish the target or direction of the formula.
 
 JSON and summary select from the complete population before ranking and limiting it. JSON/summary `--class` requires a unique exact declaration for the class health heading. A duplicate logical name refuses with exit 3 and lists its exact declarations; use `--namespace` to retain every exact offender record. `--format-opt=rank-by=score` is the default ascending health order; `density` orders density descending. `count` is refused with exit 3. Summary reports the true remaining population, for example `+12 more (use --format-opt=top=15)` after showing three of fifteen candidates. Namespace class counts read "N classes in subtree". HTML displays at most ten local children and names the full local available count; its list is not the global JSON ranking.
 
@@ -778,11 +780,11 @@ part of the run.
   <file name="src/Service/UserService.php">
     <error line="42"
            severity="error"
-           message="Cyclomatic complexity is 15, max allowed is 10"
+           message="Cyclomatic complexity is 15, exceeds threshold of 10. Switch cases: +0; match conditions: +0. Cognitive: 16. NPath: 512."
            source="qmx.complexity.ccn"/>
     <error line="87"
            severity="warning"
-           message="Class has 22 methods, max recommended is 20"
+           message="Method count is 22, exceeds threshold of 20."
            source="qmx.size.method-count"/>
   </file>
 </checkstyle>
@@ -859,7 +861,7 @@ fingerprint is stable between runs.
                     "ruleIndex": 0,
                     "level": "error",
                     "message": {
-                        "text": "Cyclomatic complexity is 15, max allowed is 10"
+                        "text": "Cyclomatic complexity is 15, exceeds threshold of 10. Switch cases: +0; match conditions: +0. Cognitive: 16. NPath: 512."
                     },
                     "properties": {
                         "view": null
@@ -935,7 +937,7 @@ lists only part of the run.
 ```json
 [
     {
-        "description": "Cyclomatic complexity is 15, max allowed is 10",
+        "description": "Cyclomatic complexity is 15, exceeds threshold of 10. Switch cases: +0; match conditions: +0. Cognitive: 16. NPath: 512.",
         "check_name": "complexity.ccn",
         "fingerprint": "a1b2c3d4e5f6...",
         "severity": "critical",
@@ -993,8 +995,8 @@ describe the report without adding violations or changing policy exit status.
 **Example output:**
 
 ```
-::warning file=src/Service/UserService.php,line=87,title=size.method-count::Class has 22 methods, max recommended is 20
-::error file=src/Service/UserService.php,line=42,title=complexity.ccn::Cyclomatic complexity is 15, max allowed is 10
+::warning file=src/Service/UserService.php,line=87,title=size.method-count::Method count is 22, exceeds threshold of 20.
+::error file=src/Service/UserService.php,line=42,title=complexity.ccn::Cyclomatic complexity is 15, exceeds threshold of 10. Switch cases: +0; match conditions: +0. Cognitive: 16. NPath: 512.
 ```
 
 **CI usage (GitHub Actions):**
@@ -1044,7 +1046,9 @@ with its lower-is-better direction.
 
 **Worst contributors per dimension:**
 
-The health output includes worst contributors for each dimension -- the classes or namespaces that drag down each health score the most. Control the number of contributors shown with `--format-opt=contributors=N` (default: 3):
+Each dimension ranks classes by a selected input. For example, `CCN.sum=45` is a class total. A class with many methods can rank highly even when each method has few decisions. Control the number of contributors shown with `--format-opt=contributors=N` (default: 3):
+
+The rank scale uses higher scores for better labels. Check the finding for the actual comparison, especially when a custom formula triggers above a limit. For custom formulas, `target: unspecified` means the input has no inferred target.
 
 ```bash
 bin/qmx check src/ --format=health --format-opt=contributors=5
@@ -1235,8 +1239,8 @@ a finding back, and the identity leads to the finding's own record.
             "line": 28,
             "symbol": "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SuccessfulFileProcessing::__construct",
             "severity": "warning",
-            "message": "Constructor of SuccessfulFileProcessing has 8 parameters (threshold 8). Consider using a parameter object or splitting responsibilities",
-            "recommendation": "Constructor parameters: 8 (threshold: 8) — consider splitting responsibilities"
+            "message": "Constructor of SuccessfulFileProcessing has 8 parameters (threshold 8).",
+            "recommendation": "The count includes all parameters. Check which are collaborators and which are values."
         }
     ],
     "notRun": [],

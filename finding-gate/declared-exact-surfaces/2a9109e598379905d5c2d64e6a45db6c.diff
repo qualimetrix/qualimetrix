@@ -1,0 +1,17 @@
+--- candidate
++++ reference (mapped)
+@@ -1,7 +1,7 @@
+-visible 354
+-::warning file=src/Middling.php,line=15,title=complexity.ccn::Cyclomatic complexity is 3, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 2. NPath: 4.
+-::error file=src/Tangled.php,line=16,title=complexity.ccn::Cyclomatic complexity is 6, exceeds threshold of 5. Switch cases: +0; match conditions: +0. Cognitive: 5. NPath: 32.
+-
+-invocation-format:github 354
+-::warning file=src/Middling.php,line=15,title=complexity.ccn::Cyclomatic complexity is 3, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 2. NPath: 4.
+-::error file=src/Tangled.php,line=16,title=complexity.ccn::Cyclomatic complexity is 6, exceeds threshold of 5. Switch cases: +0; match conditions: +0. Cognitive: 5. NPath: 32.
++visible 333
++::warning file=src/Middling.php,line=15,title=complexity.ccn::Cyclomatic complexity is 3, exceeds threshold of 2. Consider extracting methods or simplifying conditions
++::error file=src/Tangled.php,line=16,title=complexity.ccn::Cyclomatic complexity is 6, exceeds threshold of 5. Consider extracting methods or simplifying conditions
++
++invocation-format:github 333
++::warning file=src/Middling.php,line=15,title=complexity.ccn::Cyclomatic complexity is 3, exceeds threshold of 2. Consider extracting methods or simplifying conditions
++::error file=src/Tangled.php,line=16,title=complexity.ccn::Cyclomatic complexity is 6, exceeds threshold of 5. Consider extracting methods or simplifying conditions

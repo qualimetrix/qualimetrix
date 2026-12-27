@@ -50,11 +50,6 @@ final class PropertyTypeCoverageRule extends AbstractTypeCoverageRule
         return 'Property';
     }
 
-    protected function hint(): string
-    {
-        return 'Add type declarations to properties';
-    }
-
     public const string DOCS_PAGE = 'rules/design.md';
 
     public const int REMEDIATION_MINUTES = 15;

@@ -142,7 +142,7 @@ final class HealthTextFormatterTest extends TestCase
         self::assertStringContainsString('Health Report', $output);
         self::assertStringContainsString('Dimension', $output);
         self::assertStringContainsString('Score', $output);
-        self::assertStringContainsString('Status', $output);
+        self::assertStringContainsString('Rank scale', $output);
         self::assertStringContainsString('Thresholds', $output);
 
         // Check dimensions
@@ -160,8 +160,22 @@ final class HealthTextFormatterTest extends TestCase
         self::assertStringContainsString('67.4%', $output);
 
         // Check thresholds
-        self::assertStringContainsString('warn < 60', $output);
-        self::assertStringContainsString('err < 40', $output);
+        self::assertStringContainsString('warn 60', $output);
+        self::assertStringContainsString('err 40', $output);
+    }
+
+    #[Test]
+    public function itKeepsRankLabelsSeparateFromRisingAndEqualRuleLimits(): void
+    {
+        $report = $this->createReportWithHealthScores([
+            'typing' => new HealthScore('typing', 25.0, 'Fair', 20.0, 30.0, HealthCoverage::notApplicable('custom formula')),
+            'coupling' => new HealthScore('coupling', 25.0, 'Critical', 25.0, 25.0, HealthCoverage::notApplicable('custom formula')),
+        ]);
+        $output = $this->formatter->format($report, new FormatterContext(useColor: false, terminalWidth: 120))->body;
+
+        self::assertStringContainsString('Rank scale', $output);
+        self::assertStringContainsString('warn 20  err 30', $output);
+        self::assertStringContainsString('warn 25  err 25', $output);
     }
 
     #[Test]
@@ -358,11 +372,11 @@ final class HealthTextFormatterTest extends TestCase
 
         self::assertStringContainsString('Worst contributors:', $output);
 
-        // Complexity: aggregation suffixes stripped (ccn.sum → CCN, cognitive.sum → COGNITIVE)
+        // A class total and a callable value have different meanings.
         self::assertStringContainsString('HeavyService', $output);
-        self::assertStringContainsString('CCN=45', $output);
-        self::assertStringContainsString('COGNITIVE=30', $output);
-        self::assertStringNotContainsString('CCN.SUM', $output);
+        self::assertStringContainsString('CCN.sum=45', $output);
+        self::assertStringContainsString('COGNITIVE.sum=30', $output);
+        self::assertStringNotContainsString('CCN=45', $output);
 
         // Cohesion: keys without suffixes stay as-is
         self::assertStringContainsString('ComputedMetricDefinition', $output);

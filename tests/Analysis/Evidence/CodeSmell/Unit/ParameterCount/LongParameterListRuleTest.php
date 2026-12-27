@@ -186,7 +186,8 @@ final class LongParameterListRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Warning, $findings[0]->severity);
-        self::assertSame('Method has 4 parameters, reaches threshold of 4. Consider introducing a parameter object', $findings[0]->message);
+        self::assertSame('Method has 4 parameters, reaches threshold of 4.', $findings[0]->message);
+        self::assertSame('Check whether callers pass the same arguments together before grouping them.', $findings[0]->recommendation);
         self::assertSame(4, $findings[0]->metricValue);
         self::assertSame('code-smell.long-parameter-list', $findings[0]->ruleName);
         self::assertSame('code-smell.long-parameter-list', $findings[0]->code);
@@ -212,7 +213,7 @@ final class LongParameterListRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Error, $findings[0]->severity);
-        self::assertSame('Method has 6 parameters, reaches threshold of 6. Consider introducing a parameter object', $findings[0]->message);
+        self::assertSame('Method has 6 parameters, reaches threshold of 6.', $findings[0]->message);
     }
 
     #[Test]
@@ -872,10 +873,11 @@ final class LongParameterListRuleTest extends TestCase
 
         self::assertCount(2, $findings);
         self::assertSame($regularSubject->toCanonical(), $findings[0]->subject->toCanonical());
-        self::assertSame('Method has 4 parameters, reaches threshold of 4. Consider introducing a parameter object', $findings[0]->message);
+        self::assertSame('Method has 4 parameters, reaches threshold of 4.', $findings[0]->message);
         self::assertSame(4, $findings[0]->threshold);
         self::assertSame($voSubject->toCanonical(), $findings[1]->subject->toCanonical());
-        self::assertSame('VO constructor has 8 promoted parameters, reaches threshold of 8. Consider splitting the value object', $findings[1]->message);
+        self::assertSame('VO constructor has 8 promoted parameters, reaches threshold of 8.', $findings[1]->message);
+        self::assertSame('Each promoted parameter declares a property. Check whether these fields describe one value.', $findings[1]->recommendation);
         self::assertSame(8, $findings[1]->threshold);
     }
 

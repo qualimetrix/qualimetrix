@@ -1,0 +1,42 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 2981
++visible 3026
+@@ -23,4 +23,4 @@
+-                   ↳ Distance (own): 0 (target: below 0.3) — mean namespace distance weighted by eligible type count
+-                   ↳ Ce pkg (avg): 0 (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average outgoing class dependencies
+-                   ↳ Ce (avg): 1 (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average package dependencies
+-                   ↳ Ce (max): 1 (target: 30 or less) — no class exceeds the outgoing dependency ceiling
++                   ↳ Distance (own): 0 (target: below 0.3) — well-balanced design of its own classes
++                   ↳ Ce pkg (avg): 0 (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average outgoing class dependencies
++                   ↳ Ce (avg): 1 (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average package dependencies
++                   ↳ Ce (max): 1 (target: below 30) — no class exceeds the outgoing dependency ceiling
+@@ -34,1 +34,1 @@
+-  * Labels reflect per-dimension scales. See findings for rule comparisons.
++  * Labels reflect per-dimension scales (e.g., Typing requires >80% for Acceptable)
+@@ -39,2 +39,2 @@
+-         design.dit: DIT is at least 1, reaches threshold of 1.
+-         Recommendation: The parent chain is incomplete; see design.dit-unresolved.
++         design.dit: DIT is at least 1, reaches threshold of 1. Prefer composition over deep inheritance
++         Recommendation: DIT is at least 1 (threshold: 1) — deep inheritance, fragile hierarchy
+@@ -47,1 +47,1 @@
+-invocation-format:summary 2981
++invocation-format:summary 3026
+@@ -69,4 +69,4 @@
+-                   ↳ Distance (own): 0 (target: below 0.3) — mean namespace distance weighted by eligible type count
+-                   ↳ Ce pkg (avg): 0 (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average outgoing class dependencies
+-                   ↳ Ce (avg): 1 (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average package dependencies
+-                   ↳ Ce (max): 1 (target: 30 or less) — no class exceeds the outgoing dependency ceiling
++                   ↳ Distance (own): 0 (target: below 0.3) — well-balanced design of its own classes
++                   ↳ Ce pkg (avg): 0 (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average outgoing class dependencies
++                   ↳ Ce (avg): 1 (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average package dependencies
++                   ↳ Ce (max): 1 (target: below 30) — no class exceeds the outgoing dependency ceiling
+@@ -80,1 +80,1 @@
+-  * Labels reflect per-dimension scales. See findings for rule comparisons.
++  * Labels reflect per-dimension scales (e.g., Typing requires >80% for Acceptable)
+@@ -85,2 +85,2 @@
+-         design.dit: DIT is at least 1, reaches threshold of 1.
+-         Recommendation: The parent chain is incomplete; see design.dit-unresolved.
++         design.dit: DIT is at least 1, reaches threshold of 1. Prefer composition over deep inheritance
++         Recommendation: DIT is at least 1 (threshold: 1) — deep inheritance, fragile hierarchy

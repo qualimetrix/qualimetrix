@@ -1,0 +1,12 @@
+--- candidate
++++ reference (mapped)
+@@ -1,2 +1,2 @@
+-visible 451
+-src/Child.php: warning[design.dit]: DIT is at least 1, reaches threshold of 1. (Child)
++visible 492
++src/Child.php: warning[design.dit]: DIT is at least 1, reaches threshold of 1. Prefer composition over deep inheritance (Child)
+@@ -11,2 +11,2 @@
+-invocation-show-suppressed 451
+-src/Child.php: warning[design.dit]: DIT is at least 1, reaches threshold of 1. (Child)
++invocation-show-suppressed 492
++src/Child.php: warning[design.dit]: DIT is at least 1, reaches threshold of 1. Prefer composition over deep inheritance (Child)

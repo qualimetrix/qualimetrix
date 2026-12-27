@@ -724,7 +724,7 @@ A rule finding.
 - `severity: Severity`
 - `metricValue: int|float|null` — metric value (for reports)
 - `relatedLocations: list<Location>` — additional locations related to this finding (e.g., other occurrences of duplicated code)
-- `recommendation: ?string` — human-readable message for summary/detail formatters (e.g., "Cyclomatic complexity: 15 (threshold: 10) — too many code paths")
+- `recommendation: ?string` — optional context for summary/detail formatters (e.g., "The capped value is a lower bound.")
 - `threshold: int|float|null` — threshold that was exceeded (for programmatic comparison)
 - `dependencyTarget: ?SymbolPath` — target symbol of the offending dependency edge (for dependency-based rules such as `architecture.layer-violation`); target presence defines whether an edge exists
 - `dependencyType: ?DependencyType` — optional reference type for a target-bearing edge; a target without a type is a valid untyped edge

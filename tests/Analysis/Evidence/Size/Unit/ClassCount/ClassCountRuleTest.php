@@ -180,7 +180,8 @@ final class ClassCountRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Warning, $findings[0]->severity);
-        self::assertSame('Class count is 18, exceeds threshold of 15. Consider splitting into sub-namespaces', $findings[0]->message);
+        self::assertSame('Class count is 18, exceeds threshold of 15.', $findings[0]->message);
+        self::assertSame('This count covers classes declared directly in the namespace. Check dependency boundaries before moving them.', $findings[0]->recommendation);
         self::assertSame(18, $findings[0]->metricValue);
         self::assertSame('size.class-count', $findings[0]->ruleName);
         self::assertSame('size.class-count', $findings[0]->code);
@@ -208,7 +209,7 @@ final class ClassCountRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Error, $findings[0]->severity);
-        self::assertSame('Class count is 30, exceeds threshold of 25. Consider splitting into sub-namespaces', $findings[0]->message);
+        self::assertSame('Class count is 30, exceeds threshold of 25.', $findings[0]->message);
     }
 
     #[Test]

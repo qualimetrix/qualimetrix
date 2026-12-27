@@ -40,13 +40,6 @@
         ]
       }
     ],
-    "declaration:callable:Qualimetrix\\Analysis\\Evidence\\ComputedMetrics\\Health\\Metadata\\HealthMetricCatalog::getHealthDimensionLabel@src/Analysis/Evidence/ComputedMetrics/Health/Metadata/HealthMetricCatalog.php": [
-      {
-        "channel": "code-smell.boolean-argument",
-        "occurrence": "721201ef7f74a86d",
-        "count": 1
-      }
-    ],
     "declaration:callable:Qualimetrix\\Analysis\\Evidence\\Design\\GodClass\\GodClassOptions::__construct@src/Analysis/Evidence/Design/GodClass/GodClassOptions.php": [
       {
         "channel": "code-smell.long-parameter-list",

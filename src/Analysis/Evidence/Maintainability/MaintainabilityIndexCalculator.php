@@ -20,11 +20,6 @@ namespace Qualimetrix\Analysis\Evidence\Maintainability;
  * - CCN = Cyclomatic Complexity
  * - LOC = semantic executable/control-flow statement count, not physical lines
  *
- * The result is normalized to 0-100 scale where:
- * - MI > 50: Good maintainability
- * - MI 40-50: Moderate complexity, some concern
- * - MI < 40: Low maintainability, needs attention
- *
  * Note: Original Oman-Hagemeister thresholds (65/85) are on the raw 0-171 scale.
  * On the normalized 0-100 scale, Visual Studio and Radon use thresholds of 20/10.
  *

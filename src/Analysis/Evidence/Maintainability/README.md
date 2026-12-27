@@ -164,35 +164,20 @@ stops the run with a `LogicException` instead of scoring it as CCN 1.
 
 ### Interpretation
 
-| MI     | Quality                   |
-| ------ | ------------------------- |
-| 85-100 | Excellent maintainability |
-| 65-84  | Good maintainability      |
-| 20-64  | Moderate maintainability  |
-| 0-19   | Poor maintainability      |
-
-### What Affects MI
-
-**Lowers MI (worse):**
-- High Halstead Volume (many operators/operands)
-- High cyclomatic complexity (CCN)
-- Large method size (LOC)
-
-**Raises MI (better):**
-- Simple methods with few operations
-- Few branches (low CCN)
-- Compact code
+The rule warns below 40 and reports an error below 20 by default.
+Check Halstead volume, CCN and statement count to see which inputs
+contribute to the score. Each already participates in MI.
 
 ### Example
 
 ```php
-// MI ~ 95 (excellent maintainability)
+// One return statement
 function add(int $a, int $b): int
 {
     return $a + $b;
 }
 
-// MI ~ 40 (moderate maintainability)
+// Multiple statements and decisions
 function processComplexData(array $data): array
 {
     $result = [];

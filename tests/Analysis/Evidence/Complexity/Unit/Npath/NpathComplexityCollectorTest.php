@@ -1393,6 +1393,23 @@ PHP;
         self::assertSame(2, $entries[0]['factor']);
     }
 
+    #[Test]
+    public function itStopsRecordingFactorsAfterTheFirstStatementSaturates(): void
+    {
+        $branches = str_repeat('if ($b) {}', 31);
+        $ast = (new ParserFactory())->createForHostVersion()->parse(
+            '<?php function run($a, $b) { if ($a) {' . $branches . '} if ($b) {} }',
+        );
+        $visitor = new NpathComplexityVisitor();
+        $registrar = (new DeclarationRegistrarFactory())->createForFile();
+        $visitor->useDeclarationIndex($registrar->index());
+        (new NodeTraverser($registrar, $visitor))->traverse($ast ?? []);
+        [$method] = $visitor->getCallablesWithMetrics(RelativePath::fromString('src/Test.php'));
+        self::assertSame(1_000_000_000, $method->metrics->get('complexity.npath'));
+        self::assertSame([['value' => 1_000_000_000]], $method->metrics->entries('npath-complexity.cap'));
+        self::assertCount(1, $method->metrics->entries('npath-complexity.factors'));
+    }
+
     private function collectMetrics(string $code): \Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag
     {
         $parser = (new ParserFactory())->createForHostVersion();

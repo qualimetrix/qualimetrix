@@ -1,0 +1,29 @@
+--- candidate
++++ reference (mapped)
+@@ -1,13 +1,13 @@
+-visible 258
+-<?xml version="1.0" encoding="UTF-8"?>
+-<checkstyle version="3.0">
+-  <file name="src/LocalWidget.php">
+-    <error line="9" severity="warning" message="DIT (Depth of Inheritance) is 2, exceeds threshold of 1." source="qmx.design.dit"/>
+-  </file>
+-</checkstyle>
+-
+-invocation-format:checkstyle 258
+-<?xml version="1.0" encoding="UTF-8"?>
+-<checkstyle version="3.0">
+-  <file name="src/LocalWidget.php">
+-    <error line="9" severity="warning" message="DIT (Depth of Inheritance) is 2, exceeds threshold of 1." source="qmx.design.dit"/>
++visible 299
++<?xml version="1.0" encoding="UTF-8"?>
++<checkstyle version="3.0">
++  <file name="src/LocalWidget.php">
++    <error line="9" severity="warning" message="DIT (Depth of Inheritance) is 2, exceeds threshold of 1. Prefer composition over deep inheritance" source="qmx.design.dit"/>
++  </file>
++</checkstyle>
++
++invocation-format:checkstyle 299
++<?xml version="1.0" encoding="UTF-8"?>
++<checkstyle version="3.0">
++  <file name="src/LocalWidget.php">
++    <error line="9" severity="warning" message="DIT (Depth of Inheritance) is 2, exceeds threshold of 1. Prefer composition over deep inheritance" source="qmx.design.dit"/>

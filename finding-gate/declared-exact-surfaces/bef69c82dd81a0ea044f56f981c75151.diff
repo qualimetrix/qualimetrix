@@ -1,0 +1,41 @@
+--- candidate
++++ reference (mapped)
+@@ -1,19 +1,19 @@
+-visible 556
+-<?xml version="1.0" encoding="UTF-8"?>
+-<checkstyle version="3.0">
+-  <file name="src/Middling.php">
+-    <error line="15" severity="warning" message="Cyclomatic complexity is 3, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 2. NPath: 4." source="qmx.complexity.ccn"/>
+-  </file>
+-  <file name="src/Tangled.php">
+-    <error line="16" severity="error" message="Cyclomatic complexity is 6, exceeds threshold of 5. Switch cases: +0; match conditions: +0. Cognitive: 5. NPath: 32." source="qmx.complexity.ccn"/>
+-  </file>
+-</checkstyle>
+-
+-invocation-format:checkstyle 556
+-<?xml version="1.0" encoding="UTF-8"?>
+-<checkstyle version="3.0">
+-  <file name="src/Middling.php">
+-    <error line="15" severity="warning" message="Cyclomatic complexity is 3, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 2. NPath: 4." source="qmx.complexity.ccn"/>
+-  </file>
+-  <file name="src/Tangled.php">
+-    <error line="16" severity="error" message="Cyclomatic complexity is 6, exceeds threshold of 5. Switch cases: +0; match conditions: +0. Cognitive: 5. NPath: 32." source="qmx.complexity.ccn"/>
++visible 535
++<?xml version="1.0" encoding="UTF-8"?>
++<checkstyle version="3.0">
++  <file name="src/Middling.php">
++    <error line="15" severity="warning" message="Cyclomatic complexity is 3, exceeds threshold of 2. Consider extracting methods or simplifying conditions" source="qmx.complexity.ccn"/>
++  </file>
++  <file name="src/Tangled.php">
++    <error line="16" severity="error" message="Cyclomatic complexity is 6, exceeds threshold of 5. Consider extracting methods or simplifying conditions" source="qmx.complexity.ccn"/>
++  </file>
++</checkstyle>
++
++invocation-format:checkstyle 535
++<?xml version="1.0" encoding="UTF-8"?>
++<checkstyle version="3.0">
++  <file name="src/Middling.php">
++    <error line="15" severity="warning" message="Cyclomatic complexity is 3, exceeds threshold of 2. Consider extracting methods or simplifying conditions" source="qmx.complexity.ccn"/>
++  </file>
++  <file name="src/Tangled.php">
++    <error line="16" severity="error" message="Cyclomatic complexity is 6, exceeds threshold of 5. Consider extracting methods or simplifying conditions" source="qmx.complexity.ccn"/>

@@ -257,7 +257,7 @@ final class ContainerFactoryTest extends TestCase
         self::assertNotSame($first->worstClasses[0], $second->worstClasses[0]);
         self::assertSame([90.0, 85.0], $second->worstClasses[0]->overallThresholds);
         self::assertSame('Critical', $second->worstClasses[0]->label);
-        self::assertSame('high complexity', $second->worstClasses[0]->reason);
+        self::assertSame('Ranking (at or below catalog warning): complexity', $second->worstClasses[0]->reason);
     }
 
     #[Test]

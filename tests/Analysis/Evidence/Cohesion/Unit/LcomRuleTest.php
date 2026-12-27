@@ -72,7 +72,7 @@ final class LcomRuleTest extends TestCase
         $rule = new LcomRule(new LcomOptions());
 
         self::assertSame(
-            'Checks Lack of Cohesion of Methods (high values indicate class should be split)',
+            'Checks the number of connected components in the LCOM4 method graph',
             $rule::getDescription(),
         );
     }
@@ -136,6 +136,10 @@ final class LcomRuleTest extends TestCase
         $metricBag = (new MetricBag())
             ->with('cohesion.lcom', 4)
             ->with('cohesion.lcom-method-count', 5)
+            ->with('cohesion.tcc-method-count', 2)
+            ->with('cohesion.tcc', 0.0)
+            ->with('cohesion.lcc', 0.0)
+            ->with('cohesion.unread-trait-count', 1)
             ->with('design.is-readonly', 0);
 
         $repository = self::createStub(MetricRepositoryInterface::class);
@@ -149,9 +153,8 @@ final class LcomRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Warning, $findings[0]->severity);
-        self::assertStringContainsString('LCOM (Lack of Cohesion) is 4', $findings[0]->message);
-        self::assertStringContainsString('exceeds threshold of 3', $findings[0]->message);
-        self::assertStringContainsString('Class could be split into 4 cohesive parts', $findings[0]->message);
+        self::assertSame('LCOM4 connected components: 4 (graph vertices: 5), exceeds threshold of 3.', $findings[0]->message);
+        self::assertSame('Eligible public methods: 2 (one pair); TCC: 0; LCC: 0. Unread traits: 1; the graph may be incomplete.', $findings[0]->recommendation);
         self::assertSame(4, $findings[0]->metricValue);
         self::assertSame('cohesion.lcom', $findings[0]->ruleName);
     }
@@ -257,6 +260,10 @@ final class LcomRuleTest extends TestCase
         self::assertCount(1, $findings);
         self::assertSame(Severity::Warning, $findings[0]->severity);
         self::assertSame($subject->toCanonical(), $findings[0]->subject->toCanonical());
+        self::assertSame('LCOM4 connected components: 3 (graph vertices: 3), reaches threshold of 3.', $findings[0]->message);
+        self::assertNull($findings[0]->recommendation);
+        $partial = $eligible->with('cohesion.tcc-method-count', 3)->with('cohesion.tcc', 0.333);
+        self::assertSame('Eligible public methods: 3; TCC: 0.333.', $rule->analyze($contextFor($partial))[0]->recommendation);
 
         self::assertSame([], $rule->analyze($contextFor($eligible, [
             'src/Candidate.php' => [new ThresholdOverride('cohesion.lcom', 4, 6, 1, $subject, ControlScope::Class_, 100)],

@@ -1,0 +1,64 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 2570
++visible 2560
+@@ -9,9 +9,9 @@
+-  Dimension          Score   Rank scale    Coverage  Thresholds
+-  ─────────────────────────────────────────────────────────────────
+-  Complexity           N/A   Not measured       n/a
+-  Cohesion             N/A   Not measured  not measured 0/1
+-  Coupling          100.0%   ▲ Excellent       100%  warn 50  err 25
+-  Typing               N/A   Not measured       n/a
+-  Maintainability      N/A   Not measured       n/a
+-  ─────────────────────────────────────────────────────────────────
+-  Overall           100.0%   ▲ Excellent        n/a  warn 50  err 30
++  Dimension          Score   Status        Coverage  Thresholds
++  ─────────────────────────────────────────────────────────────────
++  Complexity           N/A   Not measured       n/a
++  Cohesion             N/A   Not measured  not measured 0/1
++  Coupling          100.0%   ▲ Excellent       100%  warn < 50  err < 25
++  Typing               N/A   Not measured       n/a
++  Maintainability      N/A   Not measured       n/a
++  ─────────────────────────────────────────────────────────────────
++  Overall           100.0%   ▲ Excellent        n/a  warn < 50  err < 30
+@@ -32,4 +32,4 @@
+-    Distance (own)                  0   (target: below 0.3) — mean namespace distance weighted by eligible type count
+-    Ce pkg (avg)                    0   (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average outgoing class dependencies
+-    Ce (avg)                        1   (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average package dependencies
+-    Ce (max)                        1   (target: 30 or less) — no class exceeds the outgoing dependency ceiling
++    Distance (own)                  0   (target: below 0.3) — well-balanced design of its own classes
++    Ce pkg (avg)                    0   (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average outgoing class dependencies
++    Ce (avg)                        1   (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average package dependencies
++    Ce (max)                        1   (target: below 30) — no class exceeds the outgoing dependency ceiling
+@@ -46,1 +46,1 @@
+-invocation-format:health 2570
++invocation-format:health 2560
+@@ -54,9 +54,9 @@
+-  Dimension          Score   Rank scale    Coverage  Thresholds
+-  ─────────────────────────────────────────────────────────────────
+-  Complexity           N/A   Not measured       n/a
+-  Cohesion             N/A   Not measured  not measured 0/1
+-  Coupling          100.0%   ▲ Excellent       100%  warn 50  err 25
+-  Typing               N/A   Not measured       n/a
+-  Maintainability      N/A   Not measured       n/a
+-  ─────────────────────────────────────────────────────────────────
+-  Overall           100.0%   ▲ Excellent        n/a  warn 50  err 30
++  Dimension          Score   Status        Coverage  Thresholds
++  ─────────────────────────────────────────────────────────────────
++  Complexity           N/A   Not measured       n/a
++  Cohesion             N/A   Not measured  not measured 0/1
++  Coupling          100.0%   ▲ Excellent       100%  warn < 50  err < 25
++  Typing               N/A   Not measured       n/a
++  Maintainability      N/A   Not measured       n/a
++  ─────────────────────────────────────────────────────────────────
++  Overall           100.0%   ▲ Excellent        n/a  warn < 50  err < 30
+@@ -77,4 +77,4 @@
+-    Distance (own)                  0   (target: below 0.3) — mean namespace distance weighted by eligible type count
+-    Ce pkg (avg)                    0   (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average outgoing class dependencies
+-    Ce (avg)                        1   (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average package dependencies
+-    Ce (max)                        1   (target: 30 or less) — no class exceeds the outgoing dependency ceiling
++    Distance (own)                  0   (target: below 0.3) — well-balanced design of its own classes
++    Ce pkg (avg)                    0   (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average outgoing class dependencies
++    Ce (avg)                        1   (target: joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))) — contributes to joint breadth with average package dependencies
++    Ce (max)                        1   (target: below 30) — no class exceeds the outgoing dependency ceiling

@@ -80,7 +80,7 @@ final class MaintainabilityRuleTest extends TestCase
         $rule = new MaintainabilityRule(new MaintainabilityOptions());
 
         self::assertSame(
-            'Checks Maintainability Index (lower values indicate harder to maintain code)',
+            'Checks the Maintainability Index against its lower limits',
             $rule::getDescription(),
         );
     }
@@ -162,7 +162,8 @@ final class MaintainabilityRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Warning, $findings[0]->severity);
-        self::assertStringContainsString('Maintainability Index is 30.0', $findings[0]->message);
+        self::assertStringStartsWith('Maintainability Index is 30.0', $findings[0]->message);
+        self::assertSame('MI already includes CCN, statement count and Halstead volume.', $findings[0]->recommendation);
         self::assertSame(30.0, $findings[0]->metricValue);
         self::assertSame('maintainability.mi', $findings[0]->ruleName);
     }
@@ -324,6 +325,7 @@ final class MaintainabilityRuleTest extends TestCase
         float $warning,
         float $error,
         ?Severity $expectedSeverity,
+        ?string $expectedMessage = null,
     ): void {
         $rule = new MaintainabilityRule(
             new MaintainabilityOptions(
@@ -357,11 +359,14 @@ final class MaintainabilityRuleTest extends TestCase
         } else {
             self::assertCount(1, $findings);
             self::assertSame($expectedSeverity, $findings[0]->severity);
+            if ($expectedMessage !== null) {
+                self::assertSame($expectedMessage, $findings[0]->message);
+            }
         }
     }
 
     /**
-     * @return iterable<string, array{float, float, float, ?Severity}>
+     * @return iterable<string, array{float, float, float, ?Severity, 4?: string}>
      */
     public static function thresholdDataProvider(): iterable
     {
@@ -371,6 +376,9 @@ final class MaintainabilityRuleTest extends TestCase
         yield 'below warning, above error' => [60.0, 65.0, 50.0, Severity::Warning];
         yield 'at error threshold' => [50.0, 65.0, 50.0, Severity::Warning];
         yield 'below error threshold' => [40.0, 65.0, 50.0, Severity::Error];
+        yield 'rounded warning' => [39.99, 40.0, 20.0, Severity::Warning, 'Maintainability Index is 40.0, below threshold of 40.0 before rounding.'];
+        yield 'rounded error limit' => [30.0, 40.0, 30.01, Severity::Error, 'Maintainability Index is 30.0, below threshold of 30.0 before rounding.'];
+        yield 'halfway limit' => [40.24, 40.25, 20.0, Severity::Warning, 'Maintainability Index is 40.2, below threshold of 40.2 before rounding.'];
     }
 
     #[Test]

@@ -1,0 +1,13 @@
+--- candidate
++++ reference (mapped)
+@@ -1,5 +1,5 @@
+-visible 126
+-::warning file=src/Reported.php,line=9,title=code-smell.long-parameter-list::Method has 5 parameters, exceeds threshold of 4.
+-
+-invocation-format:github 126
+-::warning file=src/Reported.php,line=9,title=code-smell.long-parameter-list::Method has 5 parameters, exceeds threshold of 4.
++visible 166
++::warning file=src/Reported.php,line=9,title=code-smell.long-parameter-list::Method has 5 parameters, exceeds threshold of 4. Consider introducing a parameter object
++
++invocation-format:github 166
++::warning file=src/Reported.php,line=9,title=code-smell.long-parameter-list::Method has 5 parameters, exceeds threshold of 4. Consider introducing a parameter object

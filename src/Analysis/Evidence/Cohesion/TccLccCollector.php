@@ -27,12 +27,7 @@ use SplFileInfo;
  * LCC (Loose Class Cohesion):
  * - Includes transitive connections (methods connected via intermediaries)
  * - LCC = NIC / NP, where NIC = all connected pairs (direct + transitive)
- * - Range: 0.0 (no cohesion) to 1.0 (perfect cohesion)
- *
- * Interpretation:
- * - TCC >= 0.5: Good cohesion
- * - TCC < 0.3: Low cohesion, consider splitting the class
- * - TCC = 1.0: All methods share properties (perfect cohesion)
+ * - Range: 0.0 to 1.0, rounded to three decimal places for publication.
  *
  * Only PUBLIC methods are considered (unlike LCOM which considers all methods).
  * Anonymous classes are ignored.

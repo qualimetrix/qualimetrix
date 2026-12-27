@@ -1,0 +1,20 @@
+--- candidate
++++ reference (mapped)
+@@ -1,4 +1,4 @@
+-visible 361
+-[
+-    {
+-        "description": "DIT (Depth of Inheritance) is 2, exceeds threshold of 1.",
++visible 402
++[
++    {
++        "description": "DIT (Depth of Inheritance) is 2, exceeds threshold of 1. Prefer composition over deep inheritance",
+@@ -16,4 +16,4 @@
+-invocation-format:gitlab 361
+-[
+-    {
+-        "description": "DIT (Depth of Inheritance) is 2, exceeds threshold of 1.",
++invocation-format:gitlab 402
++[
++    {
++        "description": "DIT (Depth of Inheritance) is 2, exceeds threshold of 1. Prefer composition over deep inheritance",

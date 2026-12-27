@@ -63,7 +63,7 @@ final class DistanceRuleTest extends TestCase
         $findings = $rule->analyze(new AnalysisContext($repository));
         self::assertCount(1, $findings);
         self::assertStringContainsString($fragment, $findings[0]->message);
-        self::assertStringContainsString($threshold === 0.4999 ? '0.4999' : 'display rounded', $findings[0]->recommendation ?? '');
+        self::assertNull($findings[0]->recommendation);
     }
 
     /** @return iterable<string, array{float, string}> */
@@ -188,7 +188,7 @@ final class DistanceRuleTest extends TestCase
         self::assertCount(1, $findings);
         self::assertSame(Severity::Warning, $findings[0]->severity);
         self::assertSame(
-            'Distance from main sequence is 0.35 (A=0.20, I=0.45), exceeds threshold of 0.30. Balance abstractness and stability',
+            'Distance from main sequence is 0.35 (A=0.20, I=0.45), exceeds threshold of 0.30',
             $findings[0]->message,
         );
         self::assertSame(0.35, $findings[0]->metricValue);
@@ -522,9 +522,8 @@ final class DistanceRuleTest extends TestCase
         $metricBag = (new MetricBag())
             ->with('coupling.distance-own', 0.6)
             ->with('coupling.ca-own', 1)
-            ->with('coupling.ce-own', 1)
-            ->with('coupling.abstractness-own', 0.1)
-            ->with('coupling.instability-own', 0.3);
+            ->with('coupling.ce-own', 0)
+            ->with('coupling.instability-own', 0.0);
 
         $repository = self::createStub(MetricRepositoryInterface::class);
         $repository->method('all')
@@ -537,6 +536,7 @@ final class DistanceRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Error, $findings[0]->severity);
+        self::assertStringContainsString('(A=unknown, I=0.00)', $findings[0]->message);
     }
 
     #[Test]

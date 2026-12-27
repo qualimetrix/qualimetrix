@@ -1,0 +1,111 @@
+--- candidate
++++ reference (mapped)
+@@ -1,54 +1,54 @@
+-visible 4265
+-::warning file=src/Contract/CacheInterface.php,line=5,title=coupling.cbo::CBO: 2 distinct classes (threshold: 2); observed for this class name: 2 incoming (Ca), 0 outgoing (Ce)
+-::warning file=src/Contract/RepositoryInterface.php,line=5,title=coupling.cbo::CBO: 2 distinct classes (threshold: 2); observed for this class name: 2 incoming (Ca), 0 outgoing (Ce)
+-::warning file=src/Kernel/Clock.php,line=5,title=coupling.cbo::CBO: 4 distinct classes (threshold: 2); observed for this class name: 4 incoming (Ca), 0 outgoing (Ce)
+-::warning file=src/Kernel/Logger.php,line=5,title=coupling.cbo::CBO: 3 distinct classes (threshold: 2); observed for this class name: 3 incoming (Ca), 0 outgoing (Ce)
+-::warning file=src/Kernel/Uuid.php,line=5,title=coupling.cbo::CBO: 2 distinct classes (threshold: 2); observed for this class name: 2 incoming (Ca), 0 outgoing (Ce)
+-::warning file=src/Service/CacheService.php,line=9,title=coupling.cbo::CBO: 4 distinct classes (threshold: 2); observed for this class name: 1 incoming (Ca), 3 outgoing (Ce)
+-::warning file=src/Service/ReportService.php,line=9,title=coupling.cbo::CBO: 4 distinct classes (threshold: 2); observed for this class name: 1 incoming (Ca), 3 outgoing (Ce)
+-::error file=src/Service/UserService.php,line=12,title=coupling.cbo::CBO: 8 distinct classes (threshold: 5); observed for this class name: 2 incoming (Ca), 6 outgoing (Ce)
+-::warning file=src/Wiring/Bootstrap.php,line=7,title=coupling.cbo::CBO: 2 distinct classes (threshold: 2); observed for this class name: 0 incoming (Ca), 2 outgoing (Ce)
+-::warning file=src/Wiring/Container.php,line=9,title=coupling.cbo::CBO: 4 distinct classes (threshold: 2); observed for this class name: 1 incoming (Ca), 3 outgoing (Ce)
+-::warning file=src/Wiring/Factory.php,line=8,title=coupling.cbo::CBO: 2 distinct classes (threshold: 2); observed for this class name: 0 incoming (Ca), 2 outgoing (Ce)
+-::warning title=coupling.cbo::Corpus\Coupling\Kernel: CBO: 2 namespaces (threshold: 2); outside classes linked to own declarations: 5 incoming (Ca), 0 outgoing (Ce)
+-::warning title=coupling.cbo::Corpus\Coupling\Service: CBO: 3 namespaces (threshold: 2); outside classes linked to own declarations: 2 incoming (Ca), 6 outgoing (Ce)
+-::warning title=coupling.cbo::Corpus\Coupling\Wiring: CBO: 2 namespaces (threshold: 2); outside classes linked to own declarations: 0 incoming (Ca), 5 outgoing (Ce)
+-::warning file=src/Kernel/Clock.php,line=5,title=coupling.class-rank::ClassRank share is 1.58× uniform, exceeds threshold of 1.00×
+-::warning file=src/Kernel/Logger.php,line=5,title=coupling.class-rank::ClassRank share is 1.31× uniform, exceeds threshold of 1.00×
+-::warning file=src/Kernel/Uuid.php,line=5,title=coupling.class-rank::ClassRank share is 1.07× uniform, exceeds threshold of 1.00×
+-::warning file=src/Service/UserService.php,line=12,title=coupling.class-rank::ClassRank share is 1.16× uniform, exceeds threshold of 1.00×
+-::error title=coupling.distance::Corpus\Coupling\Kernel: Distance from main sequence is 1.00 (A=0.00, I=0.00), exceeds threshold of 0.90
+-::warning title=coupling.distance::Corpus\Coupling\Service: Distance from main sequence is 0.25 (A=0.00, I=0.75), exceeds threshold of 0.05
+-::warning file=src/Service/CacheService.php,line=9,title=coupling.instability::Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40
+-::warning file=src/Service/ReportService.php,line=9,title=coupling.instability::Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40
+-::warning file=src/Service/UserService.php,line=12,title=coupling.instability::Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40
+-::warning file=src/Wiring/Container.php,line=9,title=coupling.instability::Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40
+-::warning title=coupling.instability::Corpus\Coupling\Service: Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40
+-::warning title=coupling.unmatched-framework-namespace::The framework namespace selector "subtree:NoSuchVendor\Framework" matched no class the run analysed or depends on. Nothing was moved out of the application scope for it, so "coupling.cbo-app" still counts every class it was written to exclude and "coupling.ce-framework" counts none of them. Written by configuration file "qmx.yaml".
+-
+-invocation-format:github 4265
+-::warning file=src/Contract/CacheInterface.php,line=5,title=coupling.cbo::CBO: 2 distinct classes (threshold: 2); observed for this class name: 2 incoming (Ca), 0 outgoing (Ce)
+-::warning file=src/Contract/RepositoryInterface.php,line=5,title=coupling.cbo::CBO: 2 distinct classes (threshold: 2); observed for this class name: 2 incoming (Ca), 0 outgoing (Ce)
+-::warning file=src/Kernel/Clock.php,line=5,title=coupling.cbo::CBO: 4 distinct classes (threshold: 2); observed for this class name: 4 incoming (Ca), 0 outgoing (Ce)
+-::warning file=src/Kernel/Logger.php,line=5,title=coupling.cbo::CBO: 3 distinct classes (threshold: 2); observed for this class name: 3 incoming (Ca), 0 outgoing (Ce)
+-::warning file=src/Kernel/Uuid.php,line=5,title=coupling.cbo::CBO: 2 distinct classes (threshold: 2); observed for this class name: 2 incoming (Ca), 0 outgoing (Ce)
+-::warning file=src/Service/CacheService.php,line=9,title=coupling.cbo::CBO: 4 distinct classes (threshold: 2); observed for this class name: 1 incoming (Ca), 3 outgoing (Ce)
+-::warning file=src/Service/ReportService.php,line=9,title=coupling.cbo::CBO: 4 distinct classes (threshold: 2); observed for this class name: 1 incoming (Ca), 3 outgoing (Ce)
+-::error file=src/Service/UserService.php,line=12,title=coupling.cbo::CBO: 8 distinct classes (threshold: 5); observed for this class name: 2 incoming (Ca), 6 outgoing (Ce)
+-::warning file=src/Wiring/Bootstrap.php,line=7,title=coupling.cbo::CBO: 2 distinct classes (threshold: 2); observed for this class name: 0 incoming (Ca), 2 outgoing (Ce)
+-::warning file=src/Wiring/Container.php,line=9,title=coupling.cbo::CBO: 4 distinct classes (threshold: 2); observed for this class name: 1 incoming (Ca), 3 outgoing (Ce)
+-::warning file=src/Wiring/Factory.php,line=8,title=coupling.cbo::CBO: 2 distinct classes (threshold: 2); observed for this class name: 0 incoming (Ca), 2 outgoing (Ce)
+-::warning title=coupling.cbo::Corpus\Coupling\Kernel: CBO: 2 namespaces (threshold: 2); outside classes linked to own declarations: 5 incoming (Ca), 0 outgoing (Ce)
+-::warning title=coupling.cbo::Corpus\Coupling\Service: CBO: 3 namespaces (threshold: 2); outside classes linked to own declarations: 2 incoming (Ca), 6 outgoing (Ce)
+-::warning title=coupling.cbo::Corpus\Coupling\Wiring: CBO: 2 namespaces (threshold: 2); outside classes linked to own declarations: 0 incoming (Ca), 5 outgoing (Ce)
+-::warning file=src/Kernel/Clock.php,line=5,title=coupling.class-rank::ClassRank share is 1.58× uniform, exceeds threshold of 1.00×
+-::warning file=src/Kernel/Logger.php,line=5,title=coupling.class-rank::ClassRank share is 1.31× uniform, exceeds threshold of 1.00×
+-::warning file=src/Kernel/Uuid.php,line=5,title=coupling.class-rank::ClassRank share is 1.07× uniform, exceeds threshold of 1.00×
+-::warning file=src/Service/UserService.php,line=12,title=coupling.class-rank::ClassRank share is 1.16× uniform, exceeds threshold of 1.00×
+-::error title=coupling.distance::Corpus\Coupling\Kernel: Distance from main sequence is 1.00 (A=0.00, I=0.00), exceeds threshold of 0.90
+-::warning title=coupling.distance::Corpus\Coupling\Service: Distance from main sequence is 0.25 (A=0.00, I=0.75), exceeds threshold of 0.05
+-::warning file=src/Service/CacheService.php,line=9,title=coupling.instability::Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40
+-::warning file=src/Service/ReportService.php,line=9,title=coupling.instability::Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40
+-::warning file=src/Service/UserService.php,line=12,title=coupling.instability::Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40
+-::warning file=src/Wiring/Container.php,line=9,title=coupling.instability::Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40
+-::warning title=coupling.instability::Corpus\Coupling\Service: Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40
++visible 4322
++::warning file=src/Contract/CacheInterface.php,line=5,title=coupling.cbo::Afferent coupling too high: 2 classes depend on this (CBO: 2, threshold: 2)
++::warning file=src/Contract/RepositoryInterface.php,line=5,title=coupling.cbo::Afferent coupling too high: 2 classes depend on this (CBO: 2, threshold: 2)
++::warning file=src/Kernel/Clock.php,line=5,title=coupling.cbo::Afferent coupling too high: 4 classes depend on this (CBO: 4, threshold: 2)
++::warning file=src/Kernel/Logger.php,line=5,title=coupling.cbo::Afferent coupling too high: 3 classes depend on this (CBO: 3, threshold: 2)
++::warning file=src/Kernel/Uuid.php,line=5,title=coupling.cbo::Afferent coupling too high: 2 classes depend on this (CBO: 2, threshold: 2)
++::warning file=src/Service/CacheService.php,line=9,title=coupling.cbo::Efferent coupling too high: depends on 3 classes (CBO: 4, threshold: 2)
++::warning file=src/Service/ReportService.php,line=9,title=coupling.cbo::Efferent coupling too high: depends on 3 classes (CBO: 4, threshold: 2)
++::error file=src/Service/UserService.php,line=12,title=coupling.cbo::Efferent coupling too high: depends on 6 classes (CBO: 8, threshold: 5)
++::warning file=src/Wiring/Bootstrap.php,line=7,title=coupling.cbo::Efferent coupling too high: depends on 2 classes (CBO: 2, threshold: 2)
++::warning file=src/Wiring/Container.php,line=9,title=coupling.cbo::Efferent coupling too high: depends on 3 classes (CBO: 4, threshold: 2)
++::warning file=src/Wiring/Factory.php,line=8,title=coupling.cbo::Efferent coupling too high: depends on 2 classes (CBO: 2, threshold: 2)
++::warning title=coupling.cbo::Corpus\Coupling\Kernel: Afferent coupling too high: 5 classes depend on this (CBO: 2 namespaces, threshold: 2)
++::warning title=coupling.cbo::Corpus\Coupling\Service: Efferent coupling too high: depends on 6 classes (CBO: 3 namespaces, threshold: 2)
++::warning title=coupling.cbo::Corpus\Coupling\Wiring: Efferent coupling too high: depends on 5 classes (CBO: 2 namespaces, threshold: 2)
++::warning file=src/Kernel/Clock.php,line=5,title=coupling.class-rank::ClassRank share is 1.58× uniform, exceeds threshold of 1.00×. This class is a critical hub — changes have wide impact
++::warning file=src/Kernel/Logger.php,line=5,title=coupling.class-rank::ClassRank share is 1.31× uniform, exceeds threshold of 1.00×. This class is a critical hub — changes have wide impact
++::warning file=src/Kernel/Uuid.php,line=5,title=coupling.class-rank::ClassRank share is 1.07× uniform, exceeds threshold of 1.00×. This class is a critical hub — changes have wide impact
++::warning file=src/Service/UserService.php,line=12,title=coupling.class-rank::ClassRank share is 1.16× uniform, exceeds threshold of 1.00×. This class is a critical hub — changes have wide impact
++::error title=coupling.distance::Corpus\Coupling\Kernel: Distance from main sequence is 1.00 (A=0.00, I=0.00), exceeds threshold of 0.90. Balance abstractness and stability
++::warning title=coupling.distance::Corpus\Coupling\Service: Distance from main sequence is 0.25 (A=0.00, I=0.75), exceeds threshold of 0.05. Balance abstractness and stability
++::warning file=src/Service/CacheService.php,line=9,title=coupling.instability::Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40. Reduce outgoing dependencies
++::warning file=src/Service/ReportService.php,line=9,title=coupling.instability::Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40. Reduce outgoing dependencies
++::warning file=src/Service/UserService.php,line=12,title=coupling.instability::Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40. Reduce outgoing dependencies
++::warning file=src/Wiring/Container.php,line=9,title=coupling.instability::Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40. Reduce outgoing dependencies
++::warning title=coupling.instability::Corpus\Coupling\Service: Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40. Reduce outgoing dependencies
++::warning title=coupling.unmatched-framework-namespace::The framework namespace selector "subtree:NoSuchVendor\Framework" matched no class the run analysed or depends on. Nothing was moved out of the application scope for it, so "coupling.cbo-app" still counts every class it was written to exclude and "coupling.ce-framework" counts none of them. Written by configuration file "qmx.yaml".
++
++invocation-format:github 4322
++::warning file=src/Contract/CacheInterface.php,line=5,title=coupling.cbo::Afferent coupling too high: 2 classes depend on this (CBO: 2, threshold: 2)
++::warning file=src/Contract/RepositoryInterface.php,line=5,title=coupling.cbo::Afferent coupling too high: 2 classes depend on this (CBO: 2, threshold: 2)
++::warning file=src/Kernel/Clock.php,line=5,title=coupling.cbo::Afferent coupling too high: 4 classes depend on this (CBO: 4, threshold: 2)
++::warning file=src/Kernel/Logger.php,line=5,title=coupling.cbo::Afferent coupling too high: 3 classes depend on this (CBO: 3, threshold: 2)
++::warning file=src/Kernel/Uuid.php,line=5,title=coupling.cbo::Afferent coupling too high: 2 classes depend on this (CBO: 2, threshold: 2)
++::warning file=src/Service/CacheService.php,line=9,title=coupling.cbo::Efferent coupling too high: depends on 3 classes (CBO: 4, threshold: 2)
++::warning file=src/Service/ReportService.php,line=9,title=coupling.cbo::Efferent coupling too high: depends on 3 classes (CBO: 4, threshold: 2)
++::error file=src/Service/UserService.php,line=12,title=coupling.cbo::Efferent coupling too high: depends on 6 classes (CBO: 8, threshold: 5)
++::warning file=src/Wiring/Bootstrap.php,line=7,title=coupling.cbo::Efferent coupling too high: depends on 2 classes (CBO: 2, threshold: 2)
++::warning file=src/Wiring/Container.php,line=9,title=coupling.cbo::Efferent coupling too high: depends on 3 classes (CBO: 4, threshold: 2)
++::warning file=src/Wiring/Factory.php,line=8,title=coupling.cbo::Efferent coupling too high: depends on 2 classes (CBO: 2, threshold: 2)
++::warning title=coupling.cbo::Corpus\Coupling\Kernel: Afferent coupling too high: 5 classes depend on this (CBO: 2 namespaces, threshold: 2)
++::warning title=coupling.cbo::Corpus\Coupling\Service: Efferent coupling too high: depends on 6 classes (CBO: 3 namespaces, threshold: 2)
++::warning title=coupling.cbo::Corpus\Coupling\Wiring: Efferent coupling too high: depends on 5 classes (CBO: 2 namespaces, threshold: 2)
++::warning file=src/Kernel/Clock.php,line=5,title=coupling.class-rank::ClassRank share is 1.58× uniform, exceeds threshold of 1.00×. This class is a critical hub — changes have wide impact
++::warning file=src/Kernel/Logger.php,line=5,title=coupling.class-rank::ClassRank share is 1.31× uniform, exceeds threshold of 1.00×. This class is a critical hub — changes have wide impact
++::warning file=src/Kernel/Uuid.php,line=5,title=coupling.class-rank::ClassRank share is 1.07× uniform, exceeds threshold of 1.00×. This class is a critical hub — changes have wide impact
++::warning file=src/Service/UserService.php,line=12,title=coupling.class-rank::ClassRank share is 1.16× uniform, exceeds threshold of 1.00×. This class is a critical hub — changes have wide impact
++::error title=coupling.distance::Corpus\Coupling\Kernel: Distance from main sequence is 1.00 (A=0.00, I=0.00), exceeds threshold of 0.90. Balance abstractness and stability
++::warning title=coupling.distance::Corpus\Coupling\Service: Distance from main sequence is 0.25 (A=0.00, I=0.75), exceeds threshold of 0.05. Balance abstractness and stability
++::warning file=src/Service/CacheService.php,line=9,title=coupling.instability::Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40. Reduce outgoing dependencies
++::warning file=src/Service/ReportService.php,line=9,title=coupling.instability::Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40. Reduce outgoing dependencies
++::warning file=src/Service/UserService.php,line=12,title=coupling.instability::Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40. Reduce outgoing dependencies
++::warning file=src/Wiring/Container.php,line=9,title=coupling.instability::Instability is 0.75 (Ca=1, Ce=3), exceeds threshold of 0.40. Reduce outgoing dependencies
++::warning title=coupling.instability::Corpus\Coupling\Service: Instability is 0.75 (Ca=2, Ce=6), exceeds threshold of 0.40. Reduce outgoing dependencies

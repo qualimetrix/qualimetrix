@@ -1,20 +1,80 @@
 --- candidate
 +++ reference (mapped)
 @@ -1,1 +1,1 @@
--visible 17463
-+visible 17447
-@@ -115,1 +115,1 @@
--    options at namespace: enabled, error, limits, min-class-count, threshold, warning
-+    options at namespace: enabled, error, min-class-count, threshold, warning
-@@ -123,1 +123,1 @@
--    options at namespace: enabled, error, limits, threshold, warning
-+    options at namespace: enabled, error, threshold, warning
+-visible 17408
++visible 17463
+@@ -36,1 +36,1 @@
+-  code-smell.constructor-overinjection     Checks the parameter count of constructors outside the value-object rule
++  code-smell.constructor-overinjection     Checks number of constructor parameters (dependencies)
+@@ -66,1 +66,1 @@
+-  cohesion.lcom                            Checks the number of connected components in the LCOM4 method graph
++  cohesion.lcom                            Checks Lack of Cohesion of Methods (high values indicate class should be split)
+@@ -75,1 +75,1 @@
+-  complexity.ccn                           Checks cyclomatic complexity at callable and class levels
++  complexity.ccn                           Checks cyclomatic complexity at method and class levels
+@@ -84,1 +84,1 @@
+-  complexity.cognitive                     Checks cognitive complexity at callable and class levels
++  complexity.cognitive                     Checks cognitive complexity at method and class levels
+@@ -93,1 +93,1 @@
+-  complexity.npath                         Checks NPath complexity at callable and class levels
++  complexity.npath                         Checks NPath complexity at method and class levels
+@@ -124,1 +124,1 @@
+-  coupling.class-rank                      Checks class PageRank relative to the average rank in this dependency graph
++  coupling.class-rank                      Checks ClassRank (PageRank on dependency graph) to identify critical hub classes
+@@ -144,1 +144,1 @@
+-  design.data-class                        Checks the Data Class limits for public behavior share (WOC) and complexity (WMC)
++  design.data-class                        Detects classes whose public interface is mostly data access rather than behavior (Data Classes)
+@@ -153,1 +153,1 @@
+-  design.dit                               Checks inheritance depth in parent links (DIT)
++  design.dit                               Checks Depth of Inheritance Tree (deep hierarchies increase complexity)
+@@ -158,1 +158,1 @@
+-  design.god-class                         Checks God Class criteria for WMC, LCOM4, TCC and class LOC
++  design.god-class                         Detects God Classes (overly complex, large, low cohesion)
+@@ -167,1 +167,1 @@
+-  design.noc                               Checks the number of distinct direct subclass names (NOC)
++  design.noc                               Checks Number of Children (many direct subclasses indicate wide impact)
+@@ -200,1 +200,1 @@
+-  maintainability.mi                       Checks the Maintainability Index against its lower limits
++  maintainability.mi                       Checks Maintainability Index (lower values indicate harder to maintain code)
+@@ -224,1 +224,1 @@
+-  size.property-count                      Checks the number of properties declared in a class
++  size.property-count                      Checks if classes have too many properties
 @@ -243,1 +243,1 @@
--invocation-rules 17463
-+invocation-rules 17447
-@@ -357,1 +357,1 @@
--    options at namespace: enabled, error, limits, min-class-count, threshold, warning
-+    options at namespace: enabled, error, min-class-count, threshold, warning
-@@ -365,1 +365,1 @@
--    options at namespace: enabled, error, limits, threshold, warning
-+    options at namespace: enabled, error, threshold, warning
+-invocation-rules 17408
++invocation-rules 17463
+@@ -278,1 +278,1 @@
+-  code-smell.constructor-overinjection     Checks the parameter count of constructors outside the value-object rule
++  code-smell.constructor-overinjection     Checks number of constructor parameters (dependencies)
+@@ -308,1 +308,1 @@
+-  cohesion.lcom                            Checks the number of connected components in the LCOM4 method graph
++  cohesion.lcom                            Checks Lack of Cohesion of Methods (high values indicate class should be split)
+@@ -317,1 +317,1 @@
+-  complexity.ccn                           Checks cyclomatic complexity at callable and class levels
++  complexity.ccn                           Checks cyclomatic complexity at method and class levels
+@@ -326,1 +326,1 @@
+-  complexity.cognitive                     Checks cognitive complexity at callable and class levels
++  complexity.cognitive                     Checks cognitive complexity at method and class levels
+@@ -335,1 +335,1 @@
+-  complexity.npath                         Checks NPath complexity at callable and class levels
++  complexity.npath                         Checks NPath complexity at method and class levels
+@@ -366,1 +366,1 @@
+-  coupling.class-rank                      Checks class PageRank relative to the average rank in this dependency graph
++  coupling.class-rank                      Checks ClassRank (PageRank on dependency graph) to identify critical hub classes
+@@ -386,1 +386,1 @@
+-  design.data-class                        Checks the Data Class limits for public behavior share (WOC) and complexity (WMC)
++  design.data-class                        Detects classes whose public interface is mostly data access rather than behavior (Data Classes)
+@@ -395,1 +395,1 @@
+-  design.dit                               Checks inheritance depth in parent links (DIT)
++  design.dit                               Checks Depth of Inheritance Tree (deep hierarchies increase complexity)
+@@ -400,1 +400,1 @@
+-  design.god-class                         Checks God Class criteria for WMC, LCOM4, TCC and class LOC
++  design.god-class                         Detects God Classes (overly complex, large, low cohesion)
+@@ -409,1 +409,1 @@
+-  design.noc                               Checks the number of distinct direct subclass names (NOC)
++  design.noc                               Checks Number of Children (many direct subclasses indicate wide impact)
+@@ -442,1 +442,1 @@
+-  maintainability.mi                       Checks the Maintainability Index against its lower limits
++  maintainability.mi                       Checks Maintainability Index (lower values indicate harder to maintain code)
+@@ -466,1 +466,1 @@
+-  size.property-count                      Checks the number of properties declared in a class
++  size.property-count                      Checks if classes have too many properties

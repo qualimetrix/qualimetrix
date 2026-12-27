@@ -79,12 +79,9 @@ final readonly class ExecutionFingerprint
      * ones a threshold directive is allowed to move without that counting as a
      * different outcome.
      *
-     * Prose belongs here, and not only the `message`: rules spell the boundary
-     * into the recommendation as readily as into the message
-     * (`ComplexityRule` writes "Max cyclomatic complexity: 12 (threshold: 10)"
-     * there). Counting that prose as part of what a finding *is* would turn
-     * every overrun on such a rule into `Effective` — the finding fired both
-     * times, but the sentence advising a fix moved with the number.
+     * Either text field can quote a boundary. Treating a changed explanation
+     * as a new finding would turn an overrun into `Effective` even when
+     * both runs reported the same result.
      *
      * @var list<string>
      */

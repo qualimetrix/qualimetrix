@@ -1,0 +1,24 @@
+--- candidate
++++ reference (mapped)
+@@ -1,5 +1,5 @@
+-visible 554
+-src/Reported.php (1 violation)
+-  WARN  Reported::run
+-    Method has 5 parameters, exceeds threshold of 4.  [code-smell.long-parameter-list]
+-    Recommendation: Check whether callers pass the same arguments together before grouping them.
++visible 590
++src/Reported.php (1 violation)
++  WARN  Reported::run
++    Method has 5 parameters, exceeds threshold of 4. Consider introducing a parameter object  [code-smell.long-parameter-list]
++    Recommendation: Parameters: 5 (threshold: 4) — consider introducing a parameter object
+@@ -15,5 +15,5 @@
+-invocation-format:text-detail 554
+-src/Reported.php (1 violation)
+-  WARN  Reported::run
+-    Method has 5 parameters, exceeds threshold of 4.  [code-smell.long-parameter-list]
+-    Recommendation: Check whether callers pass the same arguments together before grouping them.
++invocation-format:text-detail 590
++src/Reported.php (1 violation)
++  WARN  Reported::run
++    Method has 5 parameters, exceeds threshold of 4. Consider introducing a parameter object  [code-smell.long-parameter-list]
++    Recommendation: Parameters: 5 (threshold: 4) — consider introducing a parameter object

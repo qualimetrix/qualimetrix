@@ -402,9 +402,9 @@ finding names; every other field is what the finding *is*. When two runs differ 
 applied and the finding fired regardless — `Overrun`, a promise made and not
 kept, which is not the same as an annotation that does nothing. The message
 belongs to that half because several rules spell the boundary into their prose
-instead of into the field, and so does the recommendation: `ComplexityRule`
-writes the threshold into the advice as well as into the message, and counting
-that as identity would turn every overrun on such a rule into `Effective`. What no field of the key names is invisible to the
+instead of into the field. A recommendation can also quote the threshold.
+Counting changes to either text as identity changes would turn an overrun
+into `Effective`. What no field of the key names is invisible to the
 audit, so the split is checked against `Finding`'s constructor by reflection and
 each field is moved on its own in a test: a field added later cannot become a
 difference the audit silently ignores.

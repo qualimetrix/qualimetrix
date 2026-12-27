@@ -1,0 +1,126 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 2826
++visible 3028
+@@ -11,29 +11,29 @@
+-         design.noc: NOC (Number of Children) is 3, exceeds threshold of 1.
+-         Recommendation: Each distinct direct subclass name counts once across the analyzed files.
+-  2. [WRN] 28.3  src/ShimNative.php  [30min]
+-         design.dit: DIT (Depth of Inheritance) is 2, exceeds threshold of 1.
+-         Recommendation: Depth counts parent links to the root; the longest resolved chain determines the value.
+-  3. [WRN] 28.3  src/ShimPolyfill.php  [30min]
+-         design.dit: DIT (Depth of Inheritance) is 1, reaches threshold of 1.
+-         Recommendation: Depth counts parent links to the root; the longest resolved chain determines the value.
+-  4. [WRN] 27.4  src/Middle.php  [30min]
+-         design.dit: DIT (Depth of Inheritance) is 1, reaches threshold of 1.
+-         Recommendation: Depth counts parent links to the root; the longest resolved chain determines the value.
+-  5. [WRN] 18.9  src/ShimNative.php  [20min]
+-         design.noc: NOC (Number of Children) is 1, reaches threshold of 1.
+-         Recommendation: Each distinct direct subclass name counts once across the analyzed files.
+-  6. [WRN] 18.9  src/ShimPolyfill.php  [20min]
+-         design.noc: NOC (Number of Children) is 1, reaches threshold of 1.
+-         Recommendation: Each distinct direct subclass name counts once across the analyzed files.
+-  7. [WRN] 18.2  src/Middle.php  [20min]
+-         design.noc: NOC (Number of Children) is 1, reaches threshold of 1.
+-         Recommendation: Each distinct direct subclass name counts once across the analyzed files.
+-  8. [WRN] 16.9  src/Consumer.php  [33min]
+-         design.dit: DIT (Depth of Inheritance) is 3, exceeds threshold of 1.
+-         Recommendation: Depth counts parent links to the root; the longest resolved chain determines the value.
+-  9. [WRN] 15.3  src/TwinA.php  [30min]
+-         design.dit: DIT (Depth of Inheritance) is 1, reaches threshold of 1.
+-         Recommendation: Depth counts parent links to the root; the longest resolved chain determines the value.
+-  10. [WRN] 15.3  src/TwinB.php  [30min]
+-          design.dit: DIT (Depth of Inheritance) is 1, reaches threshold of 1.
+-          Recommendation: Depth counts parent links to the root; the longest resolved chain determines the value.
++         design.noc: NOC (Number of Children) is 3, exceeds threshold of 1. Consider using interfaces instead of inheritance
++         Recommendation: NOC: 3 (threshold: 1) — too many direct subclasses
++  2. [WRN] 28.3  src/ShimNative.php  [30min]
++         design.dit: DIT (Depth of Inheritance) is 2, exceeds threshold of 1. Prefer composition over deep inheritance
++         Recommendation: DIT: 2 (threshold: 1) — deep inheritance, fragile hierarchy
++  3. [WRN] 28.3  src/ShimPolyfill.php  [30min]
++         design.dit: DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance
++         Recommendation: DIT: 1 (threshold: 1) — deep inheritance, fragile hierarchy
++  4. [WRN] 27.4  src/Middle.php  [30min]
++         design.dit: DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance
++         Recommendation: DIT: 1 (threshold: 1) — deep inheritance, fragile hierarchy
++  5. [WRN] 18.9  src/ShimNative.php  [20min]
++         design.noc: NOC (Number of Children) is 1, reaches threshold of 1. Consider using interfaces instead of inheritance
++         Recommendation: NOC: 1 (threshold: 1) — too many direct subclasses
++  6. [WRN] 18.9  src/ShimPolyfill.php  [20min]
++         design.noc: NOC (Number of Children) is 1, reaches threshold of 1. Consider using interfaces instead of inheritance
++         Recommendation: NOC: 1 (threshold: 1) — too many direct subclasses
++  7. [WRN] 18.2  src/Middle.php  [20min]
++         design.noc: NOC (Number of Children) is 1, reaches threshold of 1. Consider using interfaces instead of inheritance
++         Recommendation: NOC: 1 (threshold: 1) — too many direct subclasses
++  8. [WRN] 16.9  src/Consumer.php  [33min]
++         design.dit: DIT (Depth of Inheritance) is 3, exceeds threshold of 1. Prefer composition over deep inheritance
++         Recommendation: DIT: 3 (threshold: 1) — deep inheritance, fragile hierarchy
++  9. [WRN] 15.3  src/TwinA.php  [30min]
++         design.dit: DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance
++         Recommendation: DIT: 1 (threshold: 1) — deep inheritance, fragile hierarchy
++  10. [WRN] 15.3  src/TwinB.php  [30min]
++          design.dit: DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance
++          Recommendation: DIT: 1 (threshold: 1) — deep inheritance, fragile hierarchy
+@@ -46,1 +46,1 @@
+-invocation-format:summary 2826
++invocation-format:summary 3028
+@@ -56,29 +56,29 @@
+-         design.noc: NOC (Number of Children) is 3, exceeds threshold of 1.
+-         Recommendation: Each distinct direct subclass name counts once across the analyzed files.
+-  2. [WRN] 28.3  src/ShimNative.php  [30min]
+-         design.dit: DIT (Depth of Inheritance) is 2, exceeds threshold of 1.
+-         Recommendation: Depth counts parent links to the root; the longest resolved chain determines the value.
+-  3. [WRN] 28.3  src/ShimPolyfill.php  [30min]
+-         design.dit: DIT (Depth of Inheritance) is 1, reaches threshold of 1.
+-         Recommendation: Depth counts parent links to the root; the longest resolved chain determines the value.
+-  4. [WRN] 27.4  src/Middle.php  [30min]
+-         design.dit: DIT (Depth of Inheritance) is 1, reaches threshold of 1.
+-         Recommendation: Depth counts parent links to the root; the longest resolved chain determines the value.
+-  5. [WRN] 18.9  src/ShimNative.php  [20min]
+-         design.noc: NOC (Number of Children) is 1, reaches threshold of 1.
+-         Recommendation: Each distinct direct subclass name counts once across the analyzed files.
+-  6. [WRN] 18.9  src/ShimPolyfill.php  [20min]
+-         design.noc: NOC (Number of Children) is 1, reaches threshold of 1.
+-         Recommendation: Each distinct direct subclass name counts once across the analyzed files.
+-  7. [WRN] 18.2  src/Middle.php  [20min]
+-         design.noc: NOC (Number of Children) is 1, reaches threshold of 1.
+-         Recommendation: Each distinct direct subclass name counts once across the analyzed files.
+-  8. [WRN] 16.9  src/Consumer.php  [33min]
+-         design.dit: DIT (Depth of Inheritance) is 3, exceeds threshold of 1.
+-         Recommendation: Depth counts parent links to the root; the longest resolved chain determines the value.
+-  9. [WRN] 15.3  src/TwinA.php  [30min]
+-         design.dit: DIT (Depth of Inheritance) is 1, reaches threshold of 1.
+-         Recommendation: Depth counts parent links to the root; the longest resolved chain determines the value.
+-  10. [WRN] 15.3  src/TwinB.php  [30min]
+-          design.dit: DIT (Depth of Inheritance) is 1, reaches threshold of 1.
+-          Recommendation: Depth counts parent links to the root; the longest resolved chain determines the value.
++         design.noc: NOC (Number of Children) is 3, exceeds threshold of 1. Consider using interfaces instead of inheritance
++         Recommendation: NOC: 3 (threshold: 1) — too many direct subclasses
++  2. [WRN] 28.3  src/ShimNative.php  [30min]
++         design.dit: DIT (Depth of Inheritance) is 2, exceeds threshold of 1. Prefer composition over deep inheritance
++         Recommendation: DIT: 2 (threshold: 1) — deep inheritance, fragile hierarchy
++  3. [WRN] 28.3  src/ShimPolyfill.php  [30min]
++         design.dit: DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance
++         Recommendation: DIT: 1 (threshold: 1) — deep inheritance, fragile hierarchy
++  4. [WRN] 27.4  src/Middle.php  [30min]
++         design.dit: DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance
++         Recommendation: DIT: 1 (threshold: 1) — deep inheritance, fragile hierarchy
++  5. [WRN] 18.9  src/ShimNative.php  [20min]
++         design.noc: NOC (Number of Children) is 1, reaches threshold of 1. Consider using interfaces instead of inheritance
++         Recommendation: NOC: 1 (threshold: 1) — too many direct subclasses
++  6. [WRN] 18.9  src/ShimPolyfill.php  [20min]
++         design.noc: NOC (Number of Children) is 1, reaches threshold of 1. Consider using interfaces instead of inheritance
++         Recommendation: NOC: 1 (threshold: 1) — too many direct subclasses
++  7. [WRN] 18.2  src/Middle.php  [20min]
++         design.noc: NOC (Number of Children) is 1, reaches threshold of 1. Consider using interfaces instead of inheritance
++         Recommendation: NOC: 1 (threshold: 1) — too many direct subclasses
++  8. [WRN] 16.9  src/Consumer.php  [33min]
++         design.dit: DIT (Depth of Inheritance) is 3, exceeds threshold of 1. Prefer composition over deep inheritance
++         Recommendation: DIT: 3 (threshold: 1) — deep inheritance, fragile hierarchy
++  9. [WRN] 15.3  src/TwinA.php  [30min]
++         design.dit: DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance
++         Recommendation: DIT: 1 (threshold: 1) — deep inheritance, fragile hierarchy
++  10. [WRN] 15.3  src/TwinB.php  [30min]
++          design.dit: DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance
++          Recommendation: DIT: 1 (threshold: 1) — deep inheritance, fragile hierarchy

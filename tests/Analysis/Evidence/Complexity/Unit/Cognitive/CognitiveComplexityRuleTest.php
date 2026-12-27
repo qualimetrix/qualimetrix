@@ -70,7 +70,7 @@ final class CognitiveComplexityRuleTest extends TestCase
         $rule = new CognitiveComplexityRule(new CognitiveComplexityOptions());
 
         self::assertSame(
-            'Checks cognitive complexity at method and class levels',
+            'Checks cognitive complexity at callable and class levels',
             $rule::getDescription(),
         );
     }
@@ -152,7 +152,8 @@ final class CognitiveComplexityRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Warning, $findings[0]->severity);
-        self::assertSame('Cognitive complexity is 20, exceeds threshold of 15. Reduce nesting and break into smaller methods', $findings[0]->message);
+        self::assertSame('Cognitive complexity is 20, exceeds threshold of 15.', $findings[0]->message);
+        self::assertNull($findings[0]->recommendation);
         self::assertSame(20, $findings[0]->metricValue);
         self::assertSame('complexity.cognitive', $findings[0]->ruleName);
     }
@@ -229,7 +230,7 @@ final class CognitiveComplexityRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Warning, $findings[0]->severity);
-        self::assertStringContainsString('Maximum method cognitive complexity is 30, reaches threshold of 30', $findings[0]->message);
+        self::assertStringContainsString('Maximum cognitive complexity among methods and property hooks is 30, reaches threshold of 30', $findings[0]->message);
         self::assertSame(30, $findings[0]->metricValue);
     }
 
@@ -482,10 +483,7 @@ final class CognitiveComplexityRuleTest extends TestCase
         self::assertCount(1, $findings);
         // Top 3 by points: if +5, foreach +4, &&/|| +1 (or else +1)
         self::assertStringContainsString('Top: nested if +5 L12, nested foreach +4 L15,', $findings[0]->message);
-        // recommendation: "CC: 25 (threshold: 15). Top: ... — deeply nested"
-        self::assertNotNull($findings[0]->recommendation);
-        self::assertStringContainsString('. Top:', $findings[0]->recommendation);
-        self::assertStringContainsString('— deeply nested', $findings[0]->recommendation);
+        self::assertNull($findings[0]->recommendation);
     }
 
     #[Test]

@@ -1,0 +1,168 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 5903
++visible 7623
+@@ -11,9 +11,9 @@
+-                   ↳ Cyclomatic (avg): 3.0 (target: below 2) — mean across measured callables
+-                   ↳ Cognitive (avg): 2.0 (target: below 1) — mean across measured callables
+-                   ↳ Cyclomatic (p95): 4 (target: below 5) — 95th percentile across measured callables
+-                   ↳ Cognitive (p95): 3 (target: below 6) — 95th percentile across measured callables
+-                   ↳ Cyclomatic (max): 4 (target: below 20) — highest measured callable score
+-  Cohesion        ██████████████████████████████ 100% Excellent
+-                   computed over 101 of 101 classes (100%)
+-                   TCC: not measured 0/101
+-                   ↳ LCOM4 (avg): 1 (target: 1 or less) — mean component count across measured classes
++                   ↳ Cyclomatic (avg): 3.0 (target: below 2) — too many code paths per method
++                   ↳ Cognitive (avg): 2.0 (target: below 1) — deeply nested, hard to follow
++                   ↳ Cyclomatic (p95): 4 (target: below 5) — even the worst methods branch modestly
++                   ↳ Cognitive (p95): 3 (target: below 6) — even the worst methods stay readable
++                   ↳ Cyclomatic (max): 4 (target: below 20) — no single method dominates
++  Cohesion        ██████████████████████████████ 100% Excellent
++                   computed over 101 of 101 classes (100%)
++                   TCC: not measured 0/101
++                   ↳ LCOM4 (avg): 1 (target: 1 or less) — classes are cohesive
+@@ -25,1 +25,1 @@
+-                   ↳ Ce (max): 0 (target: 30 or less) — no class exceeds the outgoing dependency ceiling
++                   ↳ Ce (max): 0 (target: below 30) — no class exceeds the outgoing dependency ceiling
+@@ -32,4 +32,4 @@
+-                   ↳ MI (avg): 70.9 (target: above 85) — mean across measured callables
+-                   ↳ MI (p5): 66.4 (target: above 65) — 5th percentile across measured callables
+-                   ↳ MI (min): 66.4 (target: above 5) — lowest measured callable index
+-  * Labels reflect per-dimension scales. See findings for rule comparisons.
++                   ↳ MI (avg): 70.9 (target: above 85) — code is hard to change safely
++                   ↳ MI (p5): 66.4 (target: above 65) — even worst methods are maintainable
++                   ↳ MI (min): 66.4 (target: above 5) — no method sits on the floor
++  * Labels reflect per-dimension scales (e.g., Typing requires >80% for Acceptable)
+@@ -49,19 +49,29 @@
+-         complexity.ccn: Cyclomatic complexity is 2, reaches threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 1. NPath: 2. (Shard000::run)
+-  2. [WRN] 30.0  src/Shard001.php  [30min]
+-         complexity.ccn: Cyclomatic complexity is 3, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 2. NPath: 4. (Shard001::run)
+-  3. [WRN] 30.0  src/Shard002.php  [30min]
+-         complexity.ccn: Cyclomatic complexity is 4, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 3. NPath: 8. (Shard002::run)
+-  4. [WRN] 30.0  src/Shard003.php  [30min]
+-         complexity.ccn: Cyclomatic complexity is 2, reaches threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 1. NPath: 2. (Shard003::run)
+-  5. [WRN] 30.0  src/Shard004.php  [30min]
+-         complexity.ccn: Cyclomatic complexity is 3, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 2. NPath: 4. (Shard004::run)
+-  6. [WRN] 30.0  src/Shard005.php  [30min]
+-         complexity.ccn: Cyclomatic complexity is 4, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 3. NPath: 8. (Shard005::run)
+-  7. [WRN] 30.0  src/Shard006.php  [30min]
+-         complexity.ccn: Cyclomatic complexity is 2, reaches threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 1. NPath: 2. (Shard006::run)
+-  8. [WRN] 30.0  src/Shard007.php  [30min]
+-         complexity.ccn: Cyclomatic complexity is 3, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 2. NPath: 4. (Shard007::run)
+-  9. [WRN] 30.0  src/Shard008.php  [30min]
+-         complexity.ccn: Cyclomatic complexity is 4, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 3. NPath: 8. (Shard008::run)
+-  10. [WRN] 30.0  src/Shard009.php  [30min]
+-          complexity.ccn: Cyclomatic complexity is 2, reaches threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 1. NPath: 2. (Shard009::run)
++         complexity.ccn: Cyclomatic complexity is 2, reaches threshold of 2. Consider extracting methods or simplifying conditions (Shard000::run)
++         Recommendation: Cyclomatic complexity: 2 (threshold: 2) — high CCN with low cognitive complexity (1) suggests mechanical branching (switch/match). Lower refactoring priority.
++  2. [WRN] 30.0  src/Shard001.php  [30min]
++         complexity.ccn: Cyclomatic complexity is 3, exceeds threshold of 2. Consider extracting methods or simplifying conditions (Shard001::run)
++         Recommendation: Cyclomatic complexity: 3 (threshold: 2) — high CCN with low cognitive complexity (2) suggests mechanical branching (switch/match). Lower refactoring priority.
++  3. [WRN] 30.0  src/Shard002.php  [30min]
++         complexity.ccn: Cyclomatic complexity is 4, exceeds threshold of 2. Consider extracting methods or simplifying conditions (Shard002::run)
++         Recommendation: Cyclomatic complexity: 4 (threshold: 2) — high CCN with low cognitive complexity (3) suggests mechanical branching (switch/match). Lower refactoring priority.
++  4. [WRN] 30.0  src/Shard003.php  [30min]
++         complexity.ccn: Cyclomatic complexity is 2, reaches threshold of 2. Consider extracting methods or simplifying conditions (Shard003::run)
++         Recommendation: Cyclomatic complexity: 2 (threshold: 2) — high CCN with low cognitive complexity (1) suggests mechanical branching (switch/match). Lower refactoring priority.
++  5. [WRN] 30.0  src/Shard004.php  [30min]
++         complexity.ccn: Cyclomatic complexity is 3, exceeds threshold of 2. Consider extracting methods or simplifying conditions (Shard004::run)
++         Recommendation: Cyclomatic complexity: 3 (threshold: 2) — high CCN with low cognitive complexity (2) suggests mechanical branching (switch/match). Lower refactoring priority.
++  6. [WRN] 30.0  src/Shard005.php  [30min]
++         complexity.ccn: Cyclomatic complexity is 4, exceeds threshold of 2. Consider extracting methods or simplifying conditions (Shard005::run)
++         Recommendation: Cyclomatic complexity: 4 (threshold: 2) — high CCN with low cognitive complexity (3) suggests mechanical branching (switch/match). Lower refactoring priority.
++  7. [WRN] 30.0  src/Shard006.php  [30min]
++         complexity.ccn: Cyclomatic complexity is 2, reaches threshold of 2. Consider extracting methods or simplifying conditions (Shard006::run)
++         Recommendation: Cyclomatic complexity: 2 (threshold: 2) — high CCN with low cognitive complexity (1) suggests mechanical branching (switch/match). Lower refactoring priority.
++  8. [WRN] 30.0  src/Shard007.php  [30min]
++         complexity.ccn: Cyclomatic complexity is 3, exceeds threshold of 2. Consider extracting methods or simplifying conditions (Shard007::run)
++         Recommendation: Cyclomatic complexity: 3 (threshold: 2) — high CCN with low cognitive complexity (2) suggests mechanical branching (switch/match). Lower refactoring priority.
++  9. [WRN] 30.0  src/Shard008.php  [30min]
++         complexity.ccn: Cyclomatic complexity is 4, exceeds threshold of 2. Consider extracting methods or simplifying conditions (Shard008::run)
++         Recommendation: Cyclomatic complexity: 4 (threshold: 2) — high CCN with low cognitive complexity (3) suggests mechanical branching (switch/match). Lower refactoring priority.
++  10. [WRN] 30.0  src/Shard009.php  [30min]
++          complexity.ccn: Cyclomatic complexity is 2, reaches threshold of 2. Consider extracting methods or simplifying conditions (Shard009::run)
++          Recommendation: Cyclomatic complexity: 2 (threshold: 2) — high CCN with low cognitive complexity (1) suggests mechanical branching (switch/match). Lower refactoring priority.
+@@ -74,1 +84,1 @@
+-invocation-format:summary 5903
++invocation-format:summary 7623
+@@ -84,9 +94,9 @@
+-                   ↳ Cyclomatic (avg): 3.0 (target: below 2) — mean across measured callables
+-                   ↳ Cognitive (avg): 2.0 (target: below 1) — mean across measured callables
+-                   ↳ Cyclomatic (p95): 4 (target: below 5) — 95th percentile across measured callables
+-                   ↳ Cognitive (p95): 3 (target: below 6) — 95th percentile across measured callables
+-                   ↳ Cyclomatic (max): 4 (target: below 20) — highest measured callable score
+-  Cohesion        ██████████████████████████████ 100% Excellent
+-                   computed over 101 of 101 classes (100%)
+-                   TCC: not measured 0/101
+-                   ↳ LCOM4 (avg): 1 (target: 1 or less) — mean component count across measured classes
++                   ↳ Cyclomatic (avg): 3.0 (target: below 2) — too many code paths per method
++                   ↳ Cognitive (avg): 2.0 (target: below 1) — deeply nested, hard to follow
++                   ↳ Cyclomatic (p95): 4 (target: below 5) — even the worst methods branch modestly
++                   ↳ Cognitive (p95): 3 (target: below 6) — even the worst methods stay readable
++                   ↳ Cyclomatic (max): 4 (target: below 20) — no single method dominates
++  Cohesion        ██████████████████████████████ 100% Excellent
++                   computed over 101 of 101 classes (100%)
++                   TCC: not measured 0/101
++                   ↳ LCOM4 (avg): 1 (target: 1 or less) — classes are cohesive
+@@ -98,1 +108,1 @@
+-                   ↳ Ce (max): 0 (target: 30 or less) — no class exceeds the outgoing dependency ceiling
++                   ↳ Ce (max): 0 (target: below 30) — no class exceeds the outgoing dependency ceiling
+@@ -105,4 +115,4 @@
+-                   ↳ MI (avg): 70.9 (target: above 85) — mean across measured callables
+-                   ↳ MI (p5): 66.4 (target: above 65) — 5th percentile across measured callables
+-                   ↳ MI (min): 66.4 (target: above 5) — lowest measured callable index
+-  * Labels reflect per-dimension scales. See findings for rule comparisons.
++                   ↳ MI (avg): 70.9 (target: above 85) — code is hard to change safely
++                   ↳ MI (p5): 66.4 (target: above 65) — even worst methods are maintainable
++                   ↳ MI (min): 66.4 (target: above 5) — no method sits on the floor
++  * Labels reflect per-dimension scales (e.g., Typing requires >80% for Acceptable)
+@@ -122,19 +132,29 @@
+-         complexity.ccn: Cyclomatic complexity is 2, reaches threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 1. NPath: 2. (Shard000::run)
+-  2. [WRN] 30.0  src/Shard001.php  [30min]
+-         complexity.ccn: Cyclomatic complexity is 3, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 2. NPath: 4. (Shard001::run)
+-  3. [WRN] 30.0  src/Shard002.php  [30min]
+-         complexity.ccn: Cyclomatic complexity is 4, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 3. NPath: 8. (Shard002::run)
+-  4. [WRN] 30.0  src/Shard003.php  [30min]
+-         complexity.ccn: Cyclomatic complexity is 2, reaches threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 1. NPath: 2. (Shard003::run)
+-  5. [WRN] 30.0  src/Shard004.php  [30min]
+-         complexity.ccn: Cyclomatic complexity is 3, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 2. NPath: 4. (Shard004::run)
+-  6. [WRN] 30.0  src/Shard005.php  [30min]
+-         complexity.ccn: Cyclomatic complexity is 4, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 3. NPath: 8. (Shard005::run)
+-  7. [WRN] 30.0  src/Shard006.php  [30min]
+-         complexity.ccn: Cyclomatic complexity is 2, reaches threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 1. NPath: 2. (Shard006::run)
+-  8. [WRN] 30.0  src/Shard007.php  [30min]
+-         complexity.ccn: Cyclomatic complexity is 3, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 2. NPath: 4. (Shard007::run)
+-  9. [WRN] 30.0  src/Shard008.php  [30min]
+-         complexity.ccn: Cyclomatic complexity is 4, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 3. NPath: 8. (Shard008::run)
+-  10. [WRN] 30.0  src/Shard009.php  [30min]
+-          complexity.ccn: Cyclomatic complexity is 2, reaches threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 1. NPath: 2. (Shard009::run)
++         complexity.ccn: Cyclomatic complexity is 2, reaches threshold of 2. Consider extracting methods or simplifying conditions (Shard000::run)
++         Recommendation: Cyclomatic complexity: 2 (threshold: 2) — high CCN with low cognitive complexity (1) suggests mechanical branching (switch/match). Lower refactoring priority.
++  2. [WRN] 30.0  src/Shard001.php  [30min]
++         complexity.ccn: Cyclomatic complexity is 3, exceeds threshold of 2. Consider extracting methods or simplifying conditions (Shard001::run)
++         Recommendation: Cyclomatic complexity: 3 (threshold: 2) — high CCN with low cognitive complexity (2) suggests mechanical branching (switch/match). Lower refactoring priority.
++  3. [WRN] 30.0  src/Shard002.php  [30min]
++         complexity.ccn: Cyclomatic complexity is 4, exceeds threshold of 2. Consider extracting methods or simplifying conditions (Shard002::run)
++         Recommendation: Cyclomatic complexity: 4 (threshold: 2) — high CCN with low cognitive complexity (3) suggests mechanical branching (switch/match). Lower refactoring priority.
++  4. [WRN] 30.0  src/Shard003.php  [30min]
++         complexity.ccn: Cyclomatic complexity is 2, reaches threshold of 2. Consider extracting methods or simplifying conditions (Shard003::run)
++         Recommendation: Cyclomatic complexity: 2 (threshold: 2) — high CCN with low cognitive complexity (1) suggests mechanical branching (switch/match). Lower refactoring priority.
++  5. [WRN] 30.0  src/Shard004.php  [30min]
++         complexity.ccn: Cyclomatic complexity is 3, exceeds threshold of 2. Consider extracting methods or simplifying conditions (Shard004::run)
++         Recommendation: Cyclomatic complexity: 3 (threshold: 2) — high CCN with low cognitive complexity (2) suggests mechanical branching (switch/match). Lower refactoring priority.
++  6. [WRN] 30.0  src/Shard005.php  [30min]
++         complexity.ccn: Cyclomatic complexity is 4, exceeds threshold of 2. Consider extracting methods or simplifying conditions (Shard005::run)
++         Recommendation: Cyclomatic complexity: 4 (threshold: 2) — high CCN with low cognitive complexity (3) suggests mechanical branching (switch/match). Lower refactoring priority.
++  7. [WRN] 30.0  src/Shard006.php  [30min]
++         complexity.ccn: Cyclomatic complexity is 2, reaches threshold of 2. Consider extracting methods or simplifying conditions (Shard006::run)
++         Recommendation: Cyclomatic complexity: 2 (threshold: 2) — high CCN with low cognitive complexity (1) suggests mechanical branching (switch/match). Lower refactoring priority.
++  8. [WRN] 30.0  src/Shard007.php  [30min]
++         complexity.ccn: Cyclomatic complexity is 3, exceeds threshold of 2. Consider extracting methods or simplifying conditions (Shard007::run)
++         Recommendation: Cyclomatic complexity: 3 (threshold: 2) — high CCN with low cognitive complexity (2) suggests mechanical branching (switch/match). Lower refactoring priority.
++  9. [WRN] 30.0  src/Shard008.php  [30min]
++         complexity.ccn: Cyclomatic complexity is 4, exceeds threshold of 2. Consider extracting methods or simplifying conditions (Shard008::run)
++         Recommendation: Cyclomatic complexity: 4 (threshold: 2) — high CCN with low cognitive complexity (3) suggests mechanical branching (switch/match). Lower refactoring priority.
++  10. [WRN] 30.0  src/Shard009.php  [30min]
++          complexity.ccn: Cyclomatic complexity is 2, reaches threshold of 2. Consider extracting methods or simplifying conditions (Shard009::run)
++          Recommendation: Cyclomatic complexity: 2 (threshold: 2) — high CCN with low cognitive complexity (1) suggests mechanical branching (switch/match). Lower refactoring priority.

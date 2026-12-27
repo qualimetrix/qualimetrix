@@ -1,0 +1,80 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 6957
++visible 7027
+@@ -20,4 +20,4 @@
+-                                "text": "Checks cyclomatic complexity at callable and class levels"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks cyclomatic complexity at callable and class levels"
++                                "text": "Checks cyclomatic complexity at method and class levels"
++                            },
++                            "fullDescription": {
++                                "text": "Checks cyclomatic complexity at method and class levels"
+@@ -34,4 +34,4 @@
+-                                "text": "Checks cognitive complexity at callable and class levels"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks cognitive complexity at callable and class levels"
++                                "text": "Checks cognitive complexity at method and class levels"
++                            },
++                            "fullDescription": {
++                                "text": "Checks cognitive complexity at method and class levels"
+@@ -48,4 +48,4 @@
+-                                "text": "Checks NPath complexity at callable and class levels"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks NPath complexity at callable and class levels"
++                                "text": "Checks NPath complexity at method and class levels"
++                            },
++                            "fullDescription": {
++                                "text": "Checks NPath complexity at method and class levels"
+@@ -67,1 +67,1 @@
+-                        "text": "Cyclomatic complexity is 8, exceeds threshold of 3. Switch cases: +0; match conditions: +0. Cognitive: 7. NPath: 128."
++                        "text": "Cyclomatic complexity is 8, exceeds threshold of 3. Consider extracting methods or simplifying conditions"
+@@ -95,1 +95,1 @@
+-                        "text": "Cognitive complexity is 7, exceeds threshold of 3. Top: if +1 L10, if +1 L11, if +1 L12."
++                        "text": "Cognitive complexity is 7, exceeds threshold of 3. Top: if +1 L10, if +1 L11, if +1 L12. Reduce nesting and break into smaller methods"
+@@ -123,1 +123,1 @@
+-                        "text": "NPath complexity is 128 (moderate), exceeds threshold of 100. Top factors: \u00d72 if L10, \u00d72 if L11, \u00d72 if L12."
++                        "text": "NPath complexity (execution paths) is 128 (moderate), exceeds threshold of 100. Chain: \u00d72 if L10, \u00d72 if L11, \u00d72 if L12. Reduce branching or extract methods"
+@@ -161,1 +161,1 @@
+-invocation-format:sarif 6957
++invocation-format:sarif 7027
+@@ -180,4 +180,4 @@
+-                                "text": "Checks cyclomatic complexity at callable and class levels"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks cyclomatic complexity at callable and class levels"
++                                "text": "Checks cyclomatic complexity at method and class levels"
++                            },
++                            "fullDescription": {
++                                "text": "Checks cyclomatic complexity at method and class levels"
+@@ -194,4 +194,4 @@
+-                                "text": "Checks cognitive complexity at callable and class levels"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks cognitive complexity at callable and class levels"
++                                "text": "Checks cognitive complexity at method and class levels"
++                            },
++                            "fullDescription": {
++                                "text": "Checks cognitive complexity at method and class levels"
+@@ -208,4 +208,4 @@
+-                                "text": "Checks NPath complexity at callable and class levels"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks NPath complexity at callable and class levels"
++                                "text": "Checks NPath complexity at method and class levels"
++                            },
++                            "fullDescription": {
++                                "text": "Checks NPath complexity at method and class levels"
+@@ -227,1 +227,1 @@
+-                        "text": "Cyclomatic complexity is 8, exceeds threshold of 3. Switch cases: +0; match conditions: +0. Cognitive: 7. NPath: 128."
++                        "text": "Cyclomatic complexity is 8, exceeds threshold of 3. Consider extracting methods or simplifying conditions"
+@@ -255,1 +255,1 @@
+-                        "text": "Cognitive complexity is 7, exceeds threshold of 3. Top: if +1 L10, if +1 L11, if +1 L12."
++                        "text": "Cognitive complexity is 7, exceeds threshold of 3. Top: if +1 L10, if +1 L11, if +1 L12. Reduce nesting and break into smaller methods"
+@@ -283,1 +283,1 @@
+-                        "text": "NPath complexity is 128 (moderate), exceeds threshold of 100. Top factors: \u00d72 if L10, \u00d72 if L11, \u00d72 if L12."
++                        "text": "NPath complexity (execution paths) is 128 (moderate), exceeds threshold of 100. Chain: \u00d72 if L10, \u00d72 if L11, \u00d72 if L12. Reduce branching or extract methods"

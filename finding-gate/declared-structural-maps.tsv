@@ -1,2 +1,1 @@
 document	from	to	shape	reason
-config	rules	rules	namespace-limits	The reference has only shared namespace thresholds. Retain both switches and drop the two selector maps.

@@ -1,0 +1,60 @@
+--- candidate
++++ reference (mapped)
+@@ -1,2 +1,2 @@
+-visible 17858
+-App\Big: error[size.class-count]: Class count is 30, exceeds threshold of 25. (namespace: App\Big)
++visible 18181
++App\Big: error[size.class-count]: Class count is 30, exceeds threshold of 25. Consider splitting into sub-namespaces (namespace: App\Big)
+@@ -25,1 +25,1 @@
+-src/sgforms/S.php: error[cohesion.lcom]: LCOM4 connected components: 21 (graph vertices: 21), exceeds threshold of 5. (S)
++src/sgforms/S.php: error[cohesion.lcom]: LCOM (Lack of Cohesion) is 21, exceeds threshold of 5. Class could be split into 21 cohesive parts (S)
+@@ -55,7 +55,7 @@
+-src/x70/A/X.php: error[design.type-coverage.param]: Parameter type coverage is 18.18% (minimum: 50%). (Y)
+-src/x70/A/X.php: error[code-smell.long-parameter-list]: Method has 8 parameters, exceeds threshold of 6. (Y::b)
+-src/x70/A/X.php:24: error[security.command-injection]: Potential command injection — use escapeshellarg() before passing user input to shell commands ($_GET) (Y::c)
+-src/x70/A/X.php:24: error[security.sql-injection]: Potential SQL injection — use parameterized queries instead of direct superglobal interpolation ($_GET) (Y::c)
+-App\Small: warning[size.class-count]: Class count is 16, exceeds threshold of 15. (namespace: App\Small)
+-src/dbg/D.php: warning[cohesion.lcom]: LCOM4 connected components: 3 (graph vertices: 3), reaches threshold of 3. (D)
+-src/sgforms/S.php: warning[size.method-count]: Method count is 21, exceeds threshold of 20. (S)
++src/x70/A/X.php: error[design.type-coverage.param]: Parameter type coverage is 18.2% (minimum: 50.0%). Add type declarations to method parameters (Y)
++src/x70/A/X.php: error[code-smell.long-parameter-list]: Method has 8 parameters, exceeds threshold of 6. Consider introducing a parameter object (Y::b)
++src/x70/A/X.php:24: error[security.command-injection]: Potential command injection — use escapeshellarg() before passing user input to shell commands ($_GET) (Y::c)
++src/x70/A/X.php:24: error[security.sql-injection]: Potential SQL injection — use parameterized queries instead of direct superglobal interpolation ($_GET) (Y::c)
++App\Small: warning[size.class-count]: Class count is 16, exceeds threshold of 15. Consider splitting into sub-namespaces (namespace: App\Small)
++src/dbg/D.php: warning[cohesion.lcom]: LCOM (Lack of Cohesion) is 3, reaches threshold of 3. Class could be split into 3 cohesive parts (D)
++src/sgforms/S.php: warning[size.method-count]: Method count is 21, exceeds threshold of 20. Consider splitting into smaller focused classes (S)
+@@ -120,1 +120,1 @@
+-src/x70/A/X.php: warning[design.type-coverage.param]: Parameter type coverage is 75% (minimum: 80%). (X)
++src/x70/A/X.php: warning[design.type-coverage.param]: Parameter type coverage is 75.0% (minimum: 80.0%). Add type declarations to method parameters (X)
+@@ -128,1 +128,1 @@
+-src/x70/A/X.php: warning[cohesion.lcom]: LCOM4 connected components: 3 (graph vertices: 3), reaches threshold of 3. (Y)
++src/x70/A/X.php: warning[cohesion.lcom]: LCOM (Lack of Cohesion) is 3, reaches threshold of 3. Class could be split into 3 cohesive parts (Y)
+@@ -141,2 +141,2 @@
+-invocation-format:text 17858
+-App\Big: error[size.class-count]: Class count is 30, exceeds threshold of 25. (namespace: App\Big)
++invocation-format:text 18181
++App\Big: error[size.class-count]: Class count is 30, exceeds threshold of 25. Consider splitting into sub-namespaces (namespace: App\Big)
+@@ -165,1 +165,1 @@
+-src/sgforms/S.php: error[cohesion.lcom]: LCOM4 connected components: 21 (graph vertices: 21), exceeds threshold of 5. (S)
++src/sgforms/S.php: error[cohesion.lcom]: LCOM (Lack of Cohesion) is 21, exceeds threshold of 5. Class could be split into 21 cohesive parts (S)
+@@ -195,7 +195,7 @@
+-src/x70/A/X.php: error[design.type-coverage.param]: Parameter type coverage is 18.18% (minimum: 50%). (Y)
+-src/x70/A/X.php: error[code-smell.long-parameter-list]: Method has 8 parameters, exceeds threshold of 6. (Y::b)
+-src/x70/A/X.php:24: error[security.command-injection]: Potential command injection — use escapeshellarg() before passing user input to shell commands ($_GET) (Y::c)
+-src/x70/A/X.php:24: error[security.sql-injection]: Potential SQL injection — use parameterized queries instead of direct superglobal interpolation ($_GET) (Y::c)
+-App\Small: warning[size.class-count]: Class count is 16, exceeds threshold of 15. (namespace: App\Small)
+-src/dbg/D.php: warning[cohesion.lcom]: LCOM4 connected components: 3 (graph vertices: 3), reaches threshold of 3. (D)
+-src/sgforms/S.php: warning[size.method-count]: Method count is 21, exceeds threshold of 20. (S)
++src/x70/A/X.php: error[design.type-coverage.param]: Parameter type coverage is 18.2% (minimum: 50.0%). Add type declarations to method parameters (Y)
++src/x70/A/X.php: error[code-smell.long-parameter-list]: Method has 8 parameters, exceeds threshold of 6. Consider introducing a parameter object (Y::b)
++src/x70/A/X.php:24: error[security.command-injection]: Potential command injection — use escapeshellarg() before passing user input to shell commands ($_GET) (Y::c)
++src/x70/A/X.php:24: error[security.sql-injection]: Potential SQL injection — use parameterized queries instead of direct superglobal interpolation ($_GET) (Y::c)
++App\Small: warning[size.class-count]: Class count is 16, exceeds threshold of 15. Consider splitting into sub-namespaces (namespace: App\Small)
++src/dbg/D.php: warning[cohesion.lcom]: LCOM (Lack of Cohesion) is 3, reaches threshold of 3. Class could be split into 3 cohesive parts (D)
++src/sgforms/S.php: warning[size.method-count]: Method count is 21, exceeds threshold of 20. Consider splitting into smaller focused classes (S)
+@@ -260,1 +260,1 @@
+-src/x70/A/X.php: warning[design.type-coverage.param]: Parameter type coverage is 75% (minimum: 80%). (X)
++src/x70/A/X.php: warning[design.type-coverage.param]: Parameter type coverage is 75.0% (minimum: 80.0%). Add type declarations to method parameters (X)
+@@ -268,1 +268,1 @@
+-src/x70/A/X.php: warning[cohesion.lcom]: LCOM4 connected components: 3 (graph vertices: 3), reaches threshold of 3. (Y)
++src/x70/A/X.php: warning[cohesion.lcom]: LCOM (Lack of Cohesion) is 3, reaches threshold of 3. Class could be split into 3 cohesive parts (Y)

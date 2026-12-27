@@ -23,9 +23,7 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Core\Symbol\SymbolType;
 
 /**
- * Rule that checks if classes have too many properties.
- *
- * Too many properties may indicate a God Class that violates the Single Responsibility Principle.
+ * Checks declared properties against the class limit.
  *
  * Besides the published `size.property-count` value, also reads
  * `design.is-readonly` and `design.is-promoted-properties-only` to exclude
@@ -39,7 +37,7 @@ final class PropertyCountRule extends AbstractRule
 {
     public const string NAME = 'size.property-count';
 
-    public const string DESCRIPTION = 'Checks if classes have too many properties';
+    public const string DESCRIPTION = 'Checks the number of properties declared in a class';
     public const string DOCS_PAGE = 'rules/size.md';
 
     public const int REMEDIATION_MINUTES = 15;
@@ -125,11 +123,10 @@ final class PropertyCountRule extends AbstractRule
 
         $threshold = $severity === Severity::Error ? $effectiveOptions->error : $effectiveOptions->warning;
         $message = \sprintf(
-            'Property count is %d, ' . ThresholdCrossing::of($propertyCountValue, $threshold)->value . ' threshold of %d. Consider splitting the class or using composition',
+            'Property count is %d, ' . ThresholdCrossing::of($propertyCountValue, $threshold)->value . ' threshold of %d.',
             $propertyCountValue,
             $threshold,
         );
-        $recommendation = \sprintf('Properties: %d (threshold: %d) — too many properties', $propertyCountValue, $threshold);
         $location = new Location($classInfo->file, $classInfo->line);
         $symbolPath = $subject->toSymbolPath();
 
@@ -142,7 +139,7 @@ final class PropertyCountRule extends AbstractRule
             message: $message,
             severity: $severity,
             metricValue: $propertyCountValue,
-            recommendation: $recommendation,
+            recommendation: 'Property count alone does not distinguish stored data from separate responsibilities.',
             threshold: $threshold,
         );
     }

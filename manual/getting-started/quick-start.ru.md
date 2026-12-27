@@ -39,8 +39,8 @@ Health ████████████████████░░░░�
   Maintainability ████████████████████░░░░░░░░░░ 64.5% Good
 
 Worst namespaces
-  38 App\Service (12 classes, 28 violations) — low cohesion, high coupling
-  42 App\Repository (8 classes, 15 violations) — low cohesion
+  38 App\Service (12 classes, 28 violations) — Ranking (at or below catalog warning): cohesion, coupling
+  42 App\Repository (8 classes, 15 violations) — Ranking (at or below catalog warning): cohesion
 
 45 violations (12 errors, 33 warnings) | Tech debt: 2d 4h (8.5 min/kLOC)
 

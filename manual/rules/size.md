@@ -1,7 +1,7 @@
 # Size Rules
 <!-- man: rule size -->
 
-Size rules catch classes and namespaces that have grown too large. Large classes are harder to understand, test, and maintain. These rules set upper bounds on how big your code units should be.
+Size rules compare the number of methods, classes and properties with configured limits. The counts describe different populations.
 
 The implementation belongs to the `Analysis\Evidence\Size` capability and
 continues to consume and publish Measurement metric facts; rule IDs and
@@ -18,24 +18,17 @@ configuration remain unchanged.
 
 ### What it measures
 
-Counts behavioral methods in a class. A `get`/`is`/`has` method is a getter only when its sole statement returns an instance property without parameters; a `set` method is a setter only when it assigns its sole parameter to an instance property, optionally returning `$this`. A matching name with a computed or forwarding body still counts as a method. `size.method-count.total` counts all declared methods. A class with too many methods is likely doing too much and should be split into smaller, more focused classes.
+Counts behavioral methods in a class. A `get`/`is`/`has` method is a getter only when its sole statement returns an instance property without parameters; a `set` method is a setter only when it assigns its sole parameter to an instance property, optionally returning `$this`. A matching name with a computed or forwarding body still counts as a method. `size.method-count.total` counts all declared methods.
 
-**How to read the value:**
-
-| Methods | Interpretation                              |
-| ------- | ------------------------------------------- |
-| 1--10   | Focused class                               |
-| 11--20  | Large class                                 |
-| 21--30  | Very large class -- review responsibilities |
-| 30+     | God Class territory -- split immediately    |
+Before separating methods, check which ones use the same fields or call each other. A large API can still serve a single purpose.
 
 ### Thresholds
 
-| Value  | Severity | Meaning                                    |
-| ------ | -------- | ------------------------------------------ |
-| 1--19  | OK       | Reasonable class size                      |
-| 20--29 | Warning  | Class is getting large, consider splitting |
-| 30+    | Error    | Class is too large, should be refactored   |
+| Value  | Severity |
+| ------ | -------- |
+| 1--19  | OK       |
+| 20--29 | Warning  |
+| 30+    | Error    |
 
 ### Configuration
 
@@ -102,7 +95,7 @@ class OrderService
 
 1. **Identify method groups.** Look for clusters of methods that work together (e.g., all payment-related methods, all notification methods).
 
-2. **Extract service classes.** Move each group into its own class:
+2. **If groups change independently**, consider giving each a separate class:
 
     ```php
     class OrderService       { /* create, update, delete, find */ }
@@ -133,24 +126,17 @@ class OrderService
 
 ### What it measures
 
-Counts classes declared directly in each namespace (package), including parent namespaces. Descendant classes remain in the published `size.class-count.sum` subtree metric but do not contribute to this rule's verdict for the parent. A namespace with too many own classes is hard to navigate and likely has too broad a scope.
+Counts classes declared directly in each namespace (package), including parent namespaces. Descendant classes remain in the published `size.class-count.sum` subtree metric but do not contribute to this rule's verdict for the parent.
 
-**How to read the value:**
-
-| Classes | Interpretation                              |
-| ------- | ------------------------------------------- |
-| 1--10   | Focused namespace                           |
-| 11--14  | Moderate namespace                          |
-| 15--24  | Large namespace -- consider sub-namespacing |
-| 25+     | Bloated namespace                           |
+Check the links between groups of classes before moving them. A namespace split can add cross-namespace dependencies without removing any class dependencies.
 
 ### Thresholds
 
-| Value  | Severity | Meaning                                       |
-| ------ | -------- | --------------------------------------------- |
-| 1--14  | OK       | Focused namespace                             |
-| 15--24 | Warning  | Namespace is getting crowded                  |
-| 25+    | Error    | Namespace should be split into sub-namespaces |
+| Value  | Severity |
+| ------ | -------- |
+| 1--14  | OK       |
+| 15--24 | Warning  |
+| 25+    | Error    |
 
 ### Configuration
 
@@ -185,7 +171,7 @@ bin/qmx check src/ --rule-opt="size.class-count:error=30"
 ### Example
 
 ```
-App\Service\                  # 28 classes -- too many!
+App\Service\                  # 28 classes
 ├── UserService.php
 ├── OrderService.php
 ├── PaymentService.php
@@ -198,7 +184,7 @@ App\Service\                  # 28 classes -- too many!
 <!-- llms:skip-begin -->
 ### How to fix
 
-1. **Group related classes into sub-namespaces:**
+1. If the graph shows separate groups with few links between them, consider namespaces such as:
 
     ```
     App\Service\User\           # 5 classes
@@ -207,7 +193,7 @@ App\Service\                  # 28 classes -- too many!
     App\Service\Notification\   # 3 classes
     ```
 
-2. **Follow the Single Responsibility Principle** at the namespace level -- each namespace should represent one cohesive concept.
+2. Compare the dependencies across the proposed boundaries before moving classes.
 
 <!-- llms:skip-end -->
 
@@ -226,27 +212,20 @@ App\Service\                  # 28 classes -- too many!
 
 ### What it measures
 
-Counts the number of properties (fields) in a class. A class with many properties often has too many responsibilities or is storing too much state.
+Counts properties declared in the class.
 
-**How to read the value:**
-
-| Properties | Interpretation                           |
-| ---------- | ---------------------------------------- |
-| 1--10      | Normal                                   |
-| 11--14     | Large -- review for data clumps          |
-| 15--19     | Heavy -- consider splitting or using VOs |
-| 20+        | Excessive                                |
+Check whether fields change together. A record with many fields can still represent one value.
 
 !!! note
     This rule uses an inclusive comparison (`>=`). A class with exactly 15 properties reaches the default warning boundary.
 
 ### Thresholds
 
-| Value  | Severity | Meaning                                          |
-| ------ | -------- | ------------------------------------------------ |
-| 1--14  | OK       | Reasonable number of properties                  |
-| 15--19 | Warning  | Too many properties, consider extracting objects |
-| 20+    | Error    | Far too many properties, refactor needed         |
+| Value  | Severity |
+| ------ | -------- |
+| 1--14  | OK       |
+| 15--19 | Warning  |
+| 20+    | Error    |
 
 ### Configuration
 
@@ -305,7 +284,7 @@ class ReportGenerator
     private bool $includeCharts;
     private bool $includeTables;
     private string $outputPath;
-    // 18 properties -- this class knows too much!
+    // 18 properties
 }
 ```
 <!-- llms:skip-end -->
@@ -313,7 +292,7 @@ class ReportGenerator
 <!-- llms:skip-begin -->
 ### How to fix
 
-1. **Extract value objects.** Group related properties into small, focused objects:
+1. If margins share units and validation rules, a value object can hold them together:
 
     ```php
     class PageMargins

@@ -1,0 +1,38 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 48934
++visible 49002
+@@ -34,4 +34,4 @@
+-                                "text": "Checks the parameter count of constructors outside the value-object rule"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks the parameter count of constructors outside the value-object rule"
++                                "text": "Checks number of constructor parameters (dependencies)"
++                            },
++                            "fullDescription": {
++                                "text": "Checks number of constructor parameters (dependencies)"
+@@ -235,1 +235,1 @@
+-                        "text": "Constructor of Injection has 9 parameters (threshold 8)."
++                        "text": "Constructor of Injection has 9 parameters (threshold 8). Consider using a parameter object or splitting responsibilities"
+@@ -711,1 +711,1 @@
+-                        "text": "Method has 5 parameters, exceeds threshold of 4."
++                        "text": "Method has 5 parameters, exceeds threshold of 4. Consider introducing a parameter object"
+@@ -1113,1 +1113,1 @@
+-invocation-format:sarif 48934
++invocation-format:sarif 49002
+@@ -1146,4 +1146,4 @@
+-                                "text": "Checks the parameter count of constructors outside the value-object rule"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks the parameter count of constructors outside the value-object rule"
++                                "text": "Checks number of constructor parameters (dependencies)"
++                            },
++                            "fullDescription": {
++                                "text": "Checks number of constructor parameters (dependencies)"
+@@ -1347,1 +1347,1 @@
+-                        "text": "Constructor of Injection has 9 parameters (threshold 8)."
++                        "text": "Constructor of Injection has 9 parameters (threshold 8). Consider using a parameter object or splitting responsibilities"
+@@ -1823,1 +1823,1 @@
+-                        "text": "Method has 5 parameters, exceeds threshold of 4."
++                        "text": "Method has 5 parameters, exceeds threshold of 4. Consider introducing a parameter object"

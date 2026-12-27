@@ -1,0 +1,26 @@
+--- candidate
++++ reference (mapped)
+@@ -1,4 +1,4 @@
+-visible 845
+-[
+-    {
+-        "description": "Cyclomatic complexity is 3, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 2. NPath: 4.",
++visible 824
++[
++    {
++        "description": "Cyclomatic complexity is 3, exceeds threshold of 2. Consider extracting methods or simplifying conditions",
+@@ -16,1 +16,1 @@
+-        "description": "Cyclomatic complexity is 6, exceeds threshold of 5. Switch cases: +0; match conditions: +0. Cognitive: 5. NPath: 32.",
++        "description": "Cyclomatic complexity is 6, exceeds threshold of 5. Consider extracting methods or simplifying conditions",
+@@ -28,4 +28,4 @@
+-invocation-format:gitlab 845
+-[
+-    {
+-        "description": "Cyclomatic complexity is 3, exceeds threshold of 2. Switch cases: +0; match conditions: +0. Cognitive: 2. NPath: 4.",
++invocation-format:gitlab 824
++[
++    {
++        "description": "Cyclomatic complexity is 3, exceeds threshold of 2. Consider extracting methods or simplifying conditions",
+@@ -43,1 +43,1 @@
+-        "description": "Cyclomatic complexity is 6, exceeds threshold of 5. Switch cases: +0; match conditions: +0. Cognitive: 5. NPath: 32.",
++        "description": "Cyclomatic complexity is 6, exceeds threshold of 5. Consider extracting methods or simplifying conditions",

@@ -1,0 +1,230 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 34235
++visible 34728
+@@ -20,4 +20,4 @@
+-                                "text": "Checks the number of connected components in the LCOM4 method graph"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks the number of connected components in the LCOM4 method graph"
++                                "text": "Checks Lack of Cohesion of Methods (high values indicate class should be split)"
++                            },
++                            "fullDescription": {
++                                "text": "Checks Lack of Cohesion of Methods (high values indicate class should be split)"
+@@ -48,4 +48,4 @@
+-                                "text": "Checks cyclomatic complexity at callable and class levels"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks cyclomatic complexity at callable and class levels"
++                                "text": "Checks cyclomatic complexity at method and class levels"
++                            },
++                            "fullDescription": {
++                                "text": "Checks cyclomatic complexity at method and class levels"
+@@ -62,4 +62,4 @@
+-                                "text": "Checks cognitive complexity at callable and class levels"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks cognitive complexity at callable and class levels"
++                                "text": "Checks cognitive complexity at method and class levels"
++                            },
++                            "fullDescription": {
++                                "text": "Checks cognitive complexity at method and class levels"
+@@ -76,4 +76,4 @@
+-                                "text": "Checks NPath complexity at callable and class levels"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks NPath complexity at callable and class levels"
++                                "text": "Checks NPath complexity at method and class levels"
++                            },
++                            "fullDescription": {
++                                "text": "Checks NPath complexity at method and class levels"
+@@ -104,4 +104,4 @@
+-                                "text": "Checks the Maintainability Index against its lower limits"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks the Maintainability Index against its lower limits"
++                                "text": "Checks Maintainability Index (lower values indicate harder to maintain code)"
++                            },
++                            "fullDescription": {
++                                "text": "Checks Maintainability Index (lower values indicate harder to maintain code)"
+@@ -123,1 +123,1 @@
+-                        "text": "LCOM4 connected components: 2 (graph vertices: 2), reaches threshold of 2."
++                        "text": "LCOM (Lack of Cohesion) is 2, reaches threshold of 2. Class could be split into 2 cohesive parts"
+@@ -151,1 +151,1 @@
+-                        "text": "LCOM4 connected components: 5 (graph vertices: 5), exceeds threshold of 4."
++                        "text": "LCOM (Lack of Cohesion) is 5, exceeds threshold of 4. Class could be split into 5 cohesive parts"
+@@ -193,1 +193,1 @@
+-                        "text": "Cyclomatic complexity is 13, exceeds threshold of 8. Switch cases: +2; match conditions: +0. Cognitive: 20. NPath: 80."
++                        "text": "Cyclomatic complexity is 13, exceeds threshold of 8. Consider extracting methods or simplifying conditions"
+@@ -221,1 +221,1 @@
+-                        "text": "Cyclomatic complexity is 18, exceeds threshold of 8. Switch cases: +0; match conditions: +2. Cognitive: 32. NPath: 304."
++                        "text": "Cyclomatic complexity is 18, exceeds threshold of 8. Consider extracting methods or simplifying conditions"
+@@ -249,1 +249,1 @@
+-                        "text": "Cyclomatic complexity is 7, exceeds threshold of 4. Switch cases: +0; match conditions: +0. Cognitive: 6. NPath: 20."
++                        "text": "Cyclomatic complexity is 7, exceeds threshold of 4. Consider extracting methods or simplifying conditions"
+@@ -277,1 +277,1 @@
+-                        "text": "Cyclomatic complexity is 5, exceeds threshold of 4. Switch cases: +0; match conditions: +0. Cognitive: 0. NPath: 8."
++                        "text": "Cyclomatic complexity is 5, exceeds threshold of 4. Consider extracting methods or simplifying conditions"
+@@ -305,1 +305,1 @@
+-                        "text": "Maximum cyclomatic complexity among methods and property hooks is 18, exceeds threshold of 8."
++                        "text": "Maximum method cyclomatic complexity is 18, exceeds threshold of 8. Refactor the most complex methods"
+@@ -333,1 +333,1 @@
+-                        "text": "Maximum cyclomatic complexity among methods and property hooks is 5, exceeds threshold of 4."
++                        "text": "Maximum method cyclomatic complexity is 5, exceeds threshold of 4. Refactor the most complex methods"
+@@ -361,1 +361,1 @@
+-                        "text": "Cognitive complexity is 20, exceeds threshold of 8. Top: nested if +3 L13, nested catch +3 L22, nested if +3 L27."
++                        "text": "Cognitive complexity is 20, exceeds threshold of 8. Top: nested if +3 L13, nested catch +3 L22, nested if +3 L27. Reduce nesting and break into smaller methods"
+@@ -389,1 +389,1 @@
+-                        "text": "Cognitive complexity is 32, exceeds threshold of 8. Top: nested ternary +3 L55, nested if +3 L58, nested if +3 L61."
++                        "text": "Cognitive complexity is 32, exceeds threshold of 8. Top: nested ternary +3 L55, nested if +3 L58, nested if +3 L61. Reduce nesting and break into smaller methods"
+@@ -417,1 +417,1 @@
+-                        "text": "Cognitive complexity is 6, exceeds threshold of 4. Top: ternary +1 L89, if +1 L90, &&/|| +1 L90."
++                        "text": "Cognitive complexity is 6, exceeds threshold of 4. Top: ternary +1 L89, if +1 L90, &&/|| +1 L90. Reduce nesting and break into smaller methods"
+@@ -445,1 +445,1 @@
+-                        "text": "Maximum cognitive complexity among methods and property hooks is 32, exceeds threshold of 8."
++                        "text": "Maximum method cognitive complexity is 32, exceeds threshold of 8. Refactor the most complex methods"
+@@ -473,1 +473,1 @@
+-                        "text": "NPath complexity is 80 (moderate), exceeds threshold of 32. Top factors: \u00d710 for L9, \u00d74 for L33, \u00d72 ternary L43."
++                        "text": "NPath complexity (execution paths) is 80 (moderate), exceeds threshold of 32. Chain: \u00d710 for L9, \u00d74 for L33, \u00d72 ternary L43. Reduce branching or extract methods"
+@@ -501,1 +501,1 @@
+-                        "text": "NPath complexity is 304 (moderate), exceeds threshold of 32. Top factors: \u00d776 if/else L50, \u00d74 ternary L84."
++                        "text": "NPath complexity (execution paths) is 304 (moderate), exceeds threshold of 32. Chain: \u00d776 if/else L50, \u00d74 ternary L84. Reduce branching or extract methods"
+@@ -529,1 +529,1 @@
+-                        "text": "NPath complexity is 20 (moderate), exceeds threshold of 8. Top factors: \u00d75 if/else L90, \u00d72 ternary L89, \u00d72 ternary L96."
++                        "text": "NPath complexity (execution paths) is 20 (moderate), exceeds threshold of 8. Chain: \u00d75 if/else L90, \u00d72 ternary L89, \u00d72 ternary L96. Reduce branching or extract methods"
+@@ -557,1 +557,1 @@
+-                        "text": "NPath complexity is 8 (moderate), reaches threshold of 8. Top factors: \u00d78 expr L42."
++                        "text": "NPath complexity (execution paths) is 8 (moderate), reaches threshold of 8. Chain: \u00d78 expr L42. Reduce branching or extract methods"
+@@ -585,1 +585,1 @@
+-                        "text": "Maximum NPath complexity among methods and property hooks is 304 (moderate), exceeds threshold of 32."
++                        "text": "Maximum method NPath complexity is 304 (moderate), exceeds threshold of 32. Refactor the most complex methods"
+@@ -613,1 +613,1 @@
+-                        "text": "Maximum NPath complexity among methods and property hooks is 8 (moderate), reaches threshold of 8."
++                        "text": "Maximum method NPath complexity is 8 (moderate), reaches threshold of 8. Refactor the most complex methods"
+@@ -641,1 +641,1 @@
+-                        "text": "WMC (Weighted Methods per Class) is 25, exceeds threshold of 12. Contributing methods: 2. Maximum CCN: 18 at line 48."
++                        "text": "WMC (Weighted Methods per Class) is 25, exceeds threshold of 12. Simplify methods or split the class"
+@@ -669,1 +669,1 @@
+-                        "text": "WMC (Weighted Methods per Class) is 9, exceeds threshold of 6. Contributing methods: 5. Maximum CCN: 5 at line 40."
++                        "text": "WMC (Weighted Methods per Class) is 9, exceeds threshold of 6. Simplify methods or split the class"
+@@ -697,1 +697,1 @@
+-                        "text": "Maintainability Index is 47.4, below threshold of 60.0."
++                        "text": "Maintainability Index is 47.4, below threshold of 60.0. Reduce complexity and size to improve maintainability"
+@@ -725,1 +725,1 @@
+-                        "text": "Maintainability Index is 49.5, below threshold of 60.0."
++                        "text": "Maintainability Index is 49.5, below threshold of 60.0. Reduce complexity and size to improve maintainability"
+@@ -763,1 +763,1 @@
+-invocation-format:sarif 34235
++invocation-format:sarif 34728
+@@ -782,4 +782,4 @@
+-                                "text": "Checks the number of connected components in the LCOM4 method graph"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks the number of connected components in the LCOM4 method graph"
++                                "text": "Checks Lack of Cohesion of Methods (high values indicate class should be split)"
++                            },
++                            "fullDescription": {
++                                "text": "Checks Lack of Cohesion of Methods (high values indicate class should be split)"
+@@ -810,4 +810,4 @@
+-                                "text": "Checks cyclomatic complexity at callable and class levels"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks cyclomatic complexity at callable and class levels"
++                                "text": "Checks cyclomatic complexity at method and class levels"
++                            },
++                            "fullDescription": {
++                                "text": "Checks cyclomatic complexity at method and class levels"
+@@ -824,4 +824,4 @@
+-                                "text": "Checks cognitive complexity at callable and class levels"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks cognitive complexity at callable and class levels"
++                                "text": "Checks cognitive complexity at method and class levels"
++                            },
++                            "fullDescription": {
++                                "text": "Checks cognitive complexity at method and class levels"
+@@ -838,4 +838,4 @@
+-                                "text": "Checks NPath complexity at callable and class levels"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks NPath complexity at callable and class levels"
++                                "text": "Checks NPath complexity at method and class levels"
++                            },
++                            "fullDescription": {
++                                "text": "Checks NPath complexity at method and class levels"
+@@ -866,4 +866,4 @@
+-                                "text": "Checks the Maintainability Index against its lower limits"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks the Maintainability Index against its lower limits"
++                                "text": "Checks Maintainability Index (lower values indicate harder to maintain code)"
++                            },
++                            "fullDescription": {
++                                "text": "Checks Maintainability Index (lower values indicate harder to maintain code)"
+@@ -885,1 +885,1 @@
+-                        "text": "LCOM4 connected components: 2 (graph vertices: 2), reaches threshold of 2."
++                        "text": "LCOM (Lack of Cohesion) is 2, reaches threshold of 2. Class could be split into 2 cohesive parts"
+@@ -913,1 +913,1 @@
+-                        "text": "LCOM4 connected components: 5 (graph vertices: 5), exceeds threshold of 4."
++                        "text": "LCOM (Lack of Cohesion) is 5, exceeds threshold of 4. Class could be split into 5 cohesive parts"
+@@ -955,1 +955,1 @@
+-                        "text": "Cyclomatic complexity is 13, exceeds threshold of 8. Switch cases: +2; match conditions: +0. Cognitive: 20. NPath: 80."
++                        "text": "Cyclomatic complexity is 13, exceeds threshold of 8. Consider extracting methods or simplifying conditions"
+@@ -983,1 +983,1 @@
+-                        "text": "Cyclomatic complexity is 18, exceeds threshold of 8. Switch cases: +0; match conditions: +2. Cognitive: 32. NPath: 304."
++                        "text": "Cyclomatic complexity is 18, exceeds threshold of 8. Consider extracting methods or simplifying conditions"
+@@ -1011,1 +1011,1 @@
+-                        "text": "Cyclomatic complexity is 7, exceeds threshold of 4. Switch cases: +0; match conditions: +0. Cognitive: 6. NPath: 20."
++                        "text": "Cyclomatic complexity is 7, exceeds threshold of 4. Consider extracting methods or simplifying conditions"
+@@ -1039,1 +1039,1 @@
+-                        "text": "Cyclomatic complexity is 5, exceeds threshold of 4. Switch cases: +0; match conditions: +0. Cognitive: 0. NPath: 8."
++                        "text": "Cyclomatic complexity is 5, exceeds threshold of 4. Consider extracting methods or simplifying conditions"
+@@ -1067,1 +1067,1 @@
+-                        "text": "Maximum cyclomatic complexity among methods and property hooks is 18, exceeds threshold of 8."
++                        "text": "Maximum method cyclomatic complexity is 18, exceeds threshold of 8. Refactor the most complex methods"
+@@ -1095,1 +1095,1 @@
+-                        "text": "Maximum cyclomatic complexity among methods and property hooks is 5, exceeds threshold of 4."
++                        "text": "Maximum method cyclomatic complexity is 5, exceeds threshold of 4. Refactor the most complex methods"
+@@ -1123,1 +1123,1 @@
+-                        "text": "Cognitive complexity is 20, exceeds threshold of 8. Top: nested if +3 L13, nested catch +3 L22, nested if +3 L27."
++                        "text": "Cognitive complexity is 20, exceeds threshold of 8. Top: nested if +3 L13, nested catch +3 L22, nested if +3 L27. Reduce nesting and break into smaller methods"
+@@ -1151,1 +1151,1 @@
+-                        "text": "Cognitive complexity is 32, exceeds threshold of 8. Top: nested ternary +3 L55, nested if +3 L58, nested if +3 L61."
++                        "text": "Cognitive complexity is 32, exceeds threshold of 8. Top: nested ternary +3 L55, nested if +3 L58, nested if +3 L61. Reduce nesting and break into smaller methods"
+@@ -1179,1 +1179,1 @@
+-                        "text": "Cognitive complexity is 6, exceeds threshold of 4. Top: ternary +1 L89, if +1 L90, &&/|| +1 L90."
++                        "text": "Cognitive complexity is 6, exceeds threshold of 4. Top: ternary +1 L89, if +1 L90, &&/|| +1 L90. Reduce nesting and break into smaller methods"
+@@ -1207,1 +1207,1 @@
+-                        "text": "Maximum cognitive complexity among methods and property hooks is 32, exceeds threshold of 8."
++                        "text": "Maximum method cognitive complexity is 32, exceeds threshold of 8. Refactor the most complex methods"
+@@ -1235,1 +1235,1 @@
+-                        "text": "NPath complexity is 80 (moderate), exceeds threshold of 32. Top factors: \u00d710 for L9, \u00d74 for L33, \u00d72 ternary L43."
++                        "text": "NPath complexity (execution paths) is 80 (moderate), exceeds threshold of 32. Chain: \u00d710 for L9, \u00d74 for L33, \u00d72 ternary L43. Reduce branching or extract methods"
+@@ -1263,1 +1263,1 @@
+-                        "text": "NPath complexity is 304 (moderate), exceeds threshold of 32. Top factors: \u00d776 if/else L50, \u00d74 ternary L84."
++                        "text": "NPath complexity (execution paths) is 304 (moderate), exceeds threshold of 32. Chain: \u00d776 if/else L50, \u00d74 ternary L84. Reduce branching or extract methods"
+@@ -1291,1 +1291,1 @@
+-                        "text": "NPath complexity is 20 (moderate), exceeds threshold of 8. Top factors: \u00d75 if/else L90, \u00d72 ternary L89, \u00d72 ternary L96."
++                        "text": "NPath complexity (execution paths) is 20 (moderate), exceeds threshold of 8. Chain: \u00d75 if/else L90, \u00d72 ternary L89, \u00d72 ternary L96. Reduce branching or extract methods"
+@@ -1319,1 +1319,1 @@
+-                        "text": "NPath complexity is 8 (moderate), reaches threshold of 8. Top factors: \u00d78 expr L42."
++                        "text": "NPath complexity (execution paths) is 8 (moderate), reaches threshold of 8. Chain: \u00d78 expr L42. Reduce branching or extract methods"
+@@ -1347,1 +1347,1 @@
+-                        "text": "Maximum NPath complexity among methods and property hooks is 304 (moderate), exceeds threshold of 32."
++                        "text": "Maximum method NPath complexity is 304 (moderate), exceeds threshold of 32. Refactor the most complex methods"
+@@ -1375,1 +1375,1 @@
+-                        "text": "Maximum NPath complexity among methods and property hooks is 8 (moderate), reaches threshold of 8."
++                        "text": "Maximum method NPath complexity is 8 (moderate), reaches threshold of 8. Refactor the most complex methods"
+@@ -1403,1 +1403,1 @@
+-                        "text": "WMC (Weighted Methods per Class) is 25, exceeds threshold of 12. Contributing methods: 2. Maximum CCN: 18 at line 48."
++                        "text": "WMC (Weighted Methods per Class) is 25, exceeds threshold of 12. Simplify methods or split the class"
+@@ -1431,1 +1431,1 @@
+-                        "text": "WMC (Weighted Methods per Class) is 9, exceeds threshold of 6. Contributing methods: 5. Maximum CCN: 5 at line 40."
++                        "text": "WMC (Weighted Methods per Class) is 9, exceeds threshold of 6. Simplify methods or split the class"
+@@ -1459,1 +1459,1 @@
+-                        "text": "Maintainability Index is 47.4, below threshold of 60.0."
++                        "text": "Maintainability Index is 47.4, below threshold of 60.0. Reduce complexity and size to improve maintainability"
+@@ -1487,1 +1487,1 @@
+-                        "text": "Maintainability Index is 49.5, below threshold of 60.0."
++                        "text": "Maintainability Index is 49.5, below threshold of 60.0. Reduce complexity and size to improve maintainability"

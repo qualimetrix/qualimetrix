@@ -1,0 +1,20 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 11607
++visible 11711
+@@ -16,1 +16,1 @@
+-        "description": "Constructor of Injection has 9 parameters (threshold 8).",
++        "description": "Constructor of Injection has 9 parameters (threshold 8). Consider using a parameter object or splitting responsibilities",
+@@ -220,1 +220,1 @@
+-        "description": "Method has 5 parameters, exceeds threshold of 4.",
++        "description": "Method has 5 parameters, exceeds threshold of 4. Consider introducing a parameter object",
+@@ -388,1 +388,1 @@
+-invocation-format:gitlab 11607
++invocation-format:gitlab 11711
+@@ -403,1 +403,1 @@
+-        "description": "Constructor of Injection has 9 parameters (threshold 8).",
++        "description": "Constructor of Injection has 9 parameters (threshold 8). Consider using a parameter object or splitting responsibilities",
+@@ -607,1 +607,1 @@
+-        "description": "Method has 5 parameters, exceeds threshold of 4.",
++        "description": "Method has 5 parameters, exceeds threshold of 4. Consider introducing a parameter object",

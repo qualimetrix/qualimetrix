@@ -36,7 +36,7 @@ final class ClassRankRule extends AbstractRule
 {
     public const string NAME = 'coupling.class-rank';
 
-    public const string DESCRIPTION = 'Checks ClassRank (PageRank on dependency graph) to identify critical hub classes';
+    public const string DESCRIPTION = 'Checks class PageRank relative to the average rank in this dependency graph';
     public const string DOCS_PAGE = 'rules/coupling.md';
 
     public const int REMEDIATION_MINUTES = 30;
@@ -109,11 +109,11 @@ final class ClassRankRule extends AbstractRule
             symbolPath: $subject->toSymbolPath(),
             ruleName: self::NAME,
             code: self::NAME,
-            message: \sprintf('ClassRank share is %s× uniform, %s threshold of %s×%s. This class is a critical hub — changes have wide impact', $valueText, ThresholdCrossing::of($rank, $threshold)->value, $thresholdText, $rounded ? ' (display rounded)' : ''),
+            message: \sprintf('ClassRank share is %s× uniform, %s threshold of %s×%s', $valueText, ThresholdCrossing::of($rank, $threshold)->value, $thresholdText, $rounded ? ' (display rounded)' : ''),
             severity: $severity,
             metricValue: $rank,
             threshold: $threshold,
-            recommendation: \sprintf('ClassRank share: %s× uniform (threshold: %s×%s) — coupling hotspot, %d %s directly; PageRank also reflects transitive dependency paths', $valueText, $thresholdText, $rounded ? ', display rounded' : '', $dependents, $dependents === 1 ? 'class depends' : 'classes depend'),
+            recommendation: \sprintf('%d direct %s in this graph. PageRank also reflects transitive paths.', $dependents, $dependents === 1 ? 'dependent' : 'dependents'),
         );
     }
 

@@ -1,35 +1,5 @@
 --- candidate
 +++ reference (mapped)
-@@ -13,6 +13,6 @@
--        "violationCount": 2,
--        "errorCount": 0,
--        "warningCount": 2,
--        "infoCount": 0,
--        "techDebtMinutes": 90,
--        "debtPer1kLoc": 12857.1
-+        "violationCount": 0,
-+        "errorCount": 0,
-+        "warningCount": 0,
-+        "infoCount": 0,
-+        "techDebtMinutes": 0,
-+        "debtPer1kLoc": 0
-@@ -444,12 +444,7 @@
--    "violations": [
--        
--    ],
--    "violationsMeta": {
--        "total": 2,
--        "shown": 2,
--        "limit": null,
--        "truncated": false,
--        "byRule": {
--            "coupling.unmatched-cbo-limit": 1,
--            "coupling.unmatched-ce-limit": 1
--        }
-+    "violations": [],
-+    "violationsMeta": {
-+        "total": 0,
-+        "shown": 0,
-+        "limit": null,
-+        "truncated": false,
-+        "byRule": []
+@@ -287,1 +287,1 @@
+-                    "good": "30 or less",
++                    "good": "below 30",

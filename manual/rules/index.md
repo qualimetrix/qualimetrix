@@ -14,30 +14,30 @@ Where a rule reads its number out of the metric catalog, its section on the grou
 Every violation has a severity level:
 
 - **Info** -- worth knowing, never fails the run. Few rules use it.
-- **Warning** -- the code is getting harder to maintain. You should consider refactoring, but it is not critical yet.
-- **Error** -- the code has crossed a threshold where it is likely to cause real problems: bugs, difficulty testing, or resistance to change. This needs attention.
+- **Warning** — visible by default; `--fail-on=warning` makes warnings fail the check too.
+- **Error** — the finding reaches error severity, for example by crossing an error threshold or exceeding a baseline ceiling.
 
-You can customize all thresholds via configuration file or command-line options.
+For a metric finding, check the declaration, measured value, direction and effective limit. Severity alone cannot establish a defect or a need to refactor. A missing finding does not establish a low value.
 
 ## Rules Summary
 
 <!-- llms:skip-begin -->
 ### Complexity Rules
 
-These rules measure how tangled and branching your code is. Complex code is harder to understand, test, and change safely.
+These rules measure control flow in individual callables and aggregate complexity in classes.
 
-| Rule                                   | ID                     | What it checks                             | Default Warning | Default Error |
-| -------------------------------------- | ---------------------- | ------------------------------------------ | --------------- | ------------- |
-| [Cyclomatic Complexity](complexity.md) | `complexity.ccn`       | Number of decision paths in a method       | 10 (method)     | 20 (method)   |
-| [Cognitive Complexity](complexity.md)  | `complexity.cognitive` | How hard the code is to understand         | 15 (method)     | 30 (method)   |
-| [NPath Complexity](complexity.md)      | `complexity.npath`     | Total number of possible execution paths   | 200 (method)    | 1000 (method) |
-| [WMC](complexity.md)                   | `complexity.wmc`       | Total complexity of all methods in a class | 50              | 80            |
+| Rule                                   | ID                     | What it checks                      | Default Warning | Default Error |
+| -------------------------------------- | ---------------------- | ----------------------------------- | --------------- | ------------- |
+| [Cyclomatic Complexity](complexity.md) | `complexity.ccn`       | Decision points plus one            | 10 (method)     | 20 (method)   |
+| [Cognitive Complexity](complexity.md)  | `complexity.cognitive` | Control-flow and nesting increments | 15 (method)     | 30 (method)   |
+| [NPath Complexity](complexity.md)      | `complexity.npath`     | Modelled acyclic paths              | 200 (method)    | 1000 (method) |
+| [WMC](complexity.md)                   | `complexity.wmc`       | Sum of method CCN                   | 50              | 80            |
 
 [Read more about Complexity rules --&gt;](complexity.md)
 
 ### Size Rules
 
-These rules check whether your classes and namespaces have grown too large. Big classes tend to do too many things at once.
+Size rules count members of classes and classes in namespaces.
 
 | Rule                      | ID                    | What it checks                   | Default Warning | Default Error |
 | ------------------------- | --------------------- | -------------------------------- | --------------- | ------------- |
@@ -51,47 +51,47 @@ These rules check whether your classes and namespaces have grown too large. Big 
 
 These rules check inheritance depth, type coverage, and structural problems.
 
-| Rule                                 | ID                              | What it checks                                         | Default Warning | Default Error |
-| ------------------------------------ | ------------------------------- | ------------------------------------------------------ | --------------- | ------------- |
-| [Inheritance Depth](design.md)       | `design.dit`                    | How deep the inheritance chain is                      | 4               | 6             |
-| [NOC](design.md)                     | `design.noc`                    | Number of classes inheriting from this one             | 10              | 15            |
-| [Parameter Type Coverage](design.md) | `design.type-coverage.param`    | Percentage of typed parameters                         | 80% (below)     | 50% (below)   |
-| [Return Type Coverage](design.md)    | `design.type-coverage.return`   | Percentage of typed return declarations                | 80% (below)     | 50% (below)   |
-| [Property Type Coverage](design.md)  | `design.type-coverage.property` | Percentage of typed properties                         | 80% (below)     | 50% (below)   |
-| [Data Class](design.md)              | `design.data-class`             | Public interface is mostly data access, low complexity | Warning         | --            |
-| [God Class](design.md)               | `design.god-class`              | Overly complex, large classes with low cohesion        | 3+ criteria     | all criteria  |
+| Rule                                 | ID                              | What it checks                                 | Default Warning | Default Error          |
+| ------------------------------------ | ------------------------------- | ---------------------------------------------- | --------------- | ---------------------- |
+| [Inheritance Depth](design.md)       | `design.dit`                    | How deep the inheritance chain is              | 4               | 6                      |
+| [NOC](design.md)                     | `design.noc`                    | Number of classes inheriting from this one     | 10              | 15                     |
+| [Parameter Type Coverage](design.md) | `design.type-coverage.param`    | Percentage of typed parameters                 | 80% (below)     | 50% (below)            |
+| [Return Type Coverage](design.md)    | `design.type-coverage.return`   | Percentage of typed return declarations        | 80% (below)     | 50% (below)            |
+| [Property Type Coverage](design.md)  | `design.type-coverage.property` | Percentage of typed properties                 | 80% (below)     | 50% (below)            |
+| [Data Class](design.md)              | `design.data-class`             | WOC and WMC at or below their limits           | Warning         | --                     |
+| [God Class](design.md)               | `design.god-class`              | Matched complexity, cohesion and size criteria | 3+ criteria     | all evaluable criteria |
 
 [Read more about Design rules --&gt;](design.md)
 
 ### Cohesion Rules
 
-These rules measure how well the methods inside a class work together. Low cohesion indicates a class is doing too many unrelated things.
+Cohesion metrics describe connections through property access and method calls.
 
-| Rule                | ID              | What it checks                                 | Default Warning | Default Error |
-| ------------------- | --------------- | ---------------------------------------------- | --------------- | ------------- |
-| [LCOM](cohesion.md) | `cohesion.lcom` | Whether a class does too many unrelated things | 3               | 5             |
+| Rule                | ID              | What it checks                           | Default Warning | Default Error |
+| ------------------- | --------------- | ---------------------------------------- | --------------- | ------------- |
+| [LCOM](cohesion.md) | `cohesion.lcom` | Connected components in the method graph | 3               | 5             |
 
-| Metric             | ID             | What it checks                                     | Recommended |
-| ------------------ | -------------- | -------------------------------------------------- | ----------- |
-| [TCC](cohesion.md) | `cohesion.tcc` | Fraction of public method pairs sharing properties | >= 0.5      |
-| [LCC](cohesion.md) | `cohesion.lcc` | Fraction including transitive connections          | >= 0.5      |
+| Metric             | ID             | What it checks                                     |
+| ------------------ | -------------- | -------------------------------------------------- |
+| [TCC](cohesion.md) | `cohesion.tcc` | Fraction of public method pairs sharing properties |
+| [LCC](cohesion.md) | `cohesion.lcc` | Fraction including transitive connections          |
 
 !!! note
-    TCC and LCC are **metrics**, not rules. They cannot be enabled or disabled via `--disable-rule` / `--only-rule`, and do not generate violations. They appear in reports as informational values and are used by the God Class rule as inputs. LCOM, above, is a rule with its own thresholds.
+    TCC and LCC are **metrics** without independent findings or rule selectors. God Class uses TCC. LCOM has its own rule and thresholds.
 
 [Read more about Cohesion rules --&gt;](cohesion.md)
 
 ### Coupling Rules
 
-These rules measure how tightly your classes depend on each other. Tightly coupled code is fragile -- a change in one place can break many others.
+Coupling rules describe dependencies in the observed graph.
 
 | Rule                       | ID                     | What it checks                                            | Default Warning | Default Error |
 | -------------------------- | ---------------------- | --------------------------------------------------------- | --------------- | ------------- |
-| [CBO](coupling.md)         | `coupling.cbo`         | Total number of dependencies                              | 14              | 20            |
+| [CBO](coupling.md)         | `coupling.cbo`         | Distinct neighbours in either direction                   | 14              | 20            |
 | [Ce](coupling.md#ce)       | `coupling.ce`          | Outgoing dependencies only (off by default)               | 14              | 20            |
 | [Instability](coupling.md) | `coupling.instability` | How much a class depends on others vs others depend on it | 0.8             | 0.95          |
 | [Distance](coupling.md)    | `coupling.distance`    | Balance between abstractness and stability                | 0.3             | 0.5           |
-| [ClassRank](coupling.md)   | `coupling.class-rank`  | Critical hub classes, in multiples of the uniform rank    | 5               | 10            |
+| [ClassRank](coupling.md)   | `coupling.class-rank`  | Class rank relative to uniform rank                       | 5               | 10            |
 
 [Read more about Coupling rules --&gt;](coupling.md)
 
@@ -135,7 +135,7 @@ These rules detect duplicated code blocks across your codebase using token-strea
 
 ### Code Smell Rules
 
-These rules detect common bad practices that are almost always wrong, regardless of context. Most produce an **Error** severity by default.
+These rules flag specific code patterns. Check the surrounding code and callers to understand their impact.
 
 | Rule                                        | ID                                     | What it detects                                                 |
 | ------------------------------------------- | -------------------------------------- | --------------------------------------------------------------- |
@@ -148,10 +148,10 @@ These rules detect common bad practices that are almost always wrong, regardless
 | [Exit](code-smell.md)                       | `code-smell.exit`                      | Use of `exit()` or `die()`                                      |
 | [Goto](code-smell.md)                       | `code-smell.goto`                      | Use of `goto`                                                   |
 | [Superglobals](code-smell.md)               | `code-smell.superglobals`              | Direct access to `$_GET`, `$_POST`, etc.                        |
-| [Long Parameter List](code-smell.md)        | `code-smell.long-parameter-list`       | Methods with too many parameters                                |
+| [Long Parameter List](code-smell.md)        | `code-smell.long-parameter-list`       | Parameter count against a limit                                 |
 | [Unreachable Code](code-smell.md)           | `code-smell.unreachable-code`          | Code after return/throw/exit statements                         |
 | [Identical Sub-expression](code-smell.md)   | `code-smell.identical-subexpression`   | Identical operands, duplicate conditions, same ternary branches |
-| [Constructor Over-injection](code-smell.md) | `code-smell.constructor-overinjection` | Too many constructor dependencies                               |
+| [Constructor Over-injection](code-smell.md) | `code-smell.constructor-overinjection` | Constructor parameter count against a limit                     |
 | [Unused Private](code-smell.md)             | `code-smell.unused-private`            | Unused private methods, properties, constants                   |
 
 [Read more about Code Smell rules --&gt;](code-smell.md)
@@ -261,7 +261,7 @@ Compact rule catalog. For warning/error thresholds, see [Default Thresholds Refe
 - **Complexity:** `complexity.ccn`, `complexity.cognitive`, `complexity.npath`, `complexity.wmc`
 - **Size:** `size.method-count`, `size.class-count`, `size.property-count`
 - **Design:** `design.dit`, `design.noc`, `design.type-coverage.param`, `design.type-coverage.return`, `design.type-coverage.property`, `design.data-class`, `design.god-class`
-- **Cohesion:** `cohesion.lcom` (rule); `cohesion.tcc`, `cohesion.lcc` (metrics only, no rule — used as inputs by `design.god-class`)
+- **Cohesion:** `cohesion.lcom` (rule); `cohesion.tcc`, `cohesion.lcc` (metrics only; `design.god-class` uses TCC)
 - **Coupling:** `coupling.cbo`, `coupling.ce`, `coupling.instability`, `coupling.distance`, `coupling.class-rank`, `coupling.unmatched-framework-namespace`
 - **Maintainability:** `maintainability.mi`
 - **Architecture** ([overview](architecture/index.md)):

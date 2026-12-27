@@ -1,0 +1,14 @@
+--- candidate
++++ reference (mapped)
+@@ -61,1 +61,1 @@
+-            "recommendation": "Parameters: 5 (threshold: 4) — consider introducing a parameter object"
++            "recommendation": "Parameters: 5 (threshold: 4) \u2014 consider introducing a parameter object"
+@@ -77,1 +77,1 @@
+-            "recommendation": "Parameters: 5 (threshold: 4) — consider introducing a parameter object"
++            "recommendation": "Parameters: 5 (threshold: 4) \u2014 consider introducing a parameter object"
+@@ -93,1 +93,1 @@
+-            "recommendation": "Parameters: 5 (threshold: 4) — consider introducing a parameter object"
++            "recommendation": "Parameters: 5 (threshold: 4) \u2014 consider introducing a parameter object"
+@@ -109,1 +109,1 @@
+-            "recommendation": "Parameters: 5 (threshold: 4) — consider introducing a parameter object"
++            "recommendation": "Parameters: 5 (threshold: 4) \u2014 consider introducing a parameter object"

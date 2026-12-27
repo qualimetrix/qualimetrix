@@ -1,0 +1,80 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 20125
++visible 20169
+@@ -62,4 +62,4 @@
+-                                "text": "Checks inheritance depth in parent links (DIT)"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks inheritance depth in parent links (DIT)"
++                                "text": "Checks Depth of Inheritance Tree (deep hierarchies increase complexity)"
++                            },
++                            "fullDescription": {
++                                "text": "Checks Depth of Inheritance Tree (deep hierarchies increase complexity)"
+@@ -221,1 +221,1 @@
+-                        "text": "CBO: 1 distinct class (threshold: 1); observed for this class name: 1 incoming (Ca), 1 outgoing (Ce)"
++                        "text": "Coupling too high: 1 inbound + 1 outbound (CBO: 1, threshold: 1)"
+@@ -249,1 +249,1 @@
+-                        "text": "CBO: 1 distinct class (threshold: 1); observed for this class name: 1 incoming (Ca), 0 outgoing (Ce)"
++                        "text": "Afferent coupling too high: 1 classes depend on this (CBO: 1, threshold: 1)"
+@@ -277,1 +277,1 @@
+-                        "text": "CBO: 3 distinct classes (threshold: 1); observed for this class name: 2 incoming (Ca), 2 outgoing (Ce)"
++                        "text": "Coupling too high: 2 inbound + 2 outbound (CBO: 3, threshold: 1)"
+@@ -305,1 +305,1 @@
+-                        "text": "CBO: 3 distinct classes (threshold: 1); observed for this class name: 2 incoming (Ca), 2 outgoing (Ce)"
++                        "text": "Coupling too high: 2 inbound + 2 outbound (CBO: 3, threshold: 1)"
+@@ -333,1 +333,1 @@
+-                        "text": "CBO: 1 distinct class (threshold: 1); observed for this class name: 0 incoming (Ca), 1 outgoing (Ce)"
++                        "text": "Efferent coupling too high: depends on 1 classes (CBO: 1, threshold: 1)"
+@@ -361,1 +361,1 @@
+-                        "text": "DIT (Depth of Inheritance) is 1, reaches threshold of 1."
++                        "text": "DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance"
+@@ -389,1 +389,1 @@
+-                        "text": "DIT (Depth of Inheritance) is 2, exceeds threshold of 1."
++                        "text": "DIT (Depth of Inheritance) is 2, exceeds threshold of 1. Prefer composition over deep inheritance"
+@@ -417,1 +417,1 @@
+-                        "text": "Corpus\\NameCase: Class count is 6, exceeds threshold of 1."
++                        "text": "Corpus\\NameCase: Class count is 6, exceeds threshold of 1. Consider splitting into sub-namespaces"
+@@ -431,1 +431,1 @@
+-                        "text": "Corpus\\NameCase\\Web: Class count is 2, exceeds threshold of 1."
++                        "text": "Corpus\\NameCase\\Web: Class count is 2, exceeds threshold of 1. Consider splitting into sub-namespaces"
+@@ -455,1 +455,1 @@
+-invocation-format:sarif 20125
++invocation-format:sarif 20169
+@@ -516,4 +516,4 @@
+-                                "text": "Checks inheritance depth in parent links (DIT)"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks inheritance depth in parent links (DIT)"
++                                "text": "Checks Depth of Inheritance Tree (deep hierarchies increase complexity)"
++                            },
++                            "fullDescription": {
++                                "text": "Checks Depth of Inheritance Tree (deep hierarchies increase complexity)"
+@@ -675,1 +675,1 @@
+-                        "text": "CBO: 1 distinct class (threshold: 1); observed for this class name: 1 incoming (Ca), 1 outgoing (Ce)"
++                        "text": "Coupling too high: 1 inbound + 1 outbound (CBO: 1, threshold: 1)"
+@@ -703,1 +703,1 @@
+-                        "text": "CBO: 1 distinct class (threshold: 1); observed for this class name: 1 incoming (Ca), 0 outgoing (Ce)"
++                        "text": "Afferent coupling too high: 1 classes depend on this (CBO: 1, threshold: 1)"
+@@ -731,1 +731,1 @@
+-                        "text": "CBO: 3 distinct classes (threshold: 1); observed for this class name: 2 incoming (Ca), 2 outgoing (Ce)"
++                        "text": "Coupling too high: 2 inbound + 2 outbound (CBO: 3, threshold: 1)"
+@@ -759,1 +759,1 @@
+-                        "text": "CBO: 3 distinct classes (threshold: 1); observed for this class name: 2 incoming (Ca), 2 outgoing (Ce)"
++                        "text": "Coupling too high: 2 inbound + 2 outbound (CBO: 3, threshold: 1)"
+@@ -787,1 +787,1 @@
+-                        "text": "CBO: 1 distinct class (threshold: 1); observed for this class name: 0 incoming (Ca), 1 outgoing (Ce)"
++                        "text": "Efferent coupling too high: depends on 1 classes (CBO: 1, threshold: 1)"
+@@ -815,1 +815,1 @@
+-                        "text": "DIT (Depth of Inheritance) is 1, reaches threshold of 1."
++                        "text": "DIT (Depth of Inheritance) is 1, reaches threshold of 1. Prefer composition over deep inheritance"
+@@ -843,1 +843,1 @@
+-                        "text": "DIT (Depth of Inheritance) is 2, exceeds threshold of 1."
++                        "text": "DIT (Depth of Inheritance) is 2, exceeds threshold of 1. Prefer composition over deep inheritance"
+@@ -871,1 +871,1 @@
+-                        "text": "Corpus\\NameCase: Class count is 6, exceeds threshold of 1."
++                        "text": "Corpus\\NameCase: Class count is 6, exceeds threshold of 1. Consider splitting into sub-namespaces"
+@@ -885,1 +885,1 @@
+-                        "text": "Corpus\\NameCase\\Web: Class count is 2, exceeds threshold of 1."
++                        "text": "Corpus\\NameCase\\Web: Class count is 2, exceeds threshold of 1. Consider splitting into sub-namespaces"

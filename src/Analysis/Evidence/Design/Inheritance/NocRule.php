@@ -21,14 +21,7 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Core\Symbol\SymbolType;
 
 /**
- * Rule that checks NOC (Number of Children) at class level.
- *
- * NOC measures how many classes directly extend (inherit from) a given class.
- * High NOC indicates:
- * - Wide reuse through inheritance
- * - High impact of changes (affects many subclasses)
- * - Potential need for interface instead of class inheritance
- * - Possible violation of Liskov Substitution Principle
+ * NOC counts distinct names of direct subclasses in the analyzed graph.
  */
 #[CliAlias('noc-warning', 'warning')]
 #[CliAlias('noc-error', 'error')]
@@ -36,7 +29,7 @@ final class NocRule extends AbstractRule
 {
     public const string NAME = 'design.noc';
 
-    public const string DESCRIPTION = 'Checks Number of Children (many direct subclasses indicate wide impact)';
+    public const string DESCRIPTION = 'Checks the number of distinct direct subclass names (NOC)';
     public const string DOCS_PAGE = 'rules/design.md';
 
     public const int REMEDIATION_MINUTES = 20;
@@ -89,8 +82,8 @@ final class NocRule extends AbstractRule
             $effectiveOptions->getSeverity($nocValue),
             ['warning' => $effectiveOptions->warning, 'error' => $effectiveOptions->error],
             static fn(int|float $threshold, ThresholdCrossing $crossing): array => [
-                \sprintf('NOC (Number of Children) is %d, %s threshold of %d. Consider using interfaces instead of inheritance', $nocValue, $crossing->value, $threshold),
-                \sprintf('NOC: %d (threshold: %d) — too many direct subclasses', $nocValue, $threshold),
+                \sprintf('NOC (Number of Children) is %d, %s threshold of %d.', $nocValue, $crossing->value, $threshold),
+                'Each distinct direct subclass name counts once across the analyzed files.',
             ],
         );
     }

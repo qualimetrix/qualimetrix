@@ -8,7 +8,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
 use Qualimetrix\Analysis\Finding\Contract\Rule\Attribute\CliAlias;
 
 /**
- * How many of a class's method and function parameters carry a type declaration, against a
+ * How many of a class's method and explicit hook parameters carry a type declaration, against a
  * configured minimum.
  *
  * A dimension of its own rather than one facet of a single
@@ -50,11 +50,6 @@ final class ParamTypeCoverageRule extends AbstractTypeCoverageRule
     protected function label(): string
     {
         return 'Parameter';
-    }
-
-    protected function hint(): string
-    {
-        return 'Add type declarations to method parameters';
     }
 
     public const string DOCS_PAGE = 'rules/design.md';

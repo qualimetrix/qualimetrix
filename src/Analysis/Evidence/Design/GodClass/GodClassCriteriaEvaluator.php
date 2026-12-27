@@ -17,9 +17,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
  * no AST traversal — it only reads metrics already computed by collectors,
  * same as the rule it serves (see CLAUDE.md, sections 2 and 3).
  *
- * A criterion is omitted from the result list entirely when its backing
- * metric is missing (not merely unmatched) — the caller uses the resulting
- * count as the "evaluable criteria" denominator.
+ * Missing and guarded criteria retain the reason for skipping them.
  */
 final class GodClassCriteriaEvaluator
 {
@@ -28,26 +26,22 @@ final class GodClassCriteriaEvaluator
      */
     public static function evaluate(MetricBag $metrics, GodClassOptions $options): array
     {
-        $results = [];
-
-        foreach ([self::wmc(...), self::lcom(...), self::tcc(...), self::classLoc(...)] as $criterion) {
-            $result = $criterion($metrics, $options);
-            if ($result !== null) {
-                $results[] = $result;
-            }
-        }
-
-        return $results;
+        return [
+            self::wmc($metrics, $options),
+            self::lcom($metrics, $options),
+            self::tcc($metrics, $options),
+            self::classLoc($metrics, $options),
+        ];
     }
 
     /**
      * WMC >= wmcThreshold (high complexity).
      */
-    private static function wmc(MetricBag $metrics, GodClassOptions $options): ?GodClassCriterionResult
+    private static function wmc(MetricBag $metrics, GodClassOptions $options): GodClassCriterionResult
     {
         $wmc = $metrics->get(MetricName::COMPLEXITY_WMC);
         if ($wmc === null) {
-            return null;
+            return new GodClassCriterionResult(null, 'WMC unavailable');
         }
 
         $value = (int) $wmc;
@@ -55,25 +49,23 @@ final class GodClassCriteriaEvaluator
 
         return new GodClassCriterionResult(
             matched: $matched,
-            message: $matched ? \sprintf('high WMC (%d >= %d)', $value, $options->wmcThreshold) : '',
+            message: \sprintf('WMC %d %s %d', $value, $matched ? '>=' : '<', $options->wmcThreshold),
         );
     }
 
     /**
-     * LCOM4 >= lcomThreshold (low cohesion), vetoed when TCC >= 0.5 — a class
-     * that is already tightly cohesive by TCC doesn't get penalized for LCOM
-     * too, so this criterion is treated as not evaluable in that case.
+     * LCOM4 >= lcomThreshold, excluded from the denominator when TCC >= 0.5.
      */
-    private static function lcom(MetricBag $metrics, GodClassOptions $options): ?GodClassCriterionResult
+    private static function lcom(MetricBag $metrics, GodClassOptions $options): GodClassCriterionResult
     {
         $lcom = $metrics->get(MetricName::COHESION_LCOM);
         if ($lcom === null) {
-            return null;
+            return new GodClassCriterionResult(null, 'LCOM4 unavailable');
         }
 
         $tcc = $metrics->get(MetricName::COHESION_TCC);
         if ($tcc !== null && (float) $tcc >= 0.5) {
-            return null;
+            return new GodClassCriterionResult(null, 'LCOM4 excluded by TCC >= 0.5');
         }
 
         $value = (int) $lcom;
@@ -81,18 +73,18 @@ final class GodClassCriteriaEvaluator
 
         return new GodClassCriterionResult(
             matched: $matched,
-            message: $matched ? \sprintf('high LCOM (%d >= %d)', $value, $options->lcomThreshold) : '',
+            message: \sprintf('LCOM4 %d %s %d', $value, $matched ? '>=' : '<', $options->lcomThreshold),
         );
     }
 
     /**
      * TCC < tccThreshold (low tight class cohesion — inverted, low is bad).
      */
-    private static function tcc(MetricBag $metrics, GodClassOptions $options): ?GodClassCriterionResult
+    private static function tcc(MetricBag $metrics, GodClassOptions $options): GodClassCriterionResult
     {
         $tcc = $metrics->get(MetricName::COHESION_TCC);
         if ($tcc === null) {
-            return null;
+            return new GodClassCriterionResult(null, 'TCC unavailable');
         }
 
         $value = (float) $tcc;
@@ -100,18 +92,18 @@ final class GodClassCriteriaEvaluator
 
         return new GodClassCriterionResult(
             matched: $matched,
-            message: $matched ? \sprintf('low TCC (%.2f < %.2f)', $value, $options->tccThreshold) : '',
+            message: \sprintf('TCC %s %s %s', $value, $matched ? '<' : '>=', $options->tccThreshold),
         );
     }
 
     /**
      * classLoc >= classLocThreshold (large size).
      */
-    private static function classLoc(MetricBag $metrics, GodClassOptions $options): ?GodClassCriterionResult
+    private static function classLoc(MetricBag $metrics, GodClassOptions $options): GodClassCriterionResult
     {
         $classLoc = $metrics->get(MetricName::SIZE_CLASS_LOC);
         if ($classLoc === null) {
-            return null;
+            return new GodClassCriterionResult(null, 'Class LOC unavailable');
         }
 
         $value = (int) $classLoc;
@@ -119,7 +111,7 @@ final class GodClassCriteriaEvaluator
 
         return new GodClassCriterionResult(
             matched: $matched,
-            message: $matched ? \sprintf('large size (%d >= %d LOC)', $value, $options->classLocThreshold) : '',
+            message: \sprintf('class LOC %d %s %d', $value, $matched ? '>=' : '<', $options->classLocThreshold),
         );
     }
 }

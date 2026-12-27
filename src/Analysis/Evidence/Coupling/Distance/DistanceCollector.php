@@ -28,10 +28,8 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  * - I = Instability (from CouplingCollector)
  *
  * Range: [0, 1]
- * - 0: on the main sequence (balanced)
- * - 1: far from the main sequence (problematic)
- *
- * Packages should ideally be close to the main sequence (A + I ≈ 1).
+ * - 0: on the main sequence
+ * - 1: maximum distance
  *
  * A namespace needs measured abstraction, instability, and at least one
  * incoming or outgoing graph edge in the same scope. Missing inputs and the

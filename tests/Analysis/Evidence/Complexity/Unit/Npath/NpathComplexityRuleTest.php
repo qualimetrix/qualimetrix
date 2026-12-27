@@ -70,7 +70,7 @@ final class NpathComplexityRuleTest extends TestCase
         $rule = new NpathComplexityRule(new NpathComplexityOptions());
 
         self::assertSame(
-            'Checks NPath complexity at method and class levels',
+            'Checks NPath complexity at callable and class levels',
             $rule::getDescription(),
         );
     }
@@ -152,7 +152,7 @@ final class NpathComplexityRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Warning, $findings[0]->severity);
-        self::assertSame('NPath complexity (execution paths) is 250 (moderate), exceeds threshold of 200. Reduce branching or extract methods', $findings[0]->message);
+        self::assertSame('NPath complexity is 250 (moderate), exceeds threshold of 200.', $findings[0]->message);
         self::assertSame(250, $findings[0]->metricValue);
         self::assertSame('complexity.npath', $findings[0]->ruleName);
     }
@@ -233,7 +233,7 @@ final class NpathComplexityRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Warning, $findings[0]->severity);
-        self::assertStringContainsString('Maximum method NPath complexity is 500 (moderate), reaches threshold of 500', $findings[0]->message);
+        self::assertStringContainsString('Maximum NPath complexity among methods and property hooks is 500 (moderate), reaches threshold of 500', $findings[0]->message);
         self::assertSame(500, $findings[0]->metricValue);
     }
 
@@ -334,7 +334,7 @@ final class NpathComplexityRuleTest extends TestCase
         $findings = $rule->analyzeLevel(SymbolLevel::Callable, $context);
 
         self::assertCount(1, $findings);
-        self::assertSame('NPath complexity (execution paths) is > 1M (extreme), exceeds threshold of 1000. Reduce branching or extract methods', $findings[0]->message);
+        self::assertSame('NPath complexity is 2500000 (extreme), exceeds threshold of 1000.', $findings[0]->message);
         self::assertSame(2_500_000, $findings[0]->metricValue);
     }
 
@@ -552,7 +552,7 @@ final class NpathComplexityRuleTest extends TestCase
         $findings = $rule->analyzeLevel(SymbolLevel::Callable, $context);
 
         self::assertCount(1, $findings);
-        self::assertStringContainsString(\sprintf('(%s)', $expectedCategory), $findings[0]->message);
+        self::assertStringContainsString(\sprintf('is %d (%s)', $npath, $expectedCategory), $findings[0]->message);
     }
 
     #[DataProvider('categoryLabelDataProvider')]
@@ -588,7 +588,7 @@ final class NpathComplexityRuleTest extends TestCase
         $findings = $rule->analyzeLevel(SymbolLevel::Class_, $context);
 
         self::assertCount(1, $findings);
-        self::assertStringContainsString(\sprintf('(%s)', $expectedCategory), $findings[0]->message);
+        self::assertStringContainsString(\sprintf('is %d (%s)', $npath, $expectedCategory), $findings[0]->message);
     }
 
     /**
@@ -616,7 +616,8 @@ final class NpathComplexityRuleTest extends TestCase
         yield 'at 5000000 → extreme' => [5_000_000, 'extreme'];
         // Low values
         yield 'at 100 → moderate' => [100, 'moderate'];
-        yield 'at 1 → moderate' => [1, 'moderate'];
+        yield 'short circuit can also score one' => [1, 'model minimum'];
+        yield 'at the calculation cap' => [1_000_000_000, 'capped'];
     }
 
     #[Test]
@@ -652,14 +653,14 @@ final class NpathComplexityRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(
-            'Maximum method NPath complexity is > 1M (extreme), exceeds threshold of 1000. Refactor the most complex methods',
+            'Maximum NPath complexity among methods and property hooks is 2500000 (extreme), exceeds threshold of 1000.',
             $findings[0]->message,
         );
         self::assertSame(2_500_000, $findings[0]->metricValue);
     }
 
     #[Test]
-    public function itMethodFindingRecommendationUsesDisplayValue(): void
+    public function itDoesNotInferReachabilityWithoutFactors(): void
     {
         $rule = new NpathComplexityRule(
             new NpathComplexityOptions(
@@ -689,14 +690,11 @@ final class NpathComplexityRuleTest extends TestCase
         $findings = $rule->analyzeLevel(SymbolLevel::Callable, $context);
 
         self::assertCount(1, $findings);
-        self::assertSame(
-            'NPath complexity: > 1M (threshold: 1000) — explosive number of execution paths',
-            $findings[0]->recommendation,
-        );
+        self::assertSame('NPath does not establish which paths are feasible.', $findings[0]->recommendation);
     }
 
     #[Test]
-    public function itClassFindingRecommendationUsesDisplayValue(): void
+    public function itDistinguishesTheClassMaximumFromTotalPaths(): void
     {
         $rule = new NpathComplexityRule(
             new NpathComplexityOptions(
@@ -727,10 +725,7 @@ final class NpathComplexityRuleTest extends TestCase
         $findings = $rule->analyzeLevel(SymbolLevel::Class_, $context);
 
         self::assertCount(1, $findings);
-        self::assertSame(
-            'Max NPath complexity: > 1M (threshold: 1000) — explosive number of execution paths',
-            $findings[0]->recommendation,
-        );
+        self::assertSame('Check the callable with this NPath before drawing conclusions about the class.', $findings[0]->recommendation);
     }
 
     #[Test]
@@ -771,11 +766,8 @@ final class NpathComplexityRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         // Top 3 by factor: ×6 if/else, ×4 match, ×3 switch
-        self::assertStringContainsString('Chain: ×6 if/else L25, ×4 match L31, ×3 switch L20.', $findings[0]->message);
-        // recommendation: "NPath: 1296 (threshold: 200). Chain: ... — explosive"
-        self::assertNotNull($findings[0]->recommendation);
-        self::assertStringContainsString('. Chain:', $findings[0]->recommendation);
-        self::assertStringContainsString('— explosive', $findings[0]->recommendation);
+        self::assertStringContainsString('Top factors: ×6 if/else L25, ×4 match L31, ×3 switch L20.', $findings[0]->message);
+        self::assertSame('Check which combinations of these branches can occur together.', $findings[0]->recommendation);
     }
 
     #[Test]
@@ -802,7 +794,30 @@ final class NpathComplexityRuleTest extends TestCase
         $findings = $rule->analyzeLevel(SymbolLevel::Callable, $context);
 
         self::assertCount(1, $findings);
-        self::assertStringNotContainsString('Chain:', $findings[0]->message);
+        self::assertStringNotContainsString('Top factors:', $findings[0]->message);
+    }
+
+    #[Test]
+    public function itDistinguishesARecordedStatementFromAnIncompleteFactorList(): void
+    {
+        $rule = new NpathComplexityRule(new NpathComplexityOptions());
+        $method = self::subjectInfo(SymbolPath::forMethod('App', 'Test', 'run'), RelativePath::fromString('test.php'), 1);
+        $repository = self::createStub(MetricRepositoryInterface::class);
+        $repository->method('allCallables')->willReturn([$method]);
+        $bags = [];
+        foreach ([1_000_000, 1_000_000_000] as $value) {
+            $bags[] = (new MetricBag())->with('complexity.npath', $value)
+                ->withEntry('npath-complexity.factors', ['type' => 'if', 'line' => 4, 'factor' => $value]);
+        }
+        $repository->method('getSubject')->willReturn(...$bags);
+        [$single] = $rule->analyzeLevel(SymbolLevel::Callable, new AnalysisContext($repository));
+        self::assertStringContainsString('×1000000 if L4', $single->message);
+        self::assertSame('Inspect the branches inside the recorded statement.', $single->recommendation);
+        [$capped] = $rule->analyzeLevel(SymbolLevel::Callable, new AnalysisContext($repository));
+        self::assertStringContainsString('×1000000000 if L4', $capped->message);
+        self::assertStringContainsString('Recorded factors (later statements may be missing):', $capped->message);
+        self::assertStringNotContainsString('Top factors:', $capped->message);
+        self::assertSame('The capped value is a lower bound.', $capped->recommendation);
     }
     #[Test]
     public function itProjectsDuplicateLogicalClassScoresToIndependentExactDeclarations(): void

@@ -1,0 +1,18 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 4678
++visible 4782
+@@ -6,2 +6,2 @@
+-    <error line="7" severity="warning" message="Constructor of Injection has 9 parameters (threshold 8)." source="qmx.code-smell.constructor-overinjection"/>
+-    <error line="19" severity="warning" message="Method has 5 parameters, exceeds threshold of 4." source="qmx.code-smell.long-parameter-list"/>
++    <error line="7" severity="warning" message="Constructor of Injection has 9 parameters (threshold 8). Consider using a parameter object or splitting responsibilities" source="qmx.code-smell.constructor-overinjection"/>
++    <error line="19" severity="warning" message="Method has 5 parameters, exceeds threshold of 4. Consider introducing a parameter object" source="qmx.code-smell.long-parameter-list"/>
+@@ -46,1 +46,1 @@
+-invocation-format:checkstyle 4678
++invocation-format:checkstyle 4782
+@@ -51,2 +51,2 @@
+-    <error line="7" severity="warning" message="Constructor of Injection has 9 parameters (threshold 8)." source="qmx.code-smell.constructor-overinjection"/>
+-    <error line="19" severity="warning" message="Method has 5 parameters, exceeds threshold of 4." source="qmx.code-smell.long-parameter-list"/>
++    <error line="7" severity="warning" message="Constructor of Injection has 9 parameters (threshold 8). Consider using a parameter object or splitting responsibilities" source="qmx.code-smell.constructor-overinjection"/>
++    <error line="19" severity="warning" message="Method has 5 parameters, exceeds threshold of 4. Consider introducing a parameter object" source="qmx.code-smell.long-parameter-list"/>

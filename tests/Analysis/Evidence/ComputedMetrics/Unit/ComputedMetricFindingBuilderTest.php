@@ -261,6 +261,38 @@ final class ComputedMetricFindingBuilderTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('roundedComparisons')]
+    public function itQualifiesStrictComparisonsHiddenByFormatting(bool $inverted, float $value, float $warning, string $expected): void
+    {
+        $definition = new ComputedMetricDefinition(
+            name: 'computed.share',
+            formulas: ['class' => 'complexity.ccn'],
+            description: 'Share',
+            levels: [SymbolLevel::Class_],
+            inverted: $inverted,
+            warningThreshold: $warning,
+        );
+        $repository = self::createStub(MetricRepositoryInterface::class);
+        $repository->method('allClassDeclarations')->willReturn([
+            self::subjectInfo(SymbolPath::forClass('App', 'Test'), RelativePath::fromString('test.php'), 1),
+        ]);
+        $repository->method('getSubject')->willReturn((new MetricBag())->with('computed.share', $value));
+        [$finding] = $this->createRuleWithDefinitions([$definition])->analyze(new AnalysisContext($repository));
+
+        self::assertSame('App\Test: computed.share = ' . $expected, $finding->message);
+        self::assertSame(round($value, 1), $finding->metricValue);
+    }
+
+    /** @return iterable<string, array{bool, float, float, string}> */
+    public static function roundedComparisons(): iterable
+    {
+        yield 'rising' => [false, 25.01, 25.0, '25.0 (warning threshold: above 25.0 before rounding)'];
+        yield 'falling' => [true, 24.99, 25.0, '25.0 (warning threshold: below 25.0 before rounding)'];
+        yield 'negative limit' => [false, 0.04, -0.02, '0.0 (warning threshold: above 0.0 before rounding)'];
+        yield 'negative value' => [true, -0.04, 0.0, '0.0 (warning threshold: below 0.0 before rounding)'];
+    }
+
+    #[Test]
     public function itUsesAboveInNormalMetricMessage(): void
     {
         $definition = new ComputedMetricDefinition(
@@ -317,68 +349,6 @@ final class ComputedMetricFindingBuilderTest extends TestCase
     }
 
     #[Test]
-    public function itIncludesDimensionScoreAndThresholdInRecommendation(): void
-    {
-        $definition = new ComputedMetricDefinition(
-            name: 'health.complexity',
-            formulas: ['class' => 'complexity.ccn'],
-            description: 'Complexity metric',
-            levels: [SymbolLevel::Class_],
-            inverted: false,
-            warningThreshold: 10.0,
-            errorThreshold: 20.0,
-        );
-
-        $rule = $this->createRuleWithDefinitions([$definition]);
-        $classPath = SymbolPath::forClass('App\\Service', 'UserService');
-
-        $repository = self::createStub(MetricRepositoryInterface::class);
-        $repository->method('allClassDeclarations')
-            ->willReturn([self::subjectInfo($classPath, RelativePath::fromString('src/UserService.php'), 10)]);
-        $repository->method('getSubject')
-            ->willReturn((new MetricBag())->with('health.complexity', 25.0));
-
-        $findings = $rule->analyze(new AnalysisContext($repository));
-
-        self::assertCount(1, $findings);
-        $recommendation = $findings[0]->recommendation;
-        self::assertNotNull($recommendation);
-        // Header: "Complexity health: 25.0 (threshold: 20.0)"
-        self::assertStringContainsString('Complexity health: 25.0 (threshold: 20.0)', $recommendation);
-        // Advice still present
-        self::assertStringContainsString('Reduce complexity', $recommendation);
-    }
-
-    #[Test]
-    public function itExtractsDimensionLabelInRecommendation(): void
-    {
-        $definition = new ComputedMetricDefinition(
-            name: 'health.cohesion',
-            formulas: ['class' => 'cohesion.tcc'],
-            description: 'Cohesion metric',
-            levels: [SymbolLevel::Class_],
-            inverted: true,
-            warningThreshold: 50.0,
-        );
-
-        $rule = $this->createRuleWithDefinitions([$definition]);
-        $classPath = SymbolPath::forClass('App', 'Test');
-
-        $repository = self::createStub(MetricRepositoryInterface::class);
-        $repository->method('allClassDeclarations')
-            ->willReturn([self::subjectInfo($classPath, RelativePath::fromString('test.php'), 1)]);
-        $repository->method('getSubject')
-            ->willReturn((new MetricBag())->with('health.cohesion', 30.0));
-
-        $findings = $rule->analyze(new AnalysisContext($repository));
-
-        self::assertCount(1, $findings);
-        $recommendation = $findings[0]->recommendation;
-        self::assertNotNull($recommendation);
-        self::assertStringContainsString('Cohesion health: 30.0 (threshold: 50.0)', $recommendation);
-    }
-
-    #[Test]
     public function itCarriesThresholdFieldInFinding(): void
     {
         $definition = new ComputedMetricDefinition(
@@ -407,28 +377,28 @@ final class ComputedMetricFindingBuilderTest extends TestCase
         self::assertSame(25.0, $findings[0]->metricValue);
     }
 
-    /**
-     * @return array<string, array{string, string}>
-     */
-    public static function dimensionRecommendationProvider(): array
+    /** @return array<string, array{string}> */
+    public static function formulaNames(): array
     {
         return [
-            'complexity dimension' => ['health.complexity', 'Reduce complexity'],
-            'cohesion dimension' => ['health.cohesion', 'Improve class cohesion'],
-            'coupling dimension' => ['health.coupling', 'Reduce coupling'],
-            'design dimension' => ['health.design', 'Improve design'],
-            'maintainability dimension' => ['health.maintainability', 'Improve maintainability'],
-            'unknown dimension' => ['health.custom', 'Review the metric value'],
+            'replaced complexity' => ['health.complexity'],
+            'replaced cohesion' => ['health.cohesion'],
+            'replaced coupling' => ['health.coupling'],
+            'replaced typing' => ['health.typing'],
+            'replaced maintainability' => ['health.maintainability'],
+            'custom design' => ['computed.design'],
+            'custom substring' => ['computed.complexity-budget'],
+            'unrelated name' => ['computed.cost'],
         ];
     }
 
     #[Test]
-    #[DataProvider('dimensionRecommendationProvider')]
-    public function itHasDimensionSpecificRecommendation(string $dimensionName, string $expectedPrefix): void
+    #[DataProvider('formulaNames')]
+    public function itReportsTheComparisonWithoutInferringAdviceFromTheFormulaName(string $dimensionName): void
     {
         $definition = new ComputedMetricDefinition(
             name: $dimensionName,
-            formulas: ['class' => 'complexity.ccn'],
+            formulas: ['class' => '15'],
             description: 'Test dimension',
             levels: [SymbolLevel::Class_],
             inverted: false,
@@ -447,9 +417,8 @@ final class ComputedMetricFindingBuilderTest extends TestCase
         $findings = $rule->analyze(new AnalysisContext($repository));
 
         self::assertCount(1, $findings);
-        $recommendation = $findings[0]->recommendation;
-        self::assertNotNull($recommendation);
-        self::assertStringContainsString($expectedPrefix, $recommendation);
+        self::assertSame("App\\Test: {$dimensionName} = 15.0 (warning threshold: above 10.0)", $findings[0]->message);
+        self::assertNull($findings[0]->recommendation);
     }
 
     /**

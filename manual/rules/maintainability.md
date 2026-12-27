@@ -26,26 +26,18 @@ The Maintainability Index (MI) is a composite score that combines three factors:
 
 These three factors are combined into a single number. The original formula produces values on a 0--171 scale, though in practice most code falls between 0 and 100.
 
-**How to read the score:**
-
-| Score    | Meaning                                                 |
-| -------- | ------------------------------------------------------- |
-| 85--100+ | Excellent -- easy to understand and modify              |
-| 65--84   | Good -- reasonable maintainability                      |
-| 40--64   | Moderate -- could benefit from simplification           |
-| 20--39   | Poor -- difficult to maintain, refactoring recommended  |
-| Below 20 | Critical -- very hard to maintain, refactoring required |
+CCN already contributes to MI. If both limits are crossed on the same method, check statement count and Halstead volume before attributing the result to branching. A single score cannot establish a trend.
 
 !!! warning "Inverted thresholds"
     Unlike most rules where higher values are worse, here **lower values are worse**. The rule triggers when the score drops **below** the threshold.
 
 ### Thresholds
 
-| Score    | Severity | Meaning                          |
-| -------- | -------- | -------------------------------- |
-| 40+      | OK       | Maintainable code                |
-| 20--39   | Warning  | Maintainability is deteriorating |
-| Below 20 | Error    | Code is very hard to maintain    |
+| Score    | Severity |
+| -------- | -------- |
+| 40+      | OK       |
+| 20--39   | Warning  |
+| Below 20 | Error    |
 
 <!-- llms:skip-begin -->
 ### Example
@@ -113,7 +105,7 @@ This method has high complexity, many lines, and many operators/operands, all of
 <!-- llms:skip-begin -->
 ### How to fix
 
-1. **Extract helper methods.** Break the long method into smaller, named pieces:
+1. If tax and line-item calculations have separate contracts, names can make those steps visible:
 
     ```php
     public function processOrder(array $items, array $discounts, ?Customer $customer): array
@@ -132,9 +124,9 @@ This method has high complexity, many lines, and many operators/operands, all of
     }
     ```
 
-2. **Reduce branching.** Replace nested `if/else` chains with early returns, strategy pattern, or polymorphism.
+2. Check whether a guard clause would clarify an exceptional case without skipping required work.
 
-3. **Use value objects.** Replace arrays with typed objects to reduce the number of raw operations.
+3. Consider a value object if several callers must enforce the same constraints on an array.
 
 !!! tip
     The `minStatements` option (default: 10) filters out trivially small methods. Simple getters and setters would produce extreme MI scores that are meaningless. Adjust this if you get too many false positives on small methods.

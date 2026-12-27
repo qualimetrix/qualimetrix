@@ -19,11 +19,9 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdOptionQueries;
  * Options for LcomRule.
  *
  * LCOM4 (Lack of Cohesion of Methods) thresholds:
- * - LCOM4 <= 2: cohesive class (no finding)
- * - LCOM4 3-4: warning (class may have multiple responsibilities)
- * - LCOM4 >= 5: error (class clearly does too much, should be split)
- *
- * Industry standard: LCOM4 >= 5 indicates serious cohesion problems.
+ * - LCOM4 <= 2: no finding by default
+ * - LCOM4 3-4: warning
+ * - LCOM4 >= 5: error
  */
 final readonly class LcomOptions implements RuleOptionsInterface, ThresholdAwareOptionsInterface
 {

@@ -25,7 +25,7 @@ use Qualimetrix\Core\Symbol\SymbolType;
  * How one type-coverage dimension is judged, for the three rules that judge
  * one each.
  *
- * The dimensions differ only in which pair of metrics they read and how they
+ * The dimensions differ only in which metrics they read and how they
  * name what is untyped; the walk over class declarations, the
  * `@qmx-threshold` lookup, the "no such declarations here" guard and the
  * shape of the finding are the same question asked three times. They live
@@ -125,7 +125,8 @@ abstract class AbstractTypeCoverageRule extends AbstractRule
         $effectiveOptions = $this->getEffectiveOptions($context, $this->options, $subject);
         \assert($effectiveOptions instanceof TypeCoverageOptions);
 
-        $coverage = (float) ($metrics->get(static::coverageMetric()) ?? 0.0);
+        $measured = $metrics->get(static::coverageMetric());
+        $coverage = (float) ($measured ?? 0.0);
         $severity = $effectiveOptions->getSeverity($coverage);
 
         if ($severity === null) {
@@ -133,6 +134,9 @@ abstract class AbstractTypeCoverageRule extends AbstractRule
         }
 
         $threshold = $severity === Severity::Error ? $effectiveOptions->error : $effectiveOptions->warning;
+        $value = $measured === null ? 'unavailable; using 0%' : "is $coverage%";
+        $typed = $metrics->get(static::coverageMetric() . '.typed');
+        $total = $metrics->require($this->totalMetric());
 
         return new Finding(
             location: new Location($classInfo->file, $classInfo->line),
@@ -140,16 +144,10 @@ abstract class AbstractTypeCoverageRule extends AbstractRule
             symbolPath: $subject->toSymbolPath(),
             ruleName: $this->getName(),
             code: $this->getName(),
-            message: \sprintf(
-                '%s type coverage is %.1f%% (minimum: %.1f%%). %s',
-                $this->label(),
-                $coverage,
-                $threshold,
-                $this->hint(),
-            ),
+            message: $this->label() . " type coverage $value (minimum: $threshold%).",
             severity: $severity,
             metricValue: $coverage,
-            recommendation: \sprintf('%s type coverage: %.1f%% (threshold: %.1f%%) — missing type declarations', $this->label(), $coverage, $threshold),
+            recommendation: $typed === null ? null : "Typed declarations: $typed of $total eligible.",
             threshold: $threshold,
         );
     }
@@ -168,7 +166,4 @@ abstract class AbstractTypeCoverageRule extends AbstractRule
 
     /** How the message names the dimension ("Parameter", "Return", "Property"). */
     abstract protected function label(): string;
-
-    /** What the author is told to do about it. */
-    abstract protected function hint(): string;
 }
