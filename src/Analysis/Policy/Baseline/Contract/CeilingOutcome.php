@@ -29,8 +29,6 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\InertBaselineEntry;
  * {@see \Qualimetrix\Analysis\Finding\Contract\Filter\FindingFilterStageInterface},
  * may not depend on Baseline. A caller that needs them calls
  * {@see BaselineCeilingStage::judgeAll()} on the concrete type.
- *
- * @qmx-threshold health.cohesion 40.0 -- Independent immutable observations or stateless declaration operations intentionally have no shared instance-field graph; this finite class boundary keeps a further cohesion loss visible.
  */
 final readonly class CeilingOutcome
 {
