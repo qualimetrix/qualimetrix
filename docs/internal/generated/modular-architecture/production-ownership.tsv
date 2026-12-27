@@ -404,6 +404,7 @@ src/Analysis/Evidence/DependencyModel/Projection/NativeGraph.php	Qualimetrix\Ana
 src/Analysis/Evidence/DependencyModel/Projection/OrdinaryGraph.php	Qualimetrix\Analysis\Evidence\DependencyModel\Projection\OrdinaryGraph	class	Analysis.Evidence.DependencyModel	internal	[]
 src/Analysis/Evidence/DependencyModel/Query/Crossings.php	Qualimetrix\Analysis\Evidence\DependencyModel\Query\Crossings	class	Analysis.Evidence.DependencyModel	internal	[]
 src/Analysis/Evidence/DependencyModel/Query/CycleComponents.php	Qualimetrix\Analysis\Evidence\DependencyModel\Query\CycleComponents	class	Analysis.Evidence.DependencyModel	internal	[]
+src/Analysis/Evidence/DependencyModel/Query/CycleCut.php	Qualimetrix\Analysis\Evidence\DependencyModel\Query\CycleCut	class	Analysis.Evidence.DependencyModel	internal	[]
 src/Analysis/Evidence/DependencyModel/Query/EdgeSelection.php	Qualimetrix\Analysis\Evidence\DependencyModel\Query\EdgeSelection	class	Analysis.Evidence.DependencyModel	internal	[]
 src/Analysis/Evidence/DependencyModel/Query/Membership.php	Qualimetrix\Analysis\Evidence\DependencyModel\Query\Membership	class	Analysis.Evidence.DependencyModel	internal	[]
 src/Analysis/Evidence/DependencyModel/Query/OccurrenceSite.php	Qualimetrix\Analysis\Evidence\DependencyModel\Query\OccurrenceSite	class	Analysis.Evidence.DependencyModel	internal	[]

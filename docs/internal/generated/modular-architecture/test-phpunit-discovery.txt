@@ -5936,6 +5936,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Contract\DependencyRelationTokensTest::itListsEveryKindAndAliasAsAcceptedSorted
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Contract\DependencyRelationTokensTest::itReturnsNullForAnUnknownToken
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Contract\TypeShapeTest::itPublishesTheCompleteShapeVocabulary
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\CycleCutTest::itChoosesTheTierOnceAndKeepsTheSameWeightedOrderForLargeCycles
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\CycleCutTest::itMatchesExhaustiveRemovalAndBoundsTheSameOptimumOnSeededGraphs
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\CycleCutTest::itRestoresTheMostExpensiveRedundantLinkFirstAndStopsSafelyMidSearch
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itCanonicalizesPhpClassIdentityWithoutChangingExactDeclarations
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itCapturesTheExactInputBeforeFoldingFilteringAndIndexing
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itCountsAnExtendsEdgeToANonPhpClassAsCoupling
@@ -6192,7 +6195,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphObservationTest::itReservesEscapedDeclarationKeysAndTheOtherEndOfEveryCrossing
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itAgreesWithTheListedLinksOfEveryPairOfDifferentGroups
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itBoundsExponentialTiesWithoutEnumeratingTheHiddenSuffixes
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itBreaksEveryUnmarkedCycleOnSeededOccurrenceGraphs
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itCountsOnlyUndeclaredClassesWithoutAGroupAsExternal
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itCutsEveryResidualCycleEvenWhenTheSelectedMemberIsInNeither
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itDoesNotTurnAlternativeOwnersOfOneEdgeIntoACycle
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itFiltersDirectedOccurrencesWithoutMultiplyingRepeatedLabels
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itGroupsAfterTraversalBeforeLimitingEveryListIndependently
@@ -6201,6 +6206,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itProjectsCrossingsWithoutInventingPathsThroughUnassignedClasses
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itRefusesTwoEstablishedGroupsForOneClass
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itReturnsOnlyDirectCallersWithTheirOwnSitesAtDepthOne
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itSelectsAHiddenCycleBeforeApplyingTheLimitAndBreaksTiesByNameBytes
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itSelectsLogicalSequencesAndSitesIndependentlyOfEncounterOrder
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itUsesEligibleClassEdgesAndOrdinaryGroupCrossings
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphRecordsTest::itChecksInheritanceAgainstTheExactSource#0
@@ -13343,6 +13349,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBindsNamespaceDepthWithoutIncludingAClassSegment
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBoundsClosestNamesWithoutResolvingAmbiguityByPreviewLimit#0
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBoundsClosestNamesWithoutResolvingAmbiguityByPreviewLimit#1
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBoundsClosestNamesWithoutResolvingAmbiguityByPreviewLimit#10
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBoundsClosestNamesWithoutResolvingAmbiguityByPreviewLimit#2
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBoundsClosestNamesWithoutResolvingAmbiguityByPreviewLimit#3
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBoundsClosestNamesWithoutResolvingAmbiguityByPreviewLimit#4
@@ -13350,7 +13357,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBoundsClosestNamesWithoutResolvingAmbiguityByPreviewLimit#6
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBoundsClosestNamesWithoutResolvingAmbiguityByPreviewLimit#7
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBoundsClosestNamesWithoutResolvingAmbiguityByPreviewLimit#8
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBoundsClosestNamesWithoutResolvingAmbiguityByPreviewLimit#9
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itCarriesContendersAndExpansionUncertaintyThroughGraphGrouping
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itCarriesDoubtsIntoAnEmptyCutQuestion
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itExcludesOnlyTheKindsAdmittedByEachMarkedTarget
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itKeepsByteSpellingsAndDoesNotInventANamespaceForAGlobalName
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itKeepsReachedClassesWithNoAssignedGroupAndTheirSites
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itOrdersTiedSuggestionsByNameAndNeverSuggestsAnUnresolvedEndpoint
@@ -16291,7 +16301,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itPrintsTheGroupMatrixAndTheLinksOfAGroupCycle
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itRefusesNullRequiredQuestionArgumentsBeforeResolvingLiveInputs
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itRejectsInvalidQuestionsBeforeAnyRefresh
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itReplaysTheRecordedMarksAfterTheLivePolicyChanges
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itTraversesTheSameObservationOfflineAndBoundsEveryPreview
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itVerifiesEveryRemainingComponentAfterAPartialChange
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotReachTest::itAccountsForTestsOnlyWithinTheSelectedScope
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotReachTest::itAppliesWorkOverridesOnlyToTheQuestion
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotReachTest::itContinuesFromADemandedPortToItsImplementations
@@ -16893,6 +16905,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itSaysWhyAComparisonCannotBeTrustedEvenWithoutChanges
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itSeparatesAMissingPathFromAnEmptyOneAndNamesTheLimitsForMore
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itStatesGroupsDepthAndEveryTruncatedNeighborList
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itStatesTheScopeAndLimitsOfAProposal
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Snapshot\Query\AnswerTextTest::itStatesUndecidedCriteriaHiddenByTheLimitAndDeclarationNotes
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Terminal\Glyphs\OutputEncodingTest::itDistinguishesFalseValuesFromAnEnabledMode
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Terminal\Glyphs\OutputEncodingTest::itKeepsDirectWritersAndTheProgressSectionOnTheSameMode

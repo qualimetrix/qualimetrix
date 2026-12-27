@@ -83,7 +83,7 @@ everything the tool can do. Check `bin/qmx rules` for registered IDs and the
   parallel collection, AST caching and profiling.
 - Workflow: baseline ceilings, inline directives and audits, Git reports and
   hooks, a built-in manual (`qmx man`), saved analyses with dependency queries,
-  comparison and graph export, HTML and machine-readable reports.
+  group cycle cut proposals, comparison and graph export, HTML and machine-readable reports.
 
 ## Backward Compatibility Policy
 

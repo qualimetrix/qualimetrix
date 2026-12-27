@@ -34551,6 +34551,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Query\\CycleCut": {
+      "path": "src/Analysis/Evidence/DependencyModel/Query/CycleCut.php",
+      "owner": "Analysis.Evidence.DependencyModel",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Query\\EdgeSelection": {
       "path": "src/Analysis/Evidence/DependencyModel/Query/EdgeSelection.php",
       "owner": "Analysis.Evidence.DependencyModel",
