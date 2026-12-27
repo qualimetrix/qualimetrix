@@ -49,6 +49,43 @@ final class EfferentLimitIntegrationTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['coupling.cbo'])]
+    #[TestWith(['coupling.ce'])]
+    public function itSelectsOneCompleteNamespaceBandAcrossLayers(string $rule): void
+    {
+        $this->write('base.yaml', <<<YAML
+            rules:
+              $rule:
+                namespace:
+                  warning: 6
+                  error: 9
+                  limits:
+                    'exact:App\Billing': {warning: 7, error: 10}
+                    'subtree:App\Deep': {warning: 7, error: 9}
+            YAML);
+        $this->write('qmx.yaml', <<<YAML
+            imports: [base.yaml]
+            only_rules: [$rule]
+            rules:
+              $rule:
+                namespace:
+                  limits:
+                    'exact:App\Billing': {warning: 3, error: 5}
+                    'subtree:App': {warning: 4, error: 8}
+            YAML);
+        foreach (['App\Billing', 'App\Deep\Leaf', 'App\Other', 'AppExtra'] as $name) {
+            $this->write(str_replace('\\', '/', "src/$name.php"), "<?php namespace $name; class A { function f(\\One\\X \$a, \\Two\\X \$b, \\Three\\X \$c, \\Four\\X \$d, \\Five\\X \$e): void {} } class B {} class C {}");
+        }
+        $findings = $this->findings(2);
+        self::assertCount(2, $findings);
+        foreach (['Billing' => ['error', 5, 'exact:App\Billing'], 'Other' => ['warning', 4, 'subtree:App']] as $name => [$severity, $limit, $selector]) {
+            $row = $findings["$rule App\\$name"];
+            self::assertSame([$severity, 5, $limit], [$row['severity'], $row['metricValue'], $row['threshold']]);
+            self::assertStringContainsString($selector, (string) $row['message']);
+        }
+    }
+
+    #[Test]
     public function itAcceptsPopularityAndRefusesGrowingOutgoingDependencies(): void
     {
         $this->write('qmx.yaml', self::CONFIG_OUTGOING_ONLY);

@@ -226,7 +226,7 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
     {
         $subject = $info->subject ?? MetricSubject::aggregate($info->symbolPath);
         $metrics = $context->metrics->get($info->symbolPath);
-        $options = $this->getEffectiveOptions($context, $options, $subject);
+        $options = $this->getEffectiveOptions($context, $options->forNamespace($info->symbolPath->namespace ?? ''), $subject);
         $cbo = $metrics->get(MetricName::COUPLING_CBO_OWN);
         if (!$context->admit(self::NAME, new FindingChannel(self::NAME), SymbolLevel::Namespace_, PopulationIdentity::aggregate($info->symbolPath), $declaration, (static function () use ($metrics, $options): iterable {
             yield GateInput::metrics('own-classes', $metrics, $options->minClassCount);
@@ -258,8 +258,6 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
         AnalysisContext $context,
         array $presentation,
     ): ?Finding {
-        /** @var ClassCboOptions|NamespaceCboOptions $options */
-        $options = $this->getEffectiveOptions($context, $options, $subject);
         $metrics = $presentation['namespaceLevel']
             ? $context->metrics->get($symbolInfo->symbolPath)
             : $context->metrics->getSubject($subject);
@@ -283,7 +281,8 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
             symbolPath: $symbolInfo->symbolPath,
             ruleName: $this->getName(),
             code: self::NAME,
-            message: CboFindingText::message($cboText, $ca, $ce, $threshold, $presentation['applicationScope'], $presentation['frameworkCe']),
+            message: CboFindingText::message($cboText, $ca, $ce, $threshold, $presentation['applicationScope'], $presentation['frameworkCe'])
+                . ($options instanceof NamespaceCboOptions ? $options->suffix() : ''),
             severity: $severity,
             metricValue: (float) $cbo,
             recommendation: CboFindingText::recommendation($cboText, $ca, $ce, $threshold, $symbolInfo->symbolPath, $context, $presentation),

@@ -43,7 +43,7 @@ final readonly class CboOptions implements HierarchicalRuleOptionsInterface
         }
         if (!$config->boolean('enabled', true)) {
             $class = new ClassCboOptions(enabled: false, warning: $class->warning, error: $class->error, scope: $class->scope);
-            $namespace = new NamespaceCboOptions(enabled: false, warning: $namespace->warning, error: $namespace->error, minClassCount: $namespace->minClassCount);
+            $namespace = new NamespaceCboOptions(enabled: false, warning: $namespace->warning, error: $namespace->error, minClassCount: $namespace->minClassCount, limits: $namespace->limits);
         }
         return new self(class: $class, namespace: $namespace);
     }

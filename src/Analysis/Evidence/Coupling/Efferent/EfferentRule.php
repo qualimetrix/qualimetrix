@@ -133,9 +133,10 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
         }
 
         $ce = (int) $metrics->require(MetricName::COUPLING_CE_OWN);
+        $options = $this->getEffectiveOptions($context, $options->forNamespace($info->symbolPath->namespace ?? ''), $subject);
 
         return $this->thresholdFinding(new SymbolInfo($subject, $info->file, $info->line), $ce, $options->getSeverity($ce), ['warning' => $options->warning, 'error' => $options->error], static fn(int|float $threshold): array => [
-            \sprintf('Namespace depends on %s outside it (Ce: %d, threshold: %d)', self::classes($ce), $ce, $threshold),
+            \sprintf('Namespace depends on %s outside it (Ce: %d, threshold: %d)', self::classes($ce), $ce, $threshold) . $options->suffix(),
             'Split the namespace by subject, or move the classes that bring in most of these dependencies closer to what they use',
         ]);
     }
