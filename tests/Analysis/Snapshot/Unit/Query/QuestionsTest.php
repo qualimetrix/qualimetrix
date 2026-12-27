@@ -63,6 +63,51 @@ final class QuestionsTest extends TestCase
     }
 
     #[Test]
+    public function itExcludesOnlyTheKindsAdmittedByEachMarkedTarget(): void
+    {
+        $this->graph = self::graph(true);
+        $layers = [self::LAYERS[0], ['name' => 'core', 'patterns' => ['Core']], self::LAYERS[3]];
+        $mark = ['target' => 'core', 'allow_cycle' => true];
+        $section = ['views' => ['design' => [
+            'layers' => $layers,
+            'allow' => ['web' => [$mark + ['relations' => ['new']], $mark + ['relations' => ['static_access']]]],
+        ]]];
+        $this->facts = $this->assignments($section);
+        $policy = (new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file($section))->views->get('design')->policy();
+        $marked = Grouping::resolve($this->facts, new QuestionNames($this->graph, 1), 'view:design')->returnMarks();
+        foreach (DependencyType::cases() as $type) {
+            self::assertSame($policy->allowsReturn('web', 'core', $type), $marked('web', 'core', $type->value));
+            self::assertFalse($marked('core', 'web', $type->value));
+        }
+        $args = ['level' => 'view:design', 'proposeCut' => 'WEB'];
+        $proposal = $this->ask('cycles', $args);
+        self::assertSame('proposed', $proposal['outcome']);
+        self::assertSame(3, $proposal['excludedReferences']);
+        $excluded = $proposal['excluded']['items'][0];
+        self::assertSame([2, ['new'], 5], [$excluded['classPairs'], $excluded['kinds'], $excluded['example']['line']]);
+        self::assertCount(4, $this->ask('edges', ['view' => 'design', 'from' => 'web', 'to' => 'core'])['items']);
+        self::assertSame(['classPairs' => 1, 'references' => 1], $proposal['cost']);
+        $cut = $proposal['cut']['items'][0];
+        self::assertSame(['web', ['instanceof'], 9], [$cut['from'], $cut['kinds'], $cut['example']['line']]);
+        $this->facts = $this->assignments(['views' => ['design' => ['layers' => $layers, 'allow' => ['web' => [$mark]]]]]);
+        $empty = $this->ask('cycles', $args, 1);
+        self::assertSame('nothing_to_propose', $empty['outcome']);
+        self::assertSame(4, $empty['excludedReferences']);
+        self::assertSame(1, $empty['excluded']['items'][0]['kindsOmitted']);
+        self::assertArrayNotHasKey('cost', $empty);
+        self::assertCount(1, $this->ask('cycles', ['level' => 'view:design'])['items']);
+    }
+
+    #[Test]
+    public function itCarriesDoubtsIntoAnEmptyCutQuestion(): void
+    {
+        $answer = $this->ask('cycles', ['level' => 'view:design', 'proposeCut' => 'web']);
+        self::assertSame('no_cycle', $answer['outcome']);
+        self::assertTrue($answer['uncertain']);
+        self::assertTrue($answer['provisional']);
+    }
+
+    #[Test]
     public function itResolvesCanonicalAndUniqueShortNamesForDirectedQueries(): void
     {
         $answer = $this->ask('dependents', ['class' => 'filterexpressionreader']);
@@ -214,6 +259,8 @@ final class QuestionsTest extends TestCase
     #[TestWith(['assignment', ['view' => 'desgn'], 'Unknown view', 'design'])]
     #[TestWith(['assignment', ['view' => 'DESIGN'], 'Unknown view', 'design'])]
     #[TestWith(['cycles', ['level' => 'view:desgn'], 'Unknown view', 'design'])]
+    #[TestWith(['cycles', ['level' => 'view:design', 'proposeCut' => 'box-abc'], 'Ambiguous group', 'box-ABC'])]
+    #[TestWith(['cycles', ['level' => 'namespace:1', 'proposeCut' => 'Wb'], 'Unknown group', 'Web'])]
     #[TestWith(['edges', ['from' => 'web', 'to' => 'pendin', 'view' => 'design'], 'Unknown group', 'pending'])]
     #[TestWith(['edges', ['from' => 'box-abc', 'to' => 'web', 'view' => 'design'], 'Ambiguous group', 'box-ABC'])]
     #[TestWith(['edges', ['from' => 'Wb', 'to' => 'Core', 'groupBy' => 'namespace:1'], 'Unknown group', 'Web'])]
@@ -262,7 +309,7 @@ final class QuestionsTest extends TestCase
         return $facts;
     }
 
-    private static function graph(): GraphObservation
+    private static function graph(bool $mixed = false): GraphObservation
     {
         $names = [
             self::FIRST, self::SECOND, self::READER, self::TOKEN, 'Empty\Isolate', 'Zed\Thing', 'Alpha\Thing',
@@ -283,6 +330,10 @@ final class QuestionsTest extends TestCase
             $edges[] = Dependency::ofKind($source, new LogicalClassPath(SymbolPath::fromClassFqn($to)), DependencyType::New_, new DependencyLocation($source->file, $line));
         }
         $reader = $paths[self::READER];
+        if ($mixed) {
+            $edges[] = Dependency::ofKind($paths[self::FIRST], new LogicalClassPath(SymbolPath::fromClassFqn(self::READER)), DependencyType::Instanceof_, new DependencyLocation($reader->file, 9));
+            $edges[] = Dependency::ofKind($reader, new LogicalClassPath(SymbolPath::fromClassFqn(self::FIRST)), DependencyType::New_, new DependencyLocation($reader->file, 15));
+        }
         $edges[] = Dependency::ofClassLike($reader, new LogicalClassPath(SymbolPath::fromClassFqn('Lib\Base')), DependencyType::Extends, new DependencyLocation($reader->file, 11), false, false);
         $resolver = new UnplacedExternalClassSpelling();
         $input = (new DependencyGraphBuilder($resolver))->buildObserved($edges, $declarations)->input;

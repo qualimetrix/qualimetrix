@@ -21,6 +21,36 @@ final class CycleComponents
         }
     }
 
+    /**
+     * Group the internal links in one pass, leaving links between components out.
+     *
+     * @param array<string,array{string,string,int,int}> $links
+     *
+     * @return list<array{list<string>,non-empty-array<string,array{string,string,int,int}>}>
+     */
+    public static function internalLinks(array $links): array
+    {
+        $pairs = array_map(static fn(array $edge): array => [$edge[0], $edge[1]], $links);
+        $components = iterator_to_array((new self($pairs))->components(), false);
+        $owners = $inside = [];
+        foreach ($components as $index => $names) {
+            foreach ($names as $name) {
+                $owners[$name] = $index;
+            }
+        }
+        foreach ($links as $key => [$from, $to]) {
+            if (isset($owners[$from]) && $owners[$from] === ($owners[$to] ?? null)) {
+                $inside[$owners[$from]][$key] = $links[$key];
+            }
+        }
+        $parts = [];
+        foreach ($inside as $index => $internal) {
+            $parts[] = [$components[$index], $internal];
+        }
+
+        return $parts;
+    }
+
     /** @return iterable<list<string>> */
     public function components(): iterable
     {

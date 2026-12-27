@@ -240,6 +240,9 @@ class PaymentService
 
 **Rule ID:** `architecture.group-cycle`
 
+To explore a component, add `--propose-cut=GROUP` to `snapshot:graph:cycles --level=view:NAME`.
+The [proposal](../../usage/snapshots.md#cycle-cut) excludes the same marked references as the rule and also considers forbidden unmarked links.
+
 In each declared view with `acyclic: true` (the default), a group is a concrete layer. A dependency connects two different groups only if both assignments are certain. Unassigned classes cannot bridge groups. A doubtful assignment can still yield a layer or access finding, but cannot prove a cycle.
 
 If every permission names both layers exactly, the configuration check already proves that the unmarked ones cannot form a group cycle. The runtime check skips that view. Forbidden dependencies can still close observed cycles.
