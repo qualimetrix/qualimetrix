@@ -155,6 +155,23 @@ final class SnapshotDiffTest extends TestCase
     }
 
     #[Test]
+    public function itComparesEncapsulationOfTemplatesAndInstancesWithoutChangingMembership(): void
+    {
+        $source = '<?php namespace App\Web; class Api {} class Hidden {}';
+        $layer = ['name' => 'module-{m}', 'patterns' => ['App\{m}\**'], 'exposes' => ['App\{m}\Api']];
+        $before = $this->load($source, ['layers' => [$layer + ['encapsulation' => 'signature']]]);
+        $after = $this->load($source, ['layers' => [$layer + ['encapsulation' => 'strict']]]);
+        $diff = SnapshotDiff::compare($before, $after, 10);
+        foreach (['policy' => 'entries[0]', 'expansion' => 'layers[0]'] as $section => $field) {
+            self::assertSame([$field . '.encapsulation'], array_column($diff[$section]['added'], 'field'));
+            self::assertSame(['signature'], array_column($diff[$section]['removed'], 'value'));
+            self::assertSame(['strict'], array_column($diff[$section]['added'], 'value'));
+        }
+        self::assertSame(RowDiff::EMPTY, $diff['membership']);
+        self::assertSame(RowDiff::EMPTY, $diff['exposes']);
+    }
+
+    #[Test]
     public function itReportsTheOwnedPublicSurfaceAndEmptyTemplatesAcrossConfigurationChanges(): void
     {
         $source = '<?php namespace App; class A {} class B {}';

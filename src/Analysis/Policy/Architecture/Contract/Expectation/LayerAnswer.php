@@ -18,6 +18,7 @@ final readonly class LayerAnswer
         public array $possible = [],
         public array $unstated = [],
         public array $unread = [],
+        public bool $checksSignaturesOnly = false,
     ) {}
 
     public function isOpen(): bool

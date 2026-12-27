@@ -12,9 +12,8 @@ require_once __DIR__ . '/subprocess/ChildProcess.php';
  *
  * The inventory is intentionally based on the committable worktree (tracked
  * plus non-ignored untracked files) and PHPUnit's own discovery output. It
- * fails closed when a test disappears, a discovered class cannot be mapped to
- * a file, or two artifacts converge on one target without an explicit
- * migration disposition.
+ * rejects unmapped classes, missing registrations and conflicting targets.
+ * It does not compare the discovered cases with an earlier revision.
  */
 
 const OUTPUT_DIRECTORY = 'docs/internal/generated/modular-architecture';
@@ -556,7 +555,6 @@ $phpunitDiscovery = runCommand(
     $projectRoot,
 );
 $parsedPhpunitDiscovery = parsePhpunitDiscovery($phpunitDiscovery);
-$canonicalPhpunitDiscovery = canonicalPhpunitDiscovery($parsedPhpunitDiscovery);
 $discoveredCaseCounts = discoveredCaseCounts($parsedPhpunitDiscovery['exact_ids']);
 validateReviewedTestAuthority($parsedPhpunitDiscovery['exact_ids'], $discoveredCaseCounts);
 if ($discoveryProbeArguments !== []) {
@@ -573,8 +571,6 @@ if ($discoveryProbeArguments !== []) {
     exit(0);
 }
 // Verify that the repository's configured suite topology remains readable.
-// The generated suite evidence below is derived from committable worktree
-// files, excluding ignored local files and dependencies.
 runCommand(['vendor/bin/phpunit', '--list-suites', '--no-coverage'], $projectRoot);
 
 $rows = [];
@@ -621,6 +617,9 @@ foreach ($worktreePaths as $path) {
 validateInventory($rows, $discoveredCaseCounts);
 assertTestOwnersAreManifestOwners($rows);
 $fixtureDirectoryRows = fixtureDirectoryRows($rows);
+if ($fixtureDirectoryRows === []) {
+    fail('No fixture directories found in the test inventory.');
+}
 
 $outputDirectory = $outputDirectoryArguments === []
     ? $projectRoot . '/' . OUTPUT_DIRECTORY
@@ -629,13 +628,8 @@ if (!is_dir($outputDirectory) && !$check && !mkdir($outputDirectory, 0777, true)
     fail('Cannot create output directory: ' . OUTPUT_DIRECTORY);
 }
 
-emitGenerated($outputDirectory . '/test-ownership.tsv', tsvContents($rows), $check);
-emitGenerated($outputDirectory . '/test-fixture-directories.tsv', tsvContents($fixtureDirectoryRows), $check);
-emitGenerated($outputDirectory . '/test-phpunit-discovery.txt', $canonicalPhpunitDiscovery, $check);
-emitGenerated($outputDirectory . '/test-phpunit-suites.txt', worktreeSuiteOutput($rows, $phpunitDiscovery), $check);
 emitGenerated($outputDirectory . '/test-orphan-dispositions.tsv', orphanDispositionContents(), $check);
 emitGenerated($outputDirectory . '/test-system-support-owners.tsv', systemSupportContents($projectRoot), $check);
-emitGenerated($outputDirectory . '/test-topology.tsv', topologyContents($rows, $fixtureDirectoryRows, $discoveredCaseCounts), $check);
 
 $summary = inventorySummary($rows, $fixtureDirectoryRows, $discoveredCaseCounts);
 fwrite(
@@ -2007,34 +2001,6 @@ function fixtureDirectoryRows(array $rows): array
     return $result;
 }
 
-/**
- * @param list<array<string, string>> $rows
- */
-function tsvContents(array $rows): string
-{
-    if ($rows === []) {
-        fail('Refusing to render an empty TSV.');
-    }
-
-    $handle = fopen('php://temp', 'w+b');
-    if ($handle === false) {
-        fail('Cannot create temporary TSV stream.');
-    }
-
-    fputcsv($handle, array_keys($rows[0]), "\t", '"', '');
-    foreach ($rows as $row) {
-        fputcsv($handle, $row, "\t", '"', '');
-    }
-    rewind($handle);
-    $contents = stream_get_contents($handle);
-    fclose($handle);
-    if ($contents === false) {
-        fail('Cannot read temporary TSV stream.');
-    }
-
-    return $contents;
-}
-
 function emitGenerated(string $path, string $contents, bool $check): void
 {
     if ($check) {
@@ -2088,24 +2054,6 @@ function systemSupportContents(string $root): string
     }
 
     return tsvContentsFromRows(['owner', 'path', 'justification', 'suite'], $rows);
-}
-
-/** @param list<array<string, string>> $rows
- * @param list<array<string, string>> $fixtureDirectories
- * @param array<string, int> $discoveredCaseCounts
- */
-function topologyContents(array $rows, array $fixtureDirectories, array $discoveredCaseCounts): string
-{
-    return tsvContentsFromRows(
-        ['metric', 'count'],
-        [
-            ['mapped_artifacts', (string) count($rows)],
-            ['fixture_directories', (string) count($fixtureDirectories)],
-            ['phpunit_classes', (string) count($discoveredCaseCounts)],
-            ['phpunit_ids', (string) array_sum($discoveredCaseCounts)],
-            ['orphan_dispositions', (string) count(P8_ORPHAN_DISPOSITIONS)],
-        ],
-    );
 }
 
 /** @param list<string> $header
@@ -2184,40 +2132,6 @@ function canonicalPhpunitDiscovery(array $discovery): string
     $testLines = array_map(static fn(string $exactId): string => ' - ' . $exactId, $discovery['exact_ids']);
 
     return implode("\n", [$discovery['version_line'], '', 'Available tests:', ...$testLines]) . "\n";
-}
-
-/**
- * @param list<array<string, string>> $rows
- */
-function worktreeSuiteOutput(array $rows, string $phpunitDiscovery): string
-{
-    $versionLine = strtok($phpunitDiscovery, "\n");
-    if ($versionLine === false || !str_starts_with($versionLine, 'PHPUnit ')) {
-        fail('Cannot read the PHPUnit version line from discovery output.');
-    }
-
-    $suites = [];
-    foreach ($rows as $row) {
-        if ($row['kind'] !== 'phpunit-test-class') {
-            continue;
-        }
-
-        $suite = $row['current_suite'];
-        $suites[$suite]['files'] = ($suites[$suite]['files'] ?? 0) + 1;
-        $suites[$suite]['cases'] = ($suites[$suite]['cases'] ?? 0) + (int) $row['discovered_test_cases'];
-    }
-    ksort($suites, SORT_STRING);
-
-    $lines = [
-        $versionLine,
-        '',
-        'Worktree test suites (derived from PHPUnit discovery):',
-    ];
-    foreach ($suites as $suite => $counts) {
-        $lines[] = sprintf(' - %s (%d files, %d tests)', $suite, $counts['files'], $counts['cases']);
-    }
-
-    return implode("\n", $lines) . "\n";
 }
 
 /**

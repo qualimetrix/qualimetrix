@@ -591,6 +591,12 @@ final class DeclarationPopulationTest extends TestCase
                 'layers' => [
                     ['name' => 'domain', 'patterns' => ['Fixtures\AncestryBorderSample\Domain\**']],
                     ['name' => 'infra', 'patterns' => ['Fixtures\AncestryBorderSample\Infra\**'], 'exposes' => []],
+                    [
+                        'name' => 'library',
+                        'patterns' => ['Fixtures\AncestryBorderSample\Library\**'],
+                        'exposes' => ['Fixtures\AncestryBorderSample\Library\Mid'],
+                        'encapsulation' => 'signature',
+                    ],
                     ['name' => 'missing', 'patterns' => ['Missing\**']],
                     ['name' => 'group-orders', 'patterns' => ['App\Orders\**']],
                     ['name' => 'group-billing', 'patterns' => ['App\Billing\**']],

@@ -77,7 +77,7 @@ everything the tool can do. Check `bin/qmx rules` for registered IDs and the
 [rules overview](manual/rules/index.md) for descriptions and thresholds.
 
 - Metrics and rules: complexity, maintainability, coupling, cohesion, size,
-  design, duplication, code smells, security, layer policy, forbidden routes,
+  design, duplication, code smells, security, layer policy, contract leaks, forbidden routes,
   unreached declarations and dependency cycles.
 - Analysis: computed metrics and health, debt and impact ranking, presets,
   parallel collection, AST caching and profiling.
@@ -270,6 +270,11 @@ provider that touches files, the working directory, the environment or Git, read
 [Test working directories](docs/internal/TEST_WORKING_DIRECTORIES.md).
 
 ### Efficient validation order
+
+Start with `php -l` and `vendor/bin/phpunit <relative-test-path>` for PHP,
+`composer test:js` for `html-report/`, `composer docs:check` for `manual/`
+or `website/`, and `composer architecture:check` for the manifest, test roots
+or architecture generators. Run the applicable wider checks below afterwards.
 
 1. Before review, inspect the diff and run applicable lint, style, regression
    and integration tests plus static analysis across affected consumers.

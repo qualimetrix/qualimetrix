@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Encapsulation;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
 
 /** Emit the same scalar records for admission, publication and answer verification. */
@@ -157,6 +158,7 @@ final readonly class AssignmentRows
         yield [
             'entry', $entry['name'], $entry['template'], $entry['lifecycle'], $entry['exclude'] !== null,
             $entry['exposes'] === null ? null : \count($entry['exposes']),
+            $entry['encapsulation'] ?? Encapsulation::Default->value,
         ];
         if ($entry['template'] === true) {
             $this->reader?->compilation(\strlen($entry['name']), 1);

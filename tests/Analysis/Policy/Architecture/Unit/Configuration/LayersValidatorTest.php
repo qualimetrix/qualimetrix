@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
@@ -15,6 +16,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Configuration\ExcludeBlockValidator
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\LayerCriterionNormalizer;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\LayersValidator;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CriterionListValidator;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Encapsulation;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerLifecycle;
@@ -25,6 +27,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 
 #[CoversClass(LayersValidator::class)]
+#[CoversClass(Encapsulation::class)]
 #[CoversClass(LayerCriterionNormalizer::class)]
 #[CoversClass(ExcludeBlockValidator::class)]
 #[CoversClass(MembershipSpec::class)]
@@ -39,6 +42,55 @@ final class LayersValidatorTest extends TestCase
     protected function setUp(): void
     {
         $this->validator = new LayersValidator();
+    }
+
+    #[Test]
+    public function itKeepsEncapsulationLocalToEachLayerOrTemplate(): void
+    {
+        $entries = $this->validator->validate(ArchitectureDocument::layers([
+            ['name' => 'api', 'patterns' => ['Api'], 'exposes' => ['Api\Port'], 'encapsulation' => 'strict'],
+            ['name' => 'app-{m}', 'patterns' => ['App\{m}\**'], 'exposes' => ['App\{m}\Api'], 'encapsulation' => 'signature'],
+            ['name' => 'lib', 'patterns' => ['Lib'], 'exposes' => [], 'encapsulation' => 'default'],
+            ['name' => 'other', 'patterns' => ['Other']],
+        ]));
+
+        self::assertSame(
+            [Encapsulation::Strict, Encapsulation::Signature, Encapsulation::Default, Encapsulation::Default],
+            array_column($entries, 'encapsulation'),
+        );
+    }
+
+    #[Test]
+    #[TestWith(['signature', false])]
+    #[TestWith(['strict', false])]
+    #[TestWith(['signature', true])]
+    #[TestWith(['strict', true])]
+    public function itRequiresAnExposureForActiveEncapsulation(string $mode, bool $template): void
+    {
+        $entry = $template
+            ? ['name' => 'app-{m}', 'patterns' => ['App\{m}\**']]
+            : ['name' => 'app', 'patterns' => ['App']];
+        foreach ([[], ['exposes' => []]] as $surface) {
+            try {
+                ArchitectureDocument::stacked(['layers' => [$entry + $surface + ['encapsulation' => $mode]]], ['layers' => [$entry]]);
+                self::fail('An overridden layer must also declare a surface.');
+            } catch (ConfigurationRefusal $error) {
+                self::assertStringContainsString('requires a non-empty exposes list', $error->getMessage());
+            }
+        }
+    }
+
+    #[Test]
+    #[TestWith(['unknown'])]
+    #[TestWith(['Strict'])]
+    #[TestWith([false])]
+    public function itRejectsUnknownEncapsulationValues(mixed $mode): void
+    {
+        $this->expectException(ConfigurationRefusal::class);
+        $this->expectExceptionMessage('encapsulation');
+        ArchitectureDocument::layers([
+            ['name' => 'app', 'patterns' => ['App'], 'exposes' => ['App\Api'], 'encapsulation' => $mode],
+        ]);
     }
 
     #[Test]

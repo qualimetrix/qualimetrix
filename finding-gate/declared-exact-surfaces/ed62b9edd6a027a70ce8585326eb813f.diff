@@ -1,0 +1,114 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 3152
++visible 931
+@@ -15,48 +15,4 @@
+-                    "rules": [
+-                        {
+-                            "id": "architecture.contract-leak",
+-                            "name": "Architecture Contract Leak",
+-                            "shortDescription": {
+-                                "text": "Checks whether exposed classes depend on internal types of their own layer."
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks whether exposed classes depend on internal types of their own layer."
+-                            },
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/dependencies/",
+-                            "defaultConfiguration": {
+-                                "level": "warning"
+-                            }
+-                        }
+-                    ]
+-                }
+-            },
+-            "results": [
+-                {
+-                    "ruleId": "architecture.contract-leak",
+-                    "ruleIndex": 0,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "An exposed class of layer \"billing\" depends on an internal type of the same layer (Corpus\\Billing\\Gateway \u2192 Corpus\\Billing\\Payment, uses as type hint)"
+-                    },
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.contract-leak:declaration:class:Corpus\\Billing\\Gateway@src/Gateway.php:ab3eb864536e1d2d:type_hint:class:Corpus\\Billing\\Payment"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Gateway.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 9,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                }
+-            ],
++                    "rules": []
++                }
++            },
++            "results": [],
+@@ -77,1 +33,1 @@
+-invocation-format:sarif 3152
++invocation-format:sarif 931
+@@ -91,48 +47,4 @@
+-                    "rules": [
+-                        {
+-                            "id": "architecture.contract-leak",
+-                            "name": "Architecture Contract Leak",
+-                            "shortDescription": {
+-                                "text": "Checks whether exposed classes depend on internal types of their own layer."
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks whether exposed classes depend on internal types of their own layer."
+-                            },
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/dependencies/",
+-                            "defaultConfiguration": {
+-                                "level": "warning"
+-                            }
+-                        }
+-                    ]
+-                }
+-            },
+-            "results": [
+-                {
+-                    "ruleId": "architecture.contract-leak",
+-                    "ruleIndex": 0,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "An exposed class of layer \"billing\" depends on an internal type of the same layer (Corpus\\Billing\\Gateway \u2192 Corpus\\Billing\\Payment, uses as type hint)"
+-                    },
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.contract-leak:declaration:class:Corpus\\Billing\\Gateway@src/Gateway.php:ab3eb864536e1d2d:type_hint:class:Corpus\\Billing\\Payment"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Gateway.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 9,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                }
+-            ],
++                    "rules": []
++                }
++            },
++            "results": [],

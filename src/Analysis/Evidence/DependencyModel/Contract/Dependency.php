@@ -18,25 +18,23 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  */
 final readonly class Dependency
 {
+    private const int NESTED_ANONYMOUS = 1;
+    private const int INTERFACE_PARENT = 2;
+    private const int SIGNATURE_TYPE = 4;
+
+    public ?TypeShape $shape;
+    public ?AttributeSite $attributeSite;
+    public bool $describesNestedAnonymousClass;
+    public bool $interfaceExtends;
+
     /**
      * @param DeclarationPath $source Exact source declaration identity
      * @param LogicalClassPath $target Logical class identity of the dependency target
      * @param DependencyType $type The type of dependency relationship
      * @param DependencyLocationInterface $location Where in the source code this dependency occurs
-     * @param bool $describesNestedAnonymousClass True when this edge is a declaration fact
-     *                                            (extends/implements/attribute/trait_use) of an anonymous class nested inside
-     *                                            `$source`, not of `$source` itself — the visitor has no other place to attach
-     *                                            it, since an anonymous class has no declaration identity of its own. Declaration
-     *                                            readers (DIT, NOC, layer membership) must skip a flagged edge; dependency readers
-     *                                            (coupling, ClassRank, cycles, violation checks, graph export) read it as-is,
-     *                                            because it is still the only recorded evidence of the underlying dependency.
-     * @param bool $interfaceExtends True on an {@see DependencyType::Extends} edge an interface declares
-     *                               (`interface I extends J`): its target is an interface the source has, where an
-     *                               unflagged `Extends` names a parent class. The graph carries no declaration kind
-     *                               otherwise, and a reader asking what a declaration implements has to tell the two
-     *                               apart: DIT and NOC skip a flagged edge, coupling reads both alike.
-     *
-      * @qmx-threshold code-smell.long-parameter-list 10 -- Source declaration, logical target, dependency kind and source shape identify one attributed graph edge.
+     * @param int $facts Occurrence facts retained together when the graph canonicalizes endpoints.
+     *                   Declaration readers skip nested anonymous declarations and distinguish
+     *                   interface parents from class parents; coupling still sees all three.
      */
     private function __construct(
         public DeclarationPath $source,
@@ -44,11 +42,14 @@ final readonly class Dependency
         public LogicalClassPath $target,
         public DependencyType $type,
         public DependencyLocationInterface $location,
-        public ?TypeShape $shape,
-        public ?AttributeSite $attributeSite,
-        public bool $describesNestedAnonymousClass,
-        public bool $interfaceExtends,
-    ) {}
+        TypeShape|AttributeSite|null $syntax,
+        private int $facts = 0,
+    ) {
+        $this->shape = $syntax instanceof TypeShape ? $syntax : null;
+        $this->attributeSite = $syntax instanceof AttributeSite ? $syntax : null;
+        $this->describesNestedAnonymousClass = ($facts & self::NESTED_ANONYMOUS) !== 0;
+        $this->interfaceExtends = ($facts & self::INTERFACE_PARENT) !== 0;
+    }
 
     public static function ofKind(
         DeclarationPath $source,
@@ -56,7 +57,7 @@ final readonly class Dependency
         DependencyType $type,
         DependencyLocationInterface $location,
     ): self {
-        return new self($source, new LogicalClassPath($source->logical), $target, $type, $location, null, null, false, false);
+        return new self($source, new LogicalClassPath($source->logical), $target, $type, $location, null);
     }
 
     public static function ofType(
@@ -65,8 +66,9 @@ final readonly class Dependency
         DependencyType $position,
         DependencyLocationInterface $location,
         TypeShape $shape,
+        bool $isSignature = false,
     ): self {
-        return new self($source, new LogicalClassPath($source->logical), $target, $position, $location, $shape, null, false, false);
+        return new self($source, new LogicalClassPath($source->logical), $target, $position, $location, $shape, $isSignature ? self::SIGNATURE_TYPE : 0);
     }
 
     /** @qmx-ignore code-smell.boolean-argument -- The boolean records observed nested-declaration provenance on an immutable edge. */
@@ -83,10 +85,8 @@ final readonly class Dependency
             $target,
             DependencyType::Attribute,
             $location,
-            null,
             $site,
-            $describesNestedAnonymousClass,
-            false,
+            $describesNestedAnonymousClass ? self::NESTED_ANONYMOUS : 0,
         );
     }
 
@@ -106,9 +106,7 @@ final readonly class Dependency
             $type,
             $location,
             null,
-            null,
-            $describesNestedAnonymousClass,
-            $interfaceExtends,
+            ($describesNestedAnonymousClass ? self::NESTED_ANONYMOUS : 0) | ($interfaceExtends ? self::INTERFACE_PARENT : 0),
         );
     }
 
@@ -120,11 +118,16 @@ final readonly class Dependency
             $target,
             $this->type,
             $this->location,
-            $this->shape,
-            $this->attributeSite,
-            $this->describesNestedAnonymousClass,
-            $this->interfaceExtends,
+            $this->shape ?? $this->attributeSite,
+            $this->facts,
         );
+    }
+
+    /** Direct heritage or a public/protected native type of the named declaration. */
+    public function isSignature(): bool
+    {
+        return ($this->facts & self::SIGNATURE_TYPE) !== 0 || (!$this->describesNestedAnonymousClass
+            && \in_array($this->type, [DependencyType::Extends, DependencyType::Implements], true));
     }
 
     /**

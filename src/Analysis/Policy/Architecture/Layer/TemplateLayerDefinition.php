@@ -79,7 +79,9 @@ final readonly class TemplateLayerDefinition
         public string $nameTemplate,
         public MembershipSpec $membership,
         public ?array $exposedPatterns = null,
+        public Encapsulation $encapsulation = Encapsulation::Default,
     ) {
+        $encapsulation->validateExposure($exposedPatterns);
         if ($nameTemplate === '') {
             throw new InvalidArgumentException(
                 'TemplateLayerDefinition: name template must not be empty.',

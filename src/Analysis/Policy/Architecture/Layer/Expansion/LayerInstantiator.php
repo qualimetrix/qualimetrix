@@ -82,6 +82,7 @@ final class LayerInstantiator
                     static fn(string $pattern): string => CapturePattern::applySubstitution($pattern, $bindings),
                     $template->exposedPatterns,
                 ),
+                encapsulation: $template->encapsulation,
             );
         } catch (InvalidLayerDefinitionException $e) {
             if ($path === null) {

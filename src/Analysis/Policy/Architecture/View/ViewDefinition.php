@@ -26,6 +26,7 @@ final readonly class ViewDefinition
      * @var list<LayerDefinition|TemplateLayerDefinition>
      */
     public array $entries;
+    public bool $hasEncapsulation;
 
     /**
      * @param LayerRegistry $registry Post-expansion registry (contains only
@@ -71,6 +72,7 @@ final readonly class ViewDefinition
         private ?NamedView $named = null,
     ) {
         $this->entries = $entries ?? $registry->definitions();
+        $this->hasEncapsulation = array_any($this->entries, static fn($entry): bool => $entry->encapsulation->isActive());
     }
 
     /**

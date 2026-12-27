@@ -360,9 +360,8 @@ the effective formula source and exit 3, without a successful partial report.
 
 ## Tests
 
-Owned tests live under `tests/Analysis/Evidence/ComputedMetrics/`. The
-current test and relation inventories are generated under
-`docs/internal/generated/modular-architecture/`. Topology tests classify the
+Owned tests live under `tests/Analysis/Evidence/ComputedMetrics/`.
+Topology tests classify the
 subject's actual relations, including the retained Reporting assembly tests and
 composed carriers. The classified set includes `ResolvedComputedMetricDefinitions`
 relations to

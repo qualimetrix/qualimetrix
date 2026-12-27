@@ -136,7 +136,7 @@ bin/qmx check src/ --suppress-path='subtree:src/Entity' --suppress-path='regex:s
 
 !!! warning "Объявленные project-scoped каналы остаются видимыми"
     Сводки `architecture.circular-dependency` и project-scoped diagnostics не подавляются.
-    Для `architecture.cycle-edge`, `architecture.layer-violation`, `architecture.internal-access` и `architecture.group-cycle` опция применяется к источнику нарушения; см.
+    Для `architecture.cycle-edge`, `architecture.layer-violation`, `architecture.internal-access`, `architecture.contract-leak` и `architecture.group-cycle` опция применяется к источнику нарушения; см.
     [Подавление путей в отчёте](../getting-started/configuration.ru.md#подавление-путей-в-отчёте-suppress_paths).
 
 ### `--suppress-namespace`
@@ -151,7 +151,7 @@ bin/qmx check src/ --suppress-namespace='subtree:App\Entity' --suppress-namespac
 
 !!! warning "Объявленные project-scoped каналы остаются видимыми"
     Сводки `architecture.circular-dependency` и project-scoped diagnostics не подавляются.
-    Для `architecture.cycle-edge`, `architecture.layer-violation`, `architecture.internal-access` и `architecture.group-cycle` опция применяется к источнику нарушения; см.
+    Для `architecture.cycle-edge`, `architecture.layer-violation`, `architecture.internal-access`, `architecture.contract-leak` и `architecture.group-cycle` опция применяется к источнику нарушения; см.
     [Подавление неймспейсов](../getting-started/configuration.ru.md#подавление-неймспейсов-suppress_namespaces).
 
 ---
@@ -726,7 +726,7 @@ bin/qmx check src/ --no-suppression-annotations
 
 ## Опции области Git
 
-Публикация находок относительно изменённых файлов с сохранением объявленной project-scoped диагностики, в том числе сводок циклов классов. Находки о ссылках внутри циклов классов, нарушениях слоёв, внутреннем доступе и циклах групп сохраняются только при изменении файла источника в обоих режимах. Полное руководство смотрите в разделе [Интеграция с Git](git-integration.ru.md).
+Публикация находок относительно изменённых файлов с сохранением объявленной project-scoped диагностики, в том числе сводок циклов классов. Находки о ссылках внутри циклов классов, нарушениях слоёв, внутреннем доступе, утечках в контрактах и циклах групп сохраняются только при изменении файла источника в обоих режимах. Полное руководство смотрите в разделе [Интеграция с Git](git-integration.ru.md).
 
 ### `--report`
 
@@ -749,7 +749,7 @@ bin/qmx check src/ --report=git:origin/develop..HEAD
 
 ### `--report-strict`
 
-Ограничивает file-scoped находки изменёнными файлами без namespace/project расширения. Объявленные project-scoped находки, включая сводки циклов классов, сохраняются и в strict-режиме. Ссылки внутри циклов классов, нарушения слоёв, внутренний доступ и циклы групп фильтруются по файлу источника:
+Ограничивает file-scoped находки изменёнными файлами без namespace/project расширения. Объявленные project-scoped находки, включая сводки циклов классов, сохраняются и в strict-режиме. Ссылки внутри циклов классов, нарушения слоёв, внутренний доступ, утечки в контрактах и циклы групп фильтруются по файлу источника:
 
 ```bash
 bin/qmx check src/ --report=git:main..HEAD --report-strict

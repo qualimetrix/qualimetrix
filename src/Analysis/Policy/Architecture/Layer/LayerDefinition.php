@@ -96,8 +96,10 @@ final readonly class LayerDefinition
         bool $expanded = false,
         private ?string $declaredAs = null,
         ?array $exposedPatterns = null,
+        public Encapsulation $encapsulation = Encapsulation::Default,
     ) {
         self::validateName($name, $expanded);
+        $encapsulation->validateExposure($exposedPatterns);
         if ($exposedPatterns === null) {
             $this->exposedPatterns = null;
 
@@ -143,8 +145,16 @@ final readonly class LayerDefinition
         MembershipSpec $membership,
         ?string $declaredAs = null,
         ?array $exposedPatterns = null,
+        Encapsulation $encapsulation = Encapsulation::Default,
     ): self {
-        return new self($name, $membership, expanded: true, declaredAs: $declaredAs, exposedPatterns: $exposedPatterns);
+        return new self(
+            $name,
+            $membership,
+            expanded: true,
+            declaredAs: $declaredAs,
+            exposedPatterns: $exposedPatterns,
+            encapsulation: $encapsulation,
+        );
     }
 
     /** @return list<CapturePattern>|null */

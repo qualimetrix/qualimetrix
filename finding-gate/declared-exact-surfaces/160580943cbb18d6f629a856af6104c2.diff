@@ -1,0 +1,18 @@
+--- candidate
++++ reference (mapped)
+@@ -1,2 +1,2 @@
+-visible 17371
+-64 rules available
++visible 17230
++63 rules available
+@@ -12,2 +12,0 @@
+-  architecture.contract-leak               Checks whether exposed classes depend on internal types of their own layer.
+-    options: severity
+@@ -243,2 +241,2 @@
+-invocation-rules 17371
+-64 rules available
++invocation-rules 17230
++63 rules available
+@@ -254,2 +252,0 @@
+-  architecture.contract-leak               Checks whether exposed classes depend on internal types of their own layer.
+-    options: severity

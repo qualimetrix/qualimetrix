@@ -58,8 +58,8 @@ binding, and allow-edge totals.
 an uncovered project class fail even when it has no dependency edges.
 
 Every test, support file, and fixture directory is governed by the same
-manifest; `test-topology.tsv` in the generated directory reports how many of
-each. Self-analysis runs against the versioned v15 root baseline, whose
+manifest. `composer architecture:check` validates ownership and suite registration
+against the working tree and reports counts. Self-analysis runs against the versioned v15 root baseline, whose
 residual rows are for warnings only; error rows still there are open debt. Class
 and method model limitations use finite symbol-local thresholds; intentional
 public readership uses exact signal exceptions. Who owns an accepted warning and

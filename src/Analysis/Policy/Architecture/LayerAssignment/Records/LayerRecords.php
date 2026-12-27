@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records;
 
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Encapsulation;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerLifecycle;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MatchMode;
@@ -17,7 +18,8 @@ final class LayerRecords
     /** @return array{string,LayerDefinition|TemplateLayerDefinition} */
     public static function decode(AssignmentInput $input): array
     {
-        [, $name, $inputTemplate, $lifecycle, $negative, $exposures] = $input->read('entry', 5);
+        [, $name, $inputTemplate, $lifecycle, $negative, $exposures, $mode] = $input->read('entry', 6);
+        $encapsulation = Encapsulation::from($input->text($mode));
         $name = $input->text($name);
         AssignmentInput::same(TemplateLayerDefinition::containsCaptureVariable($name), $inputTemplate);
         $membership = MembershipRecords::decode($input, $negative, $name);
@@ -27,12 +29,12 @@ final class LayerRecords
             $input->compilation($name);
             self::templateCriteria($membership);
 
-            return [$name, new TemplateLayerDefinition($name, $membership, $exposes)];
+            return [$name, new TemplateLayerDefinition($name, $membership, $exposes, $encapsulation)];
         }
         $states = array_column(LayerLifecycle::cases(), null, 'name');
         $state = $states[$input->text($lifecycle)] ?? throw new UnexpectedValueException('Invalid layer lifecycle.');
 
-        return [$name, new LayerDefinition($name, $membership, $state, exposedPatterns: $exposes)];
+        return [$name, new LayerDefinition($name, $membership, $state, exposedPatterns: $exposes, encapsulation: $encapsulation)];
     }
 
     /** @return list<string>|null */
