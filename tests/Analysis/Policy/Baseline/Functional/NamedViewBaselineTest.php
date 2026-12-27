@@ -85,7 +85,7 @@ final class NamedViewBaselineTest extends TestCase
         self::assertSame(['subjects', 'subjects'], array_column($remaining, 'view'));
         self::assertEqualsCanonicalizing([3, 4], array_column($remaining, 'line'));
         foreach ($remaining as $finding) {
-            self::assertSame('breached', $finding['baselineVerdict']);
+            self::assertSame('worsened', $finding['baselineVerdict']);
             self::assertSame(1, $finding['acceptedLevel']['count']);
             self::assertSame('error', $finding['severity']);
         }
@@ -150,7 +150,7 @@ final class NamedViewBaselineTest extends TestCase
         file_put_contents(self::BASELINE, json_encode($baseline, \JSON_THROW_ON_ERROR));
         $display = $this->execute(BaselineExplainCommand::class)->getDisplay();
         self::assertStringContainsString('Subject: ' . self::SUBJECT, $display);
-        foreach (['roles' => '2 occurrences', 'subjects' => '1 occurrence'] as $view => $limit) {
+        foreach (['roles' => '2 occurrences (within accepted level)', 'subjects' => '1 occurrence (worsened)'] as $view => $limit) {
             self::assertStringContainsString(
                 "Occurrence: {$occurrences[$view]}\n    View: {$view}\n    Reported at: src/Client.php:1, src/Client.php:1\n"
                 . "    baseline:      accepted {$limit}\n    now:           2 occurrences",
@@ -196,7 +196,7 @@ final class NamedViewBaselineTest extends TestCase
         }
         self::assertEqualsCanonicalizing([self::CHANNEL, self::CHANNEL, self::DENIED, self::DENIED], array_column($visible, 'channel'));
         foreach ($visible as $finding) {
-            self::assertSame('breached', $finding['baselineVerdict']);
+            self::assertSame('worsened', $finding['baselineVerdict']);
             self::assertSame(1, $finding['acceptedLevel']['count']);
         }
     }
@@ -280,7 +280,7 @@ final class NamedViewBaselineTest extends TestCase
         self::assertSame([], $this->findings($full));
         self::assertStringContainsString('1 stale, 0 inert', $full->getErrorOutput());
         $cleanup = $this->execute(BaselineCleanupCommand::class);
-        self::assertSame(1, substr_count($cleanup->getDisplay(), 'nothing reported for this identity'));
+        self::assertSame(1, substr_count($cleanup->getDisplay(), 'stale: nothing reported for this identity'));
         self::assertStringContainsString(self::SUBJECT, $cleanup->getDisplay());
     }
 
@@ -373,7 +373,7 @@ final class NamedViewBaselineTest extends TestCase
         $explain = $this->execute(BaselineExplainCommand::class, $selection);
         self::assertStringContainsString('outside this run\'s coverage (analysis is incomplete)', $explain->getDisplay());
         $cleanup = $this->execute(BaselineCleanupCommand::class, $selection);
-        self::assertStringNotContainsString('nothing reported for this identity', $cleanup->getDisplay());
+        self::assertStringNotContainsString('stale: nothing reported for this identity', $cleanup->getDisplay());
         $accept = $this->execute(BaselineUpdateCommand::class, [...$selection, '--accept-new' => [self::CYCLE]]);
         self::assertStringContainsString('analysis-incomplete', $accept->getDisplay());
         $this->execute(BaselineGenerateCommand::class, [...$selection, '--force' => true], 4);
@@ -382,7 +382,7 @@ final class NamedViewBaselineTest extends TestCase
 
         unlink('src/Back.php');
         $repaired = $this->execute(BaselineCleanupCommand::class, $selection);
-        self::assertSame(2, substr_count($repaired->getDisplay(), 'nothing reported for this identity'));
+        self::assertSame(2, substr_count($repaired->getDisplay(), 'stale: nothing reported for this identity'));
     }
 
     #[Test]
@@ -453,7 +453,7 @@ final class NamedViewBaselineTest extends TestCase
         self::assertStringContainsString('analysis-incomplete', $absent->getDisplay());
         self::assertSame($before, file_get_contents(self::BASELINE));
         $cleanup = $this->execute(BaselineCleanupCommand::class, $filtered);
-        self::assertStringNotContainsString('nothing reported for this identity', $cleanup->getDisplay());
+        self::assertStringNotContainsString('stale: nothing reported for this identity', $cleanup->getDisplay());
         file_put_contents('qmx.yaml', str_replace("'group-*': ['group-*']", 'group-client: []', (string) file_get_contents('qmx.yaml')));
         $this->execute(BaselineUpdateCommand::class, $selection);
         $after = json_decode((string) file_get_contents(self::BASELINE), true, flags: \JSON_THROW_ON_ERROR);
@@ -480,7 +480,7 @@ final class NamedViewBaselineTest extends TestCase
 
         file_put_contents('qmx.yaml', $views);
         $cleanup = $this->execute(BaselineCleanupCommand::class, $selection);
-        self::assertSame(2, substr_count($cleanup->getDisplay(), 'nothing reported for this identity'));
+        self::assertSame(2, substr_count($cleanup->getDisplay(), 'stale: nothing reported for this identity'));
         $this->execute(BaselineGenerateCommand::class, [...$selection, '--force' => true]);
         self::assertSame([], json_decode((string) file_get_contents(self::BASELINE), true, flags: \JSON_THROW_ON_ERROR)['entries']);
     }

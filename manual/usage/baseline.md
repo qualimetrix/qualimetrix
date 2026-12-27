@@ -40,7 +40,7 @@ replaces the map.
 A run over part of the project reports no entry outside it as stale. It cannot
 compare accepted groups that depend on the whole run, such as `cohesion.*`,
 `coupling.*` or `design.dit`: they come back with their own severity and fail the
-run if the policy says so, marked `accepted entry not compared: narrow run`. That
+run if the policy says so, marked `not compared: outside-coverage`. That
 includes the [generated hook](git-integration.md), which passes staged files as
 paths. Analyse everything and narrow the report instead:
 
@@ -422,12 +422,15 @@ A complete run with no analysed files but deliberate authored/generated exclusio
 can generate an empty baseline. Incomplete input still takes priority (exit 4).
 Unknown metadata or exclusion is never proof that an accepted subject disappeared.
 
-## Stale, inert, and resolved entries
+## Stale and inert entries
 
---show-resolved counts complete comparable identities that disappeared, not
+`--show-stale` counts complete comparable identities that disappeared, not
 individual members repaired inside a surviving group. Stale and inert entries
-produce the [baseline audit warning](../rules/baseline.md). Unselected audit and
-uncompared entries retain count-only stderr diagnostics, without path dumps.
+produce the [baseline audit warning](../rules/baseline.md). JSON and HTML count entries in `baseline` even with `-q`. A higher threshold
+can make an entry stale while the source stays unchanged. `no-entry` means
+there is no recognised identity; old code and damaged entries can both lead
+to this result. A recognised but inapplicable entry gives `not-compared`.
+For duplicates the first reason in the [reason list](output-formats.md#json) wins.
 Full ceiling judgement precedes Git/hook projection; project audit warnings remain
 visible beside selected file findings. Narrow Run-dependent channels can be
 not-compared rather than accepted or promoted.

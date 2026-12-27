@@ -304,7 +304,7 @@ final class BaselineExplainCommandTest extends TestCase
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
         self::assertStringContainsString('Channel: renamed.channel', $tester->getDisplay());
-        self::assertStringContainsString('baseline:      present but not applied (channel is not declared', $tester->getDisplay());
+        self::assertStringContainsString('baseline:      inert: not compared: undeclared-channel (channel is not declared', $tester->getDisplay());
     }
 
     #[Test]
@@ -398,9 +398,9 @@ final class BaselineExplainCommandTest extends TestCase
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
         $display = $tester->getDisplay();
-        self::assertStringNotContainsString('baseline:      (none)', $display);
+        self::assertStringNotContainsString('baseline:      not in the baseline', $display);
         self::assertStringContainsString(
-            'baseline:      present but not applied (channel is not declared by any rule',
+            'baseline:      inert: not compared: undeclared-channel (channel is not declared by any rule',
             $display,
         );
     }
@@ -509,7 +509,7 @@ final class BaselineExplainCommandTest extends TestCase
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
         self::assertStringContainsString(
-            'now:           not measured (this invocation did not measure this channel at this subject level)',
+            'now:           unmeasured (this invocation did not measure this channel at this subject level)',
             $tester->getDisplay(),
         );
     }
@@ -528,7 +528,7 @@ final class BaselineExplainCommandTest extends TestCase
         );
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
-        self::assertStringContainsString('present but not applied (subject level is not declared by this channel in this configuration', $tester->getDisplay());
+        self::assertStringContainsString('inert: not compared: level-not-declared (subject level is not declared by this channel in this configuration', $tester->getDisplay());
         self::assertStringContainsString('now:           channel duplication.clone reports at file — not at project', $tester->getDisplay());
         self::assertStringNotContainsString('nothing reported', $tester->getDisplay());
         self::assertStringNotContainsString('did not run the rule', $tester->getDisplay());
@@ -550,7 +550,7 @@ final class BaselineExplainCommandTest extends TestCase
         );
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
-        self::assertStringContainsString("baseline:      accepted 25\n    now:           20\n", $tester->getDisplay());
+        self::assertStringContainsString("baseline:      accepted 25 (within accepted level)\n    now:           20\n", $tester->getDisplay());
     }
 
     #[Test]
@@ -573,9 +573,9 @@ final class BaselineExplainCommandTest extends TestCase
             self::assertSame(2, substr_count($tester->getDisplay(), '    now:'));
             self::assertStringContainsString('now:           16', $tester->getDisplay());
             self::assertStringContainsString('now:           1 occurrence', $tester->getDisplay());
-            self::assertStringContainsString('baseline:      (none)', $tester->getDisplay());
+            self::assertStringContainsString($options === [] ? 'baseline:      (none)' : 'baseline:      not in the baseline', $tester->getDisplay());
             if ($options !== []) {
-                self::assertStringContainsString('present but not applied (duplicate identity', $tester->getDisplay());
+                self::assertStringContainsString('inert: not compared: duplicate-identity (duplicate identity', $tester->getDisplay());
             }
         }
     }

@@ -242,7 +242,7 @@ Manual: qmx man · https://qualimetrix.dev
 
 **Когда использовать:** Пользовательские скрипты, дашборды, программная обработка.
 
-**Ключи верхнего уровня:** `meta`, `summary`, `outOfScope`, `coverage`, `projectScope` (см. [Охват проекта во всех форматах](#project-scope-in-every-format)), `configurationDiagnostics`, `computedMetricOutcomes`, `abstentions`, `inheritanceDepthOutcomes`, `health`, `worstNamespaces`, `worstClasses`, `topIssues`, `violations`, `violationsMeta`, плюс `metrics` и `metricsNotCollectedReason`, только когда сбор метрик пропущен, и `violationGroups`, когда передан `--group-by`.
+**Ключи верхнего уровня:** `meta`, `summary`, `baseline`, `outOfScope`, `coverage`, `projectScope` (см. [Охват проекта во всех форматах](#project-scope-in-every-format)), `configurationDiagnostics`, `computedMetricOutcomes`, `abstentions`, `inheritanceDepthOutcomes`, `health`, `worstNamespaces`, `worstClasses`, `topIssues`, `violations`, `violationsMeta`, плюс `metrics` и `metricsNotCollectedReason`, только когда сбор метрик пропущен, и `violationGroups`, когда передан `--group-by`.
 
 При проверке только архитектуры, например `bin/qmx check src --only-rule='architecture.*' --format=json`,
 qmx может пропустить сбор числовых метрик. Перед чтением рейтинга проверьте наличие двух дополнительных полей:
@@ -316,6 +316,7 @@ JSON из конфигурации следует тому же пути. Дру
     },
     "configurationDiagnostics": [],
     "computedMetricOutcomes": [],
+    "baseline": null,
     "abstentions": [],
     "inheritanceDepthOutcomes": [],
     "health": {
@@ -499,13 +500,13 @@ JSON и summary отбирают кандидатов из полной попу
 сохраняет `coupling.class-rank` и добавляет `coupling.class-rank-share`;
 ранжирование не подменяет отсутствующую долю сырой вероятностью.
 
-Каждая находка содержит nullable `acceptedLevel`, `baselineVerdict` и
-`baselineReason`. Verdict `breached` означает сравнимое превышение и Error;
-`not-compared` сохраняет принятую границу, обычную серьёзность и скалярную причину.
-Null не доказывает ни одно состояние. Null acceptedLevel не отличает отсутствие
-baseline от новой identity. Непустой acceptedLevel несёт `{"shape":"magnitude","describe":"20, 30","count":2}`;
-текущая metricValue остаётся отдельным полем. HTML передаёт те же поля и показывает
-оба состояния. Наличие acceptedLevel само по себе не доказывает превышение.
+В JSON и HTML `baseline` равен `null` без файла baseline. Иначе он считает записи до отбора по Git, классу или пространству имён: `withinAccepted`, `worsened`, `stale`, `unmeasured`, `outsideCoverage`, `notCompared`, `inert`. Каждая запись учитывается один раз. `reasons` показывает число записей по коду причины.
+
+У находки `baselineVerdict` равен `null` без baseline, а также для ошибок конфигурации, событий Git и аудита самого baseline. `no-entry` означает, что запись не удалось найти: код мог существовать давно, а повреждённая запись могла потерять идентификатор. `not-compared` сохраняет уровень серьёзности и сообщает `baselineReason`, даже если `acceptedLevel` отсутствует. Для находок, возвращённых через `--no-suppression-annotations`, причина — `suppressed-in-code`. `worsened` повышает всю группу до Error. Непустой `acceptedLevel` несёт `{"shape":"occurrence","describe":"2 occurrences","count":2,"currentCount":3}`; у группы `occurrence` с превышением `currentCount` показывает текущее число находок до отбора. В режиме `suppress` сравнимую группу принимают без проверки величины.
+
+`summary` и `text` показывают число принятых записей и помечают `no-entry`. GitHub, GitLab, Checkstyle и SARIF добавляют в сообщение только превышение или причину пропуска сравнения. Принятые находки скрыты. `metrics`, `health` и `suppressed` не публикуют эти состояния.
+
+При нескольких причинах для одной записи порядок выбора такой: `malformed`, `undeclared-channel`, `level-not-declared`, `baseline-audit-channel`, `change-event-channel`, `shape-mismatch`, `unrecognized-mode`, `configuration-error-channel`, `duplicate-identity`, `retired-closure-identity`.
 
 `violationsMeta` также сообщает `shown` — число нарушений, фактически
 включённых в этот payload; оно может быть меньше `total`, когда
@@ -656,7 +657,7 @@ bin/qmx check src/ --format=json --no-progress > report.json
 
 ```json
 {
-    "version": "1.0.0",
+    "version": "2.0.0",
     "toolVersion": "0.26.0",
     "package": "qmx",
     "timestamp": "2025-01-15T10:30:00+00:00",
@@ -711,10 +712,10 @@ bin/qmx check src/ --format=json --no-progress > report.json
         "filesAnalyzed": 45,
         "filesSkipped": 0,
         "duration": 1.234,
-        "violations": 3,
-        "errors": 2,
-        "warnings": 1,
-        "info": 0
+        "violationCount": 3,
+        "errorCount": 2,
+        "warningCount": 1,
+        "infoCount": 0
     },
     "outOfScope": null
 }

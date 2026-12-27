@@ -66,7 +66,7 @@ final class AcceptedEdgesTest extends TestCase
             [self::CYCLE, 'default', 'App\Billing\A', 'class:App\Orders\B', 'property_type', 9],
             [self::CYCLE, 'default', 'App\Billing\A', 'class:App\Orders\B', 'property_type', 10],
         ], $result->findings);
-        self::assertSame(['breached', 'breached'], array_column($result->diagnostics, 'baselineVerdict'));
+        self::assertSame(['worsened', 'worsened'], array_column($result->diagnostics, 'baselineVerdict'));
         self::assertSame($result->diagnostics[0]['occurrence'], $result->diagnostics[1]['occurrence']);
         foreach ($result->diagnostics as $row) {
             self::assertStringContainsString('2 class pairs', $row['recommendation']);
@@ -157,7 +157,7 @@ final class AcceptedEdgesTest extends TestCase
             [self::CHANNEL, 'default', 'App\Billing\A', 'class:App\Orders\B', 'property_type', 10],
         ], $result->findings);
         self::assertSame(['error', 'error'], array_column($result->diagnostics, 'severity'));
-        self::assertSame(['breached', 'breached'], array_column($result->diagnostics, 'baselineVerdict'));
+        self::assertSame(['worsened', 'worsened'], array_column($result->diagnostics, 'baselineVerdict'));
         $text = $run->text($case, 'qmx.yaml', $baseline);
         self::assertSame(1, substr_count($text, 'Edges.php:9: error[architecture.layer-violation]'));
         self::assertSame(1, substr_count($text, 'Edges.php:10: error[architecture.layer-violation]'));

@@ -29,31 +29,40 @@ final readonly class EntryJudgement
     ) {}
 
     /** @param non-empty-list<Finding> $group */
-    public function judgePresent(BaselineEntry $entry, BaselineIdentity $identity, array $group): GroupCeilingVerdict
+    public function judgePresent(?BaselineEntry $entry, BaselineIdentity $identity, array $group): GroupCeilingVerdict
     {
         $declaration = $this->declarations->declarationFor($identity->channel);
-        if ($declaration?->isChangeEvent() === true) {
+        if ($declaration !== null && ($declaration->isChangeEvent() || $declaration->isConfigurationError())) {
             return GroupCeilingVerdict::reported();
         }
-        if (!$this->coverage->analysis->isComplete()) {
-            return GroupCeilingVerdict::uncompared(self::levelOf($entry), IncomparabilityReason::AnalysisIncomplete);
+        if ($entry === null) {
+            return GroupCeilingVerdict::withoutApplicableEntry($this->baseline->findInertByIdentity($identity)?->reason);
         }
-        if (isset($this->ruleGaps[$identity->key()])) {
-            return GroupCeilingVerdict::uncompared(self::levelOf($entry), IncomparabilityReason::ProducerNotMeasured);
+        if ($declaration === null) {
+            return GroupCeilingVerdict::undeclared();
         }
-
-        if ($declaration === null || $declaration->isConfigurationError()) {
-            return GroupCeilingVerdict::reported();
-        }
-        $level = MetricSubject::levelOfCanonical($identity->subjectKey);
-        if (!\in_array($level, $declaration->levels, true)) {
-            return GroupCeilingVerdict::uncompared(self::levelOf($entry), IncomparabilityReason::ProducerNotMeasured);
+        $gap = $this->measurementGap($identity, $declaration->levels);
+        if ($gap !== null) {
+            return GroupCeilingVerdict::uncompared(self::levelOf($entry), $gap);
         }
         $occurrence = $declaration->direction === null;
         if (($entry->magnitudes === null) !== $occurrence) {
-            return GroupCeilingVerdict::reported();
+            return GroupCeilingVerdict::shapeMismatch();
         }
         return $this->comparePresent($entry, $identity, $group, $declaration->direction);
+    }
+
+    /** @param list<\Qualimetrix\Core\Symbol\SymbolLevel> $levels */
+    private function measurementGap(BaselineIdentity $identity, array $levels): ?IncomparabilityReason
+    {
+        if (!$this->coverage->analysis->isComplete()) {
+            return IncomparabilityReason::AnalysisIncomplete;
+        }
+
+        $level = MetricSubject::levelOfCanonical($identity->subjectKey);
+        return isset($this->ruleGaps[$identity->key()]) || !\in_array($level, $levels, true)
+            ? IncomparabilityReason::ProducerNotMeasured
+            : null;
     }
 
     /** @param non-empty-list<Finding> $group */
@@ -96,7 +105,11 @@ final readonly class EntryJudgement
                 $direction,
             );
 
-        return $accepted ? GroupCeilingVerdict::accepted() : GroupCeilingVerdict::breached(self::levelOf($entry));
+        return $accepted ? GroupCeilingVerdict::accepted() : GroupCeilingVerdict::breached(new AcceptedLevel(
+            $entry->magnitudes,
+            $entry->count,
+            $direction === null ? $measurement->count : null,
+        ));
     }
 
     private static function levelOf(BaselineEntry $entry): AcceptedLevel

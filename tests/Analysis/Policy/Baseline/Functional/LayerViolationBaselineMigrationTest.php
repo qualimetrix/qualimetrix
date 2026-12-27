@@ -136,11 +136,11 @@ final class LayerViolationBaselineMigrationTest extends TestCase
         }
         $published = $this->command(BaselineCleanupCommand::class, ['baseline' => 'baseline.json', '--disable-rule' => [self::CHANNEL]]);
         self::assertSame(Command::SUCCESS, $published->getStatusCode(), $published->getDisplay());
-        self::assertStringContainsString('not measured: this invocation did not run the rule', $published->getDisplay());
+        self::assertStringContainsString('unmeasured: this invocation did not run the rule', $published->getDisplay());
         foreach ($selectors as $selector) {
             self::assertStringContainsString($selector, $published->getDisplay());
         }
-        self::assertStringContainsString('cannot be applied: malformed entry', $cleanup->getDisplay());
+        self::assertStringContainsString('inert: malformed entry', $cleanup->getDisplay());
         self::assertSame($before, $this->bytes());
 
         $update = $this->command(BaselineUpdateCommand::class, [

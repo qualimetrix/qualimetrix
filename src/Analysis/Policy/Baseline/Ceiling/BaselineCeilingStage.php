@@ -53,10 +53,11 @@ final readonly class BaselineCeilingStage implements FindingFilterStageInterface
         $verdicts = $statuses = $reasons = [];
         foreach ($groups as $key => $group) {
             $entry = $this->baseline->findByIdentity($group['identity']);
-            $verdict = $entry === null
-                ? GroupCeilingVerdict::reported()
-                : $judgement->judgePresent($entry, $group['identity'], $group['findings']);
+            $verdict = $judgement->judgePresent($entry, $group['identity'], $group['findings']);
             $verdicts[$key] = $verdict;
+            if ($entry === null || $verdict->status() === 'reported') {
+                continue;
+            }
             $statuses[$key] = $verdict->status();
             if ($verdict->uncomparedReason !== null) {
                 $reasons[$key] = $verdict->uncomparedReason->value;
@@ -110,8 +111,9 @@ final readonly class BaselineCeilingStage implements FindingFilterStageInterface
             }
             $kept[] = match (true) {
                 $verdict->breachedLevel !== null => $finding->reportedAsBreach($verdict->breachedLevel),
-                $verdict->uncomparedLevel !== null && $verdict->uncomparedReason !== null
+                $verdict->uncomparedReason !== null
                     => $finding->reportedUncompared($verdict->uncomparedLevel, $verdict->uncomparedReason->value),
+                $verdict->missing => $finding->withoutBaselineEntry(),
                 default => $finding,
             };
         }

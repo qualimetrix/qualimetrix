@@ -67,7 +67,7 @@ final class FailingFindingList
             $finding->code,
             $place === '' ? $finding->symbolPath->toString() : $place,
             $finding->message,
-            $finding->uncomparedReason === null ? '' : \sprintf(' (accepted entry not compared: %s)', self::reason($finding->uncomparedReason)),
+            $finding->uncomparedReason === null ? '' : \sprintf(' (not compared: %s)', $finding->uncomparedReason),
         );
     }
 
@@ -84,10 +84,5 @@ final class FailingFindingList
         return preg_replace_callback('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\x{FFFE}\x{FFFF}]/u', $encode, $line)
             ?? preg_replace_callback('/[^\x20-\x7E]/', $encode, $line)
             ?? rawurlencode($line);
-    }
-
-    private static function reason(string $code): string
-    {
-        return $code === 'outside-coverage' ? 'narrow run' : $code;
     }
 }

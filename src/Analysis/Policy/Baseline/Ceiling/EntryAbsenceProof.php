@@ -30,7 +30,8 @@ final readonly class EntryAbsenceProof
     /** An event has no standing population whose absence could be judged. */
     public function classify(BaselineEntry $entry): ?Absence
     {
-        if ($this->declarations->declarationFor($entry->identity->channel)?->isChangeEvent() === true) {
+        $declaration = $this->declarations->declarationFor($entry->identity->channel);
+        if ($declaration?->isChangeEvent() === true || $declaration?->isConfigurationError() === true) {
             return null;
         }
         $refusal = $this->preconditionRefusal($entry);

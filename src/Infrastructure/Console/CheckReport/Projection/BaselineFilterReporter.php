@@ -12,13 +12,13 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 final readonly class BaselineFilterReporter
 {
-    public function __construct(private OutputInterface $output, private bool $showResolved) {}
+    public function __construct(private OutputInterface $output, private bool $showStale) {}
 
     /** @param list<AbsolutePath> $paths */
     public function report(FindingProjectionResult $filterResult, array $paths, AbsolutePath $projectRoot): void
     {
-        if ($this->showResolved && $filterResult->staleEntryCount() > 0) {
-            $this->output->writeln(\sprintf('<info>%d baseline entries have been resolved!</info>', $filterResult->staleEntryCount()));
+        if ($this->showStale && $filterResult->staleEntryCount() > 0) {
+            $this->output->writeln(\sprintf('<info>%d baseline entries are stale.</info>', $filterResult->staleEntryCount()));
         }
         $unused = $filterResult->unselectedUnusedEntries();
         if ($unused['stale'] + $unused['inert'] > 0) {
@@ -65,7 +65,7 @@ final readonly class BaselineFilterReporter
         $uncovered = RunScope::record($paths, $projectRoot)->uncoveredPaths($filterResult->baselineScope);
         if ($uncovered !== []) {
             $this->output->writeln(\sprintf(
-                '<comment>This run does not cover %d recorded baseline paths; entries outside coverage are not resolved.</comment>',
+                '<comment>This run does not cover %d recorded baseline paths; entries outside coverage remain unjudged.</comment>',
                 \count($uncovered),
             ));
         }

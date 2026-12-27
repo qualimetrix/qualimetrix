@@ -361,7 +361,7 @@ final class BaselineLifecycleTest extends TestCase
             $findings = self::violations($check);
             self::assertSame(['declaration:class:App\Service@src/Service.php'], array_column($findings, 'subject'));
             self::assertSame('coupling.cbo', $findings[0]['channel']);
-            self::assertSame('breached', $findings[0]['baselineVerdict']);
+            self::assertSame('worsened', $findings[0]['baselineVerdict']);
 
             $update = self::command(BaselineUpdateCommand::class, $baseline);
             self::assertSame(Command::SUCCESS, $update->getStatusCode(), $update->getDisplay());
@@ -379,7 +379,7 @@ final class BaselineLifecycleTest extends TestCase
             $bySubject = array_column(self::violations($restored), null, 'subject');
             self::assertSame('coupling.cbo', $bySubject['ns:App']['channel']);
             self::assertSame(15, $bySubject['ns:App']['metricValue']);
-            self::assertSame('breached', $bySubject['ns:App']['baselineVerdict']);
+            self::assertSame('worsened', $bySubject['ns:App']['baselineVerdict']);
             self::assertSame('error', $bySubject['ns:App']['severity']);
         } finally {
             chdir($cwd);
@@ -589,8 +589,8 @@ final class BaselineLifecycleTest extends TestCase
         return $tester;
     }
 
-    private const string NOTHING_REPORTED = 'nothing reported for this identity';
-    private const string NOT_MEASURED = 'not measured: this invocation did not run the rule for this channel at this level';
+    private const string NOTHING_REPORTED = 'stale: nothing reported for this identity';
+    private const string NOT_MEASURED = 'unmeasured: this invocation did not run the rule for this channel at this level';
 
     /**
      * Each listed candidate's description mapped to the reason it is listed

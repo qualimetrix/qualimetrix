@@ -59,6 +59,33 @@ final readonly class CeilingOutcome
         public array $reasons = [],
     ) {}
 
+    /**
+     * Count entries before Git or drill-down selection. Inert lines can share an identity.
+     *
+     * @return array{withinAccepted: int, worsened: int, stale: int, unmeasured: int, outsideCoverage: int, notCompared: int, inert: int, reasons: array<string, int>}
+     */
+    public function entryCounts(): array
+    {
+        $counts = array_count_values($this->statuses);
+        $reasons = array_count_values($this->reasons);
+        foreach ($this->inertEntries as $entry) {
+            $code = $entry->reason->value;
+            $reasons[$code] = ($reasons[$code] ?? 0) + 1;
+        }
+        ksort($reasons);
+
+        return [
+            'withinAccepted' => $counts['accepted'] ?? 0,
+            'worsened' => $counts['worsened'] ?? 0,
+            'stale' => $counts['stale'] ?? 0,
+            'unmeasured' => $counts['unmeasured'] ?? 0,
+            'outsideCoverage' => $counts['outside-coverage'] ?? 0,
+            'notCompared' => $counts['not-compared'] ?? 0,
+            'inert' => \count($this->inertEntries),
+            'reasons' => $reasons,
+        ];
+    }
+
     public function statusFor(\Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineIdentity $identity): ?string
     {
         return $this->statuses[$identity->key()] ?? null;

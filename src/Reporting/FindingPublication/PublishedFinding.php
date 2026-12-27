@@ -120,7 +120,7 @@ final class PublishedFinding
         ];
     }
 
-    /** @return array{acceptedLevel: ?array{shape: string, describe: string, count: int}, baselineVerdict: ?string, baselineReason: ?string} */
+    /** @return array{acceptedLevel: ?array{shape: string, describe: string, count: int, currentCount?: int}, baselineVerdict: ?string, baselineReason: ?string} */
     public static function baselineFields(Finding $finding): array
     {
         $accepted = $finding->acceptedLevel;
@@ -130,16 +130,17 @@ final class PublishedFinding
                 'shape' => $accepted->shape()->value,
                 'describe' => $accepted->describe(),
                 'count' => $accepted->count,
+                ...($accepted->currentCount === null ? [] : ['currentCount' => $accepted->currentCount]),
             ],
-            'baselineVerdict' => $accepted === null ? null : ($finding->uncomparedReason === null ? 'breached' : 'not-compared'),
-            'baselineReason' => $accepted === null ? null : $finding->uncomparedReason,
+            'baselineVerdict' => $finding->baselineVerdict,
+            'baselineReason' => $finding->uncomparedReason,
         ];
     }
 
     /** Appends the accepted level and comparison status when a baseline addressed the finding. */
     private static function breachSuffix(Finding $finding): string
     {
-        $breach = AcceptedLevelNarrator::describe($finding);
+        $breach = $finding->baselineVerdict === 'no-entry' ? null : AcceptedLevelNarrator::describe($finding);
 
         return $breach === null ? '' : \sprintf(' (%s)', $breach);
     }

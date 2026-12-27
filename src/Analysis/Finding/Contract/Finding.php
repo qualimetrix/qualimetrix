@@ -19,6 +19,8 @@ final readonly class Finding
     /** Standalone advice. For publication use explainedRecommendation(). */
     public ?string $recommendation;
     private ?CycleExplanationInterface $cycle;
+    public ?string $baselineVerdict;
+    public ?string $uncomparedReason;
 
     /**
      * @param list<Location> $relatedLocations Additional locations (e.g., other copies of duplicated code)
@@ -26,7 +28,7 @@ final readonly class Finding
      * @param ?DependencyType $dependencyType Type of the offending dependency edge (for dependency-based rules)
      * @param ?AcceptedLevel $acceptedLevel The recorded level on a measured breach or an explicitly
      *                                      uncompared group. Null when no applicable entry was found.
-     * @param ?string $uncomparedReason Exact reason code when a recorded level could not be compared.
+     * @param ?array{verdict: 'worsened'|'no-entry'|'not-compared', reason: ?string} $baseline
      *
      * @qmx-threshold code-smell.constructor-overinjection warning=18 error=18 -- Separating lazy advice from text requires a constructor body. The same 17 immutable finding fields remain bounded at the next field.
      */
@@ -47,8 +49,10 @@ final readonly class Finding
         public ?AcceptedLevel $acceptedLevel = null,
         public ?OccurrenceKey $occurrenceKey = null,
         public ?string $addressedProducer = null,
-        public ?string $uncomparedReason = null,
+        ?array $baseline = null,
     ) {
+        $this->baselineVerdict = $baseline['verdict'] ?? null;
+        $this->uncomparedReason = $baseline['reason'] ?? null;
         $this->recommendation = \is_string($recommendation) ? $recommendation : null;
         $this->cycle = $recommendation instanceof CycleExplanationInterface ? $recommendation : null;
     }
@@ -104,28 +108,21 @@ final readonly class Finding
      */
     public function reportedAsBreach(AcceptedLevel $acceptedLevel): self
     {
-        return new self(
-            location: $this->location,
-            subject: $this->subject,
-            symbolPath: $this->symbolPath,
-            ruleName: $this->ruleName,
-            code: $this->code,
-            message: $this->message,
-            severity: Severity::Error,
-            metricValue: $this->metricValue,
-            relatedLocations: $this->relatedLocations,
-            recommendation: $this->cycle ?? $this->recommendation,
-            threshold: $this->threshold,
-            dependencyTarget: $this->dependencyTarget,
-            dependencyType: $this->dependencyType,
-            acceptedLevel: $acceptedLevel,
-            occurrenceKey: $this->occurrenceKey,
-            addressedProducer: $this->addressedProducer,
-            uncomparedReason: null,
-        );
+        return $this->withBaseline('worsened', $acceptedLevel, null);
     }
 
-    public function reportedUncompared(AcceptedLevel $acceptedLevel, string $reason): self
+    public function reportedUncompared(?AcceptedLevel $acceptedLevel, string $reason): self
+    {
+        return $this->withBaseline('not-compared', $acceptedLevel, $reason);
+    }
+
+    public function withoutBaselineEntry(): self
+    {
+        return $this->withBaseline('no-entry', null, null);
+    }
+
+    /** @param 'worsened'|'no-entry'|'not-compared' $verdict */
+    private function withBaseline(string $verdict, ?AcceptedLevel $acceptedLevel, ?string $reason): self
     {
         return new self(
             location: $this->location,
@@ -134,7 +131,7 @@ final readonly class Finding
             ruleName: $this->ruleName,
             code: $this->code,
             message: $this->message,
-            severity: $this->severity,
+            severity: $verdict === 'worsened' ? Severity::Error : $this->severity,
             metricValue: $this->metricValue,
             relatedLocations: $this->relatedLocations,
             recommendation: $this->cycle ?? $this->recommendation,
@@ -144,7 +141,7 @@ final readonly class Finding
             acceptedLevel: $acceptedLevel,
             occurrenceKey: $this->occurrenceKey,
             addressedProducer: $this->addressedProducer,
-            uncomparedReason: $reason,
+            baseline: ['verdict' => $verdict, 'reason' => $reason],
         );
     }
 

@@ -52,7 +52,7 @@ final class JsonFindingSectionTest extends TestCase
         self::assertNull($rows[0]['acceptedLevel']);
         self::assertNull($rows[0]['baselineVerdict']);
         self::assertNull($rows[0]['baselineReason']);
-        self::assertSame('breached', $rows[1]['baselineVerdict']);
+        self::assertSame('worsened', $rows[1]['baselineVerdict']);
         self::assertNull($rows[1]['baselineReason']);
         self::assertSame('error', $rows[1]['severity']);
         self::assertSame($rows[1]['acceptedLevel'], $rows[2]['acceptedLevel']);

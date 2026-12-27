@@ -215,12 +215,14 @@ final class BaselineUpdateCommand extends BaselineCommand
     private static function skippedLine(BaselineUpdateResult $result, int $index): string
     {
         $outcome = $result->outcomes[$index];
-        return \sprintf('  skipped  %s (%s)', $outcome->identity->describe(), $outcome->reasonCode ?? 'not reported by this run');
+        return \sprintf('  skipped  %s (%s)', $outcome->identity->describe(), $outcome->reasonCode ?? 'stale: not reported by this run');
     }
 
     private static function refusedLine(BaselineUpdateResult $result, int $index): string
     {
         $outcome = $result->outcomes[$index];
-        return \sprintf('<comment>  refused  %s (%s)</comment>', $outcome->identity->describe(), $outcome->refusalReason?->description() ?? 'no reason given');
+        $reason = $outcome->refusalReason;
+        $label = $reason?->value === 'worsened' ? 'worsened: ' : '';
+        return \sprintf('<comment>  refused  %s (%s%s)</comment>', $outcome->identity->describe(), $label, $reason?->description() ?? 'no reason given');
     }
 }

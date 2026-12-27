@@ -60,7 +60,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * Covers the three reporting facts added on top of the existing stale
- * / `--show-resolved` reporting in {@see CheckFindingProjectionTest}:
+ * / `--show-stale` reporting in {@see CheckFindingProjectionTest}:
  *
  * - A group that shrank without vanishing is not "resolved".
  * - An entry the loaded baseline could not apply is reported as inert,
@@ -95,7 +95,7 @@ final class CheckFindingProjectionBaselineReportingTest extends TestCase
      * Five `goto` statements were accepted for one symbol; only two
      * fire now. The group shrank but did not vanish — its identity is still
      * present in the measured set, so it is neither stale nor counted by
-     * `--show-resolved`. This is a documented limitation, not a bug: the
+     * `--show-stale`. This is a documented limitation, not a bug: the
      * design cannot tell which member repaired, only that the whole group
      * grew or shrank.
      */
@@ -134,7 +134,7 @@ final class CheckFindingProjectionBaselineReportingTest extends TestCase
         $output = new BufferedOutput();
         (new \Qualimetrix\Infrastructure\Console\CheckReport\Projection\BaselineFilterReporter($output, true))->report($result, [], AbsolutePath::fromString('/project'));
         $display = $output->fetch();
-        self::assertStringContainsString('1 baseline entries have been resolved', $display);
+        self::assertStringContainsString('1 baseline entries are stale', $display);
         self::assertStringContainsString('2 baseline entries are unused (1 stale, 1 inert)', $display);
         self::assertStringContainsString('1 baseline entries were not measured by this run: rule-disabled', $display);
         self::assertStringContainsString("1 baseline entries lie outside this run's coverage: paths-differ", $display);
@@ -165,7 +165,7 @@ final class CheckFindingProjectionBaselineReportingTest extends TestCase
         $result = $this->filterAndReport(
             $this->createOrchestrator(),
             $this->createAnalysisResult($survivors),
-            $this->createInput(['--baseline' => $baselinePath, '--show-resolved' => true]),
+            $this->createInput(['--baseline' => $baselinePath, '--show-stale' => true]),
             self::diagnosticConsole($output),
             $this->createScopeResolution(['src']),
         );
@@ -457,7 +457,7 @@ final class CheckFindingProjectionBaselineReportingTest extends TestCase
             new InputOption('suppress-namespace', mode: InputOption::VALUE_IS_ARRAY | InputOption::VALUE_OPTIONAL, default: []),
             new InputOption('report-strict', mode: InputOption::VALUE_NONE),
             new InputOption('no-suppression-annotations', mode: InputOption::VALUE_NONE),
-            new InputOption('show-resolved', mode: InputOption::VALUE_NONE),
+            new InputOption('show-stale', mode: InputOption::VALUE_NONE),
             new InputOption('show-suppressed', mode: InputOption::VALUE_NONE),
         ]);
 

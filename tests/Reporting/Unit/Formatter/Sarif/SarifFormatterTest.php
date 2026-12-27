@@ -85,7 +85,7 @@ final class SarifFormatterTest extends TestCase
             recommendation: 'Recommended repair',
         )->reportedUncompared(new \Qualimetrix\Analysis\Finding\Contract\Channel\AcceptedLevel([25.0], 1), 'analysis-incomplete');
         $output = $this->formatter->format(ReportBuilder::create()->addFinding($finding)->filesAnalyzed(1)->build(), new FormatterContext())->body;
-        self::assertStringContainsString('accepted at 25; not compared: analysis-incomplete', $output);
+        self::assertStringContainsString('not compared: analysis-incomplete', $output);
         self::assertStringNotContainsString('now 31', $output);
     }
 
@@ -855,7 +855,7 @@ final class SarifFormatterTest extends TestCase
 
         $result = $data['runs'][0]['results'][0];
         self::assertSame(
-            'Cyclomatic complexity of 31 exceeds threshold (accepted at 25, now 31)',
+            'Cyclomatic complexity of 31 exceeds threshold (worsened: accepted at 25, now 31)',
             $result['message']['text'],
         );
     }

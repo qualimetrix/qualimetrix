@@ -244,7 +244,7 @@ Machine-readable JSON output. Summary-oriented format with health scores, worst 
 
 **When to use:** Custom scripts, dashboards, programmatic processing.
 
-**Top-level keys:** `meta`, `summary`, `outOfScope`, `coverage`, `projectScope` (see [Project scope in every format](#project-scope-in-every-format)), `configurationDiagnostics`, `computedMetricOutcomes`, `abstentions`, `inheritanceDepthOutcomes`, `health`, `worstNamespaces`, `worstClasses`, `topIssues`, `violations`, `violationsMeta`, plus `metrics` and `metricsNotCollectedReason` only when measurement was skipped, and `violationGroups` when `--group-by` is passed.
+**Top-level keys:** `meta`, `summary`, `baseline`, `outOfScope`, `coverage`, `projectScope` (see [Project scope in every format](#project-scope-in-every-format)), `configurationDiagnostics`, `computedMetricOutcomes`, `abstentions`, `inheritanceDepthOutcomes`, `health`, `worstNamespaces`, `worstClasses`, `topIssues`, `violations`, `violationsMeta`, plus `metrics` and `metricsNotCollectedReason` only when measurement was skipped, and `violationGroups` when `--group-by` is passed.
 
 An architecture-only check such as `bin/qmx check src --only-rule='architecture.*' --format=json`
 can skip numeric metrics. Look for these two extra fields before reading rankings:
@@ -316,6 +316,7 @@ formats also publish under quiet and silent; file targets keep their format.
     },
     "configurationDiagnostics": [],
     "computedMetricOutcomes": [],
+    "baseline": null,
     "abstentions": [],
     "inheritanceDepthOutcomes": [],
     "health": {
@@ -499,14 +500,13 @@ probability. Metrics exports retain raw `coupling.class-rank` and also
 publish `coupling.class-rank-share`; ranking never substitutes raw probability
 for missing share.
 
-Each violation carries nullable `acceptedLevel`, `baselineVerdict` and
-`baselineReason`. `baselineVerdict: "breached"` means a compared group exceeded
-its cap and was promoted to Error. `"not-compared"` retains acceptedLevel and
-normal severity with a scalar reason. Null verdict establishes neither; a null
-acceptedLevel cannot distinguish no configured baseline from a new identity.
-A non-null acceptedLevel carries `{"shape":"magnitude","describe":"20, 30","count":2}`; current metricValue
-remains its own field. HTML carries the same judgement fields and renders both
-breached and not-compared states.
+In JSON and HTML, `baseline` is `null` without a baseline. Otherwise it counts entries before Git or drill-down selection: `withinAccepted`, `worsened`, `stale`, `unmeasured`, `outsideCoverage`, `notCompared`, `inert`. Each entry counts once. `reasons` gives entry counts by reason code.
+
+A finding's `baselineVerdict` is `null` without a baseline and for configuration errors, Git events and the baseline audit itself. `no-entry` means no recognised entry: the code may be old and never measured, or damage may have destroyed the entry's identity. `not-compared` keeps normal severity and reports `baselineReason` even when `acceptedLevel` is absent. Findings restored by `--no-suppression-annotations` have reason `suppressed-in-code`. `worsened` promotes the entire group to Error. A non-null `acceptedLevel` carries `{"shape":"occurrence","describe":"2 occurrences","count":2,"currentCount":3}`; for a worsened `occurrence` group `currentCount` gives its size before selection. Suppress mode accepts a comparable group without comparing magnitudes.
+
+`summary` and `text` count accepted entries and mark `no-entry`. GitHub, GitLab, Checkstyle and SARIF append only worsening or the reason for skipping comparison to the message. Accepted findings stay hidden. `metrics`, `health` and `suppressed` publish none of these states.
+
+When repeated entries give different reasons for one identity, the first in this order wins: `malformed`, `undeclared-channel`, `level-not-declared`, `baseline-audit-channel`, `change-event-channel`, `shape-mismatch`, `unrecognized-mode`, `configuration-error-channel`, `duplicate-identity`, `retired-closure-identity`.
 
 `violationsMeta`
 also reports `shown` — the number of violations actually included in this
@@ -655,7 +655,7 @@ Each class or callable declaration is published separately. `name` may repeat; `
 
 ```json
 {
-    "version": "1.0.0",
+    "version": "2.0.0",
     "toolVersion": "0.26.0",
     "package": "qmx",
     "timestamp": "2025-01-15T10:30:00+00:00",
@@ -710,10 +710,10 @@ Each class or callable declaration is published separately. `name` may repeat; `
         "filesAnalyzed": 45,
         "filesSkipped": 0,
         "duration": 1.234,
-        "violations": 3,
-        "errors": 2,
-        "warnings": 1,
-        "info": 0
+        "violationCount": 3,
+        "errorCount": 2,
+        "warningCount": 1,
+        "infoCount": 0
     },
     "outOfScope": null
 }

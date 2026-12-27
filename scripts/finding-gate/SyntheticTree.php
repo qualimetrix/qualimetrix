@@ -371,15 +371,7 @@ final class SyntheticTree
             $file = $finding['file'];
             $line = $finding['line'];
             $message = $finding['message'];
-            $suffix = '';
-            if ($finding['acceptedLevel'] !== null) {
-                $suffix = ' (accepted at ' . $finding['acceptedLevel']['describe'];
-                if ($finding['acceptedLevel']['shape'] === 'magnitude' && (\is_int($finding['metricValue']) || (\is_float($finding['metricValue']) && is_finite($finding['metricValue'])))) {
-                    $suffix .= ', now ' . (\is_int($finding['metricValue']) ? (string) $finding['metricValue'] : rtrim(rtrim(\sprintf('%.6F', $finding['metricValue']), '0'), '.'));
-                }
-                $suffix .= ')';
-            }
-            $annotatedMessage = $message . $suffix;
+            $annotatedMessage = self::message($finding);
             $code = $finding['code'];
             $result = ['ruleId' => $code, 'ruleIndex' => $ruleIndexes[$code], 'level' => $finding['severity'] === 'info' ? 'note' : $finding['severity'], 'message' => ['text' => $annotatedMessage], 'partialFingerprints' => ['primaryLocationLineHash' => $expected[$index]]];
             if ($file !== null) {
@@ -1062,15 +1054,11 @@ final class SyntheticTree
     /** @param array<string,mixed> $record */
     public static function baselineText(array $record): ?string
     {
-        if ($record['acceptedLevel'] === null) {
-            return null;
+        if (($record['baselineVerdict'] ?? null) === 'no-entry') {
+            return 'not in the baseline';
         }
         $annotated = self::message($record);
-        $suffix = substr($annotated, \strlen((string) $record['message']) + 2, -1);
-        if (($record['baselineVerdict'] ?? null) === 'not-compared') {
-            return 'accepted at ' . $record['acceptedLevel']['describe'] . '; not compared: ' . $record['baselineReason'];
-        }
-        return $suffix;
+        return $annotated === $record['message'] ? null : substr($annotated, \strlen((string) $record['message']) + 2, -1);
     }
 
     /** @param array<string,mixed> $record */
@@ -1080,19 +1068,22 @@ final class SyntheticTree
         if (!\is_string($text)) {
             throw new GateError('A finding publishes no message string.');
         }
+        if (($record['baselineVerdict'] ?? null) === 'not-compared') {
+            return $text . ' (not compared: ' . $record['baselineReason'] . ')';
+        }
         $accepted = $record['acceptedLevel'];
         if ($accepted === null) {
             return $text;
         }
-        if (!\is_array($accepted) || array_is_list($accepted) || array_diff(array_keys($accepted), ['shape', 'describe', 'count']) !== []
-            || \count($accepted) !== 3 || !\in_array($accepted['shape'] ?? null, ['magnitude', 'occurrence'], true)
+        if (!\is_array($accepted) || array_is_list($accepted) || array_diff(array_keys($accepted), ['shape', 'describe', 'count', 'currentCount']) !== []
+            || \count($accepted) !== (isset($accepted['currentCount']) ? 4 : 3) || !\in_array($accepted['shape'] ?? null, ['magnitude', 'occurrence'], true)
             || !\is_string($accepted['describe'] ?? null) || $accepted['describe'] === ''
             || !\is_int($accepted['count'] ?? null) || $accepted['count'] < 1) {
             throw new GateError('An accepted level requires the exact shape, description, and positive count object.');
         }
-        $suffix = 'accepted at ' . $accepted['describe'];
-        if (($record['baselineVerdict'] ?? null) === 'not-compared') {
-            return $text . ' (' . $suffix . '; not compared: ' . $record['baselineReason'] . ')';
+        $suffix = 'worsened: accepted at ' . $accepted['describe'];
+        if ($accepted['shape'] === 'occurrence') {
+            $suffix .= ', now ' . $accepted['currentCount'];
         }
         if ($accepted['shape'] === 'magnitude') {
             $current = $record['metricValue'];
