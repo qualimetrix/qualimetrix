@@ -1029,7 +1029,7 @@
                                     "describe": "1",
                                     "count": 1
                                 },
-                                "baselineVerdict": "breached",
+                                "baselineVerdict": "worsened",
                                 "baselineReason": null
                             }
                         ],
@@ -1167,7 +1167,7 @@
                                         "threshold": null,
                                         "techDebtMinutes": 15,
                                         "acceptedLevel": null,
-                                        "baselineVerdict": null,
+                                        "baselineVerdict": "no-entry",
                                         "baselineReason": null
                                     },
                                     {
@@ -1192,7 +1192,7 @@
                                         "threshold": 4,
                                         "techDebtMinutes": 30,
                                         "acceptedLevel": null,
-                                        "baselineVerdict": null,
+                                        "baselineVerdict": "no-entry",
                                         "baselineReason": null
                                     },
                                     {
@@ -1217,7 +1217,7 @@
                                         "threshold": 4,
                                         "techDebtMinutes": 30,
                                         "acceptedLevel": null,
-                                        "baselineVerdict": null,
+                                        "baselineVerdict": "no-entry",
                                         "baselineReason": null
                                     }
                                 ],
@@ -3357,6 +3357,16 @@
         "failures": []
     },
     "inheritanceDepthOutcomes": [],
+    "baseline": {
+        "withinAccepted": 1,
+        "worsened": 1,
+        "stale": 0,
+        "unmeasured": 0,
+        "outsideCoverage": 0,
+        "notCompared": 0,
+        "inert": 0,
+        "reasons": {}
+    },
     "abstentions": [
         {
             "producer": "size.class-count",

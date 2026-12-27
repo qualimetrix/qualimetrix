@@ -1,1 +1,3 @@
 case	surface	file	reason
+drill-down	format:html	declared-exact-surfaces/aa60476f07eb82f359cde9a98ac0ed06.diff	Publish the baseline entry counts and display explicit finding verdicts in the viewer.
+health	format:html	declared-exact-surfaces/a55756bdcc26a0e910ed695c23b66a85.diff	Publish the baseline entry counts and display explicit finding verdicts in the viewer.

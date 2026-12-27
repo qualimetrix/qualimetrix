@@ -20,7 +20,7 @@ It reads source code and never runs or edits it. It does not check types, track 
 | Hide findings by path or namespace but keep the metrics | `suppress_paths`, `suppress_namespaces`, for the project or one rule; see what is hidden with `--show-suppressed` or `--format=suppressed` | [Configuration](https://qualimetrix.dev/getting-started/configuration.md#suppress-paths) |
 | Leave framework classes out of coupling | `coupling.framework_namespaces` and `scope: application` on `coupling.cbo` | [Coupling](https://qualimetrix.dev/rules/coupling.md) |
 | Define your own metric and thresholds | `computed_metrics` in `qmx.yaml` | [Health scores](https://qualimetrix.dev/reference/health-scores.md) |
-| Adopt the tool in a project with old problems | baseline: accept current findings, report new and worsened ones | [Baseline](https://qualimetrix.dev/usage/baseline.md) |
+| Adopt the tool in a project with old problems | baseline: accept current findings, report missing entries, worsened groups and skipped comparisons; `--show-stale` counts stale entries | [Baseline](https://qualimetrix.dev/usage/baseline.md) |
 | Allow one finding or raise one limit in code | `@qmx-ignore`, `@qmx-threshold` | [Baseline](https://qualimetrix.dev/usage/baseline.md#inline-suppression) |
 | Find suppressions that no longer do anything | `directives`, `annotation.*`, `suppression.*` and `baseline.*` findings | [Annotations](https://qualimetrix.dev/rules/annotation.md) |
 | Report only what a branch or commit touches | `check --report=git:main..HEAD` or `git:staged`. The analysis still covers all paths, so it is not faster. `hook:install` checks staged files before a commit | [Git integration](https://qualimetrix.dev/usage/git-integration.md) |
@@ -110,7 +110,7 @@ vendor/bin/qmx check src/ --namespace='subtree:App\Service'    # drill down into
 vendor/bin/qmx check src/ --disable-rule='complexity.*'   # disable a rule group (star required)
 vendor/bin/qmx check src/ --only-rule=coupling.cbo     # run specific rule
 vendor/bin/qmx check src/ --only-rule='architecture.*' --format=json  # architecture alone skips metrics and rankings; add --top=10 to keep them
-vendor/bin/qmx check src/ --baseline=baseline.json     # ignore known violations
+vendor/bin/qmx check src/ --baseline=baseline.json     # compare against accepted levels
 vendor/bin/qmx check src/ --preset=strict              # built-in preset (also: legacy, ci; composable: --preset=strict,ci)
 vendor/bin/qmx check src/ --fail-on=warning            # exit code threshold for CI (none|warning|error, default: error); replaces the whole fail_on policy
 ```
