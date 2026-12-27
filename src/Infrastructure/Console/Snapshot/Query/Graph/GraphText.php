@@ -94,6 +94,12 @@ final class GraphText
      */
     public static function cycles(array $answer): iterable
     {
+        if (isset($answer['cutScope'])) {
+            yield from self::proposal($answer);
+            yield from PlainText::countingDoubts($answer);
+
+            return;
+        }
         if ($answer['items'] === []) {
             yield 'No cycles.';
         }
@@ -105,6 +111,38 @@ final class GraphText
         }
         yield from PlainText::truncated('cycles', \count($answer['items']), $answer['omitted']);
         yield from PlainText::countingDoubts($answer);
+    }
+
+    /**
+     * @param array<string,mixed> $answer
+     *
+     * @return iterable<string>
+     */
+    private static function proposal(array $answer): iterable
+    {
+        yield 'Scope: unmarked observed references. The ordinary cycle list includes marked references.';
+        $component = $answer['component'];
+        if ($component === null) {
+            yield 'No observed group cycle containing ' . PlainText::name($answer['member']) . '.';
+
+            return;
+        }
+        yield 'Original component: ' . PlainText::layers($component['members']);
+        yield from PlainText::truncated('members', \count($component['members']), $component['omitted']);
+        yield "References excluded by allow_cycle: {$answer['excludedReferences']}.";
+        yield from self::directions($answer['excluded'], '  ');
+        if ($answer['outcome'] === 'nothing_to_propose') {
+            yield 'Nothing to propose: no cycle remains after excluding marked references.';
+
+            return;
+        }
+        yield $answer['cut']['omitted'] > 0 ? 'Proposed cut (incomplete preview):' : 'Proposed cut:';
+        yield from self::directions($answer['cut'], '  ');
+        yield "Total cost: pairs {$answer['cost']['classPairs']}, references {$answer['cost']['references']}. Minimality: {$answer['minimality']}.";
+        if (isset($answer['lowerBound'])) {
+            yield "Lower bound: pairs {$answer['lowerBound']['classPairs']}, references {$answer['lowerBound']['references']} at equal pair count.";
+            yield $answer['restorationComplete'] === true ? 'Restoration complete.' : 'Restoration budget exhausted; redundant cuts may remain.';
+        }
     }
 
     /**
@@ -137,6 +175,10 @@ final class GraphText
         foreach ($crossings['items'] as $crossing) {
             $title = $indent . LinkText::endpoints($crossing) . "  pairs {$crossing['classPairs']}, references {$crossing['references']}";
             yield from LinkText::lines([$crossing['example']], $title . '  ');
+            if (isset($crossing['kinds'])) {
+                yield $indent . '  Kinds: ' . implode(', ', $crossing['kinds']);
+                yield from PlainText::truncated('kinds', \count($crossing['kinds']), $crossing['kindsOmitted'], $indent . '  ');
+            }
         }
         yield from PlainText::truncated('directions', \count($crossings['items']), $crossings['omitted'], $indent);
     }

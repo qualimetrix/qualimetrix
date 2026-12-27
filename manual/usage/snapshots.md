@@ -119,8 +119,8 @@ shows all of it. JSON keeps every field: use `--format=json` in scripts.
 
 Class cycles use eligible class dependencies. Group cycles consider crossings
 between groups, skip internal links and flag uncertain assignments. Namespace
-groups exist only for the query. These commands produce no rule findings and
-do not read `allow`: a direction marked
+groups exist only for the query. These commands produce no rule findings.
+The ordinary list ignores `allow`: a direction marked
 [`allow_cycle`](../rules/architecture/dependencies.md#allow-cycle) still appears
 in its cycle. Export and diff show the mark as `allowCycle` on the target;
 `provenAcyclic` speaks of the unmarked permissions.
@@ -154,6 +154,50 @@ The counts leave out:
   undeclared class is external, even in a namespace the project also uses;
 - links of declared classes without a layer. `unassignedClasses` gives the
   number of classes.
+
+### Which links would break the cycles? { #cycle-cut }
+
+```bash
+vendor/bin/qmx snapshot:graph:cycles --level=view:modules --propose-cut=Orders
+vendor/bin/qmx snapshot:graph:cycles --level=namespace:2 --propose-cut='App\Orders' --format=json
+```
+
+Name any group in the component, even one beyond `--limit`. Use its exact
+spelling or a unique case-insensitive match. Class level is unsupported.
+The proposal selects the original component, then excludes each reference
+admitted by `allow_cycle` for its kind. Namespaces have no marks. Forbidden
+unmarked links still count. A direction can appear in both `excluded` and
+`cut`: only remove the indicated unmarked kinds to break the remaining cycles.
+The ordinary list can still show cycles through marked references.
+
+`outcome` is `no_cycle` outside a cycle, `nothing_to_propose` if exclusions
+leave no cycle, or `proposed` with one cut covering all remaining cycles.
+The proposal describes the observed graph (`cutScope: unmarked_observed`).
+Check `complete`, `uncertain` and `provisional` before acting. Each direction
+shows distinct ordered class pairs, references including repeats, kinds and
+one example. The same class pair can count separately on both sides.
+`excludedReferences` and `cost` include hidden directions. Raise `--limit`
+until `omitted` and `kindsOmitted` are zero: a preview can miss necessary
+changes. Inspect sites with `edges --from=… --to=…` on the same snapshot;
+match the cut kinds and established owners. That list can also include
+marked references, uncertain contenders and external namespace targets.
+
+Through 18 original groups, `minimality: proven` minimizes total pairs,
+then references, breaking ties by the sorted source and target names in
+byte order. Kinds have no weight. Larger components use a deterministic
+ordering by incoming cost and try to restore expensive links first.
+`minimality: not_proven` includes `lowerBound`; its reference count applies
+only at equal pair count. If `restorationComplete` is false, the search
+reached its five-million-step allowance. The cut still works but may contain
+redundant directions. Neither result decides which direction is right.
+
+**Verify a change.** Save all original `component.members`. List cycles on a
+new snapshot of comparable scope and run `--propose-cut` once for **each**
+current component containing any original member. Expect `nothing_to_propose`
+in each or no such component. In A ↔ B ↔ C, removing only A → B leaves
+`no_cycle` for A while B still gives `proposed` for B ↔ C. Before the edit,
+if both directions of each pair have two kinds and equal costs, `--limit=1`
+omits two members, one cut direction and one kind on the displayed direction.
 
 ## Trace consumers and check entry points (C4) { #static-reach }
 

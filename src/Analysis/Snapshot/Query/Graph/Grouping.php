@@ -51,6 +51,23 @@ final class Grouping
         return array_values($names);
     }
 
+    /** @return callable(string,string,string):bool */
+    public function returnMarks(): callable
+    {
+        $marks = [];
+        foreach ($this->view === null ? [] : $this->facts->policy($this->view)['allow'] as $entry) {
+            foreach ($entry['targets'] as $target) {
+                if ($target['allowCycle'] === true) {
+                    // Marks require exact names. A null relation filter admits every kind.
+                    $kinds = array_fill_keys($target['relations'] ?? ['*'], true);
+                    $marks[$entry['source']][$target['target']] = $kinds + ($marks[$entry['source']][$target['target']] ?? []);
+                }
+            }
+        }
+
+        return static fn(string $from, string $to, string $kind): bool => isset($marks[$from][$to]['*']) || isset($marks[$from][$to][$kind]);
+    }
+
     /** @return Membership */
     public function membership(string $class): array
     {

@@ -25,6 +25,7 @@ final class QueryArguments
         $kind = CommandLineSpelling::option($input, 'kind');
         $level = CommandLineSpelling::option($input, 'level') ?? 'class';
         self::validate($operation, $arguments, $view, $group, $kind, $level);
+        $arguments += self::proposal($input, $level);
 
         $arguments += [
             'class' => null, 'view' => $view, 'groupBy' => $group, 'kind' => $kind, 'level' => $level,
@@ -38,6 +39,20 @@ final class QueryArguments
         }
 
         return $arguments;
+    }
+
+    /** @return array{proposeCut?:string} */
+    private static function proposal(InputInterface $input, string $level): array
+    {
+        $member = CommandLineSpelling::option($input, 'propose-cut');
+        if ($member === null) {
+            return [];
+        }
+        if ($level === 'class' || trim($member) === '') {
+            throw new InvalidArgumentException('Use --propose-cut=GROUP with --level=view:NAME or --level=namespace:N.');
+        }
+
+        return ['proposeCut' => $member];
     }
 
     /** @return array<string,string> */

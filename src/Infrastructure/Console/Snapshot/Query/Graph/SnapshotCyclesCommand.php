@@ -15,6 +15,7 @@ final class SnapshotCyclesCommand extends QuestionCommand
     protected function question(): void
     {
         $this->addOption('level', null, InputOption::VALUE_REQUIRED, 'class, view:name or namespace:N', 'class');
+        $this->addOption('propose-cut', null, InputOption::VALUE_REQUIRED, 'Propose links to remove for the cycle containing this group (view or namespace level)');
     }
 
     protected function lines(array $answer): iterable
