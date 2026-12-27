@@ -44,6 +44,7 @@ final class SummaryFormatter implements FormatterInterface, FormatOptionKeysInte
         $lines = [];
 
         $this->renderHeader($report, $context, $color, $lines);
+        array_push($lines, ...$report->selection->baselineLines());
         $coverageLines = CoverageNarrator::lines($report);
         if ($coverageLines !== []) {
             array_push($lines, ...$coverageLines);

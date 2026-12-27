@@ -30,7 +30,7 @@ use Qualimetrix\Reporting\Publication\PublishedUtf8;
  */
 final class MetricsJsonFormatter implements FormatterInterface
 {
-    private const VERSION = '1.0.0';
+    private const VERSION = '2.0.0';
     private const PACKAGE = 'qmx';
 
     /**
@@ -100,10 +100,10 @@ final class MetricsJsonFormatter implements FormatterInterface
                 'filesAnalyzed' => $report->filesAnalyzed,
                 'filesSkipped' => $report->filesSkipped,
                 'duration' => round($report->duration, 3),
-                'violations' => $report->getTotalFindings(),
-                'errors' => $report->errorCount,
-                'warnings' => $report->warningCount,
-                'info' => $report->infoCount,
+                'violationCount' => $report->getTotalFindings(),
+                'errorCount' => $report->errorCount,
+                'warningCount' => $report->warningCount,
+                'infoCount' => $report->infoCount,
             ],
             'outOfScope' => $report->selection->outOfScope?->published(),
         ];

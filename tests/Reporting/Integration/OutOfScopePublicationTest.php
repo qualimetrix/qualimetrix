@@ -177,7 +177,7 @@ final class OutOfScopePublicationTest extends TestCase
             ),
             'metrics' => self::assertSame(
                 [1, 3],
-                [self::decode($output)['summary']['errors'], self::decode($output)['outOfScope']['errorCount']],
+                [self::decode($output)['summary']['errorCount'], self::decode($output)['outOfScope']['errorCount']],
             ),
             default => self::assertSame(
                 [1, 1],

@@ -26,7 +26,7 @@ final class AcceptedLevelNarratorTest extends TestCase
     {
         foreach ([new AcceptedLevel([25], 1), new AcceptedLevel(null, 2)] as $accepted) {
             $finding = self::baseFinding(metricValue: 31)->reportedUncompared($accepted, 'paths-differ');
-            self::assertSame('accepted at ' . $accepted->describe() . '; not compared: paths-differ', AcceptedLevelNarrator::describe($finding));
+            self::assertSame('not compared: paths-differ', AcceptedLevelNarrator::describe($finding));
         }
     }
 
@@ -42,7 +42,7 @@ final class AcceptedLevelNarratorTest extends TestCase
         $finding = self::baseFinding(metricValue: 31)
             ->reportedAsBreach(new AcceptedLevel([25.0], 1));
 
-        self::assertSame('accepted at 25, now 31', AcceptedLevelNarrator::describe($finding));
+        self::assertSame('worsened: accepted at 25, now 31', AcceptedLevelNarrator::describe($finding));
     }
 
     #[Test]
@@ -51,7 +51,7 @@ final class AcceptedLevelNarratorTest extends TestCase
         $finding = self::baseFinding(metricValue: 31.0)
             ->reportedAsBreach(new AcceptedLevel([25.500000], 1));
 
-        self::assertSame('accepted at 25.5, now 31', AcceptedLevelNarrator::describe($finding));
+        self::assertSame('worsened: accepted at 25.5, now 31', AcceptedLevelNarrator::describe($finding));
     }
 
     #[Test]
@@ -60,7 +60,7 @@ final class AcceptedLevelNarratorTest extends TestCase
         $finding = self::baseFinding(metricValue: 40)
             ->reportedAsBreach(new AcceptedLevel([20.0, 30.0], 2));
 
-        self::assertSame('accepted at 20, 30, now 40', AcceptedLevelNarrator::describe($finding));
+        self::assertSame('worsened: accepted at 20, 30, now 40', AcceptedLevelNarrator::describe($finding));
     }
 
     #[Test]
@@ -69,7 +69,7 @@ final class AcceptedLevelNarratorTest extends TestCase
         $finding = self::baseFinding(metricValue: null)
             ->reportedAsBreach(new AcceptedLevel([25.0], 1));
 
-        self::assertSame('accepted at 25', AcceptedLevelNarrator::describe($finding));
+        self::assertSame('worsened: accepted at 25', AcceptedLevelNarrator::describe($finding));
     }
 
     #[Test]
@@ -78,37 +78,35 @@ final class AcceptedLevelNarratorTest extends TestCase
         $finding = self::baseFinding(metricValue: \NAN)
             ->reportedAsBreach(new AcceptedLevel([25.0], 1));
 
-        self::assertSame('accepted at 25', AcceptedLevelNarrator::describe($finding));
+        self::assertSame('worsened: accepted at 25', AcceptedLevelNarrator::describe($finding));
     }
 
     #[Test]
     public function itDescribesAnOccurrenceBreachAsACountWithoutInventingANowValue(): void
     {
         $finding = self::baseFinding(metricValue: null)
-            ->reportedAsBreach(new AcceptedLevel(null, 3));
+            ->reportedAsBreach(new AcceptedLevel(null, 3, 4));
 
-        self::assertSame('accepted at 3 occurrences', AcceptedLevelNarrator::describe($finding));
+        self::assertSame('worsened: accepted at 3 occurrences, now 4', AcceptedLevelNarrator::describe($finding));
     }
 
     #[Test]
     public function itSingularizesASingleOccurrence(): void
     {
         $finding = self::baseFinding(metricValue: null)
-            ->reportedAsBreach(new AcceptedLevel(null, 1));
+            ->reportedAsBreach(new AcceptedLevel(null, 1, 2));
 
-        self::assertSame('accepted at 1 occurrence', AcceptedLevelNarrator::describe($finding));
+        self::assertSame('worsened: accepted at 1 occurrence, now 2', AcceptedLevelNarrator::describe($finding));
     }
 
     #[Test]
     public function itIgnoresAMetricValuePresentOnAnOccurrenceChannel(): void
     {
-        // An occurrence channel's magnitudes are null by construction, so the
-        // "now" side is never printed even when metricValue happens to be set
-        // (a fixed marker such as 1.0, per ChannelShape::Occurrence's docblock).
+        // A fixed metric marker is unrelated to the measured group size.
         $finding = self::baseFinding(metricValue: 1.0)
-            ->reportedAsBreach(new AcceptedLevel(null, 3));
+            ->reportedAsBreach(new AcceptedLevel(null, 3, 4));
 
-        self::assertSame('accepted at 3 occurrences', AcceptedLevelNarrator::describe($finding));
+        self::assertSame('worsened: accepted at 3 occurrences, now 4', AcceptedLevelNarrator::describe($finding));
     }
 
     private static function baseFinding(int|float|null $metricValue = null): Finding

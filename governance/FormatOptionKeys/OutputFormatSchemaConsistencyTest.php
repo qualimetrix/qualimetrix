@@ -525,7 +525,7 @@ final class OutputFormatSchemaConsistencyTest extends TestCase
                 && $architecture['metrics'] === null && isset($architecture['metricsNotCollectedReason'])
                 && !\array_key_exists('metrics', $full) && !\array_key_exists('metricsNotCollectedReason', $full),
             'suppressed: a finding an inline `@qmx-ignore` held back, and a configured suppressor that matched nothing' => self::suppressionsWereObserved(),
-            'breach: a finding whose own identity group exceeds its accepted level' => self::anyEntry($breach['violations'], static fn(array $v): bool => $v['acceptedLevel'] !== null && $v['baselineVerdict'] === 'breached'),
+            'breach: a finding whose own identity group exceeds its accepted level' => self::anyEntry($breach['violations'], static fn(array $v): bool => $v['acceptedLevel'] !== null && $v['baselineVerdict'] === 'worsened'),
         ];
 
         foreach ($reached as $branch => $wasReached) {
@@ -887,6 +887,10 @@ final class OutputFormatSchemaConsistencyTest extends TestCase
                 '(root)' => [
                     [self::PAGE_EN, 'json', '/\*\*Top-level keys:\*\*(?<keys>.*?`violationGroups`)/su', true],
                     [self::PAGE_RU, 'json', '/\*\*Ключи верхнего уровня:\*\*(?<keys>.*?`violationGroups`)/su', true],
+                ],
+                'baseline' => [
+                    [self::PAGE_EN, 'json', '/selection: (?<keys>`withinAccepted`.*?`inert`\. Each entry counts once\. `reasons`)/su'],
+                    [self::PAGE_RU, 'json', '/имён: (?<keys>`withinAccepted`.*?`inert`\. Каждая запись учитывается один раз\. `reasons`)/su'],
                 ],
                 'abstentions[]' => [
                     [self::PAGE_EN, 'Selected', '/Each nonempty group has(?<keys>.*?)\.\s+The first/su'],

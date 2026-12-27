@@ -182,8 +182,8 @@ final class BaselineWorkflowTest extends TestCase
             metricValue: 25,
         );
 
-        // A finding no entry bounds is reported untouched
-        self::assertSame([$newFinding], $stage->apply([$newFinding])->findings);
+        // Only the baseline verdict changes when no entry bounds a finding.
+        self::assertEquals([$newFinding->withoutBaselineEntry()], $stage->apply([$newFinding])->findings);
     }
 
     #[Test]

@@ -82,14 +82,14 @@ describe('native HTML payload consumer', () => {
     expect(() => renderDetail(bytes, data.summary, 'health.overall')).not.toThrow();
     const cells = [...document.querySelectorAll('#violations-table tbody tr')].map(row => [...row.querySelectorAll('td')].map(cell => cell.textContent));
     const record = bytes.violations.find(record => record.code === 'architecture.layer-violation');
-    expect(cells.find(row => row[0] === record.code)).toEqual([record.code, record.file, record.severity, record.message, record.recommendation, '', String(record.line)]);
+    expect(cells.find(row => row[0] === record.code)).toEqual([record.code, record.file, record.severity, record.message, record.recommendation, 'not in the baseline', String(record.line)]);
     const cx = findNode(data.tree, 'App\\Cx');
     const breach = cx.violations.find(record => record.acceptedLevel);
     renderDetail(cx, data.summary, 'health.overall');
     const row = [...document.querySelectorAll('#violations-table tbody tr td')].map(cell => cell.textContent);
     expect(row).toContain(breach.message);
     expect(row).toContain(breach.recommendation);
-    expect(row).toContain(`accepted at ${breach.acceptedLevel.describe}, now ${breach.metricValue}`);
+    expect(row).toContain(`worsened: accepted at ${breach.acceptedLevel.describe}, now ${breach.metricValue}`);
   });
 
   it('keeps a real namespace diagnostic and advice in independent DOM cells', () => {
@@ -100,7 +100,7 @@ describe('native HTML payload consumer', () => {
     const cells = [...document.querySelectorAll('#violations-table tbody tr td')].map(cell => cell.textContent);
     expect(cells).toContain(record.message);
     expect(cells).toContain(record.recommendation);
-    expect(cells).toContain(`accepted at ${record.acceptedLevel.describe}, now ${record.metricValue}`);
+    expect(cells).toContain(`worsened: accepted at ${record.acceptedLevel.describe}, now ${record.metricValue}`);
   });
 
   it('shows own class LOC and labels namespace scores as published values', () => {
@@ -124,6 +124,9 @@ describe('native HTML payload consumer', () => {
     const container = document.getElementById('treemap');
     Object.defineProperties(container, { clientWidth: { value: 1000 }, clientHeight: { value: 700 } });
     init();
+    const baseline = document.getElementById('baseline-summary');
+    expect(baseline.hidden).toBe(false);
+    expect(baseline.textContent).toContain('1 within accepted levels, 1 worsened');
     const bytes = document.querySelector('[data-path="App\\\\Cx\\\\Bytes%FF"]');
     expect(bytes).not.toBeNull();
     bytes.dispatchEvent(new window.Event('mouseenter'));

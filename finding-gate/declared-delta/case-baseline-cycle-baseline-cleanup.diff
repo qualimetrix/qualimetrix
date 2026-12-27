@@ -1,0 +1,5 @@
+--- candidate
++++ reference (mapped)
+@@ -2,1 +2,1 @@
+-  34bf9f01b08b  declaration:callable:Corpus\BaselineCycle\Stale::run@src/Stale.php complexity.ccn  (stale: nothing reported for this identity)
++  34bf9f01b08b  declaration:callable:Corpus\BaselineCycle\Stale::run@src/Stale.php complexity.ccn  (nothing reported for this identity)

@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use QmxFindingGate\Fs;
 use QmxFindingGate\Gate;
+use QmxFindingGate\GateError;
 use QmxFindingGate\GateReport;
 use QmxFindingGate\Options;
 use QmxFindingGate\Process;
@@ -238,11 +239,11 @@ final class SyntheticTreeTest extends TestCase
     {
         $tree = SyntheticTree::clean();
         foreach ([
-            [['shape' => 'magnitude', 'describe' => '1', 'count' => 1], \PHP_INT_MAX, 'accepted at 1, now ' . \PHP_INT_MAX],
-            [['shape' => 'occurrence', 'describe' => '1 occurrence', 'count' => 1], 3, 'accepted at 1 occurrence'],
+            [['shape' => 'magnitude', 'describe' => '1', 'count' => 1], \PHP_INT_MAX, 'worsened: accepted at 1, now ' . \PHP_INT_MAX],
+            [['shape' => 'occurrence', 'describe' => '1 occurrence', 'count' => 1, 'currentCount' => 2], 3, 'worsened: accepted at 1 occurrence, now 2'],
         ] as [$accepted, $value, $fragment]) {
             $finding = SyntheticTree::finding($tree['tuple'], 'replay.alpha', 'declaration:callable:Replay\\Alpha::run@src/Alpha.php');
-            $finding = array_replace($finding, ['message' => 'Message', 'recommendation' => 'Advice', 'acceptedLevel' => $accepted, 'metricValue' => $value, 'severity' => 'info']);
+            $finding = array_replace($finding, ['message' => 'Message', 'recommendation' => 'Advice', 'acceptedLevel' => $accepted, 'baselineVerdict' => 'worsened', 'metricValue' => $value, 'severity' => 'info']);
             $answers = SyntheticTree::caseAnswers('alpha', [$finding], false, []);
             $sarif = json_decode(self::publication($answers, 'format:sarif'), true, flags: \JSON_THROW_ON_ERROR);
             $gitlab = json_decode(self::publication($answers, 'format:gitlab'), true, flags: \JSON_THROW_ON_ERROR);
@@ -260,6 +261,28 @@ final class SyntheticTreeTest extends TestCase
             $html = json_decode($matches[1], true, flags: \JSON_THROW_ON_ERROR);
             self::assertSame('Message', $html['violations'][0]['message']);
         }
+    }
+
+    #[Test]
+    public function itRequiresAnExplicitVerdictAndUsesTheMeasuredOccurrenceCount(): void
+    {
+        $record = [
+            'message' => 'Message',
+            'acceptedLevel' => ['shape' => 'occurrence', 'describe' => '1 occurrence', 'count' => 1],
+            'baselineVerdict' => null,
+        ];
+        self::assertSame('Message', SyntheticTree::message($record));
+        self::assertNull(SyntheticTree::baselineText($record));
+        $record['baselineVerdict'] = 'no-entry';
+        self::assertSame('Message', SyntheticTree::message($record));
+        self::assertSame('not in the baseline', SyntheticTree::baselineText($record));
+        $record['baselineVerdict'] = 'not-compared';
+        $record['baselineReason'] = 'analysis-incomplete';
+        self::assertSame('Message (not compared: analysis-incomplete)', SyntheticTree::message($record));
+        $record['baselineVerdict'] = 'worsened';
+        $this->expectException(GateError::class);
+        $this->expectExceptionMessage('currentCount');
+        SyntheticTree::message($record);
     }
 
     #[Test]

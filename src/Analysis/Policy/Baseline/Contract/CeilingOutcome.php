@@ -29,8 +29,6 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\InertBaselineEntry;
  * {@see \Qualimetrix\Analysis\Finding\Contract\Filter\FindingFilterStageInterface},
  * may not depend on Baseline. A caller that needs them calls
  * {@see BaselineCeilingStage::judgeAll()} on the concrete type.
- *
- * @qmx-threshold health.cohesion 40.0 -- Independent immutable observations or stateless declaration operations intentionally have no shared instance-field graph; this finite class boundary keeps a further cohesion loss visible.
  */
 final readonly class CeilingOutcome
 {
@@ -58,6 +56,33 @@ final readonly class CeilingOutcome
         public array $statuses = [],
         public array $reasons = [],
     ) {}
+
+    /**
+     * Count entries before Git or drill-down selection. Inert lines can share an identity.
+     *
+     * @return array{withinAccepted: int, worsened: int, stale: int, unmeasured: int, outsideCoverage: int, notCompared: int, inert: int, reasons: array<string, int>}
+     */
+    public function entryCounts(): array
+    {
+        $counts = array_count_values($this->statuses);
+        $reasons = array_count_values($this->reasons);
+        foreach ($this->inertEntries as $entry) {
+            $code = $entry->reason->value;
+            $reasons[$code] = ($reasons[$code] ?? 0) + 1;
+        }
+        ksort($reasons);
+
+        return [
+            'withinAccepted' => $counts['accepted'] ?? 0,
+            'worsened' => $counts['worsened'] ?? 0,
+            'stale' => $counts['stale'] ?? 0,
+            'unmeasured' => $counts['unmeasured'] ?? 0,
+            'outsideCoverage' => $counts['outside-coverage'] ?? 0,
+            'notCompared' => $counts['not-compared'] ?? 0,
+            'inert' => \count($this->inertEntries),
+            'reasons' => $reasons,
+        ];
+    }
 
     public function statusFor(\Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineIdentity $identity): ?string
     {

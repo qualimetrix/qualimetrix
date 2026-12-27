@@ -91,7 +91,7 @@ final class BaselineCleanupCommandTest extends TestCase
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
         self::assertStringContainsString('could be removed', $tester->getDisplay());
-        self::assertStringContainsString('nothing reported for this identity', $tester->getDisplay());
+        self::assertStringContainsString('stale: nothing reported for this identity', $tester->getDisplay());
         self::assertSame($bytesBefore, file_get_contents($this->baselinePath));
         self::assertSame($mtimeBefore, filemtime($this->baselinePath));
     }
@@ -139,10 +139,10 @@ final class BaselineCleanupCommandTest extends TestCase
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
         self::assertStringContainsString(
-            '(not measured: this invocation did not run the rule for this channel at this level)',
+            '(unmeasured: this invocation did not run the rule for this channel at this level)',
             $tester->getDisplay(),
         );
-        self::assertStringNotContainsString('nothing reported for this identity', $tester->getDisplay());
+        self::assertStringNotContainsString('stale: nothing reported for this identity', $tester->getDisplay());
     }
 
     #[Test]
@@ -160,10 +160,10 @@ final class BaselineCleanupCommandTest extends TestCase
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
         self::assertStringContainsString('project: duplication.clone', $tester->getDisplay());
         self::assertStringContainsString(
-            '(cannot be applied: subject level is not declared by this channel in this configuration)',
+            '(inert: subject level is not declared by this channel in this configuration)',
             $tester->getDisplay(),
         );
-        self::assertStringNotContainsString('nothing reported for this identity', $tester->getDisplay());
+        self::assertStringNotContainsString('stale: nothing reported for this identity', $tester->getDisplay());
     }
 
     #[Test]

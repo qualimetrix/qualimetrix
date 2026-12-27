@@ -48,13 +48,14 @@ final readonly class AcceptedLevel
      * @param ?list<int|float> $magnitudes present exactly for `magnitude` channels, one per
      *                                     accepted member
      * @param int $count how many findings shared the identity at capture
+     * @param ?int $currentCount Measured size of a worsened occurrence group before report selection.
      *
      * @throws InvalidArgumentException when the count is not positive, or when the magnitude
      *                                  list disagrees with it — an accepted level that cannot
      *                                  be true of any group would be a misleading thing to
      *                                  print next to a finding
      */
-    public function __construct(?array $magnitudes, public int $count)
+    public function __construct(?array $magnitudes, public int $count, public ?int $currentCount = null)
     {
         if ($count < 1) {
             throw new InvalidArgumentException(\sprintf(

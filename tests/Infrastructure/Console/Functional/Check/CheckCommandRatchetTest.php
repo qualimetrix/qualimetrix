@@ -65,6 +65,48 @@ final class CheckCommandRatchetTest extends TestCase
     }
 
     #[Test]
+    public function itCannotCompareTheGroupWhenAnotherFileIsUnreadable(): void
+    {
+        chmod('src/Other.php', 0o000);
+        try {
+            if (is_readable('src/Other.php')) {
+                self::markTestSkipped('The current user can read a mode-zero file.');
+            }
+            $check = $this->check(['--format' => 'json']);
+            self::assertSame(4, $check->getStatusCode());
+            $data = json_decode($check->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+            self::assertSame(['not-compared'], array_column($data['violations'], 'baselineVerdict'));
+            self::assertSame(['analysis-incomplete'], array_column($data['violations'], 'baselineReason'));
+            self::assertSame(1, $data['baseline']['notCompared']);
+            self::assertSame(0, $data['baseline']['stale']);
+        } finally {
+            chmod('src/Other.php', 0o600);
+        }
+    }
+
+    #[Test]
+    public function itCallsAnEntryStaleWhenOnlyTheThresholdChanged(): void
+    {
+        file_put_contents('qmx.yaml', str_replace('warning: 2,', 'warning: 6,', self::RULES));
+        $check = $this->check(['--format' => 'json', '--show-stale' => true]);
+        $data = json_decode($check->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame(1, $data['baseline']['stale']);
+        self::assertStringContainsString('1 baseline entries are stale', $check->getErrorOutput());
+        self::assertStringNotContainsString('resolved', $check->getDisplay() . $check->getErrorOutput());
+    }
+
+    #[Test]
+    public function itDoesNotCallAGroupOutsideTheRecordedPathsNew(): void
+    {
+        $this->invoke(BaselineGenerateCommand::class, ['baseline' => 'partial.json', 'paths' => ['src/Accepted.php']]);
+        file_put_contents('src/Other.php', self::classOf('Other', 4));
+        $check = $this->check(['--format' => 'json', '--baseline' => 'partial.json']);
+        $data = json_decode($check->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+        $verdicts = array_column($data['violations'], 'baselineVerdict', 'file');
+        self::assertSame('no-entry', $verdicts['src/Other.php']);
+    }
+
+    #[Test]
     public function itFailsOnANewWarningOfANamedChannelOnly(): void
     {
         file_put_contents($this->root . '/src/Fresh.php', self::classOf('Fresh', 3));
@@ -134,7 +176,7 @@ final class CheckCommandRatchetTest extends TestCase
 
         $narrow = $this->check(['paths' => ['src/Accepted.php']]);
         self::assertSame(1, $narrow->getStatusCode(), $narrow->getDisplay());
-        self::assertStringContainsString('(accepted entry not compared: narrow run)', $narrow->getErrorOutput());
+        self::assertStringContainsString('(not compared: outside-coverage)', $narrow->getErrorOutput());
 
         $this->commit();
         file_put_contents($this->root . '/src/Accepted.php', self::classOf('Accepted', 4) . "// touched\n");
@@ -158,7 +200,8 @@ final class CheckCommandRatchetTest extends TestCase
         $this->configure("fail_on: {baseline.unused-entry: warning}\narchitecture:\n  coverage: warn\n  layers:\n    - {name: accepted, patterns: ['App\\Accepted']}\n");
         $rules = ['--only-rule' => ['cohesion.lcom', 'baseline.unused-entry', 'architecture.layer-declaration']];
 
-        $alone = $this->check($rules);
+        $alone = $this->check([...$rules, '--format' => 'json']);
+        self::assertSame([null], array_column(self::violations($alone), 'baselineVerdict'));
         self::assertSame(2, $alone->getStatusCode(), $alone->getDisplay());
         self::assertStringContainsString("1 configuration error fails this run, whatever fail_on says:\n  architecture.coverage-gap  ", $alone->getErrorOutput());
         self::assertStringNotContainsString('under fail_on:', $alone->getErrorOutput());

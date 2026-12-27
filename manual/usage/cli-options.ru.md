@@ -602,15 +602,15 @@ bin/qmx check src/ --clear-cache
 bin/qmx check src/ --baseline=baseline.json
 ```
 
-### `--show-resolved`
+### `--show-stale`
 
 Посчитать записи, чья полная идентичность больше не появляется в измеряемом наборе:
 
 ```bash
-bin/qmx check src/ --baseline=baseline.json --show-resolved
+bin/qmx check src/ --baseline=baseline.json --show-stale
 ```
 
-Stale требует полного сравнимого отсутствия. Stale/inert публикуют проектный Warning baseline.unused-entry с обычной политикой --fail-on. Группа, которая всё ещё срабатывает с меньшим числом элементов, не считается resolved.
+Stale требует полного сравнимого отсутствия. Stale/inert публикуют проектный Warning baseline.unused-entry с обычной политикой --fail-on. Группа, которая всё ещё срабатывает с меньшим числом элементов, не считается устаревшей. Запись может устареть и при одном лишь повышении порога.
 
 ### Lifecycle-команды baseline
 

@@ -24,30 +24,22 @@ final class AcceptedLevelNarrator
      */
     public static function describe(Finding $finding): ?string
     {
+        if ($finding->baselineVerdict === 'no-entry') {
+            return 'not in the baseline';
+        }
+        if ($finding->baselineVerdict === 'not-compared') {
+            return 'not compared: ' . $finding->uncomparedReason;
+        }
         $accepted = $finding->acceptedLevel;
-
-        if ($accepted === null) {
+        if ($finding->baselineVerdict !== 'worsened' || $accepted === null) {
             return null;
         }
 
-        if ($finding->uncomparedReason !== null) {
-            return \sprintf('accepted at %s; not compared: %s', $accepted->describe(), $finding->uncomparedReason);
-        }
+        $current = $accepted->shape() === ChannelShape::Occurrence
+            ? $accepted->currentCount
+            : self::formatCurrent($finding->metricValue);
 
-        if ($accepted->shape() === ChannelShape::Occurrence) {
-            // An occurrence channel's accepted level is a count. The group
-            // size the mechanism compared it against is not something a
-            // single Finding carries, so there is no honest "now" to print.
-            return \sprintf('accepted at %s', $accepted->describe());
-        }
-
-        $current = self::formatCurrent($finding->metricValue);
-
-        if ($current === null) {
-            return \sprintf('accepted at %s', $accepted->describe());
-        }
-
-        return \sprintf('accepted at %s, now %s', $accepted->describe(), $current);
+        return 'worsened: accepted at ' . $accepted->describe() . ($current === null ? '' : ', now ' . $current);
     }
 
     /**

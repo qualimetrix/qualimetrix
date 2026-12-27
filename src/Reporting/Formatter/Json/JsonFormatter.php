@@ -57,6 +57,7 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
             ...($report->coverage?->movementFields() ?? []),
             'projectScope' => $report->projectScope?->toArray(),
             'configurationDiagnostics' => $report->configurationDiagnostics,
+            'baseline' => $report->selection->baselineDocument(),
             'abstentions' => $this->populationDocument($report),
             ...$this->metricSections($report, $context, $topN),
             'violations' => $this->formatViolations($outputFindings, $context, $report),

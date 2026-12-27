@@ -88,7 +88,7 @@ final class AcceptedCyclesTest extends TestCase
         $result = $run->run($case, 'qmx.yaml', self::capture($old, $mode));
         self::assertSame(0, $result->exitCode, $result->stderr);
         self::assertSame([self::SHORTCUT], $result->findings);
-        self::assertNull($result->diagnostics[0]['baselineVerdict']);
+        self::assertSame('no-entry', $result->diagnostics[0]['baselineVerdict']);
         self::assertSame([], $result->staleEntries);
     }
 
@@ -120,7 +120,7 @@ final class AcceptedCyclesTest extends TestCase
         $result = $run->run($case, 'qmx.yaml', self::capture($old, $mode));
         self::assertSame(0, $result->exitCode, $result->stderr);
         self::assertEqualsCanonicalizing([self::CYCLE, ...$joining], $result->findings);
-        self::assertSame([null, null, null], array_column($result->diagnostics, 'baselineVerdict'));
+        self::assertSame(['no-entry', 'no-entry', 'no-entry'], array_column($result->diagnostics, 'baselineVerdict'));
         self::assertSame(['Circular dependency (4 classes): A → B → A. architecture.cycle-edge: 6 identities, 6 sites.'], array_column(self::summaries($result), 'message'));
         self::assertCount(2, $result->staleEntries);
         foreach (self::summaries($before) as $cycle) {

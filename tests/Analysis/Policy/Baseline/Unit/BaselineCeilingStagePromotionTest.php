@@ -106,6 +106,10 @@ final class BaselineCeilingStagePromotionTest extends TestCase
         );
         self::assertNotNull($reported[0]->acceptedLevel);
         self::assertNull($reported[0]->acceptedLevel->magnitudes, 'an occurrence channel accepts a count, not a value');
+        foreach ($reported as $member) {
+            self::assertSame('worsened', $member->baselineVerdict);
+            self::assertSame(4, $member->acceptedLevel?->currentCount);
+        }
         self::assertSame('3 occurrences', $reported[0]->acceptedLevel->describe());
     }
 

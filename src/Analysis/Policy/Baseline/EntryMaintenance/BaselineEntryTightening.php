@@ -42,7 +42,12 @@ final readonly class BaselineEntryTightening
     {
         $status = $judgement->statusFor($entry->identity);
         if ($status === 'not-compared' || $status === 'unmeasured' || $status === 'outside-coverage') {
-            return [$entry, BaselineEntryUpdateOutcome::notCompared($entry->identity, $judgement->reasonFor($entry->identity) ?? 'metadata-unknown')];
+            $reason = $judgement->reasonFor($entry->identity) ?? 'metadata-unknown';
+            // An invalid boundary refuses a rewrite even though its findings remain unpromoted.
+            if (\in_array($reason, [BaselineUpdateRefusalReason::UndeclaredChannel->value, BaselineUpdateRefusalReason::ShapeMismatch->value], true)) {
+                return [$entry, BaselineEntryUpdateOutcome::refused($entry->identity, BaselineUpdateRefusalReason::from($reason))];
+            }
+            return [$entry, BaselineEntryUpdateOutcome::notCompared($entry->identity, $reason, $status)];
         }
         if ($group === null) {
             return [$entry, BaselineEntryUpdateOutcome::skipped($entry->identity)];
