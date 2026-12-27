@@ -1,9 +1,0 @@
---- candidate
-+++ reference (mapped)
-@@ -478,3 +478,3 @@
--        "violationCount": 2,
--        "errorCount": 0,
--        "warningCount": 2,
-+        "violationCount": 0,
-+        "errorCount": 0,
-+        "warningCount": 0,
