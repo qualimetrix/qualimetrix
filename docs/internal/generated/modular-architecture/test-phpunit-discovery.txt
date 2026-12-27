@@ -373,6 +373,7 @@ Available tests:
  - QmxFindingGate\Tests\DeclaredRecordsTest::itWithdrawsAnUncapturableProjectGroupWithoutInventingABaselineEntry
  - QmxFindingGate\Tests\DeclaredStructuralMapsTest::itMovesOriginalValuesSimultaneouslyWithoutInventingCredit
  - QmxFindingGate\Tests\DeclaredStructuralMapsTest::itPreservesIdleInputBytesAndKeepsTheMoveStale
+ - QmxFindingGate\Tests\DeclaredStructuralMapsTest::itProjectsOnlyTheTwoNamespaceMapsOfTheWitnessedCase
  - QmxFindingGate\Tests\DeclaredStructuralMapsTest::itProjectsOnlyWitnessedArchitectureInputsAndCreditsOnlyTheirOwnCases
  - QmxFindingGate\Tests\DeclaredStructuralMapsTest::itRefusesAStructuralMapRowItCouldNotApply"a misdirected lift"
  - QmxFindingGate\Tests\DeclaredStructuralMapsTest::itRefusesAStructuralMapRowItCouldNotApply"a move onto itself"
@@ -2067,10 +2068,14 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"an unknown key of a computed metric"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"an unknown key of a map"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"an unknown rule"
+ - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"bare namespace key"
+ - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"incomplete namespace band"
+ - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"named namespace band"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"spaces are blank"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"text with a space inside is not blank"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"the minimum itself"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"two shorthands into one leaf"
+ - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"unknown namespace band field"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"{} on a list"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"{} on a scalar"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\EditorSchema\EditorSchemaEngineAgreementTest::itNeverRefusesWhatTheEngineAccepts"~ as a list item"
@@ -5335,25 +5340,53 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Unit\WeightedHealthFormulaTest::itRefusesPartialDuplicateOrInvalidCanonicalTerms
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\AttributeArgumentCouplingIntegrationTest::itMeasuresAnAttributeArgumentReferenceAsTheSameReferenceInCode
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itAcceptsPopularityAndRefusesGrowingOutgoingDependencies
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itAttributesMixedWritersAndDeduplicatesInstalledSources
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itAuditsADevNamespaceOnlyWhenTheRunIncludesItsRoot
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itAuditsOnlyTheCanonicalSpellingAndBindsShadowedSmallNamespaces
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itCallsAStricterInlineCapAGuardUnlessTheRuleIsLeftOut
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itCapsOnePopularClassMoreStrictlyThanTheRest
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itCountsDistinctKeysAfterMergingAndChecksTheNameByteLimit
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itDistinguishesTheLastRemovedPairFromAnActiveAudit
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itIsSwitchedOnAndSelectedByLevelFromTheCommandLine#0
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itIsSwitchedOnAndSelectedByLevelFromTheCommandLine#1
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itIsSwitchedOnAndSelectedByLevelFromTheCommandLine#2
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itIsSwitchedOnAndSelectedByLevelFromTheCommandLine#3
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itJudgesANamespaceOnClassesSoThatSplittingANeighbourChangesNothing
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itJudgesEachWrittenLimitEvenWhenDisabledOrOverridden#0
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itJudgesEachWrittenLimitEvenWhenDisabledOrOverridden#1
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itJudgesEachWrittenLimitEvenWhenDisabledOrOverridden#2
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itJudgesEachWrittenLimitEvenWhenDisabledOrOverridden#3
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itJudgesEachWrittenLimitEvenWhenDisabledOrOverridden#4
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itJudgesEachWrittenLimitEvenWhenDisabledOrOverridden#5
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itJudgesEachWrittenLimitEvenWhenDisabledOrOverridden#6
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itJudgesEachWrittenLimitEvenWhenDisabledOrOverridden#7
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itJudgesEachWrittenLimitEvenWhenDisabledOrOverridden#8
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itJudgesEachWrittenLimitEvenWhenDisabledOrOverridden#9
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itKeepsALowerExactPairBesideABareKeyAndALaterSubtree
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itKeepsTheAcceptedMissWhenACompatibleDevRootAppears
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itKeepsTheCeilingOfEachDirectionApartInTheBaseline
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itKeepsTheOtherLevelOnWhenAnUpperLayerWritesOneLimit
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itLeavesBareOnlyLimitsInactive#0
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itLeavesBareOnlyLimitsInactive#1
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itLeavesBareOnlyLimitsInactive#2
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itLeavesBareOnlyLimitsInactive#3
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itLetsAnUpperLayerSwitchOffWhatALowerOneSwitchedOn#0
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itLetsAnUpperLayerSwitchOffWhatALowerOneSwitchedOn#1
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itLetsAnUpperLayerSwitchOffWhatALowerOneSwitchedOn#2
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itLetsAnUpperLayerSwitchOffWhatALowerOneSwitchedOn#3
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itLetsAnUpperLayerSwitchOffWhatALowerOneSwitchedOn#4
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itPreservesTheClassBoundaryWhenANamespaceAnswerIsAmbiguous#0
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itPreservesTheClassBoundaryWhenANamespaceAnswerIsAmbiguous#1
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itRefusesALimitWithoutALevelAndNamesTheLevels#0
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itRefusesALimitWithoutALevelAndNamesTheLevels#1
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itRefusesALimitWithoutALevelAndNamesTheLevels#2
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itRefusesToSelectALevelNothingSwitchedOn
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itRemovesOnlyTheDeletedSelectorAfterOneMissMovesToInstalledConfiguration
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itSelectsOneCompleteNamespaceBandAcrossLayers#0
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itSelectsOneCompleteNamespaceBandAcrossLayers#1
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itSharesTheCompleteMainScopeWithBothDirectiveSweeps
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itStaysSilentUntilItIsAskedFor
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\EfferentLimitIntegrationTest::itWithholdsAMissWhenTheCollectionIsIncompleteOrNarrowed
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itAllowsExactNamespaceSelectionWithAnExplicitOption#0
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itAllowsExactNamespaceSelectionWithAnExplicitOption#1
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itAllowsExactNamespaceSelectionWithAnExplicitOption#2
@@ -8988,6 +9021,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Finding\Unit\Population\PopulationSessionTest::itBoundsDistinctCanonicalExamplesAndKeepsOccurrenceCounts
  - Qualimetrix\Tests\Analysis\Finding\Unit\Population\PopulationSessionTest::itCountsHealthyMembersWithoutRetainingTheirIdentities
  - Qualimetrix\Tests\Analysis\Finding\Unit\Population\PopulationSessionTest::itFindsAllRequestedDataGapsAcrossPartitionsInRequestOrder
+ - Qualimetrix\Tests\Analysis\Finding\Unit\Population\PopulationSessionTest::itKeepsAllWithheldLimitIdentitiesOncePerPartition
  - Qualimetrix\Tests\Analysis\Finding\Unit\Population\PopulationSessionTest::itPublishesPopulationGroupsBySemanticFieldsRatherThanStorageKeys
  - Qualimetrix\Tests\Analysis\Finding\Unit\Population\PopulationSessionTest::itReleasesTransientMetricInputsAfterFreezing
  - Qualimetrix\Tests\Analysis\Finding\Unit\PredicateFilterStageTest::itKeepsWhatThePredicateIncludesAndCollectsWhatItDoesNot
@@ -12529,6 +12563,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\MultiNamespaceAnalysisTest::itPreservesNamespaceContributionsAcrossTheWorkerWire
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\SkippedEntryReachesCoverageTest::itGivesASkippedEntryATerminalStateAndMarksTheRunIncomplete
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\SkippedEntryReachesCoverageTest::itLeavesACleanTreeComplete
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itCapturesNamespaceReachOnceBeforeRulesAndReplay#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itCapturesNamespaceReachOnceBeforeRulesAndReplay#1
  - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itCapturesTheWinningLinkWithoutReadingTheRouteAgain
  - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itChecksOutsideDenominatorBeforeAndAfterDiscovery#0
  - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itChecksOutsideDenominatorBeforeAndAfterDiscovery#1
@@ -12767,8 +12803,11 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopePathsTest::itProvidesBuiltInsThatMatchReservedDirectoriesAtAnyDepth
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\RunConfigurationResolverTest::itCountsALiteralNamespaceSuppressionValueTheInvocationAdds
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\RunConfigurationResolverTest::itKeepsRelativePathsRootedAtIngressWhenTheProcessDirectoryChanges
+ - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\RunConfigurationResolverTest::itRecordsWhetherALiteralNamespaceSuppressionValueIsConfigured"bare namespace key"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\RunConfigurationResolverTest::itRecordsWhetherALiteralNamespaceSuppressionValueIsConfigured"empty namespace limits"
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\RunConfigurationResolverTest::itRecordsWhetherALiteralNamespaceSuppressionValueIsConfigured"global exact"
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\RunConfigurationResolverTest::itRecordsWhetherALiteralNamespaceSuppressionValueIsConfigured"global regex only"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\RunConfigurationResolverTest::itRecordsWhetherALiteralNamespaceSuppressionValueIsConfigured"named namespace pair"
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\RunConfigurationResolverTest::itRecordsWhetherALiteralNamespaceSuppressionValueIsConfigured"none"
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\RunConfigurationResolverTest::itRecordsWhetherALiteralNamespaceSuppressionValueIsConfigured"rule channel exact"
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\RunConfigurationResolverTest::itRecordsWhetherALiteralNamespaceSuppressionValueIsConfigured"rule channel regex only"
@@ -16186,8 +16225,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\RuntimeConfiguratorTest::itRestoresThePreviousErrorHandlerAfterResetFailure
  - Qualimetrix\Tests\Infrastructure\Console\Integration\RuntimeConfiguratorTest::itWarnsOnceWhenTheDefaultCacheIsDisabledForAnUnusableDirectory
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itBoundsRemovedNamesAndTheirAncestorsBeforeRetainingTheRoster
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itCapturesOneAnswerForABroadLimitAcrossManyDevelopmentRoots
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itCapturesWithoutPlacementRequests
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itChargesManifestMappingsEvenWhenTheTargetsCoincide
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itChargesOneEntryAndTheHeadAndAnswerBytesForEachCapturedHead
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itChargesOnlyTheDecodesNeededToFindTheFirstLiteral
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itChargesRepeatedCliSpellingsByBytesAndEntries#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itChargesRepeatedCliSpellingsByBytesAndEntries#1
