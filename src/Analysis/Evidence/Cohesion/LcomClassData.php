@@ -179,7 +179,7 @@ final class LcomClassData
         $accesses = ($this->propertyAccesses[$methodName] ?? []) + ($this->deferredPropertyAccesses[$methodName] ?? []);
         unset($accesses[LcomMethodPopulation::ANY_PROPERTY]);
 
-        return array_keys($accesses);
+        return array_map(strval(...), array_keys($accesses));
     }
 
     /**
@@ -230,7 +230,8 @@ final class LcomClassData
         ];
         foreach ($imports as [$facts, $add]) {
             foreach (array_keys($facts[$original] ?? []) as $member) {
-                $add($effectiveName, $member);
+                // PHP stores integer-like member names as integer array keys.
+                $add($effectiveName, (string) $member);
             }
         }
     }

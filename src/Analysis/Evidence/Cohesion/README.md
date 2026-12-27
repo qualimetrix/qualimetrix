@@ -24,7 +24,9 @@ encodes declaration member facts, deferred-access and method-reference rows, and
 `CohesionFactProjectionTrait` publishes those rows under declaration subjects.
 `CohesionDeclarationData` records declared members from their AST nodes and
 keeps them separate from the LCOM graph;
-`CohesionMethodReachability` follows instance calls to property reads;
+`CohesionMethodReachability` follows instance calls to property reads.
+Property lists and trait imports restore string names from PHP array keys
+so that numeric names such as `0` survive composition and stay distinct from `00`;
 `CohesionTraitComposition` resolves effective class members before metrics are
 calculated.
 

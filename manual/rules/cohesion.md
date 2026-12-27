@@ -172,6 +172,8 @@ selections and class overrides; an unread trait is reported, not assumed empty.
 
 TCC measures how connected the public methods of a class are through shared property access. If two public methods both read or write the same property (`$this->property`), they are considered **directly connected**.
 
+Numeric property names retain leading zeros. For example, `$this->{'0'}` and `$this->{'00'}` refer to different properties, even when a trait supplies one of the methods.
+
 `TCC = NDC / NP`
 
 Where:

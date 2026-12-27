@@ -91,7 +91,7 @@ final class TccLccClassData
      */
     public function getPropertiesAccessedBy(string $methodName): array
     {
-        return array_keys($this->propertyAccesses[$methodName] ?? []);
+        return array_map(strval(...), array_keys($this->propertyAccesses[$methodName] ?? []));
     }
 
     /**

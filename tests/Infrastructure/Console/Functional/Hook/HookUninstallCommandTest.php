@@ -144,6 +144,7 @@ final class HookUninstallCommandTest extends TestCase
         // Create backup
         $backupPath = $hookPath . '.backup';
         file_put_contents($backupPath, "#!/bin/bash\necho 'Backup hook'\n");
+        self::assertTrue(chmod($backupPath, 0640));
 
         $command = new HookUninstallCommand(new GitRepositoryLocator(), new RunningBinaryLocator(), new \Qualimetrix\Infrastructure\Console\Hook\HookFileTransaction(new ErrorStream()));
 
@@ -166,7 +167,7 @@ final class HookUninstallCommandTest extends TestCase
         self::assertStringContainsString('Backup hook', $content);
 
         // The restored hook retains the user's original mode.
-        self::assertSame(0644, fileperms($hookPath) & 07777);
+        self::assertSame(0640, fileperms($hookPath) & 07777);
         self::assertFileDoesNotExist($backupPath);
     }
 

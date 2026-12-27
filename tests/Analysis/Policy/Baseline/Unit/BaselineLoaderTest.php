@@ -200,6 +200,23 @@ final class BaselineLoaderTest extends TestCase
             JSON);
     }
 
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itRefusesANullByteInGeneratedBeforeParsingTheDate(bool $compact): void
+    {
+        $json = str_replace('"version": 14', '"version": 15', self::canonicalDocument());
+        if ($compact) {
+            $json = json_encode(json_decode($json, false, 512, \JSON_THROW_ON_ERROR), \JSON_THROW_ON_ERROR);
+        }
+        $timestamp = '2026-08-05T12:00:00+03:00';
+        self::assertSame($timestamp, $this->loadJson($json)->generated->format('c'));
+
+        $this->expectException(ConfigurationRefusal::class);
+        $this->expectExceptionMessage('generated');
+        $this->loadJson(str_replace($timestamp, $timestamp . '\u0000', $json), 'invalid.json');
+    }
+
     /**
      * `generated` is ISO 8601, and `new DateTimeImmutable($s)` accepts far more than
      * that: a relative expression parses into a perfectly valid timestamp

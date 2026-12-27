@@ -30,7 +30,7 @@ final class CohesionMethodReachability
             }
         }
 
-        return array_keys($properties);
+        return array_map(strval(...), array_keys($properties));
     }
 
     private static function instanceCallee(LcomClassData $data, string $callee): ?string
