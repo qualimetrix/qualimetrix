@@ -1,1 +1,21 @@
 surface	file	reason
+case:attribute-argument-edges|format:suppressed	declared-delta/case-attribute-argument-edges-format-suppressed.diff	The rule selection excludes architecture.contract-leak from execution.
+case:baseline-cycle|format:suppressed	declared-delta/case-baseline-cycle-format-suppressed.diff	The rule selection excludes architecture.contract-leak from execution.
+case:config-precedence|format:suppressed	declared-delta/case-config-precedence-format-suppressed.diff	The rule selection excludes architecture.contract-leak from execution.
+case:contract-leak|baseline-file	declared-delta/case-contract-leak-baseline-file.diff	Removing the new contract leak entry leaves the empty baseline object on separate lines.
+case:contract-leak|check:output:file	declared-delta/case-contract-leak-check-output-file.diff	Report the signature warning for Gateway returning the internal Payment type.
+case:contract-leak|directives	declared-delta/case-contract-leak-directives.diff	Report the signature warning for Gateway returning the internal Payment type.
+case:contract-leak|format:json	declared-delta/case-contract-leak-format-json.diff	Report the signature warning for Gateway returning the internal Payment type.
+case:contract-leak|format:metrics	declared-delta/case-contract-leak-format-metrics.diff	Report the signature warning for Gateway returning the internal Payment type.
+case:directive-placement|format:suppressed	declared-delta/case-directive-placement-format-suppressed.diff	The rule selection excludes architecture.contract-leak from execution.
+case:discovery|format:suppressed	declared-delta/case-discovery-format-suppressed.diff	The rule selection excludes architecture.contract-leak from execution.
+case:documented-types|format:suppressed	declared-delta/case-documented-types-format-suppressed.diff	The rule selection excludes architecture.contract-leak from execution.
+case:duplication-size|format:suppressed	declared-delta/case-duplication-size-format-suppressed.diff	The rule selection excludes architecture.contract-leak from execution.
+case:incomplete-directory-symlink|format:suppressed	declared-delta/case-incomplete-directory-symlink-format-suppressed.diff	The rule selection excludes architecture.contract-leak from execution.
+case:only-rules|format:suppressed	declared-delta/case-only-rules-format-suppressed.diff	The rule selection excludes architecture.contract-leak from execution.
+case:parallel-files|format:suppressed	declared-delta/case-parallel-files-format-suppressed.diff	The rule selection excludes architecture.contract-leak from execution.
+case:scoped-layers|format:suppressed	declared-delta/case-scoped-layers-format-suppressed.diff	The rule selection excludes architecture.contract-leak from execution.
+case:stderr-warning|format:suppressed	declared-delta/case-stderr-warning-format-suppressed.diff	The rule selection excludes architecture.contract-leak from execution.
+case:suppression|format:suppressed	declared-delta/case-suppression-format-suppressed.diff	The rule selection excludes architecture.contract-leak from execution.
+case:threshold-raising|format:suppressed	declared-delta/case-threshold-raising-format-suppressed.diff	The rule selection excludes architecture.contract-leak from execution.
+case:utf8-identifier|format:suppressed	declared-delta/case-utf8-identifier-format-suppressed.diff	The rule selection excludes architecture.contract-leak from execution.

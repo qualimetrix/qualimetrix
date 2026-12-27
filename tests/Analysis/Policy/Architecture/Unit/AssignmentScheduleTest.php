@@ -309,6 +309,7 @@ final class AssignmentScheduleTest extends TestCase
             $policy,
             static fn() => new InternalAccessOptions(enabled: false),
             static fn() => new GroupCycleOptions(enabled: false),
+            static fn() => new \Qualimetrix\Analysis\Policy\Architecture\ContractLeak\ContractLeakOptions(enabled: false),
         );
     }
 }

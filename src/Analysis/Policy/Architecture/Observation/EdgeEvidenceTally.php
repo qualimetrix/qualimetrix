@@ -21,10 +21,13 @@ final class EdgeEvidenceTally
     public readonly bool $checkAllowedCycles;
 
     /** @var list<LayerEdge> */
+    private array $leaks = [];
+
+    /** @var list<LayerEdge> */
     private array $publicSites = [];
 
     /** @var array<string, LayerDefinition> */
-    private array $restricted = [];
+    private readonly array $restricted;
 
     /** @var list<LayerEdge> */
     private array $forbidden = [];
@@ -55,11 +58,7 @@ final class EdgeEvidenceTally
         $this->checkAllowedCycles = $allowed && $view->needsAllowedCycleCheck();
         $this->observed = $observe && $view->acyclic() ? new GroupGraph() : null;
         $this->allowed = $this->checkAllowedCycles ? new GroupGraph() : null;
-        foreach ($view->layers() as $layer) {
-            if ($layer->exposes() !== null) {
-                $this->restricted[$layer->name()] = $layer;
-            }
-        }
+        $this->restricted = array_column(array_filter($view->layers(), static fn($layer): bool => $layer->exposes() !== null), null, 'name');
     }
 
     /** @return array{?LayerMatch, ?LayerMatch} */
@@ -124,9 +123,6 @@ final class EdgeEvidenceTally
     {
         $from = $edge->fromMatch->layerName;
         $to = $edge->toMatch->layerName;
-        if ($from === $to) {
-            return;
-        }
         if ($edge->joinsCycles) {
             $this->observed?->add($from, $to, $edge->dependency);
         }
@@ -144,6 +140,13 @@ final class EdgeEvidenceTally
         $this->recordAllowedSite($edge, $admitted);
     }
 
+    public function recordLeak(LayerEdge $edge): void
+    {
+        if ($edge->leaksContract($this->restricted, $this->view->registry())) {
+            $this->leaks[] = $edge;
+        }
+    }
+
     /** @param array<string, bool> $admitted */
     private function recordAllowedSite(LayerEdge $edge, array $admitted): void
     {
@@ -152,24 +155,13 @@ final class EdgeEvidenceTally
         if (!$internal && !$cycle) {
             return;
         }
-        if ($this->isInternal($edge->toMatch, $edge->dependency)) {
+        if ($edge->isInternalTarget($this->restricted, $this->view->registry())) {
             if ($internal) {
                 $this->internal[] = $edge;
             }
         } elseif ($cycle && $edge->joinsCycles) {
             $this->publicSites[] = $edge;
         }
-    }
-
-    private function isInternal(LayerMatch $to, Dependency $dependency): bool
-    {
-        $target = $this->restricted[$to->layerName] ?? null;
-        if ($target === null) {
-            return false;
-        }
-        $context = $this->view->registry()->contextFactory()->build($dependency->targetLogical());
-
-        return !$target->exposesClass($context->fqn);
     }
 
     public function evidence(): EdgeWalkEvidence
@@ -186,7 +178,7 @@ final class EdgeEvidenceTally
             }
         }
         return new EdgeWalkEvidence(
-            edges: ['forbidden' => $this->forbidden, 'internal' => $this->internal, 'cyclic' => $cyclic],
+            edges: ['forbidden' => $this->forbidden, 'internal' => $this->internal, 'cyclic' => $cyclic, 'leak' => $this->leaks],
             coverageState: $this->coverage,
             assignedHits: $this->assignedHits,
             symbolSets: $this->sets,

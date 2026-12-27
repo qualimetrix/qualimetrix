@@ -18,6 +18,7 @@ final readonly class HypotheticalProject
      * @param list<string> $stated the classes whose parents, interfaces and attributes are all in the dependencies
      * @param list<string> $links the dependencies in words, the asked ones first
      * @param int $asked how many of the links are asked about, by one case or by several that share the project
+     * @param list<int> $unknownSignatures native links probed as visible because their visibility was unstated
      */
     public function __construct(
         public array $dependencies,
@@ -26,6 +27,7 @@ final readonly class HypotheticalProject
         public array $stated,
         public array $links = [],
         public int $asked = 0,
+        public array $unknownSignatures = [],
     ) {}
 
     /** @return list<SymbolPath> */
@@ -72,6 +74,7 @@ final readonly class HypotheticalProject
             $this->stated,
             $this->links,
             $this->asked,
+            array_values(array_intersect($this->unknownSignatures, $asked)),
         );
     }
 

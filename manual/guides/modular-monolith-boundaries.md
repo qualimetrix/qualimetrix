@@ -200,6 +200,8 @@ bin/qmx check src/ --only-rule='architecture.*' --format=text
 
 `Orders\Checkout` may use `Billing\Contract\AmountQuery`. Calling `Billing\Internal\Calculator` through a recorded type produces `architecture.internal-access`. Each module exposes only its own contract. The wildcard permits all module pairs; `allow_cross_instance` acknowledges this breadth. For just two static layers, use `allow: {orders: [billing], billing: [{target: orders, allow_cycle: true}]}` to permit the [return direction](../rules/architecture/dependencies.md#allow-cycle) and keep the cycle check for the rest. With the wildcard above, a return dependency can still form a [group cycle](../rules/architecture/cycles.md#group-cycle). A private target keeps its internal-access finding with a cycle explanation. Class cycles remain independently reportable.
 
+To check the contract itself, add `encapsulation: signature` next to `exposes` in the template. If `AmountQuery` returns `Billing\Internal\Amount`, [architecture.contract-leak](../rules/architecture/dependencies.md#contract-leak) reports the return type even if Orders never calls it. Choose `strict` if creating a `Calculator` inside the contract should also fail the check.
+
 ## C6. Will a baseline hide a new dependency?
 
 With C1's config, capture the existing forbidden reference, then change the code

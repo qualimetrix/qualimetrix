@@ -14,6 +14,8 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
  */
 final class CaseLinks
 {
+    public const array NATIVE_TYPES = [DependencyType::TypeHint, DependencyType::PropertyType, DependencyType::ConstantType];
+
     private function __construct() {}
 
     /**

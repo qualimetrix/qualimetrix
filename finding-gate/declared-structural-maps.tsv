@@ -1,1 +1,2 @@
 document	from	to	shape	reason
+config	architecture.layers	architecture.layers	contract-leak	The reference understands the exposed gateway but has no signature encapsulation policy.

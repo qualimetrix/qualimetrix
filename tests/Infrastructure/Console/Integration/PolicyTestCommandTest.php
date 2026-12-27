@@ -77,7 +77,7 @@ final class PolicyTestCommandTest extends TestCase
     #[Test]
     public function itAnswersAsCheckDoes(): void
     {
-        $this->configure();
+        $this->configure(ordersMode: 'signature');
         $entries = [];
         foreach ([
             ['Billing\Api\A%s', 'Billing\Domain\T%s'],
@@ -89,6 +89,8 @@ final class PolicyTestCommandTest extends TestCase
                 $entries[] = $this->plant([\sprintf($source, ucfirst($kind->value)), \sprintf($target, ucfirst($kind->value))], $kind);
             }
         }
+        $entries[] = $this->plant(['Orders\Port\Visible', 'Orders\Domain\First'], DependencyType::TypeHint) + ['signature' => true];
+        $entries[] = $this->plant(['Orders\Port\Hidden', 'Orders\Domain\Second'], DependencyType::PropertyType) + ['signature' => false];
         // Each route has contexts of its own: one tree must not close another route.
         $entries[] = $this->plant(['Billing\Domain\Start', 'Glue\Middle', 'Stock\Domain\End'], DependencyType::New_);
         $entries[] = $this->plant(['Left\Domain\Start', 'Right\Domain\Middle', 'Left\Domain\End'], DependencyType::New_);
@@ -120,13 +122,57 @@ final class PolicyTestCommandTest extends TestCase
         }
         ksort($rules);
         self::assertSame([
-            'architecture.forbidden-reach', 'architecture.group-cycle', 'architecture.internal-access',
+            'architecture.contract-leak', 'architecture.forbidden-reach', 'architecture.group-cycle', 'architecture.internal-access',
             'architecture.layer-violation', 'architecture.unassigned-class',
         ], array_keys($rules), 'The tree has to provoke every rule the command can name.');
 
+        self::assertSame(['architecture.contract-leak'], $answers['App\Orders\Port\Visible type_hint']['subjects']);
+        self::assertArrayNotHasKey('subjects', $answers['App\Orders\Port\Hidden property_type'] ?? []);
         $report = $this->test($entries, 0);
         self::assertSame([], $report['failures']);
         self::assertSame(\count($entries), $report['judged']['cases']);
+    }
+
+    #[Test]
+    public function itLeavesOnlySignatureDependentAnswersOpen(): void
+    {
+        $layer = ['name' => '{bc}', 'patterns' => ['App\{bc}\**'], 'exposes' => ['App\{bc}\Port\**']];
+        $this->configure(architecture: ['views' => [
+            'surface' => ['layers' => [$layer + ['encapsulation' => 'signature']]],
+            'strict' => ['layers' => [$layer + ['encapsulation' => 'strict']]],
+            'ordinary' => ['layers' => [$layer]],
+        ]]);
+        $edge = 'App\Orders\Port\Api -> App\Orders\Domain\Detail';
+        $leak = 'architecture.contract-leak';
+        $both = ['surface' => $leak, 'strict' => $leak];
+        $strict = ['strict' => $leak];
+        $types = ['type_hint', 'property_type', 'constant_type'];
+        $this->test([
+            ['edge' => $edge, 'kind' => $types, 'signature' => true, 'expect' => $both],
+            ['edge' => $edge, 'kind' => $types, 'signature' => false, 'expect' => $strict],
+            ['edge' => $edge, 'kind' => ['extends', 'implements'], 'expect' => $both],
+            ['edge' => $edge, 'kind' => ['new', 'trait_use', 'docblock'], 'expect' => $strict],
+            ['edge' => 'App\Orders\Port\Api -> App\Orders\Port\Model', 'kind' => 'type_hint', 'expect' => 'allowed'],
+        ], 0);
+
+        foreach ([$both, $strict] as $expected) {
+            $failures = $this->test([['edge' => $edge, 'kind' => $types, 'expect' => $expected]], 2)['failures'];
+            self::assertSame(['surface'], array_column($failures, 'view'));
+            self::assertSame(['undecided'], array_column($failures, 'actual'));
+            self::assertEqualsCanonicalizing($types, $failures[0]['kinds']);
+            self::assertStringContainsString('signature', $failures[0]['note']);
+        }
+        $route = 'App\Orders\Port\Start -> ' . $edge;
+        $failures = $this->test([['edge' => $route, 'kind' => 'type_hint', 'expect' => 'allowed']], 2)['failures'];
+        self::assertSame(['surface' => 'undecided', 'strict' => $leak], array_column($failures, 'actual', 'view'));
+
+        $failures = $this->test([['edge' => $edge, 'expect' => $strict]], 2)['failures'];
+        $byAnswer = array_column($failures, 'kinds', 'actual');
+        self::assertEqualsCanonicalizing($types, $byAnswer['undecided']);
+        self::assertEqualsCanonicalizing(['extends', 'implements'], $byAnswer[$leak]);
+
+        $this->configure(rules: [$leak => ['enabled' => false]], ordersMode: 'signature');
+        $this->test([['edge' => $edge, 'kind' => $types, 'expect' => ['roles' => self::VIOLATION, 'subjects' => 'allowed']]], 0);
     }
 
     /**
@@ -896,9 +942,9 @@ final class PolicyTestCommandTest extends TestCase
 
     /**
      * @param array<string, array<string, mixed>> $rules
-     * @param array<string, int> $architecture
+     * @param array<string, mixed> $architecture
      */
-    private function configure(string $root = '', array $rules = [], string $failOn = 'warning', array $architecture = []): void
+    private function configure(string $root = '', array $rules = [], string $failOn = 'warning', array $architecture = [], ?string $ordersMode = null): void
     {
         file_put_contents('qmx.yaml', $root . "fail_on: {$failOn}\n" . Yaml::dump([
             'paths' => ['src'],
@@ -918,7 +964,7 @@ final class PolicyTestCommandTest extends TestCase
                 'subjects' => [
                     'layers' => [
                         ['name' => 'billing', 'patterns' => ['App\Billing\**']],
-                        ['name' => 'orders', 'patterns' => ['App\Orders\**'], 'exposes' => ['App\Orders\Port\**']],
+                        ['name' => 'orders', 'patterns' => ['App\Orders\**'], 'exposes' => ['App\Orders\Port\**']] + ($ordersMode === null ? [] : ['encapsulation' => $ordersMode]),
                         ['name' => 'stock', 'patterns' => ['App\Stock\**']],
                         ['name' => 'left', 'patterns' => ['App\Left\**']],
                         ['name' => 'right', 'patterns' => ['App\Right\**']],

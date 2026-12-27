@@ -56,7 +56,7 @@ final class EntryReaderTest extends TestCase
         yield 'one class in an edge' => [['edge' => 'App\A', 'expect' => 'allowed'], '.edge: write'];
         yield 'dangling arrow' => [['edge' => 'App\A -> ', 'expect' => 'allowed'], '.edge: write'];
         yield 'no expectation' => [['edge' => self::EDGE], '.expect: write an answer'];
-        yield 'refused' => [['edge' => self::EDGE, 'expect' => 'refused'], '"refused" does not say which rule objects. Expect one of: allowed, unassigned, architecture.layer-violation, architecture.internal-access.'];
+        yield 'refused' => [['edge' => self::EDGE, 'expect' => 'refused'], '"refused" does not say which rule objects. Expect one of: allowed, unassigned, architecture.layer-violation, architecture.internal-access, architecture.contract-leak.'];
         yield 'refused in a map' => [['edge' => self::EDGE, 'expect' => ['roles' => 'refused']], '.expect.roles: "refused" does not say'];
         yield 'refused class' => [['class' => 'App\A', 'expect' => ['roles' => 'refused']], 'or a layer name'];
         yield 'direct refusal of a route' => [['edge' => 'App\A -> App\B -> App\C', 'expect' => ['roles' => self::REFUSAL]], 'is not an answer about a route'];
@@ -68,6 +68,15 @@ final class EntryReaderTest extends TestCase
         yield 'kind of a class' => [['class' => 'App\A', 'kind' => 'new', 'expect' => ['roles' => 'domain']], 'only an "edge" has a kind'];
         yield 'unknown kind' => [['edge' => self::EDGE, 'kind' => 'uses', 'expect' => 'allowed'], 'unknown dependency kind "uses"'];
         yield 'no kinds' => [['edge' => self::EDGE, 'kind' => [], 'expect' => 'allowed'], '.kind: the list is empty'];
+        yield 'signature of a class' => [['class' => 'App\A', 'signature' => true, 'expect' => ['roles' => 'domain']], '.signature: use an edge'];
+        yield 'signature of a route' => [['edge' => 'A -> B -> C', 'kind' => 'type_hint', 'signature' => false, 'expect' => 'allowed'], '.signature: use an edge'];
+        yield 'signature without kind' => [['edge' => self::EDGE, 'signature' => false, 'expect' => 'allowed'], '.signature: use an edge'];
+        foreach (['extends', 'new', 'type_reference', ['type_hint', 'docblock'], ['key' => 'type_hint']] as $index => $kind) {
+            yield "signature without explicit native kinds {$index}" => [['edge' => self::EDGE, 'kind' => $kind, 'signature' => true, 'expect' => 'allowed'], '.signature: use an edge'];
+        }
+        foreach ([null, 'false', 1, []] as $index => $value) {
+            yield "non-boolean signature {$index}" => [['edge' => self::EDGE, 'kind' => 'property_type', 'signature' => $value, 'expect' => 'allowed'], '.signature: write true or false'];
+        }
         yield 'given without facts' => [['edge' => self::EDGE, 'given' => ['App\A' => null], 'expect' => 'allowed'], '.given.App\A: write a map of facts'];
         yield 'given as a list' => [['edge' => self::EDGE, 'given' => ['App\A'], 'expect' => 'allowed'], '.given: write a map of classes'];
         yield 'unknown fact' => [['edge' => self::EDGE, 'given' => ['App\A' => ['uses' => 'App\B']], 'expect' => 'allowed'], 'unknown fact "uses"'];
@@ -81,6 +90,33 @@ final class EntryReaderTest extends TestCase
         yield 'missing value in one row' => [['edge' => 'App\{bc} -> App\{to}', 'with' => [['bc' => 'A', 'to' => 'B'], ['bc' => 'A']], 'expect' => 'allowed'], 'gives no value for {to}'];
         yield 'placeholder without with' => [['class' => 'App\{bc}', 'expect' => ['roles' => 'domain']], 'gives no value for {bc}'];
         yield 'unused value' => [['edge' => self::EDGE, 'with' => ['bc' => 'A'], 'expect' => 'allowed'], '{bc} is not used'];
+    }
+
+    #[Test]
+    public function itMarksEachNativeKindOfAPair(): void
+    {
+        foreach ([true, false] as $signature) {
+            $cases = self::cases(['default'], [
+                'edge' => self::EDGE, 'kind' => ['type_hint', 'property_type', 'constant_type'],
+                'signature' => $signature, 'expect' => 'architecture.contract-leak',
+            ]);
+            self::assertCount(3, $cases);
+            foreach ($cases as $case) {
+                self::assertSame($signature, $case->project->dependencies[$case->asked[0] - 1]->isSignature());
+            }
+        }
+    }
+
+    #[Test]
+    public function itKeepsTheOriginalLinkNumbersWhenJudgingOneKindAlone(): void
+    {
+        $cases = self::cases(['default'], [
+            'edge' => self::EDGE, 'kind' => ['new', 'property_type', 'constant_type'], 'expect' => 'allowed',
+        ]);
+        $project = $cases[0]->project;
+        self::assertSame([2, 3], $project->unknownSignatures);
+        self::assertSame([], $project->withOnly(1)->unknownSignatures);
+        self::assertSame([3], $project->withOnly(3)->unknownSignatures);
     }
 
     #[Test]
