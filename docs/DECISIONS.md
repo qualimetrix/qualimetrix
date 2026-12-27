@@ -92,6 +92,16 @@ hard to maintain. Compiler passes and guards are judged as ordinary code.
 another install and another development root to maintain; `scripts/build-phar.sh` pins
 the tool instead.
 
+**The Docker image contains `qmx.phar` built inside Docker.** The same build
+script and locked production dependencies keep the contents aligned with the
+release archive; byte identity is unnecessary. Taking a CI artifact would
+couple the jobs and prevent a standalone build from a checkout.
+
+**Hook installation cannot validate paths on the host.** Even a known
+container sees only its own filesystem and mounts. It cannot tell whether
+Git on the host can execute the recorded path or a project-local fallback.
+Refusing on container detection alone would reject working installations.
+
 **The requirement checker of the phar is off in `box.json`.** It ignores version
 ranges and would refuse to start wherever the Redis extension is loaded. `bin/qmx`
 checks the PHP version only.

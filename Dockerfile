@@ -4,10 +4,7 @@
 # Build stage
 FROM php:8.4-cli-alpine AS builder
 
-LABEL maintainer="FractalizeR"
-LABEL description="Qualimetrix - PHP Static Analysis Tool"
-
-# Install composer
+RUN apk add --no-cache bash curl unzip
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 # Set working directory
@@ -16,31 +13,21 @@ WORKDIR /build
 # Copy composer files
 COPY composer.json composer.lock ./
 
-# Install dependencies (production only, optimized)
+# Composer writes the root version during install, before Box dumps the autoloader.
+ARG COMPOSER_ROOT_VERSION
 RUN composer install \
     --no-dev \
+    --no-scripts \
     --no-interaction \
     --no-progress \
     --prefer-dist \
-    --optimize-autoloader \
-    --classmap-authoritative
+    --no-autoloader
 
 # Copy source code
 COPY . .
 
-# Re-dump the autoloader now that src/ exists.
-#
-# The install above runs before the source arrives, on purpose: it keeps the
-# dependency layer cacheable. But --classmap-authoritative makes the map
-# closed, so an autoloader built at that point contains no Qualimetrix class
-# and refuses to fall back to PSR-4 scanning — the image built and then died
-# on `Class "...ContainerFactory" not found` at every invocation. Nothing
-# caught it because no workflow builds this image.
-RUN composer dump-autoload \
-    --no-dev \
-    --no-interaction \
-    --optimize \
-    --classmap-authoritative
+RUN composer dump-autoload --no-dev --no-interaction --optimize \
+    && QMX_BOX_USE_CURL=1 bash scripts/build-phar.sh
 
 # Final stage
 FROM php:8.4-cli-alpine
@@ -60,11 +47,9 @@ RUN mkdir -m 1777 /cache
 # Set working directory for analyzed projects
 WORKDIR /app
 
-# Copy application from builder
-COPY --from=builder /build /qmx
-
-# Add qmx to PATH
-ENV PATH="/qmx/bin:${PATH}"
+# amphp/parallel needs the resolved filename to end in .phar.
+COPY --from=builder --chmod=755 /build/build/qmx.phar /usr/local/bin/qmx.phar
+RUN ln -s qmx.phar /usr/local/bin/qmx
 
 # Set entrypoint
 ENTRYPOINT ["qmx"]

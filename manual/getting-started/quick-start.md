@@ -190,6 +190,10 @@ Run analysis in a container without installing PHP locally.
 
 ### Building the Image
 
+Run this in a Qualimetrix checkout. Docker builds `qmx.phar` and links `qmx`
+to it. Then switch to your project for the analysis. For version settings
+and Git hook requirements, see [Installation](installation.md#docker).
+
 ```bash
 docker build -t qmx .
 ```

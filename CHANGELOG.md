@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The Docker image now runs the same PHAR build as standalone installations. Set `COMPOSER_ROOT_VERSION` at build time to report a specific version. Install Git hooks on the host where commits run.
+
 ### Breaking
 
 - Replace `--show-resolved` with `--show-stale`: changing thresholds alone can silence a finding. JSON and HTML consumers should read the new `baseline` entry counts and `baselineVerdict` (`worsened` replaces `breached`; handle `no-entry`, `not-compared` even without `acceptedLevel`, and `null` for unjudged findings). Read a worsened occurrence group's size from `acceptedLevel.currentCount`.
