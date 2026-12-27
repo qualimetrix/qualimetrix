@@ -47,7 +47,7 @@ checksum() {
 # failed fetch this script can tell apart from the others. Without it, a
 # missing CLI, a network outage and a withdrawn release all arrive as the same
 # message.
-if [ ! -f "$box_phar" ] && ! command -v gh >/dev/null 2>&1; then
+if [ ! -f "$box_phar" ] && [ "${QMX_BOX_USE_CURL:-}" != 1 ] && ! command -v gh >/dev/null 2>&1; then
     echo "error: building the phar needs the GitHub CLI (gh) to fetch box $BOX_VERSION" >&2
     echo "  install it, or place a verified box-$BOX_VERSION.phar at $box_phar" >&2
     exit 1
@@ -60,7 +60,11 @@ if [ ! -f "$box_phar" ]; then
     download="$(mktemp "$cache_dir/box-$BOX_VERSION.XXXXXX")"
     trap 'rm -f "$download"' EXIT
 
-    if ! gh release download -R box-project/box "$BOX_VERSION" \
+    # Docker builds from a checkout without GitHub CLI credentials.
+    if [ "${QMX_BOX_USE_CURL:-}" = 1 ]; then
+        curl -fsSL --retry 3 -o "$download" \
+            "https://github.com/box-project/box/releases/download/$BOX_VERSION/box.phar"
+    elif ! gh release download -R box-project/box "$BOX_VERSION" \
         --pattern 'box.phar' --output "$download" --clobber; then
         echo "error: could not download box $BOX_VERSION" >&2
         echo "  gh is installed, so the likeliest causes are an unauthenticated" >&2

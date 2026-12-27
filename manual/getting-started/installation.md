@@ -59,7 +59,19 @@ Notes for PHAR use:
 
 ## Docker
 
-Run Qualimetrix in a container without installing PHP locally:
+Run `docker build -t qmx .` in a Qualimetrix checkout. The build downloads
+Box, verifies its checksum and packages `qmx.phar` in the image. No local PHP
+installation is needed. To set the reported version, add
+`--build-arg COMPOSER_ROOT_VERSION=1.2.3` before the final `.`. Without
+the argument Composer reports `1.0.0+no-version-set` because the build excludes `.git`.
+
+!!! warning "Install Git hooks on the host"
+    Run `vendor/bin/qmx hook:install` on the machine where you commit. The hook
+    needs Bash and a working Qualimetrix executable there. Installation in Docker
+    can succeed but leave commits blocked: the saved path points inside the
+    container, and the host may lack both `vendor/bin/qmx` and `bin/qmx`.
+
+From the project you want to analyze, run:
 
 ```bash
 docker run --rm -v $(pwd):/app qmx check src/
