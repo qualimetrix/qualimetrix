@@ -246,7 +246,7 @@ final class GraphObservationTest extends TestCase
             $edge = match ($type) {
                 DependencyType::Attribute => Dependency::ofAttribute($source, $target, $site, AttributeSite::NestedClass, true),
                 DependencyType::TypeHint, DependencyType::PropertyType, DependencyType::ConstantType =>
-                    Dependency::ofType($source, $target, $type, $site, TypeShape::Dnf),
+                    Dependency::ofType($source, $target, $type, $site, TypeShape::Dnf, isSignature: true),
                 DependencyType::Extends => Dependency::ofClassLike($source, $target, $type, $site, false, true),
                 DependencyType::Implements, DependencyType::TraitUse => Dependency::ofClassLike($source, $target, $type, $site, true, false),
                 default => Dependency::ofKind($source, $target, $type, $site),
@@ -268,6 +268,7 @@ final class GraphObservationTest extends TestCase
             self::assertSame($edge->attributeSite, $copy->attributeSite);
             self::assertSame($edge->describesNestedAnonymousClass, $copy->describesNestedAnonymousClass);
             self::assertSame($edge->interfaceExtends, $copy->interfaceExtends);
+            self::assertSame($edge->isSignature(), $copy->isSignature());
             self::assertSame($copy, $observation->graph()->getAllDependencies()[0]);
         }
     }

@@ -111,6 +111,7 @@ These rules measure how tightly your classes depend on each other. Tightly coupl
 | [Class-cycle sites](architecture/cycles.md#cycle-edge)                       | `architecture.cycle-edge`            | Each internal reference reported by the circular dependency rule  | —               | Error / Warning |
 | [Layer Violations](architecture/dependencies.md)                             | `architecture.layer-violation`       | Inter-layer dependencies that violate the declared policy         | --              | Warning         |
 | [Internal access](architecture/dependencies.md#internal-access)              | `architecture.internal-access`       | Allowed dependencies outside the target public surface            | —               | Warning         |
+| [Contract leak](architecture/dependencies.md#contract-leak)                  | `architecture.contract-leak`         | Contract uses a type internal to its own layer                    | —               | Warning         |
 | [Group cycles](architecture/cycles.md#group-cycle)                           | `architecture.group-cycle`           | Public uses in allowed cycles between groups                      | —               | Warning         |
 | [Forbidden routes](architecture/reachability.md#forbidden-reach)             | `architecture.forbidden-reach`       | Connected exit and entry edges                                    | —               | Warning         |
 | [Unreached declarations](architecture/reachability.md#unreached-declaration) | `architecture.unreached-declaration` | Declarations outside all static entry paths                       | —               | Off (Info)      |
@@ -267,6 +268,7 @@ Compact rule catalog. For warning/error thresholds, see [Default Thresholds Refe
     - `architecture.circular-dependency`: class cycles, plus one `cycle-edge` finding per reference inside them
     - `architecture.layer-violation`: dependency outside `allow`
     - `architecture.internal-access`: allowed dependency on a class outside the target layer's `exposes`
+    - `architecture.contract-leak`: exposed declaration uses an internal type of its own layer under `encapsulation`
     - `architecture.group-cycle`: allowed dependencies that close a cycle between layers
     - `architecture.forbidden-reach`: indirect route banned by `forbid_reach`
     - `architecture.unreached-declaration`: outside all paths from `entry_points`; off by default

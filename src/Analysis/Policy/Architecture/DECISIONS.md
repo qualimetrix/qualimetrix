@@ -1,7 +1,6 @@
 # Architecture decisions
 
-Rules in force, each with its reason and the alternatives already rejected.
-Rewrite an entry in place when the decision changes; history is in Git.
+Update decisions in place; Git keeps history.
 
 ## Which layer owns a class
 
@@ -10,12 +9,9 @@ order. Scoring by specificity was rejected: it needs special cases and still
 surprises. A later configuration file replaces the whole list, because merging
 two ordered lists destroys the order.
 
-**A criterion can be undecidable, and doubt never removes a match.** When the
-run cannot read an ancestor, "no match" would be a guess. If doubt withdrew the
-class from its layer, nothing would judge its edges and real violations would
-vanish. `architecture.doubted-assignment` reports the doubt as information.
-Raising a coverage gap instead was rejected: vendor classes made fully covered
-projects fail.
+**Doubt never removes a match.** Unreadable ancestry could otherwise hide
+violations by withdrawing the class. `architecture.doubted-assignment` informs;
+a coverage gap would fail covered projects using vendor classes.
 
 **Verdicts of absence need the whole project.** Unreachable layers, empty
 templates, idle excludes and unmet types are not reported on a narrowed run: the
@@ -47,9 +43,13 @@ criterion would be copied into every instance as one net over the whole project.
 and findings; the graph and class facts are shared. `refines` checks containment
 and passes on no permission.
 
-**`allow` decides direction, `exposes` decides the visible surface, in that
-order.** A use of a closed class of an allowed layer is internal access, not a
-layer violation, so one edge gets one owner.
+**Between layers, check `allow` before `exposes`.** This gives each forbidden
+edge one owner: layer violation or internal access.
+
+**Within a layer, encapsulation reuses `exposes`.** A second view would duplicate
+the boundary and lose visibility per occurrence. DependencyModel supplies that
+fact. Strict counts include private uses, so visibility alone cannot breach an
+accepted count. Layer names stay out of identity to preserve acceptance on rename.
 
 **Group cycles are judged on permitted, certain edges.** A view with exact
 permissions is proven when loading and is not checked again at run time. One
@@ -104,14 +104,17 @@ Comparisons omit cycles only `check` sees through unstated links.
 class. Comparisons cannot require a project trait's methods and layer together:
 describing it as a `Stringable` class can change its layer.
 
-**Expectations live in their own files.** Under a configuration key, editing a
-test would make the current snapshot stale.
+**Expectations live separately.** Editing tests in configuration would invalidate snapshots.
 
 ## Saved assignments
 
 **The snapshot stores an independent recalculation, not the live state.** Live
 lookups happen in an order the file cannot repeat. The recalculation must agree
 with the accepted run, or no snapshot is written.
+
+**Private records require the layer mode and signature flag per occurrence.**
+Exact reconstruction cannot infer visibility from relation kinds. Public graph
+queries expose active modes with layers and do not replay findings.
 
 ## What is reported, and how
 

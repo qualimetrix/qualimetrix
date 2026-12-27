@@ -24,12 +24,13 @@ use Symfony\Component\Yaml\Yaml;
 #[CoversClass(HypotheticalPolicy::class)]
 final class PolicyTestAgainstCheckTest extends TestCase
 {
-    private const array RULES = ['architecture.layer-violation', 'architecture.internal-access', 'architecture.group-cycle', 'architecture.forbidden-reach'];
+    private const array RULES = ['architecture.layer-violation', 'architecture.internal-access', 'architecture.contract-leak', 'architecture.group-cycle', 'architecture.forbidden-reach'];
 
     /** What tells the messages of the rules apart when two of them object to one route. */
     private const array WORDS = [
         'architecture.layer-violation' => ' must not depend on ',
         'architecture.internal-access' => ' does not expose ',
+        'architecture.contract-leak' => ' depends on an internal type ',
         'architecture.group-cycle' => ' participates in a group cycle ',
         'architecture.forbidden-reach' => ': forbidden route ',
     ];
@@ -295,6 +296,15 @@ final class PolicyTestAgainstCheckTest extends TestCase
         file_put_contents('composer.json', '{"autoload":{"psr-4":{"App\\\\":"src/"}}}');
         file_put_contents('vendor/composer/installed.json', '{"packages":[{"install-path":"../acme/lib","autoload":{"psr-4":{"Lib\\\\":""}}}]}');
         $architecture->write();
+        $configuration = $architecture->configuration;
+        foreach ($configuration['architecture']['views'] as $name => $view) {
+            foreach ($view['layers'] as $index => $layer) {
+                if (isset($layer['exposes'])) {
+                    $configuration['architecture']['views'][$name]['layers'][$index]['encapsulation'] = 'strict';
+                }
+            }
+        }
+        file_put_contents('qmx.yaml', Yaml::dump($configuration, 12));
         file_put_contents('policy-tests.yaml', Yaml::dump([$architecture->expectation($forgotten)], 1, 2, Yaml::DUMP_EMPTY_ARRAY_AS_SEQUENCE));
 
         $check = $this->report('check', '--no-snapshot', '--no-cache', '--all', '--only-rule=architecture.*');

@@ -121,7 +121,7 @@ final class SharedRuleOptionsContainerTest extends TestCase
         self::assertInstanceOf(RuleOptionsRegistry::class, $registry);
         $execution = $container->get(RuleExecutionInterface::class);
         self::assertInstanceOf(RuleExecutionInterface::class, $execution);
-        self::assertCount(63, $execution->allRules());
+        self::assertCount(64, $execution->allRules());
         $command = $container->get(CheckCommand::class);
         self::assertInstanceOf(CheckCommand::class, $command);
         $preflight = $container->get(AnalysisPreflight::class);
@@ -163,7 +163,7 @@ final class SharedRuleOptionsContainerTest extends TestCase
         \Qualimetrix\Analysis\Finding\Contract\RulePublicationInterface $publication,
     ): void {
         $rules = $execution->allRules();
-        self::assertCount(63, $rules);
+        self::assertCount(64, $rules);
         $activity = $publication->levelActivity()->toMap();
         foreach ($rules as $rule) {
             if (!isset($activity[$rule->name])) {

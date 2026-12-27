@@ -42,7 +42,7 @@ enum AnswerVocabulary
     public function rules(): array
     {
         return match ($this) {
-            self::Pair => [ArchitectureChannels::PRODUCER_RULE_NAME, ArchitectureChannels::INTERNAL_ACCESS],
+            self::Pair => [ArchitectureChannels::PRODUCER_RULE_NAME, ArchitectureChannels::INTERNAL_ACCESS, ArchitectureChannels::CONTRACT_LEAK],
             self::Route => [ArchitectureChannels::GROUP_CYCLE, ArchitectureChannels::FORBIDDEN_REACH],
             self::OneClass => [ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME],
         };

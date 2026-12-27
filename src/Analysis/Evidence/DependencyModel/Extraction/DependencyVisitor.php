@@ -247,6 +247,7 @@ final class DependencyVisitor extends NodeVisitorAbstract implements DependencyT
                 ),
             ),
             $nestedNamedClass,
+            $this->anonymousClassDepth,
         );
         $this->classLikeHandler->handle($node, $this->currentContext);
 
@@ -262,12 +263,11 @@ final class DependencyVisitor extends NodeVisitorAbstract implements DependencyT
         // The anonymous class has no declaration identity of its own, so its
         // header edges (extends/implements/attributes) land on $currentContext
         // regardless. Mark them as such for the duration of this call only —
-        // see DependencyContext::$describesNestedAnonymousClass.
-        $this->currentContext->startDescribingNestedAnonymousClass();
+        // see DependencyContext::startDescribingNestedAnonymousClass().
+        ++$this->anonymousClassDepth;
+        $this->currentContext->startDescribingNestedAnonymousClass($this->anonymousClassDepth);
         $this->classLikeHandler->handle($node, $this->currentContext);
         $this->currentContext->stopDescribingNestedAnonymousClass();
-
-        ++$this->anonymousClassDepth;
 
         return true;
     }
@@ -278,10 +278,8 @@ final class DependencyVisitor extends NodeVisitorAbstract implements DependencyT
             return;
         }
 
-        // Only the recorder's attribute and class-like operations read this
-        // provenance; ordinary usages keep their existing dependency semantics.
         if ($this->anonymousClassDepth > 0) {
-            $this->currentContext->startDescribingNestedAnonymousClass();
+            $this->currentContext->startDescribingNestedAnonymousClass($this->anonymousClassDepth);
         }
         if ($this->attributeArgumentDepth > 0) {
             $this->currentContext->startRecordingAttributeArguments();

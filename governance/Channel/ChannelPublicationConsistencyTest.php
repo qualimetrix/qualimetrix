@@ -8,6 +8,7 @@ use FilesystemIterator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeChannels;
+use Qualimetrix\Analysis\Policy\Architecture\ContractLeak\ContractLeakRule;
 use Qualimetrix\Analysis\Policy\Architecture\EntryPoint\UnreachedDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleRule;
 use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessRule;
@@ -512,6 +513,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
         $layerPolicyKeys = [
             ...array_keys(LayerViolationRule::channelDeclarations()),
             ...array_keys(InternalAccessRule::channelDeclarations()),
+            ...array_keys(ContractLeakRule::channelDeclarations()),
             ...array_keys(GroupCycleRule::channelDeclarations()),
             ...array_keys(ForbiddenReachRule::channelDeclarations()),
             ...array_keys(UnreachedDeclarationRule::channelDeclarations()),

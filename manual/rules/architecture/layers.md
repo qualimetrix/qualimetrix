@@ -36,7 +36,7 @@ architecture:
   coverage: ignore
 ```
 
-Architecture patterns use their own closed binding DSL, not the public `exact | subtree | regex` selector language. A wildcard-free FQN selects an inclusive namespace subtree; `*` and `?` stay inside one namespace segment, `**` may cross segments, and `{module}` / `{path:**}` capture values for template layers. Character classes and raw PCRE are rejected. Same-layer dependencies are always allowed.
+Architecture patterns use their own closed binding DSL, not the public `exact | subtree | regex` selector language. A wildcard-free FQN selects an inclusive namespace subtree; `*` and `?` stay inside one namespace segment, `**` may cross segments, and `{module}` / `{path:**}` capture values for template layers. Character classes and raw PCRE are rejected. Within a layer, [`encapsulation`](dependencies.md#contract-leak) restricts references from its contract to internal types.
 
 **Ordering and the catch-all idiom.** Declaration order is meaningful. Put **narrow** layers first and **broad** layers after — `App\Service\Internal\**` before `App\Service\**`. To capture everything left, declare a final layer with the pattern `**`:
 

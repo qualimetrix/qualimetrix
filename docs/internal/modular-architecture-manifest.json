@@ -5174,6 +5174,10 @@
       "visibility": "contract",
       "consumers": [
         {
+          "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Expectation\\CaseBuilder"
+        },
+        {
           "owner": "Analysis.Evidence.CircularDependency",
           "relation": "contract_surface",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CircularDependency\\CycleEdgeFilter",
@@ -10538,6 +10542,10 @@
         },
         {
           "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\ContractLeak\\ContractLeakFinding"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\InternalAccess\\InternalAccessFinding"
         },
         {
@@ -13249,6 +13257,10 @@
         },
         {
           "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\ContractLeak\\ContractLeakOptions"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\InternalAccess\\InternalAccessOptions"
         },
         {
@@ -13485,6 +13497,10 @@
         },
         {
           "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\ContractLeak\\ContractLeakOptions"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\InternalAccess\\InternalAccessOptions"
         },
         {
@@ -13613,6 +13629,10 @@
         {
           "owner": "Analysis.Policy.Inline",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Inline\\Directive\\InlineDirectiveOptions"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\ContractLeak\\ContractLeakOptions"
         },
         {
           "owner": "Analysis.Policy.Architecture",
@@ -14252,6 +14272,10 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Observation\\ClassEvidenceTally"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\ContractLeak\\ContractLeakOptions"
         },
         {
           "owner": "Analysis.Policy.Architecture",
@@ -16914,6 +16938,13 @@
     "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\LayerDefinition": {
       "path": "src/Analysis/Policy/Architecture/Layer/LayerDefinition.php",
       "kind": "class",
+      "owner": "Analysis.Policy.Architecture",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\Encapsulation": {
+      "path": "src/Analysis/Policy/Architecture/Layer/Encapsulation.php",
+      "kind": "enum",
       "owner": "Analysis.Policy.Architecture",
       "visibility": "internal",
       "consumers": []
@@ -31260,6 +31291,13 @@
         }
       ]
     },
+    "Qualimetrix\\Analysis\\Policy\\Architecture\\ContractLeak\\ContractLeakFinding": {
+      "path": "src/Analysis/Policy/Architecture/ContractLeak/ContractLeakFinding.php",
+      "kind": "class",
+      "owner": "Analysis.Policy.Architecture",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Policy\\Architecture\\InternalAccess\\InternalAccessFinding": {
       "path": "src/Analysis/Policy/Architecture/InternalAccess/InternalAccessFinding.php",
       "kind": "class",
@@ -31267,8 +31305,22 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Analysis\\Policy\\Architecture\\ContractLeak\\ContractLeakOptions": {
+      "path": "src/Analysis/Policy/Architecture/ContractLeak/ContractLeakOptions.php",
+      "kind": "class",
+      "owner": "Analysis.Policy.Architecture",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Policy\\Architecture\\InternalAccess\\InternalAccessOptions": {
       "path": "src/Analysis/Policy/Architecture/InternalAccess/InternalAccessOptions.php",
+      "kind": "class",
+      "owner": "Analysis.Policy.Architecture",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Policy\\Architecture\\ContractLeak\\ContractLeakRule": {
+      "path": "src/Analysis/Policy/Architecture/ContractLeak/ContractLeakRule.php",
       "kind": "class",
       "owner": "Analysis.Policy.Architecture",
       "visibility": "internal",

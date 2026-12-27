@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Encapsulation;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerLifecycle;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MatchMode;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\NamedType;
@@ -58,6 +59,17 @@ final class LayerCriterionNormalizer
                 $exclude,
             );
         }
+    }
+
+    /** @return list<string> */
+    public static function encapsulationModes(): array
+    {
+        return array_column(Encapsulation::cases(), 'value');
+    }
+
+    public static function encapsulation(SectionSpot $entry): Encapsulation
+    {
+        return Encapsulation::from($entry->child('encapsulation')->value() ?? Encapsulation::Default->value);
     }
 
     /**

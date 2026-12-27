@@ -31,10 +31,13 @@ final readonly class EdgeEvidenceWalk
     public function __construct(
         private ViewSet $views,
         private AnalysisContext $context,
-        array $enabled = [ArchitectureChannels::PRODUCER_RULE_NAME, ArchitectureChannels::INTERNAL_ACCESS, ArchitectureChannels::GROUP_CYCLE],
+        array $enabled = [ArchitectureChannels::PRODUCER_RULE_NAME, ArchitectureChannels::INTERNAL_ACCESS, ArchitectureChannels::CONTRACT_LEAK, ArchitectureChannels::GROUP_CYCLE],
     ) {
         $declarations = [];
         foreach ($enabled as $producer) {
+            if ($producer === ArchitectureChannels::CONTRACT_LEAK && !array_any($views->all(), static fn($view): bool => $view->hasEncapsulation)) {
+                continue;
+            }
             if ($producer === ArchitectureChannels::GROUP_CYCLE && !array_any($views->all(), static fn($view): bool => $view->needsAllowedCycleCheck())) {
                 continue;
             }
@@ -122,21 +125,50 @@ final readonly class EdgeEvidenceWalk
             GateInput::context('edgeSourceAssigned', $from !== null),
             GateInput::context('edgeTargetAssigned', $to !== null),
         ];
-        $admitted = [];
         $certain = $tally->transitionDecided($dependency, $from, $to);
+        $admitted = $this->admissions($view, $tally, $identity, $inputs, $certain);
+        if ($from === null || $to === null) {
+            return;
+        }
+        if ($from->layerName === $to->layerName) {
+            if ($admitted[ArchitectureChannels::CONTRACT_LEAK] ?? false) {
+                $tally->recordLeak(new LayerEdge($dependency, $from, $to, false));
+            }
+
+            return;
+        }
+        $marked = $this->views->get($view)->policy()->allowsReturn($from->layerName, $to->layerName, $dependency->type);
+        $tally->judge(new LayerEdge($dependency, $from, $to, $certain && !$marked), $admitted);
+    }
+
+    /**
+     * @param list<GateInput> $inputs
+     *
+     * @return array<string, bool>
+     */
+    private function admissions(string $view, EdgeEvidenceTally $tally, PopulationIdentity $identity, array $inputs, bool $isCertain): array
+    {
+        $admitted = [];
         foreach ($this->declarations as [$channel, $declaration]) {
-            if ($channel->code === ArchitectureChannels::GROUP_CYCLE && !$tally->checkAllowedCycles) {
+            if (!$this->applies($channel->code, $tally, $view)) {
                 continue;
             }
             $facts = $inputs;
             if (\in_array($channel->code, ArchitectureChannels::RETURN_PATH_CHANNELS, true)) {
-                array_splice($facts, 1, 0, [GateInput::context('edgeAssignmentsCertain', $certain)]);
+                array_splice($facts, 1, 0, [GateInput::context('edgeAssignmentsCertain', $isCertain)]);
             }
             $admitted[$channel->code] = $this->context->admit($channel->code, $channel, SymbolLevel::Class_, $identity, $declaration, $facts);
         }
-        if ($from !== null && $to !== null) {
-            $marked = $this->views->get($view)->policy()->allowsReturn($from->layerName, $to->layerName, $dependency->type);
-            $tally->judge(new LayerEdge($dependency, $from, $to, $certain && !$marked), $admitted);
-        }
+
+        return $admitted;
+    }
+
+    private function applies(string $channel, EdgeEvidenceTally $tally, string $view): bool
+    {
+        return match ($channel) {
+            ArchitectureChannels::GROUP_CYCLE => $tally->checkAllowedCycles,
+            ArchitectureChannels::CONTRACT_LEAK => $this->views->get($view)->hasEncapsulation,
+            default => true,
+        };
     }
 }

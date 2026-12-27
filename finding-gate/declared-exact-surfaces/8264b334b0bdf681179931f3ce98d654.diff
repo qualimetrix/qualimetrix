@@ -1,0 +1,37 @@
+--- candidate
++++ reference (mapped)
+@@ -1,30 +1,4 @@
+-visible 496
+-[
+-    {
+-        "description": "View \"default\": An exposed class of layer \"billing\" depends on an internal type of the same layer (Corpus\\Billing\\Gateway \u2192 Corpus\\Billing\\Payment, uses as type hint)",
+-        "check_name": "architecture.contract-leak",
+-        "fingerprint": "7f8cb7f22cb5220aee716726ee9c4a56",
+-        "severity": "major",
+-        "location": {
+-            "path": "src/Gateway.php",
+-            "lines": {
+-                "begin": 9
+-            }
+-        }
+-    }
+-]
+-invocation-format:gitlab 496
+-[
+-    {
+-        "description": "View \"default\": An exposed class of layer \"billing\" depends on an internal type of the same layer (Corpus\\Billing\\Gateway \u2192 Corpus\\Billing\\Payment, uses as type hint)",
+-        "check_name": "architecture.contract-leak",
+-        "fingerprint": "7f8cb7f22cb5220aee716726ee9c4a56",
+-        "severity": "major",
+-        "location": {
+-            "path": "src/Gateway.php",
+-            "lines": {
+-                "begin": 9
+-            }
+-        }
+-    }
+-]
++visible 2
++[]
++invocation-format:gitlab 2
++[]

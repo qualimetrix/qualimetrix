@@ -34,17 +34,19 @@ final readonly class HypotheticalPolicy implements HypotheticalPolicyInterface
                     'architecture',
                 );
             }
+            $definitions = array_column($view->layers(), null, 'name');
             foreach ($unknown as $class => $itsOwn) {
                 $path = SymbolPath::fromClassFqn($class);
                 $possible = $registry->possibleOwners($path);
                 $undecided = $registry->undecidedLayers($path);
                 // The existence of a template instance can hang on another class of the case.
                 $hangsOnOthers = array_any($possible, static fn(?string $layer): bool => isset($registry->provisionalLayers[$layer ?? '']));
-                $answers[$view->name()][$class] = $this->answer($registry->resolveLayer($path), [...$undecided, ...$possible], match (true) {
+                $layer = $registry->resolveLayer($path);
+                $answers[$view->name()][$class] = $this->answer($layer, [...$undecided, ...$possible], match (true) {
                     $hangsOnOthers => $anywhere,
                     $undecided !== [] => $itsOwn,
                     default => [],
-                });
+                }, $layer !== null && $definitions[$layer]->encapsulation->checksSignaturesOnly());
             }
         }
 
@@ -59,11 +61,11 @@ final readonly class HypotheticalPolicy implements HypotheticalPolicyInterface
      * @param list<string|null> $possible
      * @param list<string> $missing the classes the answer hangs on
      */
-    private function answer(?string $layer, array $possible, array $missing): LayerAnswer
+    private function answer(?string $layer, array $possible, array $missing, bool $isSignatureOnly): LayerAnswer
     {
         $unread = array_filter($missing, $this->packages->own(...));
 
-        return new LayerAnswer($layer, $possible, array_values(array_diff($missing, $unread)), array_values($unread));
+        return new LayerAnswer($layer, $possible, array_values(array_diff($missing, $unread)), array_values($unread), $isSignatureOnly);
     }
 
     /**

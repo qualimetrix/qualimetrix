@@ -51,7 +51,7 @@ final readonly class FunctionLikeHandler implements NodeDependencyHandlerInterfa
         }
         $returnType = $node->getReturnType();
         if ($returnType !== null) {
-            TypeDependencyHelper::processType($returnType, DependencyType::TypeHint, $context);
+            TypeDependencyHelper::processType($returnType, DependencyType::TypeHint, $context, $node instanceof ClassMethod && !$node->isPrivate());
         }
     }
 
@@ -67,11 +67,15 @@ final readonly class FunctionLikeHandler implements NodeDependencyHandlerInterfa
 
     private static function processParameter(FunctionLike $owner, Param $parameter, DependencyContext $context): void
     {
+        if ($parameter->isPromoted()) {
+            TypeDependencyHelper::registerHooks($parameter, $context);
+        }
         if ($parameter->type !== null) {
             TypeDependencyHelper::processType(
                 $parameter->type,
                 $parameter->isPromoted() ? DependencyType::PropertyType : DependencyType::TypeHint,
                 $context,
+                self::isSignatureParameter($owner, $parameter, $context),
             );
         }
         TypeDependencyHelper::processAttributes(
@@ -80,6 +84,15 @@ final readonly class FunctionLikeHandler implements NodeDependencyHandlerInterfa
             self::parameterSite($owner, $parameter),
             $context,
         );
+    }
+
+    private static function isSignatureParameter(FunctionLike $owner, Param $parameter, DependencyContext $context): bool
+    {
+        return match (true) {
+            $owner instanceof ClassMethod => !$owner->isPrivate() || ($parameter->isPromoted() && !$parameter->isPrivate()),
+            $owner instanceof PropertyHook => $context->isVisibleSetter($owner),
+            default => false,
+        };
     }
 
     private static function parameterSite(FunctionLike $owner, Param $parameter): AttributeSite

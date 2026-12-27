@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\AttributeSite;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\TypeShape;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyLocation;
@@ -18,6 +19,9 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyRecorder;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyResolver;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyVisitor;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
+use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
+use Qualimetrix\Analysis\Run\Contract\Collection\SuccessfulFileProcessing;
 use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\ClassType;
@@ -36,6 +40,109 @@ final class DependencyVisitorTest extends TestCase
         $this->visitor = new DependencyVisitor(DocumentedTypeSyntaxFactory::create(), $resolver);
         $this->traverser = new NodeTraverser();
         $this->traverser->addVisitor($this->visitor);
+    }
+
+    #[Test]
+    public function itKeepsSignatureEvidenceOnIndividualWorkerOccurrences(): void
+    {
+        $edges = $this->analyze(<<<'PHP'
+            <?php
+            interface Api extends RootApi { function read(): Item; }
+            #[Marker(Option::class)]
+            class Service extends Base implements Api {
+                use Shared;
+                /** @var Documented */
+                private Item $hidden;
+                protected ?Item $visible;
+                public const Token KEY = Value::KEY;
+                private const Secret SECRET = null;
+                private function helper(Item $x): Item {}
+                protected function accept((Left&Right)|Other $x): Item {}
+                public function read(): Item {
+                    $f = function (Local $x): Local {};
+                    $g = fn(Arrow $x): Arrow => $x;
+                    function inner(Nested $x): Nested {}
+                    return new Item();
+                }
+            }
+            PHP);
+        $result = FileProcessingResult::success(
+            RelativePath::fromString('test.php'),
+            new SuccessfulFileProcessing(new MetricBag(), $this->visitor->classLikeDeclarations(), dependencies: $this->visitor->dependencies()),
+        );
+        $worker = unserialize(serialize($result));
+        self::assertInstanceOf(FileProcessingResult::class, $worker);
+        self::assertEquals($edges, $worker->dependencies());
+        self::assertCount(27, $edges);
+        self::assertSame(
+            ['RootApi', 'Item', 'Base', 'Api', 'Item', 'Token', 'Left', 'Right', 'Other', 'Item', 'Item'],
+            self::signatureTargets($worker->dependencies()),
+        );
+    }
+
+    #[Test]
+    public function itDistinguishesPropertyConstructorAndSetterVisibility(): void
+    {
+        $edges = $this->analyze(<<<'PHP'
+            <?php
+            class A {
+                public private(set) X $x { set(X|Hidden $value) {} }
+                protected Y $y { set(Y|Visible $value) {} }
+                private Z $z { set(Z|Secret $value) {} }
+                private function __construct(
+                    private HiddenParam $hidden,
+                    protected Shown $shown,
+                    public private(set) P $p { set(P|PrivateSetter $value) {} },
+                    public protected(set) Q $q { set(Q|ProtectedSetter $value) {} },
+                    Plain $plain,
+                ) {}
+            }
+            class B { public function __construct(private PublicParam $x) {} }
+            PHP);
+        self::assertCount(19, $edges);
+        self::assertSame(
+            ['X', 'Y', 'Y', 'Visible', 'Shown', 'P', 'Q', 'Q', 'ProtectedSetter', 'PublicParam'],
+            self::signatureTargets($edges),
+        );
+    }
+
+    #[Test]
+    public function itRestoresAnonymousScopeAroundANestedNamedDeclaration(): void
+    {
+        $edges = $this->analyze(<<<'PHP'
+            <?php
+            class Host {
+                function make() {
+                    new class extends HiddenBase implements HiddenApi {
+                        public X $x;
+                        function define(): Y {
+                            class Inner extends InnerBase { function read(): Visible {} }
+                        }
+                        public const Hidden KEY = null;
+                    };
+                }
+                function read(): OuterType {}
+            }
+            PHP);
+        self::assertCount(8, $edges);
+        self::assertSame(['InnerBase', 'Visible', 'OuterType'], self::signatureTargets($edges));
+    }
+
+    /**
+     * @param array<Dependency> $edges
+     *
+     * @return list<string>
+     */
+    private static function signatureTargets(array $edges): array
+    {
+        $targets = [];
+        foreach ($edges as $edge) {
+            if ($edge->isSignature()) {
+                $targets[] = $edge->targetLogical()->toString();
+            }
+        }
+
+        return $targets;
     }
 
     #[Test]

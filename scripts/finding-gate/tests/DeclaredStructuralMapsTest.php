@@ -107,6 +107,28 @@ final class DeclaredStructuralMapsTest extends TestCase
     }
 
     #[Test]
+    public function itDropsOnlyEncapsulationFromTheWitnessedContractLeakCase(): void
+    {
+        $this->write(DeclaredStructuralMaps::INDEX, DeclaredStructuralMaps::COLUMNS, [
+            ['config', 'architecture.layers', 'architecture.layers', 'contract-leak', 'Drop signature encapsulation.'],
+        ]);
+        $maps = DeclaredStructuralMaps::load($this->root);
+        $input = Fs::read(\dirname(__DIR__, 3) . '/finding-gate/cases/contract-leak/qmx.yaml');
+        self::assertSame($input, $maps->reverseDocument('config', $input, 'internal-access', 'qmx.yaml'));
+        self::assertCount(1, $maps->stale());
+
+        $projected = $maps->reverseDocument('config', $input, 'contract-leak', 'qmx.yaml');
+        $expected = Yaml::parse($input);
+        unset($expected['architecture']['layers'][0]['encapsulation']);
+        self::assertEquals($expected, Yaml::parse($projected));
+        self::assertSame([], $maps->stale());
+
+        $this->expectException(GateError::class);
+        $this->expectExceptionMessage('witnessed candidate input changed');
+        $maps->reverseDocument('config', str_replace('signature', 'strict', $input), 'contract-leak', 'qmx.yaml');
+    }
+
+    #[Test]
     public function itMovesOriginalValuesSimultaneouslyWithoutInventingCredit(): void
     {
         $this->write(DeclaredStructuralMaps::INDEX, DeclaredStructuralMaps::COLUMNS, [

@@ -93,6 +93,7 @@ Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachLimit	Analysis
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachOutput	Analysis.Evidence.DependencyModel	7	2
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachTree	Analysis.Evidence.DependencyModel	3	2
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachWork	Analysis.Evidence.DependencyModel	9	2
+Qualimetrix\Analysis\Evidence\DependencyModel\Contract\TypeShape	Analysis.Evidence.DependencyModel	1	1
 Qualimetrix\Analysis\Evidence\Design\Inheritance\Contract\ExternalParentSourceInterface	Analysis.Evidence.Design	2	2
 Qualimetrix\Analysis\Evidence\Design\Inheritance\Contract\ParentLookup	Analysis.Evidence.Design	1	1
 Qualimetrix\Analysis\Evidence\Measurement\Contract\AbstractCollector	Analysis.Evidence.Measurement	20	8
@@ -171,7 +172,7 @@ Qualimetrix\Analysis\Finding\Contract\Filter\PredicateFilterStage	Analysis.Findi
 Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	97	19
 Qualimetrix\Analysis\Finding\Contract\GlobalValueWriters	Analysis.Finding	2	1
 Qualimetrix\Analysis\Finding\Contract\Location	Analysis.Finding	51	16
-Qualimetrix\Analysis\Finding\Contract\OccurrenceKey	Analysis.Finding	29	9
+Qualimetrix\Analysis\Finding\Contract\OccurrenceKey	Analysis.Finding	30	9
 Qualimetrix\Analysis\Finding\Contract\Population\ContextGuard	Analysis.Finding	9	4
 Qualimetrix\Analysis\Finding\Contract\Population\FlagExcludes	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Population\GateInput	Analysis.Finding	33	12
@@ -222,12 +223,12 @@ Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValu
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionAddress	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionDocumentFormsInterface	Analysis.Finding	10	4
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKey	Analysis.Finding	1	1
-Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet	Analysis.Finding	47	13
+Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet	Analysis.Finding	48	13
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionRefusal	Analysis.Finding	7	2
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionRefusalWording	Analysis.Finding	1	1
-Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape	Analysis.Finding	44	12
+Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape	Analysis.Finding	45	12
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionSurface	Analysis.Finding	18	9
-Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionWordSet	Analysis.Finding	8	4
+Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionWordSet	Analysis.Finding	9	4
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdBoundary	Analysis.Finding	3	2
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdPair	Analysis.Finding	14	7
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdParser	Analysis.Finding	1	1
@@ -246,7 +247,7 @@ Qualimetrix\Analysis\Finding\Contract\Rule\RuleDescriptionReader	Analysis.Findin
 Qualimetrix\Analysis\Finding\Contract\Rule\RuleDocsPageReader	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Rule\RuleExecutionIdentity	Analysis.Finding	5	2
 Qualimetrix\Analysis\Finding\Contract\Rule\RuleNameReader	Analysis.Finding	7	4
-Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface	Analysis.Finding	54	17
+Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface	Analysis.Finding	55	17
 Qualimetrix\Analysis\Finding\Contract\Rule\RuleRemediationMinutesReader	Analysis.Finding	2	2
 Qualimetrix\Analysis\Finding\Contract\Rule\RuleShapeReader	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface	Analysis.Finding	30	9

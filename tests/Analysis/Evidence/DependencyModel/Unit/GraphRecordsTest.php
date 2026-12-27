@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
@@ -34,6 +35,50 @@ use UnexpectedValueException;
 #[CoversClass(OccurrenceRecord::class)]
 final class GraphRecordsTest extends TestCase
 {
+    #[Test]
+    public function itPreservesSignaturePerOccurrenceThroughReplayAndCanonicalization(): void
+    {
+        $graph = self::observe('<?php class A { private b $x; public b $y; } class B {}');
+        $rows = iterator_to_array(GraphRecords::encode($graph));
+        self::assertCount(10, $rows[3]);
+        self::assertFalse($rows[3][9]);
+        self::assertTrue($rows[4][9]);
+        $restored = GraphRecords::decode($rows, self::resolver(), 1000, 10000);
+        foreach ([$restored->graph(), $restored->facts()] as $projection) {
+            $edges = $projection->getAllDependencies();
+            self::assertSame(['B', 'B'], array_map(static fn(Dependency $edge): string => $edge->targetLogical()->toString(), $edges));
+            self::assertFalse($edges[0]->isSignature());
+            self::assertTrue($edges[1]->isSignature());
+        }
+    }
+
+    #[Test]
+    public function itRequiresTheSignatureFieldEvenForAnImplementationEdge(): void
+    {
+        $rows = self::records();
+        unset($rows[2][9]);
+        $this->expectException(UnexpectedValueException::class);
+        GraphRecords::decode($rows, self::resolver(), 1000, 10000);
+    }
+
+    #[Test]
+    public function itRefusesANonBooleanSignatureOnANativeType(): void
+    {
+        $rows = iterator_to_array(GraphRecords::encode(self::observe('<?php class A { public B $x; }')));
+        $rows[2][9] = 1;
+        $this->expectException(UnexpectedValueException::class);
+        GraphRecords::decode($rows, self::resolver(), 1000, 10000);
+    }
+
+    #[Test]
+    public function itChargesTheSignatureSlotForEachOccurrence(): void
+    {
+        $rows = self::records();
+        GraphRecords::decode($rows, self::resolver(), 161, 10000);
+        $this->expectException(UnexpectedValueException::class);
+        GraphRecords::decode($rows, self::resolver(), 160, 10000);
+    }
+
     #[Test]
     public function itRestoresOrderedPhysicalFactsAndEveryGraphProjection(): void
     {
@@ -106,6 +151,8 @@ final class GraphRecordsTest extends TestCase
     #[TestWith([2, 7, true])]
     #[TestWith([2, 8, true])]
     #[TestWith([2, 9, null])]
+    #[TestWith([2, 9, true])]
+    #[TestWith([2, 10, false])]
     #[TestWith([3, 1, 'app\thing'])]
     #[TestWith([3, 1, '42'])]
     #[TestWith([3, 2, 'a'])]

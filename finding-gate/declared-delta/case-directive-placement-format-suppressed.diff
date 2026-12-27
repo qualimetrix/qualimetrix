@@ -1,0 +1,9 @@
+--- candidate
++++ reference (mapped)
+@@ -347,6 +347,0 @@
+-            "producer": "architecture.contract-leak",
+-            "reason": "filtered",
+-            "statement": "only_rules: [complexity.ccn, annotation.directive, annotation.unused-directive]",
+-            "layer": "configuration file \"qmx.yaml\""
+-        },
+-        {

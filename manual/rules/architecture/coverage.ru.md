@@ -180,8 +180,8 @@ Unassigned-class принимает общий enabled наряду с mode. ena
 обычными (`architecture.unmatched-exclude`, `architecture.doubted-assignment`, `architecture.layer-overlap`,
 `architecture.unmatched-type`). Опубликованная ошибка
 конфигурации всегда валит прогон; baseline и inline-подавление её не принимают.
-Вместе с `architecture.layer-violation`, `architecture.internal-access`, `architecture.group-cycle`, `architecture.forbidden-reach`, `architecture.unreached-declaration` и `architecture.unassigned-class`
-политика слоёв содержит 16 каналов, доступных вне Git.
+Вместе с `architecture.layer-violation`, `architecture.internal-access`, `architecture.contract-leak`, `architecture.group-cycle`, `architecture.forbidden-reach`, `architecture.unreached-declaration` и `architecture.unassigned-class`
+политика слоёв содержит 17 каналов, доступных вне Git.
 В Git-отчётах добавляются два независимых канала событий: `architecture.membership-change` и `architecture.new-declaration`.
 
 `architecture.unmatched-exclude`, `architecture.unreachable-layer` и

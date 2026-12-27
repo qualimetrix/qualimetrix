@@ -59,20 +59,21 @@ policy-tests.yaml [1] with from=Domain, to=Domain
 
 ## What an entry says
 
-| Key      | Meaning                                                                                                                                                                                                                                         |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `edge`   | `'A -> B'` asks about one dependency, `'A -> B -> C'` about a route. Write either `edge` or `class`                                                                                                                                             |
-| `class`  | asks which layer a class belongs to                                                                                                                                                                                                             |
-| `expect` | the answer, or a map of [views](views.md) to answers                                                                                                                                                                                            |
-| `kind`   | one or several dependency kinds in the words of [`relations`](dependencies.md). Left out, every kind is judged, one at a time                                                                                                                   |
-| `given`  | all the facts about classes: `{'App\X': {implements: 'App\Y', attributes: ['App\Z']}}`, also `extends`, `member_attributes` and `interface: true`. What a stated class does not list, it does not have; `{'App\X': {}}` states that it has none |
-| `with`   | values for `{name}` placeholders. Lists inside one map multiply; a list of maps adds rows                                                                                                                                                       |
+| Key         | Meaning                                                                                                                                                                                                                                         |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `edge`      | `'A -> B'` asks about one dependency, `'A -> B -> C'` about a route. Write either `edge` or `class`                                                                                                                                             |
+| `class`     | asks which layer a class belongs to                                                                                                                                                                                                             |
+| `expect`    | the answer, or a map of [views](views.md) to answers                                                                                                                                                                                            |
+| `kind`      | one or several dependency kinds in the words of [`relations`](dependencies.md). Left out, every kind is judged, one at a time                                                                                                                   |
+| `signature` | [signature status](#signature-probes) for a pair of classes with an explicit native type kind                                                                                                                                                   |
+| `given`     | all the facts about classes: `{'App\X': {implements: 'App\Y', attributes: ['App\Z']}}`, also `extends`, `member_attributes` and `interface: true`. What a stated class does not list, it does not have; `{'App\X': {}}` states that it has none |
+| `with`      | values for `{name}` placeholders. Lists inside one map multiply; a list of maps adds rows                                                                                                                                                       |
 
-| Asked about    | Answers                                                                                 |
-| -------------- | --------------------------------------------------------------------------------------- |
-| two classes    | `allowed`, `unassigned`, `architecture.layer-violation`, `architecture.internal-access` |
-| a longer route | `allowed`, `architecture.group-cycle`, `architecture.forbidden-reach`                   |
-| a class        | a layer name, `unassigned`, `architecture.unassigned-class`                             |
+| Asked about    | Answers                                                                                                               |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| two classes    | `allowed`, `unassigned`, `architecture.layer-violation`, `architecture.internal-access`, `architecture.contract-leak` |
+| a longer route | `allowed`, `architecture.group-cycle`, `architecture.forbidden-reach`                                                 |
+| a class        | a layer name, `unassigned`, `architecture.unassigned-class`                                                           |
 
 - An expected refusal names its rule. A test for "refused" would also pass when another rule refuses for another reason.
 - A refusal counts only when it would fail `check`: the finding survives `suppress_namespaces` and reaches [`fail_on`](../../usage/cli-options.md#fail-on). An objection that leaves `check` green meets neither the rule name nor `allowed`. By default `architecture.layer-violation` is a warning and `fail_on` is `error`, so set one of them.
@@ -80,6 +81,23 @@ policy-tests.yaml [1] with from=Domain, to=Domain
 - With several views, name the one that answers: `expect: {roles: architecture.layer-violation}`. The views you leave out must not object.
 - `unassigned` says that a class has no layer. `architecture.unassigned-class` also says that `check` fails because of it.
 - A route's own steps have to be allowed. Test a direct refusal in an entry about the two classes.
+
+## Testing a contract signature { #signature-probes }
+
+With the [Billing layer](dependencies.md#contract-leak) and `fail_on: warning`, test the same type as a public return type and a private helper parameter:
+
+```yaml
+- edge: 'App\Billing\Contract\Checkout -> App\Billing\Internal\Payment'
+  kind: type_hint
+  signature: true
+  expect: architecture.contract-leak
+- edge: 'App\Billing\Contract\Checkout -> App\Billing\Internal\Payment'
+  kind: type_hint
+  signature: false
+  expect: allowed
+```
+
+`signature` accepts a boolean only on a two-class `edge` with an explicit `kind` naming only `type_hint`, `property_type` or `constant_type`. Omit it for inheritance, other kinds, routes and class tests. If the facts leave signature status unknown, the result is `undecided` whenever the answer depends on that status. For a route, test the uncertain step separately as a pair. In `strict` mode both examples produce a leak.
 
 ## Hypothetical classes
 
