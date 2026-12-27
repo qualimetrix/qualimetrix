@@ -51,7 +51,12 @@ final readonly class Provenance
             $text .= ctype_digit($segment) ? \sprintf('[%s]', $segment) : ($text === '' ? $segment : '.' . $segment);
         }
 
-        return $text;
+        // A path may be printed before the schema has validated its keys.
+        return preg_replace_callback(
+            '/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}<>"]/u',
+            static fn(array $match): string => rawurlencode($match[0]),
+            $text,
+        ) ?? rawurlencode($text);
     }
 
     /**

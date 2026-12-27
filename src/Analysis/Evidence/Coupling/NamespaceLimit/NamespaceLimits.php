@@ -75,10 +75,7 @@ final readonly class NamespaceLimits
         if ($path === '') {
             return 'namespace.limits';
         }
-        // Keep ordinary PHP separators readable; escape control bytes and console markup.
-        return preg_match('~[^\x20-\x7e]|[<>"]~', $path) === 0
-            ? $path
-            : json_encode($path, \JSON_HEX_TAG | \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_THROW_ON_ERROR);
+        return \strlen($path) > 256 ? mb_strcut($path, 0, 256, 'UTF-8') . '…' : $path;
     }
 
     private static function pattern(string $key, ResolvedValueInterface $body): NamespacePattern
@@ -88,7 +85,11 @@ final readonly class NamespaceLimits
             || preg_match('~\A(exact|subtree):(' . $segment . '(?:\\\\' . $segment . ')*)\z~', $key, $parts) !== 1) {
             $body->refuse(self::location($body) . ": Use a namespace limit key such as 'exact:App\Billing' or 'subtree:App' with single quotes in YAML.");
         }
-        return FrameworkNamespaceSelectorParser::pattern($parts[1], $parts[2], $body);
+        try {
+            return FrameworkNamespaceSelectorParser::pattern($parts[1], $parts[2]);
+        } catch (InvalidArgumentException $exception) {
+            $body->refuse(self::location($body) . ': ' . $exception->getMessage());
+        }
     }
 
     private static function entry(NamespacePattern $pattern, ResolvedMapInterface $body): NamespaceLimit

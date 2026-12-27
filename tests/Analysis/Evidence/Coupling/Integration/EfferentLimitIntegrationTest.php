@@ -119,6 +119,31 @@ final class EfferentLimitIntegrationTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['coupling.cbo'])]
+    #[TestWith(['coupling.ce'])]
+    public function itLocatesAnOversizedNameWithoutRepeatingItInFull(string $rule): void
+    {
+        $name = str_repeat('N', 4097);
+        $this->write('base.yaml', "rules:\n  $rule:\n    namespace:\n      limits:\n        'exact:$name': {warning: 2, error: 3}\n");
+        $this->write('qmx.yaml', "imports: [base.yaml]\n");
+        $result = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'text'], 3);
+        self::assertStringContainsString('base.yaml', $result['stderr']);
+        self::assertStringContainsString("rules.$rule.namespace.limits", $result['stderr']);
+        self::assertStringContainsString('4096 bytes', $result['stderr']);
+        self::assertStringNotContainsString($name, $result['stderr']);
+    }
+
+    #[Test]
+    #[TestWith(['warning: 1, error: 3'])]
+    #[TestWith(['threshold: 3'])]
+    public function itDisplaysInvalidLimitPathsOnOneLine(string $body): void
+    {
+        $this->write('qmx.yaml', "rules:\n  coupling.ce:\n    namespace:\n      limits:\n        \"exact:App\\n<info>\": { $body }\n");
+        $result = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'text'], 3);
+        self::assertStringContainsString('namespace.limits.exact:App%0A%3Cinfo%3E', $result['stderr']);
+    }
+
+    #[Test]
     #[TestWith(['{}'])]
     #[TestWith(['null'])]
     #[TestWith(["{'exact:App': {}}"])]
@@ -129,6 +154,43 @@ final class EfferentLimitIntegrationTest extends TestCase
         $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'json', '--only-rule' => ['coupling.ce']], 3);
         $audit = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'json', '--only-rule' => ['coupling.unmatched-ce-limit']], 3);
         self::assertStringContainsString('no namespace limits', $audit['error']);
+    }
+
+    #[Test]
+    #[TestWith(['coupling.cbo', false])]
+    #[TestWith(['coupling.cbo', true])]
+    #[TestWith(['coupling.ce', false])]
+    #[TestWith(['coupling.ce', true])]
+    public function itPrefersExactToTheSameSubtreeInImportedJson(string $rule, bool $exactFirst): void
+    {
+        $exact = ['exact:App\Bill' => ['warning' => 3, 'error' => 4]];
+        $subtree = ['subtree:App\Bill' => ['warning' => 2, 'error' => 6]];
+        $limits = $exactFirst ? $exact + $subtree : $subtree + $exact;
+        $this->write('base.yaml', json_encode(['rules' => [$rule => ['namespace' => ['limits' => $limits]]]], \JSON_THROW_ON_ERROR));
+        $this->write('qmx.yaml', "imports: [base.yaml]\nonly_rules: [$rule]\n");
+        foreach (['Bill', 'Bill\Child'] as $name) {
+            $this->write(str_replace('\\', '/', "src/$name.php"), "<?php namespace App\\$name; class A { function f(\\One\\X \$a, \\Two\\X \$b, \\Three\\X \$c, \\Four\\X \$d): void {} } class B {} class C {}");
+        }
+
+        $findings = $this->findings(2);
+        self::assertCount(2, $findings);
+        $parent = $findings["$rule App\\Bill"];
+        $child = $findings["$rule App\\Bill\\Child"];
+        self::assertSame(['error', 4, 4], [$parent['severity'], $parent['metricValue'], $parent['threshold']]);
+        self::assertStringContainsString('exact:App\Bill', (string) $parent['message']);
+        self::assertSame(['warning', 4, 2], [$child['severity'], $child['metricValue'], $child['threshold']]);
+        self::assertStringContainsString('subtree:App\Bill', (string) $child['message']);
+    }
+
+    #[Test]
+    public function itBindsOnlyTheSubtreeWhenOnlyAChildDeclaresTypes(): void
+    {
+        $this->write('src/P/C.php', '<?php namespace App\P\C; class Child {}');
+        $this->limits(['exact:App\P', 'subtree:App\P']);
+        $report = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'json', '--fail-on' => 'warning'], 1);
+        self::assertSame(['coupling.unmatched-ce-limit'], array_column($report['violations'], 'channel'));
+        self::assertStringContainsString('"exact:App\P"', $report['violations'][0]['message']);
+        self::assertSame([], $report['projectScope']['unjudgedValues']);
     }
 
     #[Test]
@@ -338,6 +400,30 @@ final class EfferentLimitIntegrationTest extends TestCase
     }
 
     #[Test]
+    public function itNeverExplainsARemovedNamespaceWithTheClassThreshold(): void
+    {
+        $this->write('qmx.yaml', <<<'YAML'
+            only_rules: [coupling.ce]
+            rules:
+              coupling.ce:
+                class: {warning: 14, error: 20}
+                namespace:
+                  limits:
+                    'exact:App\Access': {warning: 2, error: 5}
+            YAML);
+        $this->guard(3);
+        $this->qmx(BaselineGenerateCommand::class, ['baseline' => 'baseline.json', 'paths' => ['src']], 0);
+        self::assertSame(['coupling.ce'], array_column($this->entries(), 'channel'));
+        unlink($this->root . '/src/Access/Guard.php');
+
+        $result = $this->qmx(BaselineExplainCommand::class, [
+            '--baseline' => 'baseline.json', 'paths' => ['src'], 'subject' => 'ns:App\Access', '--channel' => 'coupling.ce',
+        ], 0);
+        self::assertStringContainsString('qmx.yaml:      (not resolvable from configuration)', $result['display']);
+        self::assertStringNotContainsString('qmx.yaml:      14', $result['display']);
+    }
+
+    #[Test]
     public function itCountsDistinctKeysAfterMergingAndChecksTheNameByteLimit(): void
     {
         $keys = array_map(static fn(int $i): string => 'exact:App\Lib\N' . $i, range(1, 255));
@@ -348,6 +434,9 @@ final class EfferentLimitIntegrationTest extends TestCase
         self::assertCount(256, $this->qmx(CheckCommand::class, $input, 0)['violations']);
         $this->limits(['exact:OneMore'], imports: "imports: [base.yaml]\n");
         $this->qmx(CheckCommand::class, $input, 3);
+        $result = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'text'], 3);
+        self::assertStringContainsString('rules.coupling.ce.namespace.limits', $result['stderr']);
+        self::assertStringContainsString('256', $result['stderr']);
         $this->limits(['exact:' . str_repeat('N', 4097)]);
         $this->qmx(CheckCommand::class, $input, 3);
     }
