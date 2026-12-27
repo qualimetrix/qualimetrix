@@ -136,7 +136,8 @@ final class GraphText
 
             return;
         }
-        yield $answer['cut']['omitted'] > 0 ? 'Proposed cut (incomplete preview):' : 'Proposed cut:';
+        $incomplete = $answer['cut']['omitted'] > 0 || array_any($answer['cut']['items'], static fn(array $item): bool => $item['kindsOmitted'] > 0);
+        yield $incomplete ? 'Proposed cut (incomplete preview):' : 'Proposed cut:';
         yield from self::directions($answer['cut'], '  ');
         yield "Total cost: pairs {$answer['cost']['classPairs']}, references {$answer['cost']['references']}. Minimality: {$answer['minimality']}.";
         if (isset($answer['lowerBound'])) {

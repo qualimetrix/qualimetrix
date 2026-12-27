@@ -59,6 +59,63 @@ final class CycleCutTest extends TestCase
     }
 
     #[Test]
+    public function itAddsEachReciprocalMinimumAndTheMinimumOfACycleWithoutReciprocalLinks(): void
+    {
+        $links = [
+            "a\0b" => ['a', 'b', 2, 8], "b\0a" => ['b', 'a', 3, 3],
+            "b\0c" => ['b', 'c', 4, 7], "c\0b" => ['c', 'b', 4, 6],
+        ];
+        foreach (str_split('defghijklmnopqrs') as $from) {
+            $to = $from === 's' ? 'd' : \chr(\ord($from) + 1);
+            $links[$from . "\0" . $to] = $from === 'd' ? [$from, $to, 1, 9] : [$from, $to, 2, 2];
+        }
+        // The two residual components contribute (2,8) + (4,6) and (1,9).
+        $result = (new CycleCut())->solve($links, 19);
+        self::assertSame(['classPairs' => 7, 'references' => 23], $result['lowerBound'] ?? null);
+    }
+
+    #[Test]
+    public function itStartsAnEqualCostRingAtTheByteSmallestGroup(): void
+    {
+        $result = (new CycleCut())->solve(self::ring(), 19);
+        self::assertSame(["s\0a" => true], $result['cut'] ?? null);
+
+        // After placing a, the updated priorities of b and c tie. Placing b first cuts c -> b.
+        $links = self::ring() + ["a\0c" => ['a', 'c', 1, 1], "c\0b" => ['c', 'b', 1, 1]];
+        $updated = (new CycleCut())->solve($links, 19);
+        $cut = array_keys($updated['cut'] ?? []);
+        sort($cut, \SORT_STRING);
+        self::assertSame(["c\0b", "s\0a"], $cut);
+    }
+
+    #[Test]
+    public function itRestoresTheByteLargerOfTwoCompetingEqualCostLinksFirst(): void
+    {
+        $links = self::ring();
+        foreach (['dm', 'ka', 'ne', 'pi', 'rm', 'se'] as $name) {
+            $links[$name[0] . "\0" . $name[1]] = [$name[0], $name[1], 1, 1];
+        }
+        // Either s -> a or a -> b can return, but restoring both closes a cycle.
+        $result = (new CycleCut())->solve($links, 19);
+        self::assertTrue($result['restorationComplete'] ?? false);
+        $cut = array_keys($result['cut'] ?? []);
+        sort($cut, \SORT_STRING);
+        self::assertSame(["a\0b", "e\0f", "p\0i", "r\0m"], $cut);
+    }
+
+    /** @return Links */
+    private static function ring(): array
+    {
+        $links = [];
+        foreach (str_split('abcdefghijklmnopqrs') as $from) {
+            $to = $from === 's' ? 'a' : \chr(\ord($from) + 1);
+            $links[$from . "\0" . $to] = [$from, $to, 1, 1];
+        }
+
+        return $links;
+    }
+
+    #[Test]
     public function itRestoresTheMostExpensiveRedundantLinkFirstAndStopsSafelyMidSearch(): void
     {
         $links = [];

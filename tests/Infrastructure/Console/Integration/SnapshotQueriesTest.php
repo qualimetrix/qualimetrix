@@ -6,6 +6,7 @@ namespace Qualimetrix\Tests\Infrastructure\Console\Integration;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Infrastructure\Console\Application\Application;
 use Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics;
@@ -186,14 +187,22 @@ final class SnapshotQueriesTest extends TestCase
         $this->json(3, 'graph:deps', 'App\Reader', '--kind=unknown');
         $this->json(3, 'graph:cycles', '--level=namespace:0');
         $this->json(3, 'graph:cycles', '--propose-cut=App');
-        $this->json(3, 'graph:cycles', '--level=class', '--propose-cut=App');
-        $this->json(3, 'graph:cycles', '--level=namespace:1', '--propose-cut= ');
         $this->json(3, 'graph:path', 'App\Reader', 'App\Token', '--max-paths=-1');
         $this->json(3, 'graph:edges', '--from=requests', '--to=readers');
         $this->json(3, 'graph:edges');
         $this->json(3, 'graph:edges', '--view=modules', '--from=requests');
         $this->json(3, 'views:explain', 'App\Reader');
         $this->json(3, 'views:assignment', '--snapshot=missing', '--verify');
+        self::assertDirectoryDoesNotExist($this->root . '/cache/snapshots');
+    }
+
+    #[Test]
+    #[TestWith(['--level=class', '--propose-cut=App'])]
+    #[TestWith(['--level=namespace:1', '--propose-cut= '])]
+    public function itNamesTheProposalOptionInTheRefusalSource(string $level, string $option): void
+    {
+        $refusal = $this->json(3, 'graph:cycles', $level, $option);
+        self::assertSame([['kind' => 'cli', 'name' => '--propose-cut', 'imported_by' => null]], $refusal['source']);
         self::assertDirectoryDoesNotExist($this->root . '/cache/snapshots');
     }
 

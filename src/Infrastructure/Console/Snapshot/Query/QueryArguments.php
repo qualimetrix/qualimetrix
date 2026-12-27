@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\Snapshot\Query;
 
 use InvalidArgumentException;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyRelationTokens;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Reach\ReachQuestion;
@@ -49,7 +50,7 @@ final class QueryArguments
             return [];
         }
         if ($level === 'class' || trim($member) === '') {
-            throw new InvalidArgumentException('Use --propose-cut=GROUP with --level=view:NAME or --level=namespace:N.');
+            throw ConfigurationRefusal::aboutCommandLineInput('--propose-cut', 'Use --propose-cut=GROUP with --level=view:NAME or --level=namespace:N.');
         }
 
         return ['proposeCut' => $member];

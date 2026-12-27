@@ -164,6 +164,27 @@ final class AnswerTextTest extends TestCase
     }
 
     #[Test]
+    public function itLabelsTheCutPreviewWhenOnlyKindsAreMissing(): void
+    {
+        $direction = [
+            'from' => 'a', 'to' => 'b', 'classPairs' => 1, 'references' => 3, 'example' => self::link('A', 'B', 1),
+            'kinds' => ['new', 'static_call'], 'kindsOmitted' => 1,
+        ];
+        $answer = [
+            'cutScope' => 'unmarked_observed', 'member' => 'a', 'component' => ['members' => ['a', 'b'], 'omitted' => 0],
+            'outcome' => 'proposed', 'excludedReferences' => 0, 'excluded' => self::NONE,
+            'cost' => ['classPairs' => 1, 'references' => 3], 'minimality' => 'proven',
+            'cut' => ['items' => [$direction], 'omitted' => 0],
+        ] + self::CERTAIN;
+        $preview = self::lines(GraphText::cycles($answer));
+        self::assertContains('Proposed cut (incomplete preview):', $preview);
+        self::assertContains('    Truncated: kinds omitted 1; use --limit=3.', $preview);
+        $answer['cut']['items'][0]['kinds'][] = 'type_hint';
+        $answer['cut']['items'][0]['kindsOmitted'] = 0;
+        self::assertContains('Proposed cut:', self::lines(GraphText::cycles($answer)));
+    }
+
+    #[Test]
     public function itCountsHiddenCycleMembersAndWarnsAboutUncountedLinks(): void
     {
         self::assertSame(['No cycles.'], self::lines(GraphText::cycles(self::NONE + self::CERTAIN)));
