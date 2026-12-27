@@ -26,8 +26,7 @@ version: '3.9'
 
 services:
   qmx:
-    # Build from local Dockerfile for development
-    # Or use: image: fractalizer/qmx:latest for pre-built image
+    # Build the PHAR image locally. No image is published to a registry.
     build:
       context: .
       dockerfile: Dockerfile
