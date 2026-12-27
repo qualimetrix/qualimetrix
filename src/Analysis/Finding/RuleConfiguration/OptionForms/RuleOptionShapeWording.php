@@ -16,6 +16,7 @@ final readonly class RuleOptionShapeWording
         $described = match ($shape->kind) {
             RuleOptionShape::PLAIN => $this->plain($shape),
             RuleOptionShape::WORDS => $this->word($shape),
+            RuleOptionShape::RECORD => 'a record with fields ' . implode(', ', array_keys($shape->fields())),
             RuleOptionShape::LIST => 'a list of ' . $this->elementPlural($shape),
             RuleOptionShape::MAP => 'a map of ' . $this->elementPlural($shape),
             RuleOptionShape::UNION => implode(' or ', array_map($this->describe(...), $shape->alternatives)),
@@ -79,7 +80,7 @@ final readonly class RuleOptionShapeWording
 
     private function elementPlural(RuleOptionShape $shape): string
     {
-        $element = $shape->element ?? throw new LogicException('A container needs an element form.');
+        $element = $shape->item();
 
         return $element->plain !== null && !$element->nullable
             ? $element->plain->describeMany()

@@ -1,0 +1,20 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 17226
++visible 17210
+@@ -115,1 +115,1 @@
+-    options at namespace: enabled, error, limits, min-class-count, threshold, warning
++    options at namespace: enabled, error, min-class-count, threshold, warning
+@@ -123,1 +123,1 @@
+-    options at namespace: enabled, error, limits, threshold, warning
++    options at namespace: enabled, error, threshold, warning
+@@ -241,1 +241,1 @@
+-invocation-rules 17226
++invocation-rules 17210
+@@ -355,1 +355,1 @@
+-    options at namespace: enabled, error, limits, min-class-count, threshold, warning
++    options at namespace: enabled, error, min-class-count, threshold, warning
+@@ -363,1 +363,1 @@
+-    options at namespace: enabled, error, limits, threshold, warning
++    options at namespace: enabled, error, threshold, warning

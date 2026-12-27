@@ -37,6 +37,7 @@ final readonly class DirectiveAuditPresenter
     /** @var list<string> */
     private array $disabled;
     private ?string $note;
+    private ReportProjectScope $scope;
 
     /**
      * Built per report rather than injected as a service. The verdicts and
@@ -49,6 +50,7 @@ final readonly class DirectiveAuditPresenter
         $filter = $selection->filter();
         $this->only = $filter === null ? [] : $filter->selectors;
         $this->disabled = $this->disabledStatements();
+        $this->scope = ReportProjectScope::measured($report->projectScope, [], [], $report->population);
         $this->note = $this->coverageNote();
     }
 
@@ -72,7 +74,7 @@ final readonly class DirectiveAuditPresenter
             'failed_files' => $report->coverage->failedFilesCount(),
             'complete' => $report->coverage->isComplete(),
             'produced_findings' => $report->producedFindings,
-            'project_scope' => ReportProjectScope::measured($report->projectScope, [], [])->toArray(),
+            'project_scope' => $this->scope->toArray(),
         ];
         if ($this->note !== null) {
             $scope['note'] = $this->note;
@@ -99,7 +101,7 @@ final readonly class DirectiveAuditPresenter
             $coverage->failedFilesCount(),
             excluded: $coverage->excludedCount(),
         )) : null;
-        $scopeNote = ReportProjectScope::measured($this->report->projectScope, [], [])->describe();
+        $scopeNote = $this->scope->describe();
 
         $notes = array_filter([$emptyNote, $scopeNote], static fn(?string $note): bool => $note !== null && $note !== '');
         $description = implode(' ', $notes);

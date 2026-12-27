@@ -20,6 +20,7 @@ final readonly class ProjectScopeJudgement
      * @param RemovedCodeNamespaces|null $removedCode null means the removed code's namespaces were not
      *                                                established, which counts as unknown: a caller that
      *                                                knows nothing was removed passes `none()`
+     * @param array{declared: bool, available: array<string, bool>}|null $namespaceHeads Captured before rule execution.
      * @param list<string> $installedConfigurationSources the `describe()` words of each configuration
      *                                                    source established as installed by Composer
      */
@@ -29,6 +30,7 @@ final readonly class ProjectScopeJudgement
         private array $excludeSelectors = [],
         private ?RemovedCodeNamespaces $removedCode = null,
         private array $installedConfigurationSources = [],
+        public ?array $namespaceHeads = null,
     ) {
         self::assertDistinctDoors($namespaceWithheldBy);
         self::assertDistinctDoors($selectorsWithheldBy);

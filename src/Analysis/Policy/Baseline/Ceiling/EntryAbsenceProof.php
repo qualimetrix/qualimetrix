@@ -50,6 +50,11 @@ final readonly class EntryAbsenceProof
 
     private function preconditionRefusal(BaselineEntry $entry): ?Absence
     {
+        $identity = $entry->identity;
+        if (MetricSubject::levelOfCanonical($identity->subjectKey) === SymbolLevel::Project
+            && $this->coverage->subjectCoverage->withheldValue($identity->channel->code, $identity->occurrenceKey)) {
+            return Absence::notCompared(IncomparabilityReason::ConfiguredValueUnjudged);
+        }
         if (!$this->coverage->analysis->isComplete()) {
             return Absence::unmeasured(IncomparabilityReason::AnalysisIncomplete);
         }

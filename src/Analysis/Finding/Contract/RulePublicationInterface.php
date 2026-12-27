@@ -10,6 +10,9 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\LevelActivity;
 /** Publishes findings and channel activity from the resolved invocation. */
 interface RulePublicationInterface
 {
+    /** @return list<string> Distinct namespace heads requested by active audits. */
+    public function namespaceLimitHeads(): array;
+
     /**
      * The subset of findings this run's selection publishes when a caller
      * assembles them after rule execution. The directive-usage audit's

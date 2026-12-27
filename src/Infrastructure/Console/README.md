@@ -1078,6 +1078,11 @@ bin/qmx hook:uninstall
 
 ## Definition of Done
 
+`ProjectScopePresenter` and `DirectiveAuditPresenter` use the main execution's
+population for skipped namespace limit selectors. The latter builds one
+`ReportProjectScope` for both outputs. `BaselineConfiguredThresholds` retains
+an ambiguous namespace slot so a missing subject cannot inherit a class limit.
+
 - `CheckCommand` works with all options
 - Exit codes are correct (0/1/2 policy, 3 input/configuration, 4 incomplete analysis, 5 internal error)
 - Progress bar works for large projects

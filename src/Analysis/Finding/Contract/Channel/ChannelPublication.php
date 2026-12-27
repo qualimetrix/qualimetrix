@@ -35,6 +35,19 @@ final readonly class ChannelPublication
     {
         return $this->enablement->publishes($channel, $level, $addressedProducer);
     }
+
+    /** @return list<string> */
+    public function projectProducers(): array
+    {
+        $producers = [];
+        foreach ($this->enablement->decisions() as $decision) {
+            if ($decision->level === SymbolLevel::Project && $this->publishes($decision->producer, $decision->channel, $decision->level)) {
+                $producers[$decision->producer] = true;
+            }
+        }
+        return array_keys($producers);
+    }
+
     /** @param iterable<array{identity: PopulationIdentity, inputs: iterable<GateInput>}> $members */
     public function measure(
         string $producer,

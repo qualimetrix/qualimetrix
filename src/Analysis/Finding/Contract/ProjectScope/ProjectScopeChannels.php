@@ -28,9 +28,12 @@ final class ProjectScopeChannels
 
     public const string WALK_CHANNEL = 'discovery.unmatched-exclude';
 
+    public const array LIMIT_CHANNELS = ['coupling.unmatched-cbo-limit', 'coupling.unmatched-ce-limit'];
+
     public const array PROJECT_SCOPED_CHANNELS = [
         ...self::NAMESPACE_CLAIM_CHANNELS,
         ...self::VALUE_CHANNELS,
+        ...self::LIMIT_CHANNELS,
         self::WALK_CHANNEL,
     ];
 }

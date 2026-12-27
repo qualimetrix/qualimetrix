@@ -39,6 +39,13 @@ the types of nested namespaces more than once.
 
 ## Which limits exist
 
+**A namespace limit replaces both edges together.** Inheriting one edge could
+invert the pair when a preset changes. Exact beats subtree, then the longest
+matching prefix wins, so moving a key between files cannot change specificity.
+The selector addresses each own namespace separately. A smaller package still
+binds a selector even when its size prevents a finding. Counting synthetic
+parents would silently accept an exact key that can never affect a type.
+
 **The namespace level of `coupling.cbo` is off until the project configures it.**
 Moving a class next to its dependency lowers this number without removing a
 dependency, and splitting a neighbour raises it. A default limit would reward such

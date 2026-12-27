@@ -22,7 +22,7 @@ final readonly class IdentityBoundaryExplanation
     /**
      * @param list<Finding> $group
      * @param array<string, list<ThresholdOverride>> $thresholdOverridesByFile
-     * @param array<string, array<string, int|float>> $configuredThresholds
+     * @param array<string, array<string, int|float|null>> $configuredThresholds
      */
     public function explain(
         BaselineIdentity $identity,
@@ -62,7 +62,7 @@ final readonly class IdentityBoundaryExplanation
      * still has an unambiguous answer; a channel with two does not, and
      * printing either would be a guess printed as a fact.
      *
-     * @param array<string, int|float> $byLevel
+     * @param array<string, int|float|null> $byLevel
      */
     private static function configuredThresholdFor(array $byLevel, ?MetricSubject $subject): int|float|null
     {

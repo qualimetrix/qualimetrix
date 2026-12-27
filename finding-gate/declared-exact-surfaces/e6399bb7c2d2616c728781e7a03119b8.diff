@@ -1,0 +1,61 @@
+--- candidate
++++ reference (mapped)
+@@ -1,54 +1,4 @@
+-visible 944
+-[
+-    {
+-        "description": "The selector \"exact:App\\Billing\" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file \"qmx.yaml\".",
+-        "check_name": "coupling.unmatched-cbo-limit",
+-        "fingerprint": "0f8daf029a5f1e57d96fa87182097e92",
+-        "severity": "major",
+-        "location": {
+-            "path": ".",
+-            "lines": {
+-                "begin": 1
+-            }
+-        }
+-    },
+-    {
+-        "description": "The selector \"subtree:App\\Missing\" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file \"qmx.yaml\".",
+-        "check_name": "coupling.unmatched-ce-limit",
+-        "fingerprint": "51f1174072bb20e55123344987546040",
+-        "severity": "major",
+-        "location": {
+-            "path": ".",
+-            "lines": {
+-                "begin": 1
+-            }
+-        }
+-    }
+-]
+-invocation-format:gitlab 944
+-[
+-    {
+-        "description": "The selector \"exact:App\\Billing\" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file \"qmx.yaml\".",
+-        "check_name": "coupling.unmatched-cbo-limit",
+-        "fingerprint": "0f8daf029a5f1e57d96fa87182097e92",
+-        "severity": "major",
+-        "location": {
+-            "path": ".",
+-            "lines": {
+-                "begin": 1
+-            }
+-        }
+-    },
+-    {
+-        "description": "The selector \"subtree:App\\Missing\" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file \"qmx.yaml\".",
+-        "check_name": "coupling.unmatched-ce-limit",
+-        "fingerprint": "51f1174072bb20e55123344987546040",
+-        "severity": "major",
+-        "location": {
+-            "path": ".",
+-            "lines": {
+-                "begin": 1
+-            }
+-        }
+-    }
+-]
++visible 2
++[]
++invocation-format:gitlab 2
++[]

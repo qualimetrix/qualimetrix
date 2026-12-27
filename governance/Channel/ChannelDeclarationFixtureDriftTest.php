@@ -323,6 +323,8 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
         $names[] = UnboundSuppressionOptions::UNMATCHED_RULE_LEDGER;
 
         $names[] = 'cohesion.unmatched-exclude-method';
+        $names[] = 'coupling.unmatched-cbo-limit';
+        $names[] = 'coupling.unmatched-ce-limit';
         $names[] = \Qualimetrix\Analysis\Evidence\CircularDependency\Edge\SiteFinding::CHANNEL;
 
         $names[] = InlineDirectivePolicyInterface::UNRESOLVED_DIRECTIVE_NAME;

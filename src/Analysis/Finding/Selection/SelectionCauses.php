@@ -89,7 +89,7 @@ final class SelectionCauses
         if ($mode) {
             return \sprintf('mode of "%s" is ignore by default', $cell->producer);
         }
-        return \sprintf('level %s of "%s" is inactive by default', $cell->level === null ? 'project' : $cell->level->value, $cell->producer);
+        return $cell->activity->written ?? \sprintf('level %s of "%s" is inactive by default', $cell->level === null ? 'project' : $cell->level->value, $cell->producer);
     }
 
     public static function mutedMode(EnablementDecision $cell): string

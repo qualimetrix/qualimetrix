@@ -184,6 +184,7 @@ final class BaselineExplanationRenderer
     {
         $descriptions = [
             'producer-not-measured' => 'this invocation did not measure this channel at this subject level',
+            'configured-value-unjudged' => 'the audit ran but could not judge this configured value',
             'analysis-incomplete' => 'analysis is incomplete',
             'paths-differ' => "this run's coverage differs from the recorded one",
             'exclusions-differ' => 'discovery exclusions differ from the recorded ones',

@@ -1,1 +1,6 @@
 surface	file	reason
+case:namespace-limits|baseline-file	declared-delta/case-namespace-limits-baseline-file.diff	Report the two unmatched namespace limits on the complete project.
+case:namespace-limits|check:output:file	declared-delta/case-namespace-limits-check-output-file.diff	Report the two unmatched namespace limits on the complete project.
+case:namespace-limits|directives	declared-delta/case-namespace-limits-directives.diff	Report the two unmatched namespace limits on the complete project.
+case:namespace-limits|format:json	declared-delta/case-namespace-limits-format-json.diff	Report the two unmatched namespace limits on the complete project.
+case:namespace-limits|format:metrics	declared-delta/case-namespace-limits-format-metrics.diff	Report the two unmatched namespace limits on the complete project.

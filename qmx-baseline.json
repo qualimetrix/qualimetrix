@@ -129,18 +129,6 @@
         "channel": "code-smell.boolean-argument",
         "occurrence": "c8657c082a734c05",
         "count": 1
-      },
-      {
-        "channel": "complexity.ccn",
-        "magnitudes": [
-          11
-        ]
-      },
-      {
-        "channel": "complexity.npath",
-        "magnitudes": [
-          240
-        ]
       }
     ],
     "declaration:callable:Qualimetrix\\Analysis\\Policy\\Architecture\\Allow\\SelectorSegment::capture@src/Analysis/Policy/Architecture/Allow/SelectorSegment.php": [

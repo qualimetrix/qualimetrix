@@ -128,6 +128,8 @@ coupling.ce higher class,namespace judges:coupling.ce,coupling.ce-own
 coupling.class-rank - class
 coupling.distance higher namespace judges:coupling.distance-own
 coupling.instability higher class,namespace judges:coupling.instability,coupling.instability-own
+coupling.unmatched-cbo-limit higher project no-warning-boundary
+coupling.unmatched-ce-limit higher project no-warning-boundary
 coupling.unmatched-framework-namespace - project
 design.data-class lower class judges:design.woc
 design.dit higher class judges:design.dit
