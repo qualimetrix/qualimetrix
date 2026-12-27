@@ -56,16 +56,15 @@ Console/
 │   │   ├── BaselineUpdateInvocation.php
 │   │   └── StaleRemovalSummary.php # what each channel lost to --remove-stale
 │   ├── Measurement/
-│   │   └── BaselineRun.php
+│   │   ├── BaselineProjectionCoverage.php
+│   │   ├── BaselineRun.php
+│   │   └── MeasuredFindingSet.php
 │   ├── BaselineCommand.php
 │   ├── BaselineCommandDefinition.php
 │   ├── BaselineRunContext.php
 │   ├── BaselineRunInterface.php
-│   └── LoadedBaselineRun.php
-├── BaselineCommand/
-│   ├── BaselineProjectionCoverage.php
-│   ├── MeasuredAnalysisRun.php
-│   └── MeasuredFindingSet.php
+│   ├── LoadedBaselineRun.php
+│   └── MeasuredAnalysisRun.php
 ├── CacheLifecycle/
 │   └── CacheRunLifecycle.php
 ├── Check/
@@ -496,7 +495,9 @@ refuses an empty value for the five doors whose owners would read it as
 its closed set and a `--profile` target the export cannot be written to, and
 `ReportPublication::assertOutputIsWritable()` the same for `--output` — all before
 analysis. `RunTargets` owns report, profile and log target judgement, collision
-checks. `RunTargetClaimLifecycle` coordinates staged publication, signals and
+checks. `TargetAccess` formats directory exposure warnings in path order for
+run targets and baseline generation. Each command escapes them at output.
+`RunTargetClaimLifecycle` coordinates staged publication, signals and
 teardown. `ClaimedTargets` owns the handles and prepared siblings. It supplies
 their identities lazily, in claim-group order. `TargetCollisions` compares
 them with the names and physical evidence in `TargetIdentity`, sampling

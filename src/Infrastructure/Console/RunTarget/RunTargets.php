@@ -82,15 +82,7 @@ final class RunTargets
     {
         $warnings = [];
         foreach ($this->judged as $subject => $target) {
-            foreach ($target->exposure as $exposure) {
-                $warnings[] = \sprintf(
-                    'File target %s (%s) passes through %s, which can be changed by %s.',
-                    $target->spelling,
-                    $subject,
-                    $exposure->directory,
-                    $exposure->changedBy,
-                );
-            }
+            array_push($warnings, ...TargetAccess::exposureWarnings($target, $subject));
         }
 
         return $warnings;

@@ -40,7 +40,7 @@ Infrastructure/
 │       └── Observation/       # Declaration attempts, journal, read evidence and reference access
 ├── Console/
 │   ├── Application/
-│   ├── BaselineCommand/
+│   ├── Baseline/
 │   ├── CacheLifecycle/
 │   ├── Check/
 │   ├── CheckReport/

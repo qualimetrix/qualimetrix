@@ -312,6 +312,7 @@ PHP;
     #[Test]
     public function itReportsAnExposedWritableDestinationBeforeAnalysis(): void
     {
+        $this->baselinePath = $this->tempDir . '/<info>baseline.json';
         file_put_contents($this->baselinePath, 'do not touch');
         chmod($this->tempDir, 0o777);
 
@@ -322,8 +323,11 @@ PHP;
         }
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
-        self::assertStringContainsString($this->tempDir, $tester->getErrorOutput());
-        self::assertStringContainsString('changed by others', $tester->getErrorOutput());
+        $directory = realpath($this->tempDir);
+        self::assertSame(
+            "Baseline destination {$this->baselinePath} passes through {$directory}, which can be changed by others.\n",
+            $tester->getErrorOutput(),
+        );
     }
 
     /**

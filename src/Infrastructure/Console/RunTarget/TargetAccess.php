@@ -18,6 +18,25 @@ use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
 /** The access verdict available before a console run opens its target. */
 final class TargetAccess
 {
+    /** @return list<string> */
+    public static function exposureWarnings(ResolvedTarget $target, ?string $option): array
+    {
+        $label = $option === null
+            ? 'Baseline destination ' . $target->spelling
+            : \sprintf('File target %s (%s)', $target->spelling, $option);
+        $warnings = [];
+        foreach ($target->exposure as $exposure) {
+            $warnings[] = \sprintf(
+                '%s passes through %s, which can be changed by %s.',
+                $label,
+                $exposure->directory,
+                $exposure->changedBy,
+            );
+        }
+
+        return $warnings;
+    }
+
     /** @param array<string, ResolvedTarget> $judged */
     public static function assertOutsideSnapshotStorage(array $judged, string $directory): void
     {

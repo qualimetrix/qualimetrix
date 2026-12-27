@@ -24,7 +24,7 @@ use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateComma
 use Qualimetrix\Infrastructure\Console\Baseline\Maintenance\BaselineCleanupCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Maintenance\BaselineUpdateCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Measurement\BaselineRun;
-use Qualimetrix\Infrastructure\Console\BaselineCommand\MeasuredFindingSet;
+use Qualimetrix\Infrastructure\Console\Baseline\Measurement\MeasuredFindingSet;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\DependencyInjection\Configurator\ContainerConfiguratorInterface;

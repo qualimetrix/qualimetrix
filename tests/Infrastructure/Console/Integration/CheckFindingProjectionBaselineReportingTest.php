@@ -424,7 +424,7 @@ final class CheckFindingProjectionBaselineReportingTest extends TestCase
         $tree = new ProjectTree(new EntryInspector());
 
         return new \Qualimetrix\Infrastructure\Console\CheckReport\Projection\CheckFindingProjection(
-            new FindingProjection($pipeline, self::silentSuppressionAudit(), new \Qualimetrix\Infrastructure\Console\BaselineCommand\BaselineProjectionCoverage($reader, $tree, StubRuleCoverage::everyRuleRan())),
+            new FindingProjection($pipeline, self::silentSuppressionAudit(), new \Qualimetrix\Infrastructure\Console\Baseline\Measurement\BaselineProjectionCoverage($reader, $tree, StubRuleCoverage::everyRuleRan())),
             new \Qualimetrix\Infrastructure\Console\CheckReport\Projection\FindingDiagnostics(new ErrorStream()),
         );
     }

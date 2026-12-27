@@ -47,6 +47,31 @@ final class RunTargetsTest extends TestCase
     }
 
     #[Test]
+    public function itListsUnescapedExposureWarningsInTargetAndPathOrderBeforeClaim(): void
+    {
+        $outer = $this->directory . '/<info>outer';
+        $inner = $outer . '/inner';
+        mkdir($inner, 0o700, true);
+        file_put_contents($inner . '/profile.json', 'profile');
+        file_put_contents($outer . '/report.json', 'report');
+        chmod($outer, 0o777);
+        chmod($inner, 0o777);
+        $targets = self::targets();
+        $targets->judge('--profile', $inner . '/profile.json');
+        $targets->judge('--output', $outer . '/report.json');
+
+        $first = realpath($outer);
+        $second = realpath($inner);
+        self::assertSame([
+            "File target {$inner}/profile.json (--profile) passes through {$first}, which can be changed by others.",
+            "File target {$inner}/profile.json (--profile) passes through {$second}, which can be changed by others.",
+            "File target {$outer}/report.json (--output) passes through {$first}, which can be changed by others.",
+        ], $targets->exposureWarnings());
+        self::assertSame('profile', file_get_contents($inner . '/profile.json'));
+        self::assertSame('report', file_get_contents($outer . '/report.json'));
+    }
+
+    #[Test]
     public function itReplacesAnExistingNameWithoutChangingItsModeOrHardLink(): void
     {
         $target = $this->directory . '/report.json';

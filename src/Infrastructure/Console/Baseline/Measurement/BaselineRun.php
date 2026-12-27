@@ -19,7 +19,6 @@ use Qualimetrix\Analysis\Run\Contract\Coverage\IncompleteAnalysisException;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectTreeQueryInterface;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineRunContext;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineRunInterface;
-use Qualimetrix\Infrastructure\Console\BaselineCommand\MeasuredFindingSet;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\ConfigurationInputAdapter;
 use Qualimetrix\Infrastructure\Console\RunSetup\Execution\RunConfigurationPreparation;

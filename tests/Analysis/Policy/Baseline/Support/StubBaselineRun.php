@@ -29,7 +29,7 @@ use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineRunContext;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineRunInterface;
-use Qualimetrix\Infrastructure\Console\BaselineCommand\MeasuredAnalysisRun;
+use Qualimetrix\Infrastructure\Console\Baseline\MeasuredAnalysisRun;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 

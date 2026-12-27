@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\DependencyInjection\Console\Check;
 
-use Qualimetrix\Infrastructure\Console\BaselineCommand\BaselineProjectionCoverage;
+use Qualimetrix\Infrastructure\Console\Baseline\Measurement\BaselineProjectionCoverage;
 
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\Console\CheckReport\Assembly\ReportAssembler;
