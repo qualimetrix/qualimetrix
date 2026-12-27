@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `coupling.cbo` and `coupling.ce` accept `namespace.limits` for individual namespaces and subtrees and warn about unmatched selectors. Findings show the applied limit; `baseline:explain` reports an unresolved configured warning when it varies by namespace.
+- The Docker image now runs the same PHAR build as standalone installations. Set `COMPOSER_ROOT_VERSION` at build time to report a specific version. Install Git hooks on the host where commits run.
 
 ### Breaking
 
