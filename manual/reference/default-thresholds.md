@@ -17,13 +17,13 @@ Rules that measure how hard code is to understand and test.
 | NPath Complexity      | `complexity.npath`     | Class (max) | 500     | 1000  | Class (disabled) |
 | WMC                   | `complexity.wmc`       | -           | 50      | 80    | Class            |
 
-**Cyclomatic Complexity** counts the number of independent paths through a method. A method with CCN of 10 has 10 different paths to test.
+**Cyclomatic Complexity** counts decisions plus one. CCN 10 means nine counted decisions. Feasibility and test coverage require separate evidence.
 
-**Cognitive Complexity** measures how hard code is to read. Unlike cyclomatic complexity, it penalizes nested structures more heavily.
+**Cognitive Complexity** adds control-flow increments, including nesting penalties.
 
-**NPath Complexity** counts the number of possible execution paths. It grows much faster than cyclomatic complexity for code with many conditions.
+**NPath Complexity** models path combinations. Conditions may rule out some combinations at runtime.
 
-**WMC (Weighted Methods per Class)** is the sum of cyclomatic complexities of all methods in a class. A high WMC means the class is doing too much.
+**WMC (Weighted Methods per Class)** sums method CCN. Compare the number of contributing methods and the largest contribution.
 
 ## Size Rules
 
@@ -48,11 +48,11 @@ Rules that check class design and inheritance structure.
 | Return Type Coverage    | `design.type-coverage.return`   | 80 (below) | 50 (below) | Class |
 | Property Type Coverage  | `design.type-coverage.property` | 80 (below) | 50 (below) | Class |
 
-**LCOM (Lack of Cohesion of Methods)** measures how well the methods in a class belong together. A high LCOM suggests the class should be split.
+**LCOM (Lack of Cohesion of Methods)** counts connected components in the method graph. Check which methods each component contains.
 
-**NOC (Number of Children)** counts direct subclasses. Too many children means the parent class may be too general.
+**NOC (Number of Children)** counts distinct direct subclass names in the analyzed graph.
 
-**DIT (Depth of Inheritance Tree)** counts how many levels of inheritance a class has. Deep hierarchies are harder to understand and maintain.
+**DIT (Depth of Inheritance Tree)** counts parent links. An incomplete chain gives a lower bound.
 
 **Type Coverage** measures the percentage of typed declarations. Unlike most rules, violations are reported when values fall **below** the threshold.
 
@@ -78,9 +78,9 @@ With [named limits](../rules/coupling.md#namespace-limits), the most specific pa
 
 **Ce** limits outgoing dependencies alone. A level runs once you write a limit for it or `enabled: true`; limits go under `class` and `namespace`, not at rule level. See [Accept popularity, limit outgoing dependencies](../rules/coupling.md#accept-popularity).
 
-**Instability** is a ratio from 0 (fully stable) to 1 (fully unstable). A class that depends on many others but is not depended upon is unstable. By default, `min_afferent: 1` -- classes and namespaces with no dependents (Ca=0) are skipped since they have I=1.0 by definition. Set to `2` to also skip symbols with only one dependent. At namespace level the rule judges `coupling.instability-own` and `min_afferent` counts `coupling.ca-own`; `namespace.min_type_count` (default `3`) skips a namespace declaring fewer own classes, traits, interfaces and implementing enums.
+**Instability** is the outgoing share of incoming and outgoing coupling. By default, `min_afferent: 1` -- classes and namespaces with no dependents (Ca=0) are skipped. Set to `2` to also skip symbols with only one dependent. At namespace level the rule judges `coupling.instability-own` and `min_afferent` counts `coupling.ca-own`; `namespace.min_type_count` (default `3`) skips a namespace declaring fewer own classes, traits, interfaces and implementing enums.
 
-**Distance from the Main Sequence** measures how well a namespace balances abstractness and stability. A distance close to 0 is ideal.
+**Distance from the Main Sequence** measures how far the sum of abstractness and instability is from one.
 
 **ClassRank** judges `coupling.class-rank-share = coupling.class-rank * N`, in multiples of uniform rank over the distinct measured logical graph vertices. Warning 5 and error 10 are fixed share boundaries; raw PageRank probability remains a separate metric.
 
@@ -109,7 +109,7 @@ These rules are **inverted**: a violation is reported when the metric falls **be
 | --------------------- | -------------------- | --------------- | ------------- | ------ |
 | Maintainability Index | `maintainability.mi` | 40              | 20            | Method |
 
-**Maintainability Index** combines complexity, lines of code, and Halstead metrics into a single score from 0 to 100. Higher is better. A score below 20 means the code is very hard to maintain.
+**Maintainability Index** combines CCN, statement count and Halstead volume on a 0–100 scale. The default error threshold is 20.
 
 ## Architecture Rules
 

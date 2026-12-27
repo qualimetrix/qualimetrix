@@ -242,6 +242,7 @@ architecture:
             - 'Qualimetrix\Analysis\Evidence\Complexity\Cyclomatic\MethodComplexityOptions'
             - 'Qualimetrix\Analysis\Evidence\Complexity\Npath\ClassNpathComplexityOptions'
             - 'Qualimetrix\Analysis\Evidence\Complexity\Npath\MethodNpathComplexityOptions'
+            - 'Qualimetrix\Analysis\Evidence\Complexity\Npath\NpathArithmetic'
             - 'Qualimetrix\Analysis\Evidence\Complexity\Npath\NpathComplexityCollector'
             - 'Qualimetrix\Analysis\Evidence\Complexity\Npath\NpathComplexityOptions'
             - 'Qualimetrix\Analysis\Evidence\Complexity\Npath\NpathComplexityRule'

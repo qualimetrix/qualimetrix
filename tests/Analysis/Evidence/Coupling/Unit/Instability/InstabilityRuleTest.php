@@ -119,7 +119,7 @@ final class InstabilityRuleTest extends TestCase
         $findings = $rule->analyzeLevel($level, new AnalysisContext($repository));
         self::assertCount(1, $findings);
         self::assertStringContainsString('0.5000 (Ca=2, Ce=2), exceeds threshold of 0.4999', $findings[0]->message);
-        self::assertStringContainsString('0.4999', $findings[0]->recommendation ?? '');
+        self::assertNull($findings[0]->recommendation);
     }
 
     /** @return iterable<string, array{SymbolLevel}> */
@@ -265,7 +265,7 @@ final class InstabilityRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Warning, $findings[0]->severity);
-        self::assertSame('Instability is 0.85 (Ca=2, Ce=12), exceeds threshold of 0.80. Reduce outgoing dependencies', $findings[0]->message);
+        self::assertSame('Instability is 0.85 (Ca=2, Ce=12), exceeds threshold of 0.80', $findings[0]->message);
         self::assertSame(0.85, $findings[0]->metricValue);
         self::assertSame('coupling.instability', $findings[0]->ruleName);
         self::assertSame('coupling.instability', $findings[0]->code);
@@ -357,7 +357,23 @@ final class InstabilityRuleTest extends TestCase
     }
 
     #[Test]
-    public function itDefaultsMissingClassEfferentCouplingToZeroInTheExactMessage(): void
+    public function itReportsZeroOutgoingDependenciesAtAZeroLimit(): void
+    {
+        $rule = new InstabilityRule(new InstabilityOptions(class: new ClassInstabilityOptions(maxWarning: 0.0)));
+        $repository = self::createStub(MetricRepositoryInterface::class);
+        $repository->method('allClassDeclarations')->willReturn([
+            self::subjectInfo(SymbolPath::forClass('App', 'Shared'), RelativePath::fromString('src/Shared.php'), 1),
+        ]);
+        $repository->method('getSubject')->willReturn(MetricBag::fromArray([
+            'coupling.instability' => 0.0, 'coupling.ca' => 1, 'coupling.ce' => 0,
+        ]));
+        $findings = $rule->analyzeLevel(SymbolLevel::Class_, new AnalysisContext($repository));
+        self::assertSame('Instability is 0.00 (Ca=1, Ce=0), reaches threshold of 0.00', $findings[0]->message);
+        self::assertNull($findings[0]->recommendation);
+    }
+
+    #[Test]
+    public function itDistinguishesMissingClassCouplingFromZeroInTheExactMessage(): void
     {
         $rule = new InstabilityRule(new InstabilityOptions(
             class: new ClassInstabilityOptions(minAfferent: 0),
@@ -374,7 +390,7 @@ final class InstabilityRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(
-            'Instability is 1.00 (Ca=0, Ce=0), exceeds threshold of 0.95. Reduce outgoing dependencies',
+            'Instability is 1.00 (Ca=unknown, Ce=unknown), exceeds threshold of 0.95',
             $findings[0]->message,
         );
         self::assertSame($classInfo->subject?->toCanonical(), $findings[0]->subject->toCanonical());
@@ -486,7 +502,7 @@ final class InstabilityRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Warning, $findings[0]->severity);
-        self::assertStringContainsString('Instability is 0.80 (Ca=3, Ce=22), reaches threshold of 0.80. Reduce outgoing dependencies', $findings[0]->message);
+        self::assertSame('Instability is 0.80 (Ca=3, Ce=22), reaches threshold of 0.80', $findings[0]->message);
         self::assertSame('coupling.instability', $findings[0]->code);
     }
 

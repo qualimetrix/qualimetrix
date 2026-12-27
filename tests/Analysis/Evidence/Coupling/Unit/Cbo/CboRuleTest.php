@@ -276,7 +276,7 @@ final class CboRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Warning, $findings[0]->severity);
-        self::assertStringContainsString('Coupling too high: 8 inbound + 10 outbound (CBO: 18, threshold: 14)', $findings[0]->message);
+        self::assertSame('CBO: 18 distinct classes (threshold: 14); observed for this class name: 8 incoming (Ca), 10 outgoing (Ce)', $findings[0]->message);
         self::assertSame(18.0, $findings[0]->metricValue);
         self::assertSame('coupling.cbo', $findings[0]->ruleName);
         self::assertSame('coupling.cbo', $findings[0]->code);
@@ -349,7 +349,7 @@ final class CboRuleTest extends TestCase
     // Direction-aware message tests
 
     #[Test]
-    public function itShowsAfferentDominantMessageWhenCaExceedsCeTwoToOne(): void
+    public function itKeepsTheSmallerOutgoingCountVisible(): void
     {
         $rule = new CboRule(new CboOptions());
 
@@ -372,23 +372,21 @@ final class CboRuleTest extends TestCase
         $findings = $rule->analyzeLevel(SymbolLevel::Class_, $context);
 
         self::assertCount(1, $findings);
-        self::assertStringContainsString('Afferent coupling too high: 44 classes depend on this', $findings[0]->message);
-        self::assertNotNull($findings[0]->recommendation);
-        self::assertStringContainsString('coupling magnet', $findings[0]->recommendation);
+        self::assertStringContainsString('44 incoming (Ca), 1 outgoing (Ce)', $findings[0]->message);
+        self::assertNull($findings[0]->recommendation);
     }
 
     #[Test]
-    public function itShowsEfferentDominantMessageWhenCeExceedsCaTwoToOne(): void
+    public function itReportsOutgoingOnlyCoupling(): void
     {
         $rule = new CboRule(new CboOptions());
 
         $symbolPath = SymbolPath::forClass('App\Service', 'GodService');
         $classInfo = self::subjectInfo($symbolPath, RelativePath::fromString('src/Service/GodService.php'), 10);
 
-        // Ca=3, Ce=22 — strongly efferent
         $metricBag = (new MetricBag())
-            ->with('coupling.cbo', 25)
-            ->with('coupling.ca', 3)
+            ->with('coupling.cbo', 22)
+            ->with('coupling.ca', 0)
             ->with('coupling.ce', 22);
 
         $repository = self::createStub(MetricRepositoryInterface::class);
@@ -401,22 +399,20 @@ final class CboRuleTest extends TestCase
         $findings = $rule->analyzeLevel(SymbolLevel::Class_, $context);
 
         self::assertCount(1, $findings);
-        self::assertStringContainsString('Efferent coupling too high: depends on 22 classes', $findings[0]->message);
-        self::assertNotNull($findings[0]->recommendation);
-        self::assertStringContainsString('extract dependencies', $findings[0]->recommendation);
+        self::assertStringContainsString('0 incoming (Ca), 22 outgoing (Ce)', $findings[0]->message);
+        self::assertNull($findings[0]->recommendation);
     }
 
     #[Test]
-    public function itShowsBalancedMessageWhenCaAndCeRoughlyEqual(): void
+    public function itKeepsTheUnionDistinctFromTheSumOfOverlappingDirections(): void
     {
         $rule = new CboRule(new CboOptions());
 
         $symbolPath = SymbolPath::forClass('App\Service', 'MixedService');
         $classInfo = self::subjectInfo($symbolPath, RelativePath::fromString('src/Service/MixedService.php'), 10);
 
-        // Ca=10, Ce=10 — balanced
         $metricBag = (new MetricBag())
-            ->with('coupling.cbo', 20)
+            ->with('coupling.cbo', 14)
             ->with('coupling.ca', 10)
             ->with('coupling.ce', 10);
 
@@ -430,9 +426,8 @@ final class CboRuleTest extends TestCase
         $findings = $rule->analyzeLevel(SymbolLevel::Class_, $context);
 
         self::assertCount(1, $findings);
-        self::assertStringContainsString('Coupling too high: 10 inbound + 10 outbound', $findings[0]->message);
-        self::assertNotNull($findings[0]->recommendation);
-        self::assertStringContainsString('reduce both inbound and outbound', $findings[0]->recommendation);
+        self::assertSame('CBO: 14 distinct classes (threshold: 14); observed for this class name: 10 incoming (Ca), 10 outgoing (Ce)', $findings[0]->message);
+        self::assertNull($findings[0]->recommendation);
     }
 
     // Namespace-level tests
@@ -487,9 +482,8 @@ final class CboRuleTest extends TestCase
         self::assertSame(Severity::Warning, $findings[0]->severity);
         // Ca and Ce count classes, namespace CBO counts namespaces: the message
         // names the unit so the union never reads smaller than its parts.
-        self::assertStringContainsString('Coupling too high: 6 inbound + 10 outbound (CBO: 16 namespaces, threshold: 14)', $findings[0]->message);
-        self::assertStringContainsString('CBO: 16 namespaces (threshold: 14)', (string) $findings[0]->recommendation);
-        self::assertStringNotContainsString('this class', (string) $findings[0]->recommendation);
+        self::assertSame('CBO: 16 namespaces (threshold: 14); outside classes linked to own declarations: 6 incoming (Ca), 10 outgoing (Ce)', $findings[0]->message);
+        self::assertSame('Subnamespaces count as separate namespaces.', $findings[0]->recommendation);
         self::assertSame('coupling.cbo', $findings[0]->code);
     }
 
@@ -565,7 +559,7 @@ final class CboRuleTest extends TestCase
         self::assertCount(1, $findings);
         self::assertSame('App\Service', $findings[0]->symbolPath->namespace);
         self::assertSame(25.0, $findings[0]->metricValue);
-        self::assertStringContainsString('10 inbound + 15 outbound (CBO: 25 namespaces', $findings[0]->message);
+        self::assertStringContainsString('CBO: 25 namespaces (threshold: 20); outside classes linked to own declarations: 10 incoming (Ca), 15 outgoing (Ce)', $findings[0]->message);
     }
 
     /**
@@ -843,8 +837,7 @@ final class CboRuleTest extends TestCase
         self::assertNotNull($findings[0]->recommendation);
         // UserRepository has 3 occurrences, Logger has 2, rest have 1
         self::assertStringContainsString('Top dependencies: UserRepository, Logger', $findings[0]->recommendation);
-        // Should also contain the base recommendation
-        self::assertStringContainsString('extract dependencies to reduce outbound coupling', $findings[0]->recommendation);
+        self::assertStringNotContainsString('threshold', $findings[0]->recommendation);
     }
 
     #[Test]
@@ -891,7 +884,7 @@ final class CboRuleTest extends TestCase
         self::assertCount(1, $findings);
         self::assertNotNull($findings[0]->recommendation);
         self::assertStringContainsString('Top dependencies: Repository\\C, Service\\C', $findings[0]->recommendation);
-        self::assertStringContainsString('extract dependencies to reduce outbound coupling', $findings[0]->recommendation);
+        self::assertStringNotContainsString('extract', $findings[0]->recommendation);
     }
 
     #[Test]
@@ -952,7 +945,7 @@ final class CboRuleTest extends TestCase
     }
 
     #[Test]
-    public function itFallsBackToBaseMessageWithoutDependencyGraph(): void
+    public function itOmitsTargetsWithoutDependencyGraph(): void
     {
         $rule = new CboRule(new CboOptions());
 
@@ -975,12 +968,11 @@ final class CboRuleTest extends TestCase
         $findings = $rule->analyzeLevel(SymbolLevel::Class_, $context);
 
         self::assertCount(1, $findings);
-        self::assertNotNull($findings[0]->recommendation);
-        self::assertStringNotContainsString('Top dependencies:', $findings[0]->recommendation);
+        self::assertNull($findings[0]->recommendation);
     }
 
     #[Test]
-    public function itFallsBackToBaseMessageWithEmptyDependencyList(): void
+    public function itReportsIncomingOnlyCouplingWithoutSuggestingOutgoingChanges(): void
     {
         $rule = new CboRule(new CboOptions());
 
@@ -1007,9 +999,8 @@ final class CboRuleTest extends TestCase
         $findings = $rule->analyzeLevel(SymbolLevel::Class_, $context);
 
         self::assertCount(1, $findings);
-        self::assertNotNull($findings[0]->recommendation);
-        self::assertStringNotContainsString('Top dependencies:', $findings[0]->recommendation);
-        self::assertStringContainsString('coupling magnet', $findings[0]->recommendation);
+        self::assertStringContainsString('25 incoming (Ca), 0 outgoing (Ce)', $findings[0]->message);
+        self::assertNull($findings[0]->recommendation);
     }
 
     #[Test]
@@ -1137,6 +1128,28 @@ final class CboRuleTest extends TestCase
     // Scope tests
 
     #[Test]
+    #[DataProvider('frameworkCounts')]
+    public function itDistinguishesMissingFrameworkEvidenceFromZero(?int $frameworkCe, string $suffix): void
+    {
+        $repository = self::createStub(MetricRepositoryInterface::class);
+        $repository->method('allClassDeclarations')->willReturn([
+            self::subjectInfo(SymbolPath::forClass('App', 'Isolated'), RelativePath::fromString('src/Isolated.php'), 1),
+        ]);
+        $bag = MetricBag::fromArray(['coupling.cbo-app' => 0, 'coupling.ca' => 0, 'coupling.ce' => 0]);
+        $repository->method('getSubject')->willReturn($frameworkCe === null ? $bag : $bag->with('coupling.ce-framework', $frameworkCe));
+        $rule = new CboRule(new CboOptions(class: new ClassCboOptions(warning: 0, scope: 'application')));
+        $findings = $rule->analyzeLevel(SymbolLevel::Class_, new AnalysisContext($repository));
+        self::assertSame('CBO_APP: 0 distinct classes (threshold: 0), framework excluded; unfiltered graph for this class name: 0 incoming (Ca), 0 outgoing (Ce)' . $suffix, $findings[0]->message);
+    }
+
+    /** @return iterable<string, array{?int, string}> */
+    public static function frameworkCounts(): iterable
+    {
+        yield 'missing' => [null, ''];
+        yield 'zero' => [0, ', 0 outgoing framework targets'];
+    }
+
+    #[Test]
     public function itAppliesTopLevelApplicationScopeThroughTheFactoryWithoutRefusingTheKey(): void
     {
         $registry = new RuleOptionsRegistry();
@@ -1248,7 +1261,7 @@ final class CboRuleTest extends TestCase
         self::assertStringContainsString('CBO_APP', $findings[0]->message);
         // Message should use CBO_APP label and show framework exclusion count
         self::assertStringContainsString('CBO_APP: 7', $findings[0]->message);
-        self::assertStringContainsString('framework: 23 classes excluded', $findings[0]->message);
+        self::assertSame('CBO_APP: 7 distinct classes (threshold: 5), framework excluded; unfiltered graph for this class name: 5 incoming (Ca), 25 outgoing (Ce), 23 outgoing framework targets', $findings[0]->message);
     }
 
     #[Test]

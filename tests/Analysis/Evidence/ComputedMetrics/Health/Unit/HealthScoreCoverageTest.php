@@ -342,6 +342,40 @@ final class HealthScoreCoverageTest extends TestCase
         self::assertSame(2, $score->coverage->measured);
         self::assertCount(1, $score->decomposition);
         self::assertSame('cohesion.lcom.avg', $score->decomposition[0]->metricKey);
+        self::assertSame('unspecified', $score->decomposition[0]->goodValue);
+        self::assertSame('neutral', $score->decomposition[0]->direction);
+        self::assertSame('', $score->decomposition[0]->explanation);
+    }
+
+    #[Test]
+    public function itDoesNotAssignJointBreadthToAnAuthoredCeAverage(): void
+    {
+        $definition = new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ComputedMetricDefinition(
+            'health.coupling',
+            ['project' => "100 - m['coupling.ce.avg']"],
+            'Authored',
+            [\Qualimetrix\Core\Symbol\SymbolLevel::Project],
+            warningThreshold: 50.0,
+            errorThreshold: 25.0,
+        );
+        $catalog = self::createStub(ComputedMetricDefinitionCatalogInterface::class);
+        $catalog->method('all')->willReturn([$definition]);
+        $score = (new HealthSummaryBuilder(new HealthMetricCatalog(new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Metadata\HealthDecompositionCatalog(new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Evaluation\ComputedMetricExpression())), $catalog))->build(
+            $this->createMetricRepository(MetricBag::fromArray([
+                'health.coupling' => 99.5, 'coupling.ce.avg' => 0.5, 'coupling.ce.count' => 2,
+                'coupling.ce-packages.avg' => 1, 'size.symbol-class-count' => 2,
+            ])),
+            new NamespaceTree([]),
+            [],
+        )->healthScores['coupling'];
+
+        self::assertCount(1, $score->decomposition);
+        $item = $score->decomposition[0];
+        self::assertSame('coupling.ce.avg', $item->metricKey);
+        self::assertSame(0.5, $item->value);
+        self::assertSame('unspecified', $item->goodValue);
+        self::assertSame('neutral', $item->direction);
+        self::assertSame('', $item->explanation);
     }
 
     #[Test]

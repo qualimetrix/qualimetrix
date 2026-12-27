@@ -169,13 +169,10 @@ final class WmcRuleTest extends TestCase
         self::assertSame(Severity::Warning, $findings[0]->severity);
         self::assertStringContainsString('WMC (Weighted Methods per Class) is 60', $findings[0]->message);
         self::assertStringContainsString('exceeds threshold of 50', $findings[0]->message);
-        self::assertStringContainsString('Simplify methods or split the class', $findings[0]->message);
+        self::assertSame('WMC (Weighted Methods per Class) is 60, exceeds threshold of 50.', $findings[0]->message);
         self::assertSame(60, $findings[0]->metricValue);
         self::assertSame('complexity.wmc', $findings[0]->ruleName);
-        // avg = 60/15 = 4.0, middle range
-        self::assertNotNull($findings[0]->recommendation);
-        self::assertStringContainsString('across 15 methods (avg 4.0)', $findings[0]->recommendation);
-        self::assertStringContainsString('weighted method complexity is high', $findings[0]->recommendation);
+        self::assertNull($findings[0]->recommendation);
     }
 
     #[Test]
@@ -187,7 +184,9 @@ final class WmcRuleTest extends TestCase
         $classInfo = self::subjectInfo($symbolPath, RelativePath::fromString('src/Service/ComplexClass.php'), 10);
 
         // WMC of 85 is above error threshold (80)
-        $metricBag = (new MetricBag())->with('complexity.wmc', 85)->with('size.method-count', 10);
+        $metricBag = (new MetricBag())->with('complexity.wmc', 85)->with('size.method-count', 10)
+            ->with('complexity.ccn.max', 91)
+            ->withEntry('wmc.methods', ['count' => 16, 'max' => 70, 'ties' => 1, 'line' => 23]);
 
         $repository = self::createStub(MetricRepositoryInterface::class);
         $repository->method('allClassDeclarations')
@@ -202,24 +201,20 @@ final class WmcRuleTest extends TestCase
         self::assertSame(Severity::Error, $findings[0]->severity);
         self::assertStringContainsString('WMC (Weighted Methods per Class) is 85', $findings[0]->message);
         self::assertStringContainsString('exceeds threshold of 80', $findings[0]->message);
-        self::assertStringContainsString('Simplify methods or split the class', $findings[0]->message);
         self::assertSame(85, $findings[0]->metricValue);
-        // avg = 85/10 = 8.5, high complexity
-        self::assertNotNull($findings[0]->recommendation);
-        self::assertStringContainsString('across 10 methods (avg 8.5)', $findings[0]->recommendation);
-        self::assertStringContainsString('some methods are very complex', $findings[0]->recommendation);
+        self::assertStringEndsWith('Contributing methods: 16. Maximum CCN: 70 at line 23.', $findings[0]->message);
     }
 
     #[Test]
-    public function itRecommendsWhenManySimpleMethods(): void
+    public function itReportsOneContributorWithoutAnUnknownLine(): void
     {
         $rule = new WmcRule(new WmcOptions());
 
         $symbolPath = SymbolPath::forClass('App\Service', 'LargeClass');
         $classInfo = self::subjectInfo($symbolPath, RelativePath::fromString('src/Service/LargeClass.php'), 10);
 
-        // WMC of 93, 31 methods -> avg 3.0 -> "many methods, consider splitting"
-        $metricBag = (new MetricBag())->with('complexity.wmc', 93)->with('size.method-count', 31);
+        $metricBag = (new MetricBag())->with('complexity.wmc', 93)
+            ->withEntry('wmc.methods', ['count' => 1, 'max' => 93, 'ties' => 1]);
 
         $repository = self::createStub(MetricRepositoryInterface::class);
         $repository->method('allClassDeclarations')
@@ -231,22 +226,19 @@ final class WmcRuleTest extends TestCase
         $findings = $rule->analyze($context);
 
         self::assertCount(1, $findings);
-        // avg = 93/31 = 3.0 -> exactly 3.0, middle range (not < 3.0)
-        self::assertNotNull($findings[0]->recommendation);
-        self::assertStringContainsString('across 31 methods (avg 3.0)', $findings[0]->recommendation);
-        self::assertStringContainsString('weighted method complexity is high', $findings[0]->recommendation);
+        self::assertStringEndsWith('Contributing methods: 1. Maximum CCN: 93.', $findings[0]->message);
     }
 
     #[Test]
-    public function itRecommendsWhenManyVerySimpleMethods(): void
+    public function itShowsHowManyMethodsShareTheMaximum(): void
     {
         $rule = new WmcRule(new WmcOptions());
 
         $symbolPath = SymbolPath::forClass('App\Service', 'HugeClass');
         $classInfo = self::subjectInfo($symbolPath, RelativePath::fromString('src/Service/HugeClass.php'), 10);
 
-        // WMC of 60, 30 methods -> avg 2.0 -> "many methods, consider splitting"
-        $metricBag = (new MetricBag())->with('complexity.wmc', 60)->with('size.method-count', 30);
+        $metricBag = (new MetricBag())->with('complexity.wmc', 60)->with('size.method-count', 0)
+            ->withEntry('wmc.methods', ['count' => 60, 'max' => 1, 'ties' => 60, 'line' => 12]);
 
         $repository = self::createStub(MetricRepositoryInterface::class);
         $repository->method('allClassDeclarations')
@@ -258,14 +250,11 @@ final class WmcRuleTest extends TestCase
         $findings = $rule->analyze($context);
 
         self::assertCount(1, $findings);
-        // avg = 60/30 = 2.0 -> < 3.0 -> "many methods"
-        self::assertNotNull($findings[0]->recommendation);
-        self::assertStringContainsString('across 30 methods (avg 2.0)', $findings[0]->recommendation);
-        self::assertStringContainsString('many methods, consider splitting', $findings[0]->recommendation);
+        self::assertStringEndsWith('Contributing methods: 60. Maximum CCN: 1 (60 methods, first at line 12).', $findings[0]->message);
     }
 
     #[Test]
-    public function itProvidesRecommendationWithoutMethodCount(): void
+    public function itOmitsMissingMethodEvidence(): void
     {
         $rule = new WmcRule(new WmcOptions());
 
@@ -285,15 +274,11 @@ final class WmcRuleTest extends TestCase
         $findings = $rule->analyze($context);
 
         self::assertCount(1, $findings);
-        self::assertNotNull($findings[0]->recommendation);
-        self::assertStringContainsString('WMC: 60 (threshold: 50)', $findings[0]->recommendation);
-        self::assertStringContainsString('weighted method complexity is high', $findings[0]->recommendation);
-        // Should NOT contain "across N methods" when methodCount is missing
-        self::assertStringNotContainsString('across', $findings[0]->recommendation);
+        self::assertNull($findings[0]->recommendation);
     }
 
     #[Test]
-    public function itUsesTheZeroMethodRecommendationWithAnExactOverride(): void
+    public function itKeepsTheExactOverrideWithoutUsingTheSizeCount(): void
     {
         $classInfo = self::subjectInfo(SymbolPath::forClass('App', 'GeneratedMethods'), RelativePath::fromString('src/GeneratedMethods.php'), 10);
         $subject = $classInfo->subject;
@@ -315,7 +300,8 @@ final class WmcRuleTest extends TestCase
         self::assertCount(1, $findings);
         self::assertSame(Severity::Warning, $findings[0]->severity);
         self::assertSame(55, $findings[0]->threshold);
-        self::assertSame('WMC: 60 (threshold: 55) — weighted method complexity is high', $findings[0]->recommendation);
+        self::assertSame('WMC (Weighted Methods per Class) is 60, exceeds threshold of 55.', $findings[0]->message);
+        self::assertNull($findings[0]->recommendation);
         self::assertSame($subject->toCanonical(), $findings[0]->subject->toCanonical());
     }
 

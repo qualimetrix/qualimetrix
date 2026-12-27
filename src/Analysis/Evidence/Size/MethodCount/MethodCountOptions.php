@@ -15,10 +15,10 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface;
  * Options for MethodCountRule.
  *
  * Checks the number of methods in a class.
- * Thresholds based on common industry standards:
+ * Default thresholds:
  * - fewer than 20 methods: below the warning boundary
- * - 20-29 methods: warning, class may be doing too much
- * - 30 or more methods: error, class should be split
+ * - 20-29 methods: warning
+ * - 30 or more methods: error
  */
 final readonly class MethodCountOptions implements RuleOptionsInterface, ThresholdAwareOptionsInterface
 {

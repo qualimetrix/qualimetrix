@@ -108,10 +108,10 @@ final class MetricHintCatalogTest extends TestCase
     #[Test]
     public function itKeepsTheMaximumCeCeilingSeparateFromAverageBreadth(): void
     {
-        self::assertSame('below 30', $this->provider->getGoodValue('coupling.ce.max'));
+        self::assertSame('30 or less', $this->provider->getGoodValue('coupling.ce.max'));
         self::assertSame('below 3', $this->provider->getGoodValue('coupling.ce'));
         self::assertSame('no class exceeds the outgoing dependency ceiling', $this->provider->getExplanation('coupling.ce.max', 30.0));
-        self::assertSame('one class has many outgoing dependencies', $this->provider->getExplanation('coupling.ce.max', 30.1));
+        self::assertSame('maximum exceeds the outgoing dependency ceiling', $this->provider->getExplanation('coupling.ce.max', 30.1));
         self::assertSame(
             ['max' => 30, 'text' => 'No class exceeds the outgoing dependency ceiling'],
             $this->provider->metricHints()['coupling.ce.max']['ranges'][0] ?? null,
@@ -121,67 +121,27 @@ final class MetricHintCatalogTest extends TestCase
     // --- getExplanation ---
 
     #[Test]
-    public function itGetExplanationLowerIsBetterBadValue(): void
+    public function itDescribesTheMeasuredInputWithoutInferringCauses(): void
     {
-        // ccn good = "below 4", value 10 is bad
-        self::assertSame('too many code paths', $this->provider->getExplanation('complexity.ccn', 10.0));
+        foreach ([0.0, 4.0, 100.0] as $value) {
+            self::assertSame('decision count plus the base score', $this->provider->getExplanation('complexity.ccn', $value));
+            self::assertSame('mean across measured callables', $this->provider->getExplanation('complexity.cognitive.avg', $value));
+            self::assertSame('95th percentile across measured callables', $this->provider->getExplanation('complexity.ccn.p95', $value));
+            self::assertSame('highest measured callable score', $this->provider->getExplanation('complexity.cognitive.max', $value));
+            self::assertSame('lowest measured callable index', $this->provider->getExplanation('maintainability.mi.min', $value));
+            self::assertSame('share of eligible declarations with types', $this->provider->getExplanation('design.type-coverage.all', $value));
+        }
     }
 
     #[Test]
-    public function itGetExplanationLowerIsBetterGoodValue(): void
+    public function itComparesInstabilityWithBothEndsOfTheReferenceRange(): void
     {
-        // ccn good = "below 4", value 3 is good
-        self::assertSame('manageable branching', $this->provider->getExplanation('complexity.ccn', 3.0));
-    }
-
-    #[Test]
-    public function itGetExplanationLowerIsBetterAtThreshold(): void
-    {
-        // ccn good = "below 4", value exactly 4 is still good (<=)
-        self::assertSame('manageable branching', $this->provider->getExplanation('complexity.ccn', 4.0));
-    }
-
-    #[Test]
-    public function itGetExplanationHigherIsBetterBadValue(): void
-    {
-        // tcc good = "above 0.5", value 0.2 is bad
-        self::assertSame('methods share few common fields', $this->provider->getExplanation('cohesion.tcc', 0.2));
-    }
-
-    #[Test]
-    public function itGetExplanationHigherIsBetterGoodValue(): void
-    {
-        // tcc good = "above 0.5", value 0.8 is good
-        self::assertSame('methods share common fields', $this->provider->getExplanation('cohesion.tcc', 0.8));
-    }
-
-    #[Test]
-    public function itGetExplanationHigherIsBetterAtThreshold(): void
-    {
-        // tcc good = "above 0.5", value exactly 0.5 is good (>=)
-        self::assertSame('methods share common fields', $this->provider->getExplanation('cohesion.tcc', 0.5));
-    }
-
-    #[Test]
-    public function itGetExplanationRangeBadValue(): void
-    {
-        // instability good = "0.3 – 0.7", value 0.1 is outside range
-        self::assertSame('package is highly unstable', $this->provider->getExplanation('coupling.instability', 0.1));
-        self::assertSame('package is highly unstable', $this->provider->getExplanation('coupling.instability', 0.9));
-    }
-
-    #[Test]
-    public function itGetExplanationRangeGoodValue(): void
-    {
-        // instability good = "0.3 – 0.7", value 0.5 is in range
-        self::assertSame('balanced stability', $this->provider->getExplanation('coupling.instability', 0.5));
-    }
-
-    #[Test]
-    public function itGetExplanationRangeAtBoundaries(): void
-    {
-        self::assertSame('balanced stability', $this->provider->getExplanation('coupling.instability', 0.3));
-        self::assertSame('balanced stability', $this->provider->getExplanation('coupling.instability', 0.7));
+        foreach ([0.1, 0.9] as $value) {
+            self::assertSame('outside the reference range', $this->provider->getExplanation('coupling.instability', $value));
+        }
+        foreach ([0.3, 0.5, 0.7] as $value) {
+            self::assertSame('within the reference range', $this->provider->getExplanation('coupling.instability', $value));
+        }
     }
 
     #[Test]
@@ -198,35 +158,13 @@ final class MetricHintCatalogTest extends TestCase
     }
 
     #[Test]
-    public function itGetExplanationLcomPlaceholder(): void
+    public function itDistinguishesComponentsFromTheirMean(): void
     {
-        // lcom bad = "class has {value} unrelated method groups"
-        self::assertSame(
-            'class has 5 unrelated method groups',
-            $this->provider->getExplanation('cohesion.lcom', 5.0),
-        );
-    }
-
-    #[Test]
-    public function itGetExplanationLcomGoodValue(): void
-    {
-        // lcom good = "1 or less"
-        self::assertSame('class is cohesive', $this->provider->getExplanation('cohesion.lcom', 1.0));
-    }
-
-    #[Test]
-    public function itGetExplanationWithSuffixResolution(): void
-    {
-        // ccn.min resolves to ccn entry
-        self::assertSame('too many code paths', $this->provider->getExplanation('complexity.ccn.min', 10.0));
-    }
-
-    #[Test]
-    public function itGetExplanationTypeCoveragePercentage(): void
-    {
-        // typeCoverage.pct good = "above 80%", value 90 is good
-        self::assertSame('well-typed code', $this->provider->getExplanation('design.type-coverage.all', 90.0));
-        self::assertSame('missing type declarations', $this->provider->getExplanation('design.type-coverage.all', 50.0));
+        self::assertSame('connected components in the method graph', $this->provider->getExplanation('cohesion.lcom', 5.0));
+        self::assertSame('mean component count across measured classes', $this->provider->getExplanation('cohesion.lcom.avg', 1.5));
+        self::assertSame('share of directly connected method pairs', $this->provider->getExplanation('cohesion.tcc', 0.5));
+        self::assertSame('mean share of directly connected method pairs across measured classes', $this->provider->getExplanation('cohesion.tcc.avg', 0.5));
+        self::assertSame('mean namespace distance weighted by eligible type count', $this->provider->getExplanation('coupling.distance-own.avg', 0.3));
     }
 
     // --- getGoodValue ---

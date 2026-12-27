@@ -71,7 +71,8 @@ final class ClassRankRuleTest extends TestCase
         self::assertSame($share, $findings[0]->metricValue);
         self::assertSame($severity, $findings[0]->severity);
         self::assertStringContainsString($fragment, $findings[0]->message);
-        self::assertStringContainsString('1 class depends directly; PageRank also reflects transitive dependency paths', $findings[0]->recommendation ?? '');
+        self::assertStringNotContainsString('critical hub', $findings[0]->message);
+        self::assertSame('1 direct dependent in this graph. PageRank also reflects transitive paths.', $findings[0]->recommendation);
     }
 
     /** @return iterable<string, array{float, ?Severity, string}> */

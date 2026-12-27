@@ -84,24 +84,50 @@ final class CyclomaticComplexityCollector extends AbstractCollector implements C
         $classes = [];
         foreach ($this->visitor->getNamedClasses() as $named) {
             $logical = SymbolPath::forClass($named['namespace'], $named['name']);
-            $class = $this->classWithMetrics($logical, $file, $named['position'], $named['line'], new MetricBag());
-            $wmc = 0;
-            foreach ($callables as $callable) {
-                if ($callable->kind === CallableKind::Method
-                    && $callable->classAggregationOwner?->toCanonical() === $class->declarationPath->toCanonical()) {
-                    $wmc += $callable->metrics->get(MetricName::COMPLEXITY_CCN) ?? 0;
-                }
-            }
             $classes[] = $this->classWithMetrics(
                 $logical,
                 $file,
                 $named['position'],
                 $named['line'],
-                (new MetricBag())->with(MetricName::COMPLEXITY_WMC, $wmc),
+                fn(string $owner): MetricBag => $this->methodWeights($owner, $callables),
             );
         }
 
         return $classes;
+    }
+
+    /** @param list<CallableWithMetrics> $callables */
+    private function methodWeights(string $owner, array $callables): MetricBag
+    {
+        $sum = $count = $maximum = $ties = 0;
+        $line = null;
+        foreach ($callables as $callable) {
+            if ($callable->kind !== CallableKind::Method || $callable->classAggregationOwner?->toCanonical() !== $owner) {
+                continue;
+            }
+
+            $weight = $callable->metrics->require(MetricName::COMPLEXITY_CCN);
+            $sum += $weight;
+            ++$count;
+            if ($weight > $maximum) {
+                $maximum = $weight;
+                $line = $callable->sourceLine;
+                $ties = 1;
+            } elseif ($weight === $maximum) {
+                ++$ties;
+            }
+        }
+
+        $bag = (new MetricBag())->with(MetricName::COMPLEXITY_WMC, $sum);
+        if ($count === 0) {
+            return $bag;
+        }
+        $methods = ['count' => $count, 'max' => $maximum, 'ties' => $ties];
+        if ($line > 0) {
+            $methods['line'] = $line;
+        }
+
+        return $bag->withEntry('wmc.methods', $methods);
     }
 
     /**

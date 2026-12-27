@@ -14,11 +14,10 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface;
 /**
  * Options for ConstructorOverinjectionRule.
  *
- * Checks the number of constructor parameters (dependencies).
- * Thresholds based on common industry standards:
- * - <= 7 parameters: acceptable
- * - 8+ parameters: warning, consider using a parameter object or splitting responsibilities
- * - 12+ parameters: error, definitely needs refactoring
+ * Default thresholds for the constructor parameter count:
+ * - <= 7 parameters: below the warning boundary
+ * - 8+ parameters: warning
+ * - 12+ parameters: error
  */
 final readonly class ConstructorOverinjectionOptions implements RuleOptionsInterface, ThresholdAwareOptionsInterface
 {

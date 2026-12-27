@@ -20,10 +20,10 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdOptionQueries;
  * Options for LongParameterListRule.
  *
  * Checks the number of parameters in a method/function.
- * Thresholds based on common industry standards:
- * - <= 3 parameters: good
- * - 4+ parameters: warning, consider introducing a parameter object
- * - 6+ parameters: error, definitely needs refactoring
+ * Default thresholds:
+ * - <= 3 parameters: below the warning boundary
+ * - 4+ parameters: warning
+ * - 6+ parameters: error
  *
  * Readonly Value Object constructors (all promoted properties, empty body) use
  * separate, higher thresholds since many parameters are valid design for typed

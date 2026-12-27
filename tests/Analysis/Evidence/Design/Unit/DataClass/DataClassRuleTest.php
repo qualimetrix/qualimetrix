@@ -166,7 +166,7 @@ final class DataClassRuleTest extends TestCase
         $rule = new DataClassRule(new DataClassOptions());
 
         self::assertSame(
-            'Detects classes whose public interface is mostly data access rather than behavior (Data Classes)',
+            'Checks the Data Class limits for public behavior share (WOC) and complexity (WMC)',
             $rule::getDescription(),
         );
     }
@@ -349,13 +349,23 @@ final class DataClassRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Warning, $findings[0]->severity);
-        self::assertStringContainsString('only 10% of the public interface is behavior', $findings[0]->message);
-        self::assertStringContainsString('threshold 33%', $findings[0]->message);
-        self::assertStringContainsString('WMC=5', $findings[0]->message);
-        self::assertStringContainsString('threshold 10', $findings[0]->message);
+        self::assertSame('Data Class criteria: WOC 10% <= 33%, WMC 5 <= 10.', $findings[0]->message);
+        self::assertNull($findings[0]->recommendation);
         self::assertSame(10, $findings[0]->metricValue);
         self::assertSame('design.data-class', $findings[0]->ruleName);
         self::assertSame('design.data-class', $findings[0]->code);
+    }
+
+    #[Test]
+    public function itLabelsTheMissingWmcFallbackAndKeepsBothLimits(): void
+    {
+        $info = self::subjectInfo(SymbolPath::forClass('App', 'Fields'), RelativePath::fromString('Fields.php'), 1);
+        $repository = self::createStub(MetricRepositoryInterface::class);
+        $repository->method('allClassDeclarations')->willReturn([$info]);
+        $repository->method('getSubject')->willReturn($this->makeMetricBag(['complexity.wmc' => null]));
+        $rule = new DataClassRule(new DataClassOptions(wocThreshold: 10, wmcThreshold: 7));
+
+        self::assertSame('Data Class criteria: WOC 10% <= 10%, WMC unavailable (using 0) <= 7.', $rule->analyze(new AnalysisContext($repository))[0]->message);
     }
 
     #[Test]

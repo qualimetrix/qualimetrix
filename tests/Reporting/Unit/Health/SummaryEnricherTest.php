@@ -229,7 +229,7 @@ final class SummaryEnricherTest extends TestCase
         self::assertSame(4, $ns->classCount);
         self::assertSame(1, $ns->violationCount);
         // typing (35 vs warn 80, delta=-45) and maintainability (22 vs warn 65, delta=-43) are worst
-        self::assertStringContainsString('low type safety', $ns->reason);
+        self::assertSame('Ranking (at or below catalog warning): typing, maintainability', $ns->reason);
         self::assertNull($ns->file);
         self::assertArrayHasKey('complexity', $ns->healthScores);
     }
@@ -689,7 +689,7 @@ final class SummaryEnricherTest extends TestCase
         $next = $this->enricher->enrich($raw);
         self::assertNotSame($record, $next->worstClasses[0]);
         self::assertSame([90.0, 85.0], $next->worstClasses[0]->overallThresholds);
-        self::assertSame('high complexity', $next->worstClasses[0]->reason);
+        self::assertSame('Ranking (at or below catalog warning): complexity', $next->worstClasses[0]->reason);
         self::assertSame('Critical', $next->worstClasses[0]->label);
     }
 

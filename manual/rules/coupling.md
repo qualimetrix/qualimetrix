@@ -1,7 +1,7 @@
 # Coupling Rules
 <!-- man: rule coupling -->
 
-Coupling rules measure how tightly your classes depend on each other. When classes are tightly coupled, changing one class can break many others. Loosely coupled code is easier to test (you can isolate a class), easier to change (fewer side effects), and easier to reuse.
+Coupling rules measure dependencies observed in the analysed code. Use their direction to locate consumers or collaborators affected by a proposed change.
 
 The same Coupling analysis also classifies configured framework dependencies for
 the `coupling.cbo-app` and `coupling.ce-framework` metrics. A later configuration source replaces
@@ -33,14 +33,7 @@ To limit the outgoing direction alone, use [`coupling.ce`](#ce).
 For example, if `UserService` uses `UserRepository`, `Logger`, `Validator`, and `Mailer` (Ce = 4), and is used by `UserController` and `AdminController` (Ca = 2), its CBO = 6 (no overlap).
 A class named by a string literal is a dependency on that class: `new ('Ns\T')()`, `'Ns\T'::make()` and `$x instanceof ('Ns\T')` count like their plain spellings.
 
-**How to read the value:**
-
-| CBO    | Interpretation                                  |
-| ------ | ----------------------------------------------- |
-| 0--7   | Normal coupling                                 |
-| 8--14  | Moderate -- typical for complex classes         |
-| 15--20 | High coupling -- consider reducing dependencies |
-| 20+    | Very high coupling                              |
+If Ca = 15 and Ce = 0, all 15 neighbours are consumers. Check which of them use the contract you plan to change. The graph combines references for the same logical class name. If several declarations share a name, check the reference sites before attributing dependencies to a file.
 
 **At namespace level CBO counts namespaces, not classes.** A namespace's CBO is the number of distinct namespaces holding a class on the other side of a dependency that crosses the namespace's boundary, in either direction. The boundary is the namespace's whole subtree -- the same region its `coupling.ca` and `coupling.ce` are counted over -- so a parent namespace is coupled to what lies outside it, never to its own sub-namespaces. `coupling.ca` and `coupling.ce` on a namespace still count classes, which is why a namespace's CBO is usually smaller than either, and why the finding message spells it `CBO: N namespaces`.
 
@@ -95,10 +88,7 @@ class ReportGenerator
 <!-- llms:skip-begin -->
 ### How to fix
 
-- **Split the class.** A class with 15+ dependencies is doing too much. Extract groups of related dependencies into focused services (e.g., `ReportDataProvider`, `ReportExporter`).
-- **Use interfaces** instead of concrete classes. This does not reduce CBO directly, but makes the coupling looser and more flexible.
-- **Apply dependency injection.** Avoid creating dependencies inside the class with `new`. Inject them through the constructor so they can be replaced.
-- **Consider the Facade pattern.** Wrap groups of related services behind a single interface.
+For this report generator, check which operations need `PdfGenerator` and `CsvExporter`. If format-specific code changes independently, compare isolating it with the extra calls that would cross the new boundary.
 <!-- llms:skip-end -->
 
 ### Implementation notes
@@ -108,7 +98,7 @@ Qualimetrix implements **bidirectional coupling** consistent with Chidamber & Ke
 - **Extended coupling types:** Qualimetrix detects 14 types of coupling, going beyond C&K's original "methods or instance variables" definition. These include: class instantiation, static method calls, type hints (parameters, return types, properties), `catch` clauses, `instanceof` checks, class constants, attributes (the attribute name and, as a separate kind, the references inside its arguments), `extends`/`implements`, and trait `use`.
 - **Union and intersection types:** Each type in a union (`A|B`) or intersection (`A&B`) type hint is counted as a separate coupling.
 - **Self-references excluded:** References to `self`, `static`, and `parent` within the same class are not counted as coupling.
-- **PHP built-in classes excluded:** Dependencies on classes from the PHP distribution (php-src) are excluded from CBO, Ca, and Ce — this includes core classes (`Exception`, `DateTime`, `Closure`), SPL (`ArrayIterator`, `SplFileInfo`), and bundled extensions (`PDO`, `DOMDocument`, `Random\Randomizer`, `CurlHandle`, etc.). Coupling to stable, PHP-maintained types does not increase architectural risk. Classes from PECL extensions (e.g., `Redis`, `Memcached`, `MongoDB\Driver\Manager`) are **not** excluded and count toward CBO as regular dependencies. The exclusion does not depend on how the class is named: `extends \RuntimeException` counts toward CBO, Ca and Ce no more than `implements \Countable` or a `\DateTimeImmutable` type hint does. The `extends` edge itself is kept, because DIT and NOC read inheritance from it.
+- **PHP built-in classes excluded:** Dependencies on classes from the PHP distribution (php-src) are excluded from CBO, Ca, and Ce — this includes core classes (`Exception`, `DateTime`, `Closure`), SPL (`ArrayIterator`, `SplFileInfo`), and bundled extensions (`PDO`, `DOMDocument`, `Random\Randomizer`, `CurlHandle`, etc.). Classes from PECL extensions (e.g., `Redis`, `Memcached`, `MongoDB\Driver\Manager`) are **not** excluded and count toward CBO as regular dependencies. The exclusion does not depend on how the class is named: `extends \RuntimeException` counts toward CBO, Ca and Ce no more than `implements \Countable` or a `\DateTimeImmutable` type hint does. The `extends` edge itself is kept, because DIT and NOC read inheritance from it.
 
 !!! info "Deviation from original spec"
     The graph universe includes every named project class, interface, trait, and
@@ -193,14 +183,14 @@ rules:
 
 ### Framework CBO distinction
 
-By default, CBO counts **all** dependencies equally: importing 50 `PhpParser\Node\*` types counts the same as depending on 50 application services. But framework coupling is structural (can't be eliminated without changing framework), while application coupling is architectural (should be minimized).
+By default, class CBO counts framework and application neighbours alike. Application scope excludes neighbours matching the configured framework selectors in either direction. Raw Ca and Ce still include them, so their ratio cannot establish the direction of the remaining dependencies.
 
 Qualimetrix provides two supplementary metrics to distinguish them:
 
-| Metric                  | Formula                                   | Purpose                   |
-| ----------------------- | ----------------------------------------- | ------------------------- |
-| `coupling.cbo-app`      | Ca_app + Ce_app (framework deps excluded) | Application-only coupling |
-| `coupling.ce-framework` | Count of efferent framework dependencies  | Informational             |
+| Metric                  | Formula                                        | Purpose                   |
+| ----------------------- | ---------------------------------------------- | ------------------------- |
+| `coupling.cbo-app`      | Distinct neighbours after framework exclusions | Application-only coupling |
+| `coupling.ce-framework` | Count of efferent framework dependencies       | Informational             |
 
 **Configuration:**
 
@@ -249,11 +239,11 @@ When no `framework-namespaces` are configured, `coupling.cbo-app` equals `coupli
 
 ### What it measures
 
-Only the **outgoing** half of CBO: how many other classes this class uses. CBO adds both directions, so a class that is meant to be popular -- an access guard, a money format, a contract DTO -- comes closer to the CBO limit with every new consumer, and the author of that consumer sees a failure they cannot act on. `coupling.ce` does not react to consumers at all. It reports a class that starts to depend on too much.
+Ce counts distinct classes used by a class. A new consumer can increase CBO while leaving Ce unchanged.
 
 At namespace level the rule reads `coupling.ce-own`: the number of classes outside the namespace that its own declarations use. Unlike namespace CBO this counts classes, so dividing a neighbouring namespace into parts does not change it. A namespace that declares no type of its own is not judged.
 
-**The rule is off by default.** Ce is never greater than CBO, so with equal limits every `coupling.ce` finding on a class repeats a `coupling.cbo` finding.
+**The rule is off by default.** Class Ce cannot exceed unfiltered class CBO. It can exceed application CBO because Ce includes framework dependencies.
 
 ### Thresholds
 
@@ -282,9 +272,7 @@ class AccessGuard
 <!-- llms:skip-begin -->
 ### How to fix
 
-- **Split the class by responsibility**, so that each part needs only some of the dependencies. The finding lists the most used ones.
-- **Move a step to a collaborator** that already owns those dependencies.
-- For a namespace, **split it by subject** or move the classes that bring in most of the dependencies closer to what they use.
+Trace outgoing references to the operations that use them. For a namespace, check which declarations account for the external classes and whether those dependencies belong at that boundary.
 <!-- llms:skip-end -->
 
 ### Accept popularity, limit outgoing dependencies { #accept-popularity }
@@ -313,7 +301,7 @@ The price is a class that reaches the CBO limit from both sides at once, such as
 class AccessGuard { /* ... */ }
 ```
 
-A class whose Ce is over the limit gets two findings, one from each rule. If that is a problem, use the first recipe.
+Both rules can report the same class. Check their scopes and effective limits when comparing findings.
 
 **Namespaces.** `coupling.cbo` checks them only on request. To limit only what a namespace depends on, leave that check off and set `coupling.ce.namespace`.
 Use [`namespace.limits`](#namespace-limits) to set separate warning and error thresholds for one namespace or a subtree.
@@ -567,8 +555,7 @@ class InvoiceService
 // rfc-own: 1 (issue); rfc-external: 1 (Gateway::send); rfc: 2
 ```
 
-A larger response set means more behaviour to understand and test. Split
-responsibilities when one class reaches too many unrelated operations.
+Compare the owned and external responses to see whether the count comes mainly from declared operations or from calls to other targets.
 <!-- llms:skip-end -->
 
 ---
@@ -597,21 +584,9 @@ Where:
 
 The result is a number between 0.0 and 1.0:
 
-- **I = 0.0 (maximally stable)** -- many classes depend on this one, but it depends on nothing. Like a foundation: you cannot move it without breaking everything above. Stable classes should be abstract (interfaces, abstract classes) so they are safe to depend on.
-- **I = 1.0 (maximally unstable)** -- this class depends on many others, but nobody depends on it. Like a leaf on a tree: easy to change without affecting anything. Concrete implementations should typically be unstable.
-
-!!! note "Why is high instability bad?"
-    An instability close to 1.0 means the class has many outgoing dependencies and nobody depends on it. While this sounds "free to change," it also means the class is very sensitive to changes in its dependencies. If any of those dependencies change, this class might break.
-
-**How to read the value:**
-
-| I (Instability) | Interpretation                                                                                                                            |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| 0.0             | Maximally stable (only depended upon) -- or not connected at all: with Ca = Ce = 0 the ratio is undefined and reported as 0 by convention |
-| 0.0--0.3        | Stable -- hard to change, many dependents                                                                                                 |
-| 0.3--0.7        | Balanced                                                                                                                                  |
-| 0.7--1.0        | Unstable -- easy to change                                                                                                                |
-| 1.0             | Maximally unstable (only depends on others)                                                                                               |
+- **I = 0** when Ce = 0. With Ca = Ce = 0, the ratio is undefined and reported as 0 by convention.
+- **I = 1** when Ca = 0 and Ce > 0. Even a single outgoing dependency suffices.
+- **I = 0.8** can mean Ca = 1 and Ce = 4, or Ca = 10 and Ce = 40. Compare the counts and the scope of the run.
 
 ### Thresholds
 
@@ -645,7 +620,7 @@ class DailyReportJob
     ) {}
     // Ca = 0 (nothing depends on this)
     // Ce = 5 (depends on 5 classes)
-    // I = 5 / (0 + 5) = 1.0 -> ERROR
+    // I = 5 / (0 + 5) = 1.0; skipped by default (min_afferent = 1)
 }
 ```
 <!-- llms:skip-end -->
@@ -653,9 +628,7 @@ class DailyReportJob
 <!-- llms:skip-begin -->
 ### How to fix
 
-- **Reduce outgoing dependencies.** Fewer `use` statements and constructor parameters mean lower Ce.
-- **Introduce abstractions.** If the class is a service that others could benefit from, extract an interface. This increases Ca (other classes will depend on the interface) and reduces I.
-- **Accept instability when it makes sense.** Entry points like console commands, controllers, and cron jobs are naturally unstable (high Ce, low Ca). Consider disabling the rule for these or raising the threshold.
+Check whether consumers are outside the analysed paths. For an entry point invoked by a framework, inspect how it is registered before interpreting Ca = 0.
 
 !!! info "Deviation from original spec"
     Robert C. Martin (1994) originally defined Instability only at the **package** (namespace) level. Qualimetrix extends it to the class level for finer-grained analysis; the class-level metric is a Qualimetrix extension.
@@ -682,7 +655,7 @@ rules:
       min_afferent: 1    # default: 1
 ```
 
-**`min_afferent`** -- minimum afferent coupling (Ca) required for a class or namespace to be checked; for a namespace it is the own afferent coupling, `coupling.ca-own`. Default: `1` (symbols with Ca = 0 are skipped). Set to `0` to check all symbols, or to `2` to also skip symbols with only one dependent. Symbols with very few dependents have high instability by definition, which is architecturally expected for concrete implementation classes.
+**`min_afferent`** -- minimum afferent coupling (Ca) required for a class or namespace to be checked; for a namespace it is the own afferent coupling, `coupling.ca-own`. Default: `1` (symbols with Ca = 0 are skipped). Set to `0` to check all symbols, or to `2` to also skip symbols with only one dependent.
 
 **`namespace.min_type_count`** -- minimum number of types a namespace declares directly: classes, traits, interfaces and enums that implement an interface, as for [Distance](#distance-from-main-sequence). Default: `3` (equality is admitted); `0` disables the floor, but a namespace is judged only if it declares at least one counted type, whatever the floor -- the same condition under which `coupling.distance-own` exists. Instability and distance are both package metrics of Martin's (D = |A + I - 1|) and judge one population. The earlier `min_class_count` counted classes of the whole subtree and is refused by name -- in YAML, as `min-class-count` and `minClassCount`, and in `--rule-opt` -- with exit code 3; rename the key and mind the new count.
 
@@ -741,7 +714,7 @@ rules:
 **See also:**
 
 - [`coupling.distance`](#distance-from-main-sequence) — instability weighed against abstractness
-- [Interpreting coupling metrics](../guides/architecture-investigation.md#interpreting-coupling-metrics) — which combinations of values are a problem
+- [Interpreting coupling metrics](../guides/architecture-investigation.md#interpreting-coupling-metrics) — how to interpret the observed directions
 
 ---
 
@@ -754,10 +727,7 @@ rules:
 
 ### What it measures
 
-This rule checks the **balance between abstractness and stability** of a namespace (group of classes). It is based on the idea that:
-
-- **Stable packages should be abstract.** If many classes depend on your package, it should consist of interfaces and abstract classes. That way, when you need to change behavior, you add a new implementation rather than modifying what others depend on.
-- **Unstable packages should be concrete.** If your package depends on many others but nothing depends on it, it should contain concrete implementations. There is no point making it abstract if nobody is going to implement the abstractions.
+This rule measures how far a namespace lies from the line where abstractness and instability sum to one.
 
 The formula is:
 
@@ -772,21 +742,8 @@ Where:
 
 The result is a number between 0.0 and 1.0:
 
-- **D = 0.0** -- the namespace sits on the "main sequence," meaning it has a balanced mix of abstractness and stability.
-- **D = 1.0** -- the namespace is far from the ideal balance.
-
-There are two bad zones:
-
-- **Zone of Pain** (bottom-left): stable + concrete. Many classes depend on this package, but it is all concrete code. Any change will ripple outward. Solution: add interfaces.
-- **Zone of Uselessness** (top-right): unstable + abstract. The package is full of abstractions that nobody implements. Dead weight.
-
-**How to read the value:**
-
-| Distance | Interpretation                             |
-| -------- | ------------------------------------------ |
-| 0.0--0.1 | On the main sequence -- well balanced      |
-| 0.1--0.3 | Acceptable balance                         |
-| 0.3+     | Off balance -- zone of pain or uselessness |
+- **D = 0** when A + I = 1.
+- **D = 0.8** can come from A = 0 and I = 0.2 (the “Zone of Pain”) or A = 1 and I = 0.8 (the “Zone of Uselessness”). These are names for regions of the diagram. Check actual consumers and implementations before judging the design.
 
 !!! info "Deviation from original spec"
     Robert C. Martin (1994) defined Abstractness over abstract classes and concrete
@@ -876,15 +833,13 @@ Consider a namespace `App\Payment` with 10 classes:
 - Many incoming dependencies from other modules (I = 0.2, quite stable)
 - D = |0.0 + 0.2 - 1| = 0.8 -- far from the main sequence (Error)
 
-This namespace is in the **Zone of Pain**: it is stable (hard to change without breaking others) but has no abstractions (every change requires modifying concrete code).
+In this example, incoming dependencies outnumber outgoing ones four to one. The ratio alone does not tell you how many consumers would need changes.
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### How to fix
 
-- **For packages in the Zone of Pain:** Add interfaces. Extract contracts that other modules can depend on, while keeping implementations as details.
-- **For packages in the Zone of Uselessness:** Remove unused abstractions or make them concrete. Abstract classes that nobody extends are overhead.
-- **Aim for the main sequence:** Stable packages should be abstract; unstable packages should be concrete.
+Trace which concrete types consumers use. For example, a shared value type and a frequently changing service can occupy the same point on the diagram. Check whether consumers rely on details that are changing.
 <!-- llms:skip-end -->
 
 ### Configuration
@@ -937,7 +892,7 @@ that subtree; several selectors are written as a list in `qmx.yaml`.
 **See also:**
 
 - [`coupling.instability`](#instability) — one of the two inputs, with limits of its own
-- [Interpreting coupling metrics](../guides/architecture-investigation.md#interpreting-coupling-metrics) — which combinations of values are a problem
+- [Interpreting coupling metrics](../guides/architecture-investigation.md#interpreting-coupling-metrics) — how to interpret the observed directions
 
 ---
 
@@ -960,13 +915,7 @@ do not inflate it. Both metrics project to each
 exact declaration and provide namespace/project max, average and p95 values.
 The rule judges exact PHP classes, including abstract classes, with positive
 `coupling.ca`; interfaces, traits and enums retain evidence but are not judged.
-Every remedy this rule offers — extract an interface, split the class, depend on
-an abstraction — acts on a concrete class. A central interface is what those
-remedies produce, so judging it would flag the cure. A central enum is a shared
-closed vocabulary with no collaborators to split and nothing to hide behind an
-interface. A trait is copied into its users rather than called, so its rank does
-not describe a runtime hub. Their rank and share stay in `--format=metrics`, and
-the JSON report counts them under `abstentions` with the gate `php-class`.
+Their rank and share remain in `--format=metrics`. The JSON report counts them under `abstentions` with the gate `php-class`. A large share indicates a central position in this graph. It does not measure runtime traffic or how many callers a particular change affects.
 
 ### Thresholds
 
@@ -983,7 +932,7 @@ to distinguish unequal values; remaining display collisions say they are rounded
 ### Example
 
 ```php
-// This class is used (directly or indirectly) by most of the project
+// Direct dependencies on this class contribute to its rank.
 class DatabaseConnection
 {
     public function query(string $sql, array $params = []): Result { /* ... */ }
@@ -1000,16 +949,14 @@ class DatabaseConnection
 //
 // If these dependents are themselves important (high rank),
 // DatabaseConnection's ClassRank grows even further.
-// ClassRank share = 12 -> ERROR (12 times the uniform rank)
+// If the full graph gives a share of 12, the default rule reports an error.
 ```
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->
 ### How to fix
 
-- **Extract an interface.** Create `DatabaseConnectionInterface` and depend on that. This applies the Dependency Inversion Principle: high-level modules depend on abstractions, not concrete classes.
-- **Split god-class responsibilities.** If the class does too many things, break it apart. For example, split `DatabaseConnection` into `QueryExecutor`, `TransactionManager`, etc.
-- **Reduce transitive importance.** If the dependents of this class are themselves hubs, refactoring them to depend on abstractions will lower the ClassRank of this class too.
+For a change to `DatabaseConnection`, trace the direct dependents that use the affected operation. If only one repository calls it, start with that repository even when the class ranks highly.
 <!-- llms:skip-end -->
 
 ### Implementation notes
@@ -1029,7 +976,7 @@ probability for missing share.
     so sums, counts and averages are declaration-weighted. Raw PageRank sums
     to 1 over logical nodes before this projection, not over declarations.
 
-The recommendation counts **direct** dependents (Ca). PageRank also reflects
+Ca counts **direct** dependents. PageRank also reflects
 transitive dependency paths, so one direct dependent that is itself a hub can
 produce a high share. The report does not count transitive dependents.
 Distance and Instability use the same expanding precision and explicit

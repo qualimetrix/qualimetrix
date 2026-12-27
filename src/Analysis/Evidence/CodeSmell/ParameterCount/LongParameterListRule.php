@@ -24,9 +24,6 @@ use Qualimetrix\Core\Symbol\SymbolType;
 /**
  * Rule that checks number of parameters per method/function.
  *
- * Too many parameters indicate a method may need a parameter object
- * or the method is doing too much.
- *
  * Besides the published `code-smell.parameter-count` value, also reads
  * `code-smell.is-vo-constructor` to relax the threshold for value-object
  * constructors. A constructor that is not a value object is left to
@@ -146,8 +143,10 @@ final class LongParameterListRule extends AbstractRule
             $effectiveOptions->getSeverity($parameterCountValue),
             ['warning' => $effectiveOptions->warning, 'error' => $effectiveOptions->error],
             static fn(int|float $threshold, ThresholdCrossing $crossing): array => [
-                \sprintf('%s has %d parameters, %s threshold of %d. Consider introducing a parameter object', $kind, $parameterCountValue, $crossing->value, $threshold),
-                \sprintf('Parameters: %d (threshold: %d) — consider introducing a parameter object', $parameterCountValue, $threshold),
+                \sprintf('%s has %d parameters, %s threshold of %d.', $kind, $parameterCountValue, $crossing->value, $threshold),
+                $parameterCountValue > 1
+                    ? 'Check whether callers pass the same arguments together before grouping them.'
+                    : 'The count includes optional parameters.',
             ],
         );
     }
@@ -166,8 +165,10 @@ final class LongParameterListRule extends AbstractRule
             $effectiveOptions->getSeverity($parameterCount),
             ['warning' => $effectiveOptions->warning, 'error' => $effectiveOptions->error],
             static fn(int|float $threshold, ThresholdCrossing $crossing): array => [
-                \sprintf('VO constructor has %d promoted parameters, %s threshold of %d. Consider splitting the value object', $parameterCount, $crossing->value, $threshold),
-                \sprintf('Parameters: %d (VO threshold: %d) — consider splitting the value object', $parameterCount, $threshold),
+                \sprintf('VO constructor has %d promoted parameters, %s threshold of %d.', $parameterCount, $crossing->value, $threshold),
+                $parameterCount > 1
+                    ? 'Each promoted parameter declares a property. Check whether these fields describe one value.'
+                    : 'The value-object limit applies to this constructor.',
             ],
         );
     }

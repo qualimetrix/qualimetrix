@@ -154,8 +154,8 @@ final class HealthDecompositionCatalog
      */
     private const array CONTRIBUTORS = [
         'health.complexity' => [
-            ['classKey' => 'complexity.ccn.sum', 'label' => 'CCN avg', 'direction' => 'lower'],
-            ['classKey' => 'complexity.cognitive.sum', 'label' => 'Cognitive avg', 'direction' => 'lower'],
+            ['classKey' => 'complexity.ccn.sum', 'label' => 'CCN sum', 'direction' => 'lower'],
+            ['classKey' => 'complexity.cognitive.sum', 'label' => 'Cognitive sum', 'direction' => 'lower'],
             ['classKey' => 'complexity.ccn.p95', 'label' => 'CCN p95', 'direction' => 'lower'],
             ['classKey' => 'complexity.cognitive.p95', 'label' => 'Cognitive p95', 'direction' => 'lower'],
         ],

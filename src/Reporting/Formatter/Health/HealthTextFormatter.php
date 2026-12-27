@@ -180,7 +180,7 @@ final class HealthTextFormatter implements FormatterInterface, FormatOptionKeysI
             '  %-' . $nameWidth . 's  %7s   %-12s  %8s  %s',
             'Dimension',
             'Score',
-            'Status',
+            'Rank scale',
             'Coverage',
             'Thresholds',
         );
@@ -261,7 +261,7 @@ final class HealthTextFormatter implements FormatterInterface, FormatOptionKeysI
         $statusStr = $this->colorizeScore($statusIcon . ' ' . $hs->label, $hs, $color);
         $paddedStatus = $this->ansiPad($statusStr, 12);
         $thresholds = $color->dim(\sprintf(
-            'warn < %.0f  err < %.0f',
+            'warn %s  err %s',
             $hs->warningThreshold,
             $hs->errorThreshold,
         ));
@@ -353,27 +353,14 @@ final class HealthTextFormatter implements FormatterInterface, FormatOptionKeysI
         }
     }
 
-    /**
-     * The short label a contributor line prints for a metric.
-     *
-     * Two things are dropped, and for the same reason: the line already says
-     * both. The aggregation suffix is dropped because the dimension decides it,
-     * and the family because the dimension heading above the line IS the
-     * family — "Complexity … COMPLEXITY.CCN=15" says it twice. What is left is
-     * the metric, which is what a reader scanning the column is looking for.
-     *
-     * What is left is rendered in constant case, underscores and all, because
-     * that is what an upper-cased identifier is written as. Upper-casing the
-     * key's own separator instead would make the label carry a spelling
-     * decision: renaming a key from snake to kebab would change the label.
-     */
+    /** Keep the aggregation visible: a class sum can explain a project average. */
     private static function displayKey(string $key): string
     {
         $base = MetricName::base($key);
         $separatorAt = strpos($base, '.');
         $metric = $separatorAt === false ? $base : substr($base, $separatorAt + 1);
 
-        return strtoupper(str_replace('-', '_', $metric));
+        return strtoupper(str_replace('-', '_', $metric)) . substr($key, \strlen($base));
     }
 
     private function colorizeScore(string $text, HealthScore $hs, AnsiColor $color): string

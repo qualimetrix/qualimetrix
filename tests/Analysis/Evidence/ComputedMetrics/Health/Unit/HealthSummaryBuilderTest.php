@@ -254,7 +254,7 @@ final class HealthSummaryBuilderTest extends TestCase
         self::assertSame(['complexity' => 0.0], $summary->worstClasses[0]->healthScores);
         self::assertSame(['complexity' => 0.0], $summary->worstNamespaces[0]->healthScores);
         self::assertSame([], $summary->worstNamespaces[0]->metrics);
-        self::assertSame('high complexity', $summary->worstClasses[0]->reason);
+        self::assertSame('Ranking (at or below catalog warning): complexity', $summary->worstClasses[0]->reason);
         $selected = (new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\DrillDown\WorstClassDrillDown())->buildWorstClasses(
             $summary->worstClasses,
             new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Offender\OffenderNamespaceSelection([\Qualimetrix\Tests\Core\Unit\Pattern\NamespacePatternStub::exact('App\\N15')]),
@@ -331,7 +331,7 @@ final class HealthSummaryBuilderTest extends TestCase
         self::assertSame('', $first->worstClasses[0]->reason);
         self::assertSame([90.0, 85.0], $second->worstClasses[0]->overallThresholds);
         self::assertSame('Critical', $second->worstClasses[0]->label);
-        self::assertSame('high complexity', $second->worstClasses[0]->reason);
+        self::assertSame('Ranking (at or below catalog warning): complexity', $second->worstClasses[0]->reason);
         self::assertNotSame($first->worstClasses[0], $second->worstClasses[0]);
     }
 

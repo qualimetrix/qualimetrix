@@ -52,13 +52,6 @@ final readonly class HealthMetricCatalog implements HealthMetricMetadataProvider
     {
         return $this->dimensions->getScoreLabel($score, $warning, $error);
     }
-    public function getHealthDimensionLabel(string $dimension, bool $bad): string
-    {
-        return $bad
-            ? $this->dimensions->getUnhealthyDimensionLabel($dimension)
-            : $this->dimensions->getHealthyDimensionLabel($dimension);
-    }
-
     public function metadata(): HealthMetricMetadataCollection
     {
         return new HealthMetricMetadataCollection($this->metricHints->metricHints(), $this->decomposition->healthDecomposition());

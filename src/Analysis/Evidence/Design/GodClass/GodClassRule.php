@@ -24,12 +24,11 @@ use Qualimetrix\Core\Symbol\SymbolType;
 /**
  * Rule that detects God Classes using Lanza & Marinescu criteria.
  *
- * A God Class is overly complex, large, and lacks cohesion.
  * Detection is based on 4 criteria: WMC, LCOM4, TCC, and class LOC.
  * A class is flagged when it matches minCriteria of the evaluable criteria.
  *
  * Reads `complexity.wmc`, `cohesion.lcom`, `cohesion.tcc`, `size.class-loc`
- * as the four criteria, `size.method-count` for the minMembers gate, and
+ * as the four criteria, `size.method-count` for the minMethods gate, and
  * `design.is-readonly` as an exclusion gate; none of these are published —
  * the channel's own value is the matched-criteria count.
  */
@@ -44,7 +43,7 @@ final class GodClassRule extends AbstractRule
 {
     public const string NAME = 'design.god-class';
 
-    public const string DESCRIPTION = 'Detects God Classes (overly complex, large, low cohesion)';
+    public const string DESCRIPTION = 'Checks God Class criteria for WMC, LCOM4, TCC and class LOC';
     public const string DOCS_PAGE = 'rules/design.md';
 
     public const int REMEDIATION_MINUTES = 120;
@@ -80,31 +79,38 @@ final class GodClassRule extends AbstractRule
             return null;
         }
         $effectiveOptions = null;
-        $results = [];
-        $inputs = (function () use ($subject, $context, &$effectiveOptions, &$results): iterable {
+        $matched = [];
+        $unmatched = [];
+        $notes = [];
+        $inputs = (function () use ($subject, $context, &$effectiveOptions, &$matched, &$unmatched, &$notes): iterable {
             yield GateInput::kind('logicalKind', $subject->toSymbolPath()->getType());
             $metrics = $context->metrics->getSubject($subject);
             $effectiveOptions = $this->getEffectiveOptions($context, $this->options, $subject);
             \assert($effectiveOptions instanceof GodClassOptions);
             yield GateInput::metrics('excludeReadonly', $metrics, option: $effectiveOptions->excludeReadonly);
             yield GateInput::metrics('minMethods', $metrics, $effectiveOptions->minMethods);
-            $results = GodClassCriteriaEvaluator::evaluate($metrics, $effectiveOptions);
-            yield GateInput::ruleNumber('minCriteria', \count($results), $effectiveOptions->minCriteria);
+            foreach (GodClassCriteriaEvaluator::evaluate($metrics, $effectiveOptions) as $result) {
+                match ($result->matched) {
+                    true => $matched[] = $result->message,
+                    false => $unmatched[] = $result->message,
+                    null => $notes[] = $result->message . '.',
+                };
+            }
+            yield GateInput::ruleNumber('minCriteria', \count($matched) + \count($unmatched), $effectiveOptions->minCriteria);
         })();
         if (!$context->admit(self::NAME, new FindingChannel(self::NAME), SymbolLevel::Class_, PopulationIdentity::subject($subject), $declaration, $inputs)) {
             return null;
         }
-        $evaluableCount = \count($results);
-
-        $matched = array_values(array_filter(
-            $results,
-            static fn(GodClassCriterionResult $result): bool => $result->matched,
-        ));
         $matchedCount = \count($matched);
+        $evaluableCount = $matchedCount + \count($unmatched);
 
         $severity = $this->determineSeverity($matchedCount, $evaluableCount, $effectiveOptions);
         if ($severity === null) {
             return null;
+        }
+
+        if ($unmatched !== []) {
+            $notes[] = 'Unmatched: ' . implode(', ', $unmatched) . '.';
         }
 
         return new Finding(
@@ -114,17 +120,14 @@ final class GodClassRule extends AbstractRule
             ruleName: $this->getName(),
             code: self::NAME,
             message: \sprintf(
-                'God Class detected (%d/%d criteria): %s',
+                'God Class: %d/%d evaluable criteria matched%s.',
                 $matchedCount,
                 $evaluableCount,
-                implode(', ', array_map(
-                    static fn(GodClassCriterionResult $result): string => $result->message,
-                    $matched,
-                )),
+                $matched === [] ? '' : ': ' . implode(', ', $matched),
             ),
             severity: $severity,
             metricValue: $matchedCount,
-            recommendation: 'Apply the Single Responsibility Principle. Extract cohesive method groups into separate classes.',
+            recommendation: $notes === [] ? null : implode(' ', $notes),
         );
     }
 

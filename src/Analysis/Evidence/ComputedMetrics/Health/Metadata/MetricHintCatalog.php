@@ -15,36 +15,32 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
 final class MetricHintCatalog
 {
     /**
-     * @var array<string, array{label: string, direction: string, goodValue: string, badExplanation: string, goodExplanation: string}>
+     * @var array<string, array{label: string, direction: string, goodValue: string, explanation: string, goodExplanation?: string}>
      */
     private const array METRICS = [
         MetricName::COMPLEXITY_CCN => [
             'label' => 'Cyclomatic',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 4',
-            'badExplanation' => 'too many code paths',
-            'goodExplanation' => 'manageable branching',
+            'explanation' => 'decision count plus the base score',
         ],
         'complexity.ccn.avg' => [
             'label' => 'Cyclomatic (avg)',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 2',
-            'badExplanation' => 'too many code paths per method',
-            'goodExplanation' => 'manageable branching',
+            'explanation' => 'mean across measured callables',
         ],
         MetricName::COMPLEXITY_COGNITIVE => [
             'label' => 'Cognitive',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 5',
-            'badExplanation' => 'deeply nested, hard to follow',
-            'goodExplanation' => 'straightforward control flow',
+            'explanation' => 'the score alone does not show nesting depth',
         ],
         'complexity.cognitive.avg' => [
             'label' => 'Cognitive (avg)',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 1',
-            'badExplanation' => 'deeply nested, hard to follow',
-            'goodExplanation' => 'straightforward control flow',
+            'explanation' => 'mean across measured callables',
         ],
         // Entries below exist so the base-key fallback cannot answer for an
         // aggregate that the formula treats differently. `maintainability.mi.min`
@@ -54,155 +50,136 @@ final class MetricHintCatalog
             'label' => 'Cyclomatic (p95)',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 5',
-            'badExplanation' => 'the worst twentieth of methods branch heavily',
-            'goodExplanation' => 'even the worst methods branch modestly',
+            'explanation' => '95th percentile across measured callables',
         ],
         'complexity.cognitive.p95' => [
             'label' => 'Cognitive (p95)',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 6',
-            'badExplanation' => 'the worst twentieth of methods are hard to follow',
-            'goodExplanation' => 'even the worst methods stay readable',
+            'explanation' => '95th percentile across measured callables',
         ],
         'complexity.ccn.max' => [
             'label' => 'Cyclomatic (max)',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 20',
-            'badExplanation' => 'one method carries far too many paths',
-            'goodExplanation' => 'no single method dominates',
+            'explanation' => 'highest measured callable score',
         ],
         'complexity.cognitive.max' => [
             'label' => 'Cognitive (max)',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 15',
-            'badExplanation' => 'one method is very hard to follow',
-            'goodExplanation' => 'no single method dominates',
+            'explanation' => 'highest measured callable score',
         ],
         MetricName::COMPLEXITY_NPATH => [
             'label' => 'NPath',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 200',
-            'badExplanation' => 'explosive number of execution paths',
-            'goodExplanation' => 'few execution paths',
+            'explanation' => 'structural estimate of acyclic paths',
         ],
         'cohesion.tcc' => [
             'label' => 'TCC',
             'direction' => 'higher_is_better',
             'goodValue' => 'above 0.5',
-            'badExplanation' => 'methods share few common fields',
-            'goodExplanation' => 'methods share common fields',
+            'explanation' => 'share of directly connected method pairs',
         ],
         'cohesion.lcc' => [
             'label' => 'LCC',
             'direction' => 'higher_is_better',
             'goodValue' => 'above 0.5',
-            'badExplanation' => 'methods are loosely connected',
-            'goodExplanation' => 'methods are well connected',
+            'explanation' => 'share of directly or indirectly connected method pairs',
         ],
         MetricName::COHESION_LCOM => [
             'label' => 'LCOM4',
             'direction' => 'lower_is_better',
             'goodValue' => '1 or less',
-            'badExplanation' => 'class has {value} unrelated method groups',
-            'goodExplanation' => 'class is cohesive',
+            'explanation' => 'connected components in the method graph',
         ],
         'cohesion.lcom.avg' => [
             'label' => 'LCOM4 (avg)',
             'direction' => 'lower_is_better',
             'goodValue' => '1 or less',
-            'badExplanation' => 'the average class splits into unrelated method groups',
-            'goodExplanation' => 'classes are cohesive',
+            'explanation' => 'mean component count across measured classes',
         ],
         MetricName::COMPLEXITY_WMC => [
             'label' => 'WMC',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 20',
-            'badExplanation' => 'total method complexity is high',
-            'goodExplanation' => 'total complexity is manageable',
+            'explanation' => 'sum of method complexity scores',
         ],
         MetricName::COUPLING_CBO => [
             'label' => 'CBO',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 7',
-            'badExplanation' => 'coupled to too many classes',
-            'goodExplanation' => 'well-isolated',
+            'explanation' => 'counts both dependency directions',
         ],
         'coupling.cbo.avg' => [
             'label' => 'CBO (avg)',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 8',
-            'badExplanation' => 'classes depend on too many others',
-            'goodExplanation' => 'reasonable coupling',
+            'explanation' => 'mean across measured classes',
         ],
         'coupling.cbo.p95' => [
             'label' => 'CBO (p95)',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 15',
-            'badExplanation' => 'the most coupled twentieth of classes reach far',
-            'goodExplanation' => 'even the most coupled classes stay contained',
+            'explanation' => '95th percentile across measured classes',
         ],
         'coupling.cbo.max' => [
             'label' => 'CBO (max)',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 30',
-            'badExplanation' => 'one class is coupled to almost everything',
-            'goodExplanation' => 'no single class dominates the graph',
+            'explanation' => 'highest measured class CBO',
         ],
         MetricName::COUPLING_CE => [
             'label' => 'Ce',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 3',
-            'badExplanation' => 'depends on too many external classes',
-            'goodExplanation' => 'limited outgoing dependencies',
+            'explanation' => 'outgoing dependencies',
         ],
         'coupling.ce.avg' => [
             'label' => 'Ce (avg)',
             'direction' => 'lower_is_better',
             'goodValue' => 'joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))',
-            'badExplanation' => 'contributes to joint breadth with average package dependencies',
-            'goodExplanation' => 'contributes to joint breadth with average package dependencies',
+            'explanation' => 'contributes to joint breadth with average package dependencies',
         ],
         'coupling.ce.max' => [
             'label' => 'Ce (max)',
             'direction' => 'lower_is_better',
-            'goodValue' => 'below 30',
-            'badExplanation' => 'one class has many outgoing dependencies',
+            'goodValue' => '30 or less',
+            'explanation' => 'maximum exceeds the outgoing dependency ceiling',
             'goodExplanation' => 'no class exceeds the outgoing dependency ceiling',
         ],
         'coupling.ce-packages' => [
             'label' => 'Ce packages',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 2',
-            'badExplanation' => 'spread across too many external packages',
-            'goodExplanation' => 'narrow package dependencies',
+            'explanation' => 'packages reached by outgoing dependencies',
         ],
         'coupling.ce-packages.avg' => [
             'label' => 'Ce pkg (avg)',
             'direction' => 'lower_is_better',
             'goodValue' => 'joint breadth at most 4 (3 * Ce pkg avg + 0.5 * sqrt(Ce avg))',
-            'badExplanation' => 'contributes to joint breadth with average outgoing class dependencies',
-            'goodExplanation' => 'contributes to joint breadth with average outgoing class dependencies',
+            'explanation' => 'contributes to joint breadth with average outgoing class dependencies',
         ],
         MetricName::COUPLING_INSTABILITY => [
             'label' => 'Instability',
             'direction' => 'range',
             'goodValue' => '0.3 – 0.7',
-            'badExplanation' => 'package is highly unstable',
-            'goodExplanation' => 'balanced stability',
+            'explanation' => 'outside the reference range',
+            'goodExplanation' => 'within the reference range',
         ],
         'coupling.abstractness' => [
             'label' => 'Abstractness',
             'direction' => 'range',
             'goodValue' => '0.3 – 0.7',
-            'badExplanation' => 'package is too abstract/concrete',
-            'goodExplanation' => 'balanced abstraction',
+            'explanation' => 'outside the reference range',
+            'goodExplanation' => 'within the reference range',
         ],
         MetricName::COUPLING_DISTANCE => [
             'label' => 'Distance',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 0.3',
-            'badExplanation' => 'poor balance of abstraction and stability',
-            'goodExplanation' => 'well-balanced design',
+            'explanation' => 'distance from the main sequence',
         ],
         // The own-scope siblings need entries of their own: a hint resolves
         // through the base key, and `coupling.distance-own` is a base, not a
@@ -212,162 +189,142 @@ final class MetricHintCatalog
             'label' => 'CBO (own)',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 7',
-            'badExplanation' => 'the namespace\'s own classes are coupled to too many others',
-            'goodExplanation' => 'its own classes are well-isolated',
+            'explanation' => 'counts both directions in the namespace itself',
         ],
         MetricName::COUPLING_INSTABILITY_OWN => [
             'label' => 'Instability (own)',
             'direction' => 'range',
             'goodValue' => '0.3 – 0.7',
-            'badExplanation' => 'the namespace\'s own classes are highly unstable',
-            'goodExplanation' => 'balanced stability of its own classes',
+            'explanation' => 'outside the reference range',
+            'goodExplanation' => 'within the reference range',
         ],
         MetricName::COUPLING_ABSTRACTNESS_OWN => [
             'label' => 'Abstractness (own)',
             'direction' => 'range',
             'goodValue' => '0.3 – 0.7',
-            'badExplanation' => 'the namespace\'s own classes are too abstract/concrete',
-            'goodExplanation' => 'balanced abstraction of its own classes',
+            'explanation' => 'outside the reference range',
+            'goodExplanation' => 'within the reference range',
         ],
         MetricName::COUPLING_DISTANCE_OWN => [
             'label' => 'Distance (own)',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 0.3',
-            'badExplanation' => 'poor balance of abstraction and stability in its own classes',
-            'goodExplanation' => 'well-balanced design of its own classes',
+            'explanation' => 'distance from the main sequence for the namespace itself',
         ],
         MetricName::COUPLING_CLASS_RANK => [
             'label' => 'ClassRank probability',
             'direction' => 'lower_is_better',
             'goodValue' => 'PageRank probability mass',
-            'badExplanation' => 'a larger share of dependency graph probability',
-            'goodExplanation' => 'a smaller share of dependency graph probability',
+            'explanation' => 'share of graph probability mass',
         ],
         MetricName::COUPLING_CLASS_RANK_SHARE => [
             'label' => 'ClassRank share',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 5× uniform share',
-            'badExplanation' => 'coupling hotspot relative to the uniform graph population',
-            'goodExplanation' => 'below the coupling hotspot boundary',
+            'explanation' => 'relative to a uniform distribution',
         ],
         MetricName::DESIGN_DIT => [
             'label' => 'DIT',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 3',
-            'badExplanation' => 'deep inheritance, fragile hierarchy',
-            'goodExplanation' => 'normal inheritance',
+            'explanation' => 'inheritance depth',
         ],
         MetricName::DESIGN_NOC => [
             'label' => 'NOC',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 5',
-            'badExplanation' => 'too many direct subclasses',
-            'goodExplanation' => 'normal subclass count',
+            'explanation' => 'direct subclasses',
         ],
         'coupling.rfc' => [
             'label' => 'RFC',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 50',
-            'badExplanation' => 'large response set',
+            'explanation' => 'large response set',
             'goodExplanation' => 'limited response set',
         ],
         MetricName::SIZE_METHOD_COUNT => [
             'label' => 'Methods',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 20',
-            'badExplanation' => 'too many methods',
-            'goodExplanation' => 'focused class',
+            'explanation' => 'method count',
         ],
         MetricName::SIZE_PROPERTY_COUNT => [
             'label' => 'Properties',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 10',
-            'badExplanation' => 'too many properties',
-            'goodExplanation' => 'reasonable state',
+            'explanation' => 'property count',
         ],
         'size.class-count.sum' => [
             'label' => 'Classes',
             'direction' => 'lower_is_better',
             'goodValue' => 'below 10',
-            'badExplanation' => 'too many classes in namespace',
-            'goodExplanation' => 'focused namespace',
+            'explanation' => 'class count',
         ],
         MetricName::MAINTAINABILITY_MI => [
             'label' => 'MI',
             'direction' => 'higher_is_better',
             'goodValue' => 'above 65',
-            'badExplanation' => 'code is hard to change safely',
-            'goodExplanation' => 'code is maintainable',
+            'explanation' => 'maintainability index',
         ],
         'maintainability.mi.avg' => [
             'label' => 'MI (avg)',
             'direction' => 'higher_is_better',
             'goodValue' => 'above 85',
-            'badExplanation' => 'code is hard to change safely',
-            'goodExplanation' => 'code is maintainable',
+            'explanation' => 'mean across measured callables',
         ],
         'maintainability.mi.p5' => [
             'label' => 'MI (p5)',
             'direction' => 'higher_is_better',
             'goodValue' => 'above 65',
-            'badExplanation' => 'worst methods are hard to maintain',
-            'goodExplanation' => 'even worst methods are maintainable',
+            'explanation' => '5th percentile across measured callables',
         ],
         'maintainability.mi.min' => [
             'label' => 'MI (min)',
             'direction' => 'higher_is_better',
             'goodValue' => 'above 5',
-            'badExplanation' => 'at least one method is effectively unmaintainable',
-            'goodExplanation' => 'no method sits on the floor',
+            'explanation' => 'lowest measured callable index',
         ],
         'design.type-coverage.all' => [
             'label' => 'Type coverage',
             'direction' => 'higher_is_better',
             'goodValue' => 'above 80%',
-            'badExplanation' => 'missing type declarations',
-            'goodExplanation' => 'well-typed code',
+            'explanation' => 'share of eligible declarations with types',
         ],
         MetricName::DESIGN_TYPE_COVERAGE_PARAM => [
             'label' => 'Parameter Type Coverage',
             'direction' => 'higher_is_better',
             'goodValue' => 'above 80%',
-            'badExplanation' => 'missing parameter types',
-            'goodExplanation' => 'well-typed parameters',
+            'explanation' => 'share of eligible parameters with types',
         ],
         MetricName::DESIGN_TYPE_COVERAGE_RETURN => [
             'label' => 'Return Type Coverage',
             'direction' => 'higher_is_better',
             'goodValue' => 'above 80%',
-            'badExplanation' => 'missing return types',
-            'goodExplanation' => 'well-typed returns',
+            'explanation' => 'share of eligible returns with types',
         ],
         MetricName::DESIGN_TYPE_COVERAGE_PROPERTY => [
             'label' => 'Property Type Coverage',
             'direction' => 'higher_is_better',
             'goodValue' => 'above 80%',
-            'badExplanation' => 'missing property types',
-            'goodExplanation' => 'well-typed properties',
+            'explanation' => 'share of eligible properties with types',
         ],
         'size.loc' => [
             'label' => 'LOC',
             'direction' => 'neutral',
             'goodValue' => '',
-            'badExplanation' => '',
-            'goodExplanation' => '',
+            'explanation' => '',
         ],
         'size.lloc' => [
             'label' => 'LLOC',
             'direction' => 'neutral',
             'goodValue' => '',
-            'badExplanation' => '',
-            'goodExplanation' => '',
+            'explanation' => '',
         ],
         'size.cloc' => [
             'label' => 'CLOC',
             'direction' => 'neutral',
             'goodValue' => '',
-            'badExplanation' => '',
-            'goodExplanation' => '',
+            'explanation' => '',
         ],
     ];
 
@@ -676,23 +633,25 @@ final class MetricHintCatalog
 
     public function getExplanation(string $metricKey, float $value): string
     {
+        // These means share the base target but describe different populations.
+        if ($metricKey === 'cohesion.tcc.avg') {
+            return 'mean share of directly connected method pairs across measured classes';
+        }
+        if ($metricKey === 'coupling.distance-own.avg') {
+            return 'mean namespace distance weighted by eligible type count';
+        }
+
         $entry = $this->resolveMetric($metricKey);
 
         if ($entry === null) {
             return '';
         }
 
-        $direction = $entry['direction'];
-
-        if ($direction === 'neutral' || ($entry['badExplanation'] === '' && $entry['goodExplanation'] === '')) {
-            return '';
+        if (isset($entry['goodExplanation']) && $this->isGoodValue($value, $entry)) {
+            return $entry['goodExplanation'];
         }
 
-        $isGood = $this->isGoodValue($value, $entry);
-
-        $explanation = $isGood ? $entry['goodExplanation'] : $entry['badExplanation'];
-
-        return str_replace('{value}', (string) (int) $value, $explanation);
+        return $entry['explanation'];
     }
 
     public function getGoodValue(string $metricKey): ?string
@@ -726,7 +685,7 @@ final class MetricHintCatalog
     }
 
     /**
-     * @return array{label: string, direction: string, goodValue: string, badExplanation: string, goodExplanation: string}|null
+     * @return array{label: string, direction: string, goodValue: string, explanation: string, goodExplanation?: string}|null
      */
     private function resolveMetric(string $metricKey): ?array
     {
@@ -748,7 +707,7 @@ final class MetricHintCatalog
     }
 
     /**
-     * @param array{label: string, direction: string, goodValue: string, badExplanation: string, goodExplanation: string} $entry
+     * @param array{label: string, direction: string, goodValue: string, explanation: string, goodExplanation?: string} $entry
      */
     private function isGoodValue(float $value, array $entry): bool
     {

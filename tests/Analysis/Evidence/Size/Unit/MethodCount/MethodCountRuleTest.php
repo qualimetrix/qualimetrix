@@ -170,7 +170,8 @@ final class MethodCountRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Warning, $findings[0]->severity);
-        self::assertSame('Method count is 15, exceeds threshold of 10. Consider splitting into smaller focused classes', $findings[0]->message);
+        self::assertSame('Method count is 15, exceeds threshold of 10.', $findings[0]->message);
+        self::assertSame('Simple accessors are excluded. Check which methods share state or call one another.', $findings[0]->recommendation);
         self::assertSame(15, $findings[0]->metricValue);
         self::assertSame('size.method-count', $findings[0]->ruleName);
         self::assertSame('size.method-count', $findings[0]->code);
@@ -197,7 +198,7 @@ final class MethodCountRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Error, $findings[0]->severity);
-        self::assertSame('Method count is 25, exceeds threshold of 20. Consider splitting into smaller focused classes', $findings[0]->message);
+        self::assertSame('Method count is 25, exceeds threshold of 20.', $findings[0]->message);
     }
 
     #[Test]

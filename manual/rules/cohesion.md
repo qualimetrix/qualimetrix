@@ -1,7 +1,7 @@
 # Cohesion Rules
 <!-- man: rule cohesion -->
 
-Cohesion rules measure how well the methods inside a class work together. A cohesive class has methods that operate on the same data -- they share properties and pursue a single purpose. Low cohesion is a strong signal that a class is doing too many things and should be split.
+Cohesion metrics describe how methods connect through property access and calls. The same connections can support different responsibilities.
 
 See also: [LCOM (Lack of Cohesion of Methods)](#lcom----lack-of-cohesion-of-methods) -- a complementary cohesion metric that counts disconnected method groups.
 
@@ -14,9 +14,7 @@ See also: [LCOM (Lack of Cohesion of Methods)](#lcom----lack-of-cohesion-of-meth
 
 **Judged metric:** `cohesion.lcom`
 
-LCOM4 counts disconnected groups of related instance methods. A value of `1`
-means that the class is cohesive; values above `1` indicate independent groups
-of responsibilities that may be split. Qualimetrix connects methods that share
+LCOM4 counts connected components of the eligible method graph. Three components can belong to one operation, for example when a caller coordinates its steps. Check the method count and any unread traits before interpreting the groups. Qualimetrix connects methods that share
 a property or call one another through `$this->method()`, `self::method()`, `static::method()`, the own class name
 (`Own::method()`) or `$this::method()`, excludes static,
 constructor and destructor methods, and groups only uncalled stateless constant methods
@@ -160,7 +158,7 @@ selections and class overrides; an unread trait is reported, not assumed empty.
 
 **See also:**
 
-- [Using LCOM4 to split a class](../guides/architecture-investigation.md#using-lcom4-for-splitting-decisions) — when a high value means two classes, and when it does not
+- [Using LCOM4 to split a class](../guides/architecture-investigation.md#using-lcom4-for-splitting-decisions) — how to inspect method groups
 - [`design.god-class`](design.md#god-class) — size, complexity and cohesion judged together
 - [`@qmx-threshold`](../usage/baseline.md#per-symbol-threshold-overrides-with-qmx-threshold) — a different limit for one class or method, with a reason in the code
 
@@ -182,34 +180,11 @@ Where:
 - **NP** = Maximum Possible pairs = N x (N - 1) / 2
 - **N** = number of tracked public methods
 
-The result is a ratio from 0.0 to 1.0:
-
-- **TCC = 1.0** -- every public method shares properties with every other. The class is perfectly cohesive.
-- **TCC >= 0.5** -- good cohesion. Most methods work on the same data.
-- **TCC < 0.3** -- low cohesion. Methods are working on different subsets of properties -- the class likely has multiple responsibilities.
-
-Think of it like a dinner party: if every guest knows every other guest, the group is tightly knit (TCC = 1.0). If guests form isolated cliques with no overlap, the party should have been two separate events (TCC near 0.0).
-
-**How to read the value:**
-
-| TCC       | Interpretation                                   |
-| --------- | ------------------------------------------------ |
-| 0.5--1.0  | Good -- methods are well interconnected          |
-| 0.3--0.5  | Moderate cohesion                                |
-| Below 0.3 | Low method interconnection -- consider splitting |
+With two eligible methods, TCC describes a single pair. With five methods, TCC = 0.3 means three of ten pairs share property access. Even TCC = 1 can come from one property used throughout the class, such as a logger. Check which properties connect the methods.
 
 ### Thresholds
 
-TCC and LCC are currently reported as **metrics only** (visible in `--format=metrics` output). They do not produce violations on their own. Use them alongside [LCOM](#lcom----lack-of-cohesion-of-methods) for a fuller picture of class cohesion.
-
-Recommended interpretation:
-
-| TCC Value | Meaning                                                    |
-| --------- | ---------------------------------------------------------- |
-| 1.0       | Perfect cohesion -- all public methods share properties    |
-| >= 0.5    | Good cohesion                                              |
-| 0.3--0.5  | Moderate -- review whether the class has too many concerns |
-| < 0.3     | Low cohesion -- the class likely needs to be split         |
+TCC and LCC appear in `--format=metrics` and have no independent rule thresholds. Compare their public method population with the broader graph used for [LCOM](#lcom----lack-of-cohesion-of-methods).
 
 <!-- llms:skip-begin -->
 ### Example
@@ -259,9 +234,7 @@ With 5 public methods, NP = 5 x 4 / 2 = 10 possible pairs. Only a few pairs shar
 <!-- llms:skip-begin -->
 ### How to fix
 
-- **Split the class** along the property boundaries. In the example: `OrderCart` for items/total and `CustomerInfo` for name/email.
-- **Look at which properties cluster together.** Methods that share properties belong together; methods that don't should be in separate classes.
-- **Use the TCC value alongside LCOM.** LCOM counts disconnected groups; TCC tells you what fraction of method pairs are connected. Together, they give a complete cohesion picture.
+Check whether changing customer details also changes how the order total is calculated. If they evolve independently, compare the benefit of separating the data with the calls needed to coordinate the two groups.
 
 ---
 <!-- llms:skip-end -->
@@ -281,12 +254,7 @@ Where:
 - **NIC** = Number of Indirectly Connected pairs (all pairs reachable via direct connections)
 - **NP** = Maximum Possible pairs
 
-LCC is always >= TCC for the same class. If TCC = LCC, there are no transitive-only connections. If LCC is significantly higher than TCC, the class has a "chain" structure where methods are connected through intermediaries.
-
-| Relationship | Meaning                                                       |
-| ------------ | ------------------------------------------------------------- |
-| TCC = LCC    | All connections are direct -- no transitive chains            |
-| LCC >> TCC   | Methods form chains -- consider whether design is intentional |
+For the same pairs, LCC ≥ TCC. The difference is the fraction connected only through intermediaries. The report rounds both values to three decimals. Equal displayed values can hide a small difference.
 
 <!-- llms:skip-begin -->
 ### Example

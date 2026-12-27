@@ -26,13 +26,8 @@ use Qualimetrix\Core\Symbol\SymbolType;
 /**
  * Rule that checks LCOM (Lack of Cohesion of Methods) at class level.
  *
- * LCOM measures how well methods in a class work together:
- * - LCOM = 1: all methods share at least one property (cohesive)
- * - LCOM > 1: class could potentially be split into multiple classes
- *
- * Besides the published `cohesion.lcom` value, also reads
- * `cohesion.lcom-method-count` (graph population) and `design.is-readonly` (skip
- * readonly classes when configured).
+ * The graph population includes merged stateless methods as one vertex.
+ * TCC and LCC describe pairs in a separate public-method population.
  */
 #[CliAlias('lcom-warning', 'warning')]
 #[CliAlias('lcom-error', 'error')]
@@ -43,7 +38,7 @@ final class LcomRule extends AbstractRule
 {
     public const string NAME = 'cohesion.lcom';
 
-    public const string DESCRIPTION = 'Checks Lack of Cohesion of Methods (high values indicate class should be split)';
+    public const string DESCRIPTION = 'Checks the number of connected components in the LCOM4 method graph';
     public const string DOCS_PAGE = 'rules/cohesion.md';
 
     public const int REMEDIATION_MINUTES = 45;
@@ -95,13 +90,9 @@ final class LcomRule extends AbstractRule
         }
 
         $threshold = $severity === Severity::Error ? $effectiveOptions->error : $effectiveOptions->warning;
-        $message = \sprintf(
-            'LCOM (Lack of Cohesion) is %d, ' . ThresholdCrossing::of($lcomValue, $threshold)->value . ' threshold of %d. Class could be split into %d cohesive parts',
-            $lcomValue,
-            $threshold,
-            $lcomValue,
-        );
-        $recommendation = \sprintf('LCOM4: %d (threshold: %d) — class has %d unrelated method groups', $lcomValue, $threshold, $lcomValue);
+        $vertices = $metrics->get(MetricName::COHESION_LCOM_METHOD_COUNT);
+        $population = $vertices === null ? '' : " (graph vertices: $vertices)";
+        $crossing = ThresholdCrossing::of($lcomValue, $threshold)->value;
         $location = new Location($classInfo->file, $classInfo->line);
         $symbolPath = $subject->toSymbolPath();
 
@@ -111,12 +102,35 @@ final class LcomRule extends AbstractRule
             symbolPath: $symbolPath,
             ruleName: $this->getName(),
             code: self::NAME,
-            message: $message,
+            message: "LCOM4 connected components: $lcomValue$population, $crossing threshold of $threshold.",
             severity: $severity,
             metricValue: $lcomValue,
-            recommendation: $recommendation,
+            recommendation: self::contextForGraph($metrics),
             threshold: $threshold,
         );
+    }
+
+    private static function contextForGraph(MetricBag $metrics): ?string
+    {
+        $parts = [];
+        $public = $metrics->get(MetricName::COHESION_TCC_METHOD_COUNT);
+        if ($public !== null) {
+            $parts[] = "Eligible public methods: $public" . ($public === 2 ? ' (one pair)' : '');
+        }
+        foreach (['TCC' => MetricName::COHESION_TCC, 'LCC' => MetricName::COHESION_LCC] as $label => $key) {
+            $value = $metrics->get($key);
+            if ($value !== null) {
+                $parts[] = "$label: $value";
+            }
+        }
+
+        $text = $parts === [] ? '' : implode('; ', $parts) . '.';
+        $unread = $metrics->get(MetricName::COHESION_UNREAD_TRAIT_COUNT);
+        if ($unread > 0) {
+            return trim("$text Unread traits: $unread; the graph may be incomplete.");
+        }
+
+        return $text === '' ? null : $text;
     }
 
     /**

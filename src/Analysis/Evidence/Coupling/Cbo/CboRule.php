@@ -27,17 +27,9 @@ use Qualimetrix\Core\Symbol\SymbolType;
 /**
  * Hierarchical rule that checks CBO (Coupling Between Objects) at class and namespace levels.
  *
- * CBO = |Ca ∪ Ce| (union of afferent and efferent couplings)
- * - Low CBO (<14): weakly coupled, easy to test
- * - Medium CBO (14-19): acceptable (warning)
- * - High CBO (>=20): tightly coupled, hard to isolate (error)
- *
  * A class is judged on the published `coupling.cbo` (or `coupling.cbo-app`
- * under `scope: application`), a namespace on `coupling.cbo-own`. Besides it
- * the rule reads the Ca and Ce of the same scope (`coupling.ca`/`coupling.ce`,
- * or their `-own` pair) to describe the coupling direction in the
- * message/recommendation, plus `coupling.ce-framework` to report the
- * excluded-framework-classes count under the application scope.
+ * under `scope: application`), a namespace on `coupling.cbo-own`. Class Ca
+ * and Ce always describe the unfiltered graph for the logical class name.
  *
  * @qmx-threshold coupling.cbo 22 -- Raw CBO 21: this hierarchical rule's own dependencies plus
  *                the per-rule channel, shape and judged-metric declarations every producer must
@@ -177,7 +169,7 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
         $metricName = $applicationScope ? MetricName::COUPLING_CBO_APP : MetricName::COUPLING_CBO;
         $cbo = $metrics->get($metricName);
 
-        $frameworkCe = $applicationScope ? (int) ($metrics->get(MetricName::COUPLING_CE_FRAMEWORK) ?? 0) : null;
+        $frameworkCe = $applicationScope ? $metrics->get(MetricName::COUPLING_CE_FRAMEWORK) : null;
 
         return $this->checkCbo(
             (int) $cbo,
@@ -185,7 +177,7 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
             $subject,
             $options,
             $context,
-            ['applicationScope' => $applicationScope, 'frameworkCe' => $frameworkCe, 'namespaceLevel' => false],
+            ['applicationScope' => $applicationScope, 'frameworkCe' => $frameworkCe === null ? null : (int) $frameworkCe, 'namespaceLevel' => false],
         );
     }
 
@@ -274,9 +266,6 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
         }
 
         $threshold = $severity === Severity::Error ? $options->error : $options->warning;
-        // Namespace CBO counts namespaces while its Ca and Ce count classes;
-        // without the unit the union reads smaller than its own parts.
-        $cboText = $presentation['namespaceLevel'] ? $cbo . ' namespaces' : (string) $cbo;
 
         return new Finding(
             location: new Location($symbolInfo->file, $symbolInfo->line),
@@ -284,11 +273,11 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
             symbolPath: $symbolInfo->symbolPath,
             ruleName: $this->getName(),
             code: self::NAME,
-            message: CboFindingText::message($cboText, $ca, $ce, $threshold, $presentation['applicationScope'], $presentation['frameworkCe'])
+            message: CboFindingText::message($cbo, $ca, $ce, $threshold, $presentation)
                 . ($options instanceof NamespaceCboOptions ? $options->suffix() : ''),
             severity: $severity,
             metricValue: (float) $cbo,
-            recommendation: CboFindingText::recommendation($cboText, $ca, $ce, $threshold, $symbolInfo->symbolPath, $context, $presentation),
+            recommendation: CboFindingText::recommendation($symbolInfo->symbolPath, $context, $presentation),
             threshold: $threshold,
         );
     }

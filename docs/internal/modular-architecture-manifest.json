@@ -3197,6 +3197,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Analysis\\Evidence\\Complexity\\Npath\\NpathArithmetic": {
+      "path": "src/Analysis/Evidence/Complexity/Npath/NpathArithmetic.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.Complexity",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Evidence\\Complexity\\Npath\\NpathComplexityCollector": {
       "path": "src/Analysis/Evidence/Complexity/Npath/NpathComplexityCollector.php",
       "kind": "class",

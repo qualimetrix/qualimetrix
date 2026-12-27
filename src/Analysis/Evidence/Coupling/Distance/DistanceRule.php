@@ -35,10 +35,6 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
  * - I = Instability (Ce / (Ca + Ce))
  *
  * The main sequence is the line where A + I = 1.
- * - Zone of Pain: high stability, low abstractness (bottom-left)
- * - Zone of Uselessness: low stability, high abstractness (top-right)
- *
- * Packages should ideally be close to the main sequence.
  *
  * Judges `coupling.distance-own`, the distance over the types a namespace
  * declares itself, and reads `coupling.abstractness-own` and
@@ -164,8 +160,8 @@ final class DistanceRule extends AbstractRule
             return null;
         }
 
-        $abstractness = (float) ($metrics->get(MetricName::COUPLING_ABSTRACTNESS_OWN) ?? 0.0);
-        $instability = (float) ($metrics->get(MetricName::COUPLING_INSTABILITY_OWN) ?? 0.0);
+        $abstractness = $metrics->get(MetricName::COUPLING_ABSTRACTNESS_OWN);
+        $instability = $metrics->get(MetricName::COUPLING_INSTABILITY_OWN);
         $threshold = $severity === Severity::Error ? $effectiveOptions->maxDistanceError : $effectiveOptions->maxDistanceWarning;
 
         [$valueText, $thresholdText, $rounded] = ThresholdCrossing::display($distanceValue, $threshold);
@@ -177,16 +173,15 @@ final class DistanceRule extends AbstractRule
             ruleName: $this->getName(),
             code: self::NAME,
             message: \sprintf(
-                'Distance from main sequence is %s (A=%.2f, I=%.2f), ' . ThresholdCrossing::of($distanceValue, $threshold)->value . ' threshold of %s%s. Balance abstractness and stability',
+                'Distance from main sequence is %s (A=%s, I=%s), ' . ThresholdCrossing::of($distanceValue, $threshold)->value . ' threshold of %s%s',
                 $valueText,
-                $abstractness,
-                $instability,
+                $abstractness === null ? 'unknown' : \sprintf('%.2f', $abstractness),
+                $instability === null ? 'unknown' : \sprintf('%.2f', $instability),
                 $thresholdText,
                 $rounded ? ' (display rounded)' : '',
             ),
             severity: $severity,
             metricValue: $distanceValue,
-            recommendation: \sprintf('Distance: %s (threshold: %s%s) — poor balance of abstraction and stability', $valueText, $thresholdText, $rounded ? ', display rounded' : ''),
             threshold: $threshold,
         );
     }

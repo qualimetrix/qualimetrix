@@ -22,13 +22,10 @@ use Qualimetrix\Core\Symbol\SymbolInfo;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 
 /**
- * Rule that checks number of constructor parameters (dependencies).
+ * Counts constructor parameters, including both values and services.
  *
- * Too many constructor parameters indicate a class has too many dependencies
- * and likely violates the Single Responsibility Principle.
- *
- * A value-object constructor (`code-smell.is-vo-constructor`) carries fields,
- * not dependencies; `code-smell.long-parameter-list` judges it instead.
+ * `code-smell.long-parameter-list` owns constructors classified as
+ * `code-smell.is-vo-constructor`.
  */
 #[CliAlias('constructor-overinjection-warning', 'warning')]
 #[CliAlias('constructor-overinjection-error', 'error')]
@@ -36,7 +33,7 @@ final class ConstructorOverinjectionRule extends AbstractRule
 {
     public const string NAME = 'code-smell.constructor-overinjection';
 
-    public const string DESCRIPTION = 'Checks number of constructor parameters (dependencies)';
+    public const string DESCRIPTION = 'Checks the parameter count of constructors outside the value-object rule';
     public const string DOCS_PAGE = 'rules/code-smell.md';
 
     public const int REMEDIATION_MINUTES = 60;
@@ -70,7 +67,7 @@ final class ConstructorOverinjectionRule extends AbstractRule
                 self::populationGate('constructor-name', self::NAME, SymbolLevel::Callable, 'callable', self::nameMatches('constructor-name'), 'Only constructors are judged.'),
                 self::populationGate('class-context', self::NAME, SymbolLevel::Callable, 'callable', self::contextGuard('callableHasClassContext'), 'The callable has no class context.'),
                 self::populationGate('parameter-count', self::NAME, SymbolLevel::Callable, 'callable', self::keyPresent('parameter-count', [MetricName::CODE_SMELL_PARAMETER_COUNT]), 'Parameter count was not published.'),
-                self::populationGate('value-object-constructor', self::NAME, SymbolLevel::Callable, 'callable', self::flagExcludes('value-object-constructor', MetricName::CODE_SMELL_IS_VO_CONSTRUCTOR), 'A value-object constructor carries fields, not injected dependencies; code-smell.long-parameter-list judges it.'),
+                self::populationGate('value-object-constructor', self::NAME, SymbolLevel::Callable, 'callable', self::flagExcludes('value-object-constructor', MetricName::CODE_SMELL_IS_VO_CONSTRUCTOR), 'The constructor matches the value-object criteria; code-smell.long-parameter-list owns it.'),
             ),
         ];
     }
@@ -137,14 +134,14 @@ final class ConstructorOverinjectionRule extends AbstractRule
             ruleName: $this->getName(),
             code: self::NAME,
             message: \sprintf(
-                'Constructor of %s has %d parameters (threshold %d). Consider using a parameter object or splitting responsibilities',
+                'Constructor of %s has %d parameters (threshold %d).',
                 $className,
                 $parameterCountValue,
                 $threshold,
             ),
             severity: $severity,
             metricValue: $parameterCountValue,
-            recommendation: \sprintf('Constructor parameters: %d (threshold: %d) — consider splitting responsibilities', $parameterCountValue, $threshold),
+            recommendation: $parameterCountValue > 0 ? 'The count includes all parameters. Check which are collaborators and which are values.' : null,
             threshold: $threshold,
         );
     }

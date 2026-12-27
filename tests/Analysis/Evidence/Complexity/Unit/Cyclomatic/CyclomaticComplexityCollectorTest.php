@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\Evidence\Complexity\Cyclomatic\CyclomaticComplexityVisi
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\AggregationStrategy;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
+use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use SplFileInfo;
 
@@ -943,6 +944,64 @@ PHP;
         self::assertSame(2, $metrics->get('complexity.ccn:App\Foo::bar'));
     }
 
+    #[Test]
+    public function itTracksCaseLabelsAndMatchValuesWithinEachCallable(): void
+    {
+        $file = RelativePath::fromString('src/Example.php');
+        $this->collectMetrics(<<<'PHP'
+<?php
+function table($x) {
+    switch ($x) { case 1: case 2: break; default: break; }
+    $check = function ($n) { return match (true) { $n && $n > 1, $n < 0 => 1, default => 0 }; };
+    return match ($x) { 1, 2, 3 => 1, default => 0 };
+}
+function independent($a, $b) { if ($a) {} if ($b) {} }
+PHP);
+        $callables = $this->collector->getCallablesWithMetrics($file);
+        foreach ([[6, 2, 3], [4, 0, 2], [3, 0, 0]] as $index => [$ccn, $cases, $values]) {
+            $bag = $callables[$index]->metrics;
+            self::assertSame(['complexity.ccn' => $ccn], $bag->all());
+            self::assertSame([['switch' => $cases, 'match' => $values]], $bag->entries('cyclomatic-complexity.decisions'));
+        }
+
+        $this->collector->reset();
+        $this->collectMetrics('<?php function table($x) {}');
+        $bag = $this->collector->getCallablesWithMetrics($file)[0]->metrics;
+        self::assertSame(['complexity.ccn' => 1], $bag->all());
+        self::assertSame([['switch' => 0, 'match' => 0]], $bag->entries('cyclomatic-complexity.decisions'));
+    }
+
+    #[Test]
+    public function itTracksOnlyMethodContributionsToEachExactClassSum(): void
+    {
+        $this->collectMetrics(<<<'PHP'
+<?php
+class Example {
+    public int $value { get => $this->value ?? 0; }
+    function getValue() { return $this->value; }
+    function build() {
+        $f = fn ($x) => $x ?? 0;
+        return new class { function other($x) { if ($x) {} } };
+    }
+    function setValue($value) { $this->value = $value; }
+}
+class Example {
+    function simple() {}
+    function heavy($a, $b) { if ($a && $b) {} }
+    function another() {}
+}
+class EmptyClass {}
+PHP);
+        $classes = $this->collector->getClassesWithMetrics(RelativePath::fromString('src/Example.php'));
+        self::assertCount(3, $classes);
+        self::assertSame(['complexity.wmc' => 3], $classes[0]->metrics->all());
+        self::assertSame([['count' => 3, 'max' => 1, 'ties' => 3, 'line' => 4]], $classes[0]->metrics->entries('wmc.methods'));
+        self::assertSame(['complexity.wmc' => 5], $classes[1]->metrics->all());
+        self::assertSame([['count' => 3, 'max' => 3, 'ties' => 1, 'line' => 13]], $classes[1]->metrics->entries('wmc.methods'));
+        self::assertSame(['complexity.wmc' => 0], $classes[2]->metrics->all());
+        self::assertSame([], $classes[2]->metrics->entries('wmc.methods'));
+    }
+
     private function collectMetrics(string $code): \Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag
     {
         $parser = (new ParserFactory())->createForHostVersion();
@@ -951,6 +1010,7 @@ PHP;
         $traverser = new NodeTraverser();
         $registrar = (new DeclarationRegistrarFactory())->createForFile();
         $traverser->addVisitor($registrar);
+        $this->collector->useDeclarationIndex($registrar->index());
         $indexAwareVisitor = $this->collector->getVisitor();
         self::assertInstanceOf(DeclarationIndexAwareInterface::class, $indexAwareVisitor);
         $indexAwareVisitor->useDeclarationIndex($registrar->index());

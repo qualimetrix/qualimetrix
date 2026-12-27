@@ -23,10 +23,7 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Core\Symbol\SymbolType;
 
 /**
- * Rule that checks number of classes per namespace.
- *
- * Too many classes in a namespace indicate it may be doing too much
- * and should be split into sub-namespaces.
+ * Checks the classes declared directly in each namespace.
  */
 #[CliAlias('class-count-warning', 'warning')]
 #[CliAlias('class-count-error', 'error')]
@@ -117,10 +114,10 @@ final class ClassCountRule extends AbstractRule
                     symbolPath: $namespaceInfo->symbolPath,
                     ruleName: $this->getName(),
                     code: self::NAME,
-                    message: \sprintf('Class count is %d, ' . ThresholdCrossing::of($classCount, $threshold)->value . ' threshold of %d. Consider splitting into sub-namespaces', $classCount, $threshold),
+                    message: \sprintf('Class count is %d, ' . ThresholdCrossing::of($classCount, $threshold)->value . ' threshold of %d.', $classCount, $threshold),
                     severity: $severity,
                     metricValue: $classCount,
-                    recommendation: \sprintf('Classes: %d (threshold: %d) — too many classes in namespace', $classCount, $threshold),
+                    recommendation: 'This count covers classes declared directly in the namespace. Check dependency boundaries before moving them.',
                     threshold: $threshold,
                 );
             }

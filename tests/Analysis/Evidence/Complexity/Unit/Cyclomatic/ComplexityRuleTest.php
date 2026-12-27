@@ -71,7 +71,7 @@ final class ComplexityRuleTest extends TestCase
         $rule = new ComplexityRule(new ComplexityOptions());
 
         self::assertSame(
-            'Checks cyclomatic complexity at method and class levels',
+            'Checks cyclomatic complexity at callable and class levels',
             $rule::getDescription(),
         );
     }
@@ -168,47 +168,55 @@ final class ComplexityRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Warning, $findings[0]->severity);
-        self::assertSame('Cyclomatic complexity is 15, exceeds threshold of 10. Consider extracting methods or simplifying conditions', $findings[0]->message);
+        self::assertSame('Cyclomatic complexity is 15, exceeds threshold of 10. Cognitive: 20.', $findings[0]->message);
         self::assertSame(15, $findings[0]->metricValue);
         self::assertSame('complexity.ccn', $findings[0]->ruleName);
-        // Both CCN and cognitive are high — standard recommendation
-        self::assertSame('Cyclomatic complexity: 15 (threshold: 10) — too many code paths', $findings[0]->recommendation);
+        self::assertNull($findings[0]->recommendation);
     }
 
     #[Test]
-    public function itAnalyzeLevelMethodDivergenceRecommendation(): void
+    #[DataProvider('evidenceProvider')]
+    public function itReportsOnlyMeasuredContributionsAndSiblingValues(int $ccn, MetricBag $bag, ?string $expected, bool $suggestInspection = false): void
     {
-        $rule = new ComplexityRule(new ComplexityOptions());
+        $rule = new ComplexityRule(new ComplexityOptions(callable: new MethodComplexityOptions(warning: 1)));
 
         $symbolPath = SymbolPath::forMethod('App\Service', 'UserService', 'handleStatus');
         $methodInfo = self::subjectInfo($symbolPath, RelativePath::fromString('src/Service/UserService.php'), 10);
 
-        // High CCN but low cognitive — typical switch/match pattern
-        $metricBag = (new MetricBag())->with('complexity.ccn', 15)->with('complexity.cognitive', 5);
-
         $repository = self::createStub(MetricRepositoryInterface::class);
-        $repository->method('allCallables')
-            ->willReturn([$methodInfo]);
-        $repository->method('allClassDeclarations')
-            ->willReturn([$methodInfo]);
-        $repository->method('getSubject')
-            ->willReturn($metricBag);
-        $repository->method('getSubject')
-            ->willReturn($metricBag);
+        $repository->method('allCallables')->willReturn([$methodInfo]);
+        $repository->method('getSubject')->willReturn($bag->with('complexity.ccn', $ccn));
 
         $context = new AnalysisContext($repository);
         $findings = $rule->analyzeLevel(SymbolLevel::Callable, $context);
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Warning, $findings[0]->severity);
-        self::assertNotNull($findings[0]->recommendation);
-        self::assertStringContainsString('mechanical branching', $findings[0]->recommendation);
-        self::assertStringContainsString('Lower refactoring priority', $findings[0]->recommendation);
-        self::assertStringContainsString('cognitive complexity (5)', $findings[0]->recommendation);
+        self::assertSame(1, $findings[0]->threshold);
+        $crossing = $ccn === 1 ? 'reaches' : 'exceeds';
+        self::assertSame("Cyclomatic complexity is $ccn, $crossing threshold of 1." . ($expected === null ? '' : " $expected"), $findings[0]->message);
+        if ($suggestInspection) {
+            self::assertStringContainsString('branch bodies', $findings[0]->recommendation ?? '');
+        } else {
+            self::assertNull($findings[0]->recommendation);
+        }
+    }
+
+    /** @return iterable<string, array{int, MetricBag, ?string, 3?: bool}> */
+    public static function evidenceProvider(): iterable
+    {
+        $zero = (new MetricBag())->withEntry('cyclomatic-complexity.decisions', ['switch' => 0, 'match' => 0]);
+        yield 'base only' => [1, $zero->with('complexity.cognitive', 0), 'Switch cases: +0; match conditions: +0. Cognitive: 0.'];
+        yield 'one decision' => [2, (new MetricBag())->withEntry('cyclomatic-complexity.decisions', ['switch' => 0, 'match' => 1]), 'Switch cases: +0; match conditions: +1.'];
+        yield 'one of each' => [3, (new MetricBag())->withEntry('cyclomatic-complexity.decisions', ['switch' => 1, 'match' => 1]), 'Switch cases: +1; match conditions: +1.'];
+        yield 'mixed' => [15, (new MetricBag())->withEntry('cyclomatic-complexity.decisions', ['switch' => 3, 'match' => 8])->with('complexity.cognitive', 5)->with('complexity.npath', 1_000_000), 'Switch cases: +3; match conditions: +8. Cognitive: 5. NPath: 1000000.', true];
+        yield 'independent' => [15, $zero->with('complexity.cognitive', 5), 'Switch cases: +0; match conditions: +0. Cognitive: 5.'];
+        yield 'cap' => [15, (new MetricBag())->with('complexity.npath', 1_000_000_000)->withEntry('npath-complexity.cap', ['value' => 1_000_000_000]), 'NPath: 1000000000 (cap).'];
+        yield 'partial' => [15, (new MetricBag())->withEntry('cyclomatic-complexity.decisions', ['match' => 1]), null];
     }
 
     #[Test]
-    public function itAnalyzeLevelMethodNoCognitiveFallsBackToStandardRecommendation(): void
+    public function itOmitsMissingContext(): void
     {
         $rule = new ComplexityRule(new ComplexityOptions());
 
@@ -232,7 +240,7 @@ final class ComplexityRuleTest extends TestCase
         $findings = $rule->analyzeLevel(SymbolLevel::Callable, $context);
 
         self::assertCount(1, $findings);
-        self::assertSame('Cyclomatic complexity: 15 (threshold: 10) — too many code paths', $findings[0]->recommendation);
+        self::assertNull($findings[0]->recommendation);
     }
 
     #[Test]
@@ -243,7 +251,6 @@ final class ComplexityRuleTest extends TestCase
         $symbolPath = SymbolPath::forMethod('App\Service', 'UserService', 'calculate');
         $methodInfo = self::subjectInfo($symbolPath, RelativePath::fromString('src/Service/UserService.php'), 10);
 
-        // Cognitive exactly at threshold (15) — no divergence
         $metricBag = (new MetricBag())->with('complexity.ccn', 15)->with('complexity.cognitive', 15);
 
         $repository = self::createStub(MetricRepositoryInterface::class);
@@ -260,7 +267,7 @@ final class ComplexityRuleTest extends TestCase
         $findings = $rule->analyzeLevel(SymbolLevel::Callable, $context);
 
         self::assertCount(1, $findings);
-        self::assertSame('Cyclomatic complexity: 15 (threshold: 10) — too many code paths', $findings[0]->recommendation);
+        self::assertStringEndsWith('Cognitive: 15.', $findings[0]->message);
     }
 
     #[Test]
@@ -318,7 +325,8 @@ final class ComplexityRuleTest extends TestCase
         $symbolPath = SymbolPath::forClass('App\Service', 'UserService');
         $classInfo = self::subjectInfo($symbolPath, RelativePath::fromString('src/Service/UserService.php'), 5);
 
-        $metricBag = (new MetricBag())->with('complexity.ccn.max', 30); // At warning (30), below error (50)
+        $metricBag = (new MetricBag())->with('complexity.ccn.max', 30)
+            ->with('complexity.cognitive.max', 22)->with('complexity.npath.max', 128);
 
         $repository = self::createStub(MetricRepositoryInterface::class);
         $repository->method('allCallables')
@@ -335,7 +343,8 @@ final class ComplexityRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertSame(Severity::Warning, $findings[0]->severity);
-        self::assertStringContainsString('Maximum method cyclomatic complexity is 30, reaches threshold of 30', $findings[0]->message);
+        self::assertSame('Maximum cyclomatic complexity among methods and property hooks is 30, reaches threshold of 30.', $findings[0]->message);
+        self::assertNull($findings[0]->recommendation);
         self::assertSame(30, $findings[0]->metricValue);
     }
 
@@ -588,12 +597,17 @@ final class ComplexityRuleTest extends TestCase
             self::subjectInfo($method, RelativePath::fromString('src/A.php'), 100),
             self::subjectInfo($method, RelativePath::fromString('src/B.php'), 200),
         ]);
-        $repository->method('getSubject')->willReturn((new MetricBag())->with('complexity.ccn', 15));
+        $repository->method('getSubject')->willReturn(
+            (new MetricBag())->with('complexity.ccn', 15)->with('complexity.cognitive', 3),
+            (new MetricBag())->with('complexity.ccn', 15)->with('complexity.npath', 16),
+        );
 
         $findings = (new ComplexityRule(new ComplexityOptions()))
             ->analyzeLevel(SymbolLevel::Callable, new AnalysisContext($repository));
 
         self::assertCount(2, $findings);
+        self::assertStringEndsWith('Cognitive: 3.', $findings[0]->message);
+        self::assertStringEndsWith('NPath: 16.', $findings[1]->message);
         $subjects = array_map(static fn($finding): string => $finding->subject->toCanonical(), $findings);
         sort($subjects);
         self::assertSame([

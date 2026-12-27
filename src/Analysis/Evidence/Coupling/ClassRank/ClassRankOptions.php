@@ -20,11 +20,7 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdOptionQueries;
  * Configuration options for ClassRank rule.
  *
  * ClassRank share is PageRank probability multiplied by the logical measured graph population.
- * One share is the uniform graph probability; higher shares identify dependency hubs.
- *
- * Thresholds:
- * - Warning: 5.0 (class has notably high importance in the graph)
- * - Error: 10.0 (class is a critical hub, high change impact)
+ * The limits are multiples of the average rank in this graph.
  */
 final readonly class ClassRankOptions implements RuleOptionsInterface, ThresholdAwareOptionsInterface
 {

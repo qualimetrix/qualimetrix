@@ -17,17 +17,13 @@ final readonly class HealthReasonBuilder
     ) {}
 
     /**
-     * Builds a reason string listing up to 2 worst health dimensions
-     * that fall below their warning thresholds.
+     * Ranking compares scores to catalog warnings, including equality.
+     * Findings use strict comparisons, configured directions and class overrides.
      *
      * @param array<string, float> $dimensionScores Dimension name => score (e.g., ['complexity' => 35.2])
      */
     public function buildReason(array $dimensionScores, OffenderThresholds $thresholds): string
     {
-        if ($dimensionScores === []) {
-            return '';
-        }
-
         $ranked = [];
 
         foreach ($dimensionScores as $dim => $score) {
@@ -36,25 +32,13 @@ final readonly class HealthReasonBuilder
                 continue;
             }
             [$warnThreshold] = $thresholds->pair($dimension);
-            // How far above the warning threshold (negative = bad, zero = at threshold = bad)
-            $delta = $score - $warnThreshold;
-            $ranked[] = ['dim' => $dim, 'delta' => $delta];
-        }
-
-        // Sort by delta ascending (worst first)
-        usort($ranked, static fn(array $a, array $b): int => $a['delta'] <=> $b['delta']);
-
-        $reasons = [];
-
-        foreach (\array_slice($ranked, 0, 2) as $item) {
-            if ($item['delta'] > 0) {
-                // Above warning threshold — not a problem
-                continue;
+            if ($score <= $warnThreshold) {
+                $ranked[$dim] = $score - $warnThreshold;
             }
-
-            $reasons[] = $this->dimensions->getUnhealthyDimensionLabel($item['dim']);
         }
 
-        return implode(', ', $reasons);
+        asort($ranked, \SORT_NUMERIC);
+
+        return $this->dimensions->rankingReason(\array_slice(array_keys($ranked), 0, 2));
     }
 }

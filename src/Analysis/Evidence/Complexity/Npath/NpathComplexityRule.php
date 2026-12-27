@@ -27,8 +27,8 @@ use Qualimetrix\Core\Symbol\SymbolType;
  * NPath Complexity counts the number of acyclic execution paths through a callable.
  * Unlike Cyclomatic Complexity (additive), NPath is multiplicative and grows exponentially.
  *
- * - Callable level: checks the NPath of one method or global function
- * - Class level: checks maximum NPath among class methods
+ * - Callable level: checks the NPath of one callable
+ * - Class level: checks maximum NPath among methods and property hooks
  */
 #[CliAlias('npath-warning', 'callable.warning')]
 #[CliAlias('npath-error', 'callable.error')]
@@ -38,13 +38,12 @@ final class NpathComplexityRule extends AbstractRule implements HierarchicalRule
 {
     public const string NAME = 'complexity.npath';
 
-    public const string DESCRIPTION = 'Checks NPath complexity at method and class levels';
+    public const string DESCRIPTION = 'Checks NPath complexity at callable and class levels';
     public const string DOCS_PAGE = 'rules/complexity.md';
 
     public const int REMEDIATION_MINUTES = 30;
 
     public const ChannelShape SHAPE = ChannelShape::Magnitude;
-    private const int MAX_DISPLAY = 1_000_000;
 
     /**
      * @return list<SymbolLevel>
@@ -140,6 +139,8 @@ final class NpathComplexityRule extends AbstractRule implements HierarchicalRule
     private function getCategoryLabel(int $npath): string
     {
         return match (true) {
+            $npath >= NpathArithmetic::LIMIT => 'capped',
+            $npath === 1 => 'model minimum',
             $npath > 1_000_000 => 'extreme',
             $npath > 10_000 => 'very high',
             $npath > 1_000 => 'high',
@@ -193,13 +194,18 @@ final class NpathComplexityRule extends AbstractRule implements HierarchicalRule
      */
     private function describeCallableFinding(int $npathValue, int $threshold, MetricBag $metrics): array
     {
-        $displayValue = $npathValue >= self::MAX_DISPLAY ? '> 1M' : (string) $npathValue;
         $categoryLabel = $this->getCategoryLabel($npathValue);
-        $chain = $this->formatChain($metrics);
+        $factors = $metrics->entries('npath-complexity.factors');
+        $chain = $this->formatChain($factors, $npathValue);
 
         return [
-            'message' => \sprintf('NPath complexity (execution paths) is %s (%s), ' . ThresholdCrossing::of($npathValue, $threshold)->value . ' threshold of %s.%s Reduce branching or extract methods', $displayValue, $categoryLabel, $threshold, $chain !== '' ? " {$chain}." : ''),
-            'recommendation' => \sprintf('NPath complexity: %s (threshold: %s)%s — explosive number of execution paths', $displayValue, $threshold, $chain !== '' ? ". {$chain}" : ''),
+            'message' => \sprintf('NPath complexity is %d (%s), ' . ThresholdCrossing::of($npathValue, $threshold)->value . ' threshold of %d.%s', $npathValue, $categoryLabel, $threshold, $chain !== '' ? " {$chain}." : ''),
+            'recommendation' => match (true) {
+                $npathValue >= NpathArithmetic::LIMIT => 'The capped value is a lower bound.',
+                $factors === [] => 'NPath does not establish which paths are feasible.',
+                \count($factors) === 1 => 'Inspect the branches inside the recorded statement.',
+                default => 'Check which combinations of these branches can occur together.',
+            },
         ];
     }
 
@@ -223,7 +229,6 @@ final class NpathComplexityRule extends AbstractRule implements HierarchicalRule
             $severity = $effectiveClassOptions->getSeverity($maxNpathValue);
 
             if ($severity !== null) {
-                $displayValue = $maxNpathValue >= self::MAX_DISPLAY ? '> 1M' : (string) $maxNpathValue;
                 $categoryLabel = $this->getCategoryLabel($maxNpathValue);
                 $threshold = $severity === Severity::Error ? $effectiveClassOptions->maxError : $effectiveClassOptions->maxWarning;
 
@@ -233,10 +238,10 @@ final class NpathComplexityRule extends AbstractRule implements HierarchicalRule
                     symbolPath: $subject->toSymbolPath(),
                     ruleName: $this->getName(),
                     code: self::NAME,
-                    message: \sprintf('Maximum method NPath complexity is %s (%s), ' . ThresholdCrossing::of($maxNpathValue, $threshold)->value . ' threshold of %s. Refactor the most complex methods', $displayValue, $categoryLabel, $threshold),
+                    message: \sprintf('Maximum NPath complexity among methods and property hooks is %d (%s), ' . ThresholdCrossing::of($maxNpathValue, $threshold)->value . ' threshold of %d.', $maxNpathValue, $categoryLabel, $threshold),
                     severity: $severity,
                     metricValue: $maxNpathValue,
-                    recommendation: \sprintf('Max NPath complexity: %s (threshold: %s) — explosive number of execution paths', $displayValue, $threshold),
+                    recommendation: 'Check the callable with this NPath before drawing conclusions about the class.',
                     threshold: (float) $threshold,
                 );
             }
@@ -249,12 +254,11 @@ final class NpathComplexityRule extends AbstractRule implements HierarchicalRule
      * Formats a compact multiplicative chain of top NPath factors.
      *
      * Returns empty string if no factor data is available.
-     * Example: "Chain: ×6 if/else L25, ×4 match L31, ×3 switch L20"
+     *
+     * @param list<array<string, bool|float|int|string>> $entries
      */
-    private function formatChain(MetricBag $metrics): string
+    private function formatChain(array $entries, int $npath): string
     {
-        $entries = $metrics->entries('npath-complexity.factors');
-
         if ($entries === []) {
             return '';
         }
@@ -270,11 +274,12 @@ final class NpathComplexityRule extends AbstractRule implements HierarchicalRule
             $factor = (int) $entry['factor'];
             $line = (int) $entry['line'];
 
-            $displayFactor = $factor >= self::MAX_DISPLAY ? '> 1M' : (string) $factor;
-            $parts[] = \sprintf('×%s %s L%d', $displayFactor, $type, $line);
+            $parts[] = \sprintf('×%d %s L%d', $factor, $type, $line);
         }
 
-        return 'Chain: ' . implode(', ', $parts);
+        $label = $npath >= NpathArithmetic::LIMIT ? 'Recorded factors (later statements may be missing)' : 'Top factors';
+
+        return $label . ': ' . implode(', ', $parts);
     }
 
     /**

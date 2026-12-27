@@ -43,10 +43,13 @@ use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
 final class ComputedMetricRuleTest extends TestCase
 {
     #[Test]
-    #[\PHPUnit\Framework\Attributes\TestWith([true, 40.0, 50.0, 25.0])]
-    #[\PHPUnit\Framework\Attributes\TestWith([false, 60.0, 50.0, 75.0])]
-    public function itRetunesOnlyTheExactClassForOneBuiltinHealthProducer(bool $inverted, float $value, float $warning, float $error): void
+    #[\PHPUnit\Framework\Attributes\TestWith([true, 40.0, 25.0, 40.0, null])]
+    #[\PHPUnit\Framework\Attributes\TestWith([false, 60.0, 75.0, 60.0, null])]
+    #[\PHPUnit\Framework\Attributes\TestWith([true, 40.0, 25.0, 45.0, 'below 45.0'])]
+    #[\PHPUnit\Framework\Attributes\TestWith([false, 60.0, 75.0, 45.0, 'above 45.0'])]
+    public function itRetunesOnlyTheExactClassForOneBuiltinHealthProducer(bool $inverted, float $value, float $error, float $limit, ?string $comparison): void
     {
+        $warning = 50.0;
         $first = self::subjectInfo(SymbolPath::forClass('App', 'Record'), RelativePath::fromString('src/first.php'), 1);
         $second = self::subjectInfo(SymbolPath::forClass('App', 'Record'), RelativePath::fromString('src/second.php'), 1);
         $repository = self::createStub(MetricRepositoryInterface::class);
@@ -62,8 +65,8 @@ final class ComputedMetricRuleTest extends TestCase
         $subject = $first->subject ?? throw new LogicException('Fixture needs an exact declaration.');
         $override = new \Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride(
             'health.cohesion',
-            $value,
-            $value,
+            $limit,
+            $limit,
             1,
             $subject,
             \Qualimetrix\Analysis\Finding\Contract\Control\ControlScope::Class_,
@@ -72,10 +75,20 @@ final class ComputedMetricRuleTest extends TestCase
         $context = new AnalysisContext($repository, thresholdOverrides: ['src/first.php' => [$override]]);
         $findings = $this->createRuleWithDefinitions($definitions)->analyze($context);
 
-        self::assertCount(5, $findings);
-        self::assertCount(3, array_filter($findings, static fn($finding): bool => $finding->code === 'health.cohesion'));
+        self::assertCount($comparison === null ? 5 : 6, $findings);
+        self::assertCount($comparison === null ? 3 : 4, array_filter($findings, static fn($finding): bool => $finding->code === 'health.cohesion'));
         self::assertCount(2, array_filter($findings, static fn($finding): bool => $finding->code === 'health.coupling'));
-        self::assertSame([], array_values(array_filter($findings, static fn($finding): bool => $finding->code === 'health.cohesion' && $finding->subject->equals($subject))));
+        $exact = array_values(array_filter($findings, static fn($finding): bool => $finding->code === 'health.cohesion' && $finding->subject->equals($subject)));
+        if ($comparison === null) {
+            self::assertSame([], $exact);
+
+            return;
+        }
+
+        self::assertCount(1, $exact);
+        self::assertSame($limit, $exact[0]->threshold);
+        self::assertStringContainsString($comparison, $exact[0]->message);
+        self::assertNull($exact[0]->recommendation);
     }
 
     #[Test]

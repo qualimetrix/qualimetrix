@@ -29,8 +29,8 @@ use Throwable;
  *
  * Distance from main sequence: D = |A + I - 1|
  * Range: [0, 1]
- * - 0: on the main sequence (balanced)
- * - 1: far from the main sequence (problematic)
+ * - 0: on the main sequence
+ * - 1: maximum distance
  *
  * Namespace filtering:
  * - By default, auto-detects project namespaces from composer.json (autoload.psr-4)

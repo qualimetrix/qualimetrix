@@ -595,6 +595,25 @@ PHP;
     }
 
     #[Test]
+    public function itCountsPrivateMethodsAlongsideExplicitHookParameters(): void
+    {
+        $metrics = $this->collectMetrics(<<<'PHP'
+<?php
+namespace App;
+class Sample {
+    public string $name { set (string $value) => $value; }
+    private function change($a, $b) {}
+}
+PHP);
+
+        self::assertSame(3, $metrics->get('design.type-coverage.param.total:App\Sample'));
+        self::assertSame(1, $metrics->get('design.type-coverage.param.typed:App\Sample'));
+        self::assertSame(33.33, $metrics->get('design.type-coverage.param:App\Sample'));
+        self::assertSame(1, $metrics->get('design.type-coverage.return.total:App\Sample'));
+        self::assertSame(0, $metrics->get('design.type-coverage.return.typed:App\Sample'));
+    }
+
+    #[Test]
     public function itCountsEachHookParameterWithoutCountingThePropertyAgain(): void
     {
         $code = <<<'PHP'

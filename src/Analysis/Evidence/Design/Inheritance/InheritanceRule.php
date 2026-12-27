@@ -23,11 +23,7 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Core\Symbol\SymbolType;
 
 /**
- * Rule that checks DIT (Depth of Inheritance Tree) at class level.
- *
- * DIT measures how deep a class is in the inheritance hierarchy:
- * - Deep inheritance increases coupling and complexity
- * - Prefer composition over deep inheritance
+ * An incomplete parent chain gives a lower bound; a loop has no numeric depth.
  */
 #[CliAlias('dit-warning', 'warning')]
 #[CliAlias('dit-error', 'error')]
@@ -35,7 +31,7 @@ final class InheritanceRule extends AbstractRule
 {
     public const string NAME = 'design.dit';
 
-    public const string DESCRIPTION = 'Checks Depth of Inheritance Tree (deep hierarchies increase complexity)';
+    public const string DESCRIPTION = 'Checks inheritance depth in parent links (DIT)';
     public const string DOCS_PAGE = 'rules/design.md';
 
     public const int REMEDIATION_MINUTES = 30;
@@ -161,8 +157,10 @@ final class InheritanceRule extends AbstractRule
             $options->getSeverity($ditValue),
             ['warning' => $options->warning, 'error' => $options->error],
             static fn(int|float $threshold, ThresholdCrossing $crossing): array => [
-                \sprintf(($outcome === InheritanceOutcome::Floor ? 'DIT is at least %d, ' : 'DIT (Depth of Inheritance) is %d, ') . '%s threshold of %d. Prefer composition over deep inheritance', $ditValue, $crossing->value, $threshold),
-                \sprintf($outcome === InheritanceOutcome::Floor ? 'DIT is at least %d (threshold: %d) — deep inheritance, fragile hierarchy' : 'DIT: %d (threshold: %d) — deep inheritance, fragile hierarchy', $ditValue, $threshold),
+                \sprintf(($outcome === InheritanceOutcome::Floor ? 'DIT is at least %d, ' : 'DIT (Depth of Inheritance) is %d, ') . '%s threshold of %d.', $ditValue, $crossing->value, $threshold),
+                $outcome === InheritanceOutcome::Floor
+                    ? 'The parent chain is incomplete; see design.dit-unresolved.'
+                    : 'Depth counts parent links to the root; the longest resolved chain determines the value.',
             ],
         );
     }

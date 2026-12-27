@@ -104,7 +104,7 @@ final class InheritanceRuleTest extends TestCase
         self::assertCount($enabled ? \count(array_filter($depths, static fn(?int $depth): bool => $depth !== null)) : 0, $findings);
         foreach ($findings as $finding) {
             self::assertStringContainsString('DIT is at least ', $finding->message);
-            self::assertStringContainsString('DIT is at least ', $finding->recommendation ?? '');
+            self::assertSame('The parent chain is incomplete; see design.dit-unresolved.', $finding->recommendation);
         }
         if ($enabled) {
             $message = $logger->records[0]['message'];
@@ -130,7 +130,7 @@ final class InheritanceRuleTest extends TestCase
         $rule = new InheritanceRule(new InheritanceOptions());
 
         self::assertSame(
-            'Checks Depth of Inheritance Tree (deep hierarchies increase complexity)',
+            'Checks inheritance depth in parent links (DIT)',
             $rule::getDescription(),
         );
     }
@@ -206,7 +206,8 @@ final class InheritanceRuleTest extends TestCase
         self::assertSame(Severity::Warning, $findings[0]->severity);
         self::assertStringContainsString('DIT (Depth of Inheritance) is 5', $findings[0]->message);
         self::assertStringContainsString('exceeds threshold of 4', $findings[0]->message);
-        self::assertStringContainsString('Prefer composition over deep inheritance', $findings[0]->message);
+        self::assertSame('DIT (Depth of Inheritance) is 5, exceeds threshold of 4.', $findings[0]->message);
+        self::assertSame('Depth counts parent links to the root; the longest resolved chain determines the value.', $findings[0]->recommendation);
         self::assertSame(5, $findings[0]->metricValue);
         self::assertSame('design.dit', $findings[0]->ruleName);
     }
