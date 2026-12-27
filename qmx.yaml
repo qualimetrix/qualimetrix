@@ -332,8 +332,6 @@ rules:
       - exact: src/Analysis/Evidence/Complexity/Cyclomatic/ClassComplexityOptions.php
       - exact: src/Analysis/Evidence/Complexity/Cyclomatic/MethodComplexityOptions.php
       - exact: src/Analysis/Evidence/Complexity/Npath/MethodNpathComplexityOptions.php
-      - exact: src/Analysis/Evidence/Coupling/Cbo/ClassCboOptions.php
-      - exact: src/Analysis/Evidence/Coupling/Cbo/NamespaceCboOptions.php
       - exact: src/Analysis/Evidence/Coupling/Instability/ClassInstabilityOptions.php
       - exact: src/Analysis/Evidence/Coupling/Instability/NamespaceInstabilityOptions.php
       - exact: src/Analysis/Evidence/Design/Inheritance/InheritanceOptions.php
