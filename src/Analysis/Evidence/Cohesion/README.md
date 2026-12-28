@@ -16,7 +16,9 @@ given), reading own-class expressions and callable values through Core's
 asks Core's `OwnObjectVariables` per method, closure and arrow function which
 variables hold another object of the class. Both visitors use `OwnReference/OwnProperty`
 for ordinary and nullsafe reads on `$this`. A deferred dynamic read on `$this`
-hands off state in LCOM; a read on another receiver does not.
+hands off state in LCOM; a read on another receiver does not. Method rows
+flag unnamed hand-offs separately so every literal property name, including
+`*`, can connect methods without matching unknown state.
 `CohesionTraitUses` preserves adaptations read by Core's `ResolvedTraitUse`
 across the worker boundary. `CohesionMemberWire`
 encodes declaration member facts, deferred-access and method-reference rows, and

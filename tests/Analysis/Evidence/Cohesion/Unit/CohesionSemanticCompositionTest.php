@@ -966,6 +966,40 @@ PHP;
     }
 
     #[Test]
+    #[TestWith(['return $this->{"*"};'])]
+    #[TestWith(['return fn() => [$this->{"*"}, $this->$name];'])]
+    #[TestWith(['$value =& $this->{"*"};'])]
+    public function itConnectsLiteralAsterisksAcrossTraitsOnlyToTheSameName(string $body): void
+    {
+        $metrics = self::measureCandidate('trait Reads { public function read($name) { ' . $body . ' } }
+            class Candidate { use Reads; private $p;
+                public function same() { return $this->{"*"}; }
+                public function other() { return $this->x; }
+                public function dynamic($name) { return fn() => $this->$name; }
+            }');
+
+        self::assertSame(3, $metrics->get('cohesion.lcom'));
+        self::assertSame(0.167, $metrics->get('cohesion.tcc'));
+        self::assertSame(0.167, $metrics->get('cohesion.lcc'));
+    }
+
+    #[Test]
+    #[TestWith(['return function () use ($name) { return $this->$name; };'])]
+    #[TestWith(['$value =& $this->$name[0];'])]
+    #[TestWith(['yield 1;'])]
+    public function itKeepsUnknownHandOffsInImportedHelpersWithoutConnectingAsterisks(string $body): void
+    {
+        $metrics = self::measureCandidate('trait Setup { private function setUp($name) { ' . $body . ' } }
+            class Candidate { use Setup;
+                public function __construct($name) { $this->setup($name); }
+                public function read() { return $this->{"*"}; }
+            }');
+
+        self::assertSame(2, $metrics->get('cohesion.lcom-method-count'));
+        self::assertSame(2, $metrics->get('cohesion.lcom'));
+    }
+
+    #[Test]
     public function itKeepsUnnamedHandOffsOutOfSharedProperties(): void
     {
         $metrics = self::measureCandidate('class Candidate { private array $a = []; private array $b = [];

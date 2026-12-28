@@ -39,6 +39,9 @@ final class LcomClassData
      */
     private array $deferredPropertyAccesses = [];
 
+    /** @var array<string, true> Methods handing off state without a known property name. */
+    private array $unknownHandOffs = [];
+
     /**
      * Map of method => set of methods it calls directly (via $this->method(), self:: or static::).
      *
@@ -119,10 +122,12 @@ final class LcomClassData
         $this->propertyAccesses[$methodName][$propertyName] = true;
     }
 
-    public function addDeferredPropertyAccess(string $methodName, string $propertyName): void
+    public function addDeferredPropertyAccess(string $methodName, ?string $propertyName): void
     {
-        if (!isset($this->deferredPropertyAccesses[$methodName])) {
-            $this->deferredPropertyAccesses[$methodName] = [];
+        if ($propertyName === null) {
+            $this->unknownHandOffs[$methodName] = true;
+
+            return;
         }
         $this->deferredPropertyAccesses[$methodName][$propertyName] = true;
     }
@@ -177,7 +182,6 @@ final class LcomClassData
     public function getPropertiesAccessedBy(string $methodName): array
     {
         $accesses = ($this->propertyAccesses[$methodName] ?? []) + ($this->deferredPropertyAccesses[$methodName] ?? []);
-        unset($accesses[LcomMethodPopulation::ANY_PROPERTY]);
 
         return array_map(strval(...), array_keys($accesses));
     }
@@ -223,6 +227,9 @@ final class LcomClassData
         if (isset($source->statelessMethods[$original])) {
             $this->markStatelessConstant($effectiveName);
         }
+        if (isset($source->unknownHandOffs[$original])) {
+            $this->addDeferredPropertyAccess($effectiveName, null);
+        }
         $imports = [
             [$source->propertyAccesses, $this->addPropertyAccess(...)],
             [$source->deferredPropertyAccesses, $this->addDeferredPropertyAccess(...)],
@@ -248,6 +255,7 @@ final class LcomClassData
      *     instancePropertyCount: int,
      *     propertyAccesses: array<string, array<string, true>>,
      *     deferredPropertyAccesses: array<string, array<string, true>>,
+     *     unknownHandOffs: array<string, true>,
      *     methodCalls: array<string, array<string, true>>,
      *     deferredMethodCalls: array<string, array<string, true>>,
      *     methodReferences: array<string, array<string, true>>
@@ -264,6 +272,7 @@ final class LcomClassData
             'instancePropertyCount' => $this->declaration->instancePropertyCount(),
             'propertyAccesses' => $this->propertyAccesses,
             'deferredPropertyAccesses' => $this->deferredPropertyAccesses,
+            'unknownHandOffs' => $this->unknownHandOffs,
             'methodCalls' => $this->methodCalls,
             'deferredMethodCalls' => $this->deferredMethodCalls,
             'methodReferences' => $this->methodReferences,
