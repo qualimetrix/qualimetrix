@@ -673,8 +673,12 @@ baseline workflow see [One-run ratchet](../usage/baseline.md#ratchet).
 !!! info "`info` is report-only and is not a `fail_on` value"
     `warning` and `error` are the only severities `fail_on` accepts — `fail_on: info` is
     rejected with an error naming the accepted values. Severity `info` means "observe, do not
-    gate": an Info-only run always exits 0, whatever `fail_on` says. To gate on a diagnostic
-    configured at `info`, raise that rule's own severity instead.
+    gate": an Info-only run always exits 0, whatever `fail_on` says. Remove the invalid
+    threshold, then run `qmx rules` and check the rule's `options` line.
+    For example, set `severity: error` for `architecture.layer-violation` to fail
+    the check at the default `fail_on` threshold.
+    `architecture.unreached-declaration` has no severity option.
+
     `annotation.unused-directive` defaults to `warning`; explicitly set `info`
     to preserve the former quiet cleanup severity:
 
