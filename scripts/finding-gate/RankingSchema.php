@@ -39,7 +39,7 @@ final readonly class RankingSchema
                 || !str_contains(Fs::read($treeRoot . '/src/Reporting/Formatter/Json/JsonFindingSection.php'), 'return $this->record->of($finding, $context, $fileNamespaces);')) {
                 throw new GateError('The ranked record spread requires the physical finding publisher.');
             }
-            $projection = EquivalenceTuple::derive($treeRoot)->fields;
+            $projection = EquivalenceTuple::spreadFields($treeRoot);
             $entries = substr($entries, 0, -\strlen($spread));
         }
         preg_match_all("~^ {16}'([^']+)' => ~m", $entries, $keys);

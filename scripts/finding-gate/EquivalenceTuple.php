@@ -35,7 +35,7 @@ final class EquivalenceTuple
 
     public const TRACKED_PATH = 'finding-gate/equivalence-tuple.tsv';
 
-    private const SOURCE_FILE = 'src/Reporting/FindingPublication/FindingRecord.php';
+    private const SOURCE_FILE = 'src/Reporting/Publication/Structured/FindingRecord.php';
 
     private const SOURCE_METHOD = 'of';
 
@@ -68,33 +68,63 @@ final class EquivalenceTuple
     /** Reads the published key set out of the publishing method's own array literal. */
     public static function derive(string $treeRoot): self
     {
+        $fields = self::literalFields($treeRoot, self::SOURCE_FILE);
+
+        return new self($fields, array_fill(0, \count($fields), self::source()));
+    }
+
+    public static function isRecordSource(string $source): bool
+    {
+        return \in_array($source, [
+            self::source(),
+            'src/Reporting/FindingPublication/FindingRecord.php::of',
+            'src/Reporting/Formatter/FindingRecord.php::of',
+        ], true);
+    }
+
+    /** @return list<string> */
+    public static function spreadFields(string $treeRoot): array
+    {
+        // The tuple selects the publisher, but only its literal supplies the spread keys.
+        $rows = Tsv::rows($treeRoot . '/' . self::TRACKED_PATH, self::COLUMNS);
+        $sources = array_unique(array_column($rows, 'source'));
+        if (\count($sources) !== 1 || !self::isRecordSource($sources[0])) {
+            throw new GateError('The ranked record spread requires one recognized finding publisher.');
+        }
+
+        return self::literalFields($treeRoot, explode('::', $sources[0])[0]);
+    }
+
+    /** @return list<string> */
+    private static function literalFields(string $treeRoot, string $file): array
+    {
         $methods = array_values(array_filter(
-            self::methods($treeRoot . '/' . self::SOURCE_FILE),
+            self::methods($treeRoot . '/' . $file),
             static fn(ClassMethod $method): bool => $method->name->toString() === self::SOURCE_METHOD,
         ));
         if (\count($methods) !== 1) {
-            throw new GateError(\sprintf('%s no longer declares %s().', self::SOURCE_FILE, self::SOURCE_METHOD));
+            throw new GateError(\sprintf('%s no longer declares %s().', $file, self::SOURCE_METHOD));
         }
         $returns = array_values(array_filter($methods[0]->stmts ?? [], static fn($statement): bool => $statement instanceof Return_));
         if (\count($returns) !== 1 || !$returns[0]->expr instanceof Array_) {
             throw new GateError(\sprintf(
                 '%s::%s() must return one explicit array literal; dynamic field construction is not supported.',
-                self::SOURCE_FILE,
+                $file,
                 self::SOURCE_METHOD,
             ));
         }
         $fields = [];
         foreach ($returns[0]->expr->items as $item) {
             if ($item === null || $item->unpack || !$item->key instanceof String_) {
-                throw new GateError(self::SOURCE_FILE . ': published field keys must be explicit string literals.');
+                throw new GateError($file . ': published field keys must be explicit string literals.');
             }
             $fields[] = $item->key->value;
         }
         if ($fields === [] || \count($fields) !== \count(array_unique($fields))) {
-            throw new GateError(\sprintf('Cannot derive a unique field list from %s.', self::SOURCE_FILE));
+            throw new GateError(\sprintf('Cannot derive a unique field list from %s.', $file));
         }
 
-        return new self($fields, array_fill(0, \count($fields), self::source()));
+        return $fields;
     }
 
     /** @return list<ClassMethod> */

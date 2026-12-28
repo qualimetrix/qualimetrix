@@ -178,7 +178,7 @@ final class FindingDetailRenderer
         if ($recommendation !== null) {
             $lines[] = '    Recommendation: ' . $recommendation;
         }
-        $baseline = \Qualimetrix\Reporting\Formatter\Text\AcceptedLevelNarrator::describe($finding);
+        $baseline = \Qualimetrix\Reporting\FindingPublication\AcceptedLevelNarrator::describe($finding);
         if ($baseline !== null) {
             $lines[] = '    ' . $baseline;
         }

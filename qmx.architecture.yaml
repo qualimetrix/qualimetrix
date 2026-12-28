@@ -1164,7 +1164,7 @@ architecture:
             - 'class(Qualimetrix\Reporting\FindingProjection\Configuration\ConfiguredFindingExclusionsResolver)'
             - 'class(Qualimetrix\Reporting\FindingProjection\Contract\ConfiguredFindingExclusionsResolverInterface)'
             - 'class(Qualimetrix\Reporting\FindingProjection\Contract\GitScopeQueryInterface)'
-            - 'class(Qualimetrix\Reporting\FindingPublication\FindingRecord)'
+            - 'class(Qualimetrix\Reporting\Publication\Structured\FindingRecord)'
             - 'class(Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionSourceInterface)'
             - 'class(Qualimetrix\Analysis\Run\Collection\DeclarationTraversal)'
             - 'class(Qualimetrix\Analysis\Run\Contract\Movement\ComparisonInstallInterface)'

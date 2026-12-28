@@ -200,9 +200,9 @@ final class ReportRecords
     public static function codecOf(string $treeRoot): string
     {
         $sources = array_values(array_unique(EquivalenceTuple::load($treeRoot)->sources));
-        return match ($sources) {
-            [EquivalenceTuple::source()], ['src/Reporting/Formatter/FindingRecord.php::of'] => 'current',
-            ['src/Reporting/Formatter/Json/JsonFindingSection.php::formatFinding'] => 'legacy',
+        return match (true) {
+            \count($sources) === 1 && EquivalenceTuple::isRecordSource($sources[0]) => 'current',
+            $sources === ['src/Reporting/Formatter/Json/JsonFindingSection.php::formatFinding'] => 'legacy',
             default => throw new GateError('The tree has an unsupported finding publisher: ' . implode(', ', $sources)),
         };
     }

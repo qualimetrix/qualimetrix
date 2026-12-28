@@ -137,11 +137,6 @@ architecture:
         ns-Reporting-Contract-Report:
           - {target: ns-Reporting, allow_cycle: true}
           - {target: ns-Reporting-Health, allow_cycle: true}
-        ns-Reporting-FindingPublication:
-          - {target: ns-Reporting-Formatter-Json, allow_cycle: true}
-          - {target: ns-Reporting-Formatter-Text, allow_cycle: true}
-        ns-Reporting-Formatter-Detail:
-          - {target: ns-Reporting-Formatter-Text, allow_cycle: true}
 
 # Direct invocations default to error; composer selfcheck judges warnings too.
 failOn: error

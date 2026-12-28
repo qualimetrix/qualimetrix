@@ -11,13 +11,13 @@ use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\Contract\Report\Report;
 use Qualimetrix\Reporting\DrillDown\FindingFilter;
 use Qualimetrix\Reporting\FormatOptions\FormatOptionValue;
+use Qualimetrix\Reporting\Publication\Structured\PublishedNumber;
 
 final class JsonOffenderSection
 {
     public function __construct(
         private readonly WorstClassDrillDown $namespaceDrillDown,
         private readonly FindingFilter $filter,
-        private readonly JsonSanitizer $sanitizer,
     ) {}
 
     /**
@@ -77,7 +77,7 @@ final class JsonOffenderSection
         foreach ($sliced as $offender) {
             $entry = [
                 'symbolPath' => $offender->symbolPath->toString(),
-                'healthOverall' => $this->sanitizer->sanitizeFloat($offender->healthOverall),
+                'healthOverall' => PublishedNumber::finite($offender->healthOverall),
                 'label' => $offender->label,
                 'reason' => $offender->reason,
                 'violationCount' => $offender->violationCount,
@@ -90,10 +90,10 @@ final class JsonOffenderSection
                 $entry['file'] = $offender->file !== null
                     ? $context->relativizePath($offender->file)
                     : null;
-                $entry['metrics'] = $this->sanitizer->sanitizeFloatArray($offender->metrics);
+                $entry['metrics'] = PublishedNumber::map($offender->metrics);
             }
 
-            $entry['healthScores'] = $this->sanitizer->sanitizeFloatArray($offender->healthScores);
+            $entry['healthScores'] = PublishedNumber::map($offender->healthScores);
 
             $result[] = $entry;
         }

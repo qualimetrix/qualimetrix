@@ -2,100 +2,91 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Tests\Reporting\Unit\Formatter\Json;
+namespace Qualimetrix\Tests\Reporting\Unit\Publication\Structured;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Qualimetrix\Reporting\Formatter\Json\JsonSanitizer;
+use Qualimetrix\Reporting\Publication\Structured\PublishedNumber;
 
-#[CoversClass(JsonSanitizer::class)]
-final class JsonSanitizerTest extends TestCase
+#[CoversClass(PublishedNumber::class)]
+final class PublishedNumberTest extends TestCase
 {
-    private JsonSanitizer $sanitizer;
-
-    protected function setUp(): void
-    {
-        $this->sanitizer = new JsonSanitizer();
-    }
-
-    // --- sanitizeFloat ---
-
     #[Test]
     public function itSanitizesFloatPassesThroughNormalValue(): void
     {
-        self::assertSame(3.14, $this->sanitizer->sanitizeFloat(3.14));
+        self::assertSame(3.14, PublishedNumber::finite(3.14));
     }
 
     #[Test]
     public function itSanitizesFloatPassesThroughZero(): void
     {
-        self::assertSame(0.0, $this->sanitizer->sanitizeFloat(0.0));
+        self::assertSame(0.0, PublishedNumber::finite(0.0));
     }
 
     #[Test]
     public function itSanitizesFloatPassesThroughNegative(): void
     {
-        self::assertSame(-42.5, $this->sanitizer->sanitizeFloat(-42.5));
+        self::assertSame(-42.5, PublishedNumber::finite(-42.5));
     }
 
     #[Test]
     public function itSanitizesFloatConvertsNanToNull(): void
     {
-        self::assertNull($this->sanitizer->sanitizeFloat(\NAN));
+        self::assertNull(PublishedNumber::finite(\NAN));
     }
 
     #[Test]
     public function itSanitizesFloatConvertsInfinityToNull(): void
     {
-        self::assertNull($this->sanitizer->sanitizeFloat(\INF));
+        self::assertNull(PublishedNumber::finite(\INF));
     }
 
     #[Test]
     public function itSanitizesFloatConvertsNegativeInfinityToNull(): void
     {
-        self::assertNull($this->sanitizer->sanitizeFloat(-\INF));
+        self::assertNull(PublishedNumber::finite(-\INF));
     }
 
-    // --- sanitizeNumeric ---
+    // --- finite ---
 
     #[Test]
     public function itSanitizesNumericPassesThroughInt(): void
     {
-        self::assertSame(42, $this->sanitizer->sanitizeNumeric(42));
+        self::assertSame(42, PublishedNumber::finite(42));
     }
 
     #[Test]
     public function itSanitizesNumericPassesThroughFloat(): void
     {
-        self::assertSame(1.5, $this->sanitizer->sanitizeNumeric(1.5));
+        self::assertSame(1.5, PublishedNumber::finite(1.5));
     }
 
     #[Test]
     public function itSanitizesNumericPassesThroughNull(): void
     {
-        self::assertNull($this->sanitizer->sanitizeNumeric(null));
+        self::assertNull(PublishedNumber::finite(null));
     }
 
     #[Test]
     public function itSanitizesNumericConvertsNanToNull(): void
     {
-        self::assertNull($this->sanitizer->sanitizeNumeric(\NAN));
+        self::assertNull(PublishedNumber::finite(\NAN));
     }
 
     #[Test]
     public function itSanitizesNumericConvertsInfinityToNull(): void
     {
-        self::assertNull($this->sanitizer->sanitizeNumeric(\INF));
+        self::assertNull(PublishedNumber::finite(\INF));
     }
 
     #[Test]
     public function itSanitizesNumericConvertsNegativeInfinityToNull(): void
     {
-        self::assertNull($this->sanitizer->sanitizeNumeric(-\INF));
+        self::assertNull(PublishedNumber::finite(-\INF));
     }
 
-    // --- sanitizeFloatArray ---
+    // --- map ---
 
     #[Test]
     public function itSanitizesFloatArrayPassesThroughCleanValues(): void
@@ -103,14 +94,14 @@ final class JsonSanitizerTest extends TestCase
         $input = ['a' => 1.0, 'b' => 2, 'c' => 3.5];
         $expected = ['a' => 1.0, 'b' => 2, 'c' => 3.5];
 
-        self::assertSame($expected, $this->sanitizer->sanitizeFloatArray($input));
+        self::assertSame($expected, PublishedNumber::map($input));
     }
 
     #[Test]
     public function itSanitizesFloatArrayConvertsNonFiniteValues(): void
     {
         $input = ['ok' => 5.0, 'nan' => \NAN, 'inf' => \INF, 'neg_inf' => -\INF, 'int' => 10];
-        $result = $this->sanitizer->sanitizeFloatArray($input);
+        $result = PublishedNumber::map($input);
 
         self::assertSame(5.0, $result['ok']);
         self::assertNull($result['nan']);
@@ -122,6 +113,6 @@ final class JsonSanitizerTest extends TestCase
     #[Test]
     public function itSanitizesFloatArrayHandlesEmptyArray(): void
     {
-        self::assertSame([], $this->sanitizer->sanitizeFloatArray([]));
+        self::assertSame([], PublishedNumber::map([]));
     }
 }

@@ -32,6 +32,12 @@ that would need a comparison of two analysed versions.
 
 ## What each format may carry
 
+**Shared publication owns the representation consumed by formatters.**
+Single-slot messages and detail rows share the accepted-level wording.
+Structured records normalize numbers before encoding because HTML reads the
+same values as JSON. Delaying conversion until JSON serialization would leave
+non-finite values in the HTML tree.
+
 **Formatters declare option keys privately within Reporting.** Only the registry
 asks individual formatters which keys they read. Console consumes the combined
 list, so the optional declaration interface belongs with format options and

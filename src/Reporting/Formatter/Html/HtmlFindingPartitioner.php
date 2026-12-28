@@ -10,7 +10,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Core\Symbol\SymbolType;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
-use Qualimetrix\Reporting\FindingPublication\FindingRecord;
+use Qualimetrix\Reporting\Publication\Structured\FindingRecord;
 
 /**
  * Partitions findings by tree node and attaches formatted finding data.

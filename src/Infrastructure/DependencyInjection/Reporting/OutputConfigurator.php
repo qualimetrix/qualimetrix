@@ -89,7 +89,7 @@ final class OutputConfigurator implements ContainerConfiguratorInterface
             $this->srcDir . '/Reporting/Formatter/{FormatterRegistry.php,Ansi/**}',
         );
 
-        $container->register(\Qualimetrix\Reporting\FindingPublication\FindingRecord::class)->setAutowired(true);
+        $container->register(\Qualimetrix\Reporting\Publication\Structured\FindingRecord::class)->setAutowired(true);
 
         // Auto-register health scoring services from src/Reporting/Health/
         // No exclude: every class here is an autowirable service.

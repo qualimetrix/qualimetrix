@@ -43,7 +43,6 @@ use Qualimetrix\Reporting\Formatter\Json\JsonFindingSection;
 use Qualimetrix\Reporting\Formatter\Json\JsonFormatter;
 use Qualimetrix\Reporting\Formatter\Json\JsonHealthSection;
 use Qualimetrix\Reporting\Formatter\Json\JsonOffenderSection;
-use Qualimetrix\Reporting\Formatter\Json\JsonSanitizer;
 use Qualimetrix\Reporting\Health\HealthScoreResolver;
 use Qualimetrix\Reporting\ReportBuilder;
 use Qualimetrix\Reporting\ReportSelection;
@@ -61,15 +60,14 @@ final class JsonFormatterTest extends TestCase
         $definitionCatalog = self::createStub(ComputedMetricDefinitionCatalogInterface::class);
         $namespaceDrillDown = new HealthScoreDrillDown($definitionCatalog, new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Metadata\HealthDecompositionCatalog(new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Evaluation\ComputedMetricExpression()));
         $worstClassDrillDown = new WorstClassDrillDown();
-        $sanitizer = new JsonSanitizer();
         $findingFilter = new FindingFilter();
         $remediationTimeRegistry = new RemediationTimeRegistry(StubChannelDeclarationRegistry::alwaysHigherMagnitude(), StubRemediationMinutes::withRealValues());
         $this->formatter = new JsonFormatter(
             new DebtCalculator($remediationTimeRegistry),
-            new JsonHealthSection(new HealthScoreResolver($namespaceDrillDown), $sanitizer),
-            new JsonOffenderSection($worstClassDrillDown, $findingFilter, $sanitizer),
+            new JsonHealthSection(new HealthScoreResolver($namespaceDrillDown)),
+            new JsonOffenderSection($worstClassDrillDown, $findingFilter),
             new JsonFindingSection(
-                new \Qualimetrix\Reporting\FindingPublication\FindingRecord($remediationTimeRegistry, $sanitizer),
+                new \Qualimetrix\Reporting\Publication\Structured\FindingRecord($remediationTimeRegistry),
             ),
         );
     }

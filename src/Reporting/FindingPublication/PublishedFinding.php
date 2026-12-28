@@ -6,8 +6,6 @@ namespace Qualimetrix\Reporting\FindingPublication;
 
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 
-use Qualimetrix\Reporting\Formatter\Text\AcceptedLevelNarrator;
-
 /**
  * Publishes message and recommendation separately wherever the surface has
  * room for both. Single-slot interchange formats append baseline status to
@@ -95,46 +93,6 @@ final class PublishedFinding
             : '';
 
         return $prefix . self::annotatedMessage($finding);
-    }
-
-    /**
-     * The dependency edge a finding is about, as the structured surfaces
-     * publish it under `edge`.
-     *
-     * @return ?array{target: string, type?: string}
-     */
-    public static function edge(Finding $finding): ?array
-    {
-        if ($finding->dependencyTarget === null) {
-            return null;
-        }
-
-        $target = $finding->dependencyTarget->toCanonical();
-        if ($finding->dependencyType === null) {
-            return ['target' => $target];
-        }
-
-        return [
-            'type' => $finding->dependencyType->value,
-            'target' => $target,
-        ];
-    }
-
-    /** @return array{acceptedLevel: ?array{shape: string, describe: string, count: int, currentCount?: int}, baselineVerdict: ?string, baselineReason: ?string} */
-    public static function baselineFields(Finding $finding): array
-    {
-        $accepted = $finding->acceptedLevel;
-
-        return [
-            'acceptedLevel' => $accepted === null ? null : [
-                'shape' => $accepted->shape()->value,
-                'describe' => $accepted->describe(),
-                'count' => $accepted->count,
-                ...($accepted->currentCount === null ? [] : ['currentCount' => $accepted->currentCount]),
-            ],
-            'baselineVerdict' => $finding->baselineVerdict,
-            'baselineReason' => $finding->uncomparedReason,
-        ];
     }
 
     /** Appends the accepted level and comparison status when a baseline addressed the finding. */

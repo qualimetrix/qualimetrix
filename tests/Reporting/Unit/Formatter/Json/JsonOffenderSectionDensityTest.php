@@ -15,7 +15,6 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\DrillDown\FindingFilter;
 use Qualimetrix\Reporting\Formatter\Json\JsonOffenderSection;
-use Qualimetrix\Reporting\Formatter\Json\JsonSanitizer;
 
 #[CoversClass(JsonOffenderSection::class)]
 final class JsonOffenderSectionDensityTest extends TestCase
@@ -27,7 +26,6 @@ final class JsonOffenderSectionDensityTest extends TestCase
         $this->section = new JsonOffenderSection(
             new WorstClassDrillDown(),
             new FindingFilter(),
-            new JsonSanitizer(),
         );
     }
 
