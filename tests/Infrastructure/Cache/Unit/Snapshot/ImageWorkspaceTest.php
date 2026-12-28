@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageWorkspace;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\WorkspaceCleanup;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\WorkspaceDirectory;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\WorkspaceFile;
 use Qualimetrix\Subprocess\ChildProcess;
@@ -20,6 +21,7 @@ use WeakReference;
 require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 
 #[CoversClass(ImageWorkspace::class)]
+#[CoversClass(WorkspaceCleanup::class)]
 #[CoversClass(WorkspaceDirectory::class)]
 #[CoversClass(WorkspaceFile::class)]
 final class ImageWorkspaceTest extends TestCase
@@ -201,12 +203,36 @@ final class ImageWorkspaceTest extends TestCase
         if ($exhausted) {
             $callback();
             self::assertDirectoryDoesNotExist(\dirname($path));
+            self::refuses($workspace->path(...));
         }
         unset($workspace);
         self::assertNull($weak->get());
         $callback();
         self::assertSame(1, $removed);
         self::assertDirectoryDoesNotExist(\dirname($path));
+    }
+
+    #[Test]
+    public function itReportsTheFirstCleanupFailureAndStillReleasesTheImage(): void
+    {
+        $workspace = ImageWorkspace::create(__DIR__);
+        $path = $workspace->path();
+        $journal = $path . '-journal';
+        rename($journal, $journal . '-old');
+        file_put_contents($journal, 'replacement');
+        try {
+            $workspace->close();
+            self::fail('Ignored a replaced journal.');
+        } catch (RuntimeException $error) {
+            self::assertSame('Snapshot workspace file changed.', $error->getMessage());
+            self::assertFileDoesNotExist($path);
+            self::assertSame('replacement', file_get_contents($journal));
+            $workspace->close();
+        } finally {
+            unlink($journal);
+            unlink($journal . '-old');
+            rmdir(\dirname($path));
+        }
     }
 
     #[Test]

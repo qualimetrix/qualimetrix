@@ -9,21 +9,17 @@ use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Core\FileTarget\Publication\HeldTarget;
 use RuntimeException;
 use Throwable;
-use WeakReference;
 
 final class ImageWorkspace
 {
     private const int MAX_BYTES = 536_870_912;
 
     private ?Closure $unregister = null;
-    private ?WorkspaceFile $journal = null;
-    private bool $closed = false;
     private bool $started = false;
     private bool $incomplete = false;
 
     private function __construct(
-        private readonly WorkspaceDirectory $directory,
-        private readonly WorkspaceFile $image,
+        private readonly WorkspaceCleanup $cleanup,
         private int $ceiling,
     ) {}
 
@@ -50,13 +46,11 @@ final class ImageWorkspace
             $directory->remove();
             throw $failure;
         }
-        $workspace = new self($directory, $image, $ceiling);
+        $cleanup = new WorkspaceCleanup($directory, $image);
+        $workspace = new self($cleanup, $ceiling);
         try {
             $workspace->checkSize(0);
-            $weak = WeakReference::create($workspace);
-            $workspace->unregister = $registerExhaustion?->__invoke(static function () use ($weak): void {
-                $weak->get()?->release();
-            });
+            $workspace->unregister = $registerExhaustion?->__invoke($cleanup->release(...));
 
             return $workspace;
         } catch (Throwable $failure) {
@@ -68,7 +62,7 @@ final class ImageWorkspace
     /** The analysis result now occupies the heap. Reserve a quarter of remaining space for readback. */
     public function startValidation(): void
     {
-        if ($this->started || $this->journal === null || $this->checkSize() === 0) {
+        if ($this->started || $this->cleanup->journal() === null || $this->checkSize() === 0) {
             throw new RuntimeException('Expected a new committed snapshot image.');
         }
         $this->started = true;
@@ -82,12 +76,12 @@ final class ImageWorkspace
         self::checkMemory($this->ceiling);
         $size = $this->checkSize();
         if ($size === 0 && !$this->started) {
-            $this->journal ??= $this->image->journal();
+            $this->cleanup->reserveJournal();
         }
-        $this->image->checkContents($this->journal);
+        $this->cleanup->image->checkContents($this->cleanup->journal());
         $this->checkSize($size);
 
-        return $this->image->path->value();
+        return $this->cleanup->image->path->value();
     }
 
     /** @param iterable<string> $chunks */
@@ -103,11 +97,11 @@ final class ImageWorkspace
         $total = 0;
         foreach ($chunks as $chunk) {
             self::checkMemory($this->ceiling);
-            if ($this->closed || $this->image->size() !== $total || \strlen($chunk) > self::MAX_BYTES - $total) {
+            if ($this->cleanup->closed() || $this->cleanup->image->size() !== $total || \strlen($chunk) > self::MAX_BYTES - $total) {
                 throw new RuntimeException('Closed, changed or oversized snapshot image.');
             }
             $total += \strlen($chunk);
-            HeldTarget::writeToStream($this->image->handle, $chunk, 'snapshot image');
+            HeldTarget::writeToStream($this->cleanup->image->handle, $chunk, 'snapshot image');
         }
         $this->incomplete = false;
         try {
@@ -126,8 +120,8 @@ final class ImageWorkspace
     public function chunks(): iterable
     {
         $size = $this->checkSize();
-        $this->image->checkContents($this->journal);
-        $handle = $this->image->handle;
+        $this->cleanup->image->checkContents($this->cleanup->journal());
+        $handle = $this->cleanup->image->handle;
         for ($offset = 0; $offset < $size; $offset += 65_536) {
             self::checkMemory($this->ceiling);
             $length = min(65_536, $size - $offset);
@@ -149,10 +143,10 @@ final class ImageWorkspace
 
     private function checkSize(?int $expected = null): int
     {
-        if ($this->closed || $this->incomplete) {
+        if ($this->cleanup->closed() || $this->incomplete) {
             throw new RuntimeException('Closed or incomplete snapshot workspace.');
         }
-        $size = $this->image->size();
+        $size = $this->cleanup->image->size();
         if ($size < 0 || $size > self::MAX_BYTES || ($expected !== null && $expected !== $size)) {
             throw new RuntimeException('Unexpected snapshot image size.');
         }
@@ -162,20 +156,12 @@ final class ImageWorkspace
 
     public function close(): void
     {
-        if ($this->closed) {
-            return;
-        }
-        $this->closed = true;
+        $unregister = $this->unregister;
+        $this->unregister = null;
         try {
-            $this->unregister?->__invoke();
+            $this->cleanup->close();
         } finally {
-            $this->unregister = null;
-            try {
-                $this->journal?->remove();
-            } finally {
-                $this->image->remove();
-                $this->directory->remove();
-            }
+            $unregister?->__invoke();
         }
     }
 

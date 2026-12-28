@@ -7,6 +7,7 @@ namespace Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageEnvelope;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
@@ -19,6 +20,7 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\HeldImage;
 use Qualimetrix\Infrastructure\Cache\Snapshot\ImageSession;
 use Qualimetrix\Infrastructure\Cache\Snapshot\PendingImage;
 use Qualimetrix\Infrastructure\Cache\Snapshot\ProjectFiles;
+use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
 use Qualimetrix\Subprocess\ChildProcess;
 use RuntimeException;
 use UnexpectedValueException;
@@ -42,6 +44,45 @@ final class ImagePublicationTest extends TestCase
         mkdir($this->base . '/project', 0700, true);
         $this->files = self::storage($this->base);
         $this->directory = $this->base . '/cache/snapshots/' . $this->files->projectKey();
+    }
+
+    #[Test]
+    #[TestWith(['write'])]
+    #[TestWith(['validate'])]
+    public function itCleansFrameLocalScratchAfterRealExhaustion(string $phase): void
+    {
+        $scratch = $this->base . '/scratch';
+        mkdir($scratch, 0700);
+        $result = ChildProcess::run([
+            \PHP_BINARY, '-d', 'sys_temp_dir=' . $scratch, '-d', 'memory_limit=64M', '-r',
+            'require $argv[1]; $argv[2]::exhaustInFrame($argv[3], $argv[4]);',
+            \dirname(__DIR__, 5) . '/vendor/autoload.php', self::class, $this->base, $phase,
+        ]);
+        self::assertSame(4, $result['exitCode'], $result['stderr']);
+        self::assertSame($phase, $result['stdout']);
+        self::assertStringContainsString('Qualimetrix ran out of memory', $result['stderr']);
+        self::assertSame(['.', '..'], scandir($scratch));
+    }
+
+    /** Keep the candidate off the global symbol table during fatal shutdown. */
+    public static function exhaustInFrame(string $base, string $phase): void
+    {
+        $files = new ProjectFiles(
+            AbsolutePath::fromString($base . '/project'),
+            AbsolutePath::fromString($base . '/cache'),
+            registerExhaustion: OutOfMemoryHint::register()->onExhaustion(...),
+        );
+        $candidate = $files->beginImage();
+        $candidate->append('sources', self::sources());
+        $exhaust = static function () use ($phase): void {
+            echo $phase;
+            echo \strlen(str_repeat('x', 128 * 1024 * 1024));
+        };
+        if ($phase === 'write') {
+            $exhaust();
+        }
+        $publication = self::publication($files);
+        $candidate->seal($publication->suffix(), $publication->terminal(...), $exhaust, static function (): void {});
     }
 
     #[Test]
