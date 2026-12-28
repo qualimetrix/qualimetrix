@@ -14,12 +14,17 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseFailure;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseRecords;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseSchema;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseSection;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageBudget;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageDatabase;
+use Qualimetrix\Subprocess\ChildProcess;
 use ReflectionProperty;
 use SQLite3;
 use WeakReference;
 
+require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
+
 #[CoversClass(ImageDatabase::class)]
+#[CoversClass(ImageBudget::class)]
 #[CoversClass(DatabaseFailure::class)]
 #[CoversClass(DatabaseRecords::class)]
 #[CoversClass(DatabaseSchema::class)]
@@ -269,6 +274,72 @@ final class ImageDatabaseTest extends TestCase
             self::assertStringNotContainsString($this->image, $failure->getMessage());
             self::assertNull($failure->getPrevious());
         }
+    }
+
+    #[Test]
+    #[TestWith(['before', '32M', 'refused:0'])]
+    #[TestWith(['during', '32M', 'refused:1'])]
+    #[TestWith(['analysis', '64M', 'committed:1'])]
+    #[TestWith(['later', '64M', 'refused:0'])]
+    #[TestWith(['commit', '64M', 'refused:1'])]
+    public function itReservesMemoryAcrossProducerStepsAndCommit(string $phase, string $limit, string $expected): void
+    {
+        $script = <<<'PHP'
+            use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseFailure;
+            use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageDatabase;
+            require $argv[1];
+            $writer = ImageDatabase::create($argv[2]);
+            $phase = $argv[3];
+            $steps = 0;
+            $producer = static function () use (&$steps, $phase): iterable {
+                ++$steps;
+                if ($phase === 'during') {
+                    $buffer = str_repeat('x', 21 * 1024 * 1024);
+                }
+                yield 'row';
+                if ($phase === 'during') {
+                    ++$steps;
+                    yield 'next';
+                }
+            };
+            try {
+                if ($phase === 'before' || $phase === 'during') {
+                    if ($phase === 'before') {
+                        $buffer = str_repeat('x', 21 * 1024 * 1024);
+                    }
+                    $writer->append('sources', $producer());
+                } else {
+                    $writer->append('sources', ['source']);
+                    if ($phase !== 'analysis') {
+                        $writer->append('scope', ['scope']);
+                    }
+                    if ($phase === 'commit') {
+                        $writer->append('schedule', $producer());
+                    }
+                    // Above the initial quarter-reserve ceiling, with >8 MiB still free.
+                    $buffer = str_repeat('x', 50 * 1024 * 1024 - memory_get_usage(true));
+                    if ($phase !== 'commit') {
+                        $writer->append('schedule', $producer());
+                    }
+                }
+                $writer->seal();
+                echo 'committed:', $steps;
+            } catch (DatabaseFailure $failure) {
+                if (!str_contains($failure->getMessage(), 'Insufficient memory')) {
+                    throw $failure;
+                }
+                echo 'refused:', $steps;
+            } finally {
+                $writer->close();
+            }
+            PHP;
+        $result = ChildProcess::run([
+            \PHP_BINARY, '-d', 'memory_limit=' . $limit, '-r', $script,
+            \dirname(__DIR__, 5) . '/vendor/autoload.php', $this->image, $phase,
+        ]);
+        self::assertSame(0, $result['exitCode'], $result['stderr']);
+        self::assertSame('', $result['stderr']);
+        self::assertSame($expected, $result['stdout']);
     }
 
     #[Test]

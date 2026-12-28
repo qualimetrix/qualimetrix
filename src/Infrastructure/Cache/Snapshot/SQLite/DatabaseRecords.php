@@ -34,17 +34,22 @@ final class DatabaseRecords
     }
 
     /** @param iterable<string> $records */
-    public function append(string $section, iterable $records): void
+    public function append(string $section, iterable $records, int $ceiling): void
     {
         $base = self::base($section);
+        ImageBudget::check($ceiling);
         foreach ($records as $record) {
+            ImageBudget::check($ceiling);
             $ordinal = ($this->counts[$section] ?? 0) + 1;
             if ($ordinal > self::RANGE || !\is_string($record) || $record === '' || \strlen($record) > 65_536) {
                 throw new DatabaseFailure('Invalid snapshot record or section size.');
             }
             $this->insert($base + $ordinal, $record);
             $this->counts[$section] = $ordinal;
+            // Advancing the producer can allocate the next encoded record.
+            ImageBudget::check($ceiling);
         }
+        ImageBudget::check($ceiling);
     }
 
     private function insert(int $id, string $record): void

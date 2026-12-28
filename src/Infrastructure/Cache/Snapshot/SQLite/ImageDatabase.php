@@ -11,17 +11,18 @@ final class ImageDatabase
 {
     private bool $closed = false;
     private bool $incomplete = false;
-    private readonly int $ceiling;
+    private ?int $ceiling = null;
+    private bool $afterAnalysis = false;
 
     private function __construct(
         private readonly SQLite3 $db,
         private ?DatabaseRecords $writer = null,
     ) {
-        $limit = ini_parse_quantity((string) \ini_get('memory_limit'));
-        $start = memory_get_usage(true);
-        $available = $limit > 0 ? $limit - $start : \PHP_INT_MAX;
-        $this->ceiling = $start + min(536_870_912, $available - max(8_388_608, intdiv($available, 4)));
-        $this->checkMemory();
+        $ceiling = ImageBudget::ceiling();
+        ImageBudget::check($ceiling);
+        if ($writer === null) {
+            $this->ceiling = $ceiling;
+        }
     }
 
     public static function create(string $path): self
@@ -41,7 +42,13 @@ final class ImageDatabase
     {
         $writer = $this->writer();
         $this->incomplete = true;
-        $writer->append($section, $records);
+        // The measured result can grow between early source capture and
+        // transfer. Charge later sections and commit to one fresh allowance.
+        if (!$this->afterAnalysis && $section !== 'sources') {
+            $this->afterAnalysis = true;
+            $this->ceiling = ImageBudget::ceiling();
+        }
+        $writer->append($section, $records, $this->ceiling ??= ImageBudget::ceiling());
         $this->incomplete = false;
     }
 
@@ -49,6 +56,7 @@ final class ImageDatabase
     {
         $this->writer();
         $this->incomplete = true;
+        ImageBudget::check($this->ceiling ?? ImageBudget::ceiling());
         DatabaseFailure::checked(fn() => $this->db->exec('COMMIT'));
         $this->writer = null;
         $this->close();
@@ -121,13 +129,6 @@ final class ImageDatabase
         if ($this->closed || $this->writer !== null) {
             throw new DatabaseFailure('Snapshot image is not readable.');
         }
-        $this->checkMemory();
-    }
-
-    private function checkMemory(): void
-    {
-        if (memory_get_usage(true) >= $this->ceiling) {
-            throw new DatabaseFailure('Insufficient memory for the snapshot image.');
-        }
+        ImageBudget::check($this->ceiling ?? throw new DatabaseFailure('Missing snapshot read budget.'));
     }
 }
