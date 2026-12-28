@@ -67,6 +67,8 @@ final readonly class NameSpellingIndex
             $work?->prefixes($spelling);
             $offset = 0;
             while (($end = strpos($spelling, '\\', $offset)) !== false) {
+                // A short sequence of deeply nested names can retain quadratic prefix bytes.
+                $work?->checkMemory();
                 self::add($prefixes, substr($spelling, 0, $end));
                 $offset = $end + 1;
             }

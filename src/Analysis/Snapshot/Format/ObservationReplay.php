@@ -52,9 +52,7 @@ final readonly class ObservationReplay
             throw new UnexpectedValueException('Incompatible or misplaced snapshot.');
         }
         $loaded = new LoadedSnapshot($publication, $scope, $roster, $schedule, $install, $graph, $views);
-        if ($accepted !== null) {
-            self::reserveReplay($loaded);
-        }
+        self::reserveReplay($loaded);
         self::checkDeclarations($loaded);
         $views->verifyGraph($graph->facts(), $closed, $schedule, $entries, $bytes);
         if (!$closed->exhausted()) {
@@ -70,8 +68,8 @@ final readonly class ObservationReplay
         if ($limit <= 0) {
             return;
         }
-        // The last cursor check precedes construction of a second context index.
-        // Allow for relation sets and projected occurrences, including reusable heap pages.
+        // The last cursor check precedes projection. Architecture checks variable-depth
+        // prefixes and ancestor chains while rebuilding contexts.
         $input = $loaded->graph->input;
         $projection = 4_096 * \count($input->canonicalByFold) + 256 * \count($input->dependencies);
         if ($limit - memory_get_usage() < $projection + 8_388_608) {

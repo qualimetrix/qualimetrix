@@ -60,12 +60,15 @@ use Qualimetrix\Core\Symbol\ClassType;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use Qualimetrix\Subprocess\ChildProcess;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 use ReflectionMethod;
 use Throwable;
 use UnexpectedValueException;
 use WeakReference;
+
+require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 
 #[CoversClass(AssignmentBinding::class)]
 #[CoversClass(AssignmentDigest::class)]
@@ -1355,6 +1358,47 @@ final class AssignmentCaptureTest extends TestCase
         self::assertNull($policy->captureAssignments($binding, $graph, $source, new ProjectScopeJudgement(), $schedule, 1000, 10000));
         $schedule['paths'] = $zeroViews ? [] : null;
         self::assertNull($policy->captureAssignments($binding, $graph, $source, $scope, $schedule, 1000, 10000));
+    }
+
+    #[Test]
+    #[TestWith(['prefix'])]
+    #[TestWith(['inheritance'])]
+    public function itDeclinesExpandingContextsBeforeExhaustingTheProcess(string $shape): void
+    {
+        $result = ChildProcess::run([
+            \PHP_BINARY, '-d', 'memory_limit=64M', '-r',
+            'require $argv[1]; $argv[2]::exerciseContextLimit($argv[3]);',
+            \dirname(__DIR__, 5) . '/vendor/autoload.php', self::class, $shape,
+        ]);
+        self::assertSame(0, $result['exitCode'], $result['stderr']);
+        self::assertSame('refused', $result['stdout']);
+    }
+
+    public static function exerciseContextLimit(string $shape): void
+    {
+        $edges = [str_repeat('A\\', 5_000) . 'B' => []];
+        if ($shape === 'inheritance') {
+            $edges = ['Base0' => []];
+            for ($n = 1; $n <= 200; ++$n) {
+                $edges['Base' . $n] = [['Base' . ($n - 1), DependencyType::Extends], ['I' . $n, DependencyType::Implements]];
+            }
+            for ($n = 0; $n < 800; ++$n) {
+                $edges['Leaf' . $n] = [['Base200', DependencyType::Extends]];
+            }
+        }
+        $graph = self::graph($edges);
+        $paths = array_map(SymbolPath::fromClassFqn(...), array_keys($edges));
+        $limit = memory_get_usage(true) + 16_777_216;
+        if (ini_set('memory_limit', (string) $limit) === false) {
+            throw new LogicException('Cannot constrain the context replay.');
+        }
+        $factory = new ClassContextFactory(new AssignmentWork(100_000_000, 8_589_934_592));
+        try {
+            $factory->bindGraph($graph, $paths);
+            $factory->completeObserved($paths);
+        } catch (AssignmentLimit) {
+            echo 'refused';
+        }
     }
 
     #[Test]

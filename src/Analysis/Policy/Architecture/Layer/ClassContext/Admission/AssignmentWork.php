@@ -16,9 +16,24 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  */
 final class AssignmentWork
 {
+    private readonly int $ceiling;
+
     public function __construct(private int $entries, private int $bytes)
     {
         if ($entries < 1 || $bytes < 1) {
+            throw new AssignmentLimit();
+        }
+        $limit = ini_parse_quantity((string) \ini_get('memory_limit'));
+        $start = memory_get_usage(true);
+        $available = $limit > 0 ? $limit - $start : \PHP_INT_MAX;
+        $this->ceiling = $start + min(536_870_912, $available - max(8_388_608, intdiv($available, 4)));
+        $this->checkMemory();
+    }
+
+    /** A single context can retain a complete ancestor chain. Check during construction. */
+    public function checkMemory(): void
+    {
+        if (memory_get_usage(true) >= $this->ceiling) {
             throw new AssignmentLimit();
         }
     }
@@ -36,6 +51,7 @@ final class AssignmentWork
 
     public function reserve(int $count, int $repeat = 1): void
     {
+        $this->checkMemory();
         self::charge($this->entries, $count, $repeat);
     }
 
