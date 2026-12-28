@@ -47,6 +47,10 @@ final class PatternScopeTest extends TestCase
     /** @return iterable<string, array{string, string, bool}> */
     public static function provideWildcardContainment(): iterable
     {
+        yield 'inclusive subtree contains the exact name' => ['App\Invoice', 'class(App\Invoice)', true];
+        yield 'strict subtree omits the exact name' => ['App\Invoice\**', 'class(App\Invoice)', false];
+        yield 'exact child' => ['App\**', 'class(App\Invoice)', true];
+        yield 'exact peer' => ['App\Invoice', 'class(App\Invoice2)', false];
         yield 'segment glob below the subtree' => ['App\\Billing\\**', 'App\\Billing\\Api\\*Tariff*\\**', true];
         yield 'glob right under the subtree prefix' => ['App\\Billing\\**', 'App\\Billing\\*\\Door', true];
         yield 'single-character glob' => ['App\\**', 'App\\Ser?ice\\**', true];
@@ -79,6 +83,7 @@ final class PatternScopeTest extends TestCase
      */
     public static function provideUndecidableCriteria(): iterable
     {
+        yield 'an exact name is not a subtree' => [self::pattern('class(App\Invoice)')];
         yield 'mid-pattern wildcard' => [self::pattern('App\\**\\Foo')];
         yield 'partial segment wildcard' => [self::pattern('**\\*Service')];
         yield 'character class' => [self::pattern('App\\[AB]pi\\**')];

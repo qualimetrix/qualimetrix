@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Architecture patterns now accept `class(App\Billing\Invoice)` to match one type without including names below it in layers, exclusions, `exposes` and `entry_points`.
+
 ### Fixed
 
 - LCOM, TCC and LCC now recognize shared reads of the literal property `'*'`, including through traits.

@@ -595,6 +595,76 @@ final class AssignmentCaptureTest extends TestCase
     }
 
     #[Test]
+    public function itChargesTheRetainedNameOfAnExactExposure(): void
+    {
+        $name = str_repeat('A', 394);
+        $expression = 'class(' . $name . ')';
+        $layer = new LayerDefinition('one', new MembershipSpec(suffix: ['X']), exposedPatterns: [$expression]);
+        $bytes = 1 + \strlen($expression) + \strlen(CapturePattern::compile($expression)->regex) + \strlen($name);
+        (new MembershipWork(new AssignmentWork(100, $bytes)))->evaluation($layer, 1);
+        $this->expectException(AssignmentLimit::class);
+        (new MembershipWork(new AssignmentWork(100, $bytes - 1)))->evaluation($layer, 1);
+    }
+
+    #[Test]
+    public function itRestoresExactClassPatternsAndRejectsMalformedStoredAlternatives(): void
+    {
+        $source = self::source();
+        $policy = new ArchitecturePolicy(install: $source);
+        $exact = 'class(App\Invoice)';
+        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
+            'layers' => [[
+                'name' => 'billing',
+                'patterns' => ['App\**', 'class(App\Unused)'],
+                'exclude' => ['patterns' => [$exact]],
+                'exposes' => ['class(App\Invoice\Internal)'],
+            ]],
+            'entry_points' => [['patterns' => [$exact]], ['patterns' => ['App\**'], 'exclude' => ['patterns' => [$exact]]]],
+        ])));
+        $graph = self::graph(['App\Invoice' => [], 'App\Invoice\Internal' => []]);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000);
+        self::assertNotNull($facts);
+        $restored = self::roundTrip($facts);
+        self::assertSame(['App\Invoice' => '10', 'App\Invoice\Internal' => '01'], $restored->entryOutcomes());
+        self::assertSame([$exact], $restored->entryCriteria()[0]['membership']['patterns']);
+        self::assertSame([$exact], $restored->entryCriteria()[1]['exclude']['patterns'] ?? null);
+        $layer = $restored->policy('default')['entries'][0];
+        self::assertSame(['App\**', 'class(App\Unused)'], $layer['membership']['patterns']);
+        self::assertSame([$exact], $layer['exclude']['patterns']);
+        self::assertTrue($restored->explain('App\Invoice', 'default', 0)['excluded']);
+        $child = $restored->explain('App\Invoice\Internal', 'default', 0);
+        self::assertTrue($child['matched']);
+        self::assertSame([['position' => 0, 'pattern' => 'class(App\Invoice\Internal)', 'matches' => true]], $child['exposures']);
+
+        $codec = new AssignmentStream();
+        $rows = iterator_to_array($codec->encode($facts), false);
+        self::assertTrue($facts->equivalentTo($codec->decode($rows, 10000, 100000)));
+        self::refused(self::replaced($rows, ['value', 'class(App\Unused)'], ['value', 'class(App\*)']));
+        self::refused(self::replaced($rows, ['value', 'class(App\Invoice\Internal)'], ['value', 'class(App\Invoice\Internal']));
+    }
+
+    #[Test]
+    #[TestWith([true, 'narrower-declared-first'])]
+    #[TestWith([false, null])]
+    public function itRestoresShadowVerdictsForAnExactClassAndAMatchingGlob(bool $exactFirst, ?string $exemption): void
+    {
+        $source = self::source();
+        $exact = ['name' => 'invoice', 'patterns' => ['class(App\Invoice)']];
+        $glob = ['name' => 'app', 'patterns' => ['App\*']];
+        $layers = $exactFirst ? [$exact, $glob] : [$glob, $exact];
+        $policy = self::policy($source, $layers);
+        $graph = self::graph(['App\Invoice' => []]);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000);
+        self::assertNotNull($facts);
+        $restored = self::roundTrip($facts);
+        $row = iterator_to_array($restored->assignments(), false)[0];
+        self::assertSame($layers[0]['name'], $row['matches'][0]['layerName'] ?? null);
+        self::assertSame([['earlier' => $layers[0]['name'], 'later' => $layers[1]['name'], 'exemption' => $exemption]], $row['shadowVerdicts'] ?? null);
+        $why = $restored->explain('App\Invoice', 'default', $exactFirst ? 0 : 1);
+        self::assertSame([['kind' => 'pattern', 'value' => 'class(App\Invoice)']], $why['matchedCriteria']);
+    }
+
+    #[Test]
     public function itRestoresEncapsulationAndRequiresEveryPrivateModeField(): void
     {
         $source = self::source();

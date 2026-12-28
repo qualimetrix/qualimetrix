@@ -854,7 +854,11 @@ architecture:
 грамматики. Membership называет допустимый паттерн при отказе публичной форме;
 публичные селекторы в YAML/CLI требуют явного kind и не переводят голый
 Architecture pattern в эквивалент.
-Шаблон с `match: any` отклоняет паттерн без захватов; при `match: all` он допустим
+Чтобы выбрать один тип, укажите [`class(App\Billing\Invoice)`](../rules/architecture/layers.ru.md#type-patterns)
+в `patterns` или `exclude.patterns` слоя или точки входа (`entry_points`),
+либо в `exposes` слоя. У имён слоёв, `allow`, критериев наследования и суффиксов
+свой синтаксис.
+Шаблонный слой с `match: any` отклоняет положительный шаблон без захватов; при `match: all` он допустим
 рядом с паттерном, который создаёт захват.
 
 `architecture.layer-declaration` независимо владеет диагностикой объявлений и

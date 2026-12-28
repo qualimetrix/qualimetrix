@@ -43,6 +43,19 @@ final class LayerShadowingTest extends TestCase
     }
 
     #[Test]
+    public function itExemptsOnlyAnExactWinnerOverABroaderMatchingPattern(): void
+    {
+        $exact = self::layer('one', MatchedCriterionKind::Pattern, 'class(App\Invoice)');
+        foreach (['App\Invoice', 'App\**', '**', 'App\*', '**\In?oice'] as $pattern) {
+            $broad = self::layer('many', MatchedCriterionKind::Pattern, $pattern);
+            self::assertSame(ShadowExemption::NarrowerDeclaredFirst, LayerShadowing::verdicts([$exact, $broad])[0]->exemption, $pattern);
+            self::assertNull(LayerShadowing::verdicts([$broad, $exact])[0]->exemption, $pattern);
+        }
+        $same = self::layer('same', MatchedCriterionKind::Pattern, 'class(App\Invoice)');
+        self::assertNull(LayerShadowing::verdicts([$exact, $same])[0]->exemption);
+    }
+
+    #[Test]
     public function itJudgesTheFiringPairInTheRequiredPrecedenceOrder(): void
     {
         $universal = self::layer('universal', MatchedCriterionKind::Pattern, '**');

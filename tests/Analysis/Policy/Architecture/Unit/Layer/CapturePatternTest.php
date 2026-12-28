@@ -17,6 +17,78 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\CapturePatternCompile
 final class CapturePatternTest extends TestCase
 {
     #[Test]
+    public function itMatchesLongAndCollidingExactNamesWithoutUsingTheRegexCache(): void
+    {
+        $names = ['App\N69', 'App\N202', str_repeat('A', 394)];
+        self::assertSame(crc32('class(App\N69)') & 1023, crc32('class(App\N202)') & 1023);
+        foreach ($names as $candidate) {
+            foreach ($names as $name) {
+                $pattern = 'class(' . $name . ')';
+                self::assertFalse(CapturePattern::needsRegex($pattern));
+                self::assertSame($name === $candidate, CapturePattern::matches($pattern, $candidate));
+            }
+        }
+    }
+
+    #[Test]
+    public function itMatchesOnlyTheWrittenClassNameOnBothPaths(): void
+    {
+        foreach (['Invoice', 'App\Billing\Invoice', '_Name2\Étage', "\x80\\A\xff"] as $name) {
+            $source = 'class(' . $name . ')';
+            $pattern = CapturePattern::compile($source);
+            self::assertSame($source, $pattern->rawPattern);
+            self::assertSame($name, $pattern->exactName);
+            self::assertSame($name, CapturePatternCompiler::exactNameOf($source));
+            self::assertNull($pattern->literalSubtreePrefix());
+            self::assertNull($pattern->withLiteralSubtreePrefix('Other'));
+            self::assertFalse(CapturePattern::needsRegex($source));
+            self::assertSame([], $pattern->variableNames);
+            self::assertSame($source, $pattern->substitute(['m' => 'Other']));
+            foreach ([$name, strtolower($name), $name . '\Internal', $name . '2', $name . "\n", $source, ''] as $candidate) {
+                $expected = $candidate === $name;
+                self::assertSame($expected, CapturePattern::matches($source, $candidate));
+                self::assertSame($expected ? [] : null, $pattern->match($candidate));
+                self::assertSame((int) $expected, preg_match($pattern->regex, $candidate));
+            }
+        }
+    }
+
+    #[Test]
+    public function itKeepsOrdinaryPatternsDistinctFromExactNames(): void
+    {
+        foreach (['class', 'className', 'App\Invoice', 'App\Invoice\**', 'App\*', 'App\{m}'] as $source) {
+            self::assertNull(CapturePatternCompiler::exactNameOf($source));
+            self::assertNull(CapturePattern::compile($source)->exactName);
+        }
+    }
+
+    #[Test]
+    #[DataProvider('invalidExactPatterns')]
+    public function itRejectsInvalidExactNamesOnBothPaths(string $source): void
+    {
+        try {
+            CapturePattern::compile($source);
+            self::fail('Compilation accepted an invalid exact name.');
+        } catch (InvalidArgumentException $error) {
+            self::assertStringContainsString($source, $error->getMessage());
+        }
+        $this->expectException(InvalidArgumentException::class);
+        CapturePattern::matches($source, 'App\Invoice');
+    }
+
+    /** @return iterable<array{string}> */
+    public static function invalidExactPatterns(): iterable
+    {
+        foreach (['', '\App', 'App\\', 'App\\\\Invoice', '1App', 'App\2nd', 'App\*', 'App\**', 'App\?', 'App\{m}',
+            'class(App)', 'App()', 'App|Other', 'App-Name', ' App', 'App ', 'App Name', "App\n", "App\0"] as $name) {
+            yield ['class(' . $name . ')'];
+        }
+        foreach (['Class(App)', 'class (App)', 'class(App', 'class(App)\Child', "class(App)\n"] as $source) {
+            yield [$source];
+        }
+    }
+
+    #[Test]
     public function itChecksTheFullPatternOnACacheSlotCollision(): void
     {
         // Both keys map to slot 854 in the 1024-slot cache.

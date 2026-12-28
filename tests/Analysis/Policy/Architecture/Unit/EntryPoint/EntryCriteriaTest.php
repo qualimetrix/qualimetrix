@@ -23,6 +23,17 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 final class EntryCriteriaTest extends TestCase
 {
     #[Test]
+    public function itMatchesAndExcludesOneEntryNameIndependentlyOfItsDescendants(): void
+    {
+        $clauses = [
+            new MembershipSpec(patterns: ['class(App\Handler)']),
+            new MembershipSpec(patterns: ['App'], exclude: new ExcludeSpec(patterns: ['class(App\Handler)'])),
+        ];
+        self::assertSame('10', LayerCriteriaMatcher::entryOutcomes(new ClassContext('App\Handler', 'Handler'), $clauses));
+        self::assertSame('01', LayerCriteriaMatcher::entryOutcomes(new ClassContext('App\Handler\Child', 'Child'), $clauses));
+    }
+
+    #[Test]
     public function itCombinesEveryPositiveAndExclusionStateInClauseOrder(): void
     {
         $context = new ClassContext('App\Handler', 'Handler', ancestryCuts: ['parentChain' => ['Vendor\Base'], 'interfaces' => []]);

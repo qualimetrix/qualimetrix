@@ -348,6 +348,8 @@ architecture:
     orders: [billing]
 ```
 
+To expose just the invoice type, replace the list with `exposes: ['class(App\Billing\Invoice)']`. `App\Billing\Invoice\Internal` can still belong to Billing and stays private. The [bare name](layers.md#type-patterns) would expose both.
+
 Omit `exposes` to open the whole layer; `exposes: []` closes it to every other layer. The patterns never assign classes to a layer. For a template that gives every module its own contract, see [C5](../../guides/modular-monolith-boundaries.md).
 
 For each dependency with assigned endpoints in different groups, first check `allow`, including instance bindings and `relations`. A denial belongs only to `architecture.layer-violation`. If allowed, the target class must match a pattern in the target group's `exposes` list. Otherwise the source declaration gets an internal-access finding. Use a public contract or agree a wider surface with the owner.
