@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Unit;
 
+use Exception;
 use LogicException;
 use OutOfBoundsException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -45,6 +46,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\NamedType;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentBinding;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentDigest;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentView;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\DetachedAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\EntryAssignments;
@@ -66,6 +68,7 @@ use UnexpectedValueException;
 use WeakReference;
 
 #[CoversClass(AssignmentBinding::class)]
+#[CoversClass(AssignmentDigest::class)]
 #[CoversClass(AssignmentStream::class)]
 #[CoversClass(AssignmentView::class)]
 #[CoversClass(AssignmentWork::class)]
@@ -119,7 +122,12 @@ final class AssignmentCaptureTest extends TestCase
         self::assertSame($views, $restored->context('Lib\Base') !== null);
         self::assertSame($views ? ['default'] : [], $restored->viewNames());
         $questions = $prepared && $views ? array_map(static fn(SymbolPath $path): string => $path->toCanonical(), $paths) : null;
-        $restored->verifyGraph($graph, $source, [$prepared, $prepared, $questions], 10000, 1000000);
+        $walk = [$prepared, $prepared, $questions];
+        $restored->verifyGraph($graph, $source, $walk, 10000, 1000000);
+        $stream = new AssignmentStream();
+        $candidate = $stream->verifyCandidate($stream->encode($facts), $facts, $walk, 10000, 1000000);
+        $candidate->verifyGraph($graph, $source, $walk, 10000, 1000000);
+        self::assertTrue($restored->equivalentTo($candidate));
     }
 
     #[Test]
@@ -248,6 +256,8 @@ final class AssignmentCaptureTest extends TestCase
             $facts = $binding->capture(...$args, ...$limits);
             self::assertNotNull($facts);
             self::assertTrue($facts->equivalentTo($stream->decode($stream->encode($facts), ...$limits)));
+            $candidate = $stream->verifyCandidate($stream->encode($facts), $facts, [false, false, null], ...$limits);
+            $candidate->verifyGraph($graph, self::source(), [false, false, null], ...$limits);
         }
     }
 
@@ -310,9 +320,14 @@ final class AssignmentCaptureTest extends TestCase
             }
         };
         $projected = clone $full;
+        $candidate = clone $full;
         $restored->verifyGraph($observation->graph(), $full, $questions, 10000, 100000);
         $restored->verifyGraph($observation->facts(), $projected, $questions, 10000, 100000);
         self::assertSame($full->reads, $projected->reads);
+        $stream = new AssignmentStream();
+        $verified = $stream->verifyCandidate($stream->encode($captured), $captured, $questions, 10000, 100000);
+        $verified->verifyGraph($observation->facts(), $candidate, $questions, 10000, 100000);
+        self::assertSame($full->reads, $candidate->reads);
         self::assertSame($prepared && $views, \in_array('Lib\Absent', $projected->reads, true));
 
         try {
@@ -385,6 +400,84 @@ final class AssignmentCaptureTest extends TestCase
         }
 
         return $restored;
+    }
+
+    #[Test]
+    public function itRequiresTheAdmittedScheduleAndEveryOrderedAssignmentRecord(): void
+    {
+        $source = self::source();
+        $policy = self::policy($source, [
+            ['name' => 'app', 'suffix' => ['Item', 'Item'], 'exposes' => ['App\*']],
+            ['name' => 'fallback', 'patterns' => ['**']],
+        ]);
+        $graph = self::graph(['App\Item' => [], "Raw\\\xFF" => []]);
+        $scope = new ProjectScopeJudgement();
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, $scope, self::DISABLED, 10000, 100000);
+        self::assertNotNull($facts);
+        $codec = new AssignmentStream();
+        $rows = iterator_to_array($codec->encode($facts), false);
+        $decoded = $codec->decode($rows, 10000, 100000);
+        $schedule = [false, false, null];
+        $verified = $codec->verifyCandidate($rows, $facts, $schedule, 10000, 100000);
+        self::assertNotSame($facts, $verified);
+        $verified->verifyGraph($graph, $source, $schedule, 10000, 100000);
+        $decoded->verifyGraph($graph, $source, $schedule, 10000, 100000);
+        $index = array_flip(array_column($rows, 0));
+        $swapped = $rows;
+        $a = $index['assignment'];
+        $b = $index['criterion'];
+        [$swapped[$a], $swapped[$b]] = [$rows[$b], $rows[$a]];
+        $typed = $rows;
+        $typed[$a] = array_values(array_replace($typed[$a], [3 => 0]));
+        $missing = $rows;
+        array_splice($missing, $b, 1);
+        foreach ([$swapped, $typed, $missing, [...$rows, $rows[$b]]] as $changed) {
+            self::refused($changed);
+            self::rejectCandidate($changed, $facts);
+        }
+
+        // Removing a duplicate alternative preserves every match. Deep replay
+        // accepts the changed policy on its own, but it belongs to another run.
+        $other = self::policy($source, [
+            ['name' => 'app', 'suffix' => ['Item'], 'exposes' => ['App\*']],
+            ['name' => 'fallback', 'patterns' => ['**']],
+        ]);
+        $second = $other->captureAssignments($other->reset(), $graph, $source, $scope, self::DISABLED, 10000, 100000);
+        self::assertNotNull($second);
+        $alternative = iterator_to_array($codec->encode($second), false);
+        self::assertFalse($facts->equivalentTo($codec->decode($alternative, 10000, 100000)));
+        self::assertSame(iterator_to_array($facts->assignments()), iterator_to_array($second->assignments()));
+        self::rejectCandidate($alternative, $facts);
+        self::rejectCandidate($rows, $second);
+        self::rejectCandidate($rows, $decoded);
+        self::rejectCandidate($rows, $verified);
+        try {
+            $verified->verifyGraph(self::graph(['App\Item' => []]), $source, $schedule, 10000, 100000);
+            self::fail('Candidate evidence must still agree with the restored graph.');
+        } catch (UnexpectedValueException $error) {
+            self::assertSame('Inconsistent graph spellings.', $error->getMessage());
+        }
+        self::rejectCandidate($rows, $facts, [true, false, array_map(
+            static fn(string $name): string => SymbolPath::fromClassFqn($name)->toCanonical(),
+            $facts->observedNames(),
+        )]);
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('Serialization of \'Closure\'');
+        serialize($facts);
+    }
+
+    /**
+     * @param list<list<mixed>> $rows
+     * @param array{bool,bool,list<string>|null} $schedule
+     */
+    private static function rejectCandidate(array $rows, AssignmentEvidence $facts, array $schedule = [false, false, null]): void
+    {
+        try {
+            (new AssignmentStream())->verifyCandidate($rows, $facts, $schedule, 10000, 100000);
+            self::fail('Candidate verification must refuse inconsistent or unavailable evidence.');
+        } catch (UnexpectedValueException $error) {
+            self::assertNotSame('', $error->getMessage());
+        }
     }
 
     #[Test]

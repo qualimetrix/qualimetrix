@@ -25,8 +25,20 @@ final readonly class DetachedAssignments extends AssignmentEvidence
      * @param array<string,ClassContext|null> $contexts
      * @param array<string,true> $edgeEnds
      * @param array<string,AssignmentView> $views
+     * @param (Closure(string):bool)|null $admission Capture-only comparison, never restored.
      */
-    public function __construct(private array $contexts, private array $edgeEnds, private array $views, private EntryAssignments $entries) {}
+    public function __construct(
+        private array $contexts,
+        public array $edgeEnds,
+        private array $views,
+        private EntryAssignments $entries,
+        private ?Closure $admission = null,
+    ) {}
+
+    public function admits(string $candidate): bool
+    {
+        return $this->admission?->__invoke($candidate) === true;
+    }
 
     /** @param array{prepared:bool,queried:bool,paths:list<string|SymbolPath>|null} $schedule */
     public static function acceptsSchedule(array $schedule, int $views): bool
@@ -60,7 +72,7 @@ final readonly class DetachedAssignments extends AssignmentEvidence
             if ($names !== $this->observedNames()) {
                 throw new UnexpectedValueException('Inconsistent graph spellings.');
             }
-            if (array_any($names, fn(string $name): bool => $this->edgeEndOnly($name) === $factory->analysed->contains($name))) {
+            if (array_any($names, fn(string $name): bool => isset($this->edgeEnds[$name]) === $factory->analysed->contains($name))) {
                 throw new UnexpectedValueException('Inconsistent declaration origin.');
             }
             if ($this->views === [] && $this->entryCriteria() === []) {
@@ -110,12 +122,6 @@ final readonly class DetachedAssignments extends AssignmentEvidence
     public function observedNames(): array
     {
         return array_keys($this->contexts);
-    }
-
-    /** Also available when no view requested a class context. */
-    public function edgeEndOnly(string $name): bool
-    {
-        return isset($this->edgeEnds[$name]);
     }
 
     public function viewNames(): array

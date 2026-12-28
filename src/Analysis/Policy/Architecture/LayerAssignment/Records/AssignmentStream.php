@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvid
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentAnswers;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentDigest;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentPatterns;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentRows;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentView;
@@ -37,10 +38,48 @@ final class AssignmentStream implements AssignmentRecordsInterface
     /** @param iterable<mixed> $records */
     public function decode(iterable $records, int $maxEntries, int $maxBytes): DetachedAssignments
     {
+        return self::read($records, $maxEntries, $maxBytes, null);
+    }
+
+    public function verifyCandidate(
+        iterable $records,
+        AssignmentEvidence $acceptedProof,
+        array $schedule,
+        int $maxEntries,
+        int $maxBytes,
+    ): AssignmentEvidence {
+        $candidate = new AssignmentDigest();
+        $restored = self::read($records, $maxEntries, $maxBytes, $candidate);
+        if (!$acceptedProof instanceof DetachedAssignments || !$restored->equivalentTo($acceptedProof)) {
+            throw new UnexpectedValueException('Assignment evidence differs from admission.');
+        }
+        if (!$acceptedProof->admits($candidate->seal($schedule))) {
+            throw new UnexpectedValueException('Unproven assignment records.');
+        }
+
+        return $restored;
+    }
+
+    /** @param iterable<mixed> $records */
+    private static function read(iterable $records, int $maxEntries, int $maxBytes, ?AssignmentDigest $candidate): DetachedAssignments
+    {
         try {
-            return AssignmentPatterns::evaluate(static fn(): DetachedAssignments => self::restore(
-                new AssignmentInput($records, new AssignmentWork($maxEntries, $maxBytes)),
-            )) ?? throw new UnexpectedValueException('Invalid assignment evidence.');
+            return AssignmentPatterns::evaluate(static function () use ($records, $maxEntries, $maxBytes, $candidate): DetachedAssignments {
+                $input = new AssignmentInput($records, new AssignmentWork($maxEntries, $maxBytes), $candidate === null ? null : $candidate->record(...));
+                $facts = self::restore($input);
+                if ($candidate === null) {
+                    $facts->validate(static function (array $row) use ($input): void {
+                        foreach (AssignmentAnswers::records($row) as $expected) {
+                            $input->expect($expected);
+                        }
+                    });
+                } else {
+                    $input->consumeAnswers();
+                }
+                $input->finish();
+
+                return $facts;
+            }) ?? throw new UnexpectedValueException('Invalid assignment evidence.');
         } catch (InvalidArgumentException|ValueError) {
             throw new UnexpectedValueException('Invalid assignment evidence.');
         }
@@ -71,15 +110,8 @@ final class AssignmentStream implements AssignmentRecordsInterface
         }
         $parents = array_map(static fn($view): ?string => $view->policy['refines'], $views);
         self::refinements($parents);
-        $facts = new DetachedAssignments($contexts, $ends, $views, $entries);
-        $facts->validate(static function (array $row) use ($input): void {
-            foreach (AssignmentAnswers::records($row) as $expected) {
-                $input->expect($expected);
-            }
-        });
-        $input->finish();
 
-        return $facts;
+        return new DetachedAssignments($contexts, $ends, $views, $entries);
     }
 
     /** @param array<string,string|null> $parents */

@@ -111,7 +111,8 @@ describing it as a `Stringable` class can change its layer.
 ## Saved assignments
 
 **Recalculate assignments independently.** Replay cannot reproduce live lookup
-order. Reject any disagreement with the accepted run.
+order. Reject disagreement. Only creation can reuse the closed pass: stored
+records cannot prove admission succeeded.
 
 **Type queries capture their binding.** Reading the factory later could mix
 graphs and installations.
