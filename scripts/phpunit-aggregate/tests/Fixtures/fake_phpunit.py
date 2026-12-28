@@ -18,13 +18,26 @@ arguments = sys.argv[1:]
 suite = next((argument.split("=", 1)[1] for argument in arguments if argument.startswith("--testsuite=")), None)
 record_directory = os.environ.get("FAKE_PHPUNIT_RECORD_DIRECTORY")
 
+
+def spawn_term_ignoring_child(label: str) -> None:
+    subprocess.Popen([sys.executable, __file__, "--term-ignoring-child", label])
+
+
+if arguments[:1] == ["--term-ignoring-child"]:
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    if record_directory is not None:
+        ready = Path(record_directory, f"{arguments[1]}.child-pid")
+        temporary = ready.with_suffix(".tmp")
+        temporary.write_text(str(os.getpid()), encoding="utf-8")
+        temporary.replace(ready)
+    time.sleep(30)
+    raise SystemExit(0)
+
 if "--list-tests" in arguments:
     if record_directory is not None:
         Path(record_directory, "list.pid").write_text(str(os.getpid()), encoding="utf-8")
     if configuration.get("list_spawn_term_ignoring_child"):
-        child = subprocess.Popen([sys.executable, "-c", "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(30)"])
-        if record_directory is not None:
-            Path(record_directory, "list.child-pid").write_text(str(child.pid), encoding="utf-8")
+        spawn_term_ignoring_child("list")
     time.sleep(configuration.get("list_sleep", 0))
     if configuration.get("malformed_listing"):
         print("PHPUnit 12.0.0")
@@ -77,15 +90,7 @@ if record_directory is not None:
         encoding="utf-8",
     )
 if behavior.get("spawn_term_ignoring_child"):
-    child = subprocess.Popen(
-        [
-            sys.executable,
-            "-c",
-            "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(30)",
-        ],
-    )
-    if record_directory is not None:
-        Path(record_directory, f"{suite}.child-pid").write_text(str(child.pid), encoding="utf-8")
+    spawn_term_ignoring_child(suite)
 time.sleep(behavior.get("sleep", 0))
 print(behavior.get("stdout", f"{suite} stdout"))
 print(behavior.get("stderr", f"{suite} stderr"), file=sys.stderr)
