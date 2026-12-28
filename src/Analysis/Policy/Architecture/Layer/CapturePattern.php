@@ -183,14 +183,17 @@ final readonly class CapturePattern
             return $exactName === $fqn;
         }
 
-        /** @var array<int, self> $compiled */
+        /** @var array<string, self> $compiled */
         static $compiled = [];
-        $slot = crc32($rawPattern) & (self::CACHE_SLOTS - 1);
-        $pattern = $compiled[$slot] ?? null;
-        if ($pattern === null || $pattern->rawPattern !== $rawPattern) {
+        $pattern = $compiled[$rawPattern] ?? null;
+        if ($pattern === null) {
             $pattern = self::compile($rawPattern);
             if (\strlen($rawPattern) <= self::CACHED_SOURCE_BYTES) {
-                $compiled[$slot] = $pattern;
+                // Evict in insertion order so repeated layer sweeps never reorder hits.
+                if (\count($compiled) === self::CACHE_SLOTS) {
+                    unset($compiled[array_key_first($compiled)]);
+                }
+                $compiled[$rawPattern] = $pattern;
             }
         }
 
