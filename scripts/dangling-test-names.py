@@ -54,10 +54,7 @@ Exit codes: 0 the tree carries exactly the pinned set, 1 a name nobody pinned,
 run (`--names-like`, `--include-history`) is a query over another population and
 says so instead of judging: 0 nothing matched, 1 something did.
 
-**The census is guarded now.** `composer check:code` runs it, which is what the
-list below needs to stay true: while it was run by hand it rotted exactly the way
-`P6_RENAMED_TEST_IDS` did — a declaration whose literals nobody re-reads — and
-grew a tenth name nobody noticed.
+`composer check:code` runs the census on every change.
 
 This lives in `scripts/` rather than beside a measurement because a script
 `composer check` runs is a tool, not a record, and because `REPOSITORY_ROOT`
@@ -85,30 +82,8 @@ CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`)([^`\n]+)(?<!`)\1(?!`)")
 # happens to be a live namespace prefix.
 CLASS_SHAPED_BEFORE = ("new ", "extends ", "implements ", "instanceof ", "use ")
 
-# The names this tree is known to carry, each with why. Pinning them is what
-# makes the next one distinguishable from them: the tool was a measurement whose
-# output had to be diffed by hand against a number in a report, and a number in a
-# report is not a set.
-#
-# Every entry is a stale reference in a live carrier -- a name a file writes and
-# no file declares. A name planted on purpose, in the heredoc of a probe an
-# isolated project runs, does not belong here: it is not stale, it recurs once
-# per probe, and a census that grows an entry per instance of a form has stopped
-# being a set. Those probes declare no namespace instead; see
-# scripts/modular-architecture/tests/ModularArchitectureGeneratorRefusalTest.php.
-KNOWN = {
-    "UnitTest": "a filename example distinguishing directory test levels from a file basename",
-    "Qualimetrix\\Tests\\Unit\\Infrastructure\\DependencyInjection\\CompilerPass\\RuleCompilerPassTest":
-        "a P6_RENAMED_TEST_IDS key: a pre-rename name by construction, and rewriting it would assert"
-        " the test was always called what it is called now",
-    "Qualimetrix\\Tests\\Integration\\DependencyInjection\\ContainerFactoryTest":
-        "a P6_RENAMED_TEST_IDS key, as above",
-    "Qualimetrix\\Tests\\Integration\\Infrastructure\\Console\\RuleExclusionStatsWiringTest":
-        "a P6_RENAMED_TEST_IDS key, as above",
-    "Qualimetrix\\Tests\\Infrastructure\\Integration\\RuleExclusionStatsWiringTest":
-        "the *value* half of that same record, and stale: the file has not carried this namespace since"
-        " the test tree was reorganised. The owner's call is whether the record survives at all",
-}
+# Pin a known stale reference only with its reason. Refuse new names and obsolete pins.
+KNOWN: dict[str, str] = {}
 
 
 def php_comment_names(paths):

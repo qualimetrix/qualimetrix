@@ -7,7 +7,7 @@ Owns the `architecture:` configuration section, layer membership, and every
 Not here: the dependency graph and path search (`Analysis/Evidence/DependencyModel`),
 the order of a run and Git inputs (`Analysis/Run`), files of saved analyses
 (`Analysis/Snapshot`), reading of installed packages (`Infrastructure/Composer`).
-Other modules import only `Contract/`.
+Consumers use exposed `Contract/` types; DI follows `wiring`.
 
 Before changing who owns a class, what is reported or when the policy stays
 silent, read [DECISIONS.md](DECISIONS.md). Configuration keys and findings as
@@ -77,5 +77,5 @@ snapshots. `Expectation/` runs the same policy over the invented classes of
   entries before expansion; gate contract leaks consistently in Run, collection and reporting.
 - **An identity key holds no text, line of configuration or path of a route.**
   Those change without the finding changing and would make baselines stale.
-- **Zones have a fixed import order.** `ArchitectureInternalTopologyTest` lists
-  every class and every allowed direction between folders; add new ones there.
+- Declare zones and directions in `qmx.architecture.yaml` → `architecture-parts`.
+  Keep `ArchitecturePolicy` exact (`class(FQN)`).

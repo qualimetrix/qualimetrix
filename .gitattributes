@@ -28,10 +28,7 @@
 /html-report/report.css  -export-ignore
 /html-report/dist        -export-ignore
 
-# Generated ratchet snapshot and architecture configuration: collapse their
-# diffs by default in both forges
+# Collapse the generated ratchet snapshot in both forges.
 qmx-baseline.json linguist-generated
 qmx-baseline.json gitlab-generated
-qmx.architecture.yaml linguist-generated
-qmx.architecture.yaml gitlab-generated
 

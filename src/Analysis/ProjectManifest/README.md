@@ -61,4 +61,4 @@ PHP or loads runtime classes.
 - Selected section integrity preserved independently of metadata.
 - One cached root read per invocation, including missing and failed manifests.
 - No constructor filesystem reads or fresh formatter IO.
-- Exact owner, public imports and composition bindings registered in the manifest.
+- Check ownership, exports and container access in `qmx.architecture.yaml`.

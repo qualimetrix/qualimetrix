@@ -47,19 +47,16 @@ what would otherwise need copying into each. Avoid empty role skeletons.
 - Give every production namespace one explicit leaf owner. Never enroll future
   siblings by wildcard. `Analysis`, `Analysis\Evidence` and `Analysis\Policy`
   are navigation only: no types, state, contracts or qmx allow targets.
-- Keep contracts with the module promising the behavior. Expose only exact
-  types needed by named external consumers in `Contract/`. Leave private
+- Keep contracts with the module promising the behavior. Prefer a narrow
+  `Contract/` namespace. Review each export's future reach. Leave private
   leaves private. A port belongs to its consumer. Only neutral primitives
   with no natural owner belong in Core, regardless of import count.
 - An internal type may stay in `Contract/` when a public signature carries it,
-  including through nested values or typed collections. Register exact imports
-  and document each consuming owner's entry points through verified
-  `contract_surface` chains. Trace downstream property reads and PHPDoc-only
-  transfers separately: the manifest does not enumerate them. Keep implementation
+  including through nested values or typed collections. Trace carriers,
+  downstream property reads and PHPDoc-only transfers separately. Keep implementation
   helpers with their subject outside `Contract/`.
-- Keep run state with its capability, record each private container reference as
-  an exact composition binding, and keep declared layers separate from repository
-  governance ([module boundaries](docs/DECISIONS.md#module-boundaries)).
+- Keep run state with its capability. List private service targets in `wiring`;
+  review actual container operations separately.
 - Group product tests by owning subject, then level, fixtures and support.
   Keep tool tests with their tool under `scripts/` or `tools/`; register each
   directory separately in PHPUnit's `Tooling` suite.
@@ -134,12 +131,12 @@ website; a changed fundamental formula needs a new metric name.
   their retry protocol out of phase registration and worker payloads.
 - **Infrastructure** may depend on capabilities for delivery/composition;
   capabilities do not depend on framework adapters.
-- The internal manifest is the current exact owner/visibility/import authority.
-  `composer architecture:check` validates exact imports and freshness against
-  `docs/internal/modular-architecture-manifest.json`. A coarse owner edge in
-  generated `qmx.architecture.yaml` cannot authorize an exact import.
-  Preserve one layer per owner, final `external`, `coverage: error` and
-  exact composition bindings without singleton layers.
+- Edit the authored `qmx.architecture.yaml` for owners, directions, exports,
+  internal boundaries and service access. Keep one layer per owner in `default`,
+  final `external` excluding the project and `coverage: error`. Update `api`
+  and check `membership` for a new owner. Keep namespace refinement and cycle
+  marks in `qmx.yaml`. Follow [Self-analysis](docs/internal/SELF_ANALYSIS.md)
+  before changing permissions. Never derive them from observed imports.
 
 ### 2. Stateless Rules, Stateful-per-file Collectors
 
@@ -225,10 +222,10 @@ Use `composer list` and `bin/qmx check --help` for the full command surface.
 composer check          # all groups: code tests first, then PHPStan beside docs/artifacts/self
 composer check:code     # what a code change invalidates: cs-check, phpstan, PHPUnit, JS tests, cross-tool
 composer check:docs     # what a website change invalidates: a strict mkdocs build
-composer check:artifacts # what a manifest, config or corpus change invalidates: every generated artifact
+composer check:artifacts # verify generated artifacts after config or corpus changes
 composer check:self     # what the product says about this repo: qmx ratchet + directive audit
 composer check:gate     # gate end-to-end captures
-composer architecture:check # exact manifest policy + generated-artifact freshness
+composer selfcheck      # native architecture rules and warning ratchet on src/
 composer docs:check     # mkdocs --strict build of website/ (broken links, nav gaps)
 composer test           # PHPUnit
 composer phpstan        # PHPStan level 8
@@ -288,8 +285,8 @@ provider that touches files, the working directory, the environment or Git, read
 
 Start with `php -l` and `vendor/bin/phpunit <relative-test-path>` for PHP,
 `composer test:js` for `html-report/`, `composer docs:check` for `manual/`
-or `website/`, and `composer architecture:check` for the manifest, test roots
-or architecture generators. Run the applicable wider checks below afterwards.
+or `website/`, and the affected governance tests for test roots or packaging.
+Run the applicable wider checks below afterwards.
 
 1. Before review, inspect the diff and run applicable lint, style, regression
    and integration tests plus static analysis across affected consumers.
@@ -299,11 +296,10 @@ or architecture generators. Run the applicable wider checks below afterwards.
    with `vendor/bin/phpstan analyse --debug --memory-limit=1G`
    (no result cache); use the cold result.
 2. Check affected generated artifacts and test ownership early. For production
-   PHP, manifest or self-analysis configuration changes, run `composer selfcheck`
-   locally (exact ownership, imports and freshness before the warning ratchet).
-   In `composer check`, `check:artifacts` supplies this prerequisite for
-   `check:self`. Neither `check:self` alone nor direct `bin/qmx check` verifies
-   the manifest. Keep the separate reference comparison below when required:
+   PHP or self-analysis configuration changes, run `composer selfcheck` locally.
+   When changing a boundary, exercise both directions and a missing assignment
+   with `architecture:test-policy` and verify the full `src/` scan.
+   Keep the separate reference comparison below when required:
    Gate captures and PHAR parity against HEAD cannot compare product revisions.
 3. Start review after focused checks pass.
    Report scope and gaps. After fixes rerun invalidated checks and affected

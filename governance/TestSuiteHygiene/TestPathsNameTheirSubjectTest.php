@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
  * which is the part a two-part owner-and-level control cannot see at all.
  *
  * **This validates paths against owners, never owners against paths.**
- * `Core.Profiler` is a manifest owner with no `tests/Core/Profiler` directory and
+ * `Core.Profiler` is a default view owner with no `tests/Core/Profiler` directory and
  * no test class anywhere beneath it. That is not a failure here — it is a
  * question this control does not ask, and answering it would mean deciding that
  * every owner owes the tree a test, which is a different claim needing a
@@ -52,7 +52,7 @@ final class TestPathsNameTheirSubjectTest extends TestCase
 
     /**
      * The owner table {@see itRefusesEachWayOnThePathsItIsGiven} hands the rule,
-     * so a probe never reaches the manifest the real scan is judged against.
+     * so a probe never reaches the configuration the real scan is judged against.
      *
      * @var array<string, string>
      */
@@ -70,14 +70,14 @@ final class TestPathsNameTheirSubjectTest extends TestCase
     private const array RENDERER = ['Qualimetrix\Probe\Widget\Html\Renderer'];
 
     #[Test]
-    public function itFindsNoTestFileWhosePathNamesNoManifestOwner(): void
+    public function itFindsNoTestFileWhosePathNamesNoRegisteredOwner(): void
     {
         $unknown = SubjectPathExceptions::describe(
             TestSubjectPaths::carrying(self::judged(), TestSubjectPaths::UNKNOWN_OWNER),
         );
 
         self::assertSame('', $unknown, \sprintf(
-            "A test file's path names the subject that owns it, and these name no owner the manifest has.\n"
+            "A test file's path names the subject that owns it, and these name no registered owner.\n"
             . "There is no exception list for this: move the file under its owner, or the segments before its\n"
             . "level are a subject nobody declared:\n%s",
             $unknown,
@@ -246,15 +246,15 @@ final class TestPathsNameTheirSubjectTest extends TestCase
             TestSubjectPaths::EXACT,
             self::probe('tests/Probe/Unit/FlatTest.php', ['Qualimetrix\Other\Adapter\Command', 'Qualimetrix\Probe\Flat'])['verdict'],
         );
-        // A file whose every claim the manifest cannot resolve is not a verdict
+        // A file with no resolvable claim is not a verdict
         // at all: it used to fall through to not-a-prefix and take a slot on
         // that list, under a refusal telling the reader to rename a directory.
         try {
             self::probe('tests/Probe/Unit/StrangerTest.php', ['Qualimetrix\Nobody\Stranger']);
-            self::fail('A file whose every claim lies outside the manifest was judged rather than refused.');
+            self::fail('A file whose every claim is unresolved was judged rather than refused.');
         } catch (LogicException $refusal) {
             self::assertStringContainsString('Qualimetrix\Nobody\Stranger', $refusal->getMessage());
-            self::assertStringContainsString('the manifest declares none of them', $refusal->getMessage());
+            self::assertStringContainsString('none of these names resolves', $refusal->getMessage());
         }
         // One claim that does resolve answers part 3 by itself, so the file is
         // judged on that claim rather than aborting the scan over the other name.

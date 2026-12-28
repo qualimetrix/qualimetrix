@@ -56,10 +56,6 @@ final class DesignConfigurator implements ContainerConfiguratorInterface
 
     /**
      * DIT's walk out of the analysed path, and the adapter that reads for it.
-     *
-     * Named as strings, like the rules above: a configurator that imported
-     * these would be importing another owner's internals, which the manifest
-     * refuses. Registration is composition, not consumption.
      */
     private function registerExternalAncestry(ContainerBuilder $container): void
     {

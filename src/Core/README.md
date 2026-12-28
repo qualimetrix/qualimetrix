@@ -7,8 +7,8 @@ nothing from the project outside `Core`. PHP-parser types are confined to
 `Core/Ast/`; `Version.php` uses `Composer\InstalledVersions` from the declared
 `composer-runtime-api` platform package.
 
-No control holds Core to that list. The generated `qmx.architecture.yaml` lets every owner
-reach its `external` layer, and
+No control holds Core to that list. The `default` view in `qmx.architecture.yaml`
+lets every project owner reach its `external` layer, and
 `governance/DeclaredDependencies/ShippedCodeReachesOnlyDeclaredPackagesTest`
 checks only that shipped code reaches declared packages, wherever it sits. A new
 external import in Core is a review decision, and this paragraph is its record.
@@ -1104,8 +1104,8 @@ Cache cleanup as well as publication. `TemporarySibling`, `ProcessOwner`, `FileI
 support these operations. `NativeCall` captures the warning of one filesystem
 call and restores the previous PHP error handler even when the call throws.
 `FileTargetFailure` carries an explicit kind, path,
-reason and optional detail. Its failure carrier and kind vocabulary are public
-only to declared exact consumers; publication and lifecycle policy remain
+reason and optional detail. The `api` view exposes the failure carrier and kind
+by name to permitted modules. Publication and lifecycle policy remain
 with each consuming subject. A failed temporary-sibling preparation retains the
 requested destination and the native temporary-path cause. An inaccessible
 existing parent cannot establish that the final name is absent.

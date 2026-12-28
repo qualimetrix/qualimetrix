@@ -38,6 +38,7 @@ def complete_configuration() -> dict[str, object]:
         suite: [f"Example\\{suite}Test::itRuns"]
         for suite in SUITES
     }
+    suites["Governance"].extend(load_runner_module().DISCOVERY_GUARDS)
     return {
         "aggregate": [identifier for identifiers in suites.values() for identifier in identifiers],
         "suites": suites,
@@ -228,6 +229,21 @@ class PhpunitAggregateTest(unittest.TestCase):
                 check=False,
                 timeout=10,
             )
+
+    def test_refuses_a_consistent_partition_missing_any_discovery_guard(self):
+        guards = load_runner_module().DISCOVERY_GUARDS
+        self.assertEqual(2, len(guards))
+        for guard in guards:
+            with self.subTest(guard=guard):
+                configuration = complete_configuration()
+                configuration["aggregate"].remove(guard)
+                configuration["suites"]["Governance"].remove(guard)
+
+                completed = self.run_runner(configuration)
+
+                self.assertEqual(2, completed.returncode)
+                self.assertIn(f"missing the discovery guard: {guard}", completed.stderr)
+                self.assertNotIn("stdout", completed.stdout)
 
     def test_refuses_union_mismatch_before_any_suite_runs(self):
         configuration = complete_configuration()
@@ -600,7 +616,6 @@ use PHPUnit\\Framework\\TestCase;
 final class GroupSelectionTest extends TestCase {
     #[Test] public function itRunsOrdinaryCases(): void {}
     #[Test, Group('benchmark')] public function itRunsBenchmarks(): void {}
-    #[Test, Group('live-freshness')] public function itRunsLiveFreshness(): void {}
     #[Test, Group('finding-gate-e2e')] public function itRunsGateCapture(): void {}
 }
 """, encoding="utf-8")

@@ -47,13 +47,7 @@ coverage/
 # Nested test directories under tooling roots (e.g. tools/phpstan/tests/):
 # the root-anchored tests/ entry above does not reach them, which is why this
 # block exists beside **/tests/ rather than instead of it. This block lists
-# one row per directory-shaped TOOLING_TEST_ROOT_OWNERS key in
-# scripts/generate-modular-architecture-test-inventory.php — governance/,
-# above, is a directory-shaped key too, with its own row there rather than
-# here. Whether this file actually excludes what the map now holds is
-# governance/DistributedPackage/DockerBuildContextExcludesToolingTestRootsTest.php's
-# claim to make, not this comment's: edit the map or this block, then run
-# that test rather than re-reading this paragraph.
+# one row per directory in governance/TestSuiteHygiene/ToolingTestRoots.php.
 **/tests/
 tools/phpstan/tests/
 scripts/directive-audit/tests/
@@ -62,7 +56,6 @@ scripts/suppression-snapshot/tests/
 scripts/health-calibration/tests/
 scripts/benchmark/tests/
 scripts/manual-publication/tests/
-scripts/modular-architecture/tests/
 scripts/subprocess/tests/
 scripts/cross-tool-comparison/tests/
 scripts/phpunit-aggregate/tests/

@@ -310,8 +310,9 @@ When changing an inline annotation or its wire value:
 2. preserve declaration-collision, physical-control, and diagnostic ordering;
 3. exercise both `FileProcessor` and worker serialization round trips;
 4. prove sequential and real parallel collection return identical controls;
-5. update the manifest and generated architecture inventory in the publication
-   package; never expose `Extraction` internals to Run.
+5. check Inline exports in the `api` view of `qmx.architecture.yaml`.
+   `SuppressionExtractor` is the only export from `Extraction`. Keep other
+   implementations private and extraction state out of worker payloads.
 
 ## Definition of Done
 
@@ -347,7 +348,9 @@ coverage; the numeric/message boundary split and audit lifecycle do not change.
 
 ## Locality
 
-This README is part of the subject boundary: keep its production code, tests, fixtures, support, and documentation with the named owner. External consumers use declared contracts only; mutable runtime state has one owner, reset point, and typed readers. Composition-only access to a private declaration requires a reviewed exact binding, not a generic qmx permission.
+Keep code, tests, fixtures, support and documentation with their owner. Give
+mutable state one owner, a reset point and typed readers. For public contracts
+and DI exceptions, follow the [module boundaries](../../../../docs/DECISIONS.md#module-boundaries).
 
 ## The threshold half
 

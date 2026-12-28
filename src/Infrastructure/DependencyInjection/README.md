@@ -1,7 +1,17 @@
 # Infrastructure DependencyInjection
 
-This is the Symfony composition root. References to private declarations are
-recorded as exact manifest composition bindings and do not widen public APIs.
+This is the Symfony composition root. Before referencing a project type outside
+DI, check the owner direction in `default` and the `services` layer in `wiring`
+in `qmx.architecture.yaml`. Add a reviewed target to `services.exposes` with
+`class(FQN)`, even for a public type, if it is missing. Keep private services
+out of the `api` exports.
+
+The list applies across DI. Review the configurator, operation and string
+service IDs separately: QMX checks observed dependencies. Keep the two
+`computed-di` prohibitions even if `wiring` admits either target:
+`ChannelDeclarationCompilerPass` must not depend on `ComputedMetricRule`, and
+`OutputConfigurator` must not depend on `ComputedMetricFormulaValidator`.
+See [module boundaries](../../../docs/DECISIONS.md#module-boundaries).
 
 ## Registering components
 
@@ -102,8 +112,6 @@ Measurement's namespace resolver is likewise composed under both its read port
 and `ProjectNamespaceSourceControlInterface`. Console's
 `ProjectSourceConfigurator` binds current facts and the analysed install anchor
 before collection. No configuration field transports a feature's runtime state.
-Exact private composition bindings and named public consumers remain manifest
-entries rather than wildcard visibility.
 
 `DependencyModelConfigurator` delegates installed facts to
 `Composer/InstalledDeclarationsConfigurator` before registering the ordinary

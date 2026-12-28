@@ -524,8 +524,9 @@ though — `add` returns the receiver when the value is already present, and
 a safe proxy for "nothing changed". It implements `Countable` and
 `IteratorAggregate`, and answers `contains`, `isEmpty` and `toArray`.
 
-A second consumer from another owner is not free: the manifest entry would have
-to go back to `contract` and gain that consumer, both halves in the same edit.
+`StringSet` is private to DependencyModel. Before sharing it, review the owner
+and the API needed by the other module. Exposing the type in `api` would make
+it available to all ordinary consumers allowed to depend on DependencyModel.
 
 ## Extraction and worker reconstruction
 
@@ -568,4 +569,6 @@ vendor/bin/phpunit --no-coverage tests/Analysis/Evidence/DependencyModel/Unit
 
 ## Locality
 
-This README is part of the subject boundary: keep its production code, tests, fixtures, support, and documentation with the named owner. External consumers use declared contracts only; mutable runtime state has one owner, reset point, and typed readers. Composition-only access to a private declaration requires a reviewed exact binding, not a generic qmx permission.
+Keep code, tests, fixtures, support and documentation with their owner. Give
+mutable state one owner, a reset point and typed readers. For public contracts
+and DI exceptions, follow the [module boundaries](../../../../docs/DECISIONS.md#module-boundaries).

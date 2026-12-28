@@ -14,9 +14,8 @@ command in the fixed order determines the nonzero exit code.
 `composer test:cross-tool` runs the comparison tests first, then invokes
 `check-code-parallel.py --python-tests` to run the PHPUnit aggregate and
 parallel coordinator Python tests together. Each uses its own temporary
-directories. The aggregate tests take precedence if both fail. This pair
-stays after PHPUnit: Python imports can create bytecode files under the
-test directories copied by the architecture refusal tests.
+directories. The aggregate tests take precedence if both fail. The pair
+runs after PHPUnit.
 
 An interrupted Python pair can take up to 30 seconds to finish. If a
 test runner still needs to be killed, the coordinator reports a cleanup

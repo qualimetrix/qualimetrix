@@ -97,7 +97,6 @@
             <directory>scripts/health-calibration/tests</directory>
             <directory>scripts/benchmark/tests</directory>
             <directory>scripts/manual-publication/tests</directory>
-            <directory>scripts/modular-architecture/tests</directory>
             <directory>scripts/subprocess/tests</directory>
         </testsuite>
         <testsuite name="Governance">

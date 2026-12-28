@@ -362,7 +362,9 @@ all default band numbers are unchanged.
 
 ## Locality
 
-This README is part of the subject boundary: keep its production code, tests, fixtures, support, and documentation with the named owner. External consumers use declared contracts only; mutable runtime state has one owner, reset point, and typed readers. Composition-only access to a private declaration requires a reviewed exact binding, not a generic qmx permission.
+Keep code, tests, fixtures, support and documentation with their owner. Give
+mutable state one owner, a reset point and typed readers. For public contracts
+and DI exceptions, follow the [module boundaries](../../../../docs/DECISIONS.md#module-boundaries).
 
 Callable and class-maximum populations are recorded before severity selection. Class coordinates are checked before reading their metric bags; a measured zero contributes one healthy judgement while an absent publication contributes one unjudged declaration. WMC retains its configured data-class exclusion.
 

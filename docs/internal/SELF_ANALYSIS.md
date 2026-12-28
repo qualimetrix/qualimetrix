@@ -79,13 +79,36 @@ with a temporary file containing expectations such as:
 - edge: 'Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy -> Qualimetrix\Core\Symbol\SymbolPath'
   expect: allowed
 - edge: 'Qualimetrix\Core\Symbol\SymbolPath -> Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy'
-  expect: {default: architecture.layer-violation}
+  expect: {default: architecture.layer-violation, api: architecture.internal-access}
 - edge: 'Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy -> Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory'
   expect: {default: architecture.layer-violation}
 ```
 
 Name the rejecting view and rule. Invert one expectation to verify the probe
-fails. An allowed layer pair still needs exact authorization in the manifest.
+fails. Check all objections: `default` controls the direction and `api` the
+ordinary reader's access to the target. For a DI reader, check `wiring` and
+any local restrictions as well. A failure in a different view can hide a gap.
+
+Before granting access in `qmx.architecture.yaml`:
+
+- For a new peer, declare a `default` layer and the permitted directions.
+  Share its patterns with `api` unless it is the DI owner. Keep `exposes: []`
+  on private modules; omitting it opens the layer. Check `membership` on
+  deeper splits and `namespaces` in `qmx.yaml` on new namespace depths.
+- To expose one type use `class(FQN)`. A bare name includes descendants.
+  Use a single `*` segment only when future direct members should be public.
+  Test an allowed public reference and a private one on the same direction.
+- For container access list the service in `wiring`. Check an ordinary reader,
+  a listed DI target and an unlisted one. Inspect string registrations, aliases
+  and service lifetimes separately.
+- For internal zones, test a reverse edge and an omitted class. Keep
+  `outside` from absorbing the protected roots. When adding a development
+  namespace, add it to `dev-imports` and verify a production reference fails.
+
+Run the complete `src/` scope. Compare the ratchet with
+`bin/qmx check src --only-rule='architecture.*' --fail-on=warning --no-suppression-annotations`
+and inspect configuration exclusions. An observation can still be absent
+because a file was skipped or a dependency is outside the graph.
 
 ## Interpreting results
 
@@ -105,9 +128,9 @@ We analyze `src/` with `qmx.yaml` and the versioned root
 `qmx-baseline.json`. The ratchet snapshot is for residual, currently accepted warnings only;
 error entries still in it are [open debt](../DECISIONS.md#self-analysis).
 Class and method model limitations use finite `@qmx-threshold` ceilings;
-intentional contract popularity uses exact signal exceptions, never ratchet entries. `composer selfcheck` first checks the exact manifest and generated
-architecture projection, then runs the ratchet with `--fail-on=warning`. A direct
-`bin/qmx check` omits repository governance.
+intentional contract popularity uses exact signal exceptions, never ratchet entries.
+`composer selfcheck` runs `bin/qmx check src/ --baseline=qmx-baseline.json --fail-on=warning --memory-limit=512M`.
+Run `composer check` for test discovery, packaging and documentation controls.
 
 Resolve each new finding in this order:
 

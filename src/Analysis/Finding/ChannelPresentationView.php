@@ -29,9 +29,8 @@ use Qualimetrix\Analysis\Finding\Contract\RuleMetadata;
  * `health.*` channel's own description, preferred over the producer's
  * generic one — is **not** read here: `ComputedMetricDefinition` is owned by
  * `Analysis\Evidence\ComputedMetrics`, which itself depends on this
- * capability for `RuleInterface`, so importing it here would close a cycle
- * (`analysis-finding -> analysis-evidence-computedmetrics -> analysis-finding`,
- * caught by `composer architecture:check`). That override is layered on top
+ * capability for `RuleInterface`. The `default` view forbids the reverse
+ * dependency to keep the owner graph acyclic. That override is layered on top
  * by {@see \Qualimetrix\Infrastructure\Rule\ComputedMetricChannelPresentation}, an
  * Infrastructure-owned decorator — Infrastructure already depends on both
  * capabilities.

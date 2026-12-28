@@ -15,13 +15,14 @@ Infrastructure contains external adapters and entry points:
 
 ## Internal Dependency Layers
 
-Infrastructure sub-packages are `infrastructure-*` owner layers, generated from the internal
-manifest into `qmx.architecture.yaml` (imported by the project's `qmx.yaml`), to prevent
-circular dependencies:
+The `default` view in `qmx.architecture.yaml`, imported by `qmx.yaml`, names
+Infrastructure modules individually and keeps their dependencies acyclic.
+Among Infrastructure siblings:
 
-- **Leaf** (no Infrastructure siblings): Cache, Logging, Profiler, Rule, Git, Composer
-- **Mid** (depends on specific siblings): Ast -> Cache, Parallel -> Ast + Cache
-- **Hub** (wide dependencies): Console -> Git, Rule, Cache, Logging, Profiler; DI -> all
+- Cache, Logging, Profiler, Rule, Git and Composer depend on no siblings.
+- Ast can use Cache; Parallel can use Ast and Cache.
+- Console can use Git, Rule, Cache, Composer, Parallel, Logging and Profiler.
+- DI can reach every sibling subject to the [service list](DependencyInjection/README.md).
 
 ## Structure
 
@@ -551,7 +552,9 @@ measured findings at 1/2 from refusal/incomplete/internal outcomes at 3/4/5.
 
 ## Locality
 
-This README is part of the subject boundary: keep its production code, tests, fixtures, support, and documentation with the named owner. External consumers use declared contracts only; mutable runtime state has one owner, reset point, and typed readers. Composition-only access to a private declaration requires a reviewed exact binding, not a generic qmx permission.
+Keep code, tests, fixtures, support and documentation with their owner. Give
+mutable state one owner, a reset point and typed readers. For public contracts
+and DI exceptions, follow the [module boundaries](../../docs/DECISIONS.md#module-boundaries).
 
 Measurement repository composition resolves the measured and computed definition
 catalogs for every fresh store after invocation configuration. Class key scopes

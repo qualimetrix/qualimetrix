@@ -1,7 +1,8 @@
 # Infrastructure Parallel
 
 Parallel execution adapters own worker configuration and runtime transport.
-Their public contracts are limited to named external consumers.
+The `api` view exposes direct members of `Parallel\Contract` to permitted
+modules. DI references are listed separately in `wiring`.
 
 `Bootstrap/` holds `WorkerSettings`, `WorkerComposition`, `WorkerBootstrap` and
 `WorkerFatalNotes`. They describe the worker's services, rebuild a processor
