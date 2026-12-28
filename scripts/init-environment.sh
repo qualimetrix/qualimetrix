@@ -178,6 +178,20 @@ fi
 PHP_VERSION=$(php -r "echo PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION;")
 PHP_INI_DIR="/etc/php/${PHP_VERSION}/cli/conf.d"
 
+# Snapshot tests and extension governance need the native SQLite3 API.
+if ! php --ri sqlite3 >/dev/null 2>&1; then
+    log_info "Installing SQLite3 for PHP ${PHP_VERSION}..."
+    SQLITE_APT_TMP_DIR=$(mktemp -d)
+    chmod 1777 "$SQLITE_APT_TMP_DIR"
+    TMPDIR="$SQLITE_APT_TMP_DIR" apt-get update -qq || true
+    TMPDIR="$SQLITE_APT_TMP_DIR" DEBIAN_FRONTEND=noninteractive \
+        apt-get install -y -qq "php${PHP_VERSION}-sqlite3" || true
+    rm -rf "$SQLITE_APT_TMP_DIR"
+    if ! php --ri sqlite3 >/dev/null 2>&1; then
+        log_warning "Enable ext-sqlite3 in PHP CLI before running snapshot tests and extension governance."
+    fi
+fi
+
 # Install PCOV (fast code coverage driver)
 # The base image has pcov.ini but pcov.so is missing - needs to be installed
 if ! php -m 2>/dev/null | grep -q "^pcov$"; then
@@ -480,7 +494,7 @@ log_success "Environment ready!"
 log_info ""
 log_info "Installed tools:"
 log_info "  PHP: $(php --version | head -n1)"
-log_info "  PHP extensions: $(php -m | grep -E '^(pcov|xdebug|igbinary)$' | tr '\n' ' ' || echo 'none')"
+log_info "  PHP extensions: $(php -m | grep -E '^(pcov|xdebug|igbinary|sqlite3)$' | tr '\n' ' ' || echo 'none')"
 log_info "  Composer: $(composer --version | cut -d' ' -f3)"
 log_info "  Git: $(git --version | cut -d' ' -f3)"
 log_info "  tree: $(tree --version | head -n1)"

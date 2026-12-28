@@ -60,7 +60,8 @@
     },
     "suggest": {
         "ext-pcntl": "Allows signal-interruption cleanup for staged output targets and parallel-worker startup files",
-        "ext-posix": "Required for process workers on Unix; also supports effective process ownership checks"
+        "ext-posix": "Required for process workers on Unix; also supports effective process ownership checks",
+        "ext-sqlite3": "Needed for SQLite snapshot storage tests"
     },
     "autoload": {
         "psr-4": {
