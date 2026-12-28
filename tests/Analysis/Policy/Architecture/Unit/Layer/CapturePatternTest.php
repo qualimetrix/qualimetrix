@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\CapturePatternCompiler;
+use ReflectionMethod;
 
 #[CoversClass(CapturePattern::class)]
 #[CoversClass(CapturePatternCompiler::class)]
@@ -89,13 +90,44 @@ final class CapturePatternTest extends TestCase
     }
 
     #[Test]
-    public function itChecksTheFullPatternOnACacheSlotCollision(): void
+    public function itReusesBothPatternsThatPreviouslySharedACacheSlot(): void
     {
-        // Both keys map to slot 854 in the 1024-slot cache.
+        $method = new ReflectionMethod(CapturePattern::class, 'matches');
         self::assertSame(crc32('App\Type258?') & 1023, crc32('App\Type306?') & 1023);
         self::assertTrue(CapturePattern::matches('App\Type258?', 'App\Type258s'));
         self::assertFalse(CapturePattern::matches('App\Type306?', 'App\Type258s'));
         self::assertTrue(CapturePattern::matches('App\Type258?', 'App\Type258s'));
+        $warm = $method->getStaticVariables()['compiled'];
+        self::assertArrayHasKey('App\Type258?', $warm);
+        self::assertArrayHasKey('App\Type306?', $warm);
+        self::assertTrue(CapturePattern::matches('App\Type306?', 'App\Type306s'));
+        self::assertFalse(CapturePattern::matches('App\Type258?', 'App\Type306s'));
+        self::assertSame($warm, $method->getStaticVariables()['compiled']);
+    }
+
+    #[Test]
+    public function itEvictsOnlyAfterSuccessfullyCompilingANewCacheablePattern(): void
+    {
+        $method = new ReflectionMethod(CapturePattern::class, 'matches');
+        for ($i = 0; $i < 1024; ++$i) {
+            CapturePattern::matches("Cache\\Entry$i?", '');
+        }
+        $full = $method->getStaticVariables()['compiled'];
+        self::assertCount(1024, $full);
+        $oldest = array_key_first($full);
+        CapturePattern::matches($oldest, '');
+        try {
+            CapturePattern::matches('Bad{', '');
+            self::fail('Invalid pattern accepted.');
+        } catch (InvalidArgumentException) {
+            self::assertSame($full, $method->getStaticVariables()['compiled']);
+        }
+        $boundary = str_repeat('X', 399) . '?';
+        CapturePattern::matches($boundary, '');
+        $current = $method->getStaticVariables()['compiled'];
+        self::assertCount(1024, $current);
+        self::assertArrayNotHasKey($oldest, $current);
+        self::assertArrayHasKey($boundary, $current);
     }
 
     #[Test]
