@@ -1,5 +1,92 @@
 # Self-analysis
 
+## Investigate with QMX
+
+**Who uses a declaration?** For a single known caller, read the code. For a
+change with unknown reach, capture `src` explicitly; a baseline check does
+not save a snapshot. Run from the repository root.
+
+```bash
+bin/qmx snapshot:create src --format=json
+# Use the returned ID after checking complete, failures, files and views.
+id='<snapshot ID>'
+target='Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy'
+bin/qmx snapshot:graph:dependents "$target" --snapshot="$id"
+bin/qmx snapshot:graph:consumers "$target" --by=view:default --snapshot="$id"
+bin/qmx snapshot:graph:path 'Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition' "$target" --snapshot="$id"
+```
+
+Use `dependents` for reference sites, `consumers` for the owning groups
+(add `--transitive` for indirect callers), and `path` for one suspected
+route. Check omitted counts and uncertainty. For many questions export once
+with `bin/qmx snapshot:export "$id" --format=json`. Confirm dynamic wiring,
+strings, scripts and tests separately before deleting anything.
+
+For `snapshot:graph:unreached`, use a temporary config in the repository
+root. If you put it elsewhere, adjust the import relative to that file.
+
+```yaml
+imports: [qmx.yaml]
+architecture:
+  entry_points:
+    - attributes: ['Symfony\Component\Console\Attribute\AsCommand']
+    - patterns:
+        - 'Qualimetrix\Infrastructure\Console\Application\Application'
+        - 'Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics'
+        - 'Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint'
+        - 'Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory'
+```
+
+```bash
+bin/qmx snapshot:create src --config=reach.yaml --format=json
+bin/qmx snapshot:graph:unreached --snapshot='<new snapshot ID>' --format=json
+```
+
+Check `provenRoots`, `gap` and omissions. These roots cover attributed commands
+and the imports in `bin/qmx`. An editor schema
+type can be unreachable from those roots and still serve the schema generator.
+
+**What changed?** Use `bin/qmx snapshot:diff "$before" "$after" --format=json`
+with fixed IDs from the same canonical project root and private cache, the
+same QMX and parser builds, PHP, PCRE and `short_open_tag`. Unknown IDs and
+incompatible builds exit 3. Across worktrees, export independently with the
+same tool. Check coverage, scope, configuration, policy and truncation before
+attributing a difference to code.
+
+For PR feedback on demand, use the actual base and inspect `coverage` and
+`movementComparison`:
+
+```bash
+bin/qmx check src --report=git:origin/main..HEAD --baseline=qmx-baseline.json --fail-on=warning --format=json
+```
+
+Git filters publication after full analysis and baseline comparison. A change
+to a target alone can hide a finding in an unchanged caller. Use the full
+selfcheck for the repository verdict.
+
+**Why is the check green?** For a measured subject, use its report key:
+
+```bash
+bin/qmx baseline:explain 'ns:Qualimetrix\Analysis\Policy\Architecture\Layer' src --baseline=qmx-baseline.json
+```
+
+Check the current value against the threshold and accepted level. For hidden
+findings inspect `bin/qmx check src --baseline=qmx-baseline.json --format=suppressed`
+and `notRun`. For a proposed edge, run `bin/qmx architecture:test-policy policy.yaml`
+with a temporary file containing expectations such as:
+
+```yaml
+- edge: 'Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy -> Qualimetrix\Core\Symbol\SymbolPath'
+  expect: allowed
+- edge: 'Qualimetrix\Core\Symbol\SymbolPath -> Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy'
+  expect: {default: architecture.layer-violation}
+- edge: 'Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy -> Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory'
+  expect: {default: architecture.layer-violation}
+```
+
+Name the rejecting view and rule. Invert one expectation to verify the probe
+fails. An allowed layer pair still needs exact authorization in the manifest.
+
 ## Interpreting results
 
 - **Invariant test failure** (e.g., parent.sum ≠ Σ children): **Bug** — fix immediately, add regression test
