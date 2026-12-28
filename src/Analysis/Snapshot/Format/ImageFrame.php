@@ -40,28 +40,16 @@ final class ImageFrame
         $hash = hash_init('sha256');
         $size = \strlen(self::MAGIC) + 4;
         $remaining = null;
-        $bytes = 0;
         $buffer = '';
-        foreach ($chunks as $chunk) {
-            $bytes += \strlen($chunk);
-            if ($bytes > Document::MAX_BYTES || \strlen($chunk) > RecordLine::MAX_BYTES || $chunk === '') {
-                throw new UnexpectedValueException('Invalid snapshot image chunk.');
-            }
+        foreach (self::bounded($chunks) as $chunk) {
             $buffer .= $chunk;
-            if ($remaining === null) {
-                if (\strlen($buffer) < $size) {
-                    continue;
-                }
+            if ($remaining === null && \strlen($buffer) >= $size) {
                 $header = substr($buffer, 0, $size);
-                $length = unpack('Nlength', $header, \strlen(self::MAGIC));
-                if ($length === false || self::header($length['length']) !== $header) {
-                    throw new UnexpectedValueException('Unsupported snapshot image header.');
-                }
-                $remaining = $length['length'];
+                $remaining = self::length($header);
                 hash_update($hash, $header);
                 $buffer = substr($buffer, $size);
             }
-            if ($remaining > 0 && $buffer !== '') {
+            if ($remaining !== null && $remaining > 0 && $buffer !== '') {
                 $piece = substr($buffer, 0, $remaining);
                 $remaining -= \strlen($piece);
                 $buffer = substr($buffer, \strlen($piece));
@@ -72,13 +60,46 @@ final class ImageFrame
                 throw new UnexpectedValueException('Oversized snapshot terminal.');
             }
         }
+        hash_update($hash, "\n");
+
+        return self::terminal($remaining, $buffer, hash_final($hash));
+    }
+
+    private static function terminal(?int $remaining, string $buffer, string $digest): string
+    {
         if ($remaining !== 0 || !str_starts_with($buffer, "\n")) {
             throw new UnexpectedValueException('Incomplete snapshot image.');
         }
-        hash_update($hash, "\n");
         $terminal = substr($buffer, 1);
-        Publication::read($terminal, hash_final($hash));
+        Publication::read($terminal, $digest);
 
         return $terminal;
+    }
+
+    private static function length(string $header): int
+    {
+        $length = unpack('Nlength', $header, \strlen(self::MAGIC));
+        if ($length === false || self::header($length['length']) !== $header) {
+            throw new UnexpectedValueException('Unsupported snapshot image header.');
+        }
+
+        return $length['length'];
+    }
+
+    /**
+     * @param iterable<string> $chunks
+     *
+     * @return iterable<string>
+     */
+    private static function bounded(iterable $chunks): iterable
+    {
+        $bytes = 0;
+        foreach ($chunks as $chunk) {
+            $bytes += \strlen($chunk);
+            if ($bytes > Document::MAX_BYTES || \strlen($chunk) > RecordLine::MAX_BYTES || $chunk === '') {
+                throw new UnexpectedValueException('Invalid snapshot image chunk.');
+            }
+            yield $chunk;
+        }
     }
 }

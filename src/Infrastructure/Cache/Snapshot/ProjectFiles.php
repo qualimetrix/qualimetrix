@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Cache\Snapshot;
 
 use Closure;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageFilesInterface;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingFileInterface;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingImageInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\FileTarget\NativeCall;
@@ -15,16 +18,24 @@ use Qualimetrix\Infrastructure\Cache\Root\DefaultCacheDirectory;
 use RuntimeException;
 
 /** @phpstan-import-type Descriptor from ProjectFilesInterface */
-final readonly class ProjectFiles implements ProjectFilesInterface
+final readonly class ProjectFiles implements ImageFilesInterface
 {
     // Allow 10,000 ordinary descriptors while bounding unvalidated last lines.
     private const int MAX_TERMINAL_BYTES = 16_777_216;
 
     private ProjectDirectory $directory;
 
-    /** An existing key selects one enumerated history for explicit clearing only. */
-    public function __construct(AbsolutePath $projectRoot, ?AbsolutePath $cacheDirectory, private ?string $existingKey = null)
-    {
+    /**
+     * An existing key selects one enumerated history for explicit clearing only.
+     *
+     * @param (Closure(Closure(): void): (Closure(): void))|null $registerExhaustion
+     */
+    public function __construct(
+        private AbsolutePath $projectRoot,
+        ?AbsolutePath $cacheDirectory,
+        private ?string $existingKey = null,
+        private ?Closure $registerExhaustion = null,
+    ) {
         $this->directory = new ProjectDirectory(
             $projectRoot,
             $cacheDirectory ?? DefaultCacheDirectory::for(getenv(), \PHP_OS_FAMILY),
@@ -81,6 +92,33 @@ final readonly class ProjectFiles implements ProjectFilesInterface
     public function read(string $id): array
     {
         return $this->directory->locked(false, fn() => Catalog::scan($this->directory->path, $id)->open());
+    }
+
+    public function beginImage(): PendingImageInterface
+    {
+        return PendingImage::begin($this->begin(), $this->projectRoot->value(), $this->registerExhaustion);
+    }
+
+    public function hold(string $id): Closure
+    {
+        return $this->directory->locked(false, fn() => $this->held(Catalog::scan($this->directory->path, $id), $id));
+    }
+
+    public function holdPair(string $left, string $right): array
+    {
+        return $this->directory->locked(false, function () use ($left, $right): array {
+            $entries = Catalog::entries($this->directory->path);
+
+            return [$this->held(Catalog::select($entries, $left), $left), $this->held(Catalog::select($entries, $right), $right)];
+        });
+    }
+
+    /** @return Closure(string): ImageSessionInterface */
+    private function held(Catalog $catalog, string $id): Closure
+    {
+        $input = new HeldImage($catalog->openImage(), $this->projectRoot->value(), $id, $this->registerExhaustion);
+
+        return $input->open(...);
     }
 
     public function latest(string $scope, string $build): array|string

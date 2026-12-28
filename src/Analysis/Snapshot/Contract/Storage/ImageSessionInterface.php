@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Analysis\Snapshot\Contract\Storage;
+
+/** Repeated traversals use independent cursors over one held image. */
+interface ImageSessionInterface
+{
+    public function terminal(): string;
+
+    /** @return iterable<string> */
+    public function records(string $section): iterable;
+
+    public function verify(): void;
+}

@@ -16,6 +16,18 @@ final class SnapshotInput
     /** @return iterable<string> */
     public static function open(string $path, FileIdentity $selected): iterable
     {
+        return self::lines(self::hold($path, $selected));
+    }
+
+    /** @return iterable<string> */
+    public static function image(string $path, FileIdentity $selected): iterable
+    {
+        return HeldImage::chunks(self::hold($path, $selected));
+    }
+
+    /** @return resource */
+    private static function hold(string $path, FileIdentity $selected): mixed
+    {
         $target = TargetPath::resolve($path);
         if ($target->path?->value() !== $path || $target->identity?->sameAs($selected) !== true) {
             throw new RuntimeException('Expected a regular snapshot file.');
@@ -26,7 +38,7 @@ final class SnapshotInput
                 throw new RuntimeException('Snapshot file changed during open.');
             }
 
-            return self::lines($handle);
+            return $handle;
         } catch (Throwable $failure) {
             fclose($handle);
             throw $failure;

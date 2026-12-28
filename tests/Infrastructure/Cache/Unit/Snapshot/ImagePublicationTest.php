@@ -1,0 +1,290 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot;
+
+use LogicException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageEnvelope;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingImageInterface;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotHistory;
+use Qualimetrix\Analysis\Snapshot\Format\Publication;
+use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
+use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Infrastructure\Cache\Snapshot\HeldImage;
+use Qualimetrix\Infrastructure\Cache\Snapshot\ImageSession;
+use Qualimetrix\Infrastructure\Cache\Snapshot\PendingImage;
+use Qualimetrix\Infrastructure\Cache\Snapshot\ProjectFiles;
+use Qualimetrix\Subprocess\ChildProcess;
+use RuntimeException;
+use UnexpectedValueException;
+use WeakReference;
+
+require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
+
+#[CoversClass(ProjectFiles::class)]
+#[CoversClass(PendingImage::class)]
+#[CoversClass(HeldImage::class)]
+#[CoversClass(ImageSession::class)]
+final class ImagePublicationTest extends TestCase
+{
+    private string $base;
+    private string $directory;
+    private ProjectFiles $files;
+
+    protected function setUp(): void
+    {
+        $this->base = \constant('QMX_TEST_PROCESS_ROOT') . '/publication-' . bin2hex(random_bytes(8));
+        mkdir($this->base . '/project', 0700, true);
+        $this->files = self::storage($this->base);
+        $this->directory = $this->base . '/cache/snapshots/' . $this->files->projectKey();
+    }
+
+    #[Test]
+    public function itOpensBothHeldImagesAfterAgeRemovalAndKeepsThePin(): void
+    {
+        $left = $this->publish('17');
+        $right = $this->publish('0');
+        $pin = $this->publish('23', 'release');
+        $single = $this->files->hold($left->id);
+        [$first, $second] = $this->files->holdPair($left->id, $right->id);
+
+        $history = new SnapshotHistory($this->files);
+        $now = $left->created + 31 * 86400;
+        self::assertSame(['removed' => 2, 'temporary' => 0, 'skipped' => 0], $history->age($now));
+        self::assertSame(0, $history->clear($now)['removed']);
+        self::assertSame(['.', '..', '.lock', '3-' . $pin->suffix()], scandir($this->directory));
+        self::assertSame(['23'], iterator_to_array($this->files->hold($pin->id)($pin->build)->records('measurement')));
+
+        $a = $first($left->build);
+        $b = $second($right->build);
+        self::assertSame(['17'], iterator_to_array($a->records('measurement')));
+        self::assertSame(['0'], iterator_to_array($b->records('measurement')));
+        $session = $single($left->build);
+        $lease = WeakReference::create($session);
+        $records = $session->records('sources');
+        unset($session);
+        self::assertNotNull($lease->get());
+        self::assertSame(self::sources(), iterator_to_array($records));
+        unset($records);
+        self::assertNull($lease->get());
+        $this->expectException(LogicException::class);
+        $single($left->build);
+    }
+
+    #[Test]
+    public function itRequiresTheCandidatesOwnUnusedReceiptEvenForIdenticalImages(): void
+    {
+        $publication = self::publication($this->files);
+        $first = $this->files->beginImage();
+        $second = $this->files->beginImage();
+        try {
+            $receipt = self::seal($first, $publication, '1');
+            $other = self::seal($second, $publication, '1');
+            self::assertSame($receipt->terminal, $other->terminal);
+            try {
+                $second->publish($receipt, static function (): void {});
+                self::fail('Accepted a receipt from another candidate.');
+            } catch (LogicException) {
+                self::assertSame([], $this->files->inventory());
+            }
+            $first->publish($receipt, static function (): void {});
+            $this->expectException(LogicException::class);
+            $first->publish($receipt, static function (): void {});
+        } finally {
+            $first->discard();
+            $second->discard();
+        }
+    }
+
+    #[Test]
+    public function itRejectsADuplicateIdWithoutReplacingThePublishedImage(): void
+    {
+        $publication = $this->publish('1');
+        $before = $this->files->inventory();
+        $candidate = $this->files->beginImage();
+        try {
+            $receipt = self::seal($candidate, $publication, '2');
+            try {
+                $candidate->publish($receipt, static function (): void {});
+                self::fail('Published a duplicate ID.');
+            } catch (RuntimeException $error) {
+                self::assertStringContainsString('already exists', $error->getMessage());
+            }
+        } finally {
+            $candidate->discard();
+        }
+        self::assertSame('pending', $candidate->publicationState());
+        self::assertSame($before, $this->files->inventory());
+        $reader = $this->files->hold($publication->id)($publication->build);
+        self::assertSame(['1'], iterator_to_array($reader->records('measurement')));
+    }
+
+    #[Test]
+    public function itDiscardsARejectedValidationWithoutCreatingHistory(): void
+    {
+        $publication = self::publication($this->files);
+        $candidate = $this->files->beginImage();
+        $failure = new RuntimeException('Unexpected roster.');
+        try {
+            $candidate->seal($publication->suffix(), $publication->terminal(...), static fn() => throw $failure, static function (): void {});
+            self::fail('Ignored validation refusal.');
+        } catch (RuntimeException $caught) {
+            self::assertSame($failure, $caught);
+        } finally {
+            $candidate->discard();
+        }
+        self::assertSame('pending', $candidate->publicationState());
+        self::assertSame(['.', '..'], scandir($this->directory));
+    }
+
+    #[Test]
+    public function itHonoursInterruptionUnderThePublicationLockBeforeLinking(): void
+    {
+        $candidate = $this->files->beginImage();
+        $cancelled = new RuntimeException('Interrupted.');
+        try {
+            $receipt = self::seal($candidate, self::publication($this->files), '7');
+            $candidate->publish($receipt, function () use ($cancelled): void {
+                if (is_file($this->directory . '/.lock')) {
+                    throw $cancelled;
+                }
+            });
+            self::fail('Ignored cancellation before linking.');
+        } catch (RuntimeException $caught) {
+            self::assertSame($cancelled, $caught);
+        } finally {
+            $candidate->discard();
+        }
+        self::assertSame('pending', $candidate->publicationState());
+        self::assertSame(['.', '..', '.lock'], scandir($this->directory));
+    }
+
+    #[Test]
+    public function itRejectsCorruptPayloadDespiteAnIntactCatalogEntry(): void
+    {
+        $publication = $this->publish('1');
+        $path = $this->directory . '/1-' . $publication->suffix();
+        $bytes = file_get_contents($path);
+        self::assertIsString($bytes);
+        $changed = str_replace('first-source', 'other-source', $bytes, $count);
+        self::assertSame(1, $count);
+        file_put_contents($path, $changed);
+        self::assertSame(1, (new SnapshotHistory($this->files))->listing(1)['total']);
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('payload digest');
+        $this->files->hold($publication->id)($publication->build);
+    }
+
+    #[Test]
+    public function itRefusesAReplacedSealedImageAndPreservesTheReplacement(): void
+    {
+        $scratch = $this->base . '/scratch';
+        mkdir($scratch, 0700);
+        $result = ChildProcess::run([
+            \PHP_BINARY, '-d', 'sys_temp_dir=' . $scratch, '-r',
+            'require $argv[1]; $argv[2]::replaceSealedImage($argv[3]); echo "verified";',
+            \dirname(__DIR__, 5) . '/vendor/autoload.php', self::class, $this->base,
+        ]);
+        self::assertSame(0, $result['exitCode'], $result['stderr'] . $result['stdout']);
+        self::assertSame('', $result['stderr']);
+        self::assertSame('verified', $result['stdout']);
+        self::assertSame(['.', '..'], scandir($this->directory));
+    }
+
+    /** Runs with a dedicated sys_temp_dir so no other writer can be selected. */
+    public static function replaceSealedImage(string $base): void
+    {
+        self::assertSame($base . '/scratch', sys_get_temp_dir());
+        $files = self::storage($base);
+        $candidate = $files->beginImage();
+        $receipt = self::seal($candidate, self::publication($files), '9');
+        $path = self::onlyEntry(self::onlyEntry(sys_get_temp_dir()));
+        rename($path, $base . '/original');
+        copy($base . '/original', $path);
+        chmod($path, 0600);
+        try {
+            $candidate->publish($receipt, static function (): void {});
+            self::fail('Published from a different inode.');
+        } catch (RuntimeException) {
+            self::assertSame('pending', $candidate->publicationState());
+        }
+        try {
+            $candidate->discard();
+        } catch (RuntimeException) {
+            // Cleanup can report the same identity change.
+        }
+        self::assertFileEquals($base . '/original', $path);
+    }
+
+    private static function onlyEntry(string $directory): string
+    {
+        $names = scandir($directory);
+        self::assertIsArray($names);
+        $entries = array_values(array_diff($names, ['.', '..']));
+        self::assertCount(1, $entries);
+
+        return $directory . '/' . $entries[0];
+    }
+
+    private static function storage(string $base): ProjectFiles
+    {
+        return new ProjectFiles(AbsolutePath::fromString($base . '/project'), AbsolutePath::fromString($base . '/cache'));
+    }
+
+    private static function publication(ProjectFiles $files, ?string $pin = null): Publication
+    {
+        $scope = hash('sha256', 'scope');
+        $created = 1_700_000_000;
+
+        return new Publication(
+            $files->projectKey(),
+            $scope,
+            hash('sha256', 'build'),
+            Publication::newId($created, $scope, 'roster'),
+            $created,
+            $pin === null ? HistoryCategory::Explicit : HistoryCategory::Pin,
+            $pin,
+        );
+    }
+
+    /** @return list<string> */
+    private static function sources(): array
+    {
+        return ['first-source', str_repeat("\0\n", 32_768), 'last-source'];
+    }
+
+    private static function seal(PendingImageInterface $candidate, Publication $publication, string $scalar): ImageEnvelope
+    {
+        $candidate->append('sources', self::sources());
+        $candidate->append('measurement', [$scalar]);
+
+        return $candidate->seal(
+            $publication->suffix(),
+            $publication->terminal(...),
+            static function (ImageSessionInterface $session) use ($scalar): void {
+                self::assertSame([$scalar], iterator_to_array($session->records('measurement')));
+            },
+            static function (): void {},
+        );
+    }
+
+    private function publish(string $scalar, ?string $pin = null): Publication
+    {
+        $publication = self::publication($this->files, $pin);
+        $candidate = $this->files->beginImage();
+        try {
+            $receipt = self::seal($candidate, $publication, $scalar);
+            $candidate->publish($receipt, static function (): void {});
+        } finally {
+            $candidate->discard();
+        }
+        self::assertSame('committed', $candidate->publicationState());
+
+        return $publication;
+    }
+}
