@@ -65,6 +65,23 @@ final class ThresholdParserTest extends TestCase
         self::assertSame(20, $result['error']);
     }
 
+    /** @return iterable<string, array{false|string, string}> */
+    public static function invalidThresholds(): iterable
+    {
+        yield 'false' => [false, 'bool'];
+        yield 'empty string' => ['', 'string'];
+    }
+
+    #[Test]
+    #[DataProvider('invalidThresholds')]
+    public function itRefusesANonNumericThresholdInsteadOfUsingDefaults(false|string $value, string $type): void
+    {
+        self::expectException(ConfigurationRefusal::class);
+        self::expectExceptionMessage(\sprintf('"rules.fixture.threshold" in configuration file "/project/qmx.yaml" must be number, got %s.', $type));
+
+        self::parse(['threshold' => $value], 'warning', 'error', 10, 20);
+    }
+
     #[Test]
     public function itUsesExplicitWarningAndErrorValues(): void
     {

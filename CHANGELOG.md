@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The `fail_on: info` and `--fail-on=info` errors now explain how to check whether a rule supports changing its severity.
 - Cohesion analysis now handles numeric property names in classes and traits, including reads inside closures.
 - Baseline commands now report a null byte in the `generated` timestamp as a configuration error (exit 3) instead of an internal error.
 

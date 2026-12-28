@@ -35,8 +35,8 @@ final readonly class ExitPolicy
 
     public const string NEVER = 'none';
 
-    public const string INFO_ADVICE = 'Severity "info" is report-only and can no longer be a "fail_on" threshold:'
-        . ' raise the severity of the rule you want to gate on instead.';
+    public const string INFO_ADVICE = 'Severity "info" is report-only and can no longer be a "fail_on" threshold.'
+        . ' Remove the invalid threshold. Raise the severity only if "qmx rules" lists a severity option for that rule.';
 
     /** @var list<array{selector: ChannelSelector, threshold: Severity|false}> */
     private array $selective;

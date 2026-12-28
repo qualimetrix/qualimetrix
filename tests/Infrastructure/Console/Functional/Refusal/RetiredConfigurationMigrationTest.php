@@ -147,6 +147,24 @@ final class RetiredConfigurationMigrationTest extends TestCase
         self::assertSame($expected, $this->refusedPositions($document));
     }
 
+    #[Test]
+    #[TestWith(['architecture.unreached-declaration', true])]
+    #[TestWith(['architecture.layer-violation', false])]
+    public function itQualifiesSeverityAdviceWhenRefusingInfo(string $rule, bool $fromCli): void
+    {
+        $tester = self::tester(CheckCommand::class);
+        $arguments = $this->arguments($fromCli ? '{}' : 'fail_on: info');
+        if ($fromCli) {
+            $arguments['--fail-on'] = 'info';
+        }
+        $tester->execute($arguments + ['--only-rule' => [$rule], '--format' => 'json'], ['capture_stderr_separately' => true]);
+
+        self::assertSame(3, $tester->getStatusCode());
+        $envelope = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertStringContainsString('report-only', $envelope['error']);
+        self::assertStringContainsString('only if "qmx rules" lists a severity option for that rule', $envelope['error']);
+    }
+
     /** The word on the command line replaces the policy, not the judgement of the file that wrote another. */
     #[Test]
     public function itNamesARefusedPolicyWordUnderACommandLineWord(): void

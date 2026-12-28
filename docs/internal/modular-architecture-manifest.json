@@ -15542,22 +15542,8 @@
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Analysis\\Finding\\RuleConfiguration\\OptionForms\\RuleOptionShapeWording": {
-      "path": "src/Analysis/Finding/RuleConfiguration/OptionForms/RuleOptionShapeWording.php",
-      "kind": "class",
-      "owner": "Analysis.Finding",
-      "visibility": "internal",
-      "consumers": []
-    },
     "Qualimetrix\\Analysis\\Finding\\RuleConfiguration\\ProducerOptionsBuild": {
       "path": "src/Analysis/Finding/RuleConfiguration/ProducerOptionsBuild.php",
-      "kind": "class",
-      "owner": "Analysis.Finding",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Analysis\\Finding\\RuleConfiguration\\RuleOptionValueWrittenness": {
-      "path": "src/Analysis/Finding/RuleConfiguration/RuleOptionValueWrittenness.php",
       "kind": "class",
       "owner": "Analysis.Finding",
       "visibility": "internal",
