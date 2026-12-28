@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Format;
 
 use Closure;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
+use LogicException;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
-use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageFilesInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageWriteFailure;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingImageInterface;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
+use RuntimeException;
 use UnexpectedValueException;
 
 /** Bind the decoded owner tuples to the actual transfers, including the early source batch. */
@@ -18,15 +20,11 @@ final class ImageCandidate
 {
     /** @var array<string, string> */
     private array $expected = [];
-    private readonly ObservationReader $reader;
+    private readonly PendingImageInterface $image;
 
-    public function __construct(
-        private readonly PendingImageInterface $image,
-        InstallLimits $limits,
-        string $build,
-        AssignmentRecordsInterface $assignments,
-    ) {
-        $this->reader = new ObservationReader($limits, $build, $assignments);
+    public function __construct(ProjectFilesInterface $files, private readonly ObservationReader $reader)
+    {
+        $this->image = $files instanceof ImageFilesInterface ? $files->beginImage() : throw new LogicException('Expected image storage.');
     }
 
     /** @return 'pending'|'attempting'|'committed' */
@@ -41,9 +39,15 @@ final class ImageCandidate
     }
 
     /** @param iterable<list<mixed>> $rows */
-    public function sources(iterable $rows): void
+    public function sources(iterable $rows): ?RuntimeException
     {
-        $this->image->append('sources', $this->encode('sources', $rows));
+        try {
+            $this->image->append('sources', $this->encode('sources', $rows));
+        } catch (ImageWriteFailure $error) {
+            return $error;
+        }
+
+        return null;
     }
 
     /**

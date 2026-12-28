@@ -13,6 +13,7 @@ final readonly class RecordCursor
 {
     /** @var Generator<int, list<mixed>, void, Publication> */
     private Generator $rows;
+    private bool $partitioned;
 
     /**
      * @param iterable<string>|ImageSessionInterface $lines
@@ -20,6 +21,7 @@ final readonly class RecordCursor
      */
     public function __construct(iterable|ImageSessionInterface $lines, ?array $expected = null)
     {
+        $this->partitioned = $lines instanceof ImageSessionInterface;
         $this->rows = $lines instanceof ImageSessionInterface ? self::image($lines, $expected) : Document::records($lines);
     }
 
@@ -31,7 +33,13 @@ final readonly class RecordCursor
     private static function image(ImageSessionInterface $session, ?array $expected): Generator
     {
         foreach (['sources', 'scope', 'schedule'] as $name) {
+            yield ['section', $name];
             yield from self::tuples($session, $name, $expected);
+        }
+        foreach (['summary', 'measurement'] as $name) {
+            foreach ($session->records($name) as $unused) {
+                throw new UnexpectedValueException('Unexpected data in a reserved snapshot section.');
+            }
         }
         foreach (['roster', 'install', 'graph', 'views'] as $name) {
             yield ['section', $name];
@@ -91,12 +99,25 @@ final readonly class RecordCursor
         return $tuple;
     }
 
-    /** @return iterable<list<mixed>> */
-    public function section(string $tag): iterable
+    /** The line format has no physical boundaries before the roster. */
+    public function enterHeader(string $tag): void
+    {
+        if ($this->partitioned) {
+            $this->enter($tag);
+        }
+    }
+
+    private function enter(string $tag): void
     {
         if ($this->take('section', 2)[1] !== $tag) {
             throw new UnexpectedValueException('Unexpected snapshot section.');
         }
+    }
+
+    /** @return iterable<list<mixed>> */
+    public function section(string $tag): iterable
+    {
+        $this->enter($tag);
         while ($this->at($tag)) {
             yield $this->tuple($tag);
         }

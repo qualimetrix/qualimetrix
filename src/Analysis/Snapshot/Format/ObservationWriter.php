@@ -11,6 +11,8 @@ use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Run\Contract\Observation\RosterRecords;
 use Qualimetrix\Analysis\Run\Contract\Observation\SourceRecord;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageWriteFailure;
 use Qualimetrix\Analysis\Snapshot\Format\Installation\InstallRecords;
 use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
 use UnexpectedValueException;
@@ -25,6 +27,11 @@ final readonly class ObservationWriter
     {
         $this->document = new Document();
         $this->roster = hash_init('sha256');
+    }
+
+    public function verifier(InstallLimits $limits, string $build): ObservationReader
+    {
+        return new ObservationReader($limits, $build, $this->assignments);
     }
 
     /**
@@ -49,7 +56,11 @@ final readonly class ObservationWriter
         yield ['sources', \count($outcomes)];
         foreach ($outcomes as $outcome) {
             // Correlation distinguishes attempts, but must not randomize the readable ID prefix.
-            hash_update($this->roster, RecordLine::encode([$outcome->slot->publishedPath->value(), $outcome->proof?->sha256, $outcome->failure?->value]));
+            try {
+                hash_update($this->roster, RecordLine::encode([$outcome->slot->publishedPath->value(), $outcome->proof?->sha256, $outcome->failure?->value]));
+            } catch (UnexpectedValueException $error) {
+                throw new ImageWriteFailure($error->getMessage(), previous: $error);
+            }
             yield ['source', SourceRecord::encode($outcome)];
         }
     }

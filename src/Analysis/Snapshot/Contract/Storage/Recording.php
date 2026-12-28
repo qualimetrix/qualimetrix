@@ -13,16 +13,11 @@ use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Analysis\Snapshot\Format\ImageCandidate;
 use Qualimetrix\Analysis\Snapshot\Format\ObservationWriter;
 use Qualimetrix\Analysis\Snapshot\Format\Publication;
-use Qualimetrix\Analysis\Snapshot\Format\SnapshotSummary;
 use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
 use RuntimeException;
 
 /**
  * One synchronous transfer. The caller must discard in finally, including on refusal.
- *
- * @phpstan-import-type Summary from SnapshotSelection
- *
- * @qmx-threshold coupling.instability 0.823530 -- One coordinator owns both pending formats until all capture callers select images.
  */
 final class Recording
 {
@@ -43,10 +38,8 @@ final class Recording
         $this->writer = new ObservationWriter($assignments);
         if ($imageLimits === null) {
             $this->pending = $files->begin();
-        } elseif ($files instanceof ImageFilesInterface) {
-            $this->pending = new ImageCandidate($files->beginImage(), $imageLimits, $build, $assignments);
         } else {
-            throw new LogicException('Expected image storage.');
+            $this->pending = new ImageCandidate($files, $this->writer->verifier($imageLimits, $build));
         }
     }
 
@@ -57,16 +50,14 @@ final class Recording
             throw new LogicException('Duplicate source transfer.');
         }
         $this->sources = $outcomes;
+        if ($this->pending instanceof ImageCandidate) {
+            $this->error = $this->pending->sources($this->writer->sourceRows($outcomes));
+
+            return;
+        }
         try {
-            if ($this->pending instanceof PendingFileInterface) {
-                $this->pending->append($this->writer->sources($outcomes));
-            } else {
-                $this->pending->sources($this->writer->sourceRows($outcomes));
-            }
+            $this->pending->append($this->writer->sources($outcomes));
         } catch (RuntimeException $error) {
-            if ($this->pending instanceof ImageCandidate && !$error instanceof ImageWriteFailure) {
-                throw $error;
-            }
             // Preserve the ordinary check result. The failed document cannot be published.
             $this->error = $error;
         }
@@ -83,7 +74,7 @@ final class Recording
 
         $this->maintain($publication);
 
-        return new SnapshotSelection($this->summary($publication, $observation), $observation);
+        return new SnapshotSelection(SnapshotSelection::createdSummary($publication, $observation, $this->maintenanceWarning), $observation);
     }
 
     /**
@@ -93,7 +84,7 @@ final class Recording
     {
         $publication = $this->finish($observation, HistoryCategory::Automatic, null, $checkCancellation);
         $this->maintain($publication);
-        $summary = $this->summary($publication, $observation);
+        $summary = SnapshotSelection::createdSummary($publication, $observation, $this->maintenanceWarning);
         $summary['status'] = 'refreshed';
         $summary['reason'] = $reason;
         if (!$observation->hasReuseProof()) {
@@ -110,17 +101,6 @@ final class Recording
         $this->maintain($publication);
 
         return $publication->id;
-    }
-
-    /** @return Summary */
-    private function summary(Publication $publication, AnalysisObservation $observation): array
-    {
-        $summary = SnapshotSummary::describe($publication, $observation);
-        if ($this->maintenanceWarning !== null) {
-            $summary['warning'] = 'Snapshot cleanup was incomplete.';
-        }
-
-        return $summary;
     }
 
     private function maintain(Publication $publication): void
