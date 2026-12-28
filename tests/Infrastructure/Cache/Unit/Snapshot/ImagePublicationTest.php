@@ -7,6 +7,7 @@ namespace Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot;
 use Closure;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -33,6 +34,7 @@ require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 #[CoversClass(PendingImage::class)]
 #[CoversClass(HeldImage::class)]
 #[CoversClass(ImageSession::class)]
+#[RequiresPhpExtension('sqlite3')]
 final class ImagePublicationTest extends TestCase
 {
     private string $base;

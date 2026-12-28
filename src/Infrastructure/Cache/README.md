@@ -192,7 +192,8 @@ even a failure after linking leaves the final name alone. The caller retains
 the candidate ID for diagnostics.
 
 The internal image path uses `PendingImage` over the same publication
-stage. `SQLite/ImageDatabase` writes ordered sections in a single transaction.
+stage. `SQLite/ImageDatabase` requires PHP SQLite3 with SQLite 3.31 or newer
+and `trusted_schema` disabled. It writes ordered sections in one transaction.
 `SQLite/ImageWorkspace` owns the private database and rollback journal.
 The writer closes before validation. Only the receipt from that validation
 can authorize streaming the same bytes to the stage.
@@ -201,6 +202,9 @@ can authorize streaming the same bytes to the stage.
 Calling the returned factory once consumes a `HeldImage` after unlocking.
 It copies the payload into private scratch while Snapshot checks the envelope.
 Each `ImageSession` cursor retains the workspace through its final row.
+The exhaustion handler retains only `WorkspaceCleanup`, which owns the
+files independently of the session. `ImageBudget` measures headroom at the
+start of source transfer, after analysis and when validation starts.
 The ordinary CLI still selects the line format.
 
 For fixed reads, `SnapshotInput` checks the selected inode against the

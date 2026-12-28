@@ -24,20 +24,11 @@ final class ImageWorkspace
 
     private function __clone() {}
 
-    private static function memoryCeiling(): int
-    {
-        $limit = ini_parse_quantity((string) \ini_get('memory_limit'));
-        $start = memory_get_usage(true);
-        $available = $limit > 0 ? $limit - $start : \PHP_INT_MAX;
-
-        return $start + min(self::MAX_BYTES, $available - max(8_388_608, intdiv($available, 4)));
-    }
-
     /** @param (Closure(Closure(): void): (Closure(): void))|null $registerExhaustion */
     public static function create(string $projectRoot, ?Closure $registerExhaustion = null): self
     {
-        $ceiling = self::memoryCeiling();
-        self::checkMemory($ceiling);
+        $ceiling = ImageBudget::ceiling();
+        ImageBudget::check($ceiling);
         $directory = WorkspaceDirectory::create($projectRoot);
         try {
             $image = WorkspaceFile::database($directory);
@@ -66,8 +57,8 @@ final class ImageWorkspace
             throw new RuntimeException('Expected a new committed snapshot image.');
         }
         $this->started = true;
-        $this->ceiling = self::memoryCeiling();
-        self::checkMemory($this->ceiling);
+        $this->ceiling = ImageBudget::ceiling();
+        ImageBudget::check($this->ceiling);
 
         return $length;
     }
@@ -75,7 +66,7 @@ final class ImageWorkspace
     /** Open SQLite only after extraction, or as the sole writer on a new image. */
     public function path(): string
     {
-        self::checkMemory($this->ceiling);
+        ImageBudget::check($this->ceiling);
         $size = $this->checkSize();
         if ($size === 0 && !$this->started) {
             $this->cleanup->reserveJournal();
@@ -89,7 +80,7 @@ final class ImageWorkspace
     /** @param iterable<string> $chunks */
     public function write(iterable $chunks): void
     {
-        self::checkMemory($this->ceiling);
+        ImageBudget::check($this->ceiling);
         $this->checkSize(0);
         if ($this->started) {
             throw new RuntimeException('Snapshot image extraction already attempted.');
@@ -98,7 +89,7 @@ final class ImageWorkspace
         $this->incomplete = true;
         $total = 0;
         foreach ($chunks as $chunk) {
-            self::checkMemory($this->ceiling);
+            ImageBudget::check($this->ceiling);
             if ($this->cleanup->closed() || $this->cleanup->image->size() !== $total || \strlen($chunk) > self::MAX_BYTES - $total) {
                 throw new RuntimeException('Closed, changed or oversized snapshot image.');
             }
@@ -125,7 +116,7 @@ final class ImageWorkspace
         $this->cleanup->image->checkContents($this->cleanup->journal());
         $handle = $this->cleanup->image->handle;
         for ($offset = 0; $offset < $size; $offset += 65_536) {
-            self::checkMemory($this->ceiling);
+            ImageBudget::check($this->ceiling);
             $length = min(65_536, $size - $offset);
             [$chunk, $warning] = NativeCall::attempt(static fn() => stream_get_contents($handle, $length, $offset));
             if ($chunk === false || $warning !== null || \strlen($chunk) !== $length) {
@@ -133,13 +124,6 @@ final class ImageWorkspace
             }
             yield $chunk;
             $this->checkSize($size);
-        }
-    }
-
-    private static function checkMemory(int $ceiling): void
-    {
-        if (memory_get_usage(true) >= $ceiling) {
-            throw new RuntimeException('Insufficient memory for snapshot image.');
         }
     }
 

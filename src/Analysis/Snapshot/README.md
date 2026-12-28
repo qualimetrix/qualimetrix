@@ -43,7 +43,11 @@ per-file cap. `InstallationLimit` distinguishes exhausted installation
 allowances from a missing binding or unavailable evidence.
 
 Together those counters allow up to 15E entries and 16B bytes of charged
-work for an accepted attempt. They bound the recorded work, not PHP heap
+work for an accepted attempt before storage. Image validation adds independent
+passes for the roster, installation, graph decoding, assignment restoration
+and graph verification. Each uses the corresponding reader limits. The
+writer and reader also hash each ordered section during transfer.
+These counters bound the recorded work, not PHP heap
 or ordinary analysis. Retries can repeat attempt-local work. Installation,
 CLI spelling and discovery counters span attempts. Architecture separately
 limits its process cache to 1,024 slots of 4,096 string bytes each.
@@ -87,7 +91,7 @@ and check the returned publication before exposing any records. Checksums
 detect damage; they do not establish the origin of the data.
 
 `ScopeRecord` hashes the header and individual ordered selector rows.
-`ObservationReader` compares the recorded roots and generated policy to
+`ObservationReader` selects the input format. `ObservationReplay` compares the recorded roots and generated policy to
 the discovery evidence. `Installation/InstallConsistency` checks the
 recorded root selection and placement evidence before closed replay.
 The assignment owner compares the schedule, names, contexts and declaration
