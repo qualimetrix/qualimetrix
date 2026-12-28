@@ -263,7 +263,15 @@ final class ImagePublicationTest extends TestCase
         mkdir($scratch, 0700);
         $result = ChildProcess::run([
             \PHP_BINARY, '-d', 'sys_temp_dir=' . $scratch, '-r',
-            'require $argv[1]; $argv[2]::replaceSealedImage($argv[3]); echo "verified";',
+            <<<'PHP'
+                namespace Qualimetrix\Infrastructure\Cache\Snapshot;
+                function filesize($path) {
+                    throw new \LogicException('Must measure the held image.');
+                }
+                require $argv[1];
+                $argv[2]::replaceSealedImage($argv[3]);
+                echo "verified";
+                PHP,
             \dirname(__DIR__, 5) . '/vendor/autoload.php', self::class, $this->base,
         ]);
         self::assertSame(0, $result['exitCode'], $result['stderr'] . $result['stdout']);

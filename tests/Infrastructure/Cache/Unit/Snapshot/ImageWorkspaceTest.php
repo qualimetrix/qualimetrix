@@ -10,6 +10,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Core\FileTarget\FileTargetFailure;
+use Qualimetrix\Core\FileTarget\FileTargetFailureKind;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageWorkspace;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\WorkspaceCleanup;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\WorkspaceDirectory;
@@ -71,7 +73,7 @@ final class ImageWorkspaceTest extends TestCase
     {
         $workspace = ImageWorkspace::create(__DIR__);
         $path = $workspace->path();
-        $failure = new RuntimeException('producer');
+        $failure = new FileTargetFailure(FileTargetFailureKind::PartialWrite, 'producer', 'source failure');
         $producer = static function () use ($failure): Generator {
             yield "partial\0";
             throw $failure;
@@ -239,6 +241,46 @@ final class ImageWorkspaceTest extends TestCase
     public function itRefusesScratchInsideTheCanonicalProject(): void
     {
         self::refuses(static fn() => ImageWorkspace::create(sys_get_temp_dir() . '/.'));
+    }
+
+    #[Test]
+    #[TestWith(['create', 'Cannot create private snapshot image.'])]
+    #[TestWith(['write', 'Cannot write private snapshot image.'])]
+    public function itRedactsCoreScratchDiagnostics(string $operation, string $expected): void
+    {
+        $script = <<<'PHP'
+            namespace Qualimetrix\Core\FileTarget {
+                function fopen($path, $mode) {
+                    if ($GLOBALS['argv'][3] === 'create' && str_starts_with(basename(dirname($path)), 'qmx-')) {
+                        trigger_error('native details: ' . $path, E_USER_WARNING);
+                        return false;
+                    }
+                    return \fopen($path, $mode);
+                }
+            }
+            namespace Qualimetrix\Core\FileTarget\Publication {
+                function fwrite($handle, $bytes) {
+                    trigger_error('native details: ' . stream_get_meta_data($handle)['uri'], E_USER_WARNING);
+                    return false;
+                }
+            }
+            namespace {
+                require $argv[1];
+                try {
+                    $workspace = Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageWorkspace::create($argv[2]);
+                    $workspace->write(['payload']);
+                } catch (RuntimeException $error) {
+                    echo $error->getMessage();
+                    if ($error->getPrevious() !== null) {
+                        exit(2);
+                    }
+                }
+            }
+            PHP;
+        $result = ChildProcess::run([\PHP_BINARY, '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', __DIR__, $operation]);
+        self::assertSame(0, $result['exitCode']);
+        self::assertSame('', $result['stderr']);
+        self::assertSame($expected, $result['stdout']);
     }
 
     #[Test]

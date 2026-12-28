@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
 
 use Qualimetrix\Core\FileTarget\FileIdentity;
+use Qualimetrix\Core\FileTarget\FileTargetFailure;
 use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Core\FileTarget\PrivateGroup\ProcessOwner;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -56,7 +57,11 @@ final readonly class WorkspaceDirectory
         if (str_starts_with($root . '/', rtrim($project, '/') . '/') || str_contains(strtolower($root) . '/', '/snapshots/')) {
             throw new RuntimeException('Snapshot scratch must be outside the project and history.');
         }
-        $uid = ProcessOwner::effectiveUid($root);
+        try {
+            $uid = ProcessOwner::effectiveUid($root);
+        } catch (FileTargetFailure) {
+            throw new RuntimeException('Cannot verify snapshot workspace ownership.');
+        }
         self::checkParents($root, $uid, FileIdentity::fromStat(self::inspect($project)));
 
         return [$root, $uid];

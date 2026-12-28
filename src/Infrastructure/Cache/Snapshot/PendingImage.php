@@ -13,7 +13,6 @@ use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingImageInterface;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseFailure;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageDatabase;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageWorkspace;
-use RuntimeException;
 use Throwable;
 
 final class PendingImage implements PendingImageInterface
@@ -60,13 +59,7 @@ final class PendingImage implements PendingImageInterface
         $this->writer = null;
         $cancel();
         $database->seal();
-        $this->workspace->startValidation();
-        $path = $this->workspace->path();
-        clearstatcache(true, $path);
-        $length = filesize($path);
-        if ($length === false) {
-            throw new RuntimeException('Cannot measure snapshot image.');
-        }
+        $length = $this->workspace->startValidation();
         $receipt = ImageEnvelope::seal($suffix, $length, $this->workspace->chunks(), $terminal);
         $session = new ImageSession($this->workspace, $receipt->terminal);
         $cancel();

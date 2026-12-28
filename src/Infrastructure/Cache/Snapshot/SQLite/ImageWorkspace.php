@@ -6,7 +6,6 @@ namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
 
 use Closure;
 use Qualimetrix\Core\FileTarget\NativeCall;
-use Qualimetrix\Core\FileTarget\Publication\HeldTarget;
 use RuntimeException;
 use Throwable;
 
@@ -60,14 +59,17 @@ final class ImageWorkspace
     }
 
     /** The analysis result now occupies the heap. Reserve a quarter of remaining space for readback. */
-    public function startValidation(): void
+    public function startValidation(): int
     {
-        if ($this->started || $this->cleanup->journal() === null || $this->checkSize() === 0) {
+        $length = $this->checkSize();
+        if ($this->started || $this->cleanup->journal() === null || $length === 0) {
             throw new RuntimeException('Expected a new committed snapshot image.');
         }
         $this->started = true;
         $this->ceiling = self::memoryCeiling();
         self::checkMemory($this->ceiling);
+
+        return $length;
     }
 
     /** Open SQLite only after extraction, or as the sole writer on a new image. */
@@ -101,7 +103,7 @@ final class ImageWorkspace
                 throw new RuntimeException('Closed, changed or oversized snapshot image.');
             }
             $total += \strlen($chunk);
-            HeldTarget::writeToStream($this->cleanup->image->handle, $chunk, 'snapshot image');
+            $this->cleanup->image->write($chunk);
         }
         $this->incomplete = false;
         try {

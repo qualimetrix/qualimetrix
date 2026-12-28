@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
 
 use Qualimetrix\Core\FileTarget\FileIdentity;
+use Qualimetrix\Core\FileTarget\FileTargetFailure;
 use Qualimetrix\Core\FileTarget\NativeCall;
+use Qualimetrix\Core\FileTarget\Publication\HeldTarget;
 use Qualimetrix\Core\FileTarget\TemporarySibling;
 use Qualimetrix\Core\Path\AbsolutePath;
 use RuntimeException;
@@ -23,9 +25,22 @@ final readonly class WorkspaceFile
     public static function database(WorkspaceDirectory $directory): self
     {
         $directory->check();
-        $file = TemporarySibling::create($directory->path);
+        try {
+            $file = TemporarySibling::create($directory->path);
+        } catch (FileTargetFailure) {
+            throw new RuntimeException('Cannot create private snapshot image.');
+        }
 
         return new self($directory, $file->path(), $file->takeHandle());
+    }
+
+    public function write(string $chunk): void
+    {
+        try {
+            HeldTarget::writeToStream($this->handle, $chunk, 'snapshot image');
+        } catch (FileTargetFailure) {
+            throw new RuntimeException('Cannot write private snapshot image.');
+        }
     }
 
     /** Reserve the rollback journal before a single DELETE-mode transaction. */
