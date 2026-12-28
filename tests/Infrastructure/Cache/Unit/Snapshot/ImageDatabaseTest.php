@@ -6,6 +6,7 @@ namespace Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot;
 
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -14,6 +15,7 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseRecords;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseSchema;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseSection;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageDatabase;
+use ReflectionProperty;
 use SQLite3;
 use WeakReference;
 
@@ -22,6 +24,7 @@ use WeakReference;
 #[CoversClass(DatabaseRecords::class)]
 #[CoversClass(DatabaseSchema::class)]
 #[CoversClass(DatabaseSection::class)]
+#[RequiresPhpExtension('sqlite3')]
 final class ImageDatabaseTest extends TestCase
 {
     private string $image;
@@ -96,6 +99,35 @@ final class ImageDatabaseTest extends TestCase
     }
 
     #[Test]
+    #[TestWith([0])]
+    #[TestWith([2])]
+    public function itReportsThePageLimitOnTheFirstOrLastInsert(int $preceding): void
+    {
+        $writer = ImageDatabase::create($this->image);
+        $connection = new ReflectionProperty(ImageDatabase::class, 'db')->getValue($writer);
+        self::assertInstanceOf(SQLite3::class, $connection);
+        self::assertSame(2, $connection->querySingle('PRAGMA max_page_count=2'));
+        $rows = array_fill(0, $preceding, 'small');
+        $rows[] = str_repeat('x', 65_536);
+        try {
+            $writer->append('sources', $rows);
+            self::fail('SQLite page limit ignored.');
+        } catch (DatabaseFailure $failure) {
+            self::assertSame($preceding, $connection->querySingle('SELECT total_changes()'));
+            self::assertSame(13, $failure->getCode());
+            self::assertStringContainsString('size limit', $failure->getMessage());
+            self::assertStringContainsString('disk space', $failure->getMessage());
+            self::assertStringNotContainsString($this->image, $failure->getMessage());
+            self::assertNull($failure->getPrevious());
+        } finally {
+            $writer->close();
+        }
+        clearstatcache(true, $this->image);
+        self::assertSame(0, filesize($this->image));
+        self::assertFileDoesNotExist($this->image . '-journal');
+    }
+
+    #[Test]
     public function itRollsBackAfterAnExclusiveCommitLockIsRefused(): void
     {
         $writer = ImageDatabase::create($this->image);
@@ -106,6 +138,7 @@ final class ImageDatabaseTest extends TestCase
             $writer->seal();
             self::fail('Committed despite an active reader.');
         } catch (DatabaseFailure $failure) {
+            self::assertSame(5, $failure->getCode());
             self::assertNull($failure->getPrevious());
         } finally {
             $other->close();
@@ -187,6 +220,8 @@ final class ImageDatabaseTest extends TestCase
             ImageDatabase::open($this->image)->verify();
             self::fail('Damaged page accepted.');
         } catch (DatabaseFailure $failure) {
+            self::assertSame(11, $failure->getCode());
+            self::assertStringContainsString('Damaged', $failure->getMessage());
             self::assertNull($failure->getPrevious());
             self::assertStringNotContainsString($this->image, $failure->getMessage());
         }

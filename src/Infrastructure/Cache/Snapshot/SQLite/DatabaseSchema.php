@@ -25,8 +25,11 @@ final class DatabaseSchema
                 $db->exec('PRAGMA query_only=ON');
             }
 
-            return $db->querySingle('PRAGMA trusted_schema') === 0
-                && $db->querySingle('PRAGMA foreign_keys') === 1
+            if ($db->querySingle('PRAGMA trusted_schema') !== 0) {
+                throw new DatabaseFailure('Snapshot storage requires SQLite with trusted_schema disabled.');
+            }
+
+            return $db->querySingle('PRAGMA foreign_keys') === 1
                 && $db->querySingle('PRAGMA query_only') === (int) $readOnly;
         });
 
@@ -57,14 +60,17 @@ final class DatabaseSchema
     {
         self::checkHeader($path, self::fileSize($path));
         $db = self::connect($path, \SQLITE3_OPEN_READONLY);
-        DatabaseFailure::checked(static fn(): bool => $db->querySingle('PRAGMA user_version') === 1
-            && $db->querySingle('SELECT type, name, tbl_name, rootpage, sql FROM sqlite_master', true) === [
-                'type' => 'table',
-                'name' => 'records',
-                'tbl_name' => 'records',
-                'rootpage' => 2,
-                'sql' => self::TABLE,
-            ]);
+        $version = DatabaseFailure::checked(static fn() => $db->querySingle('PRAGMA user_version'));
+        $schema = DatabaseFailure::checked(static fn() => $db->querySingle('SELECT type, name, tbl_name, rootpage, sql FROM sqlite_master', true));
+        if ($version !== 1 || $schema !== [
+            'type' => 'table',
+            'name' => 'records',
+            'tbl_name' => 'records',
+            'rootpage' => 2,
+            'sql' => self::TABLE,
+        ]) {
+            throw new DatabaseFailure('Unsupported snapshot SQLite schema or version.');
+        }
 
         return $db;
     }
@@ -73,6 +79,9 @@ final class DatabaseSchema
     {
         if (!\extension_loaded('sqlite3') || !class_exists(SQLite3::class, false)) {
             throw new DatabaseFailure('Enable ext-sqlite3 in PHP CLI for snapshots.');
+        }
+        if (SQLite3::version()['versionNumber'] < 3_031_000) {
+            throw new DatabaseFailure('Snapshot storage requires SQLite 3.31.0 or later.');
         }
         clearstatcache(true, $path);
         $stat = DatabaseFailure::checked(static fn() => lstat($path));
