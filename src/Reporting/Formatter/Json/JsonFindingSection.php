@@ -8,8 +8,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
-use Qualimetrix\Reporting\FindingPublication\FindingRecord;
-use Qualimetrix\Reporting\FindingPublication\PublishedFinding;
+use Qualimetrix\Reporting\Publication\Structured\FindingRecord;
 
 final class JsonFindingSection
 {
@@ -97,7 +96,7 @@ final class JsonFindingSection
      */
     private static function identitySortKey(Finding $finding): array
     {
-        $edge = PublishedFinding::edge($finding);
+        $edge = FindingRecord::edge($finding);
 
         return [
             $finding->channel()->code,

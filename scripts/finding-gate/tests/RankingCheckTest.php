@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace QmxFindingGate\Tests;
 
-use PHPUnit\Framework\Attributes\{DataProvider, Group, Test};
+use PHPUnit\Framework\Attributes\{DataProvider, Group, Test, TestWith};
 use PHPUnit\Framework\TestCase;
 use QmxFindingGate\{BaselineEligibility, DeclaredFields, DeclaredRecords, DeclaredValues, FailureClass, Fs, GateError, GateModes, GateReport, Options, RankingSchema, ReportRecords, SyntheticTree, Tsv, ValueCheck};
 use ReflectionMethod;
@@ -12,6 +12,9 @@ use ReflectionMethod;
 /** @phpstan-import-type Specification from SyntheticTree */
 final class RankingCheckTest extends TestCase
 {
+    private const CURRENT = 'src/Reporting/Publication/Structured/FindingRecord.php';
+    private const PREVIOUS = 'src/Reporting/FindingPublication/FindingRecord.php';
+
     public static function setUpBeforeClass(): void
     {
         require_once \dirname(__DIR__) . '/classes.php';
@@ -332,23 +335,93 @@ final class RankingCheckTest extends TestCase
         }
     }
 
+    private static function installSpread(string $root, string $file): string
+    {
+        $path = '/src/Reporting/Formatter/Json/';
+        foreach (['JsonFindingSection.php', 'JsonFormatter.php'] as $name) {
+            Fs::write($root . $path . $name, Fs::read(\dirname(__DIR__, 3) . $path . $name));
+        }
+        $tuple = $root . '/finding-gate/equivalence-tuple.tsv';
+        Fs::write($tuple, str_replace(self::CURRENT, $file, Fs::read($tuple)));
+        Fs::write($root . '/' . self::PREVIOUS, Fs::read($root . '/' . self::CURRENT));
+
+        return $root . '/' . $file;
+    }
+
     #[Test]
-    public function itDerivesTheRankedSpreadFromItsOwnPhysicalPublisherAndRejectsCollisions(): void
+    #[TestWith([self::CURRENT])]
+    #[TestWith([self::PREVIOUS])]
+    public function itDerivesTheRankedSpreadFromItsOwnPhysicalPublisherAndRejectsCollisions(string $file): void
     {
         self::assertSame(RankingSchema::FIELDS, RankingSchema::derive(\dirname(__DIR__, 3))->fields);
         $root = SyntheticTree::fixture(SyntheticTree::clean());
         try {
-            $path = '/src/Reporting/Formatter/Json/';
-            foreach (['JsonFindingSection.php', 'JsonFormatter.php'] as $name) {
-                Fs::write($root . $path . $name, Fs::read(\dirname(__DIR__, 3) . $path . $name));
-            }
-            $publisher = $root . '/src/Reporting/FindingPublication/FindingRecord.php';
+            $publisher = self::installSpread($root, $file);
             Fs::write($publisher, str_replace("'view' => null,", "'other' => null,", Fs::read($publisher)));
             self::assertContains('other', RankingSchema::derive($root)->fields);
+            self::assertSame($file === self::CURRENT, \in_array('other', \QmxFindingGate\EquivalenceTuple::derive($root)->fields, true));
             Fs::write($publisher, str_replace("'other' => null,", "'rank' => null,", Fs::read($publisher)));
             $this->expectException(GateError::class);
             $this->expectExceptionMessage('duplicate field');
             RankingSchema::derive($root);
+        } finally {
+            SyntheticTree::remove($root);
+        }
+    }
+
+    #[Test]
+    #[TestWith(['missing', 'Cannot read'])]
+    #[TestWith(['mixed', 'one recognized finding publisher'])]
+    #[TestWith(['unknown', 'one recognized finding publisher'])]
+    #[TestWith(['legacy', 'one recognized finding publisher'])]
+    #[TestWith(['empty', 'one recognized finding publisher'])]
+    public function itRefusesUnprovenSpreadSourcesEvenWithACurrentPublisher(string $shape, string $message): void
+    {
+        $root = SyntheticTree::fixture(SyntheticTree::clean());
+        try {
+            $publisher = self::installSpread($root, self::PREVIOUS);
+            $tuple = $root . '/finding-gate/equivalence-tuple.tsv';
+            $rows = match ($shape) {
+                'mixed' => [['file', self::CURRENT . '::of'], ['line', self::PREVIOUS . '::of']],
+                'unknown' => [['file', 'src/Other.php::of']],
+                'legacy' => [['file', 'src/Reporting/Formatter/Json/JsonFindingSection.php::formatFinding']],
+                'missing' => [['file', self::PREVIOUS . '::of']],
+                'empty' => [],
+                default => self::fail('Unknown publisher fixture.'),
+            };
+            Fs::write($tuple, Tsv::render(['field', 'source'], $rows));
+            Fs::write($root . '/src/Other.php', Fs::read($publisher));
+            if ($shape === 'missing') {
+                self::assertTrue(unlink($publisher));
+            }
+            if ($shape === 'legacy') {
+                self::assertSame('legacy', ReportRecords::codecOf($root));
+            }
+            $this->expectException(GateError::class);
+            $this->expectExceptionMessage($message);
+            RankingSchema::derive($root);
+        } finally {
+            SyntheticTree::remove($root);
+        }
+    }
+
+    #[Test]
+    public function itChecksThePreviousSpreadLiteralEvenWhenBothRankingsAreEmpty(): void
+    {
+        $tree = self::rankedTree([], [], 0);
+        $root = SyntheticTree::fixture($tree);
+        try {
+            self::installSpread($root, self::CURRENT);
+            $same = RecordedComparison::reportAt($tree, $root, static function (string $reference): void {
+                self::installSpread($reference, self::PREVIOUS);
+                self::assertTrue(unlink($reference . '/' . self::CURRENT));
+            });
+            self::assertSame(GateReport::EXIT_GREEN, $same->exitCode(), $same->render());
+            $changed = RecordedComparison::reportAt($tree, $root, static function (string $reference): void {
+                $publisher = self::installSpread($reference, self::PREVIOUS);
+                Fs::write($publisher, str_replace("'view' => null,", "'other' => null,", Fs::read($publisher)));
+            });
+            self::assertContains(FailureClass::RANKING_PROJECTION_MISMATCH, $changed->failureClasses(), $changed->render());
         } finally {
             SyntheticTree::remove($root);
         }

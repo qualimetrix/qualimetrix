@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Reporting\Formatter\Text;
+namespace Qualimetrix\Reporting\FindingPublication;
 
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
+use Qualimetrix\Reporting\Publication\Structured\PublishedNumber;
 
 /**
  * Renders the "accepted at 25, now 31" fragment a measured breach carries
@@ -37,7 +38,7 @@ final class AcceptedLevelNarrator
 
         $current = $accepted->shape() === ChannelShape::Occurrence
             ? $accepted->currentCount
-            : self::formatCurrent($finding->metricValue);
+            : self::formatCurrent(PublishedNumber::finite($finding->metricValue));
 
         return 'worsened: accepted at ' . $accepted->describe() . ($current === null ? '' : ', now ' . $current);
     }
@@ -50,10 +51,6 @@ final class AcceptedLevelNarrator
     private static function formatCurrent(int|float|null $value): ?string
     {
         if ($value === null) {
-            return null;
-        }
-
-        if (\is_float($value) && !is_finite($value)) {
             return null;
         }
 

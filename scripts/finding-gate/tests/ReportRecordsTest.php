@@ -54,13 +54,13 @@ final class ReportRecordsTest extends TestCase
     }
 
     #[Test]
-    #[TestWith([false])]
-    #[TestWith([true])]
-    public function itReadsTheCurrentPublisherOnTheReferenceTreeAsCurrentHtmlAndProse(bool $previousLocation): void
+    #[TestWith([null])]
+    #[TestWith(['src/Reporting/FindingPublication/FindingRecord.php'])]
+    #[TestWith(['src/Reporting/Formatter/FindingRecord.php'])]
+    public function itReadsTheCurrentPublisherOnTheReferenceTreeAsCurrentHtmlAndProse(?string $previous): void
     {
-        if ($previousLocation) {
-            $current = 'src/Reporting/FindingPublication/FindingRecord.php';
-            $previous = 'src/Reporting/Formatter/FindingRecord.php';
+        if ($previous !== null) {
+            $current = 'src/Reporting/Publication/Structured/FindingRecord.php';
             Fs::write($this->root . '/' . $previous, Fs::read($this->root . '/' . $current));
             $tuple = $this->root . '/' . \QmxFindingGate\EquivalenceTuple::TRACKED_PATH;
             Fs::write($tuple, str_replace($current, $previous, Fs::read($tuple)));

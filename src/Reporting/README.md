@@ -34,8 +34,9 @@ values. `Contract/Formatting` owns the formatter and registry ports together
 with the rendering context and grouping vocabulary consumed by Console format
 binding. Services stay outside that surface: `ReportBuilder`, formatters,
 registry, health enrichment and finding projection remain implementation.
-Coverage projects collection failures; FindingPublication owns the common
-structured finding record; Publication owns rendered bytes and encoding policy.
+Coverage projects collection failures; FindingPublication owns shared finding
+messages and locations. Publication owns rendered bytes and encoding policy;
+Publication/Structured builds shared records and normalizes their numbers.
 Each output protocol has its own formatter subject.
 
 ## Structure
@@ -91,8 +92,8 @@ Reporting/
 │   ├── SuppressionCompositionBuilder.php
 │   └── SuppressionMechanism.php
 ├── FindingPublication/
+│   ├── AcceptedLevelNarrator.php
 │   ├── FindingPlace.php
-│   ├── FindingRecord.php
 │   └── PublishedFinding.php
 ├── FormatOptions/
 │   ├── FormatOptionKeysInterface.php
@@ -126,8 +127,7 @@ Reporting/
 │   │   ├── JsonViolation.php
 │   │   ├── JsonFormatter.php
 │   │   ├── JsonHealthSection.php
-│   │   ├── JsonOffenderSection.php
-│   │   └── JsonSanitizer.php
+│   │   └── JsonOffenderSection.php
 │   ├── MetricsJson/
 │   │   └── MetricsJsonFormatter.php
 │   ├── Ordering/
@@ -151,7 +151,6 @@ Reporting/
 │   ├── Suppressed/
 │   │   └── SuppressedFormatter.php
 │   ├── Text/
-│   │   ├── AcceptedLevelNarrator.php
 │   │   ├── CoverageNarrator.php
 │   │   └── TextFormatter.php
 │   └── FormatterRegistry.php
@@ -173,6 +172,9 @@ Reporting/
 │   ├── InheritanceDepthCompleteness.php
 │   └── SummaryEnricher.php
 ├── Publication/
+│   ├── Structured/
+│   │   ├── FindingRecord.php
+│   │   └── PublishedNumber.php
 │   ├── FormattedReport.php
 │   ├── PublicationKind.php
 │   └── PublishedUtf8.php
@@ -195,10 +197,13 @@ visits it. The normal path holds one expanded row at a time alongside the
 encoded string. UTF-8 recovery materializes the repaired document, using
 the serialized rows so that grouped findings retain their exact shape.
 
-`FindingPublication\FindingRecord` builds the same fields for JSON violations,
+`Publication\Structured\FindingRecord` builds the same fields for JSON violations,
 ranked topIssues and HTML: file, line, subject, symbol, channel, view, occurrence,
 edge, namespace, namespaces, rule, code, severity, message, recommendation, metricValue,
 threshold, techDebtMinutes, acceptedLevel, baselineVerdict and baselineReason.
+`PublishedNumber` preserves integers and finite floats and maps non-finite
+values to null before encoding. JSON health and offender sections use the
+same conversion for scores and metric maps.
 `Report` carries one required `FileNamespaceIndex`. The presenter creates it
 once from the measured repository and passes that same instance to selection
 and report assembly; enrichment preserves it. A standalone `ReportBuilder`
@@ -674,7 +679,7 @@ open successful JSON responses with it.
 including a literal `%` as `%25`, keeping byte-distinct groups separate.
 Decode a key with `rawurldecode`; `file` remains display text.
 
-**`message` / `recommendation`:** the finding's message and its optional recommendation, under the same two keys in `violations` and `topIssues` (see `Formatter\PublishedFinding`).
+**`message` / `recommendation`:** the finding's message and its optional recommendation, under the same two keys in `violations` and `topIssues` (see `Publication\Structured\FindingRecord`).
 
 **`outOfScope`:** always present. `null` without `--namespace`/`--class`; under a selection, `{violationCount, errorCount, warningCount, infoCount, identities}` of the run's findings the selection left out, zeroes when it left none. The exit code is resolved over `summary` and `outOfScope` together. `metrics` publishes the same count names and identities; `sarif`, `github` and `html` add one diagnostic entry under `drill-down.out-of-scope` only when something lies outside (see `DrillDown\OutOfScopeFindings`). `gitlab` and `checkstyle` have no entry that is not a finding to their consumer, so `FormatterInterface::FORMATS_WITHOUT_PARTIAL_VIEW_NOTICE` names them and the command line refuses a selection under them. `suppressed` describes the whole run and refuses either selector before analysis.
 
@@ -1003,7 +1008,7 @@ bin/qmx check src/ --format=suppressed > suppressed.json
 
 ```php
 $finding->severity      // Severity enum (Error, Warning, Info)
-$finding->message       // Finding description; publish it through Formatter\PublishedFinding, not by hand
+$finding->message       // Use FindingPublication\PublishedFinding for single-slot messages
 $finding->explainedRecommendation()  // ?string — human-readable advice for a selected record
 $finding->threshold     // int|float|null — threshold that was exceeded
 $finding->ruleName      // Rule name
@@ -1078,7 +1083,7 @@ severity, `no-entry` means no recognised identity, and null marks unjudged
 findings. For occurrence breaches `acceptedLevel.currentCount` is measured
 before selection; a single member cannot tell the size of its group.
 
-`AcceptedLevelNarrator` renders accepted/current breach values or the explicit
+`FindingPublication\AcceptedLevelNarrator` renders accepted/current breach values or the explicit
 not-compared reason. Text/detail, Summary/detail, Checkstyle, GitLab, GitHub and
 SARIF carry that narration. JSON and HTML carry structured acceptedLevel,
 baselineVerdict and baselineReason; the HTML viewer also marks `no-entry`. The `baseline` block counts entries before selection.

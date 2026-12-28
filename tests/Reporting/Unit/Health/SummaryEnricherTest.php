@@ -673,7 +673,7 @@ final class SummaryEnricherTest extends TestCase
         $filter = new \Qualimetrix\Reporting\DrillDown\FindingFilter();
         $selector = new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\DrillDown\WorstClassDrillDown();
         $summary = new \Qualimetrix\Reporting\Formatter\Summary\OffenderListRenderer($filter, $selector);
-        $json = new \Qualimetrix\Reporting\Formatter\Json\JsonOffenderSection($selector, $filter, new \Qualimetrix\Reporting\Formatter\Json\JsonSanitizer());
+        $json = new \Qualimetrix\Reporting\Formatter\Json\JsonOffenderSection($selector, $filter);
         $context = new \Qualimetrix\Reporting\Contract\Formatting\FormatterContext(namespace: \Qualimetrix\Tests\Core\Unit\Pattern\NamespacePatternStub::exact('App'));
         self::assertSame([$record], $summary->resolveWorstClasses($report, $context));
         $lines = [];

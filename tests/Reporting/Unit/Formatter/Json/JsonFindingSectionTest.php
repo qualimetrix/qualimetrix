@@ -21,21 +21,19 @@ use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\Formatter\Json\JsonFindingSection;
-use Qualimetrix\Reporting\Formatter\Json\JsonSanitizer;
 use Qualimetrix\Tests\Analysis\Evidence\Prioritization\Support\StubRemediationMinutes;
 use Qualimetrix\Tests\Analysis\Finding\Support\StubChannelDeclarationRegistry;
 
 #[CoversClass(JsonFindingSection::class)]
-#[CoversClass(\Qualimetrix\Reporting\FindingPublication\PublishedFinding::class)]
+#[CoversClass(\Qualimetrix\Reporting\Publication\Structured\FindingRecord::class)]
 final class JsonFindingSectionTest extends TestCase
 {
     private JsonFindingSection $section;
 
     protected function setUp(): void
     {
-        $this->section = new JsonFindingSection(new \Qualimetrix\Reporting\FindingPublication\FindingRecord(
+        $this->section = new JsonFindingSection(new \Qualimetrix\Reporting\Publication\Structured\FindingRecord(
             new RemediationTimeRegistry(StubChannelDeclarationRegistry::alwaysHigherMagnitude(), StubRemediationMinutes::withRealValues()),
-            new JsonSanitizer(),
         ));
     }
 
@@ -253,6 +251,36 @@ final class JsonFindingSectionTest extends TestCase
 
         self::assertNull($result[0]['metricValue']);
         self::assertNull($result[0]['threshold']);
+    }
+
+    #[Test]
+    public function itPreservesTheNumericTypesOfBothFieldsBeforeEncoding(): void
+    {
+        $context = new FormatterContext();
+        $namespaces = \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex::fromRepository(null);
+        foreach ([
+            [9_007_199_254_740_993, 9_007_199_254_740_993],
+            [12.0, 12.0],
+            [-0.125, -0.125],
+            [null, null],
+            [\NAN, null],
+            [\INF, null],
+            [-\INF, null],
+        ] as [$value, $expected]) {
+            $finding = self::finding(
+                location: Location::none(),
+                symbolPath: SymbolPath::forProject(),
+                ruleName: 'complexity.ccn',
+                code: 'complexity.ccn',
+                message: 'Numeric finding',
+                severity: Severity::Warning,
+                metricValue: $value,
+                threshold: $value,
+            );
+            $row = $this->section->formatFinding($finding, $context, $namespaces);
+            self::assertSame($expected, $row['metricValue']);
+            self::assertSame($expected, $row['threshold']);
+        }
     }
 
     // --- sort ---

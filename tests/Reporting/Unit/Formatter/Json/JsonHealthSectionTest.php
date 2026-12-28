@@ -17,7 +17,6 @@ use Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Score\HealthSc
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\Contract\Report\Report;
 use Qualimetrix\Reporting\Formatter\Json\JsonHealthSection;
-use Qualimetrix\Reporting\Formatter\Json\JsonSanitizer;
 use Qualimetrix\Reporting\Health\HealthScoreResolver;
 
 #[CoversClass(JsonHealthSection::class)]
@@ -28,7 +27,7 @@ final class JsonHealthSectionTest extends TestCase
     protected function setUp(): void
     {
         $resolver = new HealthScoreResolver(new HealthScoreDrillDown(self::createStub(ComputedMetricDefinitionCatalogInterface::class), new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Metadata\HealthDecompositionCatalog(new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Evaluation\ComputedMetricExpression())));
-        $this->section = new JsonHealthSection($resolver, new JsonSanitizer());
+        $this->section = new JsonHealthSection($resolver);
     }
 
     /**

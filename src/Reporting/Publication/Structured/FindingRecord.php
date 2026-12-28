@@ -2,12 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Reporting\FindingPublication;
+namespace Qualimetrix\Reporting\Publication\Structured;
 
 use Qualimetrix\Analysis\Evidence\Prioritization\Debt\RemediationTimeRegistry;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
-use Qualimetrix\Reporting\Formatter\Json\JsonSanitizer;
 
 /**
  * The finding fields shared by structured reports and ranked issues.
@@ -18,7 +17,6 @@ final readonly class FindingRecord
 {
     public function __construct(
         private RemediationTimeRegistry $remediationTimeRegistry,
-        private JsonSanitizer $sanitizer,
     ) {}
 
     /**
@@ -39,7 +37,7 @@ final readonly class FindingRecord
         $file = $finding->location->file === null
             ? null
             : $context->relativizePath($finding->location->file);
-        $baseline = PublishedFinding::baselineFields($finding);
+        $baseline = self::baselineFields($finding);
 
         return [
             'file' => $file,
@@ -49,7 +47,7 @@ final readonly class FindingRecord
             'channel' => $finding->channel()->code,
             'view' => $finding->view(),
             'occurrence' => $finding->occurrenceKey?->value,
-            'edge' => PublishedFinding::edge($finding),
+            'edge' => self::edge($finding),
             'namespace' => \count($namespaces) === 1 ? $namespaces[0] : null,
             'namespaces' => $namespaces,
             'rule' => $finding->ruleName,
@@ -57,8 +55,8 @@ final readonly class FindingRecord
             'severity' => $finding->severity->value,
             'message' => $finding->message,
             'recommendation' => $finding->explainedRecommendation(),
-            'metricValue' => $this->sanitizer->sanitizeNumeric($finding->metricValue),
-            'threshold' => $this->sanitizer->sanitizeNumeric($finding->threshold),
+            'metricValue' => PublishedNumber::finite($finding->metricValue),
+            'threshold' => PublishedNumber::finite($finding->threshold),
             'techDebtMinutes' => $this->remediationTimeRegistry->getMinutesForFinding($finding),
             'acceptedLevel' => $baseline['acceptedLevel'],
             'baselineVerdict' => $baseline['baselineVerdict'],
@@ -66,4 +64,43 @@ final readonly class FindingRecord
         ];
     }
 
+    /**
+     * The dependency edge a finding is about, as the structured surfaces
+     * publish it under `edge`.
+     *
+     * @return ?array{target: string, type?: string}
+     */
+    public static function edge(Finding $finding): ?array
+    {
+        if ($finding->dependencyTarget === null) {
+            return null;
+        }
+
+        $target = $finding->dependencyTarget->toCanonical();
+        if ($finding->dependencyType === null) {
+            return ['target' => $target];
+        }
+
+        return [
+            'type' => $finding->dependencyType->value,
+            'target' => $target,
+        ];
+    }
+
+    /** @return array{acceptedLevel: ?array{shape: string, describe: string, count: int, currentCount?: int}, baselineVerdict: ?string, baselineReason: ?string} */
+    private static function baselineFields(Finding $finding): array
+    {
+        $accepted = $finding->acceptedLevel;
+
+        return [
+            'acceptedLevel' => $accepted === null ? null : [
+                'shape' => $accepted->shape()->value,
+                'describe' => $accepted->describe(),
+                'count' => $accepted->count,
+                ...($accepted->currentCount === null ? [] : ['currentCount' => $accepted->currentCount]),
+            ],
+            'baselineVerdict' => $finding->baselineVerdict,
+            'baselineReason' => $finding->uncomparedReason,
+        ];
+    }
 }

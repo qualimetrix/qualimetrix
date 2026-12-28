@@ -13,10 +13,10 @@ use Qualimetrix\Reporting\Contract\Report\Report;
 use Qualimetrix\Reporting\FindingProjection\InertSuppressor;
 use Qualimetrix\Reporting\FindingProjection\SuppressedFinding;
 use Qualimetrix\Reporting\FindingProjection\SuppressionMechanism;
-use Qualimetrix\Reporting\FindingPublication\PublishedFinding;
 use Qualimetrix\Reporting\Publication\FormattedReport;
 use Qualimetrix\Reporting\Publication\PublicationKind;
 use Qualimetrix\Reporting\Publication\PublishedUtf8;
+use Qualimetrix\Reporting\Publication\Structured\FindingRecord;
 
 /**
  * The machine-readable composition of what a run suppressed — a separate
@@ -98,7 +98,7 @@ final class SuppressedFormatter implements FormatterInterface
             'subject' => $finding->subject->toCanonical(),
             'view' => $finding->view(),
             'occurrence' => $finding->occurrenceKey?->value,
-            'edge' => PublishedFinding::edge($finding),
+            'edge' => FindingRecord::edge($finding),
             'file' => $finding->location->file === null ? null : $context->relativizePath($finding->location->file),
             'line' => $finding->location->line,
             'symbol' => $finding->symbolPath->toString(),

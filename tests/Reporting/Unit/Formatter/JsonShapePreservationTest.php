@@ -25,7 +25,6 @@ use Qualimetrix\Reporting\Formatter\Json\JsonFindingSection;
 use Qualimetrix\Reporting\Formatter\Json\JsonFormatter;
 use Qualimetrix\Reporting\Formatter\Json\JsonHealthSection;
 use Qualimetrix\Reporting\Formatter\Json\JsonOffenderSection;
-use Qualimetrix\Reporting\Formatter\Json\JsonSanitizer;
 use Qualimetrix\Reporting\Formatter\MetricsJson\MetricsJsonFormatter;
 use Qualimetrix\Reporting\Formatter\Sarif\SarifFormatter;
 use Qualimetrix\Reporting\Formatter\Sarif\SarifRuleCollector;
@@ -129,14 +128,13 @@ final class JsonShapePreservationTest extends TestCase
         $definitionCatalog = self::createStub(ComputedMetricDefinitionCatalogInterface::class);
         $healthScoreDrillDown = new HealthScoreDrillDown($definitionCatalog, new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Metadata\HealthDecompositionCatalog(new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Evaluation\ComputedMetricExpression()));
         $worstClassDrillDown = new WorstClassDrillDown();
-        $sanitizer = new JsonSanitizer();
         $registry = new RemediationTimeRegistry(StubChannelDeclarationRegistry::alwaysHigherMagnitude(), StubRemediationMinutes::withRealValues());
         $formatter = new JsonFormatter(
             new DebtCalculator($registry),
-            new JsonHealthSection(new HealthScoreResolver($healthScoreDrillDown), $sanitizer),
-            new JsonOffenderSection($worstClassDrillDown, new FindingFilter(), $sanitizer),
+            new JsonHealthSection(new HealthScoreResolver($healthScoreDrillDown)),
+            new JsonOffenderSection($worstClassDrillDown, new FindingFilter()),
             new JsonFindingSection(
-                new \Qualimetrix\Reporting\FindingPublication\FindingRecord($registry, $sanitizer),
+                new \Qualimetrix\Reporting\Publication\Structured\FindingRecord($registry),
             ),
         );
         $finding = self::finding(

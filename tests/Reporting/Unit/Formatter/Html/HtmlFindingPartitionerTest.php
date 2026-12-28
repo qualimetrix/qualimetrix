@@ -33,7 +33,7 @@ final class HtmlFindingPartitionerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->partitioner = new HtmlFindingPartitioner(new \Qualimetrix\Reporting\FindingPublication\FindingRecord(new \Qualimetrix\Analysis\Evidence\Prioritization\Debt\RemediationTimeRegistry(\Qualimetrix\Tests\Analysis\Finding\Support\StubChannelDeclarationRegistry::alwaysHigherMagnitude(), \Qualimetrix\Tests\Analysis\Evidence\Prioritization\Support\StubRemediationMinutes::withRealValues()), new \Qualimetrix\Reporting\Formatter\Json\JsonSanitizer()));
+        $this->partitioner = new HtmlFindingPartitioner(new \Qualimetrix\Reporting\Publication\Structured\FindingRecord(new \Qualimetrix\Analysis\Evidence\Prioritization\Debt\RemediationTimeRegistry(\Qualimetrix\Tests\Analysis\Finding\Support\StubChannelDeclarationRegistry::alwaysHigherMagnitude(), \Qualimetrix\Tests\Analysis\Evidence\Prioritization\Support\StubRemediationMinutes::withRealValues())));
     }
 
     // --- partition() tests ---
@@ -58,7 +58,7 @@ final class HtmlFindingPartitionerTest extends TestCase
         $finding = $finding->reportedAsBreach(new \Qualimetrix\Analysis\Finding\Contract\Channel\AcceptedLevel([25], 1));
         $this->partitioner->attach(['Shop' => $node], ['Shop' => [$finding]], new FormatterContext(), FileNamespaceIndex::fromRepository(null));
         $registry = new \Qualimetrix\Analysis\Evidence\Prioritization\Debt\RemediationTimeRegistry(\Qualimetrix\Tests\Analysis\Finding\Support\StubChannelDeclarationRegistry::alwaysHigherMagnitude(), \Qualimetrix\Tests\Analysis\Evidence\Prioritization\Support\StubRemediationMinutes::withRealValues());
-        $json = new \Qualimetrix\Reporting\Formatter\Json\JsonFindingSection(new \Qualimetrix\Reporting\FindingPublication\FindingRecord($registry, new \Qualimetrix\Reporting\Formatter\Json\JsonSanitizer()));
+        $json = new \Qualimetrix\Reporting\Formatter\Json\JsonFindingSection(new \Qualimetrix\Reporting\Publication\Structured\FindingRecord($registry));
         $expected = $json->format([$finding], new FormatterContext(), FileNamespaceIndex::fromRepository(null))[0];
 
         self::assertSame($expected, $node->findings[0]);

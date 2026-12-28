@@ -389,7 +389,13 @@ ranking fields use the `json/ranking` schema view.
 The schema belongs to the source tree that produced each side's publication.
 The ranked array may end in `...$record` from `formatFinding()`. In that
 form the gate derives the spread keys from that tree's `FindingRecord::of()`
-and refuses collisions with explicit keys.
+and refuses collisions with explicit keys. The tree's tuple must name just
+one `FindingRecord.php::of` under `src/Reporting/Publication/Structured/`,
+`src/Reporting/FindingPublication/` or `src/Reporting/Formatter/`. Only that
+file's literal supplies the keys, even if another location exists. The older
+`JsonFindingSection::formatFinding` codec does not supply a record spread.
+Candidate `--derive-tuple` always reads `Publication/Structured/FindingRecord.php`
+independently of the tracked tuple.
 For each own JSON `records/records` pair, declared field changes must reconcile
 those source schemas even when both `topIssues` lists are empty. Comparing a
 version with itself needs no declaration for fields both publishers already
