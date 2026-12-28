@@ -30,6 +30,7 @@ run in the fixed PHPUnit-suite order.
 from __future__ import annotations
 
 import argparse
+import errno
 import json
 import math
 import os
@@ -247,7 +248,6 @@ def run_listing(phpunit: Path, suite: str | None, timeout: float, requested: lis
     except OSError as error:
         raise RunnerRefusal(f"cannot list tests for {label}: {error}") from error
 
-    completed = False
     deadline = time.monotonic() + timeout
     try:
         while True:
@@ -260,11 +260,13 @@ def run_listing(phpunit: Path, suite: str | None, timeout: float, requested: lis
             except subprocess.TimeoutExpired:
                 continue
             raise_if_cancelled(requested)
-            completed = True
             break
-    finally:
-        if not completed:
+    except BaseException as cause:
+        try:
             terminate_process_group(process, process.pid)
+        except RunnerRefusal as error:
+            raise RunnerRefusal(f"{cause}; listing cleanup: {error}") from error
+        raise
 
     if process.returncode != 0:
         raise RunnerRefusal(f"cannot list tests for {label}: PHPUnit exited {process.returncode}")
@@ -398,21 +400,49 @@ def close_shard_handles(shard: Shard) -> None:
 
 
 def terminate_process_group(process: subprocess.Popen[bytes], process_group: int) -> None:
-    signal_process_group(process_group, signal.SIGTERM)
-    try:
-        process.wait(timeout=2)
-    except subprocess.TimeoutExpired:
-        signal_process_group(process_group, signal.SIGKILL)
+    refusal = None
+    # A worker may ignore TERM even when the leader exited.
+    for operation in (signal.SIGTERM, signal.SIGKILL):
+        gone = False
+        try:
+            os.killpg(process_group, operation)
+        except ProcessLookupError:
+            gone = True
+        except OSError as error:
+            if error.errno != errno.EPERM:
+                raise RunnerRefusal(f"cannot signal process group {process_group} ({operation.name}): {error}") from error
+            refusal = error
+            break
         try:
             process.wait(timeout=2)
         except subprocess.TimeoutExpired as error:
-            raise RunnerRefusal(f"process group {process_group} leader survived SIGKILL") from error
-        return
+            if gone or operation == signal.SIGKILL:
+                raise RunnerRefusal(f"process group {process_group} leader survived {operation.name}") from error
+        if gone:
+            return
 
-    # The leader may exit on TERM while a worker ignores it. Kill its former
-    # group immediately: a vanished group raises ProcessLookupError, whereas a
-    # surviving child still has the original group and receives SIGKILL.
-    signal_process_group(process_group, signal.SIGKILL)
+    # Darwin reports EPERM for a zombie-only group until its last member
+    # is reaped. Only ESRCH proves disappearance; never resend a signal here.
+    deadline = time.monotonic() + 1.0
+    while True:
+        process.poll()
+        try:
+            os.killpg(process_group, 0)
+        except ProcessLookupError:
+            process.poll()
+            return
+        except OSError as error:
+            if error.errno != errno.EPERM:
+                raise RunnerRefusal(f"cannot inspect process group {process_group}: {error}") from error
+            if refusal is None:
+                refusal = error
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            message = f"process group {process_group} still present after {operation.name}"
+            if refusal is not None:
+                raise RunnerRefusal(f"{message}: {refusal}") from refusal
+            raise RunnerRefusal(message)
+        time.sleep(min(0.01, remaining))
 
 
 def terminate_shard(shard: Shard) -> None:
@@ -438,15 +468,6 @@ def terminate_shards(shards: Sequence[Shard]) -> None:
 
     if first_error is not None:
         raise first_error
-
-
-def signal_process_group(process_group: int, signal_number: int) -> None:
-    try:
-        os.killpg(process_group, signal_number)
-    except ProcessLookupError:
-        pass
-    except PermissionError as error:
-        raise RunnerRefusal(f"cannot signal process group {process_group}: {error}") from error
 
 
 def run_shards(
@@ -509,7 +530,12 @@ def run_shards(
                 if running:
                     time.sleep(min(0.05, max(0.0, deadline - time.monotonic())))
         finally:
-            terminate_shards(running)
+            cause = sys.exc_info()[1]
+            try:
+                terminate_shards(running)
+            except RunnerRefusal as error:
+                reason = cause if cause is not None else "aggregate deadline expired"
+                raise RunnerRefusal(f"{reason}; shard cleanup: {error}") from error
 
         publish_shards(shards)
         judge_declared_residue(shards, declared)

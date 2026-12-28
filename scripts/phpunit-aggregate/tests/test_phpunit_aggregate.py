@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import errno
 import json
 import importlib.util
 import os
@@ -41,6 +42,73 @@ def complete_configuration() -> dict[str, object]:
         "aggregate": [identifier for identifiers in suites.values() for identifier in identifiers],
         "suites": suites,
     }
+
+
+class GroupCleanupTest(unittest.TestCase):
+    def setUp(self):
+        self.runner = load_runner_module()
+        self.process = mock.Mock(pid=42)
+        self.runner.os = mock.Mock()
+        self.killpg = self.runner.os.killpg
+        self.runner.time = mock.Mock()
+        self.elapsed = 0.0
+        self.runner.time.monotonic.side_effect = lambda: self.elapsed
+        self.runner.time.sleep.side_effect = self.advance
+        self.denied = PermissionError(errno.EPERM, "denied")
+        self.gone = ProcessLookupError(errno.ESRCH, "gone")
+
+    def advance(self, seconds):
+        self.assertGreater(seconds, 0)
+        self.elapsed += seconds
+        self.assertLessEqual(self.elapsed, 1.0)
+
+    def cleanup_group(self):
+        self.runner.terminate_process_group(self.process, self.process.pid)
+
+    def test_reaps_a_zombie_leader_after_term_refusal(self):
+        self.killpg.side_effect = [self.denied, self.denied, self.gone]
+        self.cleanup_group()
+        self.assertTrue(self.process.poll.called)
+        self.assertEqual([mock.call(42, signal.SIGTERM), mock.call(42, 0), mock.call(42, 0)],
+                         self.killpg.call_args_list)
+
+    def test_verifies_disappearance_after_kill_even_when_the_leader_exited(self):
+        for result in (None, self.denied):
+            with self.subTest(result=result):
+                self.killpg.reset_mock()
+                self.killpg.side_effect = [None, result, self.denied, self.gone]
+                self.cleanup_group()
+                self.assertEqual([mock.call(42, signal.SIGTERM), mock.call(42, signal.SIGKILL),
+                                  mock.call(42, 0), mock.call(42, 0)], self.killpg.call_args_list)
+
+    def test_never_signals_a_vanished_group_again(self):
+        self.killpg.side_effect = self.gone
+        self.cleanup_group()
+        self.killpg.assert_called_once_with(42, signal.SIGTERM)
+        self.process.wait.assert_called_once_with(timeout=2)
+
+    def test_refuses_a_lingering_group_after_escalation(self):
+        self.process.wait.side_effect = [subprocess.TimeoutExpired("leader", 2), 0]
+        self.killpg.return_value = None
+        with self.assertRaisesRegex(self.runner.RunnerRefusal, "group 42"):
+            self.cleanup_group()
+        self.assertEqual([mock.call(timeout=2)] * 2, self.process.wait.call_args_list)
+        self.assertEqual(1.0, self.elapsed)
+
+    def test_refuses_persistent_denial_with_listing_context(self):
+        self.killpg.side_effect = self.denied
+        with mock.patch.object(self.runner.subprocess, "Popen", return_value=self.process):
+            with self.assertRaisesRegex(self.runner.RunnerRefusal, "SIGINT.*group 42.*denied"):
+                self.runner.run_listing(Path("fake"), None, 2, [signal.SIGINT])
+        self.assertEqual(1.0, self.elapsed)
+
+    def test_refuses_unexpected_errors_immediately(self):
+        for preceding in ([], [None], [None, None]):
+            with self.subTest(preceding=preceding):
+                self.killpg.side_effect = [*preceding, OSError(errno.EINVAL, "unexpected")]
+                with self.assertRaisesRegex(self.runner.RunnerRefusal, "group 42.*unexpected"):
+                    self.cleanup_group()
+                self.assertEqual(0, self.elapsed)
 
 
 class PhpunitAggregateTest(unittest.TestCase):
