@@ -74,6 +74,11 @@ everybody.
 
 ## Self-analysis
 
+**Each populated namespace belongs to one owner.** A namespace split between
+owners gives its coupling findings and cycle permissions no single maintainer.
+The `namespaces` view refines `default` so that a split fails even when both
+views assign every class. One owner can still span several namespaces.
+
 **Judge namespace cycles separately from owner permissions.** Twelve new
 cyclic components once passed unnoticed inside owners. The generated `default`
 view keeps the owner policy. The handwritten `namespaces` view permits every
