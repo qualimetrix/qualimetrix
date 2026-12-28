@@ -9,6 +9,8 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Subprocess\ChildProcess;
 use Symfony\Component\Filesystem\Filesystem;
 
+require_once \dirname(__DIR__, 2) . '/scripts/subprocess/ChildProcess.php';
+
 final class PreCommitPhpStanTest extends TestCase
 {
     #[Test]
