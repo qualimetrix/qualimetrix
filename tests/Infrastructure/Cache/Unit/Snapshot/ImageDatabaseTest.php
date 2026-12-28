@@ -1,0 +1,267 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot;
+
+use LogicException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\TestCase;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseFailure;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseRecords;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseSchema;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseSection;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageDatabase;
+use SQLite3;
+use WeakReference;
+
+#[CoversClass(ImageDatabase::class)]
+#[CoversClass(DatabaseFailure::class)]
+#[CoversClass(DatabaseRecords::class)]
+#[CoversClass(DatabaseSchema::class)]
+#[CoversClass(DatabaseSection::class)]
+final class ImageDatabaseTest extends TestCase
+{
+    private string $image;
+
+    protected function setUp(): void
+    {
+        $image = tempnam(sys_get_temp_dir(), 'qmx-image-');
+        self::assertIsString($image);
+        $this->image = $image;
+    }
+
+    protected function tearDown(): void
+    {
+        unlink($this->image);
+    }
+
+    #[Test]
+    public function itKeepsOrderedOpaqueRecordsAcrossBatchesAndIndependentCursors(): void
+    {
+        $writer = ImageDatabase::create($this->image);
+        $bytes = str_repeat("\0\xff", 32_768);
+        $writer->append('sources', [$bytes, 'same']);
+        $writer->append('measurement', ['0']);
+        $writer->append('sources', ['same', 'last']);
+        $writer->seal();
+        $writer->close();
+        self::assertFileDoesNotExist($this->image . '-journal');
+        $digest = hash_file('sha256', $this->image);
+        $reader = ImageDatabase::open($this->image);
+        $reader->verify();
+        self::assertSame(['0'], iterator_to_array($reader->records('measurement')));
+        self::assertSame([], iterator_to_array($reader->records('views')));
+        $records = $reader->records('sources');
+        $lease = WeakReference::create($reader);
+        unset($reader);
+        foreach ($records as $record) {
+            self::assertSame($bytes, $record);
+            self::assertSame([$bytes, 'same', 'same', 'last'], iterator_to_array($records));
+            break;
+        }
+        self::assertSame([$bytes, 'same', 'same', 'last'], iterator_to_array($records));
+        unset($records);
+        self::assertNull($lease->get());
+        self::assertSame($digest, hash_file('sha256', $this->image));
+    }
+
+    #[Test]
+    public function itRollsBackOnCloseWithoutTranslatingProducerFailures(): void
+    {
+        $writer = ImageDatabase::create($this->image);
+        $failure = new LogicException('cancel');
+        $producer = static function () use ($failure): iterable {
+            yield 'first';
+            throw $failure;
+        };
+        try {
+            $writer->append('sources', $producer());
+            self::fail('Lost producer exception.');
+        } catch (LogicException $caught) {
+            self::assertSame($failure, $caught);
+        }
+        try {
+            $writer->seal();
+            self::fail('Committed partial batch.');
+        } catch (DatabaseFailure) {
+            $writer->close();
+            $writer->close();
+        }
+        clearstatcache(true, $this->image);
+        self::assertSame(0, filesize($this->image));
+        self::assertFileDoesNotExist($this->image . '-journal');
+    }
+
+    #[Test]
+    public function itRollsBackAfterAnExclusiveCommitLockIsRefused(): void
+    {
+        $writer = ImageDatabase::create($this->image);
+        $writer->append('measurement', ['1']);
+        $other = new SQLite3($this->image, \SQLITE3_OPEN_READONLY);
+        self::assertTrue($other->exec('BEGIN; SELECT * FROM sqlite_master'));
+        try {
+            $writer->seal();
+            self::fail('Committed despite an active reader.');
+        } catch (DatabaseFailure $failure) {
+            self::assertNull($failure->getPrevious());
+        } finally {
+            $other->close();
+            $writer->close();
+        }
+        clearstatcache(true, $this->image);
+        self::assertSame(0, filesize($this->image));
+        self::assertFileDoesNotExist($this->image . '-journal');
+    }
+
+    #[Test]
+    #[TestWith(['unknown', 1])]
+    #[TestWith(['graph', 0])]
+    #[TestWith(['scope', 65_537])]
+    public function itRefusesInvalidInserts(string $section, int $length): void
+    {
+        $writer = ImageDatabase::create($this->image);
+        $this->expectException(DatabaseFailure::class);
+        try {
+            $writer->append($section, [str_repeat('x', $length)]);
+        } finally {
+            $writer->close();
+        }
+    }
+
+    #[Test]
+    #[TestWith(['PRAGMA user_version=9'])]
+    #[TestWith(['CREATE INDEX extra ON records(payload)'])]
+    #[TestWith(['CREATE VIEW extra AS SELECT 1'])]
+    #[TestWith(['ALTER TABLE records ADD COLUMN extra'])]
+    #[TestWith(['CREATE TRIGGER extra AFTER INSERT ON records BEGIN SELECT 1; END'])]
+    public function itRequiresTheExactSchema(string $change): void
+    {
+        $this->modify($change);
+        $this->expectException(DatabaseFailure::class);
+        ImageDatabase::open($this->image);
+    }
+
+    #[Test]
+    #[TestWith(['UPDATE records SET payload=zeroblob(0)'])]
+    #[TestWith(['UPDATE records SET payload=zeroblob(8388608)'])]
+    #[TestWith(["UPDATE records SET payload='text'"])]
+    #[TestWith(['UPDATE records SET id=2'])]
+    public function itChecksRowsBeforeDeliveryAndDuringVerification(string $change): void
+    {
+        $this->modify($change);
+        $reader = ImageDatabase::open($this->image);
+        $start = memory_get_usage();
+        memory_reset_peak_usage();
+        try {
+            iterator_to_array($reader->records('sources'));
+            self::fail('Accepted malformed row.');
+        } catch (DatabaseFailure) {
+            self::assertLessThan(1_048_576, memory_get_peak_usage() - $start);
+        }
+        $this->expectException(DatabaseFailure::class);
+        $reader->verify();
+    }
+
+    #[Test]
+    public function itRejectsUnknownRanges(): void
+    {
+        $this->modify('UPDATE records SET id=-1');
+        $reader = ImageDatabase::open($this->image);
+        $this->expectException(DatabaseFailure::class);
+        $reader->verify();
+    }
+
+    #[Test]
+    public function itRejectsDamageToTheRecordsPageWithoutLeakingDiagnostics(): void
+    {
+        ImageDatabase::create($this->image)->seal();
+        $file = fopen($this->image, 'r+b');
+        self::assertIsResource($file);
+        fseek($file, 4096);
+        fwrite($file, "\0");
+        fclose($file);
+        try {
+            ImageDatabase::open($this->image)->verify();
+            self::fail('Damaged page accepted.');
+        } catch (DatabaseFailure $failure) {
+            self::assertNull($failure->getPrevious());
+            self::assertStringNotContainsString($this->image, $failure->getMessage());
+        }
+    }
+
+    #[Test]
+    public function itRejectsResumingAReleasedReader(): void
+    {
+        $writer = ImageDatabase::create($this->image);
+        $writer->append('schedule', ['first', 'second']);
+        $writer->seal();
+        $reader = ImageDatabase::open($this->image);
+        $this->expectException(DatabaseFailure::class);
+        foreach ($reader->records('schedule') as $record) {
+            self::assertSame('first', $record);
+            $reader->close();
+        }
+    }
+
+    #[Test]
+    public function itRefusesReuseAndWritesOnReaders(): void
+    {
+        $writer = ImageDatabase::create($this->image);
+        $writer->seal();
+        $reader = ImageDatabase::open($this->image);
+        foreach ([$writer->seal(...), fn() => ImageDatabase::create($this->image), $reader->seal(...)] as $operation) {
+            try {
+                $operation();
+                self::fail('Unexpected state transition.');
+            } catch (DatabaseFailure $failure) {
+                self::assertStringNotContainsString($this->image, $failure->getMessage());
+            }
+        }
+        $this->expectException(DatabaseFailure::class);
+        $reader->append('scope', ['illegal']);
+    }
+
+    #[Test]
+    public function itRedactsNativeWarnings(): void
+    {
+        try {
+            ImageDatabase::open($this->image . '-missing');
+            self::fail('Missing input accepted.');
+        } catch (DatabaseFailure $failure) {
+            self::assertStringNotContainsString($this->image, $failure->getMessage());
+            self::assertNull($failure->getPrevious());
+        }
+    }
+
+    #[Test]
+    public function itStreamsMoreThanTheCacheBudget(): void
+    {
+        $writer = ImageDatabase::create($this->image);
+        $producer = static function (): iterable {
+            for ($i = 0; $i < 256; ++$i) {
+                yield str_repeat('x', 65_536);
+            }
+        };
+        $start = memory_get_usage();
+        memory_reset_peak_usage();
+        $writer->append('graph', $producer());
+        $writer->seal();
+        $reader = ImageDatabase::open($this->image);
+        $reader->verify();
+        self::assertSame(256, iterator_count($reader->records('graph')));
+        self::assertLessThan(2_097_152, memory_get_peak_usage() - $start);
+    }
+
+    private function modify(string $sql): void
+    {
+        $writer = ImageDatabase::create($this->image);
+        $writer->append('sources', ['one']);
+        $writer->seal();
+        $db = new SQLite3($this->image);
+        self::assertTrue($db->exec($sql));
+        $db->close();
+    }
+}
