@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer;
 
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\CapturePatternCompiler;
+
 /**
  * The set of class FQNs a namespace pattern covers, in the only shape that can
  * be compared without enumerating classes: a literal namespace prefix plus a
@@ -23,7 +25,8 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer;
  * segments with a subtree. It is never the wider side.
  *
  * Comparison mirrors {@see CapturePattern}: a wildcard-free pattern matches
- * the prefix itself and everything under it, while a pattern ending in
+ * the prefix itself and everything under it unless wrapped in `class()`.
+ * An exact name is a singleton, never a subtree. A pattern ending in
  * `\**` matches only strict descendants. Other wildcard shapes are not
  * reducible to a subtree and remain incomparable.
  */
@@ -57,7 +60,7 @@ final readonly class PatternScope
 
         // `?` and `{` / `}` make the covered set something other than a
         // subtree.
-        if (preg_match('/[?\[\]{}]/', $pattern) === 1) {
+        if (preg_match('/[?\[\]{}()]/', $pattern) === 1) {
             return null;
         }
 
@@ -104,6 +107,11 @@ final readonly class PatternScope
      */
     public function strictlyContainsPattern(MatchedCriterion $criterion): bool
     {
+        $name = $criterion->kind === MatchedCriterionKind::Pattern ? CapturePatternCompiler::exactNameOf($criterion->value) : null;
+        if ($name !== null) {
+            return $this->containsName($name);
+        }
+
         $scope = self::fromCriterion($criterion);
         if ($scope !== null) {
             return $this->strictlyContains($scope);
@@ -119,6 +127,11 @@ final readonly class PatternScope
         return $this->universal || $glob['prefix'] === $this->prefix
             ? preg_match('/^\*{2,}(\\\\[*?]+)*$/', $glob['rest']) !== 1
             : str_starts_with($glob['prefix'], $this->prefix . '\\');
+    }
+
+    private function containsName(string $name): bool
+    {
+        return $this->universal || (!$this->strict && $name === $this->prefix) || str_starts_with($name, $this->prefix . '\\');
     }
 
     /** @return array{prefix: string, rest: string}|null null when the pattern has no `*` or `?`, or carries other metacharacters */

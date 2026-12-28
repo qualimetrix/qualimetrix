@@ -862,6 +862,17 @@ final class LayersValidatorTest extends TestCase
     }
 
     #[Test]
+    public function itDistinguishesAnExactNameFromItsSubtreeForDuplicateChecks(): void
+    {
+        $one = ['name' => 'one', 'patterns' => 'class(App\Invoice)'];
+        $subtree = ['name' => 'subtree', 'patterns' => 'App\Invoice'];
+        self::assertCount(2, $this->validator->validate(ArchitectureDocument::layers([$one, $subtree])));
+        $this->expectException(ConfigurationRefusal::class);
+        $this->expectExceptionMessage('unreachable');
+        $this->validator->validate(ArchitectureDocument::layers([$one, ['name' => 'again'] + $one]));
+    }
+
+    #[Test]
     public function itRejectsADuplicatePatternAcrossLayersAsUnreachable(): void
     {
         try {

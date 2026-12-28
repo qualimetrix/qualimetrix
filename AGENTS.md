@@ -90,6 +90,8 @@ everything the tool can do. Check `bin/qmx rules` for registered IDs and the
 - Metrics and rules: complexity, maintainability, coupling, cohesion, size,
   design, duplication, code smells, security, layer policy, contract leaks, forbidden routes,
   unreached declarations and dependency cycles.
+- Architecture: match one type by `class(FQN)` in layer and entry point
+  patterns, their exclusions and layer `exposes`.
 - Named namespace limits and unmatched selector audits: `coupling.cbo` and
   `coupling.ce` under `namespace.limits`.
 - Analysis: computed metrics and health, debt and impact ranking, presets,

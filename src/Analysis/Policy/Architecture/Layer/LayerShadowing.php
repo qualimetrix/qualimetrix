@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer;
 
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\CapturePatternCompiler;
+
 /**
  * Judges established matches in declaration order using the criteria that fired.
  * An unanswered exclude is not an established match and cannot draw a shadow.
@@ -70,6 +72,15 @@ final class LayerShadowing
 
     private static function isStrictlyMoreSpecific(MatchedCriterion $assigned, MatchedCriterion $shadowed): bool
     {
-        return PatternScope::fromCriterion($shadowed)?->strictlyContainsPattern($assigned) === true;
+        $scope = PatternScope::fromCriterion($shadowed);
+        if ($scope !== null) {
+            return $scope->strictlyContainsPattern($assigned);
+        }
+
+        // Both criteria matched this name. A matching glob also admits other names.
+        return $assigned->kind === MatchedCriterionKind::Pattern
+            && $shadowed->kind === MatchedCriterionKind::Pattern
+            && CapturePatternCompiler::exactNameOf($assigned->value) !== null
+            && CapturePatternCompiler::exactNameOf($shadowed->value) === null;
     }
 }

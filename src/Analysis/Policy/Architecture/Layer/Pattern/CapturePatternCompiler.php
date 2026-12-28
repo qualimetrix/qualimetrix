@@ -11,6 +11,9 @@ final class CapturePatternCompiler
 {
     public const string VARIABLE_NAME_REGEX = '[A-Za-z_][A-Za-z0-9_]*';
 
+    private const string IDENTIFIER = '[A-Za-z_\x80-\xff][A-Za-z0-9_\x80-\xff]*+';
+    private const string EXACT_PATTERN = '~\Aclass\(' . self::IDENTIFIER . '(?:\\\\' . self::IDENTIFIER . ')*+\)\z~';
+
     private int $cursor = 0;
 
     private string $regex = '~\\A(?:';
@@ -30,6 +33,28 @@ final class CapturePatternCompiler
 
     public function __construct(private readonly string $source) {}
 
+    public static function hasEmptySegment(string $source): bool
+    {
+        return str_starts_with($source, '\\') || str_ends_with($source, '\\') || str_contains($source, '\\\\');
+    }
+
+    /** A literal PHP class-like name, retaining the spelling used for byte comparisons. */
+    public static function exactNameOf(string $pattern): ?string
+    {
+        if (!str_starts_with($pattern, 'class(')) {
+            return null;
+        }
+
+        if (preg_match(self::EXACT_PATTERN, $pattern) !== 1) {
+            throw new InvalidArgumentException(\sprintf(
+                'CapturePattern: expected class(FQN) with a literal PHP class name; got "%s".',
+                $pattern,
+            ));
+        }
+
+        return substr($pattern, 6, -1);
+    }
+
     /**
      * Prefix length of a bare name, or of that name followed by {@code \**}.
      * Comparing bytes answers those without a regex: large layer rosters hold
@@ -48,7 +73,7 @@ final class CapturePatternCompiler
             --$prefix;
         }
 
-        return $prefix < 1 || $source[0] === '\\' || $source[$prefix - 1] === '\\' || str_contains($source, '\\\\')
+        return $prefix < 1 || self::hasEmptySegment($source)
             ? null
             : $prefix;
     }

@@ -4,10 +4,12 @@ Update decisions in place; Git keeps history.
 
 ## Which layer owns a class
 
-**The first matching layer wins, in written order.** The author states intent by
-order. Scoring by specificity was rejected: it needs special cases and still
-surprises. A later configuration file replaces the whole list, because merging
-two ordered lists destroys the order.
+**The first matching layer wins.** Specificity scoring overrides author intent.
+Later files replace the list because merging destroys order.
+
+**Only `class(FQN)` singles out a type by name.** Reinterpreting bare names
+would silently narrow existing subtrees. Inferring intent from declarations
+would change permissions with analysis scope.
 
 **Doubt never removes a match.** Unreadable ancestry could otherwise hide
 violations by withdrawing the class. `architecture.doubted-assignment` informs;
@@ -31,7 +33,7 @@ alphabetical, not the author's; an overlap still goes to the first of them.
 configurations, where the shared layer is intended. `snapshot:views:explain`
 shows the absorbed bindings.
 
-**An exact name may point at an instance, and must exist after a full run.**
+**An exact layer name may point at an instance and must exist after a full run.**
 Silence, as for a pattern, would let a typo switch off a ban.
 
 **With `match: any`, only `patterns` may stand in a template.** Another
@@ -129,6 +131,6 @@ about code, idle excludes, unmet types, overlap and doubt.
 **Each producer is switched on its own.** One evidence walk serves all, but the
 options of one never gate another.
 
-**Do not merge the pattern languages.** Layer patterns capture parts of class
-names, `allow` selectors match layer names, and the public selectors (`exact`,
-`subtree`, `regex`) choose from an open set. Each refuses the others' forms.
+**Keep pattern languages separate.** Architecture patterns match type names,
+`allow` selects layers and public selectors address open sets. Mixing them
+would give the same spelling conflicting meanings.

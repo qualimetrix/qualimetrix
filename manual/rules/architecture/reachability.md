@@ -77,6 +77,12 @@ rules:
 bin/qmx check src/ --only-rule=architecture.unreached-declaration
 ```
 
+To add a worker by [exact name](layers.md#type-patterns), append
+`- patterns: ['class(App\Queue\Worker)']` to `entry_points`. This entry alone
+does not make `App\Queue\Worker\Helper` a root. To remove just the worker
+from a broader entry criterion, add `exclude: {patterns: ['class(App\Queue\Worker)']}`
+to that criterion.
+
 The rule excludes proven and possible entry points and all classes reachable
 from either. A class reached only from possible roots represents a gap.
 Incomplete collection or no proven roots withholds all findings. Missing

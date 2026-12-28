@@ -105,6 +105,39 @@ final class PolicyTestAgainstCheckTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsADescendantPrivateWhenOnlyTheParentNameIsExposed(): void
+    {
+        file_put_contents('sample.php', <<<'PHP'
+            <?php
+            namespace App\Billing { class Invoice {} }
+            namespace App\Billing\Invoice { class Internal {} }
+            namespace App { class Reader {
+                public function read(Billing\Invoice $invoice, Billing\Invoice\Internal $private) {}
+            } }
+            PHP);
+        file_put_contents('qmx.yaml', <<<'YAML'
+            paths: [sample.php]
+            failOn: warning
+            architecture:
+              layers:
+                - {name: reader, patterns: 'class(App\Reader)'}
+                - {name: billing, patterns: 'App\Billing', exposes: ['class(App\Billing\Invoice)']}
+              allow:
+                reader: [billing]
+            YAML);
+        $check = $this->report('check', '--no-snapshot', '--no-cache', '--only-rule=architecture.*');
+        self::assertArrayHasKey('violations', $check, $check['error'] ?? '');
+        self::assertSame(['architecture.internal-access'], array_column($check['violations'], 'channel'));
+        self::assertStringContainsString('App\Billing\Invoice\Internal', $check['violations'][0]['message']);
+        $cases = $this->policy([
+            ['edge' => 'App\Reader -> App\Billing\Invoice', 'expect' => 'allowed'],
+            ['edge' => 'App\Reader -> App\Billing\Invoice\Internal', 'expect' => 'architecture.internal-access'],
+        ]);
+        self::assertSame([], $cases['failures']);
+        self::assertSame(0, $cases['exit_code']);
+    }
+
+    #[Test]
     public function itLeavesAnUnstatedProjectTraitOpenWhenItsLayerDependsOnStringable(): void
     {
         RandomArchitecture::installProbePackages();

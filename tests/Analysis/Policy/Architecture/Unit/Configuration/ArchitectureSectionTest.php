@@ -365,6 +365,8 @@ final class ArchitectureSectionTest extends TestCase
         yield 'unbound template name' => [[['name' => 'app-{m}', 'patterns' => ['App\\Static']]]];
         yield 'template any with global suffix' => [[['name' => 'app-{m}', 'patterns' => ['App\\{m}'], 'suffix' => 'Repository', 'match' => 'any']]];
         yield 'static capture pattern' => [[['name' => 'old', 'patterns' => ['App\\{m}']]]];
+        yield 'malformed exact exposure' => [[['name' => 'old', 'patterns' => ['App'], 'exposes' => ['class(App\*)']]]];
+        yield 'malformed exact exclusion' => [[['name' => 'old', 'patterns' => ['App'], 'exclude' => ['patterns' => 'class()']]]];
     }
 
     /** @param list<array<string, mixed>> $layers */

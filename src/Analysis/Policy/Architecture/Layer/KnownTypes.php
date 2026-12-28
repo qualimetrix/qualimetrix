@@ -129,6 +129,11 @@ final readonly class KnownTypes
     public function suggestedPattern(string $pattern): ?string
     {
         $compiled = CapturePattern::compile($pattern);
+        if ($compiled->exactName !== null) {
+            $spelling = $this->suggestedSpelling($compiled->exactName);
+
+            return $spelling === null ? null : 'class(' . $spelling . ')';
+        }
         $prefix = $compiled->literalSubtreePrefix();
         if ($prefix === null) {
             return null;

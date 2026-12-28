@@ -21,6 +21,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\PatternEvaluationFail
  *
  * | Source                | Regex                                                                   | Semantics                                                                                    |
  * | --------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+ * | {@code class(FQN)}    | exact byte comparison                                                   | Matches one literal class-like name without descendants.                                     |
  * | {@code {var}}         | {@code (?P<var>[^\\]+)}                                                 | Captures exactly one namespace segment (between backslashes), at least one char.             |
  * | {@code {var:**}}      | {@code (?P<var>[^\\]+(?:\\[^\\]+)*)}                                    | Captures one or more namespace segments, separator-aware.                                    |
  * | {@code **}            | contextual                                                              | Cross-segment wildcard; a trailing {@code \**} selects strict descendants.                   |
@@ -29,7 +30,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\PatternEvaluationFail
  * | {@code \}             | {@code \\}                                                              | Namespace separator — always literal; no escape semantics.                                   |
  * | other                 | {@code preg_quote()}                                                    | Literal char.                                                                                |
  *
- * A wildcard-free pattern denotes an inclusive namespace subtree: both the
+ * A bare name denotes an inclusive namespace subtree: both the
  * named namespace and its descendants match. Wildcard patterns are anchored
  * and must match the complete FQN. Character classes and raw PCRE syntax are
  * deliberately outside this DSL.
@@ -79,6 +80,7 @@ final readonly class CapturePattern
         public array $variableNames,
         public array $multiSegmentVariableNames,
         private ?string $literalSubtreePrefix,
+        public ?string $exactName = null,
     ) {}
 
     /**
@@ -95,7 +97,18 @@ final readonly class CapturePattern
             throw new InvalidArgumentException('CapturePattern: source pattern must not be empty.');
         }
 
-        self::rejectUnsupportedSyntax($rawPattern);
+        $exactName = CapturePatternCompiler::exactNameOf($rawPattern);
+        if ($exactName !== null) {
+            return new self($rawPattern, '~\A' . preg_quote($exactName, '~') . '\z~', [], [], null, $exactName);
+        }
+
+        if (CapturePatternCompiler::hasEmptySegment($rawPattern)) {
+            throw new InvalidArgumentException(\sprintf(
+                'CapturePattern: pattern "%s" must not have leading, trailing, or empty namespace segments.',
+                $rawPattern,
+            ));
+        }
+        self::rejectRawRegexSyntax($rawPattern);
 
         $hasWildcardOrCapture = strpbrk($rawPattern, '*?{}') !== false;
         if (!$hasWildcardOrCapture) {
@@ -151,10 +164,11 @@ final readonly class CapturePattern
         return self::extractVariables($rawPattern) !== [];
     }
 
-    /** Whether {@see matches()} runs PCRE, which can fail, rather than comparing bytes. */
+    /** Whether {@see matches()} evaluates a compiled regex against the FQN. */
     public static function needsRegex(string $rawPattern): bool
     {
-        return CapturePatternCompiler::subtreePrefixLength($rawPattern) === null;
+        return CapturePatternCompiler::subtreePrefixLength($rawPattern) === null
+            && CapturePatternCompiler::exactNameOf($rawPattern) === null;
     }
 
     public static function matches(string $rawPattern, string $fqn): bool
@@ -204,6 +218,10 @@ final readonly class CapturePattern
      */
     public function match(string $fqn): ?array
     {
+        if ($this->exactName !== null) {
+            return $this->exactName === $fqn ? [] : null;
+        }
+
         if ($fqn === '') {
             return null;
         }
@@ -307,25 +325,6 @@ final readonly class CapturePattern
         }
 
         return $result;
-    }
-
-    private static function rejectUnsupportedSyntax(string $rawPattern): void
-    {
-        self::rejectInvalidSegments($rawPattern);
-        self::rejectRawRegexSyntax($rawPattern);
-    }
-
-    private static function rejectInvalidSegments(string $rawPattern): void
-    {
-        if (str_starts_with($rawPattern, '\\')
-            || str_ends_with($rawPattern, '\\')
-            || str_contains($rawPattern, '\\\\')) {
-            throw new InvalidArgumentException(\sprintf(
-                'CapturePattern: pattern "%s" must not have leading, trailing, or empty namespace segments.',
-                $rawPattern,
-            ));
-        }
-
     }
 
     private static function rejectRawRegexSyntax(string $rawPattern): void

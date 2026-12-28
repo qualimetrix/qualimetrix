@@ -273,18 +273,23 @@ A template with no instances leaves its policy inactive. The diagnostic fails th
 <!-- man: rule architecture.layer-overlap -->
 
 `architecture.potential-shadow` is a configuration error for a comparable
-namespace subtree declared after a broader layer that takes its classes.
+pattern declared after a broader layer that takes its classes.
 Pairs are drawn only between established matches; an unanswered `exclude:`
 does not establish a shadow. One occurrence names each `(assigned, shadowed)`
 pair with a deterministic sample of up to five classes.
 
+Put `class(App\Invoice)` before `App\Invoice`, `App\**`, a matching glob
+such as `App\*`, or `**`. When both patterns match `App\Invoice`, this order
+qualifies for `narrower-declared-first`. Reversing them loses that exemption.
+Two identical exact names are equal in scope.
+
 Three first-match exemptions have explicit names:
 
-| Exemption                 | Meaning                                                                                                                                    |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `narrower-declared-first` | A narrower namespace subtree, or a wildcard pattern below it (`App\Api\*Tariff*\**`), precedes a broader one, including a final catch-all. |
-| `receives-what-it-leaves` | An equal pattern receives the classes an earlier `exclude:` or `match: all` layer leaves.                                                  |
-| `non-pattern-precedence`  | Suffix, attribute, ancestry or otherwise incomparable criteria resolve by declared order.                                                  |
+| Exemption                 | Meaning                                                                                                          |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `narrower-declared-first` | An exact name, narrower subtree or wildcard pattern below it (`App\Api\*Tariff*\**`) precedes a broader pattern. |
+| `receives-what-it-leaves` | An equal pattern receives the classes an earlier `exclude:` or `match: all` layer leaves.                        |
+| `non-pattern-precedence`  | Suffix, attribute, ancestry or otherwise incomparable criteria resolve by declared order.                        |
 
 The third is ordinary precedence, not a configuration error. When a reachable
 non-pattern layer loses some classes to an earlier layer,
@@ -315,8 +320,8 @@ naming the reason or both reasons. Foreign `--only-rule`, disabling this channel
 its project level, its producer or `architecture.*` also withholds that line.
 If every authored type was met, an unread install alone produces no warning.
 Unreachable-layer and unmatched-exclude retain their own predicates and add
-spelling suggestions; pattern suggestions are limited to plain namespace
-subtrees and trailing `\**`, preserving that suffix.
+spelling suggestions. A subtree suggestion preserves a trailing `\**`.
+An exact name is never replaced with a subtree.
 
 ## Inspecting layer assignment for a single class { #snapshot-assignment }
 

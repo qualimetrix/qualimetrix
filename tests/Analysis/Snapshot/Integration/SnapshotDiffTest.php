@@ -172,6 +172,26 @@ final class SnapshotDiffTest extends TestCase
     }
 
     #[Test]
+    public function itDistinguishesAnExactClassFromASubtreeInDeclaredAndExpandedExposure(): void
+    {
+        $source = '<?php namespace App\Billing; class Invoice {} namespace App\Billing\Invoice; class Internal {}';
+        $layer = ['name' => 'module-{m}', 'patterns' => ['App\{m}\**']];
+        $bare = 'App\Billing\Invoice';
+        $exact = 'class(App\Billing\Invoice)';
+        $before = $this->load($source, ['layers' => [$layer + ['exposes' => [$bare]]]]);
+        $after = $this->load($source, ['layers' => [$layer + ['exposes' => [$exact]]]]);
+        $diff = SnapshotDiff::compare($before, $after, 10);
+        foreach (['policy' => 'entries[0]', 'expansion' => 'layers[0]'] as $section => $field) {
+            self::assertSame([$field . '.exposes[0]'], array_column($diff[$section]['added'], 'field'));
+            self::assertSame([$bare], array_column($diff[$section]['removed'], 'value'));
+            self::assertSame([$exact], array_column($diff[$section]['added'], 'value'));
+        }
+        self::assertSame(RowDiff::EMPTY, $diff['membership']);
+        self::assertSame(['App\Billing\Invoice\Internal'], array_column($diff['exposes']['removed'], 'name'));
+        self::assertSame([], $diff['exposes']['added']);
+    }
+
+    #[Test]
     public function itReportsTheOwnedPublicSurfaceAndEmptyTemplatesAcrossConfigurationChanges(): void
     {
         $source = '<?php namespace App; class A {} class B {}';

@@ -865,7 +865,11 @@ kind. Layer capture patterns and public `exact | subtree | regex` selectors are
 distinct grammars. Membership suggests a pattern equivalent when refusing a
 public selector form; YAML/CLI public selectors require explicit kind syntax
 and do not translate a bare Architecture pattern.
-A template with `match: any` refuses a captureless pattern, while `match: all`
+Use [`class(App\Billing\Invoice)`](../rules/architecture/layers.md#type-patterns)
+in `patterns` or `exclude.patterns` of layers and `entry_points`, or in layer
+`exposes`, to match one type. Layer names, `allow`, ancestry and suffix criteria
+keep their own syntax.
+A template with `match: any` refuses a captureless positive pattern, while `match: all`
 can use one beside a capturing pattern.
 
 `architecture.layer-declaration` independently owns declaration diagnostics and

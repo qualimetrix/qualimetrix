@@ -36,7 +36,19 @@ architecture:
   coverage: ignore
 ```
 
-Architecture patterns use their own closed binding DSL, not the public `exact | subtree | regex` selector language. A wildcard-free FQN selects an inclusive namespace subtree; `*` and `?` stay inside one namespace segment, `**` may cross segments, and `{module}` / `{path:**}` capture values for template layers. Character classes and raw PCRE are rejected. Within a layer, [`encapsulation`](dependencies.md#contract-leak) restricts references from its contract to internal types.
+<a id="type-patterns"></a>
+
+**Type patterns.** Layers and `entry_points` share the same syntax for `patterns` and `exclude.patterns`. Layer `exposes` uses it too. For names under `App\Billing`, compare:
+
+| Pattern                      | `Invoice` | `Invoice\Internal` | `Invoice2` |
+| ---------------------------- | --------- | ------------------ | ---------- |
+| `class(App\Billing\Invoice)` | yes       | no                 | no         |
+| `App\Billing\Invoice`        | yes       | yes                | no         |
+| `App\Billing\Invoice\**`     | no        | yes                | no         |
+
+`class(...)` compares the entire observed name, including case, even for a dependency outside the analysed paths. It works for classes, interfaces, traits and enums. Write one or more PHP identifiers separated by `\` (`class(Invoice)` for a global type). Empty segments, leading or trailing `\`, whitespace, wildcards, captures, nested wrappers and extra text are invalid.
+
+In other patterns, `*` and `?` stay inside one namespace segment, `**` may cross segments, and `{module}` / `{path:**}` capture values for template layers. Character classes and raw PCRE are rejected. Within a layer, [`encapsulation`](dependencies.md#contract-leak) restricts references from its contract to internal types.
 
 **Ordering and the catch-all idiom.** Declaration order is meaningful. Put **narrow** layers first and **broad** layers after — `App\Service\Internal\**` before `App\Service\**`. To capture everything left, declare a final layer with the pattern `**`:
 
@@ -93,8 +105,10 @@ not a public `exact | subtree | regex` selector. Allow selectors are a separate
 language of layer names with their own captures and bindings.
 
 For a template with `match: any`, every positive `patterns` value must produce
-a capture tuple: a captureless pattern is refused. Under `match: all`, a
-captureless pattern may add a condition. Static layers have no such template
+a capture tuple: a fixed pattern such as `class(App\Billing\Invoice)` supplies
+no captures and is refused there. Under `match: all`, a
+captureless pattern may add a condition. In `exclude.patterns` and `exposes`,
+an exact name stays the same in every instance. Static layers have no such template
 restriction.
 
 ## Membership beyond namespace patterns
@@ -260,7 +274,7 @@ The refusal is deliberate rather than a silent narrowing: scoping the criterion 
 | `any` (default) | At least one must match to bind                                          | Refused — the configuration does not load                                                       |
 | `all`           | Every capture-producing pattern must match (bindings union consistently) | Every declared non-pattern criterion must also match — AND filter on top of the bindings        |
 
-Captureless **patterns** on a template require `match: all`. They filter observed bindings before expansion; `match: any` refuses them rather than expanding a pattern that supplies no tuple. Values in the expanded `patterns` kind still follow its OR semantics. Declare `match: all` when combining a capturing scope with non-pattern criteria:
+Captureless **positive patterns** on a template require `match: all`. They filter observed bindings before expansion; `match: any` refuses them rather than expanding a pattern that supplies no tuple. Values in the expanded `patterns` kind still follow its OR semantics. Declare `match: all` when combining a capturing scope with non-pattern criteria:
 
 ```yaml
 - name: 'aggregate-{module}'

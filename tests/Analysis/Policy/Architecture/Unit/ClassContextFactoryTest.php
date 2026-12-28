@@ -461,6 +461,8 @@ final class ClassContextFactoryTest extends TestCase
         self::assertSame('vendor\upper\base', (new NameSpellingIndex($graph, [$source]))->spellingOf('Vendor\Upper\Base'));
         self::assertTrue(KnownTypes::fromContext($factory)->met('Docs\Only'));
         self::assertSame('Docs\**', KnownTypes::fromContext($factory)->suggestedPattern('docs\**'));
+        self::assertSame('class(Docs\Only)', KnownTypes::fromContext($factory)->suggestedPattern('class(docs\Only)'));
+        self::assertNull(KnownTypes::fromContext($factory)->suggestedPattern('class(docs)'));
         self::assertCount(1, $graph->getClassLikeDeclarations());
     }
 

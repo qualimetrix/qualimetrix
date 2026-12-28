@@ -47,6 +47,23 @@ final class RepeatedPatternShadowIntegrationTest extends TestCase
         }
     }
 
+    #[Test]
+    public function itAllowsAnExactNameBeforeAMatchingGlobButReportsTheReverse(): void
+    {
+        $this->writeRepositories(withDoctrineSubclass: true);
+        $exact = <<<'YAML'
+                - {name: plain, patterns: 'class(App\Repository\PlainRepo)'}
+            YAML;
+        $glob = <<<'YAML'
+                - {name: repository, patterns: 'App\Repository\*'}
+            YAML;
+        $prefix = "architecture:\n  layers:\n";
+        $first = $this->check($prefix . $exact . "\n" . $glob);
+        self::assertSame(0, $first->getStatusCode(), $first->getDisplay() . $first->getErrorOutput());
+        $reverse = $this->check($prefix . $glob . "\n" . $exact);
+        self::assertCount(1, $this->findingsOn($reverse, LayerDeclarationValidator::POTENTIAL_SHADOW_DIAGNOSTIC_NAME));
+    }
+
     /** The carve-out exactly as the documentation writes it. */
     #[Test]
     public function itDoesNotReportTheRecipientOfACarveOutAsShadowed(): void

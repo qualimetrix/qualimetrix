@@ -28,6 +28,7 @@ It reads source code and never runs or edits it. It does not check types, track 
 | Fail a build and annotate a pull request | GitHub Action; `--fail-on`; SARIF, GitHub, GitLab and Checkstyle formats | [GitHub Actions](https://qualimetrix.dev/ci-cd/github-actions.md), [other CI](https://qualimetrix.dev/ci-cd/other-ci.md) |
 | Share a visual report | `check --format=html -o report.html`: interactive treemap in one file | [Output formats](https://qualimetrix.dev/usage/output-formats.md) |
 | Enforce module and layer boundaries | `architecture` in `qmx.yaml` | [Architecture checks](#architecture-checks) |
+| Match one type without its namespace subtree | `class(App\Billing\Invoice)` in layer and entry point patterns, their exclusions and layer `exposes` | [Layers](https://qualimetrix.dev/rules/architecture/layers.md) |
 | Keep internal types out of a module's public contract | `encapsulation` on a layer with `exposes` | [Contract leaks](https://qualimetrix.dev/rules/architecture/dependencies.md#contract-leak) |
 | Ask who uses a class, what it depends on, by what path | `snapshot:graph:*` | [Snapshots](https://qualimetrix.dev/usage/snapshots.md) |
 | Find a set of links that breaks all unmarked cycles in one group component | `snapshot:graph:cycles --level=view:NAME --propose-cut=GROUP` | [Snapshots](https://qualimetrix.dev/usage/snapshots.md) |
@@ -162,7 +163,7 @@ Run `vendor/bin/qmx check src/ --only-rule='architecture.*' --format=text --deta
 | Cycles between modules | Layers; on by default. `allow_cycle: true` on an exact target exempts one direction, `acyclic` set to `false` on a named view exempts the view | `architecture.group-cycle` | cycles.md |
 | Ban indirect routes | `forbid_reach` | `architecture.forbidden-reach` | reachability.md |
 | Declarations no entry point reaches | `entry_points` (layers not needed); enable the rule | `architecture.unreached-declaration` | reachability.md |
-| Group classes by namespace | `name` and `patterns` of a layer | - | layers.md |
+| Group classes by namespace or exact type name | `name` and `patterns` of a layer | - | layers.md |
 | One layer per module | the same with a capture, such as `module-{ctx}` | - | layers.md |
 | Membership by suffix, attribute, interface or parent | `suffix`, `attributes`, `member_attributes`, `implements`, `extends`; `match`, `exclude` | - | layers.md |
 | Several independent policies on the same code | `views` | the same rules, once per view | views.md |
