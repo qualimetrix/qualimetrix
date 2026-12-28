@@ -1167,14 +1167,6 @@
         ]
       }
     ],
-    "ns:Qualimetrix\\Infrastructure\\DependencyInjection\\Console\\RunSetup": [
-      {
-        "channel": "health.maintainability",
-        "magnitudes": [
-          41.6
-        ]
-      }
-    ],
     "ns:Qualimetrix\\Infrastructure\\DependencyInjection\\Finding": [
       {
         "channel": "health.maintainability",

@@ -18,6 +18,7 @@ use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
 use Qualimetrix\Infrastructure\Console\RunSetup\ProjectSourceConfigurator;
 use Qualimetrix\Infrastructure\Console\RunSetup\RuntimeConfigurator;
 use Qualimetrix\Infrastructure\DependencyInjection\Configurator\ContainerConfiguratorInterface;
+use Qualimetrix\Infrastructure\DependencyInjection\Console\Snapshot\SnapshotConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
 
@@ -25,16 +26,26 @@ final class RunSetupConfigurator implements ContainerConfiguratorInterface
 {
     public function configure(ContainerBuilder $container): void
     {
+        self::scope($container);
+        self::preflight($container);
+        (new SnapshotConfigurator())->configure($container);
+    }
+
+    private static function scope(ContainerBuilder $container): void
+    {
         $container->register(ConfigurationInputAdapter::class)
                     ->setAutowired(true);
         $container->register(PathsSection::class)->setAutoconfigured(true);
         $container->register(RunConfigurationResolver::class)
                     ->setArgument('$projectScopeCoverage', new Reference(ProjectScopeCoverage::class));
         $container->setAlias(RunConfigurationResolverInterface::class, RunConfigurationResolver::class);
+        $container->register(ProjectSourceConfigurator::class)->setAutowired(true);
+    }
+
+    private static function preflight(ContainerBuilder $container): void
+    {
         $container->register(RunConfigurationPreparation::class)->setAutowired(true);
         $container->register(AnalysisRuntimeConfigurator::class)
-                    ->setAutowired(true);
-        $container->register(ProjectSourceConfigurator::class)
                     ->setAutowired(true);
         $container->register(RuntimeConfigurator::class)
                     ->setAutowired(true)
@@ -44,6 +55,5 @@ final class RunSetupConfigurator implements ContainerConfiguratorInterface
         $container->register(AnalysisInputPathValidator::class);
         $container->register(AnalysisPreflight::class)
                     ->setAutowired(true);
-        (new SnapshotConfigurator())->configure($container);
     }
 }

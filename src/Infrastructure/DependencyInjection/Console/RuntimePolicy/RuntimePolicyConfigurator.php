@@ -40,7 +40,6 @@ final class RuntimePolicyConfigurator implements ContainerConfiguratorInterface
         $container->register('console.exhaustion-cleanup', Closure::class)
             ->setFactory([Closure::class, 'fromCallable'])
             ->setArguments([[new Reference(OutOfMemoryHint::class), 'onExhaustion']]);
-        $container->registerAliasForArgument('console.exhaustion-cleanup', Closure::class, 'registerExhaustion');
         $container->register(ExitPolicySection::class)->setAutoconfigured(true);
         $container->register(MemoryLimitSection::class)->setAutoconfigured(true);
         $container->register(RuntimeEffects::class)->setAutowired(true);
