@@ -309,6 +309,10 @@ the mode and each reference's signature flag for exact reconstruction. Graph que
 row. A named `contender` identifies a possible owner when the assignment is
 uncertain. Both kinds of rows count toward `--limit`.
 
+`--limit` bounds the output. The command still verifies both snapshots in
+memory and releases their graphs before comparing views. For larger inputs,
+set PHP's `memory_limit` on the process running `snapshot:diff`.
+
 Text marks a removed fact with `-` and an added one with `+`:
 
 ```text

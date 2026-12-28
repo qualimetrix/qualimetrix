@@ -36,16 +36,17 @@ final class SnapshotDiff
             'nodes' => RowDiff::rows(GraphDiff::nodes($before), GraphDiff::nodes($after), $limit),
             'coverage' => RowDiff::rows(self::coverage($before), self::coverage($after), $limit),
         ];
-        $first = $before->assignments;
-        $second = $after->assignments;
-        if ($first->equivalentTo($second)) {
+        // Retain only view evidence so its rows can reuse the memory of both graphs.
+        $before = $before->assignments;
+        $after = $after->assignments;
+        if ($before->equivalentTo($after)) {
             return $result + ['policy' => RowDiff::EMPTY, 'expansion' => RowDiff::EMPTY, 'membership' => RowDiff::EMPTY, 'exposes' => RowDiff::EMPTY];
         }
 
         return $result + [
-            'policy' => RowDiff::rows(ViewPolicy::declared($first), ViewPolicy::declared($second), $limit),
-            'expansion' => RowDiff::rows(ViewPolicy::expansion($first), ViewPolicy::expansion($second), $limit),
-        ] + ViewMembership::compare($first, $second, $limit) + EntryDiff::compare($first, $second, $limit);
+            'policy' => RowDiff::rows(ViewPolicy::declared($before), ViewPolicy::declared($after), $limit),
+            'expansion' => RowDiff::rows(ViewPolicy::expansion($before), ViewPolicy::expansion($after), $limit),
+        ] + ViewMembership::compare($before, $after, $limit) + EntryDiff::compare($before, $after, $limit);
     }
 
     /** @return Side */

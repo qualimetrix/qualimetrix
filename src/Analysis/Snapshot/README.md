@@ -101,6 +101,9 @@ lacks reusable evidence. The result can still answer the immediate question.
 acquires both inputs with `readPair()` and validates both held documents before
 comparison. Missing, damaged or incompatible operands fail the request. Neither
 operation consults current project inputs or substitutes a newer publication.
+Pass the two verified operands directly to `SnapshotDiff::compare()`. It
+releases them after projecting graph and coverage changes so the view rows
+can reuse that memory. Keeping a caller reference would retain the graph.
 
 ## Questions and export
 

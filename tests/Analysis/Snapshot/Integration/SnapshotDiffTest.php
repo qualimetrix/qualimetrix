@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentStream;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
@@ -29,6 +30,7 @@ use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Yaml\Yaml;
+use WeakReference;
 
 #[CoversClass(SnapshotDiff::class)]
 #[CoversClass(GraphDiff::class)]
@@ -54,6 +56,38 @@ final class SnapshotDiffTest extends TestCase
     protected function tearDown(): void
     {
         (new Filesystem())->remove([$this->root, $this->root . '-cache']);
+    }
+
+    #[Test]
+    public function itReleasesBothGraphsBeforeComparingViewEvidence(): void
+    {
+        $graphs = [];
+        $views = $this->createMock(AssignmentEvidence::class);
+        $views->expects(self::once())->method('equivalentTo')->willReturnCallback(static function () use (&$graphs): bool {
+            self::assertCount(2, $graphs);
+            foreach ($graphs as $graph) {
+                self::assertNull($graph->get());
+            }
+
+            return true;
+        });
+        $operand = function (string $source) use (&$graphs, $views): LoadedSnapshot {
+            $snapshot = $this->load($source);
+            $graphs[] = WeakReference::create($snapshot->graph);
+
+            return new LoadedSnapshot(
+                $snapshot->publication,
+                $snapshot->scope,
+                $snapshot->roster,
+                $snapshot->schedule,
+                $snapshot->install,
+                $snapshot->graph,
+                $views,
+            );
+        };
+        $result = SnapshotDiff::compare($operand('<?php class A {}'), $operand('<?php class B {}'), 1);
+        self::assertSame('A', $result['declarations']['removed'][0]['name']);
+        self::assertSame('B', $result['declarations']['added'][0]['name']);
     }
 
     #[Test]

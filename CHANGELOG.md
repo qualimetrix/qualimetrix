@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `snapshot:diff` frees both graphs before comparing architecture views, reducing peak memory on large comparisons.
 - LCOM, TCC and LCC now recognize shared reads of the literal property `'*'`, including through traits.
 - The `fail_on: info` and `--fail-on=info` errors now explain how to check whether a rule supports changing its severity.
 - Cohesion analysis now handles numeric property names and calls to numeric method names in classes and traits, including inside closures.
