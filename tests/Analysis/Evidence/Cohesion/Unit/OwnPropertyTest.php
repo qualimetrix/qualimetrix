@@ -9,7 +9,6 @@ use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Qualimetrix\Analysis\Evidence\Cohesion\LcomMethodPopulation;
 use Qualimetrix\Analysis\Evidence\Cohesion\LcomVisitor;
 use Qualimetrix\Analysis\Evidence\Cohesion\OwnReference\OwnProperty;
 use Qualimetrix\Analysis\Evidence\Cohesion\TccLccVisitor;
@@ -29,7 +28,8 @@ final class OwnPropertyTest extends TestCase
         self::collect($visitor);
         $facts = array_values($visitor->getClassData())[0]->factState();
         self::assertSame(['read' => self::READS], $facts['propertyAccesses']);
-        self::assertSame(['later' => self::READS + [LcomMethodPopulation::ANY_PROPERTY => true]], $facts['deferredPropertyAccesses']);
+        self::assertSame(['later' => self::READS], $facts['deferredPropertyAccesses']);
+        self::assertSame(['later' => true], $facts['unknownHandOffs']);
     }
 
     #[Test]
