@@ -15,10 +15,10 @@ use Qualimetrix\Analysis\Evidence\Design\DataClass\DataClassOptions;
 use Qualimetrix\Analysis\Evidence\Design\GodClass\GodClassOptions;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape;
+use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionValueForm;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionDeclarations;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionKeyMetadata;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionShapeMatcher;
-use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionShapeWording;
 
 #[CoversClass(RuleOptionKeySet::class)]
 #[CoversClass(RuleOptionKeyMetadata::class)]
@@ -237,7 +237,9 @@ final class RuleOptionKeySetTest extends TestCase
             ->withLevelSlots(['callable', 'class']);
 
         self::assertSame(['callable', 'class', 'enabled'], $set->acceptedForDisplay());
-        self::assertSame('a block of options or null', (new RuleOptionShapeWording())->describe($set->shapeOf('callable') ?? throw new LogicException('Missing callable form.')));
+        $callable = $set->shapeOf('callable') ?? throw new LogicException('Missing callable form.');
+        self::assertSame(RuleOptionValueForm::Block, $callable->plain);
+        self::assertTrue($callable->nullable);
         self::assertTrue((new RuleOptionShapeMatcher())->matches($set->shapeOf('class') ?? throw new LogicException('Missing class form.'), null));
     }
 }

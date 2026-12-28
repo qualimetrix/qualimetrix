@@ -113,8 +113,7 @@ Finding/
 │   │   ├── RuleEnablementResolver.php # executable enablement resolution
 │   │   └── RuleNameJudge.php # registered/retired name judgement
 │   └── OptionForms/      # private declaration interpretation
-│       ├── RuleOptionShapeMatcher.php # value matching
-│       ├── RuleOptionShapeWording.php # declared and written form descriptions
+│       ├── RuleOptionShapeMatcher.php # declaration checks in governance and tests
 │       ├── RuleOptionSchemaProjection.php # document form of one declaration
 │       ├── RuleOptionDocumentForms.php # root/level/framework document forms
 │       ├── RuleOptionDeclarations.php # disjoint recognition states
@@ -374,9 +373,10 @@ drops without a word. Three readers inside `rules:` fold case and declare
 so a key cannot be admitted by one declaration and shaped by another; it is
 derived from what the reading code does with the value — the cast's target, the
 guard's predicate — not from what the key is called, which is what the removed
-`validateNumericFields()` judged by. The words a refusal uses for a form, and
-the words it uses for the form that was actually written, are one vocabulary:
-`RuleOptionValueForm`. A number carries its range as well as its type:
+`validateNumericFields()` judged by. `RuleOptionSchemaProjection` translates
+the declaration into Configuration's `NodeSchema`. During layer reading,
+`WrittenForm` reports type mismatches and `ScalarConstraints` reports range,
+blank text and vocabulary errors. A number carries its range as well as its type:
 `integer()` and `number()` are never negative, because every such option is a
 count or a boundary on a measurement that is never negative and a negative
 boundary inverts the rule rather than tightening it; `signedNumber()` keeps
@@ -390,8 +390,8 @@ here: both `RuleOptionKeySet::withLevelSlots()` and
 for interpreting each slot's form.
 
 `RuleOptionShape` holds immutable recursive declaration data and preserves the
-authoring DSL. Private `OptionForms` interpreters own matching, wording and
-schema projection; the published shape imports none of them.
+authoring DSL. Governance and tests use the private `RuleOptionShapeMatcher`
+to check declarations independently of document reading.
 `RuleOptionSurface::shapeAt()` returns the declared root, level or framework
 shape. CLI and Inline receive `RuleOptionDocumentFormsInterface` for
 `schema(surface)` and `schemaAt(surface, address)`; its private implementation

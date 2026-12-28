@@ -21,12 +21,10 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionValueFor
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionWordSet;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionSchemaProjection;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionShapeMatcher;
-use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionShapeWording;
 
 #[CoversClass(RuleOptionShape::class)]
 #[CoversClass(RuleOptionSchemaProjection::class)]
 #[CoversClass(RuleOptionShapeMatcher::class)]
-#[CoversClass(RuleOptionShapeWording::class)]
 #[CoversClass(RuleOptionValueForm::class)]
 final class RuleOptionShapeTest extends TestCase
 {
@@ -93,39 +91,6 @@ final class RuleOptionShapeTest extends TestCase
             7331,
         ];
         yield 'null where null is not named' => [RuleOptionShape::integer(), null];
-    }
-
-    #[Test]
-    #[DataProvider('provideDescriptions')]
-    public function itNamesTheFormItExpects(RuleOptionShape $shape, string $expected): void
-    {
-        self::assertSame($expected, (new RuleOptionShapeWording())->describe($shape));
-    }
-
-    /**
-     * @return iterable<string, array{RuleOptionShape, string}>
-     */
-    public static function provideDescriptions(): iterable
-    {
-        yield 'boolean' => [RuleOptionShape::boolean(), 'a boolean'];
-        yield 'nullable whole number' => [RuleOptionShape::integer()->orNull(), 'a non-negative whole number or null'];
-        yield 'list names its elements in the plural' => [
-            RuleOptionShape::listOf(RuleOptionShape::nonEmptyText()),
-            'a list of non-empty strings',
-        ];
-        yield 'a nullable element keeps the singular, so the "or null" stays attached to one value' => [
-            RuleOptionShape::listOf(RuleOptionShape::integer()->orNull()),
-            'a list of a non-negative whole number or null',
-        ];
-        yield 'map names its value' => [
-            RuleOptionShape::mapOf(RuleOptionShape::listOf(RuleOptionShape::text())),
-            'a map of a list of strings',
-        ];
-        yield 'block' => [RuleOptionShape::block(), 'a block of options'];
-        yield 'union names both branches' => [
-            RuleOptionShape::either(RuleOptionShape::text(), RuleOptionShape::listOf(RuleOptionShape::text())),
-            'a string or a list of strings',
-        ];
     }
 
     #[Test]
@@ -205,19 +170,6 @@ final class RuleOptionShapeTest extends TestCase
     }
 
     #[Test]
-    public function itNamesEveryWordOfAClosedSetInTheRefusal(): void
-    {
-        self::assertSame(
-            'one of "info", "warning", "error"',
-            (new RuleOptionShapeWording())->describe(RuleOptionShape::words(RuleOptionWordSet::of('info', 'warning', 'error'))),
-        );
-        self::assertSame(
-            'one of "all", "application" or null',
-            (new RuleOptionShapeWording())->describe(RuleOptionShape::words(RuleOptionWordSet::of('all', 'application'))->orNull()),
-        );
-    }
-
-    #[Test]
     public function itKeepsTheWordsWhenTheClosedSetIsMadeNullable(): void
     {
         $shape = RuleOptionShape::words(RuleOptionWordSet::of('all', 'application'))->orNull();
@@ -225,23 +177,6 @@ final class RuleOptionShapeTest extends TestCase
         self::assertTrue((new RuleOptionShapeMatcher())->matches($shape, null));
         self::assertTrue((new RuleOptionShapeMatcher())->matches($shape, 'application'));
         self::assertFalse((new RuleOptionShapeMatcher())->matches($shape, 'applicaton'));
-    }
-
-    #[Test]
-    public function itNamesTheWordThatWasWrittenWhenAClosedSetRefuses(): void
-    {
-        $shape = RuleOptionShape::words(RuleOptionWordSet::of('info', 'warning', 'error'));
-
-        self::assertSame('"warnin"', (new RuleOptionShapeWording())->describeWritten($shape, 'warnin'));
-        self::assertSame('a whole number', (new RuleOptionShapeWording())->describeWritten($shape, 7331));
-        self::assertSame('an empty string', (new RuleOptionShapeWording())->describeWritten($shape, ''));
-    }
-
-    #[Test]
-    public function itNamesAWrittenValueByItsFormForEveryShapeButAClosedSet(): void
-    {
-        self::assertSame('a string', (new RuleOptionShapeWording())->describeWritten(RuleOptionShape::text(), 'warnin'));
-        self::assertSame('a list', (new RuleOptionShapeWording())->describeWritten(RuleOptionShape::listOf(RuleOptionShape::text()), ['a']));
     }
 
     /**
@@ -290,7 +225,8 @@ final class RuleOptionShapeTest extends TestCase
         self::assertTrue((new RuleOptionShapeMatcher())->matches($shape, -2));
         self::assertTrue((new RuleOptionShapeMatcher())->matches($shape, 7));
         self::assertFalse((new RuleOptionShapeMatcher())->matches($shape, '-2'));
-        self::assertSame('a number or null', (new RuleOptionShapeWording())->describe($shape));
+        self::assertSame(RuleOptionValueForm::SignedNumber, $shape->plain);
+        self::assertTrue($shape->nullable);
     }
 
     #[Test]
@@ -312,23 +248,36 @@ final class RuleOptionShapeTest extends TestCase
         }
     }
 
-    /**
-     * The value is the answer to a range question, as the word is to a
-     * membership question: "got a whole number" is true of `-1` and would
-     * contradict the expectation printed beside it.
-     */
-    #[Test]
-    public function itNamesTheValueThatWasOutOfRange(): void
+    /** @return iterable<string, array{RuleOptionShape, string, int|string, string}> */
+    public static function projectedConstraints(): iterable
     {
-        self::assertSame('-1', (new RuleOptionShapeWording())->describeWritten(RuleOptionShape::integer()->orNull(), -1));
-        self::assertSame('-0.5', (new RuleOptionShapeWording())->describeWritten(RuleOptionShape::number(), -0.5));
-        self::assertSame(
-            '-1',
-            (new RuleOptionShapeWording())->describeWritten(RuleOptionShape::either(RuleOptionShape::integer(), RuleOptionShape::text()), -1),
-        );
-        self::assertSame('a string', (new RuleOptionShapeWording())->describeWritten(RuleOptionShape::integer(), '-1'));
-        self::assertSame('a number', (new RuleOptionShapeWording())->describeWritten(RuleOptionShape::integer(), -1.5));
-        self::assertSame('a non-negative number', (new RuleOptionShapeWording())->describe(RuleOptionShape::number()));
+        yield 'closed vocabulary' => [
+            RuleOptionShape::words(RuleOptionWordSet::of('info', 'warning', 'error')),
+            'warning', '', 'must be one of info, warning, error, got "".',
+        ];
+        yield 'only the numeric branch has a floor' => [
+            RuleOptionShape::either(RuleOptionShape::integer(), RuleOptionShape::text()),
+            '-1', -1, 'must be at least 0, got -1.',
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('projectedConstraints')]
+    public function itReportsTheAuthoredValueRefusedByTheProjectedConstraint(RuleOptionShape $shape, string $valid, int|string $invalid, string $reason): void
+    {
+        $schema = NodeSchema::map(['option' => (new RuleOptionSchemaProjection())->project($shape)]);
+        $origin = ConfigurationOrigin::of(ConfigurationSource::ConfigFile, '/options.yaml');
+        $reader = new LayerReading();
+        $layer = new AuthoredLayer($origin, AuthoredNode::fromPlain(['option' => $valid]));
+        self::assertSame($valid, $reader->readRoot($schema, $layer, 0)?->plain()['option']);
+
+        try {
+            $reader->readRoot($schema, new AuthoredLayer($origin, AuthoredNode::fromPlain(['option' => $invalid])), 0);
+            self::fail('The document reader accepted a value outside the declared constraint.');
+        } catch (ConfigurationRefusal $error) {
+            self::assertSame('"option" in configuration file "/options.yaml" ' . $reason, $error->summary());
+            self::assertSame(['option'], $error->position()?->segments);
+        }
     }
 
     #[Test]
