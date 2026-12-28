@@ -92,17 +92,6 @@ jobs:
           echo "Exit code: ${{ steps.qmx.outputs.exit-code }}"
           echo "Violations: ${{ steps.qmx.outputs.violations }}"
 
-      - name: Upload results (if failed)
-        if: failure()
-        uses: actions/upload-artifact@v6
-        with:
-          name: qmx-action-results-${{ matrix.php-version }}
-          path: |
-            qmx-report.txt
-            qmx-results.json
-          retention-days: 7
-          if-no-files-found: ignore
-
   # Full validation: cs-check + strict docs build + PHPUnit + PHPStan +
   # selfcheck. This is the exact warning-ratchet gate: `composer selfcheck` runs
   # qmx with `--fail-on=warning`. `composer check` ends with that selfcheck, so
@@ -204,17 +193,6 @@ jobs:
           # only; the term list must never be committed.
           QMX_PRIVATE_TERMS: ${{ secrets.QMX_PRIVATE_TERMS }}
         run: composer check
-
-      - name: Upload qmx results (if failed)
-        if: failure()
-        uses: actions/upload-artifact@v6
-        with:
-          name: qmx-direct-results-${{ matrix.php-version }}
-          path: |
-            qmx-report.txt
-            qmx-results.json
-          retention-days: 7
-          if-no-files-found: ignore
 
   docker-image:
     name: Docker image (the documented build)

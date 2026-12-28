@@ -21,6 +21,8 @@ implementing a component, check related interfaces in [Core](src/Core/README.md)
 - Planning a feature: [Product vision](docs/internal/PRODUCT_VISION.md).
 - Before writing, publishing, revising or executing a plan:
   [Planning](docs/internal/PLANNING.md).
+- To trace consumers, test an architecture policy or explain a green check:
+  [Investigate with QMX](docs/internal/SELF_ANALYSIS.md#investigate-with-qmx).
 - Adding CLI commands or options: [CLI conventions](docs/internal/CLI_CONVENTIONS.md).
 - Editing `manual/` or the website: [Documentation guide](website/CONTRIBUTING_DOCS.md).
 - Locating a capability: [Analysis index](src/Analysis/README.md#current-leaves),

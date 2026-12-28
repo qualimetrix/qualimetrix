@@ -15,6 +15,7 @@ architecture:
   max_expanded_layers: 1000
   views:
     namespaces:
+      refines: default
       coverage: error
       layers:
         - {name: 'ns-{a}', patterns: ['Qualimetrix\{a}\*']}
