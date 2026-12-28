@@ -75,8 +75,6 @@ examples/
 # read, and the control that holds this list against the dist's judges a file
 # a fresh clone does not have.
 !/box.json
-!/docs/internal/modular-architecture-manifest.json
-!/docs/internal/modular-architecture-manifest.schema.json
 !/tests/Reporting/Fixtures/**/*.json
 !/tests/Analysis/Evidence/Measurement/Fixtures/*.json
 !/tests/Analysis/Policy/Architecture/Fixtures/Sample/*.json

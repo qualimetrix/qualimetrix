@@ -7,6 +7,7 @@ namespace Qualimetrix\Governance\TestSuiteHygiene;
 use FilesystemIterator;
 use JsonException;
 use LogicException;
+use PhpToken;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Subprocess\ChildProcess;
@@ -38,7 +39,7 @@ require_once \dirname(__DIR__, 2) . '/scripts/subprocess/ChildProcess.php';
  *   verbatim with `--list-tests` appended;
  * - the difference between the two is whatever the runner excludes, in whatever
  *   form it excludes it. No selector is modelled, so a `--filter`, a `--group`
- *   or a separated `--exclude-group live-freshness` narrows the measurement the
+ *   or a separated `--exclude-group finding-gate-e2e` narrows the measurement the
  *   same way it narrows the run.
  *
  * **The unit judged is the class, not the file.** PHPUnit does not run every
@@ -85,13 +86,7 @@ require_once \dirname(__DIR__, 2) . '/scripts/subprocess/ChildProcess.php';
  * 6. a case the runner runs that no suite reaches — the direction the
  *    difference in 3 would otherwise discard in silence.
  *
- * Refusals 3–5 are why `ModularArchitectureGovernanceIntegrationTest`
- * (with the gate end-to-end cases named in {@see SILENTLY_EXCLUDED}) is visible at all: it sits in a
- * listed directory, carries `#[Test]`, is named `itXxx` and has a correct
- * namespace — and still does not run under `composer check`. Nothing else in the
- * tree sees that. These refusals also make `--exclude-group=benchmark` a measured fact:
- * it removes nothing today, and the day it removes something, refusal 3 names
- * what.
+ * Refusals 3–5 keep the runner exclusions and suite list observable.
  *
  * Refusal 1 is judged against the listing taken *without* the runner's
  * arguments, so a class whose every case carries an excluded group — which is
@@ -115,8 +110,6 @@ final class TestFilesAreExecutedTest extends TestCase
         // This full CLI lifetime probe takes about a minute and runs manually.
         'Qualimetrix\\Tests\\Analysis\\Evidence\\Duplication\\Functional\\DuplicationMemoryLimitProcessTest'
             . '::itCompletesTheDuplicationLifetimePipelineWithinABoundedAddedPeak',
-        'Qualimetrix\Governance\ModularOwnership\ModularArchitectureGovernanceIntegrationTest'
-            . '::itChecksEveryGeneratedProjectionWithoutWriting',
         'QmxFindingGate\\Tests\\CaptureTest::itDerivesNormalizationOnlyAfterValidatingFullPhysicalAndRefusalCaptures',
         'QmxFindingGate\\Tests\\CaptureTest::itRefusesAMissingReplayKeyThroughThePublicGateWithoutWriting',
         'QmxFindingGate\\Tests\\CaptureTest::itRefusesAnOutputPublicationThatDoesNotNameExactlyTheChosenFile',
@@ -187,14 +180,15 @@ final class TestFilesAreExecutedTest extends TestCase
     #[Test]
     public function itFindsNoExecutedClassOutsideTheCorpusItJudges(): void
     {
+        $executed = self::classesIn(self::reachableIds());
         $declared = [];
         foreach (TestTree::testFiles() as $path) {
             foreach (TestTree::declarationsIn($path)['classes'] as $class) {
-                $declared[$class] = true;
+                $declared[$class][$path] = true;
             }
         }
 
-        $unjudged = array_values(array_diff(self::classesIn(self::reachableIds()), array_keys($declared)));
+        $unjudged = array_values(array_diff($executed, array_keys($declared)));
 
         self::assertSame([], $unjudged, \sprintf(
             "%d class(es) run under a configured suite and lie outside the corpus the hygiene guards judge.\n"
@@ -203,6 +197,49 @@ final class TestFilesAreExecutedTest extends TestCase
             \count($unjudged),
             implode("\n", $unjudged),
         ));
+
+        foreach (TestTree::artifacts() as $path) {
+            if (str_ends_with($path, '.php')) {
+                foreach (self::artifactTypes(TestTree::read($path)) as $class) {
+                    $declared[$class][$path] = true;
+                }
+            }
+        }
+        foreach ($executed as $class) {
+            self::assertCount(1, $declared[$class], 'Duplicate discovered PHPUnit class ' . $class . ': ' . implode(', ', array_keys($declared[$class])));
+        }
+    }
+
+    #[Test]
+    public function itRecognizesDeclarationsEvenInMalformedFixtureInputs(): void
+    {
+        self::assertSame(['Example\Suite\Copy'], self::artifactTypes(<<<'PHP'
+            <?php namespace Example\Suite;
+            $a = Other::class;
+            $b = new class {};
+            class /* fixture */ Copy { broken
+            PHP));
+    }
+
+    /** @return list<string> Fixtures can deliberately contain syntax errors. */
+    private static function artifactTypes(string $source): array
+    {
+        $namespace = '';
+        $names = [];
+        $previous = null;
+        foreach (PhpToken::tokenize($source) as $token) {
+            if ($token->isIgnorable()) {
+                continue;
+            }
+            if ($previous === \T_NAMESPACE) {
+                $namespace = $token->is([\T_STRING, \T_NAME_QUALIFIED]) ? $token->text . '\\' : '';
+            } elseif ($token->id === \T_STRING && \in_array($previous, [\T_CLASS, \T_INTERFACE, \T_TRAIT, \T_ENUM], true)) {
+                $names[] = $namespace . $token->text;
+            }
+            $previous = $token->id;
+        }
+
+        return $names;
     }
 
     #[Test]
@@ -340,8 +377,7 @@ final class TestFilesAreExecutedTest extends TestCase
             ['elsewhere/OrphanTest.php declares Acme\OrphanTest,'
                 . ' and no class from any file in elsewhere is listed:'
                 . ' check that a <directory> entry in phpunit.xml.dist reaches elsewhere'
-                . ' and that currentSuite() in scripts/generate-modular-architecture-test-inventory.php'
-                . ' has the matching branch, then check the class names'],
+                . ', then check the class names'],
             self::unreachableIn(
                 [
                     'acme/RunsTest.php' => ['classes' => ['Acme\RunsTest'], 'executable' => ['Acme\RunsTest']],
@@ -539,8 +575,7 @@ final class TestFilesAreExecutedTest extends TestCase
                     : \sprintf(
                         '%s declares %s, and no class from any file in %s is listed:'
                         . ' check that a <directory> entry in phpunit.xml.dist reaches %s'
-                        . ' and that currentSuite() in scripts/generate-modular-architecture-test-inventory.php'
-                        . ' has the matching branch, then check the class names',
+                        . ', then check the class names',
                         $path,
                         $class,
                         $directory,

@@ -139,7 +139,7 @@ alongside the aggregation and CLI checks from the repository root:
 ```bash
 subject=Complexity  # or Cohesion or Design
 vendor/bin/phpunit -c phpunit.xml.dist --no-coverage \
-  --exclude-group=benchmark --exclude-group=live-freshness --exclude-group=finding-gate-e2e \
+  --exclude-group=benchmark --exclude-group=finding-gate-e2e \
   "tests/Analysis/Evidence/$subject/Unit" "tests/Analysis/Evidence/$subject/Integration" \
   tests/Analysis/Evidence/Measurement/Integration/Aggregation/MetricInvariantTest.php \
   tests/Analysis/Evidence/Measurement/Integration/Aggregation/GoldenFileAggregationTest.php \

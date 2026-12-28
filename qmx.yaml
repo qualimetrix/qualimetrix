@@ -7,8 +7,7 @@
 # intentional contract popularity or structural inapplicability. Keep other
 # accepted quality signals under a finite @qmx-threshold or ratchet ceiling.
 
-# The generated default view enforces owner boundaries. Views merge by name:
-# keep its lists in the generator and declare the namespace cycle policy here.
+# Owner, visibility and internal policies live in the import. Keep namespace cycles here.
 imports: [qmx.architecture.yaml]
 
 architecture:
@@ -166,6 +165,8 @@ rules:
   # report a configuration error, so they fail the build unconditionally and
   # cannot be accepted by the ratchet. Only the edge violations this rule
   # reports as code debt still have a severity to choose.
+  architecture.internal-access:
+    severity: error
   architecture.layer-violation:
     severity: error
 

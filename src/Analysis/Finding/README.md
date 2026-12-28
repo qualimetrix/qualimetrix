@@ -638,15 +638,13 @@ of withheld namespace limits accompanies the ordinary `JudgedPopulation`
 partition: examples alone cannot recover every skipped occurrence. Only the
 main execution supplies those facts for reports and `SubjectCoverageFacts`.
 
-`JudgedMetrics` remains exposed through `ChannelDeclaration.judges`. Assembly
-validates its catalog keys and the runtime channel registry reads their reach;
-the manifest records these exact readers through the declaration surface. Rule
-authors construct those keys through `AbstractRule` without a direct value-type
-import.
+`ChannelDeclaration.judges` carries `JudgedMetrics`. Assembly validates its
+catalog keys and the runtime channel registry reads their reach. Rule authors
+construct those keys through `AbstractRule` without importing the value type.
+`PopulationGate.predicate` carries `GatePredicate`. The `api` view permits
+direct use of both types by modules allowed to depend on Finding. Trace field
+reads separately when changing either contract.
 
-`GatePredicate` is exposed through the public `PopulationGate.predicate` field.
-The manifest records that surface for each exact external consumer of
-`PopulationGate`; those consumers do not need a direct interface import.
 `ContextGuard::namespaceOwnCountExpected()` is the ordinary structural boundary
 for namespace rules that require a direct declaration: a namespace with no own
 declarations is ineligible. A namespace that does own declarations but lacks
@@ -738,7 +736,9 @@ one judge. Occurrence keys do not include writers.
 
 ## Locality
 
-This README is part of the subject boundary: keep its production code, tests, fixtures, support, and documentation with the named owner. External consumers use declared contracts only; mutable runtime state has one owner, reset point, and typed readers. Composition-only access to a private declaration requires a reviewed exact binding, not a generic qmx permission.
+Keep code, tests, fixtures, support and documentation with their owner. Give
+mutable state one owner, a reset point and typed readers. For public contracts
+and DI exceptions, follow the [module boundaries](../../../docs/DECISIONS.md#module-boundaries).
 
 ## Stored acceptance and current verdict
 

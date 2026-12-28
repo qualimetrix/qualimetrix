@@ -67,23 +67,30 @@ refusal reason: a forbidden direction can mask a missing access restriction.
 general runtime store and a universal phase port were rejected: they carry the state
 of one feature through all the others and hide who depends on it.
 
-**The manifest is the authority on imports; the layers in `qmx.architecture.yaml` are
-derived from it.** One permitted edge between two layers admits every import between
-them, while the manifest names the exact type and its reader. Rejected: a second tool
-such as deptrac beside our own rule, because each missed edges the other caught;
-wildcard owners, because a new sibling would join without a decision.
+**QMX enforces the authored policy in `qmx.architecture.yaml` and `qmx.yaml`.**
+An independent module needs an explicit owner. Classes and subnamespaces within
+an admitted leaf inherit it. Shared parents enumerate their children so a new
+peer cannot acquire another module's permissions. Direction and visibility are
+separate decisions: every reader in an allowed owner may use the target's
+public API. Tracking each reader separately made routine changes edit the
+policy even when the boundary stayed the same.
 
-**A contract surface records the caller that takes a typed value across
-the boundary.** Each step must have a real same-owner carrier. The generator
-checks those paths and native imports. It cannot infer every downstream use
-from PHPDoc. For example, Run transports Inline lists through collection and
-preparation; Console takes architecture warnings at prepared configuration
-and reads their fields in RuntimeEffects. The generator rejects a direct
-import entry as unused when the type appears only in PHPDoc.
+**Public names are explicit.** A direct-child wildcard admits future types in
+that namespace. Use `class(FQN)` where internal and public types coexist.
+An exported type can be imported directly even when callers currently receive it
+only through another contract. Review those transfers and stale permissions
+when the contract changes. The independent `membership` view catches missing
+API assignments; refinement alone says nothing about an unassigned child.
 
-**The container reaches a private class through an exact binding in the manifest.**
-Publishing the class as a contract for the container's sake would open it to
-everybody.
+**DI has its own service vocabulary.** Granting service access in the ordinary
+API would expose private implementations. Keep the two specific ComputedMetrics
+caller restrictions. A name match cannot prove which configurator registered
+a service, what operation it performed or how a string was resolved.
+
+**Coverage applies to observed declarations and dependencies.** Review file
+placement, duplicate names, excluded sources, unused imports, dynamic references
+and suppressed findings separately. A second repository parser would have to
+duplicate the product's resolution and recovery rules.
 
 ## Self-analysis
 
@@ -93,8 +100,8 @@ The `namespaces` view refines `default` so that a split fails even when both
 views assign every class. One owner can still span several namespaces.
 
 **Judge namespace cycles separately from owner permissions.** Twelve new
-cyclic components once passed unnoticed inside owners. The generated `default`
-view keeps the owner policy. The handwritten `namespaces` view permits every
+cyclic components once passed unnoticed inside owners. The `default`
+view keeps the owner policy. The `namespaces` view permits every
 direction and checks cycles during ordinary analysis, without a second run.
 Coverage fails outside the declared depths; extend the templates deliberately.
 Three interleaved local `selfcheck:analysis` runs per configuration gave
@@ -112,7 +119,7 @@ stale marks while both names still exist.
 **Update exact marks when moving code.** A missing marked instance, an
 empty template or exceeding the expansion budget can fail a harmless rename.
 One new return direction can report many sites in a large component. Inspect
-the cycle before changing permissions; the manifest still governs imports.
+the cycle before changing permissions; a cycle mark never grants access in another view.
 
 **The ratchet is for warnings; an error is to be refactored.** Accepting an error says
 that a serious design problem is normal. Error entries still in `qmx-baseline.json`
@@ -136,11 +143,9 @@ hard to maintain. Compiler passes and guards are judged as ordinary code.
 
 ## Tools and tests
 
-**Keep generated architecture tables only when a check reads them.** Rewriting
-inventories on unrelated branches caused merge conflicts. A diff no longer
-lists every change of owner or every disappeared PHPUnit case. Review the
-manifest and test changes directly. The generator still validates ownership,
-imports and suite registration. The occurrence guard queries PHPUnit live.
+**Check test ownership and discovery against live inputs.** Generated tables
+caused merge conflicts on unrelated branches. Test placement uses QMX owner
+assignments for verified production claims. The occurrence guard queries PHPUnit live.
 Reachability checks catch a lost test attribute, but deleting a case or a
 provider row can still reduce coverage without a separate inventory diff.
 

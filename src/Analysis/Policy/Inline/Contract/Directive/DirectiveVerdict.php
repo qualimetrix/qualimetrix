@@ -9,13 +9,9 @@ use InvalidArgumentException;
 /**
  * One authored directive and what it did.
  *
- * A contract because Run names it: the pipeline sorts the two halves of an
- * audit into one list and says so in the comparator's signature. Its three
- * component types became contracts on the same rule and not a step earlier —
- * when the command that renders a verdict began naming them in code. A list
- * held in an `array` crosses the boundary in a shape neither PHP nor the
- * manifest checker can see, and it is the naming, not the holding, that makes
- * a public surface.
+ * Run names this type in the comparator that merges both halves of an audit.
+ * The rendering command also depends on the component types. Check both
+ * consumers when changing the shape of the verdict list.
  */
 final readonly class DirectiveVerdict
 {

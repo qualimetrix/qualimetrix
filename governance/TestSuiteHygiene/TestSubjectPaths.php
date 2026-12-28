@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Governance\TestSuiteHygiene;
 
-use JsonException;
 use LogicException;
 
 /**
@@ -14,7 +13,7 @@ use LogicException;
  * cannot make:
  *
  * 1. **Owner** — the segments before the level segment name one of the
- *    manifest's owners. `Core.Neutral` is spelled `tests/Core`, the one owner
+ *    default view’s owners. `Core.Neutral` is spelled `tests/Core`, the one owner
  *    whose name is not a namespace, written here rather than implied.
  * 2. **Level** — exactly one segment is `Unit`, `Integration` or `Functional`,
  *    and it is the segment immediately after the owner. A level that is not
@@ -44,28 +43,10 @@ use LogicException;
  * a claim written to silence this control rather than to state what the test
  * does is a lie in the test, which no path rule can see and review can.
  *
- * **A file whose every `#[CoversClass]` the manifest does not declare is not
- * judged, it is refused.** Under `tests/` a coverage claim names production
- * code, and the manifest declares exactly the class-likes under `src/`, so a
- * claim on a class it does not carry is never a legitimate one: the class is
- * new in `src/` and has no manifest entry yet, or the name is stale or
- * mistyped. None of those is a question about the path. It used to fall through
- * to `not-a-prefix` and take a slot on that list under a refusal telling the
- * reader to rename a directory, which would not have cured it either.
- *
- * **The refusal asks about the claims together, not about each claim.** A
- * single claim that does resolve answers part 3 by itself — the same "for at
- * least one" the paragraph above rests on — so a file naming its own subject
- * beside a name the manifest lacks is judged on the claim that resolves, and
- * the other is dropped. Refusing on any unresolvable claim would abort the whole
- * scan over a file whose verdict was never in question. Measured at the time of
- * writing: 0 of 759 claims in the tree, so both forms are silent on it today.
- *
- * **The asymmetry, stated rather than left for the next reader: this validates
- * paths against owners, never owners against paths.** `Core.Profiler` is a
- * manifest owner with no `tests/Core/Profiler` directory and no test class
- * anywhere beneath it, and that is not a failure here — it is a question this
- * does not ask.
+ * A file with claims needs at least one exact production declaration. Stale
+ * names beside a resolved claim do not change its verdict. A declaration
+ * without a default owner is a configuration error even in a mixed file.
+ * Owners without tests are allowed.
  *
  * **Population is `tests/**\/*Test.php`, stated as a pattern and implemented as
  * one**: {@see TestTree::testFilesIn()} walks the directory and keeps the files
@@ -77,8 +58,7 @@ use LogicException;
  * `tests/Reporting/Support/StubChannelPresentation.php` for being what it is.
  * What the pattern cannot see is a test class whose file is not named
  * `*Test.php`; that boundary is asserted elsewhere and over the other
- * population — `validateInventory()` in the inventory generator and
- * {@see TestFilesAreExecutedTest} both answer from what PHPUnit discovers.
+ * population — {@see TestFilesAreExecutedTest} checks PHPUnit discovery.
  *
  * The three verdicts that are neither exact nor prefix are the ones
  * {@see SubjectPathExceptions} carries under a ceiling. They are not degrees of
@@ -89,17 +69,8 @@ use LogicException;
  */
 final class TestSubjectPaths
 {
-    public const MANIFEST = 'docs/internal/modular-architecture-manifest.json';
-
     /** The population's root. Everything judged here lies under it. */
     public const ROOT = 'tests';
-
-    /**
-     * The one owner whose name is not its namespace.
-     */
-    public const NEUTRAL_OWNER = 'Core.Neutral';
-
-    public const NEUTRAL_OWNER_PATH = 'Core';
 
     /** @var list<string> */
     public const LEVELS = ['Unit', 'Integration', 'Functional'];
@@ -110,7 +81,7 @@ final class TestSubjectPaths
     /** The remainder is a proper prefix of it — filed flatter than the subject sits. */
     public const PREFIX = 'prefix';
 
-    /** Part 1: the segments before the level name no manifest owner. */
+    /** Part 1: the segments before the level name no default view owner. */
     public const UNKNOWN_OWNER = 'unknown-owner';
 
     /** Part 2: the path does not carry exactly one level segment. */
@@ -125,56 +96,12 @@ final class TestSubjectPaths
     /** List C: the path owner is among the covered owners, and the remainder is not a prefix. */
     public const NOT_A_PREFIX = 'not-a-prefix';
 
-    /** @var array<string, string>|null owner path => manifest owner name */
-    private static ?array $ownerPaths = null;
+    private static ?TestSubjectOwners $owners = null;
 
-    /** @var array<string, string>|null declared class => its owner's path */
-    private static ?array $declarationOwners = null;
-
-    /**
-     * The manifest's owners, keyed by the path a test file spells them with.
-     *
-     * @return array<string, string> owner path => manifest owner name
-     */
+    /** @return array<string, string> owner path => owner name */
     public static function ownerPaths(): array
     {
-        if (self::$ownerPaths !== null) {
-            return self::$ownerPaths;
-        }
-
-        $paths = [];
-        foreach (self::manifest()['owners'] as $owner) {
-            if (!\is_string($owner)) {
-                throw new LogicException(self::MANIFEST . ' names an owner that is not a string');
-            }
-
-            $paths[self::pathOf($owner)] = $owner;
-        }
-
-        return self::$ownerPaths = $paths;
-    }
-
-    /**
-     * Every production declaration, mapped to the path its owner is spelled with.
-     *
-     * @return array<string, string> fully qualified class name => owner path
-     */
-    public static function declarationOwners(): array
-    {
-        if (self::$declarationOwners !== null) {
-            return self::$declarationOwners;
-        }
-
-        $owners = [];
-        foreach (self::manifest()['declarations'] as $class => $declaration) {
-            if (!\is_string($class) || !\is_array($declaration) || !\is_string($declaration['owner'] ?? null)) {
-                throw new LogicException(self::MANIFEST . ' carries a declaration without a string owner');
-            }
-
-            $owners[$class] = self::pathOf($declaration['owner']);
-        }
-
-        return self::$declarationOwners = $owners;
+        return (self::$owners ??= new TestSubjectOwners())->ownerPaths();
     }
 
     /**
@@ -194,12 +121,16 @@ final class TestSubjectPaths
      */
     public static function measure(): array
     {
-        $ownerPaths = self::ownerPaths();
-        $declarationOwners = self::declarationOwners();
+        $owners = self::$owners ??= new TestSubjectOwners();
+        $ownerPaths = $owners->ownerPaths();
+        $declarationOwners = [];
 
         $judged = [];
         foreach (self::population() as $path) {
             $covers = TestTree::declarationsIn($path)['covers'];
+            foreach ($covers['classes'] as $class) {
+                $declarationOwners[$class] ??= $owners->ownerOf($class);
+            }
             $judged[$path] = self::judge($path, $covers['classes'], $covers['nothing'], $ownerPaths, $declarationOwners);
         }
 
@@ -234,8 +165,8 @@ final class TestSubjectPaths
      * a probe ever reaching the corpus the real scan is judged against.
      *
      * @param list<string> $covered fully qualified names the file claims to cover
-     * @param array<string, string> $ownerPaths owner path => manifest owner name
-     * @param array<string, string> $declarationOwners class => owner path
+     * @param array<string, string> $ownerPaths owner path => default view owner name
+     * @param array<string, string|null> $declarationOwners class => owner path
      *
      * @return array{verdict: string, detail: string}
      */
@@ -270,7 +201,7 @@ final class TestSubjectPaths
         $owner = implode('/', \array_slice($directories, 0, $level));
         if (!isset($ownerPaths[$owner])) {
             return ['verdict' => self::UNKNOWN_OWNER, 'detail' => \sprintf(
-                '%s is before its %s segment, and no manifest owner is spelled that way',
+                '%s is before its %s segment, and no default view owner is spelled that way',
                 $owner === '' ? '(nothing)' : $owner,
                 $directories[$level],
             )];
@@ -298,16 +229,9 @@ final class TestSubjectPaths
 
         if ($owners === []) {
             throw new LogicException(\sprintf(
-                '%s covers %s, and the manifest declares none of them. Under %s/ a #[CoversClass] names'
-                . ' production code, and the manifest declares exactly the class-likes under src/, so a claim'
-                . ' on a class it does not carry is never a legitimate one. Usually the class is new in src/'
-                . ' and %s has no entry for it yet — `composer architecture:check` refuses that by name, and'
-                . ' is the check to run first. Otherwise the name is stale or mistyped. None of these is a'
-                . ' question about the path.',
+                '%s covers %s, but none of these names resolves to an exact declaration under src/.',
                 $path,
                 implode(' + ', $undeclared),
-                self::ROOT,
-                self::MANIFEST,
             ));
         }
 
@@ -349,13 +273,6 @@ final class TestSubjectPaths
             )];
         }
 
-        // Reaching here means at least one claim named the path's own owner, so
-        // there is always a subject to name back. The branch that printed
-        // "(nothing the manifest declares)" here belonged to the case the throw
-        // above now takes, and it was list C's definition being contradicted in
-        // its own implementation: a file whose every claim resolved to nothing
-        // landed on a list whose entry condition is that the path owner is among
-        // the covered owners.
         return ['verdict' => self::NOT_A_PREFIX, 'detail' => \sprintf(
             '%s against %s',
             self::spell($remainder),
@@ -365,10 +282,6 @@ final class TestSubjectPaths
 
     /**
      * The namespace a covered class sits in, below its owner.
-     *
-     * The owner's path is a segment-wise prefix of every class it owns —
-     * measured over the whole manifest, not assumed — so this cannot silently
-     * slice a name in half.
      *
      * @return list<string>
      */
@@ -388,36 +301,9 @@ final class TestSubjectPaths
         return \array_slice($segments, \count($owner));
     }
 
-    /** The path a manifest owner is spelled with under `tests/`. */
-    public static function pathOf(string $owner): string
-    {
-        return $owner === self::NEUTRAL_OWNER ? self::NEUTRAL_OWNER_PATH : str_replace('.', '/', $owner);
-    }
-
     /** @param list<string> $segments */
     private static function spell(array $segments): string
     {
         return $segments === [] ? '(the level itself)' : implode('/', $segments);
-    }
-
-    /** @return array{owners: list<mixed>, declarations: array<mixed, mixed>} */
-    private static function manifest(): array
-    {
-        $contents = file_get_contents(TestTree::absolute(self::MANIFEST));
-        if ($contents === false) {
-            throw new LogicException(self::MANIFEST . ' is not readable');
-        }
-
-        try {
-            $manifest = json_decode($contents, true, 512, \JSON_THROW_ON_ERROR);
-        } catch (JsonException $exception) {
-            throw new LogicException(self::MANIFEST . ' is not readable JSON', 0, $exception);
-        }
-
-        if (!\is_array($manifest) || !\is_array($manifest['owners'] ?? null) || !\is_array($manifest['declarations'] ?? null)) {
-            throw new LogicException(self::MANIFEST . ' carries no owners and declarations');
-        }
-
-        return ['owners' => array_values($manifest['owners']), 'declarations' => $manifest['declarations']];
     }
 }

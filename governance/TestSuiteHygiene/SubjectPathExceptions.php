@@ -33,7 +33,7 @@ use Throwable;
  *   namespace. Every current member truncates in the *middle* — `Unit/Collection/`
  *   against an actual `Contract/Collection` — which a reader scanning the tree
  *   does not notice and a prefix test does. That entry condition is now true by
- *   construction: a file whose every claim the manifest cannot resolve is
+ *   construction: a file without any resolvable coverage claim is
  *   refused by {@see TestSubjectPaths::judge()} before any verdict, where it
  *   used to land here and spend one of four slots on a file this definition
  *   excludes. A file with one claim that does resolve reaches a verdict on that

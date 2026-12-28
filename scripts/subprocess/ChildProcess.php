@@ -29,30 +29,18 @@ use Throwable;
  *
  * ## One file, one class, no dependencies
  *
- * Five callers of this class run without `vendor/autoload.php` at all —
- * `generate-suppression-snapshot.php`, `generate-modular-architecture.php`,
- * `generate-modular-architecture-test-inventory.php`,
- * `benchmark-regression.php` and `collect-benchmark-data.php` — so anything
- * reachable only through Composer's autoloader cannot be the repository's one
- * safe way. They are listed rather than counted because an earlier version of
- * this paragraph said "both modular-architecture generators" when there are
- * three of them, and named two of the five. That is also why failure is
+ * Standalone callers such as `benchmark-regression.php` run without
+ * Composer autoloading. Keep all dependencies built in. Failure is
  * signalled with the built-in `\RuntimeException` rather than a named
  * exception class: PSR-4 would put that class in a second file, and it would
  * then be missing exactly on the error path, where nothing exercises it.
  *
  * ## Loading: both mechanisms, deliberately
  *
- * This namespace is declared in `composer.json`'s `autoload-dev.psr-4` *and*
- * every caller `require_once`s this file by path. Each half closes a hole the
- * other leaves open, measured directly rather than argued:
+ * Composer declares this development namespace in `autoload-dev.psr-4`.
+ * Keep its production import ban in `dev-imports` in qmx.architecture.yaml.
+ * Every caller must also `require_once` this file by path:
  *
- * - Without the declaration, the repository's ban on `src/` importing
- *   development code cannot see this namespace at all — that control derives
- *   its list of development namespaces from `autoload-dev.psr-4` alone, so an
- *   undeclared namespace imported from production source produces no refusal,
- *   and PHPStan does not substitute for it because `scripts/` is in its
- *   analysed paths.
  * - Without the `require_once`, the isolated-project negative controls break:
  *   they symlink `vendor/`, so an autoloaded class resolves through that
  *   symlink's `autoload_psr4.php` to *this* tree rather than to the scratch

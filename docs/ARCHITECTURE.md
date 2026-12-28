@@ -44,33 +44,28 @@ owners. The current
 layout has no universal invocation context, generic runtime store, or generic
 collector configuration carrier.
 
-The versioned internal manifest implements the current enforcement model. It
-covers every production declaration, names its semantic owner, and has no
-singleton enforcement seam. Exact composition bindings retain the coarse owner
-pairs the qmx projection would otherwise lose; such a binding is one observed DI
-source-to-private target reference, neither a public contract nor an owner-wide
-permission. Generated artifacts are deterministic projections
-rather than a second source of truth, and they — not this document — carry the
-counts: see `docs/internal/generated/modular-architecture/`, whose
-`manifest-enforcement-summary.tsv` reports the current declaration, owner,
-binding, and allow-edge totals.
-`external` excludes `Qualimetrix\**`; `coverage: error` makes
-an uncovered project class fail even when it has no dependency edges.
+`qmx.yaml` imports the repository's [authored policy](../qmx.architecture.yaml).
+The `default` view assigns named types to owners by namespace and controls
+dependency directions. Its final `external` layer excludes `Qualimetrix\**`.
+With `coverage: error`, an unassigned project class fails even when isolated.
+`namespaces` refines `default` and checks namespace cycles. QMX checks class
+cycles separately.
 
-Every test, support file, and fixture directory is governed by the same
-manifest. `composer architecture:check` validates ownership and suite registration
-against the working tree and reports counts. Self-analysis runs against the versioned v15 root baseline, whose
+The `api` view restricts ordinary access to exported types. `membership`
+checks that non-DI project groups fit inside their API layers. The `wiring`
+view limits DI access to named targets. `architecture-parts`, `computed-parts`
+and `computed-di` enforce selected internal boundaries. `dev-imports` refuses
+observed dependencies on development roots. See [module boundaries](DECISIONS.md#module-boundaries)
+and [how to verify a change](internal/SELF_ANALYSIS.md#investigate-with-qmx).
+
+Repository tests check [test placement, discovery and distribution](internal/TEST_ROOTS.md)
+independently. Self-analysis runs against the versioned v15 root baseline, whose
 residual rows are for warnings only; error rows still there are open debt. Class
 and method model limitations use finite symbol-local thresholds; intentional
 public readership uses exact signal exceptions. Who owns an accepted warning and
 when it closes is in the [repository decisions](DECISIONS.md#self-analysis).
 
-The manifest checker is the exact owner/visibility/import authority. It runs as
-`composer architecture:check` before selfcheck and rejects unlisted imports even
-when a coarse qmx owner edge would allow them. The generated inventories are
-review projections, not the manifest or a runtime/DI registry. A direct
-`bin/qmx check` executes product analysis and the coarse qmx rule only; use
-`composer check` for complete repository governance. [Architecture views](../src/Analysis/Policy/Architecture/DECISIONS.md#views-and-permissions) share graph traversal. By default exact declared allow
+[Architecture views](../src/Analysis/Policy/Architecture/DECISIONS.md#views-and-permissions) share graph traversal. By default exact declared allow
 cycles fail configuration loading, while `architecture.circular-dependency`
 checks cycles in actual class dependencies.
 
@@ -210,8 +205,8 @@ including empty baseline generation. See the decisions of
 ### Verification
 
 ```bash
-composer architecture:check # exact manifest policy + generated freshness
-composer check     # full validation, including manifest check and qmx selfcheck
+composer selfcheck # architecture policy and warning ratchet
+composer check     # full validation, including self-analysis and repository controls
 composer phpstan   # type safety, level 8
 composer test      # unit/integration tests
 ```

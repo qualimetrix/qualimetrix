@@ -2,10 +2,8 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Governance\ModularOwnership;
+namespace Qualimetrix\Governance\RepositoryEntrypoints;
 
-use LogicException;
-use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Subprocess\ChildProcess;
@@ -13,21 +11,8 @@ use RuntimeException;
 
 require_once \dirname(__DIR__, 2) . '/scripts/subprocess/ChildProcess.php';
 
-final class ModularArchitectureGovernanceIntegrationTest extends TestCase
+final class AggregateCheckTest extends TestCase
 {
-    #[Group('live-freshness')]
-    #[Test]
-    public function itChecksEveryGeneratedProjectionWithoutWriting(): void
-    {
-        [$exitCode, $output] = $this->runProcess([
-            \PHP_BINARY,
-            $this->root() . '/scripts/generate-modular-architecture.php',
-            '--check',
-        ]);
-
-        self::assertSame(0, $exitCode, $output);
-    }
-
     #[Test]
     public function itRoutesFreshnessOraclesExactlyOnceThroughAggregateCheck(): void
     {
@@ -47,13 +32,12 @@ final class ModularArchitectureGovernanceIntegrationTest extends TestCase
             'test:cross-tool',
             'phpstan',
             'docs:check',
-            'architecture:check',
             'enumeration:directives:check',
             'suppression-snapshot:check',
             'html-bundle:check',
             'configuration:merge-table:check',
             'configuration:schema:check',
-            'selfcheck:analysis',
+            'selfcheck',
             'directives:audit',
         ];
         $leafCounts = array_count_values($this->expandedLeafScripts($scripts, 'check'));
@@ -89,22 +73,13 @@ final class ModularArchitectureGovernanceIntegrationTest extends TestCase
             self::assertSame('Composer\\Config::disableProcessTimeout', $this->scriptSteps($scripts, $script)[0]);
         }
 
-        $selfcheckSteps = $this->scriptSteps($scripts, 'selfcheck');
-        self::assertContains('@architecture:check', $selfcheckSteps);
-        self::assertContains('@selfcheck:analysis', $selfcheckSteps);
-        self::assertLessThan(
-            array_search('@selfcheck:analysis', $selfcheckSteps, true),
-            array_search('@architecture:check', $selfcheckSteps, true),
-            'Architecture freshness must precede self-analysis.',
-        );
-
         self::assertSame(
             ['Composer\\Config::disableProcessTimeout', 'phpunit --no-coverage --exclude-group=benchmark'],
             $scripts['test'],
         );
         self::assertSame(
             'php bin/qmx check src/ --baseline=qmx-baseline.json --fail-on=warning --memory-limit=512M',
-            $scripts['selfcheck:analysis'],
+            $scripts['selfcheck'],
         );
         self::assertSame(
             [
@@ -212,63 +187,6 @@ PY;
         ));
     }
 
-    #[Test]
-    public function itPublishesOnlyExactCompositionBindingsForDiInternals(): void
-    {
-        $manifest = $this->manifest();
-        self::assertSame(4, $manifest['version']);
-        self::assertArrayNotHasKey('temporary_internal_grants', $manifest);
-
-        $bindings = [];
-        foreach ($manifest['declarations'] as $target => $declaration) {
-            foreach ($declaration['consumers'] as $consumer) {
-                if (($consumer['relation'] ?? 'import') !== 'composition_binding') {
-                    continue;
-                }
-                self::assertSame('internal', $declaration['visibility']);
-                self::assertSame('Infrastructure.DependencyInjection', $consumer['owner']);
-                self::assertNotEmpty($consumer['operations']);
-                self::assertArrayHasKey($consumer['source_fqcn'], $manifest['declarations']);
-                self::assertNotSame($consumer['source_fqcn'], $target);
-                $bindings[$consumer['source_fqcn'] . "\0" . $target] = true;
-            }
-        }
-        self::assertNotEmpty($bindings);
-
-        $rows = $this->tsv('production-composition-bindings.tsv');
-        self::assertCount(\count($bindings), $rows);
-        foreach ($rows as $row) {
-            self::assertSame('used', $row['behavioral_verdict']);
-            self::assertNotSame('', $row['qmx_projection']);
-            self::assertSame($row['declared_operations'], $row['observed_operations']);
-            self::assertNotSame('', $row['observed_operations']);
-        }
-        self::assertContains('service_alias,service_reference,service_registration', array_column($rows, 'observed_operations'));
-        self::assertContains('conditional_service_reference', array_column($rows, 'observed_operations'));
-        self::assertContains('definition_argument_mutation', array_column($rows, 'observed_operations'));
-    }
-
-    #[Test]
-    public function itPublishesTheReviewedTopologyEvidenceAndRejectsProductionToTestImports(): void
-    {
-        self::assertCount(28, $this->tsv('test-orphan-dispositions.tsv'));
-        self::assertCount(5, $this->tsv('test-system-support-owners.tsv'));
-        self::assertSame([], $this->tsv('production-to-test-imports.tsv'));
-        self::assertNotEmpty($this->tsv('production-public-imports.tsv'));
-        self::assertNotEmpty($this->tsv('production-module-fan-in.tsv'));
-    }
-
-    /** @return array<string, mixed> */
-    private function manifest(): array
-    {
-        $contents = file_get_contents($this->root() . '/docs/internal/modular-architecture-manifest.json');
-        self::assertIsString($contents);
-        $manifest = json_decode($contents, true, flags: \JSON_THROW_ON_ERROR);
-        self::assertIsArray($manifest);
-
-        return $manifest;
-    }
-
     /** @return array{scripts: array<string, string|list<string>>} */
     private function composer(): array
     {
@@ -293,34 +211,6 @@ PY;
         $steps = $scripts[$name];
 
         return \is_string($steps) ? [$steps] : $steps;
-    }
-
-    /** @return list<array<string, string>> */
-    private function tsv(string $name): array
-    {
-        $lines = file($this->root() . '/docs/internal/generated/modular-architecture/' . $name, \FILE_IGNORE_NEW_LINES);
-        self::assertIsArray($lines);
-        $headerLine = array_shift($lines);
-        self::assertIsString($headerLine);
-        $header = array_map(
-            static function (?string $column): string {
-                if (!\is_string($column)) {
-                    throw new LogicException('TSV header contains a non-string column.');
-                }
-
-                return $column;
-            },
-            str_getcsv($headerLine, "\t", '"', '\\'),
-        );
-
-        return array_map(
-            static function (string $line) use ($header): array {
-                $row = array_combine($header, str_getcsv($line, "\t", '"', '\\'));
-
-                return array_map(static fn(?string $value): string => $value ?? '', $row);
-            },
-            array_values(array_filter($lines, static fn(string $line): bool => $line !== '')),
-        );
     }
 
     /** @param list<string> $command

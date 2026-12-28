@@ -21,9 +21,12 @@ use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\NodeVisitorAbstract;
 use PhpParser\ParserFactory;
+use Qualimetrix\Subprocess\ChildProcess;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
+
+require_once \dirname(__DIR__, 2) . '/scripts/subprocess/ChildProcess.php';
 
 /**
  * The corpus every hygiene guard judges, read once.
@@ -94,6 +97,24 @@ final class TestTree
     public static function absolute(string $relativePath): string
     {
         return self::projectRoot() . '/' . $relativePath;
+    }
+
+    /** @return list<string> */
+    public static function artifacts(): array
+    {
+        $roots = array_map(static fn(string $root): string => rtrim($root, '/'), array_keys(ToolingTestRoots::OWNERS));
+        $result = ChildProcess::run(
+            ['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', 'tests', 'scripts/tests', ...$roots],
+            self::projectRoot(),
+        );
+        if ($result['exitCode'] !== 0 || $result['stdout'] === '') {
+            throw new LogicException('Cannot list test artifacts: ' . $result['stderr']);
+        }
+
+        return array_values(array_filter(
+            array_unique(explode("\0", rtrim($result['stdout'], "\0"))),
+            static fn(string $path): bool => !str_ends_with($path, 'Test.php') && is_file(self::absolute($path)),
+        ));
     }
 
     /**

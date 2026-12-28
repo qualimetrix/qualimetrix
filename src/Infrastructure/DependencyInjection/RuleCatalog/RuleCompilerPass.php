@@ -32,12 +32,6 @@ final class RuleCompilerPass implements CompilerPassInterface, ConsumerBoundPass
      *
      * Values are the constructor argument index. An index is used instead of a
      * named argument to avoid conflicts with the TYPE_BEFORE_REMOVING phase.
-     *
-     * Spelled as a literal, unlike the other passes that write into
-     * RuleMaterialization: the architecture generator derives a composition binding
-     * only from a `getDefinition()` whose argument names the class, and this
-     * loop names it through a variable, so an imported `::class` here would be
-     * an edge the manifest cannot declare.
      */
     private const array CONSUMERS = [
         'Qualimetrix\\Analysis\\Finding\\RuleMaterialization' => 0,

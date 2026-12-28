@@ -79,8 +79,8 @@ Convert when work in the module is under way anyway; there is no separate campai
 2. Remove the README and correct the links to it. Search `governance/` and `tests/`
    for its path: a test may read it, as `DocumentationRuleSurfaceTest` reads the
    CLI alias table of Configuration. Move such content and the test together. In
-   the ownership map of `scripts/generate-modular-architecture-production-inventory.php`
-   replace the README with the new files, `CLAUDE.md` included, and run
-   `composer architecture:generate`. The package and the phar already leave these
+   `governance/DocumentationCensus/DocumentationPathsTest.php` replace the
+   README with the new paths, `CLAUDE.md` included. Run that test with
+   `vendor/bin/phpunit`. The package and the phar already leave these
    file names out.
 3. Have the result reviewed as described above.

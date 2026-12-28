@@ -16,10 +16,9 @@ require_once __DIR__ . '/PhpFilePopulation.php';
  * Every file that calls the subprocess module must also `require_once` it by
  * path.
  *
- * The module is loaded two ways on purpose, and both are load-bearing: the
- * namespace is declared in `composer.json`'s `autoload-dev.psr-4` so that the
- * ban on production code importing a development namespace can see it at all,
- * and each caller requires the file by path so that an isolated scratch project
+ * Composer registers the module for development. The `dev-imports` view
+ * separately forbids production dependencies on it.
+ * Each caller requires the file by path so that an isolated scratch project
  * executes *its own* copy. Those projects symlink `vendor/`, so an autoloaded
  * class resolves through that symlink's `autoload_psr4.php` back to this tree,
  * and a deliberately broken scratch copy is never read — the negative control

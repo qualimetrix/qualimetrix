@@ -78,7 +78,6 @@
             "Qualimetrix\\SuppressionSnapshot\\Tests\\": "scripts/suppression-snapshot/tests/",
             "Qualimetrix\\HealthCalibration\\Tests\\": "scripts/health-calibration/tests/",
             "Qualimetrix\\Benchmark\\Tests\\": "scripts/benchmark/tests/",
-            "Qualimetrix\\ModularArchitecture\\Tests\\": "scripts/modular-architecture/tests/",
             "Qualimetrix\\ManualPublication\\Tests\\": "scripts/manual-publication/tests/",
             "Qualimetrix\\ManualPublication\\": "scripts/manual-publication/",
             "Qualimetrix\\Subprocess\\Tests\\": "scripts/subprocess/tests/",
@@ -129,8 +128,6 @@
             "php scripts/benchmark-regression.php --update-baselines"
         ],
         "health:bench": "php scripts/health-calibration.php",
-        "architecture:generate": "php scripts/generate-modular-architecture.php",
-        "architecture:check": "php scripts/generate-modular-architecture.php --check",
         "enumeration:directives": "php scripts/enumerate-inline-directives.php src --write",
         "enumeration:directives:check": "php scripts/enumerate-inline-directives.php src --check",
         "suppression-snapshot": "php scripts/generate-suppression-snapshot.php",
@@ -140,11 +137,7 @@
         "configuration:merge-table:check": "php scripts/generate-configuration-merge-table.php --check",
         "configuration:schema": "php scripts/generate-configuration-schema.php",
         "configuration:schema:check": "php scripts/generate-configuration-schema.php --check",
-        "selfcheck": [
-            "@architecture:check",
-            "@selfcheck:analysis"
-        ],
-        "selfcheck:analysis": "php bin/qmx check src/ --baseline=qmx-baseline.json --fail-on=warning --memory-limit=512M",
+        "selfcheck": "php bin/qmx check src/ --baseline=qmx-baseline.json --fail-on=warning --memory-limit=512M",
         "check-leaks": "bash scripts/check-private-leaks.sh",
         "gate": [
             "Composer\\Config::disableProcessTimeout",
@@ -175,7 +168,6 @@
             "@docs:check"
         ],
         "check:artifacts": [
-            "@architecture:check",
             "@enumeration:directives:check",
             "@suppression-snapshot:check",
             "@html-bundle:check",
@@ -183,7 +175,7 @@
             "@configuration:schema:check"
         ],
         "check:self": [
-            "@selfcheck:analysis",
+            "@selfcheck",
             "@directives:audit"
         ],
         "check:gate": [
@@ -211,7 +203,7 @@
     "scripts-descriptions": {
         "setup-hooks": "Configure git to use project hooks from .githooks/",
         "test": "Run PHPUnit tests",
-        "test:aggregate": "Run verified PHPUnit suite shards for composer check, excluding live freshness oracles and gate end-to-end cases run by dedicated groups",
+        "test:aggregate": "Run verified PHPUnit suite shards for composer check, excluding benchmarks and dedicated gate captures",
         "test:coverage": "Run PHPUnit tests with HTML and clover coverage reports (needs an active coverage driver)",
         "phpstan": "Run PHPStan static analysis (level 8)",
         "test:js": "Run JS tests for HTML report (vitest)",
@@ -227,15 +219,12 @@
         "benchmark:check": "Run benchmark regression check for health score formulas",
         "benchmark:update": "Update benchmark baselines with current scores (±10 margin)",
         "health:bench": "Offline health-score bench over captured raw metrics: self-test, candidate formulas, criteria",
-        "architecture:generate": "Regenerate modular-architecture governance projections and inventories",
-        "architecture:check": "Validate the manifest and generated modular-architecture artifacts without writing",
         "enumeration:directives": "Regenerate the authored @qmx-threshold enumeration from src",
         "enumeration:directives:check": "Fail when that enumeration and the tree disagree, so the count is never repeated in prose",
         "suppression-snapshot": "Regenerate the suppression composition snapshot; refuse inert suppressors in src/",
         "suppression-snapshot:check": "Fail if the suppression composition snapshot is stale or src/ has inert suppressors, without writing",
         "html-bundle:check": "Fail if html-report/dist/report.min.js was not built from the current html-report/src/, without writing",
-        "selfcheck": "Validate modular-architecture governance, then run Qualimetrix on its own source code",
-        "selfcheck:analysis": "Run Qualimetrix on its own source code after governance freshness has already been checked",
+        "selfcheck": "Check architecture and the warning ratchet on the project source",
         "check": "Run code tests, then PHPStan beside documentation, artifact and self-analysis checks",
         "check:code": "What a code change invalidates: style, the dangling-name census, static analysis, tests",
         "check:docs": "What a website change invalidates: a strict mkdocs build",
@@ -243,7 +232,7 @@
         "configuration:merge-table:check": "Fail if that table differs from what the section declarations generate",
         "configuration:schema": "Regenerate qmx.schema.json, the editor JSON Schema of qmx.yaml, from the section declarations",
         "configuration:schema:check": "Fail if qmx.schema.json differs from what the section declarations generate",
-        "check:artifacts": "What a manifest, config or corpus change invalidates: every generated artifact against a fresh measurement",
+        "check:artifacts": "What a config or corpus change invalidates: every generated artifact against a fresh measurement",
         "check:self": "What the product says about this repository: the qmx ratchet and the directive audit",
         "directives:narrow-control": "Prove --sweep=narrow and --sweep=full agree verdict for verdict: the seeded fixture whole (every verdict and every refusal), its Silenced/ half (where a wrong-producer defect reaches the comparison), then src/. Cheapest signal first, because composer stops at the first run that fails",
         "directives:audit": "Fail if any inline @qmx directive over src/ does nothing",

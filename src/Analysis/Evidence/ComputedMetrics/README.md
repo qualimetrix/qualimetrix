@@ -263,7 +263,7 @@ two native positions.
 ## Public contracts and named consumers
 
 - `ComputedMetricConfiguratorInterface` —
-  `Infrastructure\Console\AnalysisRuntimeConfigurator`.
+  `Infrastructure\Console\RunSetup\CapabilityState\AnalysisRuntimeConfigurator`.
 - `ComputedMetricEvaluatorInterface` — `Analysis\Run\Measurement\RunMeasurement`.
 - `ComputedMetricExpressionInterface` — Health's `HealthFormulaExcluder`,
   `WeightedHealthFormula`, and `HealthDecompositionCatalog`. Composition injects
@@ -288,11 +288,13 @@ two native positions.
   and preserves both the formula and exclusion writers.
 - `HealthDimension` — Reporting's HTML, JSON, and summary projections plus
   Health's exclusion, summary, and drill-down services.
-- Health contracts — exact Reporting consumers for score/decomposition values,
+- Health contracts — Reporting projections for score/decomposition values,
   summary construction, metadata projection, drill-down, and offenders.
 
-Every consumer is exact-source manifest authority. Root and Health internals
-are not public, and neither taxonomy namespace is an allow target.
+These are usage examples. The `api` view exposes types to permitted modules.
+Keep `Contract\Definition` exports and the public validator outside `Contract/`
+explicit with `class(FQN)`. A `\*` suffix exposes future direct members of the
+selected namespace too.
 
 ## Configuration semantics
 
@@ -361,15 +363,16 @@ the effective formula source and exit 3, without a successful partial report.
 ## Tests
 
 Owned tests live under `tests/Analysis/Evidence/ComputedMetrics/`.
-Topology tests classify the
-subject's actual relations, including the retained Reporting assembly tests and
-composed carriers. The classified set includes `ResolvedComputedMetricDefinitions`
-relations to
-`AnalysisRuntimeConfigurator`, `FindingConfigurationPreparation`, and
-`RuleChannelSnapshotFactoryInterface`. `ChannelUniverse` itself reads only
-`ComputedMetricDefinitionCatalogInterface`: the concrete resolved value reaches
-it through that factory contract and never as an import of its own. Reverse, unknown-zone, cross-owner
-internal, and unclassified Contract imports fail closed.
+`ChannelUniverse` reads `ComputedMetricDefinitionCatalogInterface`. The resolved
+value reaches it through `RuleChannelSnapshotFactoryInterface`.
+
+Check internal dependencies in `computed-parts` in `qmx.architecture.yaml`.
+Only the five named Health contract implementations may use Health internals
+from the contract subtree. Keep their `class(FQN)` entries and the matching
+exclusions together. Descendants stay in the contract group. `Reporting\Health`
+can use those implementations and the contracts, never Health internals.
+Check `api` separately for cross-module visibility and `computed-di` for the
+[two DI restrictions](../../../Infrastructure/DependencyInjection/README.md).
 
 ## Definition of Done
 
@@ -381,13 +384,14 @@ internal, and unclassified Contract imports fail closed.
 - Applicable all-dimension values retain arithmetic order. Inapplicability,
   authored absence and runtime failure follow distinct contracts; normal result
   copies and merges preserve the bounded absence summary.
-- Manifest, generated ownership evidence, PHPUnit discovery, and dogfooding are
-  fresh and green.
+- PHPUnit discovers the owned tests and `composer selfcheck` passes.
 
 
 ## Locality
 
-This README is part of the subject boundary: keep its production code, tests, fixtures, support, and documentation with the named owner. External consumers use declared contracts only; mutable runtime state has one owner, reset point, and typed readers. Composition-only access to a private declaration requires a reviewed exact binding, not a generic qmx permission.
+Keep code, tests, fixtures, support and documentation with their owner. Give
+mutable state one owner, a reset point and typed readers. For public contracts
+and DI exceptions, follow the [module boundaries](../../../../docs/DECISIONS.md#module-boundaries).
 
 ## Cohesion score scale
 

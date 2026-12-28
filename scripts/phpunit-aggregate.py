@@ -23,7 +23,7 @@ Usage:
     variable makes --print-commands show the profiled command.
 
 The command names the configuration explicitly and retains the aggregate's
-no-coverage, benchmark, and live-freshness exclusions. Suite output is captured per shard, then published only after the
+no-coverage, benchmark and gate exclusions. Suite output is captured per shard, then published only after the
 run in the fixed PHPUnit-suite order.
 """
 
@@ -48,6 +48,13 @@ from typing import Sequence
 
 ROOT = Path(__file__).resolve().parent.parent
 SUITES = ("Unit", "Integration", "Functional", "Infrastructure", "Tooling", "Governance")
+# Both listings use the same XML. Require the independent comparisons with
+# the filesystem and with the unfiltered listing even when a filter drops
+# part of the hygiene suite.
+DISCOVERY_GUARDS = (
+    r"Qualimetrix\Governance\TestSuiteHygiene\TestFilesAreExecutedTest::itExecutesEveryTestClassTheTreeDeclares",
+    r"Qualimetrix\Governance\TestSuiteHygiene\TestFilesAreExecutedTest::itNamesEveryCaseTheRunnerExcludesFromCheck",
+)
 # Named rather than left to PHPUnit's search, which takes a local phpunit.xml
 # ahead of phpunit.xml.dist: that file is git-ignored, so a developer's tree
 # would run a different configuration than CI while both reported success.
@@ -57,7 +64,6 @@ COMMON_ARGUMENTS = (
     f"--configuration={CONFIGURATION}",
     "--no-coverage",
     "--exclude-group=benchmark",
-    "--exclude-group=live-freshness",
     "--exclude-group=finding-gate-e2e",
 )
 REFUSAL_EXIT = 2
@@ -342,6 +348,9 @@ def assert_partition(expected: Sequence[str], suite_ids: dict[str, Sequence[str]
         if unexpected:
             details.append("unexpected=" + ", ".join(unexpected))
         raise RunnerRefusal("PHPUnit suite partition mismatch: " + " | ".join(details))
+    for guard in DISCOVERY_GUARDS:
+        if guard not in suite_ids["Governance"]:
+            raise RunnerRefusal(f"Governance is missing the discovery guard: {guard}")
 
 
 def discover_partition(phpunit: Path, deadline: float, requested: list[int]) -> None:

@@ -194,7 +194,9 @@ inside a level slot alike.
 
 ## Locality
 
-This README is part of the subject boundary: keep its production code, tests, fixtures, support, and documentation with the named owner. External consumers use declared contracts only; mutable runtime state has one owner, reset point, and typed readers. Composition-only access to a private declaration requires a reviewed exact binding, not a generic qmx permission.
+Keep code, tests, fixtures, support and documentation with their owner. Give
+mutable state one owner, a reset point and typed readers. For public contracts
+and DI exceptions, follow the [module boundaries](../../../../docs/DECISIONS.md#module-boundaries).
 
 Code-smell occurrence rules decode native entry subjects and account occurrences before finding construction. Allowed-name filtering and promoted-property filtering use the same ordered declaration as direct eligibility; malformed extras bypass only the native name predicate, while an empty string reaches it. Metric-backed rules account published zero before severity selection and retain their configured kind, constructor, class-context and value-object exclusions.
 
