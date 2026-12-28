@@ -32,12 +32,6 @@ final class LcomMethodPopulation
     /** Target of an own-method reference whose name the facts cannot read, such as `$this->$name()`. */
     public const string ANY_METHOD = '*';
 
-    /**
-     * Deferred access to own state the facts cannot name: a dynamic property in a closure,
-     * or the body of a generator. It marks a hand-off and is never a shared-property edge.
-     */
-    public const string ANY_PROPERTY = '*';
-
     /** @var array<string, true> */
     private readonly array $methods;
 
@@ -72,6 +66,7 @@ final class LcomMethodPopulation
      *     declaredMethods: array<string, TraitMethodSource>,
      *     propertyAccesses: array<string, array<string, true>>,
      *     deferredPropertyAccesses: array<string, array<string, true>>,
+     *     unknownHandOffs: array<string, true>,
      *     methodCalls: array<string, array<string, true>>,
      *     deferredMethodCalls: array<string, array<string, true>>,
      *     methodReferences: array<string, array<string, true>>
@@ -83,10 +78,7 @@ final class LcomMethodPopulation
         $this->methods = $state['methods'];
         $this->staticMethods = $state['staticMethods'];
         $this->statelessMethods = $state['statelessMethods'];
-        $this->propertyAccesses = array_map(
-            static fn(array $properties): array => array_diff_key($properties, [self::ANY_PROPERTY => true]),
-            self::foldCallers($state['propertyAccesses'], $state['deferredPropertyAccesses']),
-        );
+        $this->propertyAccesses = self::foldCallers($state['propertyAccesses'], $state['deferredPropertyAccesses']);
         $this->methodCalls = self::foldCallers($state['methodCalls'], $state['deferredMethodCalls']);
         $names = [];
         foreach (array_keys($this->methods) as $method) {
@@ -185,6 +177,7 @@ final class LcomMethodPopulation
      *     staticMethods: array<string, true>,
      *     declaredMethods: array<string, TraitMethodSource>,
      *     deferredPropertyAccesses: array<string, array<string, true>>,
+     *     unknownHandOffs: array<string, true>,
      *     methodCalls: array<string, array<string, true>>,
      *     deferredMethodCalls: array<string, array<string, true>>,
      *     methodReferences: array<string, array<string, true>>
@@ -243,6 +236,7 @@ final class LcomMethodPopulation
      *     staticMethods: array<string, true>,
      *     declaredMethods: array<string, TraitMethodSource>,
      *     deferredPropertyAccesses: array<string, array<string, true>>,
+     *     unknownHandOffs: array<string, true>,
      *     methodCalls: array<string, array<string, true>>
      * } $state
      * @param array<string, string> $names
@@ -252,7 +246,8 @@ final class LcomMethodPopulation
      */
     private static function candidates(array $state, array $names, array $lifecycle): array
     {
-        $handsOffState = self::foldCallers($state['deferredPropertyAccesses']);
+        $handOffs = $state['deferredPropertyAccesses'] + $state['unknownHandOffs'];
+        $handsOffState = array_fill_keys(array_map(ClassNameSpelling::fold(...), array_keys($handOffs)), true);
         $candidates = [];
         foreach (LcomGraphCalculator::reachable(array_keys($lifecycle), self::foldCallers($state['methodCalls']), $lifecycle) as $key => $_) {
             $method = $names[$key] ?? null;

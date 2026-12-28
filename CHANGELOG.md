@@ -9,8 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- LCOM, TCC and LCC now recognize shared reads of the literal property `'*'`, including through traits.
 - The `fail_on: info` and `--fail-on=info` errors now explain how to check whether a rule supports changing its severity.
-- Cohesion analysis now handles numeric property names in classes and traits, including reads inside closures.
+- Cohesion analysis now handles numeric property names and calls to numeric method names in classes and traits, including inside closures.
 - Baseline commands now report a null byte in the `generated` timestamp as a configuration error (exit 3) instead of an internal error.
 
 ## [0.40.0] - 2026-12-27

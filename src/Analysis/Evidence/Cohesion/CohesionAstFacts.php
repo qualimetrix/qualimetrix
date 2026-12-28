@@ -10,7 +10,6 @@ use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\List_;
-use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Yield_;
 use PhpParser\Node\Expr\YieldFrom;
@@ -42,7 +41,7 @@ final class CohesionAstFacts
         }
         $handedOff = self::boundProperties($node);
         if ($node instanceof Yield_ || $node instanceof YieldFrom) {
-            $handedOff[] = LcomMethodPopulation::ANY_PROPERTY;
+            $handedOff[] = null;
         }
         foreach ($handedOff as $property) {
             $data->addDeferredPropertyAccess($method, $property);
@@ -64,7 +63,7 @@ final class CohesionAstFacts
      */
     public static function captureDeferredBody(Node $node, LcomClassData $data, string $method, array $ownObjectVariables = []): void
     {
-        $properties = OwnProperty::isFetch($node) ? [self::propertyName($node)] : self::boundProperties($node);
+        $properties = OwnProperty::isFetch($node) ? [OwnProperty::literalName($node)] : self::boundProperties($node);
         foreach ($properties as $property) {
             $data->addDeferredPropertyAccess($method, $property);
         }
@@ -90,7 +89,7 @@ final class CohesionAstFacts
      * by-reference array item, as a by-reference `foreach` value, or through a destructuring
      * pattern that takes an element by reference.
      *
-     * @return list<string>
+     * @return list<?string> A dynamic own property contributes null; unrelated storage contributes nothing.
      */
     private static function boundProperties(Node $node): array
     {
@@ -102,7 +101,9 @@ final class CohesionAstFacts
             default => [],
         };
 
-        return array_values(array_filter(array_map(self::storageProperty(...), $bound), static fn(?string $property): bool => $property !== null));
+        $properties = array_filter(array_map(self::storageProperty(...), $bound));
+
+        return array_map(OwnProperty::literalName(...), array_values($properties));
     }
 
     /** Whether a destructuring pattern takes any element by reference, at any depth. */
@@ -121,21 +122,15 @@ final class CohesionAstFacts
     }
 
     /** The own property whose storage an expression names, including an element or nested member of it. */
-    private static function storageProperty(?Node $node): ?string
+    private static function storageProperty(?Node $node): ?PropertyFetch
     {
         while ($node instanceof ArrayDimFetch || $node instanceof PropertyFetch) {
             if (OwnProperty::isFetch($node)) {
-                return self::propertyName($node);
+                return $node;
             }
             $node = $node->var;
         }
 
         return null;
-    }
-
-    /** A literal property name, or {@see LcomMethodPopulation::ANY_PROPERTY} for a dynamic one. */
-    private static function propertyName(PropertyFetch|NullsafePropertyFetch $node): string
-    {
-        return OwnProperty::literalName($node) ?? LcomMethodPopulation::ANY_PROPERTY;
     }
 }

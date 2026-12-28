@@ -38,22 +38,22 @@ final class CohesionFactWire
         $state = $data->factState();
         $rows = [self::declarationRow($data)];
         foreach ($state['methods'] as $method => $_) {
-            $rows[] = [
+            $row = [
                 'tag' => 'method',
                 'name' => $method,
                 'static' => isset($state['staticMethods'][$method]),
                 'stateless' => isset($state['statelessMethods'][$method]),
             ];
+            if (isset($state['unknownHandOffs'][$method])) {
+                $row['unknownHandOff'] = true;
+            }
+            $rows[] = $row;
         }
         foreach (CohesionMemberWire::rows($state['declaredMethods'], $state['traitUses'], $state['instancePropertyCount']) as $row) {
             $rows[] = $row;
         }
-        foreach (self::propertyRows($state['propertyAccesses']) as $row) {
-            $rows[] = $row;
-        }
-        foreach (self::propertyRows($state['deferredPropertyAccesses'], CohesionMemberWire::DEFERRED_PROPERTY) as $row) {
-            $rows[] = $row;
-        }
+        self::appendPropertyRows($rows, $state['propertyAccesses']);
+        self::appendPropertyRows($rows, $state['deferredPropertyAccesses'], CohesionMemberWire::DEFERRED_PROPERTY);
         foreach (['call' => $state['methodCalls'], CohesionMemberWire::DEFERRED_CALL => $state['deferredMethodCalls'], CohesionMemberWire::REFERENCE => $state['methodReferences']] as $tag => $calls) {
             foreach ($calls as $caller => $callees) {
                 foreach ($callees as $callee => $_) {
@@ -77,9 +77,7 @@ final class CohesionFactWire
         foreach ($state['methods'] as $method => $_) {
             $rows[] = ['tag' => 'method', 'name' => $method];
         }
-        foreach (self::propertyRows($state['propertyAccesses']) as $row) {
-            $rows[] = $row;
-        }
+        self::appendPropertyRows($rows, $state['propertyAccesses']);
 
         $rows[0]['rowCount'] = \count($rows);
 
@@ -99,20 +97,16 @@ final class CohesionFactWire
     }
 
     /**
+     * @param list<array<string, scalar>> $rows
      * @param array<string, array<string, true>> $accesses
-     *
-     * @return list<array<string, scalar>>
      */
-    private static function propertyRows(array $accesses, string $tag = 'property'): array
+    private static function appendPropertyRows(array &$rows, array $accesses, string $tag = 'property'): void
     {
-        $rows = [];
         foreach ($accesses as $method => $properties) {
             foreach ($properties as $property => $_) {
                 $rows[] = ['tag' => $tag, 'method' => $method, 'name' => $property];
             }
         }
-
-        return $rows;
     }
 
     /** @param list<array<string, scalar>> $rows */
@@ -198,18 +192,27 @@ final class CohesionFactWire
     private static function addLcomMethod(LcomClassData $data, array $row): void
     {
         $method = (string) $row['name'];
-        $static = $row['static'] ?? null;
-        $stateless = $row['stateless'] ?? null;
-        if (!\is_bool($static) || !\is_bool($stateless)) {
-            throw new LogicException('LCOM method fact must contain boolean static and stateless flags');
-        }
         $data->addMethod($method);
-        if ($static) {
+        if (self::methodFlag($row, 'static')) {
             $data->markStatic($method);
         }
-        if ($stateless) {
+        if (self::methodFlag($row, 'stateless')) {
             $data->markStatelessConstant($method);
         }
+        if (\array_key_exists('unknownHandOff', $row) && self::methodFlag($row, 'unknownHandOff')) {
+            $data->addDeferredPropertyAccess($method, null);
+        }
+    }
+
+    /** @param array<string, scalar> $row */
+    private static function methodFlag(array $row, string $name): bool
+    {
+        $flag = $row[$name] ?? null;
+        if (!\is_bool($flag)) {
+            throw new LogicException('LCOM method flag must be boolean: ' . $name);
+        }
+
+        return $flag;
     }
 
     /** @param array<string, scalar> $row */
