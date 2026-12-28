@@ -36,7 +36,7 @@
       {
         "channel": "complexity.ccn",
         "magnitudes": [
-          12
+          10
         ]
       }
     ],
@@ -407,7 +407,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          26
+          25
         ]
       }
     ],
@@ -415,7 +415,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          23
+          21
         ]
       }
     ],
@@ -431,7 +431,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          29
+          27
         ]
       }
     ],
@@ -539,7 +539,7 @@
       {
         "channel": "size.class-count",
         "magnitudes": [
-          20
+          19
         ]
       }
     ],
@@ -563,7 +563,7 @@
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.5826086956521739
+          0.524138
         ]
       }
     ],
@@ -641,7 +641,7 @@
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.7192982456140351
+          0.711864
         ]
       },
       {
@@ -655,7 +655,7 @@
       {
         "channel": "coupling.instability",
         "magnitudes": [
-          0.923077
+          0.914286
         ]
       }
     ],
@@ -693,7 +693,7 @@
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.6521739130434783
+          0.609756
         ]
       }
     ],
@@ -755,13 +755,13 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          19
+          17
         ]
       },
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.552273
+          0.543062
         ]
       }
     ],
@@ -769,7 +769,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          24
+          23
         ]
       }
     ],
@@ -785,7 +785,7 @@
       {
         "channel": "health.cohesion",
         "magnitudes": [
-          40
+          46.7
         ]
       }
     ],
@@ -815,7 +815,7 @@
       {
         "channel": "coupling.instability",
         "magnitudes": [
-          0.939394
+          0.911765
         ]
       }
     ],
@@ -847,7 +847,7 @@
       {
         "channel": "health.maintainability",
         "magnitudes": [
-          47.7
+          47.8
         ]
       }
     ],
@@ -955,13 +955,13 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          21
+          18
         ]
       },
       {
         "channel": "coupling.instability",
         "magnitudes": [
-          0.9230769230769231
+          0.913043
         ]
       }
     ],
@@ -985,7 +985,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          21
+          20
         ]
       }
     ],
@@ -993,7 +993,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          21
+          19
         ]
       },
       {
@@ -1043,7 +1043,7 @@
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.703704
+          0.692308
         ]
       }
     ],
@@ -1051,13 +1051,13 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          24
+          23
         ]
       },
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.609756
+          0.571429
         ]
       }
     ],
@@ -1065,7 +1065,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          22
+          18
         ]
       }
     ],
@@ -1139,7 +1139,7 @@
       {
         "channel": "health.maintainability",
         "magnitudes": [
-          40.9
+          42.2
         ]
       }
     ],
@@ -1171,7 +1171,7 @@
       {
         "channel": "health.maintainability",
         "magnitudes": [
-          25.1
+          41.6
         ]
       }
     ],
@@ -1219,7 +1219,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          18
+          17
         ]
       }
     ],
@@ -1227,7 +1227,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          24
+          19
         ]
       },
       {
@@ -1249,7 +1249,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          21
+          20
         ]
       }
     ],
@@ -1257,7 +1257,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          20
+          19
         ]
       },
       {
@@ -1303,7 +1303,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          20
+          19
         ]
       }
     ]
