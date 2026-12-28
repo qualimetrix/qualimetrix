@@ -270,6 +270,9 @@ a baseline skips that step.
 `AnalysisReportCommandDefinition` supplies shared option groups to `check`,
 `directives`, live snapshot operations and measuring baseline commands.
 All snapshot commands accept `--cache-dir`, including offline operations.
+`SnapshotAnalysis` passes the invocation's exhaustion registration callback
+to automatic capture, history and export. Private image workspaces register
+only while held, including during validation.
 `RuleOptions` preserves authored rule-option occurrences and binds them to
 document writes; `Configuration` constructs the configuration request, including
 workers parsing. Common scalar spelling and selectors stay in `Invocation`.

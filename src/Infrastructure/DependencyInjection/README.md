@@ -43,6 +43,10 @@ objects out of service scans.
 
 ## Subject composition
 
+`RuntimePolicyConfigurator` binds `console.exhaustion-cleanup` to the
+invocation's `OutOfMemoryHint`. Parallel workers and snapshot workspaces
+share this callback. Each registration returns its own release handle.
+
 `ProjectManifest/ProjectManifestConfigurator` composes the analysed Composer
 snapshot behind both exact public contracts. CodeSmell, Cohesion, Complexity,
 Coupling, Design, Maintainability, Security, Size, CircularDependency, Duplication

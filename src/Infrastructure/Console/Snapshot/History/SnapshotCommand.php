@@ -123,7 +123,7 @@ abstract class SnapshotCommand extends Command
         try {
             $directory = CommandLineSpelling::option($input, 'cache-dir');
             $defined = SnapshotLocation::isDefined($directory);
-            $files = SnapshotLocation::open($directory, $channels->protectFile(...));
+            $files = SnapshotLocation::open($directory, $channels->protectFile(...), $this->session->exhaustionHandler());
             $channels->protectedFiles->finishInspection();
 
             return $files;
