@@ -129,12 +129,12 @@ final readonly class Catalog
         return [explode('-', basename($path), 2)[1], SnapshotInput::open($path, $identity)];
     }
 
-    /** @return array{string, iterable<string>} */
+    /** @return array{string, resource} */
     public function openImage(): array
     {
         [$path, $identity] = $this->selected();
 
-        return [explode('-', basename($path), 2)[1], SnapshotInput::image($path, $identity)];
+        return [explode('-', basename($path), 2)[1], SnapshotInput::hold($path, $identity)];
     }
 
     /** @return array{string, FileIdentity} */

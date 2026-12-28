@@ -16,7 +16,7 @@ use Throwable;
 final class HeldImage
 {
     /**
-     * @param array{string, iterable<string>} $input
+     * @param array{string, resource} $input
      * @param (Closure(Closure(): void): (Closure(): void))|null $registerExhaustion
      */
     public function __construct(
@@ -28,17 +28,21 @@ final class HeldImage
 
     public function open(string $build): ImageSessionInterface
     {
-        [$suffix, $chunks] = $this->input ?? throw new LogicException('Snapshot input already consumed.');
+        [$suffix, $handle] = $this->input ?? throw new LogicException('Snapshot input already consumed.');
         $this->input = null;
-        $workspace = ImageWorkspace::create($this->root, $this->registerExhaustion);
+        $workspace = null;
         try {
-            $terminal = ImageEnvelope::extract($suffix, hash('sha256', $this->root), $this->id, $build, $chunks, $workspace->write(...));
+            $workspace = ImageWorkspace::create($this->root, $this->registerExhaustion);
+            $terminal = ImageEnvelope::extract($suffix, hash('sha256', $this->root), $this->id, $build, self::chunks($handle), $workspace->write(...));
 
             return new ImageSession($workspace, $terminal);
         } catch (Throwable $failure) {
             // Exception trace arguments can retain the copy callback and its lease.
-            $workspace->release();
+            $workspace?->release();
             throw $failure;
+        } finally {
+            // A build refusal can precede the generator's first instruction.
+            fclose($handle);
         }
     }
 
@@ -47,20 +51,16 @@ final class HeldImage
      *
      * @return iterable<string>
      */
-    public static function chunks(mixed $handle): iterable
+    private static function chunks(mixed $handle): iterable
     {
-        try {
-            while (!feof($handle)) {
-                [$bytes, $warning] = NativeCall::attempt(static fn() => fread($handle, 65_536));
-                if ($warning !== null || $bytes === false || ($bytes === '' && !feof($handle))) {
-                    throw new RuntimeException('Cannot read snapshot image.');
-                }
-                if ($bytes !== '') {
-                    yield $bytes;
-                }
+        while (!feof($handle)) {
+            [$bytes, $warning] = NativeCall::attempt(static fn() => fread($handle, 65_536));
+            if ($warning !== null || $bytes === false || ($bytes === '' && !feof($handle))) {
+                throw new RuntimeException('Cannot read snapshot image.');
             }
-        } finally {
-            fclose($handle);
+            if ($bytes !== '') {
+                yield $bytes;
+            }
         }
     }
 }

@@ -44,7 +44,7 @@ final readonly class ImageSession implements ImageSessionInterface
         $this->database->close();
     }
 
-    public function __destruct()
+    public function release(): void
     {
         try {
             $this->close();
@@ -52,5 +52,10 @@ final readonly class ImageSession implements ImageSessionInterface
             // Cleanup cannot replace the original read error.
             return;
         }
+    }
+
+    public function __destruct()
+    {
+        $this->release();
     }
 }

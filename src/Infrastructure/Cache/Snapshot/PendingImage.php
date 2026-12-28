@@ -56,15 +56,20 @@ final class PendingImage implements PendingImageInterface
     public function seal(string $suffix, Closure $terminal, Closure $validate, Closure $cancel): ImageEnvelope
     {
         $database = $this->writer ?? throw new LogicException('Snapshot writer already closed.');
-        $this->writer = null;
         $cancel();
         $database->seal();
+        $this->writer = null;
         $length = $this->workspace->startValidation();
         $receipt = ImageEnvelope::seal($suffix, $length, $this->workspace->chunks(), $terminal);
         $session = new ImageSession($this->workspace, $receipt->terminal);
-        $cancel();
-        $session->verify();
-        $validate($session);
+        try {
+            $cancel();
+            $session->verify();
+            $validate($session);
+        } catch (Throwable $failure) {
+            $session->release();
+            throw $failure;
+        }
         $session->close();
         $cancel();
 

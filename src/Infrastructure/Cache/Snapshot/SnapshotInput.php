@@ -20,14 +20,8 @@ final class SnapshotInput
         return self::lines(self::hold($path, $selected));
     }
 
-    /** @return iterable<string> */
-    public static function image(string $path, FileIdentity $selected): iterable
-    {
-        return HeldImage::chunks(self::hold($path, $selected));
-    }
-
     /** @return resource */
-    private static function hold(string $path, FileIdentity $selected): mixed
+    public static function hold(string $path, FileIdentity $selected): mixed
     {
         $target = TargetPath::resolve($path);
         if ($target->path?->value() !== $path || $target->identity?->sameAs($selected) !== true) {

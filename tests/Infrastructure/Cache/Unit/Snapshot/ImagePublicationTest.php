@@ -173,17 +173,24 @@ final class ImagePublicationTest extends TestCase
     {
         $publication = self::publication($this->files);
         $candidate = $this->files->beginImage();
-        $failure = new RuntimeException('Unexpected roster.');
+        $borrowed = null;
         try {
-            $candidate->seal($publication->suffix(), $publication->terminal(...), static fn() => throw $failure, static function (): void {});
+            $candidate->seal($publication->suffix(), $publication->terminal(...), static function (ImageSessionInterface $session) use (&$borrowed): void {
+                $borrowed = $session;
+                throw new RuntimeException('Unexpected roster.');
+            }, static function (): void {});
             self::fail('Ignored validation refusal.');
         } catch (RuntimeException $caught) {
-            self::assertSame($failure, $caught);
+            self::assertSame('Unexpected roster.', $caught->getMessage());
         } finally {
             $candidate->discard();
         }
         self::assertSame('pending', $candidate->publicationState());
         self::assertSame(['.', '..'], scandir($this->directory));
+        self::assertInstanceOf(ImageSessionInterface::class, $borrowed);
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('not readable');
+        $borrowed->verify();
     }
 
     #[Test]
@@ -225,6 +232,22 @@ final class ImagePublicationTest extends TestCase
     }
 
     #[Test]
+    public function itClosesTheHeldInputBeforeIterationOnBuildRefusal(): void
+    {
+        $publication = $this->publish('0');
+        $path = $this->directory . '/1-' . $publication->suffix();
+        $matching = static fn(): array => array_filter(get_resources('stream'), static fn($stream): bool => (stream_get_meta_data($stream)['uri'] ?? null) === $path);
+        $held = $this->files->hold($publication->id);
+        self::assertCount(1, $matching());
+        try {
+            $held('other');
+            self::fail('Accepted an incompatible build.');
+        } catch (UnexpectedValueException $failure) {
+            self::assertCount(0, $matching(), $failure->getMessage());
+        }
+    }
+
+    #[Test]
     public function itReleasesRefusedReadsWhileTheExceptionStillHoldsArguments(): void
     {
         $scratch = $this->base . '/scratch';
@@ -244,8 +267,12 @@ final class ImagePublicationTest extends TestCase
         $publication = self::publication(self::storage($base));
         $receipt = ImageEnvelope::seal($publication->suffix(), 1, ['a'], $publication->terminal(...));
         $bytes = implode('', iterator_to_array($receipt->publish(['a'])));
+        $handle = fopen('php://memory', 'w+b');
+        self::assertIsResource($handle);
+        fwrite($handle, substr($bytes, 0, -1));
+        rewind($handle);
         $input = new HeldImage(
-            [$publication->suffix(), [substr($bytes, 0, -1)]],
+            [$publication->suffix(), $handle],
             $base . '/project',
             $publication->id,
             static fn(): Closure => static fn() => throw new RuntimeException('Cleanup failed.'),
@@ -254,7 +281,7 @@ final class ImagePublicationTest extends TestCase
             $input->open($publication->build);
             self::fail('Accepted a truncated terminal.');
         } catch (UnexpectedValueException $failure) {
-            return scandir(sys_get_temp_dir()) === ['.', '..'] && $failure->getMessage() !== '';
+            return !\is_resource($handle) && scandir(sys_get_temp_dir()) === ['.', '..'] && $failure->getMessage() !== '';
         }
     }
 

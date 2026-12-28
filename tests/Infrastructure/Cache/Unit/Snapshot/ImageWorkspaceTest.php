@@ -205,13 +205,27 @@ final class ImageWorkspaceTest extends TestCase
         if ($exhausted) {
             $callback();
             self::assertDirectoryDoesNotExist(\dirname($path));
-            self::refuses($workspace->path(...));
         }
         unset($workspace);
         self::assertNull($weak->get());
         $callback();
         self::assertSame(1, $removed);
         self::assertDirectoryDoesNotExist(\dirname($path));
+    }
+
+    #[Test]
+    public function itRefusesAccessAfterExhaustionCleanup(): void
+    {
+        // Debuggers can retain thrown exception frames. Test reachability separately.
+        $callback = null;
+        $workspace = ImageWorkspace::create(__DIR__, static function (Closure $handler) use (&$callback): Closure {
+            $callback = $handler;
+
+            return static function (): void {};
+        });
+        self::assertInstanceOf(Closure::class, $callback);
+        $callback();
+        self::refuses($workspace->path(...));
     }
 
     #[Test]
