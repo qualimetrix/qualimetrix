@@ -165,7 +165,8 @@ final class ImageWorkspace
         }
     }
 
-    private function release(): void
+    /** Best effort when an operation has already failed. */
+    public function release(): void
     {
         try {
             $this->close();

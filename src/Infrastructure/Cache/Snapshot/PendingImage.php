@@ -24,10 +24,18 @@ final class PendingImage implements PendingImageInterface
     /** @param (Closure(Closure(): void): (Closure(): void))|null $registerExhaustion */
     public static function begin(PendingFileInterface $target, string $root, ?Closure $registerExhaustion): self
     {
+        $workspace = null;
         try {
-            return new self($target, ImageWorkspace::create($root, $registerExhaustion));
+            $workspace = ImageWorkspace::create($root, $registerExhaustion);
+
+            return new self($target, $workspace);
         } catch (Throwable $failure) {
-            $target->discard();
+            $workspace?->release();
+            try {
+                $target->discard();
+            } catch (Throwable) {
+                throw $failure;
+            }
             throw $failure;
         }
     }

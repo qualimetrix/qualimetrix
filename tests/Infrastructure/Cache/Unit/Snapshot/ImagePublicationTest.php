@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot;
 
+use Closure;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -219,6 +220,40 @@ final class ImagePublicationTest extends TestCase
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('payload digest');
         $this->files->hold($publication->id)($publication->build);
+    }
+
+    #[Test]
+    public function itReleasesRefusedReadsWhileTheExceptionStillHoldsArguments(): void
+    {
+        $scratch = $this->base . '/scratch';
+        mkdir($scratch, 0700);
+        $result = ChildProcess::run([
+            \PHP_BINARY, '-d', 'zend.exception_ignore_args=0', '-d', 'sys_temp_dir=' . $scratch, '-r',
+            'require $argv[1]; echo $argv[2]::refuseRead($argv[3]) ? "verified" : "scratch retained";',
+            \dirname(__DIR__, 5) . '/vendor/autoload.php', self::class, $this->base,
+        ]);
+        self::assertSame(0, $result['exitCode'], $result['stderr'] . $result['stdout']);
+        self::assertSame('', $result['stderr']);
+        self::assertSame('verified', $result['stdout']);
+    }
+
+    public static function refuseRead(string $base): bool
+    {
+        $publication = self::publication(self::storage($base));
+        $receipt = ImageEnvelope::seal($publication->suffix(), 1, ['a'], $publication->terminal(...));
+        $bytes = implode('', iterator_to_array($receipt->publish(['a'])));
+        $input = new HeldImage(
+            [$publication->suffix(), [substr($bytes, 0, -1)]],
+            $base . '/project',
+            $publication->id,
+            static fn(): Closure => static fn() => throw new RuntimeException('Cleanup failed.'),
+        );
+        try {
+            $input->open($publication->build);
+            self::fail('Accepted a truncated terminal.');
+        } catch (UnexpectedValueException $failure) {
+            return scandir(sys_get_temp_dir()) === ['.', '..'] && $failure->getMessage() !== '';
+        }
     }
 
     #[Test]

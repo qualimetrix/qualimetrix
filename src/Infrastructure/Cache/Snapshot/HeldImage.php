@@ -11,6 +11,7 @@ use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageWorkspace;
 use RuntimeException;
+use Throwable;
 
 final class HeldImage
 {
@@ -30,9 +31,15 @@ final class HeldImage
         [$suffix, $chunks] = $this->input ?? throw new LogicException('Snapshot input already consumed.');
         $this->input = null;
         $workspace = ImageWorkspace::create($this->root, $this->registerExhaustion);
-        $terminal = ImageEnvelope::extract($suffix, hash('sha256', $this->root), $this->id, $build, $chunks, $workspace->write(...));
+        try {
+            $terminal = ImageEnvelope::extract($suffix, hash('sha256', $this->root), $this->id, $build, $chunks, $workspace->write(...));
 
-        return new ImageSession($workspace, $terminal);
+            return new ImageSession($workspace, $terminal);
+        } catch (Throwable $failure) {
+            // Exception trace arguments can retain the copy callback and its lease.
+            $workspace->release();
+            throw $failure;
+        }
     }
 
     /**
