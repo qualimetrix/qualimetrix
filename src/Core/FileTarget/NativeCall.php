@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Core\FileTarget;
 
 /**
- * @qmx-threshold coupling.class-rank 6.077697 -- Snapshot catalog, held readers and cleanup use the same scoped warning handler.
+ * @qmx-threshold coupling.class-rank 7.72 -- SQLite calls and private image handles share the scoped warning handler with publication.
  */
 final class NativeCall
 {
