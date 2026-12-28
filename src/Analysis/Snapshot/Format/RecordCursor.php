@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Format;
 
 use Generator;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use UnexpectedValueException;
 
 /** Owner codecs borrow a contiguous section; no section is buffered or revisited. */
@@ -13,10 +14,53 @@ final readonly class RecordCursor
     /** @var Generator<int, list<mixed>, void, Publication> */
     private Generator $rows;
 
-    /** @param iterable<string> $lines */
-    public function __construct(iterable $lines)
+    /**
+     * @param iterable<string>|ImageSessionInterface $lines
+     * @param array<string,string>|null $expected
+     */
+    public function __construct(iterable|ImageSessionInterface $lines, ?array $expected = null)
     {
-        $this->rows = Document::records($lines);
+        $this->rows = $lines instanceof ImageSessionInterface ? self::image($lines, $expected) : Document::records($lines);
+    }
+
+    /**
+     * @param array<string,string>|null $expected
+     *
+     * @return Generator<int, list<mixed>, void, Publication>
+     */
+    private static function image(ImageSessionInterface $session, ?array $expected): Generator
+    {
+        foreach (['sources', 'scope', 'schedule'] as $name) {
+            yield from self::tuples($session, $name, $expected);
+        }
+        foreach (['roster', 'install', 'graph', 'views'] as $name) {
+            yield ['section', $name];
+            foreach (self::tuples($session, $name, $expected) as $tuple) {
+                yield [$name, $tuple];
+            }
+        }
+
+        return Publication::read($session->terminal(), null);
+    }
+
+    /**
+     * @param array<string,string>|null $expected
+     *
+     * @return iterable<list<mixed>>
+     */
+    private static function tuples(ImageSessionInterface $session, string $name, ?array $expected): iterable
+    {
+        $digest = $expected === null ? null : hash_init('sha256');
+        foreach ($session->records($name) as $row) {
+            $tuple = RecordLine::decode($row);
+            if ($digest !== null) {
+                hash_update($digest, serialize($tuple));
+            }
+            yield $tuple;
+        }
+        if ($digest !== null && hash_final($digest, true) !== ($expected[$name] ?? null)) {
+            throw new UnexpectedValueException('Snapshot image differs from the accepted transfer.');
+        }
     }
 
     public function at(string $tag): bool

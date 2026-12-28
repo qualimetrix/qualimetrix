@@ -24,18 +24,24 @@ final class ImageWorkspace
     private function __construct(
         private readonly WorkspaceDirectory $directory,
         private readonly WorkspaceFile $image,
-        private readonly int $ceiling,
+        private int $ceiling,
     ) {}
 
     private function __clone() {}
 
-    /** @param (Closure(Closure(): void): (Closure(): void))|null $registerExhaustion */
-    public static function create(string $projectRoot, ?Closure $registerExhaustion = null): self
+    private static function memoryCeiling(): int
     {
         $limit = ini_parse_quantity((string) \ini_get('memory_limit'));
         $start = memory_get_usage(true);
         $available = $limit > 0 ? $limit - $start : \PHP_INT_MAX;
-        $ceiling = $start + min(self::MAX_BYTES, $available - max(8_388_608, intdiv($available, 4)));
+
+        return $start + min(self::MAX_BYTES, $available - max(8_388_608, intdiv($available, 4)));
+    }
+
+    /** @param (Closure(Closure(): void): (Closure(): void))|null $registerExhaustion */
+    public static function create(string $projectRoot, ?Closure $registerExhaustion = null): self
+    {
+        $ceiling = self::memoryCeiling();
         self::checkMemory($ceiling);
         $directory = WorkspaceDirectory::create($projectRoot);
         try {
@@ -57,6 +63,17 @@ final class ImageWorkspace
             $workspace->release();
             throw $failure;
         }
+    }
+
+    /** The analysis result now occupies the heap. Reserve a quarter of remaining space for readback. */
+    public function startValidation(): void
+    {
+        if ($this->started || $this->journal === null || $this->checkSize() === 0) {
+            throw new RuntimeException('Expected a new committed snapshot image.');
+        }
+        $this->started = true;
+        $this->ceiling = self::memoryCeiling();
+        self::checkMemory($this->ceiling);
     }
 
     /** Open SQLite only after extraction, or as the sole writer on a new image. */

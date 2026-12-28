@@ -38,6 +38,11 @@ of them holds a cache directory in place, the command reports a failure, since
 
 ## Snapshots
 
+**Open SQLite on a private copy of the held bytes.** Reopening a history
+path after selection could lose a concurrent prune or read another file.
+Each reader needs temporary space for its image. A killed process may leave
+private scratch for the OS; a shared sweep could delete an active database.
+
 **A snapshot file is finished first and then published by a hard link under a new name.** Publication never replaces an earlier file, and a reader never sees half of one. A journal or a recovery step was rejected: a crash can leave only a temporary name, which the age cleanup removes. The accepted price: a file system without hard links cannot store snapshots.
 
 **The snapshot store has no total size limit.** Each project keeps its own short history, cleaned by age and count. A shared quota was rejected, because every write would have to inspect the other projects.

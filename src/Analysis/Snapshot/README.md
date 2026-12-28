@@ -62,6 +62,15 @@ available to its caller.
 
 ## File format
 
+`ImageFilesInterface` adds an internal image path for storage validation.
+Passing image limits to `Recording` selects `ImageCandidate`; the CLI still
+uses `Document`. `ImageFrame` delimits the closed database and `ImageEnvelope`
+binds its length and digest to the same history terminal. `RecordCursor`
+feeds decoded records into the existing owner decoders. During creation it
+checks each section against the ordered typed tuples sent to storage.
+`ObservationReader::image()` uses the accepted observation only during
+creation. Without one it independently recomputes the assignments.
+
 Body version 2 adds ordered entry criteria, compact per-name outcomes,
 the reach work limit and per-view bans. Recompute outcomes from verified
 class evidence during replay even when the live producer was off. The

@@ -9,6 +9,8 @@ use LogicException;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
+use Qualimetrix\Analysis\Snapshot\Format\ImageCandidate;
 use Qualimetrix\Analysis\Snapshot\Format\ObservationWriter;
 use Qualimetrix\Analysis\Snapshot\Format\Publication;
 use Qualimetrix\Analysis\Snapshot\Format\SnapshotSummary;
@@ -19,10 +21,12 @@ use RuntimeException;
  * One synchronous transfer. The caller must discard in finally, including on refusal.
  *
  * @phpstan-import-type Summary from SnapshotSelection
+ *
+ * @qmx-threshold coupling.instability 0.823530 -- One coordinator owns both pending formats until all capture callers select images.
  */
 final class Recording
 {
-    private readonly PendingFileInterface $pending;
+    private readonly PendingFileInterface|ImageCandidate $pending;
     private readonly ObservationWriter $writer;
     private ?RuntimeException $error = null;
     /** @var list<SourceOutcome>|null Shared with the accepted roster until the handoff. */
@@ -30,10 +34,20 @@ final class Recording
     public private(set) ?string $candidate = null;
     public private(set) ?string $maintenanceWarning = null;
 
-    public function __construct(private readonly ProjectFilesInterface $files, private readonly string $build, AssignmentRecordsInterface $assignments)
-    {
+    public function __construct(
+        private readonly ProjectFilesInterface $files,
+        private readonly string $build,
+        AssignmentRecordsInterface $assignments,
+        ?InstallLimits $imageLimits = null,
+    ) {
         $this->writer = new ObservationWriter($assignments);
-        $this->pending = $files->begin();
+        if ($imageLimits === null) {
+            $this->pending = $files->begin();
+        } elseif ($files instanceof ImageFilesInterface) {
+            $this->pending = new ImageCandidate($files->beginImage(), $imageLimits, $build, $assignments);
+        } else {
+            throw new LogicException('Expected image storage.');
+        }
     }
 
     /** @param list<SourceOutcome> $outcomes */
@@ -44,8 +58,15 @@ final class Recording
         }
         $this->sources = $outcomes;
         try {
-            $this->pending->append($this->writer->sources($outcomes));
+            if ($this->pending instanceof PendingFileInterface) {
+                $this->pending->append($this->writer->sources($outcomes));
+            } else {
+                $this->pending->sources($this->writer->sourceRows($outcomes));
+            }
         } catch (RuntimeException $error) {
+            if ($this->pending instanceof ImageCandidate && !$error instanceof ImageWriteFailure) {
+                throw $error;
+            }
             // Preserve the ordinary check result. The failed document cannot be published.
             $this->error = $error;
         }
@@ -139,7 +160,11 @@ final class Recording
             time(),
         );
         $this->candidate = $publication->id;
-        $this->pending->publish($this->writer->finish($observation, $publication), $publication->suffix(), $checkCancellation);
+        if ($this->pending instanceof PendingFileInterface) {
+            $this->pending->publish($this->writer->finish($observation, $publication), $publication->suffix(), $checkCancellation);
+        } else {
+            $this->pending->publish($this->writer->sections($observation, $publication), $observation, $publication, $checkCancellation);
+        }
 
         return $publication;
     }

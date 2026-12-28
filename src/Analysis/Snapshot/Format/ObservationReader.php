@@ -10,11 +10,16 @@ use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Run\Contract\Observation\RosterRecords;
 use Qualimetrix\Analysis\Run\Contract\Observation\SourceRecord;
 use Qualimetrix\Analysis\Snapshot\Capture\ClosedInstall;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Analysis\Snapshot\Format\Installation\InstallRecords;
 use UnexpectedValueException;
 
+/**
+ * @qmx-threshold coupling.instability 0.875001 -- Both storage formats share one cross-owner check of roster, graph, installation and assignments.
+ */
 final readonly class ObservationReader
 {
     public function __construct(private InstallLimits $limits, private string $build, private AssignmentRecordsInterface $assignments) {}
@@ -35,7 +40,19 @@ final readonly class ObservationReader
         if (Publication::buildOf($suffix) !== $this->build) {
             throw new UnexpectedValueException('Incompatible snapshot: another QMX build or PHP runtime created it. Create a new snapshot, or read this one with that build.');
         }
-        $cursor = new RecordCursor($lines);
+        return $this->restore(new RecordCursor($lines), $files->projectKey(), $id, $suffix, null);
+    }
+
+    /** @param array<string,string>|null $expected */
+    public function image(ImageSessionInterface $session, string $project, string $id, ?AnalysisObservation $accepted = null, ?array $expected = null): LoadedSnapshot
+    {
+        $publication = Publication::read($session->terminal(), null);
+
+        return $this->restore(new RecordCursor($session, $expected), $project, $id, $publication->suffix(), $accepted);
+    }
+
+    private function restore(RecordCursor $cursor, string $projectKey, string $id, string $suffix, ?AnalysisObservation $accepted): LoadedSnapshot
+    {
         $sources = $this->sources($cursor);
         $scope = ScopeRecord::read($cursor, $this->limits->maxEntries);
         $key = ScopeRecord::key($scope);
@@ -46,16 +63,19 @@ final readonly class ObservationReader
         $install = InstallRecords::decode($cursor->section('install'), $entries, $bytes);
         [$project, $paths] = $install->metadata['project'][0];
         if ([$scope[1], $scope[5]] !== [array_column($roster['roots'], 0), $roster['selection']['policy']]
-            || $scope[1] !== $paths || !str_starts_with($project, '/') || hash('sha256', $project) !== $files->projectKey()
+            || $scope[1] !== $paths || !str_starts_with($project, '/') || hash('sha256', $project) !== $projectKey
         ) {
             throw new UnexpectedValueException('Snapshot scope contradicts the measured selection.');
         }
         $closed = new ClosedInstall($install);
         $graph = GraphRecords::decode($cursor->section('graph'), $closed, $entries, $bytes);
-        $views = $this->assignments->decode($cursor->section('views'), $entries, $bytes);
+        $records = $cursor->section('views');
+        $views = $accepted === null
+            ? $this->assignments->decode($records, $entries, $bytes)
+            : $this->assignments->verifyCandidate($records, $accepted->assignments, $schedule, $entries, $bytes);
         $publication = $cursor->publication();
         if ([$publication->id, $publication->suffix(), $publication->scope, $publication->project, $publication->build]
-            !== [$id, $suffix, $key, $files->projectKey(), $this->build]
+            !== [$id, $suffix, $key, $projectKey, $this->build]
         ) {
             throw new UnexpectedValueException('Incompatible or misplaced snapshot.');
         }

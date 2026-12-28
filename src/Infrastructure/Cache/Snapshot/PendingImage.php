@@ -7,8 +7,10 @@ namespace Qualimetrix\Infrastructure\Cache\Snapshot;
 use Closure;
 use LogicException;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageEnvelope;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageWriteFailure;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingFileInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingImageInterface;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseFailure;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageDatabase;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageWorkspace;
 use RuntimeException;
@@ -37,7 +39,11 @@ final class PendingImage implements PendingImageInterface
 
     public function append(string $section, iterable $records): void
     {
-        ($this->writer ?? throw new LogicException('Snapshot writer already closed.'))->append($section, $records);
+        try {
+            ($this->writer ?? throw new LogicException('Snapshot writer already closed.'))->append($section, $records);
+        } catch (DatabaseFailure $failure) {
+            throw new ImageWriteFailure($failure->getMessage(), previous: $failure);
+        }
     }
 
     public function seal(string $suffix, Closure $terminal, Closure $validate, Closure $cancel): ImageEnvelope
@@ -46,6 +52,7 @@ final class PendingImage implements PendingImageInterface
         $this->writer = null;
         $cancel();
         $database->seal();
+        $this->workspace->startValidation();
         $path = $this->workspace->path();
         clearstatcache(true, $path);
         $length = filesize($path);
