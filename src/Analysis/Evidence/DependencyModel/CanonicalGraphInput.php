@@ -49,6 +49,8 @@ final readonly class CanonicalGraphInput
 
         $namedClasses = DeclarationEvidence::namedClassIndex($declarations);
         $canonicalDependencies = [];
+        // A spelling change at either end must not duplicate both names at every site.
+        $endpoints = [];
         foreach ($dependencies as $dependency) {
             $sourceSpelling = $dependency->sourceLogical()->toString();
             $targetSpelling = $dependency->targetLogical()->toString();
@@ -60,8 +62,8 @@ final readonly class CanonicalGraphInput
             $canonicalDependencies[] = $sourceSpelling === $source && $targetSpelling === $target
                 ? $dependency
                 : $dependency->withLogicalEndpoints(
-                    new LogicalClassPath(SymbolPath::fromClassFqn($source)),
-                    new LogicalClassPath(SymbolPath::fromClassFqn($target)),
+                    $endpoints[$source] ??= new LogicalClassPath(SymbolPath::fromClassFqn($source)),
+                    $endpoints[$target] ??= new LogicalClassPath(SymbolPath::fromClassFqn($target)),
                 );
         }
 

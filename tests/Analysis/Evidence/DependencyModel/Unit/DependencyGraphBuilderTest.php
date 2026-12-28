@@ -40,6 +40,22 @@ use WeakReference;
 final class DependencyGraphBuilderTest extends TestCase
 {
     #[Test]
+    public function itSharesCanonicalLogicalEndpointsAcrossMixedSpellingSites(): void
+    {
+        $name = str_repeat('A', 12_000) . '\\C';
+        $first = self::dependency($name, 'target', DependencyType::New_);
+        $second = self::dependency($name, 'TARGET', DependencyType::New_);
+        $projection = CanonicalGraphInput::project([$first, $second], [], [], [strtolower($name) => $name, 'target' => 'Target']);
+        [$a, $b] = $projection->dependencies;
+        self::assertSame($a->sourceLogical(), $b->sourceLogical());
+        self::assertSame($a->targetLogical(), $b->targetLogical());
+        self::assertSame('Target', $a->targetLogical()->toString());
+        self::assertSame($first->source, $a->source);
+        self::assertSame($second->source, $b->source);
+        self::assertSame($second->location, $b->location);
+    }
+
+    #[Test]
     public function itReleasesTheWholeSpellingJournalAndNeverResumesAfterOverflow(): void
     {
         $resolver = new class implements ExternalClassSpellingInterface {

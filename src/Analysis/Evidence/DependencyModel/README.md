@@ -178,7 +178,9 @@ independent declaration sites supplied by Run.
 
 `Observation/` owns admission and replay. `SpellingReplay` classifies names
 only after checking the shared `DependencyIdentityCanonicalizer::spellings()`
-result and exhausting all lookups. `CanonicalGraphInput::project()` applies
+result and exhausting all lookups. Mixed-spelling occurrences share immutable
+canonical endpoint paths within a projection and retain their individual
+declaration sites. `CanonicalGraphInput::project()` applies
 the winners to declarations and occurrences when building a graph. Capture
 therefore checks the spelling decisions without constructing rewritten edges.
 Positive entry and byte limits reserve
