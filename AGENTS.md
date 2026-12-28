@@ -19,8 +19,9 @@ implementing a component, check related interfaces in [Core](src/Core/README.md)
 - Writing module documents or recording a decision:
   [Module documentation](docs/internal/MODULE_DOCS.md). Do not create numbered records.
 - Planning a feature: [Product vision](docs/internal/PRODUCT_VISION.md).
-- Before writing, publishing, revising or executing a plan:
-  [Planning](docs/internal/PLANNING.md).
+- For all plan work, task selection, follow-ups and session handoffs:
+  [Planning](docs/internal/PLANNING.md). On resume, start with
+  [Execute and revise](docs/internal/PLANNING.md#execute-and-revise).
 - To trace consumers, test an architecture policy or explain a green check:
   [Investigate with QMX](docs/internal/SELF_ANALYSIS.md#investigate-with-qmx).
 - Adding CLI commands or options: [CLI conventions](docs/internal/CLI_CONVENTIONS.md).
@@ -36,6 +37,8 @@ implementing a component, check related interfaces in [Core](src/Core/README.md)
 
 Group code by subject and lifecycle; the reasons and rejected layouts are in
 [Repository decisions](docs/DECISIONS.md#layout).
+Before isolating a submodule, identify the dependency to forbid or the
+internal API to protect. Apply the [boundary criteria](docs/DECISIONS.md#module-boundaries).
 Name a directory for its subject. If the only common trait is a role, interface
 or base class, split it by subject. Check co-change in history: a subject
 change should touch its directory and adapters. Share across subjects only

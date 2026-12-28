@@ -50,6 +50,19 @@ well. When there is no real design problem to fix, keep a finite ceiling.
 
 ## Module boundaries
 
+**Isolate a submodule when it has a boundary worth enforcing.** A distinct
+responsibility can justify a directory. Add an internal access rule when a
+specific dependency must stay one-way or siblings need a narrow API. Making
+every directory a layer would turn routine file moves into policy changes.
+An API shared inside one owner stays private to that owner unless explicitly
+exported. Neither a `Contract/` path nor a DI registration grants access.
+
+**Check membership separately from access.** In a finer QMX view, `refines`
+checks containment, `allow` controls directions and `exposes` restricts targets.
+An omitted class can escape all three in a partial view. Verify a permitted
+edge, a forbidden one and a deliberately missing assignment. Check the actual
+refusal reason: a forbidden direction can mask a missing access restriction.
+
 **Run state belongs to one capability and one run.** A shared context object, a
 general runtime store and a universal phase port were rejected: they carry the state
 of one feature through all the others and hide who depends on it.
