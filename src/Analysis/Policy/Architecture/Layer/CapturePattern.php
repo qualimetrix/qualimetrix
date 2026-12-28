@@ -178,6 +178,11 @@ final readonly class CapturePattern
             return self::matchesSubtree($rawPattern, $prefix, $fqn);
         }
 
+        $exactName = CapturePatternCompiler::exactNameOf($rawPattern);
+        if ($exactName !== null) {
+            return $exactName === $fqn;
+        }
+
         /** @var array<int, self> $compiled */
         static $compiled = [];
         $slot = crc32($rawPattern) & (self::CACHE_SLOTS - 1);

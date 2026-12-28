@@ -595,6 +595,18 @@ final class AssignmentCaptureTest extends TestCase
     }
 
     #[Test]
+    public function itChargesTheRetainedNameOfAnExactExposure(): void
+    {
+        $name = str_repeat('A', 394);
+        $expression = 'class(' . $name . ')';
+        $layer = new LayerDefinition('one', new MembershipSpec(suffix: ['X']), exposedPatterns: [$expression]);
+        $bytes = 1 + \strlen($expression) + \strlen(CapturePattern::compile($expression)->regex) + \strlen($name);
+        (new MembershipWork(new AssignmentWork(100, $bytes)))->evaluation($layer, 1);
+        $this->expectException(AssignmentLimit::class);
+        (new MembershipWork(new AssignmentWork(100, $bytes - 1)))->evaluation($layer, 1);
+    }
+
+    #[Test]
     public function itRestoresExactClassPatternsAndRejectsMalformedStoredAlternatives(): void
     {
         $source = self::source();

@@ -101,7 +101,7 @@ final readonly class MembershipWork
         foreach ($exposures as $pattern) {
             $this->work->bytes(\strlen($pattern->rawPattern));
             $this->work->bytes(\strlen($pattern->regex));
-            $this->work->bytes(\strlen($pattern->literalSubtreePrefix() ?? ''));
+            $this->work->bytes(\strlen($pattern->literalSubtreePrefix() ?? $pattern->exactName ?? ''));
         }
     }
 

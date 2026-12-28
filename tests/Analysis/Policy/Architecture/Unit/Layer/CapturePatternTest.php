@@ -17,6 +17,20 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\CapturePatternCompile
 final class CapturePatternTest extends TestCase
 {
     #[Test]
+    public function itMatchesLongAndCollidingExactNamesWithoutUsingTheRegexCache(): void
+    {
+        $names = ['App\N69', 'App\N202', str_repeat('A', 394)];
+        self::assertSame(crc32('class(App\N69)') & 1023, crc32('class(App\N202)') & 1023);
+        foreach ($names as $candidate) {
+            foreach ($names as $name) {
+                $pattern = 'class(' . $name . ')';
+                self::assertFalse(CapturePattern::needsRegex($pattern));
+                self::assertSame($name === $candidate, CapturePattern::matches($pattern, $candidate));
+            }
+        }
+    }
+
+    #[Test]
     public function itMatchesOnlyTheWrittenClassNameOnBothPaths(): void
     {
         foreach (['Invoice', 'App\Billing\Invoice', '_Name2\Étage', "\x80\\A\xff"] as $name) {
