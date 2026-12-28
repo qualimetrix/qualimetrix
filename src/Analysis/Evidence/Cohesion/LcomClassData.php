@@ -189,7 +189,9 @@ final class LcomClassData
      */
     public function callsFrom(string $methodName): array
     {
-        return array_keys(($this->methodCalls[$methodName] ?? []) + ($this->deferredMethodCalls[$methodName] ?? []));
+        $calls = ($this->methodCalls[$methodName] ?? []) + ($this->deferredMethodCalls[$methodName] ?? []);
+
+        return array_map(strval(...), array_keys($calls));
     }
 
     public function hasGraphMethod(string $methodName): bool

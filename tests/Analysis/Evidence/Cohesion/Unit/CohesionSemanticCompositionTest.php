@@ -49,6 +49,25 @@ final class CohesionSemanticCompositionTest extends TestCase
     #[TestWith([false, true])]
     #[TestWith([true, false])]
     #[TestWith([true, true])]
+    public function itFollowsInstanceCallsAlongsideNumericCalls(bool $imported, bool $deferred): void
+    {
+        $reader = 'public function read() { return ' . ($deferred ? 'fn() => ' : '') . '[$this->{"0"}(), $this->{"00"}(), $this->VALUE()]; }';
+        $source = $imported ? 'trait Reads { ' . $reader . ' } class Candidate { use Reads; ' : 'class Candidate { ' . $reader;
+        $metrics = self::measureCandidate($source . '
+            private function value() { return $this->p; }
+            public function same() { return $this->p; }
+        }');
+
+        self::assertSame(1, $metrics->get('cohesion.lcom'));
+        self::assertSame(1.0, $metrics->get('cohesion.tcc'));
+        self::assertSame(1.0, $metrics->get('cohesion.lcc'));
+    }
+
+    #[Test]
+    #[TestWith([false, false])]
+    #[TestWith([false, true])]
+    #[TestWith([true, false])]
+    #[TestWith([true, true])]
     public function itPreservesNumericPropertyNamesDuringComposition(bool $imported, bool $deferred): void
     {
         $reader = 'public function read() { return ' . ($deferred ? 'fn() => ' : '') . '$this->{"0"}; }';

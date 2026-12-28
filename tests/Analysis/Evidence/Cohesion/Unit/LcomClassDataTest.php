@@ -14,6 +14,19 @@ use Qualimetrix\Analysis\Evidence\Cohesion\LcomClassData;
 final class LcomClassDataTest extends TestCase
 {
     #[Test]
+    public function itKeepsNumericCallsAsDistinctStringsAfterFoldingAndMerging(): void
+    {
+        $data = new LcomClassData('App', 'Service');
+        $data->addMethodCall('read', '0');
+        $data->addMethodCall('read', 'Value');
+        $data->addDeferredMethodCall('read', '00');
+        $data->addDeferredMethodCall('read', '0');
+        $data->addDeferredMethodCall('read', 'VALUE');
+
+        self::assertSame(['0', 'value', '00'], $data->callsFrom('read'));
+    }
+
+    #[Test]
     public function itCalculatesLcomWithExcludedMethods(): void
     {
         $classData = new LcomClassData(namespace: 'App', className: 'Service');
