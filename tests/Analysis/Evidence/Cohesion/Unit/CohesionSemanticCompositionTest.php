@@ -49,6 +49,25 @@ final class CohesionSemanticCompositionTest extends TestCase
     #[TestWith([false, true])]
     #[TestWith([true, false])]
     #[TestWith([true, true])]
+    public function itFollowsInstanceCallsAlongsideNumericCalls(bool $imported, bool $deferred): void
+    {
+        $reader = 'public function read() { return ' . ($deferred ? 'fn() => ' : '') . '[$this->{"0"}(), $this->{"00"}(), $this->VALUE()]; }';
+        $source = $imported ? 'trait Reads { ' . $reader . ' } class Candidate { use Reads; ' : 'class Candidate { ' . $reader;
+        $metrics = self::measureCandidate($source . '
+            private function value() { return $this->p; }
+            public function same() { return $this->p; }
+        }');
+
+        self::assertSame(1, $metrics->get('cohesion.lcom'));
+        self::assertSame(1.0, $metrics->get('cohesion.tcc'));
+        self::assertSame(1.0, $metrics->get('cohesion.lcc'));
+    }
+
+    #[Test]
+    #[TestWith([false, false])]
+    #[TestWith([false, true])]
+    #[TestWith([true, false])]
+    #[TestWith([true, true])]
     public function itPreservesNumericPropertyNamesDuringComposition(bool $imported, bool $deferred): void
     {
         $reader = 'public function read() { return ' . ($deferred ? 'fn() => ' : '') . '$this->{"0"}; }';
@@ -944,6 +963,40 @@ PHP;
         ] as $form => $reference) {
             yield $form => [$reference];
         }
+    }
+
+    #[Test]
+    #[TestWith(['return $this->{"*"};'])]
+    #[TestWith(['return fn() => [$this->{"*"}, $this->$name];'])]
+    #[TestWith(['$value =& $this->{"*"};'])]
+    public function itConnectsLiteralAsterisksAcrossTraitsOnlyToTheSameName(string $body): void
+    {
+        $metrics = self::measureCandidate('trait Reads { public function read($name) { ' . $body . ' } }
+            class Candidate { use Reads; private $p;
+                public function same() { return $this->{"*"}; }
+                public function other() { return $this->x; }
+                public function dynamic($name) { return fn() => $this->$name; }
+            }');
+
+        self::assertSame(3, $metrics->get('cohesion.lcom'));
+        self::assertSame(0.167, $metrics->get('cohesion.tcc'));
+        self::assertSame(0.167, $metrics->get('cohesion.lcc'));
+    }
+
+    #[Test]
+    #[TestWith(['return function () use ($name) { return $this->$name; };'])]
+    #[TestWith(['$value =& $this->$name[0];'])]
+    #[TestWith(['yield 1;'])]
+    public function itKeepsUnknownHandOffsInImportedHelpersWithoutConnectingAsterisks(string $body): void
+    {
+        $metrics = self::measureCandidate('trait Setup { private function setUp($name) { ' . $body . ' } }
+            class Candidate { use Setup;
+                public function __construct($name) { $this->setup($name); }
+                public function read() { return $this->{"*"}; }
+            }');
+
+        self::assertSame(2, $metrics->get('cohesion.lcom-method-count'));
+        self::assertSame(2, $metrics->get('cohesion.lcom'));
     }
 
     #[Test]

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit;
 
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -13,6 +14,39 @@ use Qualimetrix\Analysis\Evidence\Cohesion\LcomClassData;
 #[CoversClass(LcomClassData::class)]
 final class LcomClassDataTest extends TestCase
 {
+    #[Test]
+    public function itSeparatesUnknownHandOffsFromLiteralAsterisksOnTheWire(): void
+    {
+        $data = new LcomClassData('App', 'Service');
+        $data->addMethod('later');
+        $data->addDeferredPropertyAccess('later', '*');
+        $data->addDeferredPropertyAccess('later', null);
+        $data->addMethod('now');
+        $rows = CohesionFactWire::lcomRows($data);
+        self::assertTrue($rows[1]['unknownHandOff']);
+        self::assertArrayNotHasKey('unknownHandOff', $rows[2]);
+        $decoded = CohesionFactWire::lcomFromRows($rows);
+        self::assertSame(['later' => true], $decoded->factState()['unknownHandOffs']);
+        self::assertSame(['*'], $decoded->getPropertiesAccessedBy('later'));
+
+        $rows[1]['unknownHandOff'] = 1;
+        $this->expectException(LogicException::class);
+        CohesionFactWire::lcomFromRows($rows);
+    }
+
+    #[Test]
+    public function itKeepsNumericCallsAsDistinctStringsAfterFoldingAndMerging(): void
+    {
+        $data = new LcomClassData('App', 'Service');
+        $data->addMethodCall('read', '0');
+        $data->addMethodCall('read', 'Value');
+        $data->addDeferredMethodCall('read', '00');
+        $data->addDeferredMethodCall('read', '0');
+        $data->addDeferredMethodCall('read', 'VALUE');
+
+        self::assertSame(['0', 'value', '00'], $data->callsFrom('read'));
+    }
+
     #[Test]
     public function itCalculatesLcomWithExcludedMethods(): void
     {

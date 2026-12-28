@@ -120,7 +120,7 @@ final class LcomGraphCalculator
             }
 
             foreach ($callees as $callee => $_) {
-                $resolvedCallee = $resolve($callee);
+                $resolvedCallee = $resolve((string) $callee);
                 if (!isset($vertexSet[$resolvedCallee]) || $resolvedCaller === $resolvedCallee) {
                     continue;
                 }
