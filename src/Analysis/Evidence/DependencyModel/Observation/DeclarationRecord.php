@@ -36,8 +36,10 @@ final class DeclarationRecord
             if (isset($seen[$key])) {
                 throw new UnexpectedValueException('Repeated graph declaration.');
             }
+            $stream->growth?->index($i);
             $seen[$key] = true;
             $type = $row->choice(4, ClassType::class);
+            $stream->growth?->append($i);
             $facts[] = ClassLikeDeclaration::of($path, $type, $row->flag(5), $row->flag(6));
         }
 

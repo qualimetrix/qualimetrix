@@ -118,13 +118,15 @@ final class DependencyGraphBuilder implements ObservedGraphBuilderInterface, Spe
         return new DependencyGraphBuild($graph, $mixed, $input);
     }
 
-    public static function facts(CanonicalGraphInput $input): DependencyFacts
+    public static function facts(GraphInputEvidence $verified, ?GraphGrowth $growth = null): DependencyFacts
     {
-        $declarations = new DeclarationEvidence(DeclarationEvidence::declarationsAmong($input->dependencies), $input->declarations);
-        $dependencies = self::retainGraphDependencies($input->dependencies);
-        [$classes] = self::inventory($dependencies, $input->declarations);
+        $input = CanonicalGraphInput::project($verified->dependencies, $verified->declarations, [], $verified->canonicalByFold, $growth);
+        $dependencies = self::retainGraphDependencies($input->dependencies, $growth);
+        $classes = self::classes($dependencies, $input->declarations, $growth);
+        $facts = new DependencyFacts($input, $dependencies, $classes, $growth);
+        $growth?->check();
 
-        return new DependencyFacts($declarations, $dependencies, $classes);
+        return $facts;
     }
 
     /**
@@ -132,13 +134,20 @@ final class DependencyGraphBuilder implements ObservedGraphBuilderInterface, Spe
      *
      * @return list<Dependency>
      */
-    private static function retainGraphDependencies(array $dependencies): array
+    private static function retainGraphDependencies(array $dependencies, ?GraphGrowth $growth = null): array
     {
-        return array_values(array_filter(
-            $dependencies,
-            static fn(Dependency $dependency): bool => $dependency->sourceLogical()->toCanonical() !== $dependency->targetLogical()->toCanonical()
-                && ($dependency->type === DependencyType::Extends || !self::isPhpBuiltinClass($dependency->targetLogical())),
-        ));
+        $result = [];
+        foreach ($dependencies as $dependency) {
+            $growth?->check();
+            if ($dependency->sourceLogical()->toCanonical() !== $dependency->targetLogical()->toCanonical()
+                && ($dependency->type === DependencyType::Extends || !self::isPhpBuiltinClass($dependency->targetLogical()))
+            ) {
+                $growth?->append(\count($result));
+                $result[] = $dependency;
+            }
+        }
+
+        return $result;
     }
 
     /**
@@ -185,43 +194,49 @@ final class DependencyGraphBuilder implements ObservedGraphBuilderInterface, Spe
      */
     private static function inventory(array $dependencies, array $classLikeDeclarations): array
     {
-        /** @var array<string, SymbolPath> $classMap */
-        $classMap = [];
-        /** @var array<string, SymbolPath> $namespaceMap */
         $namespaceMap = [];
+        $classes = self::classes($dependencies, $classLikeDeclarations, null, $namespaceMap);
+        \assert($namespaceMap !== null);
 
-        foreach ($classLikeDeclarations as $declaration) {
-            $classPath = $declaration->logical->symbolPath;
-            $classMap[$classPath->toCanonical()] = $classPath;
-            $namespace = $classPath->namespace;
-            if ($namespace !== null && !isset($namespaceMap[$namespace])) {
-                $namespaceMap[$namespace] = SymbolPath::forNamespace($namespace);
-            }
+        return [$classes, $namespaceMap];
+    }
+
+    /**
+     * @param list<Dependency> $dependencies
+     * @param list<ClassLikeDeclaration> $declarations
+     * @param array<string, SymbolPath>|null $namespaces Only full builds need namespace leaves.
+     *
+     * @return list<SymbolPath>
+     */
+    private static function classes(array $dependencies, array $declarations, ?GraphGrowth $growth, ?array &$namespaces = null): array
+    {
+        $map = [];
+        foreach ($declarations as $declaration) {
+            self::indexClass($map, $declaration->logical->symbolPath, $growth, $namespaces);
         }
-
-        foreach ($dependencies as $dep) {
-            $source = $dep->sourceLogical();
-            $target = $dep->targetLogical();
-            $sourceKey = $source->toCanonical();
-            $targetKey = $target->toCanonical();
-
-            // Collect unique classes
-            $classMap[$sourceKey] = $source;
-            $classMap[$targetKey] = $target;
-
-            // Collect unique namespaces (deduplicate via array key)
-            $sourceNs = $source->namespace;
-            $targetNs = $target->namespace;
-
-            if ($sourceNs !== null && !isset($namespaceMap[$sourceNs])) {
-                $namespaceMap[$sourceNs] = SymbolPath::forNamespace($sourceNs);
-            }
-            if ($targetNs !== null && !isset($namespaceMap[$targetNs])) {
-                $namespaceMap[$targetNs] = SymbolPath::forNamespace($targetNs);
-            }
+        foreach ($dependencies as $dependency) {
+            self::indexClass($map, $dependency->sourceLogical(), $growth, $namespaces);
+            self::indexClass($map, $dependency->targetLogical(), $growth, $namespaces);
         }
+        $growth?->check(32 * \count($map));
+        $classes = array_values($map);
+        $growth?->check();
 
-        return [array_values($classMap), $namespaceMap];
+        return $classes;
+    }
+
+    /**
+     * @param array<string, SymbolPath> $map
+     * @param array<string, SymbolPath>|null $namespaces
+     */
+    private static function indexClass(array &$map, SymbolPath $path, ?GraphGrowth $growth, ?array &$namespaces): void
+    {
+        $key = $path->toCanonical();
+        $growth?->index(isset($map[$key]) ? 0 : \count($map));
+        $map[$key] = $path;
+        if ($namespaces !== null && $path->namespace !== null) {
+            $namespaces[$path->namespace] ??= SymbolPath::forNamespace($path->namespace);
+        }
     }
 
     /**

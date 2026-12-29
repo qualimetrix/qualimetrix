@@ -8,14 +8,14 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\GraphInputEvidence;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyLocation;
-use Qualimetrix\Core\Symbol\ClassNameSpelling;
+use Qualimetrix\Analysis\Evidence\DependencyModel\GraphGrowth;
 
 /** Copy list elements by value so even references in the supplied arrays cannot change later reads. */
 final readonly class GraphAdmission
 {
     private ReplayBudget $budget;
 
-    public function __construct(int $maxEntries, int $maxBytes)
+    public function __construct(int $maxEntries, int $maxBytes, private ?GraphGrowth $growth = null)
     {
         $this->budget = new ReplayBudget($maxEntries, $maxBytes);
     }
@@ -35,6 +35,7 @@ final readonly class GraphAdmission
             if ($position !== \count($dependencies) || $copy === null) {
                 return null;
             }
+            $this->growth?->append($position);
             $dependencies[] = $copy;
         }
         $canonical = $this->canonicalMap($input);
@@ -59,6 +60,7 @@ final readonly class GraphAdmission
             ) {
                 return null;
             }
+            $this->growth?->append($position);
             $declarations[] = $fact;
         }
 
@@ -73,6 +75,7 @@ final readonly class GraphAdmission
             if (!$this->budget->reserve(3, \strlen($fold)) || !$this->budget->reserve(0, \strlen($name), 3)) {
                 return null;
             }
+            $this->growth?->index(\count($canonical));
             $canonical[$fold] = $name;
         }
 
@@ -88,14 +91,10 @@ final readonly class GraphAdmission
                 return null;
             }
             [$name, $answer] = $row;
-            if (!$this->budget->reserve(4, \strlen($name), 3)) {
+            if (!$this->budget->lookup($name, $answer)) {
                 return null;
             }
-            if ($answer !== null && (!$this->budget->reserve(0, \strlen($answer), 2)
-                || ClassNameSpelling::fold($name) !== ClassNameSpelling::fold($answer))
-            ) {
-                return null;
-            }
+            $this->growth?->append($position);
             $result[] = [$name, $answer];
         }
 

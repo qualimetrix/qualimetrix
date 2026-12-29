@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\DependencyModel\Observation;
 
 use Generator;
+use Qualimetrix\Analysis\Evidence\DependencyModel\GraphGrowth;
 use UnexpectedValueException;
 
 /** Consume a single pass, charging retained strings and slots before growing the input lists. */
@@ -15,8 +16,12 @@ final readonly class GraphRecordStream
     private ReplayBudget $budget;
 
     /** @param iterable<mixed> $records */
-    public function __construct(iterable $records, int $maxEntries, int $maxBytes)
-    {
+    public function __construct(
+        iterable $records,
+        int $maxEntries,
+        int $maxBytes,
+        public ?GraphGrowth $growth = null,
+    ) {
         $this->rows = (static function () use ($records): Generator {
             yield from $records;
         })();
@@ -31,7 +36,20 @@ final readonly class GraphRecordStream
         ) {
             throw new UnexpectedValueException('Invalid or over-budget graph record.');
         }
-        // Copy by value before advancing: the producer can reuse referenced fields.
+        $record = $this->copy($row, $tag, $width);
+        $this->rows->next();
+        $this->growth?->check();
+
+        return $record;
+    }
+
+    /**
+     * Copy by value before advancing: the producer can reuse referenced fields.
+     *
+     * @param list<mixed> $row
+     */
+    private function copy(array $row, string $tag, int $width): GraphRecord
+    {
         $fields = [$tag];
         for ($i = 1; $i < $width; ++$i) {
             $value = $row[$i];
@@ -40,7 +58,6 @@ final readonly class GraphRecordStream
             }
             $fields[] = $value;
         }
-        $this->rows->next();
 
         return new GraphRecord($fields);
     }
@@ -55,7 +72,9 @@ final readonly class GraphRecordStream
             if (isset($canonical[$fold]) || (string) (int) $fold === $fold) {
                 throw new UnexpectedValueException('Invalid or repeated graph node.');
             }
+            $this->growth?->index($i);
             $canonical[$fold] = $row->text(2);
+            $this->growth?->index($i);
             $statuses[$fold] = $row->text(3);
         }
 
@@ -68,6 +87,7 @@ final readonly class GraphRecordStream
         $lookups = [];
         for ($i = 0; $i < $count; ++$i) {
             $row = $this->take('lookup', 3, 4);
+            $this->growth?->append($i);
             $lookups[] = [$row->text(1), $row->fields[2] === null ? null : $row->text(2)];
         }
 

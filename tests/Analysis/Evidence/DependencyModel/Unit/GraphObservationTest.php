@@ -31,6 +31,7 @@ use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use RuntimeException;
 use WeakReference;
 
 #[CoversClass(GraphObservation::class)]
@@ -41,6 +42,84 @@ use WeakReference;
 #[CoversClass(DependencyFacts::class)]
 final class GraphObservationTest extends TestCase
 {
+    #[Test]
+    public function itRequiresAnExactClassSiteForSelfInheritanceEvenWithAnIdenticallyNamedClass(): void
+    {
+        $owner = self::fact('A');
+        $edges = [self::edge($owner, 'a', DependencyType::Extends)];
+        $declarations = [$owner];
+        foreach ([['a.php', 1], ['b.php', 0]] as [$file, $ordinal]) {
+            $path = DeclarationPath::of(SymbolPath::fromClassFqn('A'), RelativePath::fromString($file), DeclarationOrdinal::fromRank($ordinal));
+            $other = ClassLikeDeclaration::of($path, ClassType::Interface_, false, false);
+            $declarations[] = $other;
+            $edges[] = self::edge($other, 'a', DependencyType::Extends);
+        }
+        $input = (new DependencyGraphBuilder(self::resolver()))->buildObserved($edges, $declarations)->input;
+        self::assertNotNull($input);
+        $graph = GraphObservation::capture($input, self::resolver(), 100000, 1000000);
+        self::assertNotNull($graph);
+        $facts = $graph->facts();
+        self::assertCount(1, $facts->getDeclarationDependencies());
+        self::assertSame($owner->declaration, $facts->getDeclarationDependencies()[0]->source);
+    }
+
+    #[Test]
+    #[TestWith([1])]
+    #[TestWith([2])]
+    #[TestWith([3])]
+    public function itChecksEachGrowingOccurrenceListDuringProjectionAndFiltering(int $list): void
+    {
+        $owner = self::fact('A');
+        $edges = array_fill(0, 100, self::edge($owner, 'B', DependencyType::Implements));
+        $input = (new DependencyGraphBuilder(self::resolver()))->buildObserved($edges, [$owner])->input;
+        self::assertNotNull($input);
+        $graph = GraphObservation::capture($input, self::resolver(), 100000, 1000000);
+        self::assertNotNull($graph);
+        $failure = new RuntimeException();
+        $seen = 0;
+        try {
+            $graph->facts(static function (int $bytes) use ($failure, &$seen, $list): void {
+                // Each of the canonical, ordinary and declaration lists grows past 64 entries.
+                if ($bytes >= 2048 && ++$seen === $list) {
+                    throw $failure;
+                }
+            });
+            self::fail('Unchecked occurrence list.');
+        } catch (RuntimeException $error) {
+            self::assertSame($failure, $error);
+        }
+    }
+
+    #[Test]
+    #[TestWith(['physical'])]
+    #[TestWith(['logical'])]
+    public function itChecksThePhysicalSelfInheritanceIndexAndTheLogicalInventorySeparately(string $index): void
+    {
+        $declarations = [];
+        for ($i = 0; $i < 100; ++$i) {
+            $name = $index === 'physical' ? 'A' : "A{$i}";
+            $path = DeclarationPath::of(SymbolPath::fromClassFqn($name), RelativePath::fromString('a.php'), DeclarationOrdinal::fromRank($i));
+            $declarations[] = ClassLikeDeclaration::of($path, ClassType::Class_, false, false);
+        }
+        $edges = $index === 'physical' ? [self::edge($declarations[99], 'a', DependencyType::Extends)] : [];
+        $input = (new DependencyGraphBuilder(self::resolver()))->buildObserved($edges, $declarations)->input;
+        self::assertNotNull($input);
+        $graph = GraphObservation::capture($input, self::resolver(), 100000, 1000000);
+        self::assertNotNull($graph);
+        $failure = new RuntimeException();
+        try {
+            $graph->facts(static function (int $bytes) use ($failure): void {
+                // Only the growing hash index exceeds the packed declaration list.
+                if ($bytes >= 4096) {
+                    throw $failure;
+                }
+            });
+            self::fail('Unchecked declaration index.');
+        } catch (RuntimeException $error) {
+            self::assertSame($failure, $error);
+        }
+    }
+
     #[Test]
     public function itReplaysEveryProjectionAfterDroppingTheGraphAndBothReaders(): void
     {
