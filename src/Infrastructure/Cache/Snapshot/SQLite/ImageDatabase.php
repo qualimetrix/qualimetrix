@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
 
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Relation;
-use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Sequence;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\ValueLookup;
 use SQLite3;
 use SQLite3Result;
@@ -171,10 +170,9 @@ final class ImageDatabase
         $name = Relation::tryFrom($relation) ?? throw new DatabaseFailure('Unknown snapshot measurement relation.');
 
         return new DatabaseSection(function () use ($name): Traversable {
-            $statement = $this->prepare($name->select());
-            $sequence = new Sequence();
-            foreach ($this->rows($statement) as $row) {
-                yield $sequence->accept($name, $row) ?? throw new UnexpectedValueException('Invalid stored measurement tuple.');
+            $decode = DatabaseRecords::measurementDecoder($name);
+            foreach ($this->rows($this->prepare($name->select())) as $row) {
+                yield $decode($row);
             }
         });
     }
@@ -182,12 +180,9 @@ final class ImageDatabase
     /** @return Traversable<int,array{int,int,int,int|float|null,?string,int}> */
     public function values(ValueLookup $lookup, int $id): Traversable
     {
-        if ($id < 1) {
-            throw new DatabaseFailure('Invalid snapshot measurement ID.');
-        }
-        $sequence = new Sequence();
+        $decode = DatabaseRecords::valueDecoder($lookup, $id);
         foreach ($this->rows($this->prepare($lookup->select()), $id) as $row) {
-            yield $sequence->value($row, $lookup, $id) ?? throw new UnexpectedValueException('Invalid stored measurement tuple.');
+            yield $decode($row);
         }
     }
 
