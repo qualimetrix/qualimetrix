@@ -1700,7 +1700,7 @@ final class ObservationTest extends TestCase
         $test = self::class . '::' . $this->nameWithDataSet();
         $result = ChildProcess::run([
             \PHP_BINARY, 'vendor/bin/phpunit', '--configuration=phpunit.xml.dist',
-            '--order-by=default', '--do-not-record-test-run-history',
+            '--order-by=default', '--cache-directory=' . $this->root . '/phpunit-cache',
             '--fail-on-empty-test-suite', '--fail-on-skipped', '--fail-on-incomplete',
             '--filter', '/^' . preg_quote($test, '/') . '$/D',
             'tests/Analysis/Snapshot/Integration/ObservationTest.php',
