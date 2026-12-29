@@ -123,6 +123,65 @@ final class ImageWorkspaceTest extends TestCase
 
     #[Test]
     #[RequiresPhpExtension('pcntl')]
+    #[RequiresPhpExtension('posix')]
+    public function itDoesNotQueueAnInterruptWhenDispatchIsDisabled(): void
+    {
+        $script = <<<'PHP'
+            namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
+            function mkdir($path, $mode) {
+                $ok = \mkdir($path, $mode);
+                if ($ok && posix_kill(getmypid(), SIGTERM)) {
+                    echo 'sent;';
+                }
+                return $ok;
+            }
+            require $argv[1];
+            pcntl_signal(SIGTERM, static function () { echo 'received;'; });
+            pcntl_async_signals(true);
+            $workspace = ImageWorkspace::create($argv[2]);
+            $workspace->close();
+            echo pcntl_async_signals() ? 'async' : 'sync';
+            PHP;
+        $result = ChildProcess::run([
+            \PHP_BINARY, '-d', 'disable_functions=pcntl_sigprocmask,pcntl_signal_dispatch',
+            '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', __DIR__,
+        ]);
+        self::assertSame(0, $result['exitCode'], $result['stderr']);
+        self::assertSame('received;sent;async', $result['stdout']);
+    }
+
+    #[Test]
+    #[RequiresPhpExtension('pcntl')]
+    public function itRestoresTheMaskIfAHandlerThrowsAsBlockingStarts(): void
+    {
+        $script = <<<'PHP'
+            namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
+            function pcntl_sigprocmask($how, $signals, &$old = null) {
+                $ok = \pcntl_sigprocmask($how, $signals, $old);
+                if ($how === SIG_BLOCK && in_array(SIGTERM, $signals, true)) {
+                    throw new \RuntimeException('interrupted');
+                }
+                return $ok;
+            }
+            require $argv[1];
+            \pcntl_sigprocmask(SIG_SETMASK, [SIGUSR1]);
+            try {
+                ImageWorkspace::create($argv[2]);
+            } catch (\RuntimeException $error) {
+                echo $error->getMessage();
+            }
+            \pcntl_sigprocmask(SIG_BLOCK, [SIGUSR1], $after);
+            if ($after !== [SIGUSR1]) {
+                exit(2);
+            }
+            PHP;
+        $result = ChildProcess::run([\PHP_BINARY, '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', __DIR__]);
+        self::assertSame(0, $result['exitCode'], $result['stderr']);
+        self::assertSame('interrupted', $result['stdout']);
+    }
+
+    #[Test]
+    #[RequiresPhpExtension('pcntl')]
     public function itMasksInterruptsOnlyDuringRemovalAndRestoresTheCallerStateEvenOnFailure(): void
     {
         $script = <<<'PHP'

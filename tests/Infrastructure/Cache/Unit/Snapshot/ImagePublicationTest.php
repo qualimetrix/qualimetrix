@@ -59,6 +59,41 @@ final class ImagePublicationTest extends TestCase
     }
 
     #[Test]
+    #[RequiresPhpExtension('pcntl')]
+    #[RequiresPhpExtension('posix')]
+    public function itDiscardsAnInterruptedStageBeforeTheDatabaseIsOpened(): void
+    {
+        $script = <<<'PHP'
+            namespace Qualimetrix\Core\FileTarget;
+            use Qualimetrix\Core\Path\AbsolutePath;
+            use Qualimetrix\Infrastructure\Cache\Snapshot\ProjectFiles;
+            function fopen($path, $mode, ...$args) {
+                $handle = \fopen($path, $mode, ...$args);
+                if ($handle && str_contains($path, '/snapshots/') && TemporarySibling::ownsName(basename($path))) {
+                    echo 'opened;';
+                    posix_kill(getmypid(), SIGTERM);
+                }
+                return $handle;
+            }
+            require $argv[1];
+            $files = new ProjectFiles(AbsolutePath::fromString($argv[2] . '/project'), AbsolutePath::fromString($argv[2] . '/cache'));
+            pcntl_signal(SIGTERM, static fn() => throw new \RuntimeException('interrupted'));
+            pcntl_async_signals(true);
+            try {
+                $files->beginImage();
+            } catch (\RuntimeException $error) {
+                echo $error->getMessage();
+            }
+            echo ';', count(glob($argv[2] . '/cache/snapshots/*/.qmx-*'));
+            PHP;
+        $result = ChildProcess::run([
+            \PHP_BINARY, '-d', 'zend.exception_ignore_args=0', '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', $this->base,
+        ]);
+        self::assertSame(0, $result['exitCode'], $result['stderr']);
+        self::assertSame('opened;interrupted;0', $result['stdout']);
+    }
+
+    #[Test]
     #[TestWith([11, 1])]
     #[TestWith([523, 2])]
     #[TestWith([26, 2])]

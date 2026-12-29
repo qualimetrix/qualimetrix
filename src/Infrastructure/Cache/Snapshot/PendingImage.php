@@ -9,9 +9,11 @@ use LogicException;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageEnvelope;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageWriteFailure;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingImageInterface;
+use Qualimetrix\Core\FileTarget\Publication\StagedReplacement;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseFailure;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageDatabase;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageWorkspace;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\WorkspaceCleanup;
 use Throwable;
 
 final class PendingImage implements PendingImageInterface
@@ -20,17 +22,21 @@ final class PendingImage implements PendingImageInterface
     private ?ImageEnvelope $validated = null;
 
     /** @param (Closure(Closure(): void): (Closure(): void))|null $registerExhaustion */
-    public static function begin(PendingFile $target, string $root, ?Closure $registerExhaustion): self
+    public static function begin(ProjectDirectory $directory, string $root, ?Closure $registerExhaustion): self
     {
-        $workspace = null;
+        $target = $workspace = null;
         try {
+            WorkspaceCleanup::protect(static function () use (&$target, $directory): void {
+                $target = new PendingFile($directory, StagedReplacement::create($directory->path));
+            });
+            \assert($target instanceof PendingFile);
             $workspace = ImageWorkspace::create($root, $registerExhaustion);
 
             return new self($target, $workspace);
         } catch (Throwable $failure) {
             $workspace?->release();
             try {
-                $target->discard();
+                $target?->discard();
             } catch (Throwable) {
                 throw $failure;
             }

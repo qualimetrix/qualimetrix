@@ -31,12 +31,10 @@ final class ImageWorkspace
         $workspace = null;
         try {
             // Assign the owner before delivery resumes: a queued signal can throw on restore.
-            $restore = WorkspaceCleanup::deferInterrupts();
-            try {
+            WorkspaceCleanup::protect(static function () use (&$workspace, $projectRoot, $ceiling): void {
                 $workspace = new self(new WorkspaceCleanup($projectRoot), $ceiling);
-            } finally {
-                $restore();
-            }
+            });
+            \assert($workspace instanceof self);
             $workspace->checkSize(0);
             $workspace->unregister = $registerExhaustion?->__invoke($workspace->cleanup->release(...));
 

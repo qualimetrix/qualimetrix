@@ -33,12 +33,9 @@ final class WorkspaceCleanup
     public function reserveJournal(): void
     {
         if ($this->journal === null) {
-            $restore = self::deferInterrupts();
-            try {
+            self::protect(function (): void {
                 $this->journal = $this->image->journal();
-            } finally {
-                $restore();
-            }
+            });
         }
     }
 
@@ -57,33 +54,39 @@ final class WorkspaceCleanup
         if ($this->closed) {
             return;
         }
-        $restore = self::deferInterrupts();
-        try {
-            $this->removeFiles();
-        } finally {
-            $restore();
-        }
+        self::protect($this->removeFiles(...));
     }
 
-    /** @return Closure(): void Restore in finally immediately after the ownership change. */
-    public static function deferInterrupts(): Closure
+    /** @param Closure(): void $transfer One short ownership change, including registration. */
+    public static function protect(Closure $transfer): void
     {
-        $previous = [];
-        $masked = \function_exists('pcntl_sigprocmask') && pcntl_sigprocmask(\SIG_BLOCK, [\SIGINT, \SIGTERM], $previous);
-        $resume = !$masked && \function_exists('pcntl_async_signals') && pcntl_async_signals(false);
+        // A handler can throw after the kernel changes the mask but before
+        // PHP returns the result. The output argument already holds the old mask.
+        $previous = null;
+        try {
+            if (\function_exists('pcntl_sigprocmask') && pcntl_sigprocmask(\SIG_BLOCK, [\SIGINT, \SIGTERM], $previous)) {
+                $transfer();
 
-        return static function () use ($masked, $previous, $resume): void {
-            if ($masked && !pcntl_sigprocmask(\SIG_SETMASK, $previous)) {
+                return;
+            }
+        } finally {
+            if ($previous !== null && !pcntl_sigprocmask(\SIG_SETMASK, $previous)) {
                 throw new RuntimeException('Cannot restore the signal mask after a snapshot workspace operation.');
             }
-            if ($resume) {
-                pcntl_async_signals(true);
-                // Re-enabling async delivery alone leaves queued signals pending.
-                if (\function_exists('pcntl_signal_dispatch')) {
-                    pcntl_signal_dispatch();
-                }
-            }
-        };
+        }
+        // Re-enabling async delivery alone leaves queued signals pending.
+        if (!\function_exists('pcntl_signal_dispatch') || !\function_exists('pcntl_async_signals') || !pcntl_async_signals()) {
+            $transfer();
+
+            return;
+        }
+        try {
+            pcntl_async_signals(false);
+            $transfer();
+        } finally {
+            pcntl_async_signals(true);
+            pcntl_signal_dispatch();
+        }
     }
 
     private function removeFiles(): void

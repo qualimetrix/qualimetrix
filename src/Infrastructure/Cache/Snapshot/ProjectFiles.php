@@ -10,7 +10,6 @@ use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingImageInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\FileTarget\NativeCall;
-use Qualimetrix\Core\FileTarget\Publication\StagedReplacement;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Cache\Root\DefaultCacheDirectory;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageBudget;
@@ -85,9 +84,7 @@ final readonly class ProjectFiles implements ProjectFilesInterface
         }
         $this->directory->check(true);
 
-        $target = new PendingFile($this->directory, StagedReplacement::create($this->directory->path));
-
-        return PendingImage::begin($target, $this->projectRoot->value(), $this->registerExhaustion);
+        return PendingImage::begin($this->directory, $this->projectRoot->value(), $this->registerExhaustion);
     }
 
     public function hold(string $id): Closure

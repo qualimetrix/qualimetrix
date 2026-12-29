@@ -191,7 +191,11 @@ order plus one and links exclusively. Callers discard the stage in `finally`;
 even a failure after linking leaves the final name alone. The caller retains
 the candidate ID for diagnostics.
 
-`beginImage()` returns a `PendingImage` backed by that stage.
+`beginImage()` returns a `PendingImage` backed by that stage. When signal
+masking or asynchronous delivery with explicit dispatch is available,
+`WorkspaceCleanup::protect` defers interrupts through stage and scratch
+acquisition and scratch removal. The lock wait stays interruptible. The
+first lock creation can leave a temporary sibling for the age sweep.
 `SnapshotLocation::requireSQLite()` delegates to the same runtime check as
 `SQLite/ImageDatabase`. Opening images requires PHP SQLite3 with SQLite 3.31 or newer
 and `trusted_schema` disabled. It writes ordered sections in one transaction.
