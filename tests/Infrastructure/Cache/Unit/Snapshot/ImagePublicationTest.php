@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageEnvelope;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageWriteFailure;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingImageInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotHistory;
 use Qualimetrix\Analysis\Snapshot\Format\Publication;
@@ -25,9 +26,14 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\HeldImage;
 use Qualimetrix\Infrastructure\Cache\Snapshot\ImageSession;
 use Qualimetrix\Infrastructure\Cache\Snapshot\PendingImage;
 use Qualimetrix\Infrastructure\Cache\Snapshot\ProjectFiles;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseFailure;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageDatabase;
 use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
 use Qualimetrix\Subprocess\ChildProcess;
+use ReflectionProperty;
 use RuntimeException;
+use SQLite3;
+use SQLite3Exception;
 use UnexpectedValueException;
 use WeakReference;
 
@@ -50,6 +56,51 @@ final class ImagePublicationTest extends TestCase
         mkdir($this->base . '/project', 0700, true);
         $this->files = self::storage($this->base);
         $this->directory = $this->base . '/cache/snapshots/' . $this->files->projectKey();
+    }
+
+    #[Test]
+    #[TestWith([11, 1])]
+    #[TestWith([523, 2])]
+    #[TestWith([26, 2])]
+    public function itReportsDamageDuringInsertionAsAWriteFailure(int $code, int $row): void
+    {
+        $candidate = $this->files->beginImage();
+        try {
+            $writer = new ReflectionProperty(PendingImage::class, 'writer')->getValue($candidate);
+            self::assertInstanceOf(ImageDatabase::class, $writer);
+            $db = new ReflectionProperty(ImageDatabase::class, 'db')->getValue($writer);
+            self::assertInstanceOf(SQLite3::class, $db);
+            $db->createFunction('fail_insert', static fn() => throw new SQLite3Exception('private text', $code), 0);
+            $db->exec('CREATE TEMP TRIGGER fault BEFORE INSERT ON records WHEN NEW.id = ' . $row . ' BEGIN SELECT fail_insert(); END');
+            $candidate->append('sources', ['first', 'last']);
+            self::fail('Accepted a failed insert.');
+        } catch (ImageWriteFailure $failure) {
+            self::assertInstanceOf(DatabaseFailure::class, $failure->getPrevious());
+            self::assertSame($code & 0xff, $failure->getPrevious()->getCode());
+            self::assertStringNotContainsString('private text', $failure->getMessage());
+        } finally {
+            $candidate->discard();
+        }
+        self::assertSame([], $this->files->inventory());
+    }
+
+    #[Test]
+    public function itPreservesProducerRefusalsDuringSourceTransfer(): void
+    {
+        $failure = new UnexpectedValueException('producer');
+        $records = static function () use ($failure): Generator {
+            yield 'first';
+            throw $failure;
+        };
+        $candidate = $this->files->beginImage();
+        try {
+            $candidate->append('sources', $records());
+            self::fail('Ignored a producer failure.');
+        } catch (RuntimeException $error) {
+            self::assertSame($failure, $error);
+        } finally {
+            $candidate->discard();
+        }
     }
 
     #[Test]

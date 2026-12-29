@@ -47,7 +47,7 @@ final class DatabaseFailure extends RuntimeException
      *
      * @return T
      */
-    public static function checked(callable $operation): mixed
+    public static function checked(callable $operation, bool $isWriting = false): mixed
     {
         try {
             [$value, $warning] = NativeCall::attempt($operation);
@@ -56,7 +56,7 @@ final class DatabaseFailure extends RuntimeException
                 throw $failure;
             }
 
-            throw self::native($failure);
+            throw self::native($failure, $isWriting);
         }
         if ($warning !== null || $value === false) {
             throw new self('Snapshot SQLite operation failed.');
@@ -65,14 +65,15 @@ final class DatabaseFailure extends RuntimeException
         return $value;
     }
 
-    private static function native(Exception $failure): RuntimeException
+    private static function native(Exception $failure, bool $isWriting): RuntimeException
     {
         // Extended SQLite result codes carry the primary code in the low byte.
         $code = $failure instanceof SQLite3Exception ? $failure->getCode() & 0xff : 0;
 
-        return match ($code) {
-            11, 26 => new UnexpectedValueException(self::REASONS[$code], $code),
-            default => new self(self::REASONS[$code] ?? 'Snapshot SQLite operation failed.', $code),
-        };
+        $reason = self::REASONS[$code] ?? 'Snapshot SQLite operation failed.';
+
+        return !$isWriting && ($code === 11 || $code === 26)
+            ? new UnexpectedValueException($reason, $code)
+            : new self($reason, $code);
     }
 }

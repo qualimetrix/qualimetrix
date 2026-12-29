@@ -38,10 +38,12 @@ of them holds a cache directory in place, the command reports a failure, since
 
 ## Snapshots
 
-**Only confirmed damage can authorize a live refresh.** Invalid stored
+**Only confirmed damage can authorize a live refresh.** On read, invalid stored
 bytes, malformed rows and SQLite primary codes CORRUPT and NOTADB raise
 `UnexpectedValueException`. Unknown engine errors, resource limits and
 I/O failures stay operational: another analysis could fail the same way.
+During transfer even a corrupt private candidate is a write failure.
+Classify native operations alone so producer exceptions retain their meaning.
 
 **One traversal owns one statement.** A decoder can fail while another
 iterator still needs the same private copy. Closing the connection would

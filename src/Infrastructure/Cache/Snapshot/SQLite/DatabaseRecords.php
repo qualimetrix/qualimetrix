@@ -36,7 +36,7 @@ final class DatabaseRecords
         if (isset($this->statements[$key])) {
             return $this->statements[$key];
         }
-        $insert = DatabaseFailure::checked(fn() => $this->db->prepare($relation?->insert() ?? 'INSERT INTO records VALUES (?, ?)'));
+        $insert = DatabaseFailure::checked(fn() => $this->db->prepare($relation?->insert() ?? 'INSERT INTO records VALUES (?, ?)'), isWriting: true);
         if ($insert === false) {
             throw new DatabaseFailure('Cannot prepare snapshot insert.');
         }
@@ -103,7 +103,7 @@ final class DatabaseRecords
             }
 
             return $result->finalize();
-        });
+        }, isWriting: true);
     }
 
     public static function base(string $section): int

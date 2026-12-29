@@ -77,8 +77,7 @@ final class ImageDatabase
         $this->writer();
         $this->incomplete = true;
         ImageBudget::check($this->ceiling ?? ImageBudget::ceiling());
-        DatabaseFailure::checked(fn() => $this->db->exec('COMMIT'));
-        $this->writer = null;
+        DatabaseFailure::checked(fn() => $this->db->exec('COMMIT'), isWriting: true);
         $this->close();
     }
 
@@ -98,8 +97,9 @@ final class ImageDatabase
         }
         $this->closed = true;
         // Closing the connection rolls back any uncommitted transaction.
+        $isWriting = $this->writer !== null;
         $this->writer = null;
-        DatabaseFailure::checked(fn() => $this->db->close());
+        DatabaseFailure::checked(fn() => $this->db->close(), $isWriting);
     }
 
     /** @return iterable<int, string> */

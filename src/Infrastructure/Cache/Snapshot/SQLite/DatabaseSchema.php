@@ -33,7 +33,7 @@ final class DatabaseSchema
      */
     private static function connect(string $path, int $flags, Closure $accept): mixed
     {
-        $db = DatabaseFailure::checked(static fn() => new SQLite3($path, $flags));
+        $db = DatabaseFailure::checked(static fn() => new SQLite3($path, $flags), isWriting: $flags === \SQLITE3_OPEN_READWRITE);
         try {
             self::configure($db, $flags);
             if ($flags === \SQLITE3_OPEN_READONLY) {
@@ -71,7 +71,7 @@ final class DatabaseSchema
 
             return $db->querySingle('PRAGMA foreign_keys') === 1
                 && $db->querySingle('PRAGMA query_only') === (int) $readOnly;
-        });
+        }, isWriting: $flags === \SQLITE3_OPEN_READWRITE);
     }
 
     /**
@@ -100,7 +100,7 @@ final class DatabaseSchema
             }
 
             return $db->exec('BEGIN IMMEDIATE; PRAGMA user_version=2; ' . implode('; ', array_column(self::SCHEMA, 3)));
-        });
+        }, isWriting: true);
     }
 
     /**
