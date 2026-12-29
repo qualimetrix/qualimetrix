@@ -43,7 +43,9 @@ Measurement/
 
 ## Public contracts
 
-`PublicMetric::accepts()` excludes scalar keys containing `:` anywhere.
+`PublicMetric::accepts()` excludes scalar keys containing `:`. A producer
+whose definition describes only structured entries sets `MetricDefinition::entryOnly`
+so consumers can enumerate numeric definitions without sampling bags.
 Read values from `MetricBag::all()` unchanged, including non-finite floats.
 Structured entries have their own accessors.
 

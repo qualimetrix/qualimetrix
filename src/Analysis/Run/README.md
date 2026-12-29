@@ -31,7 +31,7 @@ Run/
 │   ├── Discovery/              # ProjectFiles and opt-in ProjectTree metadata contracts
 │   ├── DirectiveAudit/         # directive-audit entry point and report
 │   ├── Movement/               # MovementRequest, MovementOutcome, SourceChange, SourceSide, BaseSourceInterface, ComparisonInstallInterface
-│   ├── Observation/            # observed analysis, declaration attempts, request, transfer, evidence and roster
+│   ├── Observation/            # observed analysis, declaration attempts, transfer, roster and measurement records
 │   ├── Pipeline/               # main analysis entry point and measured/final results
 │   └── FileSetInspectionParticipantInterface.php
 ├── ArchitectureJudgement/      # graph, policy preparation and policy-test rules without discovery or collection
@@ -58,6 +58,7 @@ Run/
 │   └── CompletedMeasurements.php
 ├── Observation/
 │   ├── Admission/              # ObservationBudget, one allowance per independent pass
+│   ├── Measurement/            # effective definitions, subject order and numeric values
 │   ├── CurrentSelection.php    # fresh discovery, CurrentSources, CurrentSourceDigest and CurrentCoverage
 │   ├── SelectionScope.php      # discovery admission and handoff recheck
 │   ├── ObservedPreparation.php # invocation-local policy and declaration ownership
@@ -526,6 +527,28 @@ metric repository only return typed facts.
 
 Full directive reproducibility executes the producer set before and after its
 sweep; narrow reference and counterfactual runs add no declaration execution.
+
+## Measurement evidence
+
+`Contract/Observation/Measurement/MeasurementRecords` borrows the final result synchronously.
+Supply the aggregation catalog and resolved formulas of that invocation.
+Keep the original result live through delivery. `measures()` checks the weak
+references to the final result and its measurement against the exact project
+scope. Release the projection and its iterators before sealing the capture.
+`mode()` follows the measured reason even for an optional request.
+
+Definition metadata is `[scope, origin, source, detail]`. Scope is `aggregate`,
+`declaration` or `logical`. Origin `measured` has two null fields, `aggregation`
+names the base key and suffix, and `builtin` or `configured` names the formula
+level and expression. A project formula can come from the namespace level.
+
+Subject metadata is `[namespace, type, member, file, line, ordinal, callableKind,
+ownerCanonical, anonymousClassContext]`. Kind `logical` precedes exact `class`
+rows linked to it; other kinds use `SymbolType` values. Value rows follow
+subject and definition IDs. Quality is unknown (0) unless owner evidence
+identifies exact (1), lower-bound (2) or saturated (3) measurements.
+In the summary, `missing` and `sample` rows belong to the preceding `absence`
+group. Samples identify affected subjects without attributing individual causes.
 
 ## Analysis and directive audit
 
