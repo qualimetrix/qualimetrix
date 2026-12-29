@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 
+use Closure;
 use LogicException;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
@@ -98,8 +99,11 @@ final readonly class AssignmentReference
         return $this->contexts->coversResolved($accepted);
     }
 
-    /** @param array<string,true> $provisional */
-    public function detach(?ViewSet $accepted, array $provisional): ?DetachedAssignments
+    /**
+     * @param array<string,true> $provisional
+     * @param Closure(string):bool $admission
+     */
+    public function detach(?ViewSet $accepted, array $provisional, Closure $admission): ?DetachedAssignments
     {
         $work = $this->contexts->work ?? throw new LogicException('Only a bounded reference can be detached.');
         $names = $this->observedNames();
@@ -115,7 +119,7 @@ final readonly class AssignmentReference
         [$contexts, $ends] = $this->observations($names);
         $entries = AssignmentView::entryPoints($this->views->entryPoints, $contexts, $ends, $this->views->maxReachWork, $work);
 
-        return new DetachedAssignments($contexts, $ends, $views, $entries);
+        return new DetachedAssignments($contexts, $ends, $views, $entries, $admission);
     }
 
     /**

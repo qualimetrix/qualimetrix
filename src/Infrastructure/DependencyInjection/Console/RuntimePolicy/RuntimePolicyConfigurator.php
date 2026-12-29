@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\DependencyInjection\Console\RuntimePolicy;
 
+use Closure;
 use Qualimetrix\Infrastructure\Console\CacheLifecycle\CacheRunLifecycle;
 
 use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
@@ -36,6 +37,9 @@ final class RuntimePolicyConfigurator implements ContainerConfiguratorInterface
 
     private function registerRuntimePolicy(ContainerBuilder $container): void
     {
+        $container->register('console.exhaustion-cleanup', Closure::class)
+            ->setFactory([Closure::class, 'fromCallable'])
+            ->setArguments([[new Reference(OutOfMemoryHint::class), 'onExhaustion']]);
         $container->register(ExitPolicySection::class)->setAutoconfigured(true);
         $container->register(MemoryLimitSection::class)->setAutoconfigured(true);
         $container->register(RuntimeEffects::class)->setAutowired(true);

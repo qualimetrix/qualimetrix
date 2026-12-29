@@ -21,6 +21,7 @@ abstract readonly class AssignmentEvidence
      * Verify the restored names, declaration origins and contexts against one closed replay.
      *
      * @param array{bool, bool, list<string>|null} $schedule Prepared, queried and canonical metric questions.
+     * @param (Closure(int):void)|null $checkpoint Imminent allocation in bytes, or zero to check current usage.
      *
      * @throws UnexpectedValueException
      */
@@ -30,6 +31,7 @@ abstract readonly class AssignmentEvidence
         array $schedule,
         int $maxEntries,
         int $maxBytes,
+        ?Closure $checkpoint = null,
     ): void;
 
     /**
@@ -39,10 +41,11 @@ abstract readonly class AssignmentEvidence
      * @param list<string>|null $paths
      * @param list<SymbolPath> $universe
      * @param Closure(SymbolPath):void $charge
+     * @param (Closure(int):void)|null $checkpoint
      *
      * @return list<SymbolPath>
      */
-    final protected static function questions(?array $paths, array $universe, Closure $charge): array
+    final protected static function questions(?array $paths, array $universe, Closure $charge, ?Closure $checkpoint): array
     {
         if ($paths === null) {
             return [];
@@ -51,17 +54,38 @@ abstract readonly class AssignmentEvidence
             throw new UnexpectedValueException('Incomplete assignment walk.');
         }
         $remaining = [];
+        $checkpoint?->__invoke(80 * \count($universe));
         foreach ($universe as $path) {
             $charge($path);
             $remaining[$path->toCanonical()] = $path;
         }
         $questions = [];
+        $checkpoint?->__invoke(32 * \count($paths));
         foreach ($paths as $key) {
             $questions[] = $remaining[$key] ?? throw new UnexpectedValueException('Invalid assignment question.');
             unset($remaining[$key]);
         }
 
         return $questions;
+    }
+
+    /**
+     * The analysed index joins one name per logical declaration and retains the keyed set.
+     *
+     * @param list<SymbolPath> $universe
+     * @param (Closure(int):void)|null $checkpoint
+     */
+    final protected static function checkAnalysedIndex(array $universe, ?Closure $checkpoint): void
+    {
+        if ($checkpoint === null) {
+            return;
+        }
+        $bytes = 80 * \count($universe);
+        foreach ($universe as $path) {
+            $bytes += 40 + \strlen($path->namespace ?? '') + \strlen($path->type ?? '');
+        }
+
+        $checkpoint($bytes);
     }
 
     /** @return iterable<array<string,mixed>> Ordered semantic entries before expansion. */

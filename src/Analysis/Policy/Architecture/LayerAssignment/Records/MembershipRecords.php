@@ -14,6 +14,21 @@ use Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry;
 /** Ordered positive and optional negative criteria shared by layers and entry points. */
 final class MembershipRecords
 {
+    /** @return list<MembershipSpec> */
+    public static function entryPoints(AssignmentInput $input, int $points): array
+    {
+        $clauses = [];
+        for ($i = 0; $i < $points; ++$i) {
+            [, $index, $exclude] = $input->read('entryPoint', 2);
+            AssignmentInput::same($index, $i);
+            $clause = self::decode($input, $exclude);
+            $input->work->appending(\count($clauses));
+            $clauses[] = $clause;
+        }
+
+        return $clauses;
+    }
+
     public static function decode(AssignmentInput $input, mixed $negative, ?string $layer = null): MembershipSpec
     {
         $excluded = $input->flag($negative);

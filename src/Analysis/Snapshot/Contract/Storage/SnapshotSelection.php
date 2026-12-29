@@ -7,6 +7,8 @@ namespace Qualimetrix\Analysis\Snapshot\Contract\Storage;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Format\LoadedSnapshot;
+use Qualimetrix\Analysis\Snapshot\Format\Publication;
+use Qualimetrix\Analysis\Snapshot\Format\SnapshotSummary;
 use Qualimetrix\Analysis\Snapshot\Query\Export\SnapshotExport;
 use Qualimetrix\Analysis\Snapshot\Query\Questions;
 use Qualimetrix\Core\Path\RelativePath;
@@ -22,6 +24,17 @@ final readonly class SnapshotSelection
 {
     /** @param Summary $summary */
     public function __construct(public array $summary, private LoadedSnapshot|AnalysisObservation $snapshot) {}
+
+    /** @return Summary */
+    public static function createdSummary(Publication $publication, AnalysisObservation $snapshot, ?string $maintenanceWarning): array
+    {
+        $summary = SnapshotSummary::describe($publication, $snapshot);
+        if ($maintenanceWarning !== null) {
+            $summary['warning'] = 'Snapshot cleanup was incomplete.';
+        }
+
+        return $summary;
+    }
 
     /**
      * @param array<string,mixed> $arguments

@@ -68,6 +68,13 @@ final readonly class LayerExplanation
         }
     }
 
+    /** Exercise even late regex failures without retaining every alternative. */
+    public function verify(): void
+    {
+        iterator_count($this->alternatives());
+        iterator_count($this->exposures());
+    }
+
     /** @return Generator<int, array{position: int, pattern: string, matches: bool}> */
     public function exposures(): Generator
     {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records;
 
+use Closure;
 use Generator;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
@@ -16,8 +17,11 @@ final class AssignmentInput
     private Generator $rows;
     private readonly MembershipWork $membership;
 
-    /** @param iterable<mixed> $records */
-    public function __construct(iterable $records, public readonly AssignmentWork $work)
+    /**
+     * @param iterable<mixed> $records
+     * @param (Closure(list<mixed>):void)|null $candidate
+     */
+    public function __construct(iterable $records, public readonly AssignmentWork $work, private readonly ?Closure $candidate = null)
     {
         $this->rows = self::sequence($records);
         $this->membership = new MembershipWork($work);
@@ -51,9 +55,22 @@ final class AssignmentInput
         self::same($this->rows->valid(), false);
     }
 
+    /** After metadata, only flat assignment tuples of at most four fields remain. */
+    public function consumeAnswers(): void
+    {
+        while ($this->rows->valid()) {
+            $row = $this->rows->current();
+            if (!\is_array($row) || \count($row) > 4 || !array_is_list($row)) {
+                throw new UnexpectedValueException('Invalid assignment answer.');
+            }
+            $this->consume($row);
+        }
+    }
+
     public function compilation(string $pattern, int $passes = 1): void
     {
         $this->membership->compilation(\strlen($pattern), $passes);
+        $this->work->checkMemory(12 * \strlen($pattern));
     }
 
     /** @return list<mixed> */
@@ -63,10 +80,17 @@ final class AssignmentInput
         if (!\is_array($row) || \count($row) !== $fields + 1 || !array_is_list($row) || $row[0] !== $tag) {
             throw new UnexpectedValueException('Invalid assignment record.');
         }
-        $this->work->record($row);
-        $this->rows->next();
+        $this->consume($row);
 
         return $row;
+    }
+
+    /** @param list<mixed> $row */
+    private function consume(array $row): void
+    {
+        $this->work->record($row);
+        $this->candidate?->__invoke($row);
+        $this->rows->next();
     }
 
     public function number(mixed $value): int
@@ -105,7 +129,9 @@ final class AssignmentInput
         $size = $this->number($count);
         $values = [];
         for ($i = 0; $i < $size; ++$i) {
-            $values[] = $this->text($this->read('value', 1)[1]);
+            $value = $this->text($this->read('value', 1)[1]);
+            $this->work->appending(\count($values));
+            $values[] = $value;
         }
 
         return $values;

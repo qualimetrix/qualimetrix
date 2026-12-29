@@ -113,7 +113,7 @@ final class TupleExtractor
         ?Closure $reserveOne = null,
         array $earlier = [],
     ): array {
-        $tally = new WitnessTally($earlier);
+        $tally = new WitnessTally($earlier, $work?->checkpoint());
         $reserve = static function (int $position) use ($template, $reserveOne): void {
             $reserveOne?->__invoke($template->nameTemplate(), $position);
         };
@@ -145,7 +145,7 @@ final class TupleExtractor
     {
         $membership = $template->membership();
 
-        [$captureProducing, $nonCapturePatterns] = self::splitPatterns($membership->patterns);
+        [$captureProducing, $nonCapturePatterns] = self::splitPatterns($membership->patterns, $work);
 
         if ($captureProducing === []) {
             // TemplateLayerDefinition's invariant guarantees at least one
@@ -164,7 +164,7 @@ final class TupleExtractor
             }
 
             $work?->witness($template, $context->fqn);
-            $tuple = self::extractTuple($captureProducing, $context->fqn, $membership->mode);
+            $tuple = self::extractTuple($captureProducing, $context->fqn, $membership->mode, $work);
             if ($tuple === null) {
                 continue;
             }
@@ -190,15 +190,19 @@ final class TupleExtractor
      *
      * @return array{0: list<CapturePattern>, 1: list<string>}
      */
-    private static function splitPatterns(array $patterns): array
+    private static function splitPatterns(array $patterns, ?ExpansionWork $work): array
     {
         $capture = [];
         $nonCapture = [];
+        $checkpoint = $work?->checkpoint();
         foreach ($patterns as $pattern) {
+            $checkpoint?->__invoke(12 * \strlen($pattern) + 192 * substr_count($pattern, '{'));
             $compiled = CapturePattern::compile($pattern);
             if ($compiled->variableNames !== []) {
+                $checkpoint?->__invoke(32 * \count($capture));
                 $capture[] = $compiled;
             } else {
+                $checkpoint?->__invoke(32 * \count($nonCapture));
                 $nonCapture[] = $pattern;
             }
         }
@@ -307,17 +311,10 @@ final class TupleExtractor
      *
      * @return array<string, string>|null
      */
-    private static function extractTuple(array $patterns, string $fqn, MatchMode $mode): ?array
+    private static function extractTuple(array $patterns, string $fqn, MatchMode $mode, ?ExpansionWork $work): ?array
     {
         if ($mode === MatchMode::Any) {
-            foreach ($patterns as $pattern) {
-                $bindings = $pattern->match($fqn);
-                if ($bindings !== null) {
-                    return $bindings;
-                }
-            }
-
-            return null;
+            return self::firstBinding($patterns, $fqn);
         }
 
         // MatchMode::All
@@ -333,10 +330,28 @@ final class TupleExtractor
                     // Conflicting bindings — pattern set is inconsistent for this FQN.
                     return null;
                 }
+                $work?->binding(\count($union));
                 $union[$name] = $value;
             }
         }
 
         return $union;
+    }
+
+    /**
+     * @param list<CapturePattern> $patterns
+     *
+     * @return array<string,string>|null
+     */
+    private static function firstBinding(array $patterns, string $fqn): ?array
+    {
+        foreach ($patterns as $pattern) {
+            $bindings = $pattern->match($fqn);
+            if ($bindings !== null) {
+                return $bindings;
+            }
+        }
+
+        return null;
     }
 }

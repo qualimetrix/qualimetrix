@@ -36,6 +36,12 @@ final readonly class SnapshotSession
         private CurrentSnapshot $current,
     ) {}
 
+    /** @return Closure(Closure(): void): (Closure(): void) */
+    public function exhaustionHandler(): Closure
+    {
+        return $this->analysis->registerExhaustion;
+    }
+
     /**
      * @param Closure(Closure): void $protectInputs
      * @param (Closure(): (Closure(): ?int))|null $claim Returns the claim owner's signal reader.

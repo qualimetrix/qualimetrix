@@ -17,6 +17,7 @@ use Symfony\Component\Console\Input\InputInterface;
 /** Open after invocation reset but before the first configuration or manifest read. */
 final readonly class SnapshotAnalysis
 {
+    /** @param Closure(Closure(): void): (Closure(): void) $registerExhaustion */
     public function __construct(
         private InstallObservationInterface $installs,
         private RuntimeConfigurator $runtime,
@@ -24,6 +25,7 @@ final readonly class SnapshotAnalysis
         private ExternalClassSpellingInterface $spelling,
         private ObservationAssemblerInterface $assembler,
         private ErrorStream $diagnostics,
+        public Closure $registerExhaustion,
     ) {}
 
     public function protectInstallation(): Closure

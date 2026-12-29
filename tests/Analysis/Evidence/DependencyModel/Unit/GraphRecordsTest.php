@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit;
 
+use Generator;
 use PhpParser\NodeTraverser;
 use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -17,6 +18,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObse
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphRecords;
 use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyVisitor;
+use Qualimetrix\Analysis\Evidence\DependencyModel\GraphGrowth;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\DeclarationRecord;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\GraphRecord;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\GraphRecordStream;
@@ -27,14 +29,95 @@ use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 use RuntimeException;
 use UnexpectedValueException;
+use WeakReference;
 
 #[CoversClass(GraphRecords::class)]
+#[CoversClass(GraphGrowth::class)]
 #[CoversClass(GraphRecord::class)]
 #[CoversClass(GraphRecordStream::class)]
 #[CoversClass(DeclarationRecord::class)]
 #[CoversClass(OccurrenceRecord::class)]
 final class GraphRecordsTest extends TestCase
 {
+    #[Test]
+    #[TestWith(['rows'])]
+    #[TestWith(['admission'])]
+    #[TestWith(['spelling'])]
+    #[TestWith(['statuses'])]
+    public function itPreservesOperationalRefusalsDuringAndAfterRecordConsumption(string $phase): void
+    {
+        $graph = self::observe('<?php class A { function f() {' . implode('', array_map(
+            static fn(int $i): string => "new Thing{$i}();",
+            range(1, 100),
+        )) . '} }');
+        $rows = (static function () use ($graph): Generator {
+            yield from GraphRecords::encode($graph);
+        })();
+        $closed = new class implements ExternalClassSpellingInterface {
+            public int $calls = 0;
+
+            public function declaredSpelling(string $className): ?string
+            {
+                ++$this->calls;
+
+                return null;
+            }
+        };
+        $failure = new RuntimeException('Out of memory allowance.');
+        $checkpoint = static function (int $bytes) use ($failure, $phase, $rows, $closed): void {
+            $current = match (true) {
+                $rows->valid() => 'rows',
+                $closed->calls === 0 => 'admission',
+                $closed->calls < 100 => 'spelling',
+                default => 'statuses',
+            };
+            if ($current === $phase && $bytes >= 1024) {
+                throw $failure;
+            }
+        };
+        try {
+            GraphRecords::decode($rows, $closed, 100000, 1000000, $checkpoint);
+            self::fail('Graph growth escaped its checkpoint.');
+        } catch (RuntimeException $error) {
+            self::assertSame($failure, $error);
+        }
+    }
+
+    #[Test]
+    public function itSharesRewrittenPathsAcrossRepeatedDeclarationsAndSitesWithoutRetainingTheCheckpoint(): void
+    {
+        $name = str_repeat('Long', 3000) . '\\C';
+        $variant = strtolower($name);
+        $rows = [['counts', 33, 2, 1, 0], ['declaration', $name, 'a.php', 0, 'class', false, false]];
+        for ($i = 0; $i < 32; ++$i) {
+            $rows[] = ['declaration', $variant, 'b.php', $i, 'class', false, false];
+        }
+        $rows[] = ['edge', 32, $name, 'extends', 7, null, null, false, false, true];
+        $rows[] = ['edge', 3, $variant, 'new', 8, null, null, false, false, false];
+        $rows[] = ['node', $variant, $name, 'declared'];
+        $largest = 0;
+        $checkpoint = static function (int $bytes) use (&$largest): void {
+            $largest = max($largest, $bytes);
+        };
+        $reference = WeakReference::create($checkpoint);
+        $graph = GraphRecords::decode($rows, self::resolver(), 100000, 100000000, $checkpoint);
+        $facts = $graph->facts($checkpoint);
+        unset($checkpoint);
+        self::assertNull($reference->get());
+        self::assertGreaterThan(0, $largest);
+        self::assertSame($rows, iterator_to_array(GraphRecords::encode($graph)));
+        self::assertEquals($graph->facts(), $facts);
+        $declarations = $facts->getClassLikeDeclarations();
+        self::assertCount(33, $declarations);
+        self::assertSame($declarations[1]->logical, $declarations[32]->logical);
+        self::assertSame([], $facts->getAllDependencies());
+        self::assertCount(1, $facts->getDeclarationDependencies());
+        $edge = $facts->getDeclarationDependencies()[0];
+        self::assertSame($declarations[32]->declaration, $edge->source);
+        self::assertSame($declarations[1]->logical, $edge->target);
+        self::assertSame($declarations[1]->logical->symbolPath, $edge->sourceLogical());
+    }
+
     #[Test]
     public function itPreservesSignaturePerOccurrenceThroughReplayAndCanonicalization(): void
     {

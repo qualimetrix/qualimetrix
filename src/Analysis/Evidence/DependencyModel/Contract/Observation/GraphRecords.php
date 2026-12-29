@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation;
 
+use Closure;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\GraphInputEvidence;
+use Qualimetrix\Analysis\Evidence\DependencyModel\GraphGrowth;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\DeclarationRecord;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\GraphRecordStream;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\OccurrenceRecord;
@@ -40,6 +42,7 @@ final class GraphRecords
 
     /**
      * @param iterable<mixed> $records
+     * @param (Closure(int):void)|null $checkpoint Imminent allocation in bytes, or zero to check current usage.
      *
      * @throws UnexpectedValueException
      */
@@ -48,19 +51,34 @@ final class GraphRecords
         ExternalClassSpellingInterface $closed,
         int $maxEntries,
         int $maxBytes,
+        ?Closure $checkpoint = null,
     ): GraphObservation {
-        $stream = new GraphRecordStream($records, $maxEntries, $maxBytes);
+        $growth = $checkpoint === null ? null : new GraphGrowth($checkpoint);
+        $stream = new GraphRecordStream($records, $maxEntries, $maxBytes, $growth);
         [$input, $statuses] = self::readInput($stream);
-        try {
-            $graph = GraphObservation::capture($input, $closed, $maxEntries, $maxBytes);
-        } catch (RuntimeException $error) {
-            throw new UnexpectedValueException('Graph spelling unavailable.', previous: $error);
-        }
+        $graph = GraphObservation::capture($input, self::storedAnswers($closed), $maxEntries, $maxBytes, $checkpoint);
+        $growth?->check();
         if ($graph === null || $graph->statusByFold !== $statuses) {
             throw new UnexpectedValueException('Graph replay failed.');
         }
 
         return $graph;
+    }
+
+    private static function storedAnswers(ExternalClassSpellingInterface $closed): ExternalClassSpellingInterface
+    {
+        return new class ($closed) implements ExternalClassSpellingInterface {
+            public function __construct(private readonly ExternalClassSpellingInterface $closed) {}
+
+            public function declaredSpelling(string $className): ?string
+            {
+                try {
+                    return $this->closed->declaredSpelling($className);
+                } catch (RuntimeException $error) {
+                    throw new UnexpectedValueException('Graph spelling unavailable.', previous: $error);
+                }
+            }
+        };
     }
 
     /** @return array{GraphInputEvidence, array<string, string>} */
@@ -71,7 +89,9 @@ final class GraphRecords
         $dependencies = [];
         $edges = $counts->number(2);
         for ($i = 0; $i < $edges; ++$i) {
-            $dependencies[] = OccurrenceRecord::read($stream, $declarations);
+            $edge = OccurrenceRecord::read($stream, $declarations);
+            $stream->growth?->append($i);
+            $dependencies[] = $edge;
         }
         [$canonical, $statuses] = $stream->nodes($counts->number(3));
         $lookups = $stream->lookups($counts->number(4));

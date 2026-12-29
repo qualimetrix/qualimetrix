@@ -6,7 +6,7 @@ namespace Qualimetrix\Analysis\Evidence\DependencyModel\Observation;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\GraphInputEvidence;
-use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyIdentityCanonicalizer;
+use Qualimetrix\Analysis\Evidence\DependencyModel\GraphGrowth;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry;
 
@@ -20,27 +20,25 @@ final class SpellingReplay implements ExternalClassSpellingInterface
     public function __construct(
         private readonly array $lookups,
         private readonly ?ExternalClassSpellingInterface $closed = null,
+        private readonly ?GraphGrowth $growth = null,
     ) {}
 
-    /** @return array<string, 'declared'|'external'|'unresolved'>|null */
-    public static function verifiedStatuses(GraphInputEvidence $facts, ExternalClassSpellingInterface $closed): ?array
+    /** @return array<string, 'declared'|'external'|'unresolved'> */
+    public function statuses(GraphInputEvidence $facts): array
     {
-        $replay = new self($facts->lookups, $closed);
-        [$canonical] = (new DependencyIdentityCanonicalizer($replay))->spellings($facts->dependencies, $facts->declarations);
-        if (!$replay->exhausted() || $canonical !== $facts->canonicalByFold) {
-            return null;
-        }
-
         $statuses = [];
-        foreach ($canonical as $fold => $name) {
+        foreach ($facts->canonicalByFold as $fold => $name) {
+            $this->growth?->index(\count($statuses));
             $statuses[$fold] = PhpBuiltinClassRegistry::isBuiltin($name) ? 'external' : 'unresolved';
         }
-        foreach ($facts->lookups as [$name, $answer]) {
+        foreach ($this->lookups as [$name, $answer]) {
+            $this->growth?->check();
             if ($answer !== null) {
                 $statuses[ClassNameSpelling::fold($name)] = 'external';
             }
         }
         foreach ($facts->declarations as $fact) {
+            $this->growth?->check();
             $statuses[ClassNameSpelling::fold($fact->logical->symbolPath->toString())] = 'declared';
         }
 

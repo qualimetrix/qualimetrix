@@ -10,11 +10,15 @@ uses the current immutable source bytes.
 Cache/
 ├── Snapshot/
 │   ├── Catalog.php
+│   ├── HeldImage.php
+│   ├── ImageSession.php
 │   ├── PendingFile.php
+│   ├── PendingImage.php
 │   ├── ProjectDirectory.php
 │   ├── ProjectFiles.php
 │   ├── SnapshotInput.php
 │   ├── SnapshotRoot.php
+│   ├── SQLite/
 │   └── TemporarySweep.php
 ├── Contract/
 │   ├── CacheConfiguration.php
@@ -186,6 +190,26 @@ positive orders and an exact ID match. Publication allocates the maximum
 order plus one and links exclusively. Callers discard the stage in `finally`;
 even a failure after linking leaves the final name alone. The caller retains
 the candidate ID for diagnostics.
+
+The internal image path uses `PendingImage` over the same publication
+stage. `SQLite/ImageDatabase` requires PHP SQLite3 with SQLite 3.31 or newer
+and `trusted_schema` disabled. It writes ordered sections in one transaction.
+`SQLite/ImageWorkspace` owns the private database and rollback journal.
+The writer closes before validation. Only the receipt from that validation
+can authorize streaming the same bytes to the stage.
+
+`hold()` and `holdPair()` acquire regular files under the catalog lock.
+Calling the returned factory once consumes a `HeldImage` after unlocking.
+It copies the payload into private scratch while Snapshot checks the envelope.
+Each `ImageSession` cursor retains the workspace through its final row.
+Failed decoding explicitly releases the session, even when a retained
+exception holds a cursor. An extracted session removes its private copy.
+A validation session borrows the candidate; `PendingImage` keeps it for
+publication or discard.
+The exhaustion handler retains only `WorkspaceCleanup`, which owns the
+files independently of the session. `ImageBudget` measures headroom at the
+start of source transfer, after analysis and when validation starts.
+The ordinary CLI still selects the line format.
 
 For fixed reads, `SnapshotInput` checks the selected inode against the
 resolved name and opened handle, then rechecks the name and parent identities.

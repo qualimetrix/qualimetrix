@@ -14,7 +14,10 @@ use Qualimetrix\Core\Symbol\MixedSpelling;
 /** Folds PHP class identities while preserving exact declaration paths. */
 final readonly class DependencyIdentityCanonicalizer
 {
-    public function __construct(private ExternalClassSpellingInterface $externalClassSpelling) {}
+    public function __construct(
+        private ExternalClassSpellingInterface $externalClassSpelling,
+        private ?GraphGrowth $growth = null,
+    ) {}
 
     /**
      * @param list<Dependency> $dependencies
@@ -22,7 +25,10 @@ final readonly class DependencyIdentityCanonicalizer
      */
     public function canonicalize(array $dependencies, array $declarations): CanonicalGraphInput
     {
-        [$canonicalByFold, $mixed] = $this->spellings($dependencies, $declarations);
+        $mixed = [];
+        $canonicalByFold = $this->spellings($dependencies, $declarations, $mixed);
+        \assert($mixed !== null);
+        usort($mixed, static fn(MixedSpelling $left, MixedSpelling $right): int => [$left->kind, $left->canonical] <=> [$right->kind, $right->canonical]);
 
         return CanonicalGraphInput::project($dependencies, $declarations, $mixed, $canonicalByFold);
     }
@@ -32,94 +38,99 @@ final readonly class DependencyIdentityCanonicalizer
      *
      * @param list<Dependency> $dependencies
      * @param list<ClassLikeDeclaration> $declarations
+     * @param list<MixedSpelling>|null $mixed Only live builds need diagnostics and their folded copies.
      *
-     * @return array{array<string, string>, list<MixedSpelling>}
+     * @return array<string, string>
      */
-    public function spellings(array $dependencies, array $declarations): array
+    public function spellings(array $dependencies, array $declarations, ?array &$mixed = null): array
     {
-        $declaredSpellings = $this->declaredSpellings($declarations);
-        [$canonicalByFold, $mixed] = $this->canonicalDeclarations($declaredSpellings);
-        [$canonicalByFold, $mixed] = $this->canonicalExternalClasses($dependencies, $canonicalByFold, $mixed);
+        $canonical = [];
+        foreach ($this->declaredSpellings($declarations) as $fold => $spellings) {
+            $names = $this->ordered($spellings);
+            $this->growth?->index(\count($canonical));
+            $canonical[$fold] = $names[0];
+            if ($mixed !== null && \count($names) > 1) {
+                $mixed[] = new MixedSpelling('class', $names, $names[0]);
+            }
+        }
+        [$native, $documented] = $this->externalSpellings($dependencies, $canonical);
+        // A PHPDoc variant cannot change a native winner. Avoid copying both tables into a union.
+        $this->resolveExternal($native, $canonical, $mixed);
+        $this->resolveExternal($documented, $canonical, $mixed);
+        $this->growth?->check();
 
-        usort($mixed, static fn(MixedSpelling $left, MixedSpelling $right): int => [$left->kind, $left->canonical] <=> [$right->kind, $right->canonical]);
+        return $canonical;
+    }
 
-        return [$canonicalByFold, $mixed];
+    /**
+     * @param array<string, non-empty-array<string, true>> $groups
+     * @param array<string, string> $canonical
+     * @param list<MixedSpelling>|null $mixed
+     */
+    private function resolveExternal(array $groups, array &$canonical, ?array &$mixed): void
+    {
+        foreach ($groups as $fold => $spellings) {
+            if (isset($canonical[$fold])) {
+                continue;
+            }
+            $names = $this->ordered($spellings);
+            $winner = $this->installedSpelling($names) ?? $names[0];
+            $this->growth?->index(\count($canonical));
+            $canonical[$fold] = $winner;
+            if ($mixed !== null && \count($names) > 1) {
+                $mixed[] = new MixedSpelling('external', $names, $winner);
+            }
+        }
     }
 
     /**
      * @param list<ClassLikeDeclaration> $declarations
      *
-     * @return array<string, array<string, true>>
+     * @return array<string, non-empty-array<string, true>>
      */
     private function declaredSpellings(array $declarations): array
     {
         $declaredSpellings = [];
         foreach ($declarations as $declaration) {
             $spelling = $declaration->logical->symbolPath->toString();
-            $declaredSpellings[ClassNameSpelling::fold($spelling)][$spelling] = true;
+            $fold = ClassNameSpelling::fold($spelling);
+            $this->growth?->spelling($declaredSpellings, $fold, $spelling);
+            $declaredSpellings[$fold][$spelling] = true;
         }
 
         return $declaredSpellings;
     }
 
     /**
-     * @param array<string, array<string, true>> $declaredSpellings
+     * @param non-empty-array<string, true> $spellings
      *
-     * @return array{array<string, string>, list<MixedSpelling>}
+     * @return non-empty-list<string>
      */
-    private function canonicalDeclarations(array $declaredSpellings): array
+    private function ordered(array $spellings): array
     {
-        $canonicalByFold = [];
-        $mixed = [];
-        foreach ($declaredSpellings as $folded => $spellings) {
-            $names = array_keys($spellings);
-            sort($names, \SORT_STRING);
-            $canonicalByFold[$folded] = $names[0];
-            if (\count($names) > 1) {
-                $mixed[] = new MixedSpelling('class', $names, $names[0]);
-            }
+        if (\count($spellings) === 1) {
+            return [array_key_first($spellings)];
         }
+        // Sorting can convert the packed keys to buckets while the packed list is still live.
+        $this->growth?->check(112 * \count($spellings));
+        $names = array_keys($spellings);
+        sort($names, \SORT_STRING);
 
-        return [$canonicalByFold, $mixed];
-    }
-
-    /**
-     * @param list<Dependency> $dependencies
-     * @param array<string, string> $canonicalByFold
-     * @param list<MixedSpelling> $mixed
-     *
-     * @return array{array<string, string>, list<MixedSpelling>}
-     */
-    private function canonicalExternalClasses(
-        array $dependencies,
-        array $canonicalByFold,
-        array $mixed,
-    ): array {
-        $externalSpellings = $this->externalSpellings($dependencies, $canonicalByFold);
-        foreach ($externalSpellings as $folded => $spellings) {
-            $names = array_keys($spellings);
-            sort($names, \SORT_STRING);
-            $canonical = $this->installedSpelling($names) ?? $names[0];
-            $canonicalByFold[$folded] = $canonical;
-            if (\count($names) > 1) {
-                $mixed[] = new MixedSpelling('external', $names, $canonical);
-            }
-        }
-
-        return [$canonicalByFold, $mixed];
+        return $names;
     }
 
     /**
      * @param list<Dependency> $dependencies
      * @param array<string, string> $declared
      *
-     * @return array<string, array<string, true>>
+     * @return array{array<string, non-empty-array<string, true>>, array<string, non-empty-array<string, true>>}
      */
     private function externalSpellings(array $dependencies, array $declared): array
     {
         $native = [];
         $documented = [];
         foreach ($dependencies as $dependency) {
+            $this->growth?->check();
             foreach ([$dependency->sourceLogical(), $dependency->targetLogical()] as $endpoint) {
                 $spelling = $endpoint->toString();
                 $folded = ClassNameSpelling::fold($spelling);
@@ -127,15 +138,16 @@ final readonly class DependencyIdentityCanonicalizer
                     continue;
                 }
                 if ($dependency->type === DependencyType::Docblock) {
+                    $this->growth?->spelling($documented, $folded, $spelling);
                     $documented[$folded][$spelling] = true;
                 } else {
+                    $this->growth?->spelling($native, $folded, $spelling);
                     $native[$folded][$spelling] = true;
                 }
             }
         }
 
-        // Keep each native group intact: even a placeable PHPDoc variant cannot change its winner.
-        return $native + $documented;
+        return [$native, $documented];
     }
 
     /** @param list<string> $spellings */

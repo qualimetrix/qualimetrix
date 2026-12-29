@@ -26,7 +26,7 @@ final readonly class AssignmentRows
             yield from $this->membership($clause);
         }
         foreach ($names as $name) {
-            yield ['observed', $name, $facts->edgeEndOnly($name)];
+            yield ['observed', $name, isset($facts->edgeEnds[$name])];
             $context = $facts->context($name);
             if ($context !== null) {
                 yield from $this->context($context);

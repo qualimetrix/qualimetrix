@@ -22,7 +22,8 @@ final class SnapshotInputs
     public readonly ?ProjectFilesInterface $files;
     private readonly ?string $storageDirectory;
 
-    public function __construct(InputInterface $input, private readonly InvocationChannels $channels)
+    /** @param Closure(Closure(): void): (Closure(): void) $registerExhaustion */
+    public function __construct(InputInterface $input, private readonly InvocationChannels $channels, Closure $registerExhaustion)
     {
         // Even extracting the override can fail for embedded command inputs.
         $channels->protectedFiles->beginInspection();
@@ -38,8 +39,8 @@ final class SnapshotInputs
                 $this->history[$identity->device][$identity->inode] = true;
             };
             $this->files = $input->hasOption('clear-cache') && $input->getOption('clear-cache') === true
-                ? SnapshotLocation::openForClear($directory, $protect)
-                : SnapshotLocation::open($directory, $protect);
+                ? SnapshotLocation::openForClear($directory, $protect, $registerExhaustion)
+                : SnapshotLocation::open($directory, $protect, $registerExhaustion);
             $channels->protectedFiles->finishInspection();
         } catch (RuntimeException|InvalidArgumentException) {
             if (SnapshotLocation::isDefined($directory)) {

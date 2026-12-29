@@ -34,7 +34,7 @@ final readonly class AutomaticSnapshot
 
     public function open(InputInterface $input, AnalysisPipelineInterface $pipeline): AutomaticCheck
     {
-        $inputs = new SnapshotInputs($input, $this->diagnostics->channels());
+        $inputs = new SnapshotInputs($input, $this->diagnostics->channels(), $this->analysis->registerExhaustion);
         $eligible = $pipeline === $this->observed && self::configured($input);
         $capture = $eligible && $inputs->files !== null ? $this->analysis->open($input, SnapshotSession::limits()) : null;
 

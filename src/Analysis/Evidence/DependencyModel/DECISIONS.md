@@ -8,6 +8,13 @@ make ownership depend on handler order.
 Rules in force, each with its reason and the alternatives already rejected.
 Rewrite an entry in place when the decision changes; history is in Git.
 
+## Graph replay
+
+**Check table growth where the graph allocates it.** A logical class can
+have many physical declarations. A node count cannot predict the cost of
+their escaped keys. Build the class declaration index only for a possible
+named self-`extends`; its source must match the exact file and ordinal.
+
 ## Anonymous classes
 
 **What an anonymous class extends, implements, uses as a trait or carries as an

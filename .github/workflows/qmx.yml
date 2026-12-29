@@ -129,11 +129,14 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php-version }}
-          extensions: igbinary, intl, soap, ldap, snmp, tidy, xsl, gmp, sockets, pgsql, odbc,
+          extensions: igbinary, sqlite3, intl, soap, ldap, snmp, tidy, xsl, gmp, sockets, pgsql, odbc,
             dba, ftp, bcmath, mysqli, gd, zip, pcntl, shmop, sysvmsg, sysvsem, sysvshm, ffi,
             enchant, calendar, exif, gettext, bz2, iconv, pdo_mysql, pdo_pgsql, pdo_odbc, pdo_firebird
           coverage: none
           tools: composer:v2
+
+      - name: Verify SQLite for snapshot tests and extension governance
+        run: php --ri sqlite3
 
       - name: Get composer cache directory
         id: composer-cache
@@ -286,8 +289,12 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
+          extensions: sqlite3
           coverage: none
           tools: composer:v2
+
+      - name: Verify SQLite for PHAR parity
+        run: php --ri sqlite3
 
       # --no-dev deliberately: the phar carries the production graph, so the
       # reference it is compared against has to be the same graph. A dev tree

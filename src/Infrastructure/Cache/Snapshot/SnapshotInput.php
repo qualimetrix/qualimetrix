@@ -7,6 +7,7 @@ namespace Qualimetrix\Infrastructure\Cache\Snapshot;
 use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageBudget;
 use RuntimeException;
 use Throwable;
 use UnexpectedValueException;
@@ -15,6 +16,12 @@ final class SnapshotInput
 {
     /** @return iterable<string> */
     public static function open(string $path, FileIdentity $selected): iterable
+    {
+        return self::lines(self::hold($path, $selected));
+    }
+
+    /** @return resource */
+    public static function hold(string $path, FileIdentity $selected): mixed
     {
         $target = TargetPath::resolve($path);
         if ($target->path?->value() !== $path || $target->identity?->sameAs($selected) !== true) {
@@ -26,7 +33,7 @@ final class SnapshotInput
                 throw new RuntimeException('Snapshot file changed during open.');
             }
 
-            return self::lines($handle);
+            return $handle;
         } catch (Throwable $failure) {
             fclose($handle);
             throw $failure;
@@ -133,7 +140,7 @@ final class SnapshotInput
     private static function lines(mixed $handle): iterable
     {
         try {
-            $ceiling = self::memoryCeiling();
+            $ceiling = ImageBudget::ceiling();
             $read = static fn() => fgets($handle, 65_537);
             while (true) {
                 if (memory_get_usage(true) >= $ceiling) {
@@ -156,14 +163,4 @@ final class SnapshotInput
         }
     }
 
-    private static function memoryCeiling(): int
-    {
-        // Account for retained PHP arrays even when the file contains only tiny rows.
-        // Leave room for array growth, graph verification and the refusal itself.
-        $limit = ini_parse_quantity((string) \ini_get('memory_limit'));
-        $start = memory_get_usage(true);
-        $available = $limit > 0 ? $limit - $start : \PHP_INT_MAX;
-
-        return $start + min(536_870_912, $available - max(8_388_608, intdiv($available, 4)));
-    }
 }

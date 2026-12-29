@@ -124,11 +124,27 @@ final readonly class Catalog
     /** @return array{string, iterable<string>} */
     public function open(): array
     {
+        [$path, $identity] = $this->selected();
+
+        return [explode('-', basename($path), 2)[1], SnapshotInput::open($path, $identity)];
+    }
+
+    /** @return array{string, resource} */
+    public function openImage(): array
+    {
+        [$path, $identity] = $this->selected();
+
+        return [explode('-', basename($path), 2)[1], SnapshotInput::hold($path, $identity)];
+    }
+
+    /** @return array{string, FileIdentity} */
+    private function selected(): array
+    {
         if ($this->match === null || $this->identity === null) {
             throw new RuntimeException('Snapshot not found.');
         }
 
-        return [explode('-', basename($this->match), 2)[1], SnapshotInput::open($this->match, $this->identity)];
+        return [$this->match, $this->identity];
     }
 
     public function nextOrder(): int

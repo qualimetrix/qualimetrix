@@ -43,7 +43,21 @@ per-file cap. `InstallationLimit` distinguishes exhausted installation
 allowances from a missing binding or unavailable evidence.
 
 Together those counters allow up to 15E entries and 16B bytes of charged
-work for an accepted attempt. They bound the recorded work, not PHP heap
+work for an accepted attempt before storage. Image validation adds independent
+passes for the roster, installation, graph decoding, assignment restoration
+and graph verification. Each uses the corresponding reader limits. The
+writer and reader also hash each ordered section during transfer.
+Image verification carries the original read budget through graph admission,
+spelling replay, assignment decoding, graph projection and context reconstruction.
+For flat sections the cursor uses rows already seen as an upper bound on
+the size of each growing table, including transient joins. This can refuse
+large sparse sections early. The graph and assignment decoders account for
+their own nested populations.
+The line reader reserves memory separately before rebuilding contexts; it can
+refuse a read close to the heap limit to avoid exhausting the process.
+A memory refusal is operational: it never authorizes a
+refresh or marks a valid publication corrupt.
+These counters bound the recorded work, not PHP heap
 or ordinary analysis. Retries can repeat attempt-local work. Installation,
 CLI spelling and discovery counters span attempts. Architecture separately
 limits its process cache to 1,024 slots of 4,096 string bytes each.
@@ -62,6 +76,15 @@ available to its caller.
 
 ## File format
 
+`ImageFilesInterface` adds an internal image path for storage validation.
+Passing image limits to `Recording` selects `ImageCandidate`; the CLI still
+uses `Document`. `ImageFrame` delimits the closed database and `ImageEnvelope`
+binds its length and digest to the same history terminal. `RecordCursor`
+feeds decoded records into the existing owner decoders. During creation it
+checks each section against the ordered typed tuples sent to storage.
+`ObservationReader::image()` uses the accepted observation only during
+creation. Without one it independently recomputes the assignments.
+
 Body version 2 adds ordered entry criteria, compact per-name outcomes,
 the reach work limit and per-view bans. Recompute outcomes from verified
 class evidence during replay even when the live producer was off. The
@@ -78,7 +101,7 @@ and check the returned publication before exposing any records. Checksums
 detect damage; they do not establish the origin of the data.
 
 `ScopeRecord` hashes the header and individual ordered selector rows.
-`ObservationReader` compares the recorded roots and generated policy to
+`ObservationReader` selects the input format. `ObservationReplay` compares the recorded roots and generated policy to
 the discovery evidence. `Installation/InstallConsistency` checks the
 recorded root selection and placement evidence before closed replay.
 The assignment owner compares the schedule, names, contexts and declaration

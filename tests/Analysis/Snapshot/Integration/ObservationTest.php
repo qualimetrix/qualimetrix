@@ -4,40 +4,63 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Snapshot\Integration;
 
+use ArrayObject;
+use Closure;
+use IteratorIterator;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphRecords;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\DetachedAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentStream;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceRequest;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceSlot;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface;
+use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface as Discovery;
+use Qualimetrix\Analysis\Run\Contract\Observation\RosterFreshness;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
 use Qualimetrix\Analysis\Snapshot\Capture\ClosedInstall;
 use Qualimetrix\Analysis\Snapshot\Capture\ObservationAssembler;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureRefusal;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallEvidence;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallObservationInterface;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\CurrentSnapshot;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageEnvelope;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageFilesInterface;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageWriteFailure;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingImageInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording;
 use Qualimetrix\Analysis\Snapshot\Format\Document;
 use Qualimetrix\Analysis\Snapshot\Format\ObservationReader;
 use Qualimetrix\Analysis\Snapshot\Format\Publication;
+use Qualimetrix\Analysis\Snapshot\Format\RecordCursor;
 use Qualimetrix\Analysis\Snapshot\Format\RecordLine;
 use Qualimetrix\Analysis\Snapshot\Format\ScopeRecord;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Infrastructure\Cache\Snapshot\ProjectFiles;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseFailure;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageDatabase;
 use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeReader;
 use Qualimetrix\Infrastructure\Composer\Declaration\InstalledExternalClassSpelling;
 use Qualimetrix\Infrastructure\Composer\Observation\InstallObservation;
@@ -48,12 +71,15 @@ use Qualimetrix\Infrastructure\Parallel\WorkerPool;
 use Qualimetrix\Infrastructure\Parallel\WorkerStartFailure;
 use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
 use Qualimetrix\Tests\TestSupport\Logging\Support\RecordingLogger;
+use ReflectionProperty;
 use RuntimeException;
 use SplFileInfo;
+use SQLite3;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\Filesystem\Filesystem;
+use Traversable;
 use UnexpectedValueException;
 use WeakReference;
 
@@ -150,6 +176,442 @@ final class ObservationTest extends TestCase
         self::assertSame($live->graph->statusByFold, $saved->graph->statusByFold);
         self::assertTrue($live->assignments->equivalentTo($saved->assignments));
         self::assertSame($live->assignments->explain('A', 'default', 0), $saved->assignments->explain('A', 'default', 0));
+    }
+
+    #[Test]
+    #[TestWith([1])]
+    #[TestWith([2])]
+    #[TestWith(['lexical'])]
+    #[TestWith(['published'])]
+    public function itFinishesAnalysisAndRefusesPublicationAfterAnEarlyWriteFailure(int|string $fault): void
+    {
+        $files = $this->prepareImage();
+        $image = $files->beginImage();
+        $pending = $this->unpublishedImage($image);
+        $pending->expects(self::once())->method('append')->with('sources', self::isIterable())->willReturnCallback($image->append(...));
+        $pending->expects(self::never())->method('seal');
+        $recording = $this->recording($files, $pending);
+        $run = $this->fixture->prepared()->runConfiguration;
+        try {
+            if (\is_int($fault)) {
+                // Only this connection can see the uncommitted schema. Fail the header or the final source INSERT.
+                $writer = (new ReflectionProperty($image, 'writer'))->getValue($image);
+                self::assertInstanceOf(ImageDatabase::class, $writer);
+                $db = (new ReflectionProperty($writer, 'db'))->getValue($writer);
+                self::assertInstanceOf(SQLite3::class, $db);
+                self::assertTrue($db->exec("CREATE TEMP TRIGGER refuse BEFORE INSERT ON records WHEN NEW.id = $fault BEGIN SELECT RAISE(ABORT, 'stop'); END"));
+            }
+            $pair = $this->invocation->analyze($run, MetricRequirement::Required, function (array $outcomes) use ($recording, $fault): void {
+                $this->recordOutcomes($outcomes);
+                $recording->sources(\is_int($fault) ? $outcomes : [self::oversizedSource($outcomes[0], $fault)]);
+            });
+            self::assertIsArray($pair);
+            self::assertInstanceOf(AnalysisObservation::class, $pair[1]);
+            self::assertSame([$pair[1]->roster->evidence['outcomes']], $this->deliveries);
+            self::assertSame($pair[0]->measured->projectScope, $pair[1]->scope->measurement);
+            self::assertCount(1, $pair[1]->roster->evidence['outcomes']);
+            try {
+                $recording->publishAutomatic($pair[1], static function (): void {});
+                self::fail('Published after a failed source transfer.');
+            } catch (ImageWriteFailure $failure) {
+                self::assertInstanceOf(\is_int($fault) ? DatabaseFailure::class : UnexpectedValueException::class, $failure->getPrevious());
+                self::assertNull($recording->candidate);
+                self::assertSame('pending', $recording->publicationState());
+                if (\is_int($fault)) {
+                    self::assertSame($fault - 1, $db->querySingle('SELECT count(*) FROM records'));
+                }
+            }
+        } finally {
+            $recording->discard();
+        }
+        self::assertSame([], $files->inventory());
+    }
+
+    private static function oversizedSource(SourceOutcome $source, string $field): SourceOutcome
+    {
+        $slot = $source->slot;
+        $path = str_repeat('x', RecordLine::MAX_BYTES) . '/A.php';
+        $oversized = new SourceSlot(
+            $slot->correlation,
+            $slot->ordinal,
+            $field === 'lexical' ? AbsolutePath::fromString('/' . $path) : $slot->lexicalPath,
+            $field === 'published' ? RelativePath::fromString($path) : $slot->publishedPath,
+            $slot->binding,
+        );
+        $result = SourceOutcome::forResult($oversized, $source->failure, $source->proof);
+        self::assertNotNull($result);
+
+        return $result;
+    }
+
+    #[Test]
+    public function itPropagatesAnUnrelatedCallbackFailureImmediately(): void
+    {
+        $failure = new RuntimeException('Producer failed.');
+        $pending = self::createStub(PendingImageInterface::class);
+        $pending->method('append')->willThrowException($failure);
+        $files = self::createStub(ImageFilesInterface::class);
+        $files->method('beginImage')->willReturn($pending);
+        $recording = new Recording($files, hash('sha256', 'build'), new AssignmentStream(), new InstallLimits(100_000, 10_000_000, 1_000_000));
+        try {
+            $this->expectExceptionObject($failure);
+            $recording->sources([]);
+        } finally {
+            $recording->discard();
+        }
+    }
+
+    #[Test]
+    #[TestWith(['changed'])]
+    #[TestWith(['missing'])]
+    #[TestWith(['unconsumed'])]
+    #[TestWith(['moved'])]
+    #[TestWith(['summary'])]
+    #[TestWith(['measurement'])]
+    public function itRefusesAContradictorySealedImageBeforePublication(string $fault): void
+    {
+        $files = $this->prepareImage();
+        $image = $files->beginImage();
+        $pending = $this->unpublishedImage($image);
+        $pending->method('append')->willReturnCallback($image->append(...));
+        $pending->expects(self::once())->method('seal')->willReturnCallback(static function (string $suffix, Closure $terminal, Closure $validate, Closure $cancel) use ($image, $fault): ImageEnvelope {
+            return $image->seal($suffix, $terminal, static function (ImageSessionInterface $session) use ($validate, $fault): void {
+                $changed = self::alterReadback($session, $fault);
+                if ($fault === 'changed') {
+                    self::assertValidChangedSite($changed);
+                }
+                $validate($changed);
+            }, $cancel);
+        });
+        $recording = $this->recording($files, $pending);
+        try {
+            $pair = $this->invocation->analyze($this->fixture->prepared()->runConfiguration, MetricRequirement::Required, $recording->sources(...));
+            self::assertIsArray($pair);
+            self::assertInstanceOf(AnalysisObservation::class, $pair[1]);
+            $live = $fault === 'unconsumed' ? self::withUnusedDemand($pair[1]) : $pair[1];
+            try {
+                $recording->publishAutomatic($live, static function (): void {});
+                self::fail('Accepted contradictory evidence.');
+            } catch (UnexpectedValueException) {
+                self::assertNotNull($recording->candidate);
+                self::assertSame('pending', $recording->publicationState());
+            }
+        } finally {
+            $recording->discard();
+        }
+        self::assertSame([], $files->inventory());
+    }
+
+    /** Only the transfer digest binds the original site. The new site is valid in isolation. */
+    private static function assertValidChangedSite(ImageSessionInterface $changed): void
+    {
+        $publication = Publication::read($changed->terminal(), null);
+        $reader = new ObservationReader(self::limits(), $publication->build, new AssignmentStream());
+        try {
+            $restored = $reader->image($changed, $publication->project, $publication->id);
+        } catch (UnexpectedValueException $error) {
+            self::fail('Independent replay rejected the control: ' . $error->getMessage());
+        }
+        self::assertContains(42, $restored->roster['declarationLines']);
+    }
+
+    private function prepareImage(): ProjectFiles
+    {
+        if (!\extension_loaded('sqlite3')) {
+            self::markTestSkipped('Requires ext-sqlite3.');
+        }
+        $this->prepare();
+
+        return new ProjectFiles($this->fixture->prepared()->runConfiguration->projectRoot, AbsolutePath::fromString($this->root . '-cache'));
+    }
+
+    private static function limits(): InstallLimits
+    {
+        return new InstallLimits(100_000, 10_000_000, 1_000_000);
+    }
+
+    private function unpublishedImage(PendingImageInterface $image): PendingImageInterface&MockObject
+    {
+        $pending = self::createMock(PendingImageInterface::class);
+        $pending->method('publicationState')->willReturnCallback($image->publicationState(...));
+        $pending->expects(self::never())->method('publish');
+        $pending->expects(self::once())->method('discard')->willReturnCallback($image->discard(...));
+
+        return $pending;
+    }
+
+    private function recording(ProjectFiles $files, PendingImageInterface $pending): Recording
+    {
+        $storage = self::createMock(ImageFilesInterface::class);
+        $storage->expects(self::once())->method('beginImage')->willReturn($pending);
+        $storage->method('projectKey')->willReturn($files->projectKey());
+
+        return new Recording($storage, hash('sha256', 'build'), new AssignmentStream(), self::limits());
+    }
+
+    private static function withUnusedDemand(AnalysisObservation $live): AnalysisObservation
+    {
+        // Add the probe before transfer so all section digests still match.
+        $install = $live->install;
+        $extra = new InstallEvidence(
+            $install->configured,
+            $install->answers,
+            [...$install->demands, $install->configured],
+            $install->metadata,
+            $install->reusable,
+        );
+
+        return new AnalysisObservation($live->scope, $live->roster, $live->graph, $live->assignments, $live->schedule, $extra);
+    }
+
+    #[Test]
+    #[TestWith(['moved'])]
+    #[TestWith(['summary'])]
+    #[TestWith(['measurement'])]
+    #[TestWith(['extra-site'])]
+    public function itRejectsMisplacedOrExtraRecordsDuringIndependentReplay(string $fault): void
+    {
+        if (!\extension_loaded('sqlite3')) {
+            self::markTestSkipped('Requires ext-sqlite3.');
+        }
+        [$reader, $files, $id] = $this->recordSnapshot(self::limits());
+        $session = $files->hold($id)(hash('sha256', 'test-build'));
+        $changed = self::alterReadback($session, $fault);
+        $this->expectException(UnexpectedValueException::class);
+        if ($fault === 'extra-site') {
+            $this->expectExceptionMessage('sites without declarations');
+        }
+        $reader->image($changed, $files->projectKey(), $id);
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function itReleasesAnOwnedImageOnDecodeFailureEvenWithRetainedCursors(bool $early): void
+    {
+        if (!\extension_loaded('sqlite3')) {
+            self::markTestSkipped('Requires ext-sqlite3.');
+        }
+        [$reader, , $id] = $this->recordSnapshot(self::limits());
+        $releases = 0;
+        $files = new ProjectFiles(
+            $this->fixture->prepared()->runConfiguration->projectRoot,
+            AbsolutePath::fromString($this->root . '-cache'),
+            registerExhaustion: static function () use (&$releases): Closure {
+                return static function () use (&$releases): void {
+                    ++$releases;
+                    throw new RuntimeException('Cleanup failed.');
+                };
+            },
+        );
+        $session = $files->hold($id)(hash('sha256', 'test-build'));
+        $records = $session->records('sources');
+        self::assertInstanceOf(Traversable::class, $records);
+        $cursor = new IteratorIterator($records);
+        $cursor->rewind();
+        self::assertTrue($cursor->valid());
+        try {
+            $reader->image($session, $files->projectKey(), 'wrong-id', expected: $early ? [] : null);
+            self::fail('Accepted a mismatched image.');
+        } catch (UnexpectedValueException $failure) {
+            self::assertStringContainsString($early ? 'accepted transfer' : 'misplaced snapshot', $failure->getMessage());
+        }
+        $afterFailure = $releases;
+        $session->release();
+        self::assertSame([1, 1], [$afterFailure, $releases]);
+        $this->expectException(DatabaseFailure::class);
+        $session->verify();
+    }
+
+    private static function alterReadback(ImageSessionInterface $session, string $fault): ImageSessionInterface
+    {
+        if ($fault === 'unconsumed') {
+            return $session;
+        }
+        $changed = self::createStub(ImageSessionInterface::class);
+        $changed->method('terminal')->willReturn($session->terminal());
+        $changed->method('records')->willReturnCallback(static function (string $name) use ($session, $fault): iterable {
+            if ($fault === 'moved' && $name === 'scope') {
+                return;
+            }
+            $site = null;
+            foreach ($session->records($name) as $line) {
+                if ($fault === 'extra-site' && $name === 'roster') {
+                    $row = RecordLine::decode($line);
+                    if ($row[0] === 'site') {
+                        $site = $row;
+                    }
+                    if ($row[0] === 'end-roster') {
+                        self::assertNotNull($site);
+                        yield RecordLine::encode(['site', $site[1] . '#42', $site[2]]);
+                        $line = RecordLine::encode(['end-roster', $row[1] + 1]);
+                    }
+                }
+                if ($fault === 'missing' && $name === 'sources' && RecordLine::decode($line)[0] === 'source') {
+                    continue;
+                }
+                if ($fault === 'changed' && $name === 'roster') {
+                    $row = RecordLine::decode($line);
+                    if ($row[0] === 'site' && $row[2] === 2) {
+                        $line = RecordLine::encode(['site', $row[1], 42]);
+                    }
+                }
+                yield $line;
+            }
+            if ($fault === 'moved' && $name === 'sources') {
+                yield from $session->records('scope');
+            }
+            if ($name === $fault) {
+                yield RecordLine::encode([$name, 1]);
+            }
+        });
+
+        return $changed;
+    }
+
+    #[Test]
+    public function itVerifiesTheSealedImageAndIndependentlyReplaysItOffline(): void
+    {
+        if (!\extension_loaded('sqlite3')) {
+            self::markTestSkipped('Requires ext-sqlite3.');
+        }
+        [$reader, $files, $id, $live] = $this->recordSnapshot(new InstallLimits(100_000, 10_000_000, 1_000_000));
+        $this->fixture->close();
+        (new Filesystem())->remove([$this->root . '/src', $this->root . '/lib', $this->root . '/composer.json']);
+        $session = $files->hold($id)(hash('sha256', 'test-build'));
+        $session->verify();
+        $saved = $reader->image($session, $files->projectKey(), $id);
+        $lease = WeakReference::create($session);
+        unset($session);
+        gc_collect_cycles();
+        self::assertNull($lease->get(), 'Detached evidence retained the read budget and its session.');
+        self::assertSame('before', $saved->publication->pin);
+        self::assertEquals($live->roster->evidence['outcomes'], $saved->roster['outcomes']);
+        self::assertEquals($live->install, $saved->install);
+        self::assertEquals($live->graph->input, $saved->graph->input);
+        self::assertTrue($live->assignments->equivalentTo($saved->assignments));
+        self::assertSame($live->assignments->explain('A', 'default', 0), $saved->assignments->explain('A', 'default', 0));
+    }
+
+    #[Test]
+    #[TestWith(['sources'])]
+    #[TestWith(['scope'])]
+    #[TestWith(['schedule'])]
+    #[TestWith(['roster'])]
+    #[TestWith(['install'])]
+    #[TestWith([RecordCursor::class, 'checkMemory'])]
+    #[TestWith([ClosedInstall::class, '__construct'])]
+    #[TestWith([GraphRecords::class, 'decode'])]
+    #[TestWith([AssignmentStream::class, 'decode'])]
+    #[TestWith([AssignmentStream::class, 'verifyCandidate'])]
+    #[TestWith([GraphObservation::class, 'facts'])]
+    #[TestWith([DetachedAssignments::class, 'verifyGraph'])]
+    public function itPropagatesTheSessionRefusalFromEachReplayPhase(string $phase, ?string $method = null): void
+    {
+        if (!\extension_loaded('sqlite3')) {
+            self::markTestSkipped('Requires ext-sqlite3.');
+        }
+        [$reader, $files, $id, $live] = $this->recordSnapshot(self::limits());
+        $session = $files->hold($id)(hash('sha256', 'test-build'));
+        $guarded = self::createMock(ImageSessionInterface::class);
+        $guarded->method('terminal')->willReturn($session->terminal());
+        $sections = new ArrayObject(['current' => '', 'last' => '', 'roster' => 'pending']);
+        $guarded->method('records')->willReturnCallback(static function (string $name) use ($session, $sections): iterable {
+            $sections['current'] = $name;
+            $sections[$name] = 'started';
+            yield from $session->records($name);
+            $sections['last'] = $name;
+            $sections['current'] = '';
+        });
+        $failure = new DatabaseFailure('Image read budget exhausted.');
+        $guarded->method('checkpoint')->willReturnCallback(static function (int $bytes) use ($phase, $method, $sections, $failure): void {
+            if ($method === null) {
+                if ($bytes > 0 && $sections['current'] === $phase) {
+                    throw $failure;
+                }
+
+                return;
+            }
+            if ($phase === GraphRecords::class && ($sections['last'] !== 'graph' || $sections['current'] !== '')) {
+                return;
+            }
+            if ($phase === RecordCursor::class && ($sections['roster'] !== 'pending' || $bytes === 0)) {
+                return;
+            }
+            // Select the owner without coupling the test to a number or ordering of allocations.
+            foreach (debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS) as $frame) {
+                if (($frame['class'] ?? null) === $phase && $frame['function'] === $method) {
+                    throw $failure;
+                }
+            }
+        });
+        $guarded->expects(self::once())->method('release')->willReturnCallback($session->release(...));
+        $this->expectExceptionObject($failure);
+        $reader->image($guarded, $files->projectKey(), $id, $method === 'verifyCandidate' ? $live : null);
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itKeepsTheImageBudgetAfterTheLastRow(bool $candidate): void
+    {
+        if (!\extension_loaded('sqlite3')) {
+            self::markTestSkipped('Requires ext-sqlite3.');
+        }
+        [$reader, $files, $id, $live] = $this->recordSnapshot(self::limits());
+        $session = $files->hold($id)(hash('sha256', 'test-build'));
+        $guarded = self::createMock(ImageSessionInterface::class);
+        $guarded->method('terminal')->willReturn($session->terminal());
+        $finished = false;
+        $guarded->method('records')->willReturnCallback(static function (string $section) use ($session, &$finished): iterable {
+            yield from $session->records($section);
+            if ($section === 'views') {
+                $finished = true;
+            }
+        });
+        $failure = new DatabaseFailure('Insufficient memory for the snapshot image.');
+        $guarded->method('checkpoint')->willReturnCallback(static function () use (&$finished, $failure): void {
+            if ($finished) {
+                throw $failure;
+            }
+        });
+        $guarded->expects(self::once())->method('release')->willReturnCallback($session->release(...));
+        $this->expectExceptionObject($failure);
+        $reader->image($guarded, $files->projectKey(), $id, $candidate ? $live : null);
+    }
+
+    #[Test]
+    public function itNeverAuthorizesRefreshOnContextMemoryRefusal(): void
+    {
+        [, $files, , $live] = $this->recordSnapshot();
+        $before = $files->inventory();
+        $codec = self::createMock(AssignmentRecordsInterface::class);
+        $codec->expects(self::once())->method('decode')->willReturnCallback(static function (iterable $records, int $entries, int $bytes): AssignmentEvidence {
+            $views = (new AssignmentStream())->decode($records, $entries, $bytes);
+            // Narrow the budget only after reading an intact document.
+            self::assertNotFalse(ini_set('memory_limit', (string) (memory_get_usage(true) + 4_194_304)));
+
+            return $views;
+        });
+        $current = new CurrentSnapshot(self::createStub(Discovery::class), self::createStub(InstallObservationInterface::class), $codec);
+        $limit = (string) \ini_get('memory_limit');
+        try {
+            $current->select(
+                $files,
+                hash('sha256', 'test-build'),
+                self::limits(),
+                $this->fixture->prepared()->runConfiguration,
+                $live->scope,
+                RosterFreshness::Fast,
+                static function (): void {},
+            );
+            self::fail('Returned a refresh reason for a valid snapshot.');
+        } catch (RuntimeException $error) {
+            self::assertStringContainsString('memory_limit', $error->getMessage());
+        } finally {
+            ini_set('memory_limit', $limit);
+        }
+        self::assertSame($before, $files->inventory());
     }
 
     #[Test]
@@ -302,13 +764,13 @@ final class ObservationTest extends TestCase
     }
 
     /** @return array{ObservationReader, ProjectFiles, string, AnalysisObservation} */
-    private function recordSnapshot(): array
+    private function recordSnapshot(?InstallLimits $imageLimits = null): array
     {
         $this->prepare();
         $run = $this->fixture->prepared()->runConfiguration;
         $files = new ProjectFiles($run->projectRoot, AbsolutePath::fromString($this->root . '-cache'));
         $build = hash('sha256', 'test-build');
-        $recording = new Recording($files, $build, new AssignmentStream());
+        $recording = new Recording($files, $build, new AssignmentStream(), $imageLimits);
         try {
             $pair = $this->invocation->analyze($run, MetricRequirement::Required, $recording->sources(...));
             self::assertIsArray($pair);

@@ -35,7 +35,7 @@ final class ImplicitStringability
     {
         $status = $this->status($fqn, []);
         if ($status === null) {
-            $this->work?->reserve(1);
+            $this->work?->reserve(1, upcoming: 80 * \count($this->doubts));
             $this->doubts[$fqn] = true;
 
             return;
@@ -77,12 +77,22 @@ final class ImplicitStringability
         foreach ($this->relations->stringableSources($fqn, $this->work) as $related) {
             $status = $this->status($related, $visiting);
             if ($status === true) {
+                $this->checkStatusGrowth();
+
                 return $this->statuses[$fqn] = true;
             }
             $unknown = $unknown || $status === null;
         }
 
+        $this->checkStatusGrowth();
+
         return $this->statuses[$fqn] = $unknown ? null : false;
+    }
+
+    private function checkStatusGrowth(): void
+    {
+        // Recursive lookups can grow this index before the caller stores its answer.
+        $this->work?->growing(\count($this->statuses));
     }
 
     /**
@@ -113,11 +123,13 @@ final class ImplicitStringability
 
         $facts = $this->ancestry->declarationFacts($fqn);
         if ($facts === null) {
+            $this->checkStatusGrowth();
             $this->statuses[$fqn] = null;
 
             return ['resolved' => true, 'status' => null, 'facts' => null];
         }
         if ($facts->declaresToString) {
+            $this->checkStatusGrowth();
             $this->statuses[$fqn] = true;
 
             return ['resolved' => true, 'status' => true, 'facts' => null];

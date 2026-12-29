@@ -9,20 +9,19 @@ use LogicException;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
+use Qualimetrix\Analysis\Snapshot\Format\ImageCandidate;
 use Qualimetrix\Analysis\Snapshot\Format\ObservationWriter;
 use Qualimetrix\Analysis\Snapshot\Format\Publication;
-use Qualimetrix\Analysis\Snapshot\Format\SnapshotSummary;
 use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
 use RuntimeException;
 
 /**
  * One synchronous transfer. The caller must discard in finally, including on refusal.
- *
- * @phpstan-import-type Summary from SnapshotSelection
  */
 final class Recording
 {
-    private readonly PendingFileInterface $pending;
+    private readonly PendingFileInterface|ImageCandidate $pending;
     private readonly ObservationWriter $writer;
     private ?RuntimeException $error = null;
     /** @var list<SourceOutcome>|null Shared with the accepted roster until the handoff. */
@@ -30,10 +29,18 @@ final class Recording
     public private(set) ?string $candidate = null;
     public private(set) ?string $maintenanceWarning = null;
 
-    public function __construct(private readonly ProjectFilesInterface $files, private readonly string $build, AssignmentRecordsInterface $assignments)
-    {
+    public function __construct(
+        private readonly ProjectFilesInterface $files,
+        private readonly string $build,
+        AssignmentRecordsInterface $assignments,
+        ?InstallLimits $imageLimits = null,
+    ) {
         $this->writer = new ObservationWriter($assignments);
-        $this->pending = $files->begin();
+        if ($imageLimits === null) {
+            $this->pending = $files->begin();
+        } else {
+            $this->pending = new ImageCandidate($files, $this->writer->verifier($imageLimits, $build));
+        }
     }
 
     /** @param list<SourceOutcome> $outcomes */
@@ -43,6 +50,11 @@ final class Recording
             throw new LogicException('Duplicate source transfer.');
         }
         $this->sources = $outcomes;
+        if ($this->pending instanceof ImageCandidate) {
+            $this->error = $this->pending->sources($this->writer->sourceRows($outcomes));
+
+            return;
+        }
         try {
             $this->pending->append($this->writer->sources($outcomes));
         } catch (RuntimeException $error) {
@@ -62,7 +74,7 @@ final class Recording
 
         $this->maintain($publication);
 
-        return new SnapshotSelection($this->summary($publication, $observation), $observation);
+        return new SnapshotSelection(SnapshotSelection::createdSummary($publication, $observation, $this->maintenanceWarning), $observation);
     }
 
     /**
@@ -72,7 +84,7 @@ final class Recording
     {
         $publication = $this->finish($observation, HistoryCategory::Automatic, null, $checkCancellation);
         $this->maintain($publication);
-        $summary = $this->summary($publication, $observation);
+        $summary = SnapshotSelection::createdSummary($publication, $observation, $this->maintenanceWarning);
         $summary['status'] = 'refreshed';
         $summary['reason'] = $reason;
         if (!$observation->hasReuseProof()) {
@@ -89,17 +101,6 @@ final class Recording
         $this->maintain($publication);
 
         return $publication->id;
-    }
-
-    /** @return Summary */
-    private function summary(Publication $publication, AnalysisObservation $observation): array
-    {
-        $summary = SnapshotSummary::describe($publication, $observation);
-        if ($this->maintenanceWarning !== null) {
-            $summary['warning'] = 'Snapshot cleanup was incomplete.';
-        }
-
-        return $summary;
     }
 
     private function maintain(Publication $publication): void
@@ -139,7 +140,11 @@ final class Recording
             time(),
         );
         $this->candidate = $publication->id;
-        $this->pending->publish($this->writer->finish($observation, $publication), $publication->suffix(), $checkCancellation);
+        if ($this->pending instanceof PendingFileInterface) {
+            $this->pending->publish($this->writer->finish($observation, $publication), $publication->suffix(), $checkCancellation);
+        } else {
+            $this->pending->publish($this->writer->sections($observation, $publication), $observation, $publication, $checkCancellation);
+        }
 
         return $publication;
     }

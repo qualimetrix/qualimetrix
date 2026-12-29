@@ -61,6 +61,15 @@ older files; create a new snapshot.
 **The checksum finds damage, not forgery.** It does not prove who wrote the
 file.
 
+**Keep the terminal outside the database image.** History protection and
+cache clearing need the metadata even when the PHP runtime lacks SQLite.
+The terminal covers framing and payload so an altered length fails verification.
+
+**Keep one heap allowance through image verification.** Decoded records stay
+live while the graph and its contexts are rebuilt. Recalculating the reserve
+after the last row spends part of it twice. A memory refusal says nothing
+about the stored facts and cannot authorize a refresh.
+
 ## History
 
 **Automatic cleanup, prune and clear never remove a pinned snapshot.** This
