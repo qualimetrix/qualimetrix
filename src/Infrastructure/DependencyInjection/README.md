@@ -73,9 +73,9 @@ and `RuleListing/RuleListingConfigurator` own their respective command bindings.
 `Console/Snapshot/SnapshotCaptureConfigurator` aliases observed analysis to this same
 pipeline and binds the private Console adapter, installation observer and
 Snapshot assembler. Invocation state is created at the call site.
-`RunSetupConfigurator` invokes `SnapshotConfigurator` to register the five
-history commands, diff, export, graph questions and view questions
-as public services for the lazy product loader. They share `SnapshotSession`.
+`RunSetupConfigurator` invokes `SnapshotConfigurator` for history and export.
+`SnapshotQueryConfigurator` registers diff, metric, graph and view questions.
+These public services share `SnapshotSession` through the lazy product loader.
 `CurrentSnapshot` receives live discovery, installation and the assignment
 codec. `ArchitectureConfigurator` binds `AssignmentRecordsInterface` to the
 view owner's `AssignmentStream`; fixed reads need no configured policy.

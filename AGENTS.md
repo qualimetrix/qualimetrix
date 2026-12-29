@@ -95,7 +95,9 @@ everything the tool can do. Check `bin/qmx rules` for registered IDs and the
   parallel collection, AST caching and profiling.
 - Workflow: baseline ceilings, inline directives and audits, Git reports and
   hooks, a built-in manual (`qmx man`), opt-in saved analyses (`check --snapshot`
-  or `snapshot:create`), offline validation (`snapshot:validate ID`), dependency queries,
+  or `snapshot:create`), offline validation (`snapshot:validate ID`), fixed metric lookup
+  and ranking (`snapshot:metrics:show`, `snapshot:metrics:rank`, including distinct
+  consumer layers and marked directions), dependency queries,
   group cycle cut proposals, comparison and graph export, HTML and machine-readable reports.
 
 ## Backward Compatibility Policy

@@ -102,6 +102,61 @@ It cannot always identify a missing namespace without surviving declarations,
 recover a missing callable, reproduce arbitrary formulas or identify every
 subject behind a count with only sample cases.
 
+## Saved measurements { #saved-measurements }
+<!-- man: command snapshot:metrics:show -->
+<!-- man: command snapshot:metrics:rank -->
+
+Start with a full snapshot ID and an exact published metric key. For example,
+to find complex classes that other layers refer to, then inspect one result:
+
+```bash
+vendor/bin/qmx snapshot:metrics:rank complexity.wmc --level=class --min=30 --consumers=default --snapshot="$id" --format=json
+vendor/bin/qmx snapshot:metrics:show 'declaration:class:App\Invoice@src/Invoice.php' --snapshot="$id"
+vendor/bin/qmx snapshot:metrics:rank complexity.wmc --level=class --marked=namespaces --snapshot="$id"
+```
+
+Use view names from your snapshot. Both commands require `--snapshot=ID`.
+Repeat `--cache-dir=DIR` if needed. They accept `--format=text|json` and
+`--limit=N` (default 50 per list). Totals include omitted entries. Reduce
+the limit if the nested previews make the answer too large. Neither command
+accepts live paths or freshness flags.
+
+Copy `subject` from a ranked row or the metrics report. A bare class name
+cannot identify a declaration. `class:App\Invoice` selects the logical class
+only. An exact declaration also shows values shared by its logical class.
+Ranks for a logical metric list each name once with its declarations.
+
+### Ranking options: `--min`, `--consumers`, `--marked`
+
+Choose `--level=project`, `namespace`, `file`, `class`, `method` or `function`.
+Ranks use descending numeric value, then subject bytes. `--min` includes
+the boundary. Integer literals retain integer precision; a decimal fraction
+or exponent selects floating point. Missing values and nonfinite numbers
+are counted separately. A measured zero participates in the ranking.
+`unknown` means there is no evidence of exactness. A lower bound, a saturated
+NPath value or a number of unknown quality below the minimum is excluded
+and counted as inconclusive. The counts describe the saved scope, even
+when the run completed successfully.
+
+For a class **declaration** metric, choose at most one option:
+
+- `--consumers=VIEW` puts the largest number of distinct other source layers
+  first, then the metric and subject. Only direct references count. A repeated
+  use in one layer counts once. The ranking lists positive counts; check the
+  separate zero and unknown totals. An ambiguous reference to a duplicate
+  target never gives credit to either declaration.
+- `--marked=VIEW` ranks sources by metric and shows direct sites where the
+  direction and relation match `allow_cycle`. Repeated uses count separately,
+  including PHPDoc. Overlapping permissions count a site once. Direction totals
+  include all matching sites before filtering, with single-site directions first.
+
+Check provisional views, uncertain owners, unassigned names and endpoints
+outside the observed assignments. A caller outside the analysed paths cannot
+contribute. `measurement.status` is `unavailable` if the analysis did not
+measure metrics (exit 0). Create a measured snapshot explicitly; reading
+the old ID never starts another analysis. An unknown key on a measured
+snapshot is an input error (exit 3).
+
 ## Freshness
 
 Without an ID, `snapshot:show` checks the latest compatible snapshot of the
