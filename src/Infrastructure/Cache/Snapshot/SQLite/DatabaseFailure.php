@@ -6,6 +6,7 @@ namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
 
 use Closure;
 use Exception;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotReadFailure;
 use Qualimetrix\Core\FileTarget\NativeCall;
 use RuntimeException;
 use SQLite3Exception;
@@ -72,8 +73,14 @@ final class DatabaseFailure extends RuntimeException
 
         $reason = self::REASONS[$code] ?? 'Snapshot SQLite operation failed.';
 
-        return !$isWriting && ($code === 11 || $code === 26)
-            ? new UnexpectedValueException($reason, $code)
-            : new self($reason, $code);
+        if ($isWriting) {
+            return new self($reason, $code);
+        }
+
+        return match ($code) {
+            7 => new SnapshotReadFailure($reason, $code),
+            11, 26 => new UnexpectedValueException($reason, $code),
+            default => new self($reason, $code),
+        };
     }
 }

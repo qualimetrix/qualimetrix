@@ -35,12 +35,14 @@ final class StoredViews implements AssignmentRead
         }
         $load = $this->load ?? throw new SnapshotReadFailure('Snapshot view loading already failed.');
         $this->load = null;
-        $this->observed = null;
         try {
             $facts = $load();
             if ($facts->viewNames() !== $this->names) {
                 throw new UnexpectedValueException('Snapshot views contradict the summary.');
             }
+
+            // Only admitted answers can replace the name source of the verified graph.
+            $this->observed = null;
 
             return $this->facts = $facts;
         } finally {
@@ -78,14 +80,17 @@ final class StoredViews implements AssignmentRead
 
     public function observedNames(): array
     {
-        if ($this->observed === null) {
-            return $this->read()->observedNames();
+        if ($this->facts !== null) {
+            return $this->facts->observedNames();
         }
+        $observed = $this->observed ?? throw new SnapshotReadFailure('Snapshot graph name loading already failed.');
+        $this->observed = null;
         try {
-            return ($this->observed)();
+            $names = $observed();
+            $this->observed = static fn() => $names;
+
+            return $names;
         } catch (RuntimeException $error) {
-            $this->load = $this->observed = null;
-            $this->session->release();
             throw SnapshotReadFailure::during('graph names', $error);
         }
     }

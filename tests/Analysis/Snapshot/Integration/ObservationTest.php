@@ -82,6 +82,7 @@ use ReflectionProperty;
 use RuntimeException;
 use SplFileInfo;
 use SQLite3;
+use SQLite3Exception;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
@@ -1089,6 +1090,35 @@ final class ObservationTest extends TestCase
     }
 
     #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itKeepsNamespaceFiltersAvailableAfterViewAdmissionFails(bool $queryFirst): void
+    {
+        [, $files, $id] = $this->recordSnapshot();
+        $build = hash('sha256', 'test-build');
+        $source = ($files->hold($id))($build);
+        $rows = iterator_to_array($source->records('views'), false);
+        self::assertNotEmpty(array_pop($rows));
+        $copy = $this->repack($source, Publication::read($source->terminal(), null), 'views', $rows);
+        $current = $this->current();
+        $args = ['groupBy' => 'namespace:1', 'from' => '(global)', 'to' => '(global)'];
+        $expected = $current->fixed($files, $id, $build, self::limits())->ask('edges', $args, 1);
+        $selection = $current->fixed($copy, $id, $build, self::limits());
+        if ($queryFirst) {
+            self::assertSame($expected, $selection->ask('edges', $args, 1));
+        }
+        try {
+            $selection->ask('assignment', ['class' => 'A'], 1);
+            self::fail('Accepted incomplete views.');
+        } catch (SnapshotReadFailure $failure) {
+            self::assertStringContainsString('views', $failure->getMessage());
+        }
+        self::assertSame($expected, $selection->ask('edges', $args, 1));
+        $this->expectExceptionMessage('Snapshot view loading already failed.');
+        $selection->ask('assignment', ['class' => 'A'], 1);
+    }
+
+    #[Test]
     public function itDropsEachInstallationBeforeAdmittingItsOwnViewAnswers(): void
     {
         [, $files, $id] = $this->recordSnapshot();
@@ -1135,7 +1165,9 @@ final class ObservationTest extends TestCase
     #[Test]
     #[TestWith(['graph'])]
     #[TestWith(['views'])]
-    public function itKeepsMemoryAdviceWithoutPublishingInternalDiagnostics(string $section): void
+    #[TestWith(['graph', true])]
+    #[TestWith(['views', true])]
+    public function itKeepsMemoryAdviceWithoutPublishingInternalDiagnostics(string $section, bool $sqlite = false): void
     {
         [, $files, $id] = $this->recordSnapshot();
         $build = hash('sha256', 'test-build');
@@ -1143,8 +1175,11 @@ final class ObservationTest extends TestCase
         $session = self::createStub(ImageSessionInterface::class);
         $session->method('terminal')->willReturn($source->terminal());
         $session->method('release')->willReturnCallback($source->release(...));
-        $session->method('records')->willReturnCallback(static function (string $name) use ($source, $section): iterable {
+        $session->method('records')->willReturnCallback(static function (string $name) use ($source, $section, $sqlite): iterable {
             if ($section === $name) {
+                if ($sqlite) {
+                    DatabaseFailure::checked(static fn() => throw new SQLite3Exception('private-image-name', 7));
+                }
                 throw new DatabaseFailure('private-image-name: Check PHP memory_limit.');
             }
 
@@ -1158,7 +1193,7 @@ final class ObservationTest extends TestCase
             $selection->export();
             self::fail('Expected a deferred storage refusal.');
         } catch (SnapshotReadFailure $failure) {
-            self::assertStringContainsString('memory_limit', $failure->getMessage());
+            self::assertStringContainsString($sqlite ? 'memory for SQLite' : 'memory_limit', $failure->getMessage());
             self::assertStringNotContainsString('private-image-name', $failure->getMessage());
         }
     }

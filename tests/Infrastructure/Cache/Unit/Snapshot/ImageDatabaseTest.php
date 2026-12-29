@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotReadFailure;
 use Qualimetrix\Infrastructure\Cache\Snapshot\ImageSession;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseFailure;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseRecords;
@@ -491,8 +492,9 @@ final class ImageDatabaseTest extends TestCase
     {
         try {
             DatabaseFailure::checked(static fn() => throw new SQLite3Exception('private diagnostic', $code));
-        } catch (DatabaseFailure|UnexpectedValueException $failure) {
+        } catch (DatabaseFailure|UnexpectedValueException|SnapshotReadFailure $failure) {
             self::assertSame($damage, $failure instanceof UnexpectedValueException);
+            self::assertSame(($code & 0xff) === 7, $failure instanceof SnapshotReadFailure);
             self::assertSame($code & 0xff, $failure->getCode());
             self::assertStringNotContainsString('private diagnostic', $failure->getMessage());
             self::assertNull($failure->getPrevious());
