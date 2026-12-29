@@ -44,10 +44,17 @@ final class AutomaticCheck
 
     /**
      * @param Closure(): ?int $signal
+     * @param Closure(Closure(): void): void $cleanup
      * @param Closure(): AnalysisResult $ordinary
      */
-    public function analyze(RunConfiguration $run, MetricRequirement $requirement, Closure $signal, OutputInterface $output, Closure $ordinary): AnalysisResult
-    {
+    public function analyze(
+        RunConfiguration $run,
+        MetricRequirement $requirement,
+        Closure $signal,
+        Closure $cleanup,
+        OutputInterface $output,
+        Closure $ordinary,
+    ): AnalysisResult {
         $cancel = static function () use ($signal): void {
             if ($signal() !== null) {
                 throw new CancelledException();
@@ -63,7 +70,7 @@ final class AutomaticCheck
             $cancel();
             $result = $recording === null ? null : $this->record($recording, $run, $requirement, $cancel);
         } finally {
-            $this->finish($recording, $signal, $output);
+            $this->finish($recording, $signal, $cleanup, $output);
         }
         $cancel();
         if ($this->published !== null) {
@@ -81,31 +88,39 @@ final class AutomaticCheck
         return $ordinary();
     }
 
-    /** @param Closure(): ?int $signal */
-    private function finish(?Recording $recording, Closure $signal, OutputInterface $output): void
+    /**
+     * @param Closure(): ?int $signal
+     * @param Closure(Closure(): void): void $cleanup
+     */
+    private function finish(?Recording $recording, Closure $signal, Closure $cleanup, OutputInterface $output): void
     {
+        $cleanupWarning = null;
         try {
-            $recording?->discard();
+            if ($recording !== null) {
+                $cleanup($recording->discard(...));
+            }
         } catch (RuntimeException) {
-            $this->warning ??= 'cleanup failed';
+            $cleanupWarning = 'cleanup failed';
+            $this->warning ??= $cleanupWarning;
         } finally {
             $this->close();
             if ($recording !== null && $signal() !== null) {
                 $this->published = null;
                 $this->warning = null;
-                $this->interrupted($output, $recording);
+                $this->interrupted($output, $recording, $cleanupWarning);
             }
         }
     }
 
-    private function interrupted(OutputInterface $output, Recording $recording): void
+    private function interrupted(OutputInterface $output, Recording $recording, ?string $cleanupWarning): void
     {
         $warning = match ($recording->publicationState()) {
             'committed' => $recording->candidate . ' published; check interrupted',
             'attempting' => self::publicationWarning($recording),
             'pending' => null,
         };
-        if ($warning !== null) {
+        $warning = implode('; ', array_filter([$warning, $cleanupWarning], \is_string(...)));
+        if ($warning !== '') {
             $this->diagnostics->writer($output)->writeln(
                 '<comment>Warning: Automatic snapshot ' . $warning . '.</comment>',
                 OutputInterface::VERBOSITY_QUIET,

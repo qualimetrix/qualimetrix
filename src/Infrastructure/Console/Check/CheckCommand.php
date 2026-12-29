@@ -253,6 +253,7 @@ final class CheckCommand extends Command
                 $configuration,
                 $requirement,
                 $this->runTargetSession->targets()->interruptedSignal(...),
+                $this->runTargetSession->targets()->beginCleanup(...),
                 $output,
                 fn() => $this->analyzer->analyze($configuration, $requirement, $resolvedScope->scope->movement),
             ),

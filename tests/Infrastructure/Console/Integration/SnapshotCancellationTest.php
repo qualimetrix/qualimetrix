@@ -263,6 +263,8 @@ final class SnapshotCancellationTest extends TestCase
     #[TestWith(['link', '-q'])]
     #[TestWith(['link-repeat', '--silent'])]
     #[TestWith(['committed', '-q'])]
+    #[TestWith(['committed-cleanup'])]
+    #[TestWith(['pending-cleanup'])]
     public function itReportsTheAutomaticIdOnInterruptedCheckWithoutRepeatingAnalysis(string $point, ?string $quiet = null): void
     {
         if (!\function_exists('pcntl_signal') || !\function_exists('posix_kill')) {
@@ -274,12 +276,20 @@ final class SnapshotCancellationTest extends TestCase
         $diagnostic = $this->invoke($point, 143, 'check', '--snapshot', '--format=json', '--output=report.json', '--log-file=check.log', '--log-level=debug', ...($quiet === null ? [] : [$quiet]));
         self::assertSame('original', file_get_contents($project . '/report.json'));
         self::assertSame(1, substr_count((string) file_get_contents($project . '/check.log'), 'Starting analysis phase'));
-        $this->assertPublishedId($diagnostic, 'Automatic');
-        $message = $point === 'committed' ? 'published; check interrupted' : 'Automatic snapshot publication uncertain for';
-        self::assertSame(1, substr_count($diagnostic, $message), $diagnostic);
-        if ($point !== 'link-cleanup') {
-            self::assertSame([], glob($this->root . '/cache/snapshots/*/.qmx-*'));
+        $failed = str_ends_with($point, '-cleanup');
+        self::assertSame($failed, str_contains($diagnostic, 'cleanup failed'), $diagnostic);
+        $stages = glob($this->root . '/cache/snapshots/*/.qmx-*');
+        self::assertIsArray($stages);
+        self::assertCount($failed ? 1 : 0, $stages);
+        if ($point === 'pending-cleanup') {
+            self::assertSame([], glob($this->root . '/cache/snapshots/*/*.qmx'));
+            self::assertStringNotContainsString('published', $diagnostic);
+
+            return;
         }
+        $this->assertPublishedId($diagnostic, 'Automatic');
+        $message = str_starts_with($point, 'committed') ? 'published; check interrupted' : 'Automatic snapshot publication uncertain for';
+        self::assertSame(1, substr_count($diagnostic, $message), $diagnostic);
     }
 
     private function assertPublishedId(string $diagnostic, string $category = 'Explicit'): void
@@ -366,7 +376,7 @@ final class SnapshotCancellationTest extends TestCase
                     if (!str_ends_with($destination, '.qmx')) {
                         return \link($source, $destination);
                     }
-                    if (in_array($GLOBALS['point'], ['refused', 'combined'], true)) {
+                    if (in_array($GLOBALS['point'], ['refused', 'combined', 'pending-cleanup'], true)) {
                         return false;
                     }
                     $result = \link($source, $destination);
@@ -389,7 +399,7 @@ final class SnapshotCancellationTest extends TestCase
                         $GLOBALS['stage'] = $path;
                     }
                     if ($path === ($GLOBALS['stage'] ?? null)) {
-                        if ($GLOBALS['point'] === 'committed-cleanup') {
+                        if (in_array($GLOBALS['point'], ['committed-cleanup', 'pending-cleanup'], true)) {
                             file_put_contents('../injected', $path);
                             posix_kill(getmypid(), SIGTERM);
                             return false;
