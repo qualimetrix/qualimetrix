@@ -48,16 +48,24 @@ final class AutomaticCheck
      */
     public function analyze(RunConfiguration $run, MetricRequirement $requirement, Closure $signal, OutputInterface $output, Closure $ordinary): AnalysisResult
     {
+        $cancel = static function () use ($signal): void {
+            if ($signal() !== null) {
+                throw new CancelledException();
+            }
+        };
+        $cancel();
         if (!$this->inputs->requested) {
             return $ordinary();
         }
         $recording = null;
         try {
             $recording = $this->begin();
-            $result = $recording === null ? null : $this->record($recording, $run, $requirement, $signal);
+            $cancel();
+            $result = $recording === null ? null : $this->record($recording, $run, $requirement, $cancel);
         } finally {
             $this->finish($recording, $signal, $output);
         }
+        $cancel();
         if ($this->published !== null) {
             $this->diagnostics->writeSeparate($output, 'Snapshot: ' . $this->published);
         }
@@ -65,7 +73,12 @@ final class AutomaticCheck
             $this->diagnostics->write($output, '<comment>Warning: Automatic snapshot ' . $this->warning . '.</comment>');
         }
 
-        return $result ?? $ordinary();
+        if ($result !== null) {
+            return $result;
+        }
+        $cancel();
+
+        return $ordinary();
     }
 
     /** @param Closure(): ?int $signal */
@@ -109,6 +122,8 @@ final class AutomaticCheck
         }
         try {
             return new Recording($this->inputs->files, SnapshotSession::build(), $this->assignments, SnapshotSession::limits());
+        } catch (CancelledException $cancelled) {
+            throw $cancelled;
         } catch (Exception) {
             $this->warning = 'storage unavailable';
 
@@ -116,8 +131,8 @@ final class AutomaticCheck
         }
     }
 
-    /** @param Closure(): ?int $signal */
-    private function record(Recording $recording, RunConfiguration $run, MetricRequirement $requirement, Closure $signal): ?AnalysisResult
+    /** @param Closure(): void $cancel */
+    private function record(Recording $recording, RunConfiguration $run, MetricRequirement $requirement, Closure $cancel): ?AnalysisResult
     {
         $capture = $this->capture ?? throw new LogicException('Snapshot recording requires an active observation.');
         $pair = $capture->analyze($run, $requirement, $recording);
@@ -133,11 +148,6 @@ final class AutomaticCheck
             return $result;
         }
         try {
-            $cancel = static function () use ($signal): void {
-                if ($signal() !== null) {
-                    throw new CancelledException();
-                }
-            };
             $capture->deliver($recording, $cancel);
             $this->published = $recording->publishAutomatic($observation, $cancel);
             if ($recording->maintenanceWarning !== null) {

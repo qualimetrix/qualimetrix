@@ -110,10 +110,13 @@ final readonly class SnapshotSession
     {
         $recording = $cleanup = null;
         $signal = $runtime->signal;
+        $checkCancellation = static fn() => SnapshotFailure::checkCancellation($signal());
         try {
+            // Stale selection cleanup may have consumed the first asynchronous exception.
+            $checkCancellation();
             $recording = new Recording($runtime->files, self::build(), $this->assignments, self::limits());
-
-            $result = $capture($recording, static fn() => SnapshotFailure::checkCancellation($signal()));
+            $checkCancellation();
+            $result = $capture($recording, $checkCancellation);
         } catch (Throwable $failure) {
             $result = $failure;
         } finally {

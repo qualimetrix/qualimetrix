@@ -92,6 +92,33 @@ final class SnapshotCancellationTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['writer'])]
+    #[TestWith(['writer-latched'])]
+    #[TestWith(['writer-refused'])]
+    #[TestWith(['stale-unlink'])]
+    public function itDoesNotStartAnalysisAfterCancellationDuringPreparation(string $point): void
+    {
+        if (!\function_exists('pcntl_signal') || !\function_exists('posix_kill')) {
+            self::markTestSkipped('Requires asynchronous signals.');
+        }
+        [, $file, $digest] = $this->seedHistory();
+        $trace = $this->root . '/pipeline';
+        $this->invoke('writer-unavailable', 0, 'check', '--snapshot', '--fail-on=none');
+        self::assertSame('analyzeObserved;analyze;', file_get_contents($trace));
+        self::assertSame('writer-unavailable', file_get_contents($this->root . '/injected'));
+        unlink($this->root . '/injected');
+        unlink($trace);
+        file_put_contents($this->root . '/project/src/Test.php', '<?php class Example {} class Changed {}');
+        $command = $point === 'stale-unlink' ? ['snapshot:show'] : ['check', '--snapshot'];
+        $diagnostic = $this->invoke($point, 143, ...[...$command, '--format=json']);
+        self::assertFileExists($this->root . '/injected');
+        $this->assertUnchangedHistory($file, $digest);
+        self::assertSame([], glob(\dirname($file) . '/.qmx-*'));
+        self::assertFileDoesNotExist($trace, $diagnostic);
+        self::assertStringNotContainsString('Automatic snapshot', $diagnostic);
+    }
+
+    #[Test]
     public function itRemovesThePrivateDatabaseWhenInterruptedAtFixedReadUnlink(): void
     {
         if (!\function_exists('pcntl_signal') || !\function_exists('posix_kill')) {
@@ -112,7 +139,8 @@ final class SnapshotCancellationTest extends TestCase
     /** @return array{string, string, string} */
     private function seedHistory(): array
     {
-        $summary = $this->invoke('seed', 0, 'snapshot:create', 'src', '--pin=before', '--format=json');
+        file_put_contents($this->root . '/project/qmx.yaml', "paths: [src]\n");
+        $summary = $this->invoke('seed', 0, 'snapshot:create', '--pin=before', '--format=json');
         $id = json_decode($summary, true, flags: \JSON_THROW_ON_ERROR)['id'];
         $history = glob($this->root . '/cache/snapshots/*/*.qmx');
         self::assertIsArray($history);
@@ -237,6 +265,15 @@ final class SnapshotCancellationTest extends TestCase
     private function invoke(string $point, int $exit, string ...$arguments): string
     {
         $script = <<<'PHP'
+            namespace Qualimetrix\Analysis\Run\Pipeline {
+                function hrtime($numeric = false) {
+                    $caller = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 2)[1];
+                    if (($caller['class'] ?? null) === AnalysisPipeline::class) {
+                        file_put_contents('../pipeline', $caller['function'] . ';', FILE_APPEND);
+                    }
+                    return \hrtime($numeric);
+                }
+            }
             namespace Qualimetrix\Core\FileTarget\Publication {
                 function fwrite($handle, $bytes) {
                     $path = stream_get_meta_data($handle)['uri'] ?? '';
@@ -300,8 +337,28 @@ final class SnapshotCancellationTest extends TestCase
                 }
             }
             namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite {
+                function array_column(...$args) {
+                    // Schema initialization runs after scratch acquisition and before analysis.
+                    if (str_starts_with($GLOBALS['point'], 'writer')) {
+                        file_put_contents('../injected', $GLOBALS['point']);
+                        if ($GLOBALS['point'] === 'writer-unavailable') {
+                            throw new \RuntimeException('Writer unavailable');
+                        }
+                        try {
+                            posix_kill(getmypid(), SIGTERM);
+                        } catch (\Amp\CancelledException $cancelled) {
+                            if ($GLOBALS['point'] === 'writer') {
+                                throw $cancelled;
+                            }
+                            if ($GLOBALS['point'] === 'writer-refused') {
+                                throw new \RuntimeException('Writer unavailable');
+                            }
+                        }
+                    }
+                    return \array_column(...$args);
+                }
                 function unlink($path) {
-                    if ($GLOBALS['point'] === 'fixed-unlink' && file_get_contents($path, false, null, 0, 16) === "SQLite format 3\0") {
+                    if (in_array($GLOBALS['point'], ['fixed-unlink', 'stale-unlink'], true) && file_get_contents($path, false, null, 0, 16) === "SQLite format 3\0") {
                         $GLOBALS['point'] = 'recovered';
                         file_put_contents('../injected', $path, FILE_APPEND);
                         posix_kill(getmypid(), SIGTERM);
