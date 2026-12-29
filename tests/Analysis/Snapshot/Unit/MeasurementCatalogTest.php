@@ -10,6 +10,8 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\Complexity\Npath\NpathArithmetic;
 use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementCatalog;
+use RuntimeException;
+use stdClass;
 use UnexpectedValueException;
 
 #[CoversClass(MeasurementCatalog::class)]
@@ -19,12 +21,72 @@ final class MeasurementCatalogTest extends TestCase
     private const array DECLARATION = ['declaration', 'measured', null, null];
 
     #[Test]
+    #[TestWith(['group'])]
+    #[TestWith(['sample'])]
+    #[TestWith(['definition'])]
+    public function itChecksHeadroomBeforeIndexingAbsences(string $step): void
+    {
+        $deny = new stdClass();
+        $deny->step = 'group';
+        $failure = new RuntimeException('Insufficient memory.');
+        $catalog = new MeasurementCatalog(static function (int $bytes) use ($step, $deny, $failure): void {
+            if ($deny->step === $step && $bytes > 0) {
+                throw $failure;
+            }
+        }, ['declarationLines' => [], 'measuredFiles' => ['Widget.php' => true]], []);
+        $catalog->summary(['scope', 'covered']);
+        $this->expectExceptionObject($failure);
+        $catalog->summary(['absence', 'class', 'computed.cost', 0, 1]);
+        $deny->step = 'sample';
+        $catalog->summary(['sample', self::OWNER]);
+        $catalog->mode('full', null);
+        $deny->step = 'definition';
+        $catalog->define(3, 'class', 'computed.cost', ['declaration', 'configured', 'class', 'null']);
+    }
+
+    #[Test]
+    #[TestWith(['duplicate', 'Duplicate computed absence.'])]
+    #[TestWith(['incomplete', 'Incomplete computed absence.'])]
+    #[TestWith(['late-key', 'Invalid computed absence key.'])]
+    public function itClosesEachAbsenceGroupBeforeTheNextOne(string $fault, string $reason): void
+    {
+        $catalog = new MeasurementCatalog(static function (int $bytes): void {}, [
+            'declarationLines' => [], 'measuredFiles' => [],
+        ], []);
+        $catalog->summary(['scope', 'covered']);
+        $group = ['absence', 'class', 'computed.cost', 1, 0];
+        $catalog->summary($group);
+        $catalog->summary(['missing', 'a']);
+        if ($fault !== 'incomplete') {
+            $catalog->summary(['sample', self::OWNER]);
+        }
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage($reason);
+        $catalog->summary(match ($fault) {
+            'duplicate' => $group,
+            'incomplete' => ['absence', 'class', 'computed.other', 0, 1],
+            default => ['missing', 'b'],
+        });
+    }
+
+    #[Test]
+    public function itSkipsFormulaTotalsForDeclarationOnlyRuns(): void
+    {
+        $catalog = self::catalog('none', 'only architecture rules were selected');
+        $catalog->define(1, 'class', 'computed.cost', ['declaration', 'configured', 'class', '42']);
+        self::logicalSubject($catalog);
+        self::classSubject($catalog, 2);
+        self::fileSubject($catalog, 3);
+        $catalog->finish();
+        $this->addToAssertionCount(1);
+    }
+
+    #[Test]
     #[TestWith(['valid'])]
     #[TestWith(['measured'])]
     #[TestWith(['builtin'])]
     #[TestWith(['unknown'])]
     #[TestWith(['wrong-level'])]
-    #[TestWith(['duplicate'])]
     #[TestWith(['repeat-sample'])]
     #[TestWith(['missing-sample'])]
     #[TestWith(['missing-key'])]
@@ -53,9 +115,6 @@ final class MeasurementCatalogTest extends TestCase
         }
         if ($case !== 'missing-sample') {
             $catalog->summary(['sample', $case === 'unknown-subject' ? 'other' : self::OWNER]);
-        }
-        if ($case === 'duplicate') {
-            $catalog->summary($group);
         }
         if ($case === 'too-many' || $case === 'repeat-sample') {
             $catalog->summary(['sample', $case === 'too-many' ? 'other' : self::OWNER]);

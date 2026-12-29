@@ -7,11 +7,17 @@ namespace Qualimetrix\Analysis\Snapshot\Format\Measurement;
 use Closure;
 use UnexpectedValueException;
 
-/** Match only the bounded examples reported by each configured formula. */
+/** Reconcile per-formula counts and bounded examples without indexing all values. */
 final class MeasurementAbsences
 {
-    /** @var array<string,true> */
+    /** @var array<string,array{int,int}> */
     private array $pending = [];
+    /** @var array<int,array{string,int,int}> Level and both reported counts by definition. */
+    private array $totals = [];
+    /** @var array<int,int> */
+    private array $present = [];
+    /** @var array<string,int> */
+    private array $population = [];
     /** @var array<string,array<string,array<string,true>>> */
     private array $samples = [];
     /** @var array<string,true> */
@@ -34,7 +40,7 @@ final class MeasurementAbsences
         if (isset($this->pending[$group])) {
             throw new UnexpectedValueException('Duplicate computed absence.');
         }
-        $this->pending[$group] = true;
+        $this->pending[$group] = [$missing, $empty];
         $this->level = $level;
         $this->key = $key;
         $this->remaining = $missing >= 3 || $empty >= 3 ? 3 : min(3, $missing + $empty);
@@ -69,26 +75,44 @@ final class MeasurementAbsences
         $this->samples[$this->level][$subject][$this->key] = true;
     }
 
-    public function configured(string $level, string $key): void
+    public function configured(int $definition, string $level, string $key): void
     {
-        unset($this->pending[$level . ':' . $key]);
+        $group = $level . ':' . $key;
+        ($this->checkpoint)(1024 + 256 * \count($this->totals));
+        [$missing, $empty] = $this->pending[$group] ?? [0, 0];
+        $this->totals[$definition] = [$level, $missing, $empty];
+        $this->present[$definition] = 0;
+        unset($this->pending[$group]);
     }
 
     public function subject(string $level, string $canonical): void
     {
+        $this->population[$level] = ($this->population[$level] ?? 0) + 1;
         $this->current = $this->samples[$level][$canonical] ?? [];
         unset($this->samples[$level][$canonical]);
     }
 
-    public function missing(string $key): bool
+    public function value(int $definition, string $key): void
     {
-        return isset($this->current[$key]);
+        if (isset($this->current[$key])) {
+            throw new UnexpectedValueException('Value contradicts computed absence.');
+        }
+        if (isset($this->present[$definition])) {
+            ++$this->present[$definition];
+        }
     }
 
     public function finish(): void
     {
         if ($this->pending !== [] || array_filter($this->samples) !== []) {
             throw new UnexpectedValueException('Unmatched computed absence.');
+        }
+        foreach ($this->totals as $definition => [$level, $missing, $empty]) {
+            // Subtract from the verified population; the two untrusted counts may overflow when added.
+            $available = ($this->population[$level] ?? 0) - $this->present[$definition];
+            if ($missing > $available || $empty !== $available - $missing) {
+                throw new UnexpectedValueException('Impossible computed absence count.');
+            }
         }
     }
 }

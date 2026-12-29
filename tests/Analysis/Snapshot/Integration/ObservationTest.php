@@ -100,6 +100,8 @@ final class ObservationTest extends TestCase
     private PreparedAnalysis $fixture;
     /** @var list<list<SourceOutcome>> */
     private array $deliveries = [];
+    /** @var array<string,array{levels:list<string>,formula:string}> */
+    private array $computedMetrics = [];
 
     /** @param list<SourceOutcome> $outcomes */
     private function recordOutcomes(array $outcomes): void
@@ -588,6 +590,27 @@ final class ObservationTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['', 'inflated'])]
+    #[TestWith([' class D {function go(){}}', 'inflated'])]
+    #[TestWith([' class D {}', 'reduced'])]
+    #[TestWith(['', 'omitted'])]
+    #[TestWith(['', 'overflow'])]
+    public function itChecksAbsenceTotalsBeyondTheThreeRecordedExamples(string $extra, string $fault): void
+    {
+        if (!\extension_loaded('sqlite3')) {
+            self::markTestSkipped('Requires ext-sqlite3.');
+        }
+        file_put_contents($this->root . '/src/A.php', '<?php class A {} class B {} class C {}' . $extra);
+        $this->computedMetrics['computed.cost'] = ['levels' => ['class'], 'formula' => 'm["complexity.wmc"] > 0 ? 1 : null'];
+        [$reader, $files, $id] = $this->recordSnapshot(self::limits());
+        $session = $files->hold($id)(hash('sha256', 'test-build'));
+        $reader->image($session, $files->projectKey(), $id);
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Impossible computed absence count.');
+        $reader->image(self::alterReadback($session, $fault), $files->projectKey(), $id);
+    }
+
+    #[Test]
     #[TestWith(['moved'])]
     #[TestWith(['summary'])]
     #[TestWith(['measurement'])]
@@ -696,6 +719,21 @@ final class ObservationTest extends TestCase
             }
             $site = null;
             foreach ($session->records($name) as $line) {
+                if ($fault === 'overflow' && $name === 'measurement' && RecordLine::decode($line)[0] === 'absence') {
+                    yield RecordLine::encode(['absence', 'class', 'computed.cost', \PHP_INT_MAX, \PHP_INT_MAX]);
+                    yield RecordLine::encode(['missing', 'complexity.wmc']);
+                    continue;
+                }
+                if ($fault === 'omitted' && $name === 'measurement' && \in_array(RecordLine::decode($line)[0], ['absence', 'sample'], true)) {
+                    continue;
+                }
+                if (($fault === 'inflated' || $fault === 'reduced') && $name === 'measurement') {
+                    $row = RecordLine::decode($line);
+                    if ($row[0] === 'absence') {
+                        self::assertSame(['absence', 'class', 'computed.cost', 0, $fault === 'inflated' ? 3 : 4], $row);
+                        $line = RecordLine::encode(['absence', 'class', 'computed.cost', 0, $fault === 'inflated' ? 4 : 3]);
+                    }
+                }
                 if ($fault === 'empty-relations' && $name === 'measurement') {
                     $row = RecordLine::decode($line);
                     if ($row[0] === 'measurements') {
@@ -1470,6 +1508,7 @@ final class ObservationTest extends TestCase
             [AbsolutePath::fromString($this->root . '/src')],
             [
                 'only_rules' => ['architecture.layer-violation'],
+                ...($this->computedMetrics === [] ? [] : ['computed_metrics' => $this->computedMetrics]),
                 'architecture' => ['layers' => [
                     ['name' => 'api', 'extends' => ['Lib\Ancestor']],
                     ['name' => 'rest', 'patterns' => ['**']],

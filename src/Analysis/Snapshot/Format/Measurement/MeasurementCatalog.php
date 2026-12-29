@@ -21,6 +21,7 @@ final class MeasurementCatalog
     private readonly MeasurementSummary $summary;
     private readonly MeasurementQuality $quality;
     private readonly MeasurementAbsences $absences;
+    private readonly bool $hasFiles;
 
     /**
      * @param Closure(int):void $checkpoint
@@ -30,6 +31,7 @@ final class MeasurementCatalog
     public function __construct(private readonly Closure $checkpoint, array $roster, array $names)
     {
         $this->subjects = new MeasurementSubjects($checkpoint, $roster, $names);
+        $this->hasFiles = $roster['measuredFiles'] !== [];
         $this->absences = new MeasurementAbsences($checkpoint);
         $this->summary = new MeasurementSummary($this->absences);
         $this->quality = new MeasurementQuality();
@@ -50,20 +52,28 @@ final class MeasurementCatalog
     /** @param list<mixed> $metadata */
     public function define(int $id, string $level, string $key, array $metadata): void
     {
-        if (SymbolLevel::tryFrom($level) === null || $key === '' || str_contains($key, ':')
-            || \count($metadata) !== 4 || !self::origin($level, $key, $metadata)
-            || !MeasurementQuality::definition($level, $key, $metadata)) {
-            throw new UnexpectedValueException('Invalid metric definition.');
-        }
-        $target = self::target($level, $metadata[0], $metadata[1]);
-        if ($metadata[1] === 'configured') {
-            $this->absences->configured($level, $key);
+        $target = self::definitionTarget($level, $key, $metadata);
+        if ($metadata[1] === 'configured' && $this->measured && $this->hasFiles) {
+            $this->absences->configured($id, $level, $key);
         }
         if (($id & ($id - 1)) === 0) {
             ($this->checkpoint)(128 * $id);
         }
         $this->levels[$id] = $target;
         $this->keys[$id] = $key;
+    }
+
+    /** @param list<mixed> $metadata */
+    private static function definitionTarget(string $level, string $key, array $metadata): string
+    {
+        if (SymbolLevel::tryFrom($level) === null || $key === '' || str_contains($key, ':')
+            || \count($metadata) !== 4 || !self::origin($level, $key, $metadata)
+            || !MeasurementQuality::definition($level, $key, $metadata)) {
+            throw new UnexpectedValueException('Invalid metric definition.');
+        }
+        [$storage, $origin] = $metadata;
+
+        return self::target($level, $storage, $origin);
     }
 
     private static function target(string $level, mixed $storage, mixed $origin): string
@@ -116,9 +126,7 @@ final class MeasurementCatalog
         if (!$this->measured || ($this->levels[$definition] ?? null) !== $this->current) {
             throw new UnexpectedValueException('Metric outside its declared scope.');
         }
-        if ($this->absences->missing($this->keys[$definition])) {
-            throw new UnexpectedValueException('Value contradicts computed absence.');
-        }
+        $this->absences->value($definition, $this->keys[$definition]);
         if (!$this->quality($this->keys[$definition], $value, $quality)) {
             throw new UnexpectedValueException('Invalid measurement quality.');
         }
