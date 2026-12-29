@@ -18,6 +18,7 @@ final class MeasurementCatalog
     private bool $measured;
     private readonly MeasurementSubjects $subjects;
     private readonly MeasurementSummary $summary;
+    private readonly MeasurementQuality $quality;
 
     /**
      * @param Closure(int):void $checkpoint
@@ -28,6 +29,7 @@ final class MeasurementCatalog
     {
         $this->subjects = new MeasurementSubjects($checkpoint, $roster, $names);
         $this->summary = new MeasurementSummary();
+        $this->quality = new MeasurementQuality();
     }
 
     /** @param list<mixed> $row */
@@ -46,7 +48,8 @@ final class MeasurementCatalog
     public function define(int $id, string $level, string $key, array $metadata): void
     {
         if (SymbolLevel::tryFrom($level) === null || $key === '' || str_contains($key, ':')
-            || \count($metadata) !== 4 || !self::origin($level, $key, $metadata)) {
+            || \count($metadata) !== 4 || !self::origin($level, $key, $metadata)
+            || !MeasurementQuality::definition($level, $key, $metadata)) {
             throw new UnexpectedValueException('Invalid metric definition.');
         }
         $target = self::target($level, $metadata[0], $metadata[1]);
@@ -93,6 +96,7 @@ final class MeasurementCatalog
     /** @param list<mixed> $metadata */
     public function subject(int $id, string $canonical, string $kind, ?int $logical, array $metadata): void
     {
+        $this->quality->finishSubject();
         $this->subjects->accept($id, $canonical, $kind, $logical, $metadata);
         $this->current = match ($kind) {
             'function', 'method' => 'callable',
@@ -113,14 +117,16 @@ final class MeasurementCatalog
     private function quality(string $key, int|float $value, int $quality): bool
     {
         return match ($key) {
-            'design.dit' => $this->current === 'class' && \in_array($quality, [0, 1, 2], true),
-            'complexity.npath' => $this->current === 'callable' && ($quality === 1 || [$quality, $value] === [3, 1_000_000_000]),
+            'design.dit' => $this->quality->depth($value, $quality),
+            'design.dit-unresolved' => $this->quality->unresolved($value, $quality),
+            'complexity.npath' => MeasurementQuality::paths($value, $quality),
             default => $quality === 0,
         };
     }
 
     public function finish(): void
     {
+        $this->quality->finishSubject();
         $this->subjects->finish();
     }
 }

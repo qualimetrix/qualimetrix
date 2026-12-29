@@ -1,0 +1,224 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Tests\Analysis\Snapshot\Unit;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Evidence\Complexity\Npath\NpathArithmetic;
+use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementCatalog;
+use UnexpectedValueException;
+
+#[CoversClass(MeasurementCatalog::class)]
+final class MeasurementCatalogTest extends TestCase
+{
+    private const string OWNER = 'declaration:class:App\Widget@Widget.php';
+    private const array DECLARATION = ['declaration', 'measured', null, null];
+
+    #[Test]
+    #[TestWith([0, 1, 0, 1])]
+    #[TestWith([2, 2, 1, NpathArithmetic::LIMIT])]
+    #[TestWith([null, null, 1, NpathArithmetic::LIMIT - 1])]
+    #[TestWith([null, null, null, 1])]
+    public function itAcceptsOnlyLocalDepthEvidenceAndTheProducerSaturationBoundary(?int $depth, ?int $quality, ?int $flag, int $paths): void
+    {
+        $catalog = self::atClass();
+        if ($depth !== null && $quality !== null) {
+            $catalog->value(1, $depth, $quality);
+        }
+        if ($flag !== null) {
+            $catalog->value(2, $flag, 0);
+        }
+        $catalog->value(4, 2, 0);
+        self::methodSubject($catalog);
+        $catalog->value(3, $paths, $paths === NpathArithmetic::LIMIT ? 3 : 1);
+        self::fileSubject($catalog);
+        $catalog->finish();
+        $this->addToAssertionCount(1);
+    }
+
+    #[Test]
+    #[TestWith([1, 1, 1])]
+    #[TestWith([1, 2, 0])]
+    #[TestWith([2, 0, 1])]
+    #[TestWith([2, 0, 0])]
+    #[TestWith([2, 1, null])]
+    #[TestWith([2, 2, null])]
+    #[TestWith([null, null, 0])]
+    #[TestWith([1.0, 1, 0])]
+    #[TestWith([-1, 1, 0])]
+    #[TestWith([0, 2, 1])]
+    #[TestWith([2, 1, 0.0])]
+    #[TestWith([null, null, 2])]
+    #[TestWith([null, null, -1])]
+    public function itRejectsContradictoryDepthBeforeChangingSubject(int|float|null $depth, ?int $quality, int|float|null $flag): void
+    {
+        $catalog = self::atClass();
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Invalid measurement quality.');
+        if ($depth !== null && $quality !== null) {
+            $catalog->value(1, $depth, $quality);
+        }
+        if ($flag !== null) {
+            $catalog->value(2, $flag, 0);
+        }
+        self::methodSubject($catalog);
+    }
+
+    #[Test]
+    public function itChecksTheLastDepthEvenWhenTheFlagPrecedesIt(): void
+    {
+        $catalog = self::catalog();
+        $catalog->define(1, 'class', 'design.dit-unresolved', self::DECLARATION);
+        $catalog->define(2, 'class', 'design.dit', self::DECLARATION);
+        self::logicalSubject($catalog);
+        self::fileSubject($catalog, 2);
+        self::methodSubject($catalog);
+        self::classSubject($catalog, 4);
+        $catalog->value(1, 1, 0);
+        $catalog->value(2, 2, 1);
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Invalid measurement quality.');
+        $catalog->finish();
+    }
+
+    #[Test]
+    #[TestWith([NpathArithmetic::LIMIT, 1])]
+    #[TestWith([NpathArithmetic::LIMIT + 1, 1])]
+    #[TestWith([NpathArithmetic::LIMIT + 1, 3])]
+    #[TestWith([NpathArithmetic::LIMIT - 1, 3])]
+    #[TestWith([NpathArithmetic::LIMIT * 1.0, 3])]
+    #[TestWith([1.0, 1])]
+    #[TestWith([0, 1])]
+    #[TestWith([-1, 1])]
+    #[TestWith([1, 0])]
+    #[TestWith([1, 2])]
+    public function itRejectsInvalidCallablePaths(int|float $value, int $quality): void
+    {
+        $catalog = self::atClass();
+        self::methodSubject($catalog);
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Invalid measurement quality.');
+        $catalog->value(3, $value, $quality);
+    }
+
+    #[Test]
+    #[TestWith([2, 1])]
+    #[TestWith([4, 2])]
+    public function itRejectsQualityOnUnqualifiedKeys(int $definition, int $quality): void
+    {
+        $catalog = self::atClass();
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Invalid measurement quality.');
+        $catalog->value($definition, 1, $quality);
+    }
+
+    #[Test]
+    #[TestWith(['full', null, 3])]
+    #[TestWith(['full', null, 99])]
+    #[TestWith(['none', 'only architecture rules were selected', 4])]
+    public function itRejectsValuesOutsideTheDeclaredScopeOrMode(string $mode, ?string $reason, int $definition): void
+    {
+        $catalog = self::atClass($mode, $reason);
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Metric outside its declared scope.');
+        $catalog->value($definition, 1, 0);
+    }
+
+    #[Test]
+    #[TestWith(['none', null])]
+    #[TestWith(['full', 'unexpected'])]
+    #[TestWith(['partial', null])]
+    public function itRejectsInvalidModeAndReason(string $mode, ?string $reason): void
+    {
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Invalid measurement mode.');
+        self::catalog($mode, $reason);
+    }
+
+    /** @param list<mixed> $metadata */
+    #[Test]
+    #[TestWith(['unknown', 'cost', self::DECLARATION])]
+    #[TestWith(['class', '', self::DECLARATION])]
+    #[TestWith(['class', 'internal:key', self::DECLARATION])]
+    #[TestWith(['class', 'cost', ['declaration', 'measured', null]])]
+    #[TestWith(['class', 'cost', ['declaration', 'measured', 'cost', null]])]
+    #[TestWith(['class', 'cost', ['declaration', 'unknown', 'class', '42']])]
+    #[TestWith(['class', 'cost.avg', ['declaration', 'aggregation', 'cost', 'max']])]
+    #[TestWith(['class', 'computed.cost', ['declaration', 'configured', 'namespace', '42']])]
+    #[TestWith(['project', 'health.cost', ['aggregate', 'builtin', 'class', '42']])]
+    #[TestWith(['class', 'computed.cost', ['declaration', 'configured', 'class', '']])]
+    #[TestWith(['class', 'design.dit', ['declaration', 'configured', 'class', '42']])]
+    #[TestWith(['class', 'complexity.npath', self::DECLARATION])]
+    #[TestWith(['class', 'design.dit-unresolved', ['logical', 'measured', null, null]])]
+    public function itRejectsInvalidDefinitions(string $level, string $key, array $metadata): void
+    {
+        $catalog = self::catalog();
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Invalid metric definition.');
+        $catalog->define(1, $level, $key, $metadata);
+    }
+
+    #[Test]
+    #[TestWith(['file', 'logical', 'measured', null, null])]
+    #[TestWith(['class', 'aggregate', 'measured', null, null])]
+    #[TestWith(['class', 'logical', 'configured', 'class', '42'])]
+    public function itRejectsImpossibleStorage(string $level, string $scope, string $origin, ?string $source, ?string $detail): void
+    {
+        $catalog = self::catalog();
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Invalid metric scope.');
+        $catalog->define(1, $level, 'computed.cost', [$scope, $origin, $source, $detail]);
+    }
+
+    private static function catalog(string $mode = 'full', ?string $reason = null): MeasurementCatalog
+    {
+        $catalog = new MeasurementCatalog(static function (int $bytes): void {}, [
+            'declarationLines' => [self::OWNER => 2], 'analyzedFiles' => ['Widget.php'], 'inspectionFailures' => [],
+            'measuredFiles' => ['Widget.php' => true],
+        ], [self::OWNER => 'App\Widget']);
+        $catalog->summary(['scope', 'covered']);
+        $catalog->mode($mode, $reason);
+
+        return $catalog;
+    }
+
+    private static function atClass(string $mode = 'full', ?string $reason = null): MeasurementCatalog
+    {
+        $catalog = self::catalog($mode, $reason);
+        $catalog->define(1, 'class', 'design.dit', self::DECLARATION);
+        $catalog->define(2, 'class', 'design.dit-unresolved', self::DECLARATION);
+        $catalog->define(3, 'callable', 'complexity.npath', self::DECLARATION);
+        $catalog->define(4, 'class', 'complexity.wmc', self::DECLARATION);
+        $catalog->define(5, 'project', 'computed.cost', ['aggregate', 'configured', 'namespace', '42']);
+        $catalog->define(6, 'class', 'complexity.npath.max', ['declaration', 'aggregation', 'complexity.npath', 'max']);
+        $catalog->define(7, 'namespace', 'health.overall', ['aggregate', 'builtin', 'namespace', '42']);
+        self::logicalSubject($catalog);
+        self::classSubject($catalog, 2);
+
+        return $catalog;
+    }
+
+    private static function logicalSubject(MeasurementCatalog $catalog): void
+    {
+        $catalog->subject(1, 'class:App\Widget', 'logical', null, ['App', 'Widget', null, null, null, null, null, null, false]);
+    }
+
+    private static function classSubject(MeasurementCatalog $catalog, int $id): void
+    {
+        $catalog->subject($id, self::OWNER, 'class', 1, ['App', 'Widget', null, 'Widget.php', 2, 0, null, null, false]);
+    }
+
+    private static function methodSubject(MeasurementCatalog $catalog): void
+    {
+        $catalog->subject(3, 'declaration:callable:App\Widget::run@Widget.php', 'method', null, ['App', 'Widget', 'run', 'Widget.php', 3, 0, 'method', self::OWNER, false]);
+    }
+
+    private static function fileSubject(MeasurementCatalog $catalog, int $id = 4): void
+    {
+        $catalog->subject($id, 'file:Widget.php', 'file', null, [null, null, null, 'Widget.php', null, null, null, null, false]);
+    }
+}
