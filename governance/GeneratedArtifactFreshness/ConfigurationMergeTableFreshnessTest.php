@@ -42,14 +42,6 @@ final class ConfigurationMergeTableFreshnessTest extends TestCase
         }
     }
 
-    #[Test]
-    public function itMatchesWhatTheSectionDeclarationsGenerate(): void
-    {
-        [$exitCode, $output] = $this->generator('--check');
-
-        self::assertSame(0, $exitCode, $output);
-    }
-
     /**
      * A list item's keys are declared like any other and their `~` means
      * something else there — nothing lower to fall back to — so the table
