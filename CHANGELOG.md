@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Parallel checks retain less dependency data in memory, leaving more room for large `--format=metrics` reports.
+- Unix workers now use a short private socket path and reject overlong addresses before the system can truncate them and leave stale sockets.
 - Concurrent first snapshot saves can share newly created history directories and a lock without losing a publication to the creation race.
 - Quoted numeric metric keys in computed formulas now report an unknown key (exit 3) instead of an internal error (exit 5).
 - `snapshot:diff` frees both graphs before comparing architecture views, reducing peak memory on large comparisons.

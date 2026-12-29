@@ -495,6 +495,8 @@ Every key and the levels it stands at: [Metric Keys](metrics.md). Other computed
 Use `bin/qmx check src/ --format=metrics` to see all available metrics and their exact keys for your project.
 
 !!! warning "Unknown metric references"
+    A quoted numeric key such as `m["10"]` is also checked as a string. An unknown key is a configuration error (exit 3), even with `??`.
+
     If a formula references a metric key that does not exist (e.g., a typo like `m["complexity.ccn.abg"]` instead of `m["complexity.ccn.avg"]`), Qualimetrix will report a clear error instead of silently returning zero. Use `??` when a fallback is meaningful for your formula; absent inputs differ from choosing 0 or a neutral value.
 
 !!! warning "Metrics a level does not carry"

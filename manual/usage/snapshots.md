@@ -44,6 +44,8 @@ alone cannot establish freshness.
 With no paths, `snapshot:create` uses the project's configured scope. Each
 successful creation gets a different ID, even within the same minute. A pin
 is an immutable label. Use the complete ID for lookup.
+Concurrent writers to a new history share its first lock. Each successful
+writer receives its own ID.
 
 `snapshot:show` reports the scope fingerprint, completeness, file, declaration
 and dependency counts, view names and failures. Repeated sites count separately.
