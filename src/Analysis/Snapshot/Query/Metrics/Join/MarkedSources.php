@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Query\Metrics\Join;
 
 use Closure;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
 
+/** @phpstan-import-type Occurrences from JoinPopulation */
 final class MarkedSources
 {
     /** @var array<string,int> */
@@ -19,11 +19,12 @@ final class MarkedSources
     private readonly Closure $marked;
 
     /**
+     * @param Occurrences $dependencies
      * @param callable(string,string,string):bool $marked
      * @param Closure(int):void $checkpoint
      */
     public function __construct(
-        private readonly GraphObservation $graph,
+        private readonly array $dependencies,
         private readonly JoinPopulation $population,
         callable $marked,
         private readonly int $limit,
@@ -39,7 +40,7 @@ final class MarkedSources
         }
         $from = $this->population->owner($source);
         $to = $this->population->owner($target);
-        $edge = $this->graph->input->dependencies[$ordinal];
+        $edge = $this->dependencies[$ordinal];
         if (!($this->marked)($from, $to, $edge->type->value)) {
             return 'unmarked';
         }
@@ -78,7 +79,7 @@ final class MarkedSources
     /** @return array<string,mixed> */
     private function site(int $ordinal, string $subject): array
     {
-        $edge = $this->graph->input->dependencies[$ordinal];
+        $edge = $this->dependencies[$ordinal];
         $source = $this->population->canonical($edge->sourceLogical()->toString());
         $observedTarget = $edge->targetLogical()->toString();
         $target = $this->population->canonical($observedTarget);

@@ -16,16 +16,11 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObse
 use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyLocation;
 use Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
-use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallEvidence;
-use Qualimetrix\Analysis\Snapshot\Format\LoadedSnapshot;
-use Qualimetrix\Analysis\Snapshot\Format\Publication;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\ConsumerTargets;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\JoinPopulation;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\MarkedSources;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\SiteCounts;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\MetricJoin;
-use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\ClassType;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
@@ -35,6 +30,10 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 use RuntimeException;
 use UnexpectedValueException;
 
+/**
+ * @phpstan-import-type JoinInput from JoinPopulation
+ * @phpstan-import-type Membership from JoinPopulation
+ */
 #[CoversClass(MetricJoin::class)]
 #[CoversClass(JoinPopulation::class)]
 #[CoversClass(ConsumerTargets::class)]
@@ -64,7 +63,9 @@ final class MetricJoinTest extends TestCase
     #[Test]
     public function itCountsOtherOwnersOnceAndSeparatesZeroFromExcludedIncomingSites(): void
     {
-        $join = new MetricJoin(self::loaded(), 'consumers', 'view', 1, self::checkpoint());
+        $input = self::input();
+        $input['marks'] = null;
+        $join = new MetricJoin($input, 'consumers', 'view', 1, self::checkpoint());
         $target = self::key(self::TARGET);
         $eligible = array_fill_keys([$target, self::key('Dup'), self::key('Unknown'), self::key('Zero'), self::key('Peer')], true);
         $answer = $join->summary($eligible, [self::key('dup') => true]);
@@ -93,7 +94,7 @@ final class MetricJoinTest extends TestCase
     #[Test]
     public function itKeepsAllDirectionsBeforeFilteringAndIndexesExactSourcesInOccurrenceOrder(): void
     {
-        $join = new MetricJoin(self::loaded(), 'marked', 'view', 3, self::checkpoint());
+        $join = new MetricJoin(self::input(), 'marked', 'view', 3, self::checkpoint());
         $subject = self::key('source');
         $summary = $join->summary([$subject => true], [self::key('Peer') => true]);
         self::assertSame(['outside' => 2, 'unassigned' => 2, 'uncertain' => 2, 'marked' => 8, 'unmarked' => 2], $summary['sites']);
@@ -132,7 +133,7 @@ final class MetricJoinTest extends TestCase
     #[Test]
     public function itFollowsUnrestrictedMarksToExternalAndUnresolvedTargetsOnlyInsideTheView(): void
     {
-        $join = new MetricJoin(self::loaded(), 'marked', 'view', 20, self::checkpoint());
+        $join = new MetricJoin(self::input(), 'marked', 'view', 20, self::checkpoint());
         $items = $join->preview(self::key('source'))['sites']['items'];
         self::assertSame([0, 1, 3, 9, 10, 13], array_column($items, 'ordinal'));
         self::assertSame(['external', 'unresolved'], [$items[3]['status'], $items[4]['status']]);
@@ -143,14 +144,39 @@ final class MetricJoinTest extends TestCase
     public function itRefusesAMissingAssignmentEvenForAnIsolate(): void
     {
         $this->expectException(UnexpectedValueException::class);
-        new MetricJoin(self::loaded('Zero'), 'marked', 'view', 1, self::checkpoint());
+        new MetricJoin(self::input('Zero'), 'marked', 'view', 1, self::checkpoint());
     }
 
     #[Test]
-    public function itRejectsAnUnknownViewBeforeJoining(): void
+    public function itRejectsADuplicateAssignmentFromAStream(): void
     {
+        $input = self::input();
+        $input['groupings'] = (static function (): iterable {
+            yield from self::groupings();
+            yield from self::groupings();
+        })();
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Duplicate view assignment.');
+        new MetricJoin($input, 'consumers', 'view', 1, self::checkpoint());
+    }
+
+    #[Test]
+    public function itRejectsAnAssignmentOutsideTheObservedUniverse(): void
+    {
+        $input = self::input();
+        array_pop($input['observedNames']);
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Unexpected view assignment.');
+        new MetricJoin($input, 'marked', 'view', 1, self::checkpoint());
+    }
+
+    #[Test]
+    public function itRequiresAMarkPredicateForMarkedDirections(): void
+    {
+        $input = self::input();
+        $input['marks'] = null;
         $this->expectException(InvalidArgumentException::class);
-        new MetricJoin(self::loaded(), 'consumers', 'VIEW', 1, self::checkpoint());
+        new MetricJoin($input, 'marked', 'view', 1, self::checkpoint());
     }
 
     #[Test]
@@ -162,7 +188,7 @@ final class MetricJoinTest extends TestCase
                 throw new RuntimeException('budget');
             }
         };
-        $join = new MetricJoin(self::loaded(), 'marked', 'view', 2, $checkpoint);
+        $join = new MetricJoin(self::input(), 'marked', 'view', 2, $checkpoint);
         $budget->available = 0;
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('budget');
@@ -212,38 +238,38 @@ final class MetricJoinTest extends TestCase
         return $graph;
     }
 
-    private static function loaded(?string $skip = null): LoadedSnapshot
+    /** @return iterable<string,Membership> */
+    private static function groupings(?string $skip = null): iterable
     {
-        $facts = self::createStub(AssignmentRead::class);
-        $facts->method('viewNames')->willReturn(['view']);
-        $facts->method('metadata')->willReturn(['provisional' => true]);
-        $facts->method('observedNames')->willReturn(array_keys(self::OWNERS));
-        $rows = [];
         foreach (self::OWNERS as $name => $owner) {
             if ($name !== $skip) {
-                $rows[] = [
-                    'viewName' => 'view', 'observedName' => $name, 'matches' => $owner === null ? [] : [['layerName' => $owner]],
-                    'undecided' => $name === 'Maybe' ? ['z'] : [], 'contenders' => ['z'],
+                yield $name => [
+                    'groups' => $owner === null ? [] : [$owner],
+                    'uncertain' => $name === 'Maybe',
+                    'provisional' => true,
                 ];
             }
         }
-        $facts->method('assignments')->willReturn($rows);
-        $mark = ['target' => 'b', 'allowCycle' => true];
-        $facts->method('policy')->willReturn(['allow' => [
-            ['source' => 'z', 'targets' => [
-                $mark + ['relations' => ['new']], $mark + ['relations' => ['new', 'docblock']],
-                ['target' => 'lib', 'allowCycle' => true, 'relations' => null],
-            ]],
-            ['source' => 'a', 'targets' => [$mark]],
-            ['source' => 'b', 'targets' => [$mark, ['target' => 'z', 'allowCycle' => false]]],
-        ]]);
-        $digest = str_repeat('a', 64);
-        $publication = new Publication($digest, $digest, $digest, Publication::newId(0, $digest, $digest), 0, HistoryCategory::Explicit, null);
+    }
 
-        return new LoadedSnapshot($publication, [], [
-            'outcomes' => [], 'measuredFiles' => [], 'roots' => [], 'analyzedFiles' => [], 'generatedExcludedFiles' => [],
-            'excluded' => [], 'failures' => [], 'declarationLines' => [], 'reusable' => false, 'retries' => 0,
-            'removedPaths' => [], 'inspectionFailures' => [], 'selection' => [], 'scope' => [],
-        ], [false, false, null], new InstallEvidence(false, [], [], [], false), self::graph(), $facts);
+    /** @return JoinInput */
+    private static function input(?string $skip = null): array
+    {
+        $graph = self::graph();
+
+        return [
+            'dependencies' => $graph->input->dependencies,
+            'declarations' => $graph->input->declarations,
+            'canonicalByFold' => $graph->input->canonicalByFold,
+            'statusByFold' => $graph->statusByFold,
+            'observedNames' => array_keys(self::OWNERS),
+            'groupings' => self::groupings($skip),
+            'provisional' => true,
+            'marks' => static fn(string $from, string $to, string $kind): bool => match ([$from, $to]) {
+                ['z', 'b'] => \in_array($kind, ['new', 'docblock'], true),
+                ['z', 'lib'], ['a', 'b'], ['b', 'b'] => true,
+                default => false,
+            },
+        ];
     }
 }

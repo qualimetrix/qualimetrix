@@ -6,24 +6,29 @@ namespace Qualimetrix\Analysis\Snapshot\Query\Metrics;
 
 use Closure;
 use InvalidArgumentException;
-use Qualimetrix\Analysis\Snapshot\Format\LoadedSnapshot;
-use Qualimetrix\Analysis\Snapshot\Query\Graph\Grouping;
-use Qualimetrix\Analysis\Snapshot\Query\Graph\QuestionNames;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\ConsumerTargets;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\JoinPopulation;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\MarkedSources;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\SiteCounts;
 
-/** Direct occurrences are counted before any metric or display filter. */
+/**
+ * Direct occurrences are counted before any metric or display filter.
+ * The caller resolves the exact view and supplies its groupings and marks.
+ *
+ * @phpstan-import-type JoinInput from JoinPopulation
+ */
 final readonly class MetricJoin
 {
     private ConsumerTargets|MarkedSources $ranking;
     private SiteCounts $counts;
     private bool $provisional;
 
-    /** @param Closure(int):void $checkpoint */
+    /**
+     * @param JoinInput $input
+     * @param Closure(int):void $checkpoint
+     */
     public function __construct(
-        LoadedSnapshot $loaded,
+        array $input,
         private string $mode,
         private string $view,
         int $limit,
@@ -33,17 +38,19 @@ final readonly class MetricJoin
             throw new InvalidArgumentException('Invalid metric join or limit.');
         }
         $checkpoint(4096);
-        $graph = $loaded->graph;
-        $facts = $loaded->assignments;
-        $names = new QuestionNames($graph->input->canonicalByFold, $graph->statusByFold, $limit);
-        $grouping = Grouping::resolve($facts, $names, 'view:' . $view);
-        $this->provisional = $facts->metadata($view)['provisional'];
-        $population = new JoinPopulation($graph, $facts, $view, $checkpoint);
+        $this->provisional = $input['provisional'];
+        $population = new JoinPopulation($input, $checkpoint);
         $this->counts = new SiteCounts($mode);
         $this->ranking = $mode === 'consumers'
             ? new ConsumerTargets($limit, $checkpoint)
-            : new MarkedSources($graph, $population, $this->marks($loaded, $grouping, $checkpoint), $limit, $checkpoint);
-        foreach ($graph->input->dependencies as $ordinal => $edge) {
+            : new MarkedSources(
+                $input['dependencies'],
+                $population,
+                $input['marks'] ?? throw new InvalidArgumentException('Missing metric join marks.'),
+                $limit,
+                $checkpoint,
+            );
+        foreach ($input['dependencies'] as $ordinal => $edge) {
             $checkpoint(4096);
             $source = $population->canonical($edge->sourceLogical()->toString());
             $target = $population->canonical($edge->targetLogical()->toString());
@@ -52,28 +59,6 @@ final readonly class MetricJoin
                 ? $this->ranking->observe($population, $source, $target, $reason)
                 : $this->ranking->observe($ordinal, $source, $target, $reason));
         }
-    }
-
-    /**
-     * The saved policy is already resident. Reserve for the additional pair and kind indexes.
-     *
-     * @param Closure(int):void $checkpoint
-     *
-     * @return callable(string,string,string):bool
-     */
-    private function marks(LoadedSnapshot $loaded, Grouping $grouping, Closure $checkpoint): callable
-    {
-        $bytes = 4096;
-        foreach ($loaded->assignments->policy($this->view)['allow'] as $entry) {
-            foreach ($entry['targets'] as $target) {
-                if ($target['allowCycle'] === true) {
-                    $bytes += 1024 + 128 * \count($target['relations'] ?? []);
-                }
-            }
-        }
-        $checkpoint($bytes);
-
-        return $grouping->returnMarks();
     }
 
     public function countFor(string $subject): int

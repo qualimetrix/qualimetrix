@@ -5,31 +5,44 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Query\Metrics\Join;
 
 use Closure;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
-use Qualimetrix\Analysis\Snapshot\Query\Graph\Grouping;
-use Qualimetrix\Analysis\Snapshot\Query\Views\ViewQuery;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use UnexpectedValueException;
 
-/** @phpstan-import-type Membership from Grouping */
+/**
+ * @phpstan-type Membership array{groups:list<string>,uncertain:bool,provisional:bool}
+ * @phpstan-type Occurrences list<\Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency>
+ * @phpstan-type JoinInput array{
+ *     dependencies: Occurrences,
+ *     declarations: list<\Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration>,
+ *     canonicalByFold: array<string,string>,
+ *     statusByFold: array<string,'declared'|'external'|'unresolved'>,
+ *     groupings: iterable<string,Membership>,
+ *     observedNames: list<string>,
+ *     provisional: bool,
+ *     marks: (callable(string,string,string):bool)|null
+ * }
+ */
 final class JoinPopulation
 {
+    /** @var array<string,string> */
+    private readonly array $canonicalByFold;
+    /** @var array<string,string> */
+    private readonly array $statusByFold;
     /** @var array<string,Membership> */
     private array $owners = [];
     /** @var array<string,list<string>> */
     private array $declarations = [];
 
-    /** @param Closure(int):void $checkpoint */
-    public function __construct(
-        private readonly GraphObservation $graph,
-        AssignmentRead $facts,
-        string $view,
-        Closure $checkpoint,
-    ) {
-        $checkpoint(4096 + 32 * \count($graph->input->canonicalByFold));
-        $names = $facts->observedNames();
-        foreach ((new ViewQuery())->groupings($facts, $view) as $name => $membership) {
+    /**
+     * @param JoinInput $input
+     * @param Closure(int):void $checkpoint
+     */
+    public function __construct(array $input, Closure $checkpoint)
+    {
+        $this->canonicalByFold = $input['canonicalByFold'];
+        $this->statusByFold = $input['statusByFold'];
+        $names = $input['observedNames'];
+        foreach ($input['groupings'] as $name => $membership) {
             $checkpoint(2048 + 96 * \count($this->owners));
             if (isset($this->owners[$name])) {
                 throw new UnexpectedValueException('Duplicate view assignment.');
@@ -44,7 +57,7 @@ final class JoinPopulation
         if (\count($this->owners) !== \count($names)) {
             throw new UnexpectedValueException('Unexpected view assignment.');
         }
-        foreach ($graph->input->declarations as $position => $fact) {
+        foreach ($input['declarations'] as $position => $fact) {
             $checkpoint(4096 + 128 * $position);
             $path = $fact->declaration;
             $this->declarations[$this->canonical($path->logical->toString())][] = $path->toCanonical();
@@ -53,7 +66,7 @@ final class JoinPopulation
 
     public function canonical(string $observed): string
     {
-        return $this->graph->input->canonicalByFold[ClassNameSpelling::fold($observed)];
+        return $this->canonicalByFold[ClassNameSpelling::fold($observed)];
     }
 
     /** @return list<string> */
@@ -64,7 +77,7 @@ final class JoinPopulation
 
     public function status(string $name): string
     {
-        return $this->graph->statusByFold[ClassNameSpelling::fold($name)];
+        return $this->statusByFold[ClassNameSpelling::fold($name)];
     }
 
     public function exclusion(string $name): ?string
