@@ -143,6 +143,15 @@ final class ComputedMetricExpressionTest extends TestCase
         );
     }
 
+    #[Test]
+    public function itPreservesNumericStringKeysInFirstReadOrder(): void
+    {
+        self::assertSame(
+            ['10', '010', '-10', '0'],
+            $this->expression->keysOf('m["10"] + m["010"] + m["-10"] + m["0"] + m["10"]'),
+        );
+    }
+
     /**
      * The reason this reads the tree rather than the text: whether a key is
      * needed is a fact about each occurrence, and a name-keyed pattern cannot
