@@ -31,7 +31,10 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeReason;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Analysis\Run\Contract\Observation\ObservationRequest;
+use Qualimetrix\Analysis\Run\Contract\Observation\ObservedAnalysisInterface;
+use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult;
+use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Analysis\Run\Discovery\Scope\ScopeFacts;
 use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
 use Qualimetrix\Analysis\Run\ExcludeBinding\UnmatchedExcludeAudit;
@@ -217,6 +220,37 @@ final class CollectionEvidenceTest extends TestCase
         self::assertNull($ordinary->observations?->assignment);
         $this->expectExceptionMessage('single-use');
         $this->preparation->prepareObserved($configuration, CollectionMode::Full, $observation);
+    }
+
+    #[Test]
+    public function itDistinguishesADeclinedStartFromAnEmptyRunWithOrWithoutEvidence(): void
+    {
+        $container = $this->fixture->container();
+        $pipeline = $container->get(AnalysisPipelineInterface::class);
+        $reader = $container->get(ExternalSupertypeSourceInterface::class);
+        $spelling = $container->get(ExternalClassSpellingInterface::class);
+        self::assertInstanceOf(ObservedAnalysisInterface::class, $pipeline);
+        self::assertInstanceOf(DeclaredSupertypeReader::class, $reader);
+        self::assertInstanceOf(ExternalClassSpellingInterface::class, $spelling);
+        $configuration = $this->fixture->prepared()->runConfiguration;
+        $declined = new ObservationRequest($reader->declarationAttempts(0), $spelling, 500, 50000);
+        self::assertNull($pipeline->analyzeObserved($configuration, MetricRequirement::Required, $declined));
+        self::assertSame([], $this->probe->observing);
+
+        foreach ([1 => false, 500 => true] as $entries => $fits) {
+            $request = new ObservationRequest($reader->declarationAttempts(50), $spelling, $entries, 50000);
+            $pair = $pipeline->analyzeObserved($configuration, MetricRequirement::Required, $request);
+            self::assertNotNull($pair);
+            [$result, $transfer] = $pair;
+            try {
+                self::assertSame(0, $result->measured->coverage->analyzedFilesCount());
+                self::assertSame($fits ? true : null, $transfer->take()?->isCurrent());
+            } finally {
+                $transfer->close();
+            }
+        }
+        self::assertSame([false, true], $this->probe->observing);
+        self::assertSame(['ordinary', 'observed'], $this->graphs->calls);
     }
 
     #[Test]
