@@ -11,19 +11,19 @@ use Amp\Parallel\Context\Context;
 use Amp\Parallel\Context\ContextException;
 use Amp\Parallel\Context\ContextFactory;
 use Amp\Parallel\Context\ProcessContext;
-use Amp\Parallel\Ipc\LocalIpcHub;
 use Amp\Socket\SocketException;
 use Amp\TimeoutCancellation;
 use Closure;
 use Psr\Log\LoggerInterface;
 use Qualimetrix\Core\FileTarget\NativeCall;
 
+// Replacement workers reuse the pool's listener but need their own startup diagnostics.
 /**
  * @qmx-threshold coupling.instability 0.894738 -- The process-context factory binds IPC startup, cancellation, diagnostics and private startup logs for the worker pool; these transport dependencies stay together for its few consumers.
  */
 final class WorkerContextFactory implements ContextFactory
 {
-    private readonly LocalIpcHub $hub;
+    private readonly WorkerIpc $ipc;
     private readonly string $directory;
     /** @var list<string> */
     private array $startupFiles = [];
@@ -42,18 +42,18 @@ final class WorkerContextFactory implements ContextFactory
             throw WorkerStartFailure::failedToStart($refusal, '', $request);
         }
         try {
-            $this->hub = new LocalIpcHub();
+            $this->ipc = new WorkerIpc();
         } catch (SocketException $failure) {
             throw WorkerStartFailure::failedToStart('cannot open local worker IPC: ' . $failure->getMessage(), '', $request);
         }
         $this->directory = sys_get_temp_dir() . '/qmx-worker-start-' . bin2hex(random_bytes(8));
         [$created, $warning] = NativeCall::attempt(fn(): bool => mkdir($this->directory, 0700));
         if (!$created) {
-            $this->hub->close();
+            $this->ipc->close();
             throw WorkerStartFailure::failedToStart('cannot create worker startup directory ' . $this->directory . ': ' . ($warning ?? 'unknown error'), '', $request);
         }
         $this->removeExhaustion = $registerExhaustion?->__invoke(function (): void {
-            $this->hub->close();
+            $this->ipc->close();
             $this->cleanupDirectory();
         });
     }
@@ -78,7 +78,7 @@ final class WorkerContextFactory implements ContextFactory
         $deadline = new TimeoutCancellation(WorkerRequest::START_DEADLINE_SECONDS);
         $combined = $cancellation === null ? $deadline : new CompositeCancellation($cancellation, $deadline);
         try {
-            $context = ProcessContext::start($this->hub, $script, environment: $environment, cancellation: $combined, binary: $binary, childConnectTimeout: WorkerRequest::START_DEADLINE_SECONDS);
+            $context = ProcessContext::start($this->ipc->hub, $script, environment: $environment, cancellation: $combined, binary: $binary, childConnectTimeout: WorkerRequest::START_DEADLINE_SECONDS);
             $this->logger->debug('Worker process connected', ['pid' => $context->getPid()]);
             $readers = [$this->notes->captureStdout($context->getStdout()), $this->notes->captureStderr($context->getStderr(), $nonce)];
             return new WorkerContext($context, $readers, $file);
@@ -173,7 +173,7 @@ final class WorkerContextFactory implements ContextFactory
         $this->removeExhaustion?->__invoke();
         $this->removeExhaustion = null;
         try {
-            $this->hub->close();
+            $this->ipc->close();
             $this->notes->close();
         } finally {
             $this->cleanupDirectory();
