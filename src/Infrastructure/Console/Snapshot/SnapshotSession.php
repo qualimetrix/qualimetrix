@@ -168,7 +168,7 @@ final readonly class SnapshotSession
             }
         } catch (Throwable $failure) {
             if (!$started && $signal() !== null) {
-                $finish($failure);
+                $finish($result ?? $failure);
             }
             throw $failure;
         }

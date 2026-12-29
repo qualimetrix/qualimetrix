@@ -15,6 +15,8 @@ use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotSession;
 use Qualimetrix\Subprocess\ChildProcess;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use RuntimeException;
+use Throwable;
 
 require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
 
@@ -38,6 +40,27 @@ final class SnapshotCancellationTest extends TestCase
             $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
         }
         rmdir($this->root);
+    }
+
+    #[Test]
+    public function itKeepsTheOriginalFailureWhenCancellationInterruptsCleanupEntry(): void
+    {
+        $primary = new RuntimeException('Recording failed');
+        $interrupt = new \Amp\CancelledException();
+        $outcomes = [];
+        try {
+            SnapshotSession::settle(
+                static fn() => throw $interrupt,
+                static fn(): int => 15,
+                static fn() => throw $primary,
+                static function (Throwable $outcome) use (&$outcomes): void {
+                    $outcomes[] = $outcome;
+                },
+            );
+        } catch (\Amp\CancelledException $caught) {
+            self::assertSame($interrupt, $caught);
+        }
+        self::assertSame([$primary], $outcomes);
     }
 
     #[Test]
