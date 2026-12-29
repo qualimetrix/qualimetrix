@@ -30,20 +30,16 @@ final readonly class MetricRanking
         foreach ($rows as $row) {
             $subject = $row['subject'];
             if (!$population->accepts($row['status'], $row['quality'], $row['value'])) {
-                if ($row['status'] === 'missing') {
+                if ($this->join !== null && $row['status'] === 'missing') {
                     $missing[$subject] = true;
-                } elseif ($row['value'] === null) {
+                } elseif ($this->join !== null && $row['value'] === null) {
                     $nonfinite[$subject] = true;
                 }
                 continue;
             }
-            if ($this->join !== null) {
-                $eligible[$subject] = true;
-                if ($this->join->countFor($subject) === 0) {
-                    continue;
-                }
+            if ($this->includeSubject($subject, $eligible)) {
+                $ordered[] = $row;
             }
-            $ordered[] = $row;
         }
         ($this->checkpoint)(96 * \count($ordered));
         usort($ordered, $this->compare(...));
@@ -59,6 +55,18 @@ final readonly class MetricRanking
         $answer['rows'] = $this->preview($ordered);
 
         return $answer;
+    }
+
+    /** @param array<string,true> $eligible */
+    private function includeSubject(string $subject, array &$eligible): bool
+    {
+        if ($this->join === null) {
+            return true;
+        }
+        // Join totals include eligible subjects even when they have no qualifying sites.
+        $eligible[$subject] = true;
+
+        return $this->join->countFor($subject) > 0;
     }
 
     /**

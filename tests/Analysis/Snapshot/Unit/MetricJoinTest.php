@@ -98,6 +98,22 @@ final class MetricJoinTest extends TestCase
     }
 
     #[Test]
+    public function itRanksConsumerBreadthBeforeMetricValueAndLimit(): void
+    {
+        $input = self::input();
+        $input['marks'] = null;
+        $join = new MetricJoin($input, 'consumers', 'view', 1, self::checkpoint());
+        $criteria = RankCriteria::read(['key' => 'metric', 'level' => 'class', 'consumers' => 'view']);
+        $finite = ['status' => 'finite', 'quality' => 'exact'];
+        $answer = (new MetricRanking($criteria, 1, self::checkpoint(), $join))->answer([
+            ['subject' => self::key('Peer'), 'value' => 100] + $finite,
+            ['subject' => self::key(self::TARGET), 'value' => 1] + $finite,
+        ]);
+        self::assertSame(2, $answer['rows']['total']);
+        self::assertSame([self::key(self::TARGET)], array_column($answer['rows']['items'], 'subject'));
+    }
+
+    #[Test]
     public function itCountsOtherOwnersOnceAndSeparatesZeroFromExcludedIncomingSites(): void
     {
         $input = self::input();
