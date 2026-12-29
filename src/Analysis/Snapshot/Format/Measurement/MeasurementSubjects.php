@@ -23,15 +23,22 @@ final class MeasurementSubjects
     private array $logical = [];
     /** @var array<string,bool> */
     private array $linked = [];
+    /** @var array<string,true> */
+    private array $folds = [];
     private readonly MeasurementCallables $callables;
 
     /**
      * @param Closure(int):void $checkpoint
      * @param array{declarationLines:array<string,int>, measuredFiles:array<string,true>} $roster
-     * @param array<string,string> $names
+     * @param array<string,string>|null $names Verified declaration spelling during full replay.
+     * @param array<string,string>|null $canonicalByFold Verified graph spelling during a join.
      */
-    public function __construct(private readonly Closure $checkpoint, private readonly array $roster, private readonly array $names)
-    {
+    public function __construct(
+        private readonly Closure $checkpoint,
+        private readonly array $roster,
+        private readonly ?array $names,
+        private readonly ?array $canonicalByFold = null,
+    ) {
         $this->missingFiles = $roster['measuredFiles'];
         $this->callables = new MeasurementCallables($checkpoint);
     }
@@ -118,20 +125,36 @@ final class MeasurementSubjects
         if ($kind === 'logical') {
             $size = \count($this->logical);
             if (($size & ($size - 1)) === 0) {
-                ($this->checkpoint)(320 * $size);
+                ($this->checkpoint)(480 * $size);
             }
             // Sparse IDs must not trigger an unbudgeted packed-to-hash conversion.
             $key = 'logical:' . $id;
             $this->logical[$key] = $path->toString();
+            if ($this->names === null) {
+                $this->checkSpelling($this->logical[$key]);
+            }
             $this->linked[$key] = false;
         } elseif ($logical !== null) {
             $key = 'logical:' . $logical;
             $name = $this->logical[$key] ?? throw new UnexpectedValueException('Missing logical class overlay.');
-            if (($this->names[$canonical] ?? null) !== $name) {
+            $matches = $this->names === null
+                ? ClassNameSpelling::fold($path->toString()) === ClassNameSpelling::fold($name)
+                : ($this->names[$canonical] ?? null) === $name;
+            if (!$matches) {
                 throw new UnexpectedValueException('Wrong logical class overlay.');
             }
             $this->linked[$key] = true;
         }
+    }
+
+    private function checkSpelling(string $name): void
+    {
+        ($this->checkpoint)(1024 + \strlen($name));
+        $fold = ClassNameSpelling::fold($name);
+        if (isset($this->folds[$fold]) || ($this->canonicalByFold !== null && ($this->canonicalByFold[$fold] ?? null) !== $name)) {
+            throw new UnexpectedValueException('Invalid logical class spelling.');
+        }
+        $this->folds[$fold] = true;
     }
 
     public function finish(): void

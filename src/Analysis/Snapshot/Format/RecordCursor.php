@@ -31,10 +31,10 @@ final readonly class RecordCursor
     public Closure $checkpoint;
 
     /** @param array<string,string>|null $expected */
-    public function __construct(private ImageSessionInterface $session, private ?array $expected = null)
+    public function __construct(private ImageSessionInterface $session, private ?array $expected = null, bool $isRosterOnly = false)
     {
         $this->checkpoint = $session->checkpoint(...);
-        $this->rows = self::image($session, $expected);
+        $this->rows = self::image($session, $expected, $isRosterOnly);
     }
 
     /**
@@ -42,16 +42,21 @@ final readonly class RecordCursor
      *
      * @return Generator<int, list<mixed>, void, Publication>
      */
-    private static function image(ImageSessionInterface $session, ?array $expected): Generator
+    private static function image(ImageSessionInterface $session, ?array $expected, bool $isRosterOnly): Generator
     {
-        foreach (['sources', 'scope', 'schedule'] as $name) {
+        foreach ($isRosterOnly ? ['sources', 'scope'] : ['sources', 'scope', 'schedule'] as $name) {
             yield ['section', $name];
             yield from self::tuples($session, $name, $expected);
         }
-        foreach (['roster', 'install', 'graph', 'views'] as $name) {
+        foreach ($isRosterOnly ? ['roster'] : ['roster', 'install', 'graph', 'views'] as $name) {
             yield ['section', $name];
-            foreach (self::tuples($session, $name, $expected) as $tuple) {
-                yield [$name, $tuple];
+            $section = self::tuples($session, $name, $expected);
+            foreach ($section as $tuple) {
+                try {
+                    yield [$name, $tuple];
+                } catch (Throwable $failure) {
+                    self::abort($section, $failure);
+                }
             }
         }
 
@@ -92,11 +97,34 @@ final readonly class RecordCursor
         return isset(self::TABLE_BYTES[$name]) ? self::boundedRows($session, $rows, self::TABLE_BYTES[$name]) : $rows;
     }
 
-    /** @param iterable<string> $rows */
+    /**
+     * @template T
+     *
+     * @param iterable<T> $rows
+     * @param Closure(T):void $accept
+     */
+    public static function consume(iterable $rows, Closure $accept): void
+    {
+        $iterator = $rows instanceof IteratorAggregate ? $rows->getIterator() : $rows;
+        try {
+            foreach ($iterator as $row) {
+                $accept($row);
+            }
+        } catch (Throwable $failure) {
+            self::abort($iterator, $failure);
+        }
+    }
+
+    public function fail(Throwable $failure): never
+    {
+        self::abort($this->rows, $failure);
+    }
+
+    /** @param iterable<mixed> $rows */
     private static function abort(iterable $rows, Throwable $failure): never
     {
         // A retained decoder trace can keep the physical cursor suspended.
-        if ($rows instanceof Generator) {
+        if ($rows instanceof Generator && $rows->valid()) {
             try {
                 $rows->throw($failure);
             } catch (Throwable) {
@@ -118,8 +146,12 @@ final readonly class RecordCursor
     {
         $count = 0;
         foreach ($rows as $row) {
-            $session->checkpoint(++$count * $width);
-            yield $row;
+            try {
+                $session->checkpoint(++$count * $width);
+                yield $row;
+            } catch (Throwable $failure) {
+                self::abort($rows, $failure);
+            }
         }
         $session->checkpoint($count * $width);
     }
