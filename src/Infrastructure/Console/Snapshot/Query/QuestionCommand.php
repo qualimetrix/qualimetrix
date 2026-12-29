@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Snapshot\Query;
 
-use Closure;
-use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandDefinition\AnalysisReportCommandDefinition;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotRuntime;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -42,16 +41,20 @@ abstract class QuestionCommand extends SnapshotCommand
      */
     abstract protected function lines(array $answer): iterable;
 
-    final protected function summary(InputInterface $input, OutputInterface $output, Closure $protectInputs, ProjectFilesInterface $files): QueryAnswer
+    final protected function summary(InputInterface $input, OutputInterface $output, SnapshotRuntime $runtime): QueryAnswer
     {
         $id = CommandLineSpelling::option($input, 'snapshot');
         $operation = substr((string) $this->getName(), (int) strrpos((string) $this->getName(), ':') + 1);
         $arguments = QueryArguments::read($input, $this->getDefinition(), $operation, $id);
         $this->validateQuestion($arguments);
-        $selection = $this->session->resolve($files, $input, $output, $protectInputs, $id);
+        $selection = $this->session->resolve($runtime, $input, $output, $id);
 
-        $question = static fn(): array => $selection->ask($operation, $arguments, (int) $input->getOption('limit'));
+        try {
+            $question = static fn(): array => $selection->ask($operation, $arguments, (int) $input->getOption('limit'));
 
-        return QueryAnswer::to($question, $selection->summary, $this->lines(...));
+            return QueryAnswer::to($question, $selection->summary, $this->lines(...));
+        } finally {
+            unset($question, $selection);
+        }
     }
 }

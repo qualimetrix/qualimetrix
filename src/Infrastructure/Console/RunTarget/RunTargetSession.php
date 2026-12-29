@@ -61,12 +61,20 @@ final readonly class RunTargetSession
         $primary = null;
 
         try {
-            if ($input !== null) {
-                ExplicitFiles::bound($input, $this->refusalPresenter->channels()->protectFile(...));
+            try {
+                if ($input !== null) {
+                    ExplicitFiles::bound($input, $this->refusalPresenter->channels()->protectFile(...));
+                }
+                $result = $action();
+            } finally {
+                // Enter cleanup while a first signal can still be caught by the session.
+                $this->runTargets->beginCleanup();
             }
-            $result = $action();
         } catch (Throwable $failure) {
             $primary = $failure;
+            // The first signal may have interrupted the transition itself.
+            // Deferral and freezing the channels are both idempotent.
+            $this->runTargets->beginCleanup();
         }
 
         try {
@@ -87,7 +95,6 @@ final readonly class RunTargetSession
 
     private function cleanup(?Closure $secondary): ?Throwable
     {
-        $this->runTargets->beginCleanup();
         $failure = null;
         foreach ([
             fn() => $this->cacheLifecycle?->finishRun(),

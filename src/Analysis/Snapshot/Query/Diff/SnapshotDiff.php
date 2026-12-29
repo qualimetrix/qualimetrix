@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Snapshot\Query\Diff;
 
+use Closure;
 use InvalidArgumentException;
 use Qualimetrix\Analysis\Snapshot\Format\LoadedSnapshot;
 use UnexpectedValueException;
 
 /**
- * Compare two fully verified publications. All returned strings retain their original bytes.
+ * Compare two admitted publications. All returned strings retain their original bytes.
  *
  * @phpstan-import-type Changes from RowDiff
  *
@@ -18,12 +19,24 @@ use UnexpectedValueException;
  */
 final class SnapshotDiff
 {
-    /** @return Result */
-    public static function compare(LoadedSnapshot $before, LoadedSnapshot $after, int $limit): array
+    /** Release the full observation before the caller admits its views. */
+    public static function operand(LoadedSnapshot $snapshot): DiffOperand
+    {
+        return DiffOperand::from($snapshot);
+    }
+
+    /**
+     * @param (Closure(int):void)|null $checkpoint Shared heap allowance for both operands.
+     *
+     * @return Result
+     */
+    public static function compare(DiffOperand $before, DiffOperand $after, int $limit, ?Closure $checkpoint = null): array
     {
         if ($limit < 1) {
             throw new InvalidArgumentException('Snapshot diff requires a positive limit.');
         }
+        $diff = new RowDiff($limit, $checkpoint);
+        $diff->check();
         $left = self::side($before);
         $right = self::side($after);
         $result = [
@@ -31,26 +44,28 @@ final class SnapshotDiff
             'after' => $right,
             'scopeChanged' => $left['scope'] !== $right['scope'],
             'configurationChanged' => $left['configuration'] !== $right['configuration'],
-            'dependencies' => GraphDiff::dependencies($before, $after, $limit),
-            'declarations' => RowDiff::rows(GraphDiff::declarations($before), GraphDiff::declarations($after), $limit),
-            'nodes' => RowDiff::rows(GraphDiff::nodes($before), GraphDiff::nodes($after), $limit),
-            'coverage' => RowDiff::rows(self::coverage($before), self::coverage($after), $limit),
+            'dependencies' => $before->dependencies($after, $diff),
+            'declarations' => $diff->rows($before->declarations($diff), $after->declarations($diff)),
+            'nodes' => $diff->rows($before->nodes($diff), $after->nodes($diff)),
+            'coverage' => $diff->rows(self::coverage($before, $diff), self::coverage($after, $diff)),
         ];
         // Retain only view evidence so its rows can reuse the memory of both graphs.
         $before = $before->assignments;
         $after = $after->assignments;
-        if ($before->equivalentTo($after)) {
-            return $result + ['policy' => RowDiff::EMPTY, 'expansion' => RowDiff::EMPTY, 'membership' => RowDiff::EMPTY, 'exposes' => RowDiff::EMPTY];
-        }
+        gc_mem_caches();
+        $diff->check();
 
-        return $result + [
-            'policy' => RowDiff::rows(ViewPolicy::declared($before), ViewPolicy::declared($after), $limit),
-            'expansion' => RowDiff::rows(ViewPolicy::expansion($before), ViewPolicy::expansion($after), $limit),
-        ] + ViewMembership::compare($before, $after, $limit) + EntryDiff::compare($before, $after, $limit);
+        $result += [
+            'policy' => $diff->rows(ViewPolicy::declared($before, $diff), ViewPolicy::declared($after, $diff)),
+            'expansion' => $diff->rows(ViewPolicy::expansion($before, $diff), ViewPolicy::expansion($after, $diff)),
+        ] + ViewMembership::compare($before, $after, $diff) + EntryDiff::compare($before, $after, $diff);
+        $diff->check();
+
+        return $result;
     }
 
     /** @return Side */
-    private static function side(LoadedSnapshot $snapshot): array
+    private static function side(DiffOperand $snapshot): array
     {
         $configuration = $snapshot->scope[0];
         if (!\is_string($configuration) || preg_match('/\A[0-9a-f]{64}\z/', $configuration) !== 1) {
@@ -72,15 +87,17 @@ final class SnapshotDiff
     }
 
     /** @return list<array{file:string, status:string, failure:?string}> */
-    private static function coverage(LoadedSnapshot $snapshot): array
+    private static function coverage(DiffOperand $snapshot, RowDiff $diff): array
     {
         $rows = [];
         foreach (['analyzedFiles' => 'analyzed', 'generatedExcludedFiles' => 'generated', 'excluded' => 'excluded'] as $key => $status) {
             foreach ($snapshot->roster[$key] as $file) {
+                $diff->appending(\count($rows));
                 $rows[] = ['file' => $file, 'status' => $status, 'failure' => null];
             }
         }
         foreach ($snapshot->roster['failures'] as [$file, $code]) {
+            $diff->appending(\count($rows));
             $rows[] = ['file' => $file, 'status' => 'failed', 'failure' => $code];
         }
 

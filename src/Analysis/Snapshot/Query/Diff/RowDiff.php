@@ -12,9 +12,37 @@ use Closure;
  * @phpstan-type Row array<string, string|int|bool|null>
  * @phpstan-type Changes array{added:list<Row>, removed:list<Row>, omitted:array{added:int, removed:int}}
  */
-final class RowDiff
+final readonly class RowDiff
 {
     public const array EMPTY = ['added' => [], 'removed' => [], 'omitted' => ['added' => 0, 'removed' => 0]];
+
+    /** @param (Closure(int):void)|null $checkpoint */
+    public function __construct(public int $limit, private ?Closure $checkpoint = null) {}
+
+    public function check(int $bytes = 0): void
+    {
+        $this->checkpoint?->__invoke($bytes);
+    }
+
+    public function appending(int $size): void
+    {
+        // A packed list doubles at powers of two. Allow for the row itself as well.
+        $this->check(1024 + ($size >= 8 && ($size & ($size - 1)) === 0 ? 32 * $size : 0));
+    }
+
+    /**
+     * @template T
+     *
+     * @param list<T> $rows
+     * @param Closure(T,T):int $compare
+     */
+    public function sort(array &$rows, Closure $compare): void
+    {
+        // usort duplicates the packed table and can expand it to full buckets.
+        $this->check(96 * \count($rows));
+        usort($rows, $compare);
+        $this->check();
+    }
 
     /**
      * @param list<Row> $before
@@ -22,9 +50,9 @@ final class RowDiff
      *
      * @return Changes
      */
-    public static function rows(array $before, array $after, int $limit): array
+    public function rows(array $before, array $after): array
     {
-        return self::project($before, $after, $limit, static fn(array $row): array => $row);
+        return $this->project($before, $after, static fn(array $row): array => $row);
     }
 
     /**
@@ -38,19 +66,20 @@ final class RowDiff
      *
      * @return Changes
      */
-    public static function project(array $before, array $after, int $limit, Closure $row): array
+    public function project(array $before, array $after, Closure $row): array
     {
         if ($before === $after) {
             return self::EMPTY;
         }
         $compare = static fn($a, $b): int => self::compare($row($a), $row($b));
-        usort($before, $compare);
-        usort($after, $compare);
+        $this->sort($before, $compare);
+        $this->sort($after, $compare);
         $result = self::EMPTY;
         $left = \count($before);
         $right = \count($after);
         $i = $j = 0;
         while ($i < $left || $j < $right) {
+            $this->check();
             $order = match (true) {
                 $i === $left => 1,
                 $j === $right => -1,
@@ -68,7 +97,8 @@ final class RowDiff
                 $side = 'added';
                 $item = $after[$j++];
             }
-            if (\count($result[$side]) < $limit) {
+            if (\count($result[$side]) < $this->limit) {
+                $this->appending(\count($result[$side]));
                 $result[$side][] = $row($item);
             } else {
                 ++$result['omitted'][$side];
@@ -84,7 +114,7 @@ final class RowDiff
      * @param Row $left
      * @param Row $right
      */
-    private static function compare(array $left, array $right): int
+    public static function compare(array $left, array $right): int
     {
         foreach ($left as $field => $value) {
             $other = $right[$field];

@@ -36,6 +36,7 @@ final readonly class MetricDefinition
         public bool $namespaceFileContribution = false,
         public ?ClassKeyScope $classKeyScope = null,
         public array $directPublicationLevels = [],
+        public bool $entryOnly = false,
     ) {
         $seenLevels = [$collectedAt->value => true];
         foreach ($directPublicationLevels as $level) {

@@ -8,7 +8,7 @@ CLI application based on Symfony Console with support for:
 - Progress reporting for large projects
 - Git integration for change analysis
 - Baseline management
-- Snapshot history, dependency and architecture queries, comparison and export
+- Snapshot history, validation, dependency and architecture queries, comparison and export
 
 Terminal diagnostics own one progress/diagnostic stream lifecycle. Glyphs own
 the selected output alphabet, its environment spelling and Symfony output
@@ -202,19 +202,23 @@ Console/
 ├── Snapshot/
 │   ├── Automatic/              # full check eligibility, input protection and optional publication
 │   ├── Export/                 # SnapshotExportCommand, ExportTarget and Document/{DotInput,ExportInput,ExportDocument,ExportJson}
-│   ├── Query/                  # QuestionCommand, QueryArguments, QueryAnswer, SnapshotDiffCommand and shared DiffText, PlainText, LinkText; Graph/, Reach/ and Views/ hold commands with their text
+│   ├── Query/                  # QuestionCommand, FixedQuestionCommand, QueryAnswer, fixed diff and metric commands with their input and output; Graph/, Reach/ and Views/ hold live questions with their text
 │   ├── CaptureInvocation.php
+│   ├── InvocationScope.php
 │   ├── ScopeBudget.php
 │   ├── SnapshotAnalysis.php
 │   ├── SnapshotFailure.php
+│   ├── SnapshotRuntime.php
 │   ├── SnapshotSession.php
 │   └── History/
+│       ├── HistoryInput.php
 │       ├── SnapshotCommand.php
 │       ├── SnapshotCreateCommand.php
 │       ├── SnapshotListCommand.php
 │       ├── SnapshotPresenter.php
 │       ├── SnapshotPruneCommand.php
-│       └── SnapshotShowCommand.php
+│       ├── SnapshotShowCommand.php
+│       └── SnapshotValidateCommand.php
 └── Terminal/
     ├── Diagnostics/
     │   ├── ErrorSections.php
@@ -270,6 +274,9 @@ a baseline skips that step.
 `AnalysisReportCommandDefinition` supplies shared option groups to `check`,
 `directives`, live snapshot operations and measuring baseline commands.
 All snapshot commands accept `--cache-dir`, including offline operations.
+`SnapshotAnalysis` passes the invocation's exhaustion registration callback
+to automatic capture, history and export. Private image workspaces register
+only while held, including during validation.
 `RuleOptions` preserves authored rule-option occurrences and binds them to
 document writes; `Configuration` constructs the configuration request, including
 workers parsing. Common scalar spelling and selectors stay in `Invocation`.
@@ -302,8 +309,10 @@ are fallible and do not roll committed stores back. `CacheRunLifecycle` resets
 cache state and reports discarded entries once across both session and loader
 completion. The committed ComputedMetrics catalog intentionally has no reset.
 
-`AutomaticSnapshot` opens one capture for a configured `check` without
-positional paths, Git reports, baseline or `--no-snapshot`. The command
+`AutomaticSnapshot` opens one capture for `check --snapshot` without
+positional paths, Git reports, baseline or `--no-snapshot`. `AutomaticCheck`
+reports the ID returned by publication only on separate, protected diagnostics
+at normal verbosity or higher. The command
 protects existing history even when publication is disabled. A refusal
 before discovery allows ordinary analysis. After an analysis result exists,
 publication failure issues a warning and returns that result unchanged.
@@ -322,7 +331,8 @@ foreign projects to find hard links outside the snapshot directory.
 manifest reset and the single runtime reset in analysis preflight. It passes
 the final source outcomes to the pending writer before rule execution.
 `snapshot:show` with an ID opens that exact publication without loading
-configuration. With no ID it uses the same preflight as creation to select
+configuration. `snapshot:validate` always runs the independent decoder on the
+specified ID. With no ID, `snapshot:show` uses the same preflight as creation to select
 current, retaining the invocation for one refresh if needed. List and prune
 inspect descriptors independently of the payload.
 History commands protect the physical files before publishing an answer,
@@ -361,10 +371,17 @@ includes a mismatch between the manifest passed to namespace binding by
 `ProjectSourceConfigurator` and the one measured by the resolved run.
 `CaptureInvocation` then requires the issuer to recognize that exact object
 before requesting attempts. A foreign object yields `Binding`. Run owns
-measured scope admission. `ScopeBudget` charges the digest and each exclusion
+measured scope admission. `InvocationScope` derives requested and measured
+scope. `ScopeBudget` charges the digest and each exclusion
 before constructing its display string. The
 [session lifecycle](../README.md#composer-declaration-observations) permits
 ordinary fallback only after a standalone refusal before analysis.
+
+`ObservedConfiguration` keeps the projection factory pinned to the installed
+catalogs. A replaced formula installation prevents capture even if the same
+definitions are installed again. `CaptureInvocation::deliver()` consumes the
+accepted pair inside the caller's publication error handling. `AutomaticCheck`
+keeps the result for reporting; `SnapshotSession` releases it before sealing.
 
 `CheckScope` binds projection selectors and preflights the baseline before
 claiming targets. Its `ProjectScopePresenter` reads the pipeline's final measured
@@ -795,6 +812,11 @@ observed evidence. Unknown names exit 3 with bounded suggestions.
   or `assignment`, `emptyTemplates`, `absorbedBindings` and `layers` for
   explanation.
 
+`snapshot:metrics:show` and `snapshot:metrics:rank` require a full `--snapshot`
+ID. Use the fixed history options and `SnapshotSession` metric methods so
+omitting the ID cannot trigger a live analysis. Keep measurement availability
+separate from the snapshot status and preserve floating-point precision.
+
 `QueryAnswer` renders text or JSON with stable list order and explicit omissions.
 Each command supplies the text lines of its own answer from the class beside it
 (`GraphText`, `ReachText`, `AssignmentText`, `ExplanationText`): one fact per line, one shared form for links (`LinkText`). `PlainText::name()`
@@ -887,7 +909,8 @@ not against the working directory `--working-dir` has since changed.
 | Option          | Default          | Description                                            |
 | --------------- | ---------------- | ------------------------------------------------------ |
 | `--no-cache`    | false            | Disable AST caching only                               |
-| `--no-snapshot` | false            | Skip automatic snapshot publication by `check`         |
+| `--snapshot`    | false            | Save the same configured check in snapshot history     |
+| `--no-snapshot` | false            | Explicitly keep the default check without publication  |
 | `--cache-dir`   | user cache `qmx` | Select an external POSIX root for ASTs and snapshots   |
 | `--clear-cache` | false            | Clear AST entries and unpinned history across projects |
 

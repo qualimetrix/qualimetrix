@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ComputedMe
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Score\DecompositionItem;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Score\HealthScore;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\PublicMetric;
 use Qualimetrix\Analysis\Evidence\Prioritization\Debt\DebtCalculator;
 use Qualimetrix\Core\Symbol\SymbolInfo;
 use Qualimetrix\Core\Symbol\SymbolLevel;
@@ -16,6 +17,7 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\Contract\Report\Report;
 use Qualimetrix\Reporting\Formatter\Health\HealthCoverageNarrator;
+use Qualimetrix\Reporting\Publication\Structured\PublishedNumber;
 
 /**
  * Builds the complete data structure for the HTML report.
@@ -213,8 +215,6 @@ final class HtmlTreeBuilder
     }
 
     /**
-     * Filters metrics: removes internal keys (containing ':') and replaces NAN/INF with null.
-     *
      * @param array<string, int|float> $metrics
      *
      * @return array<string, int|float|null>
@@ -224,14 +224,8 @@ final class HtmlTreeBuilder
         $result = [];
 
         foreach ($metrics as $name => $value) {
-            if (str_contains($name, ':')) {
-                continue;
-            }
-
-            if (\is_float($value) && (is_nan($value) || is_infinite($value))) {
-                $result[$name] = null;
-            } else {
-                $result[$name] = $value;
+            if (PublicMetric::accepts($name)) {
+                $result[$name] = PublishedNumber::finite($value);
             }
         }
 

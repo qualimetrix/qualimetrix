@@ -127,7 +127,7 @@ the visitor evaluates the chain once, at its head.
 - `UnusedPrivate/MemberReference/OwnClassReference.php` — reads the class position and the member name of a reference
 - `UnusedPrivate/ForeignAttribute.php` — recognises a member marked with an attribute that is not PHP's own
 - `UnusedPrivate/UnusedPrivateFacts.php` — the rows one file publishes about a class or a trait
-- `UnusedPrivate/UnusedPrivateCompositionCollector.php` — joins class and trait facts of the whole run and publishes the metrics
+- `UnusedPrivate/UnusedPrivateCompositionCollector.php` — joins class and trait facts of the whole run. The total is numeric; the three member definitions are entry-only.
 - `UnusedPrivate/ReadTraits.php` — resolves the traits of a class among the read ones and removes the members they use
 - `UnusedPrivate/MemberReference/LiteralCallableUse.php` — reads literal callables targeting that class through Core's `OwnCallable`; a callable text only as an argument
 - `UnusedPrivate/MemberReference/OwnMemberText.php` — reads an own member named by text (`'self::m'`, `constant('self::C')`)

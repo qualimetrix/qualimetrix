@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Unit;
 
+use ArrayIterator;
+use ArrayObject;
+use Closure;
+use Exception;
 use LogicException;
 use OutOfBoundsException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -28,6 +32,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigura
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\ExternalAnswerUnavailable;
 use Qualimetrix\Analysis\Policy\Architecture\EntryPoint\EntryCriteria;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
@@ -35,7 +40,9 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\Assign
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\AnalysedDeclarations;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ImplicitStringability;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\ExpansionWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\KnownTypes;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
@@ -45,10 +52,16 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\NamedType;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentBinding;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentDigest;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentView;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\DetachedAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\EntryAssignments;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentInput;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentStream;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\ContextRecords;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\InstanceRecords;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\LayerRecords;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\StoredAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
@@ -58,14 +71,19 @@ use Qualimetrix\Core\Symbol\ClassType;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use Qualimetrix\Subprocess\ChildProcess;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 use ReflectionMethod;
+use RuntimeException;
 use Throwable;
 use UnexpectedValueException;
 use WeakReference;
 
+require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
+
 #[CoversClass(AssignmentBinding::class)]
+#[CoversClass(AssignmentDigest::class)]
 #[CoversClass(AssignmentStream::class)]
 #[CoversClass(AssignmentView::class)]
 #[CoversClass(AssignmentWork::class)]
@@ -119,7 +137,18 @@ final class AssignmentCaptureTest extends TestCase
         self::assertSame($views, $restored->context('Lib\Base') !== null);
         self::assertSame($views ? ['default'] : [], $restored->viewNames());
         $questions = $prepared && $views ? array_map(static fn(SymbolPath $path): string => $path->toCanonical(), $paths) : null;
-        $restored->verifyGraph($graph, $source, [$prepared, $prepared, $questions], 10000, 1000000);
+        $walk = [$prepared, $prepared, $questions];
+        $restored->verifyGraph($graph, $source, $walk, 10000, 1000000);
+        $stream = new AssignmentStream();
+        $rows = iterator_to_array($stream->encode($facts), false);
+        $stored = $stream->hydrate(static fn(): array => $rows, $graph, $walk, 10000, 1000000, self::checkpoint(...));
+        self::assertSame($expected, $stored->entryOutcomes());
+        self::assertSame($restored->entryCriteria(), $stored->entryCriteria());
+        self::assertSame($restored->maxReachWork(), $stored->maxReachWork());
+        self::assertSame(iterator_to_array($facts->assignments()), iterator_to_array($stored->assignments()));
+        $candidate = $stream->verifyCandidate($stream->encode($facts), $facts, $walk, 10000, 1000000);
+        $candidate->verifyGraph($graph, $source, $walk, 10000, 1000000);
+        self::assertTrue($restored->equivalentTo($candidate));
     }
 
     #[Test]
@@ -154,6 +183,11 @@ final class AssignmentCaptureTest extends TestCase
             $damaged = $rows;
             $damaged[$positions[$tag]] = array_values(array_replace($rows[$positions[$tag]], [$field => $value]));
             self::refused($damaged);
+            if ($tag === 'entryOutcomes' && \in_array($value, ['10', '0?'], true)) {
+                self::assertSame($value, self::stored($damaged, $graph)->entryOutcomes()['Other\Item']);
+            } else {
+                self::invalidRead($damaged, $graph);
+            }
         }
         $first = array_search(['value', 'Page'], $rows, true);
         self::assertIsInt($first);
@@ -248,6 +282,11 @@ final class AssignmentCaptureTest extends TestCase
             $facts = $binding->capture(...$args, ...$limits);
             self::assertNotNull($facts);
             self::assertTrue($facts->equivalentTo($stream->decode($stream->encode($facts), ...$limits)));
+            $candidate = $stream->verifyCandidate($stream->encode($facts), $facts, [false, false, null], ...$limits);
+            $candidate->verifyGraph($graph, self::source(), [false, false, null], ...$limits);
+            $rows = iterator_to_array($stream->encode($facts), false);
+            $stored = $stream->hydrate(static fn(): array => $rows, $graph, [false, false, null], $limits[0], $limits[1], self::checkpoint(...));
+            self::assertSame(iterator_to_array($facts->assignments()), iterator_to_array($stored->assignments()));
         }
     }
 
@@ -310,9 +349,14 @@ final class AssignmentCaptureTest extends TestCase
             }
         };
         $projected = clone $full;
+        $candidate = clone $full;
         $restored->verifyGraph($observation->graph(), $full, $questions, 10000, 100000);
         $restored->verifyGraph($observation->facts(), $projected, $questions, 10000, 100000);
         self::assertSame($full->reads, $projected->reads);
+        $stream = new AssignmentStream();
+        $verified = $stream->verifyCandidate($stream->encode($captured), $captured, $questions, 10000, 100000);
+        $verified->verifyGraph($observation->facts(), $candidate, $questions, 10000, 100000);
+        self::assertSame($full->reads, $candidate->reads);
         self::assertSame($prepared && $views, \in_array('Lib\Absent', $projected->reads, true));
 
         try {
@@ -385,6 +429,560 @@ final class AssignmentCaptureTest extends TestCase
         }
 
         return $restored;
+    }
+
+    private static function checkpoint(int $bytes): void {}
+
+    #[Test]
+    public function itAcceptsOnlyContiguousFullEntryChunksAndTheExactTail(): void
+    {
+        $width = EntryAssignments::CHUNK_BYTES;
+        $prefix = [['entryClass', 'App\A'], ['entryOutcomes', 0, str_repeat('?', $width)]];
+        foreach ([[$width, '10'], [0, '10'], [$width + 1, '10'], [$width, '1'], [$width, '100'], [$width, '1x']] as [$offset, $tail]) {
+            $input = new AssignmentInput([...$prefix, ['entryOutcomes', $offset, $tail]], new AssignmentWork(10, 100000));
+            try {
+                $outcomes = StoredAssignments::outcomes($input, 'App\A', $width + 2);
+                self::assertSame([$width, '10'], [$offset, $tail]);
+                self::assertSame($prefix[1][2] . '10', $outcomes);
+                $input->finish();
+            } catch (UnexpectedValueException) {
+                self::assertNotSame([$width, '10'], [$offset, $tail]);
+            }
+        }
+    }
+
+    /** @param list<list<mixed>> $rows */
+    private static function stored(array $rows, DependencyGraphInterface $graph): AssignmentRead
+    {
+        return (new AssignmentStream())->hydrate(static fn(): array => $rows, $graph, [false, false, null], 1000000, 10000000, self::checkpoint(...));
+    }
+
+    /** @param list<list<mixed>> $rows */
+    private static function invalidRead(array $rows, DependencyGraphInterface $graph): void
+    {
+        try {
+            self::stored($rows, $graph);
+            self::fail('Hydration accepted invalid local evidence.');
+        } catch (UnexpectedValueException $error) {
+            self::assertNotEmpty($error->getMessage());
+        }
+    }
+
+    #[Test]
+    #[TestWith(['0'])]
+    #[TestWith(['1'])]
+    public function itUnwindsOnlyTheFailedCursorWhileItsTraceSurvives(string $ignore): void
+    {
+        $source = self::source();
+        $policy = self::policy($source, [['name' => 'app', 'patterns' => ['App']]]);
+        $graph = self::graph(['App\A' => [], 'App\B' => []]);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000);
+        self::assertNotNull($facts);
+        $codec = new AssignmentStream();
+        $rows = iterator_to_array($codec->encode($facts), false);
+        $last = array_flip(array_column($rows, 0))['assignment'];
+        $state = new class {
+            public int $active = 0;
+            public int $opened = 0;
+            public ?Throwable $abort = null;
+        };
+        $factory = static function () use ($rows, $last, $state): iterable {
+            $id = ++$state->opened;
+            ++$state->active;
+            try {
+                foreach ($rows as $offset => $row) {
+                    yield $id === 3 && $offset === $last ? ['assignment', 'missing', 'default', false] : $row;
+                }
+            } catch (UnexpectedValueException $failure) {
+                $state->abort = $failure;
+                throw new LogicException('Cleanup failed.');
+            } finally {
+                --$state->active;
+            }
+        };
+        $old = ini_set('zend.exception_ignore_args', $ignore);
+        self::assertNotFalse($old);
+        try {
+            $stored = $codec->hydrate($factory, $graph, [false, false, null], 10000, 100000, self::checkpoint(...));
+            $weak = WeakReference::create($graph);
+            unset($graph);
+            self::assertNull($weak->get());
+            self::assertSame(0, $state->active);
+            foreach ($stored->assignments() as $row) {
+                self::assertSame(1, $state->active);
+                try {
+                    iterator_count($stored->assignments());
+                    self::fail('A corrupt second row must be rejected during iteration.');
+                } catch (UnexpectedValueException $held) {
+                    self::assertSame($held, $state->abort);
+                    self::assertSame(1, $state->active);
+                }
+                break;
+            }
+            self::assertSame(0, $state->active);
+            self::assertSame(iterator_to_array($facts->assignments()), iterator_to_array($stored->assignments()));
+            self::assertSame(4, $state->opened);
+        } finally {
+            ini_set('zend.exception_ignore_args', $old);
+        }
+    }
+
+    #[Test]
+    public function itChecksAllExpandedExposureListsAgainstTheOriginalAllowanceBeforeProjection(): void
+    {
+        $source = self::source();
+        $graph = self::graph(array_fill_keys(['App\A\Page', 'App\B\Page', 'App\C\Page', 'App\D\Page'], []));
+        $codec = new AssignmentStream();
+        $refusal = new RuntimeException('Definition projection denied.');
+        foreach ([1, 257] as $width) {
+            $policy = self::policy($source, [[
+                'name' => 'app-{m}', 'patterns' => ['App\{m}\**'], 'exposes' => array_fill(0, $width, 'App\{m}\Api'),
+            ]]);
+            $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000000, 100000000);
+            self::assertNotNull($facts);
+            $rows = iterator_to_array($codec->encode($facts), false);
+            $limit = \PHP_INT_MAX;
+            $checkpoint = static function (int $upcoming) use (&$limit, $refusal): void {
+                if ($upcoming > $limit) {
+                    throw $refusal;
+                }
+            };
+            $stored = $codec->hydrate(static fn(): array => $rows, $graph, [false, false, null], 10000000, 100000000, $checkpoint);
+            $limit = 32000; // Enough for four headers or one wide list, but not four packed lists.
+            if ($width === 1) {
+                self::assertSame($facts->definitions('default'), $stored->definitions('default'));
+                continue;
+            }
+            $caught = null;
+            try {
+                $stored->definitions('default');
+            } catch (RuntimeException $error) {
+                $caught = $error;
+            }
+            self::assertSame($refusal, $caught, 'The combined exposure lists must be admitted together.');
+            $limit = \PHP_INT_MAX;
+            self::assertSame($facts->definitions('default'), $stored->definitions('default'));
+        }
+    }
+
+    #[Test]
+    public function itStreamsStoredAnswersEvenWhenReplayingAWideFinalTemplateWouldDisagree(): void
+    {
+        $source = self::source();
+        $layers = [];
+        $edges = [];
+        for ($i = 0; $i < 100; ++$i) {
+            $layers[] = ['name' => 'other-' . $i, 'patterns' => ['Other\Module' . $i]];
+            $edges['App\Module' . $i . '\Page'] = [];
+        }
+        $layers[] = ['name' => 'app-{m}', 'patterns' => ['App\{m}\**']];
+        $policy = self::policy($source, $layers);
+        $graph = self::graph($edges);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000000, 100000000);
+        self::assertNotNull($facts);
+        $codec = new AssignmentStream();
+        $rows = iterator_to_array($codec->encode($facts), false);
+        $template = array_search(['value', 'App\{m}\**'], $rows, true);
+        self::assertIsInt($template);
+        $rows[$template] = ['value', 'Changed\{m}\**'];
+        $last = array_flip(array_column($rows, 0))['assignment'];
+        $rows = \array_slice($rows, 0, $last + 1);
+        $stored = $codec->hydrate(static fn(): array => $rows, $graph, [false, false, null], 10000000, 100000000, self::checkpoint(...));
+        self::assertCount(200, $stored->definitions('default'));
+        foreach ([1, 2] as $pass) {
+            $answers = iterator_to_array($stored->assignments());
+            self::assertCount(100, $answers);
+            self::assertSame([], $answers[99]['matches'] ?? null);
+        }
+        $this->expectException(UnexpectedValueException::class);
+        $codec->decode($rows, 10000000, 100000000);
+    }
+
+    #[Test]
+    public function itRequiresOnlyTheFilteredUniverseAndAllOfItsAssignments(): void
+    {
+        $source = self::source();
+        $policy = self::policy($source, [['name' => 'builtin', 'patterns' => ['Exception'], 'exposes' => ['Exception']]]);
+        $edges = AdjacencyGraphBuilder::typed(['App\A' => [['Closure', DependencyType::TypeHint], ['exception', DependencyType::Extends]]])->getAllDependencies();
+        $declaration = ClassLikeDeclaration::of($edges[0]->source, ClassType::Class_, false, false);
+        $graph = (new DependencyGraphBuilder(new UnplacedExternalClassSpelling()))->build(array_values($edges), [$declaration])->graph;
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000);
+        self::assertNotNull($facts);
+        $rows = iterator_to_array((new AssignmentStream())->encode($facts), false);
+        $stored = self::stored($rows, $graph);
+        self::assertSame(['App\A', 'exception'], $stored->observedNames());
+        self::assertSame('Exception', $stored->context('exception')['fqn'] ?? null);
+        $answers = iterator_to_array($stored->assignments());
+        self::assertSame([], $answers[0]['matches'] ?? null);
+        self::assertTrue($answers[1]['edgeEndOnly']);
+        self::assertTrue($stored->exposed($answers[1]['observedName'], 'default', 0));
+        $last = array_flip(array_column($rows, 0))['assignment'];
+        self::invalidRead(\array_slice($rows, 0, $last), $graph);
+        self::invalidRead([...$rows, $rows[$last]], $graph);
+        self::invalidRead($rows, self::graph(['App\A' => []]));
+        $this->expectException(UnexpectedValueException::class);
+        (new AssignmentStream())->hydrate(static fn(): array => $rows, $graph, [true, false, []], 10000, 100000, self::checkpoint(...));
+    }
+
+    #[Test]
+    public function itReadsExpansionWithoutWitnessesAndIndependentlyChecksTheAddedFields(): void
+    {
+        $source = self::source();
+        $policy = self::policy($source, [
+            ['name' => 'zed', 'suffix' => ['Zed']],
+            ['name' => 'alpha', 'suffix' => ['Alpha']],
+            ['name' => 'module-{m}', 'patterns' => ['App\{m}\{n}\**'], 'match' => 'all',
+                'exclude' => ['patterns' => ['App\{m}\{n}\Hidden'], 'extends' => ['Lib\Absent']],
+                'exposes' => ['App\{m}\{n}\Order'], 'encapsulation' => 'signature'],
+            ['name' => 'empty-{m}', 'patterns' => ['Other\{m}\**']],
+            ['name' => 'orders', 'suffix' => 'Order', 'exposes' => []],
+            ['name' => 'fallback', 'patterns' => ['**']],
+        ]);
+        $graph = self::graph([
+            'App\Shared\A\Alpha' => [], 'App\Shared\Z\Zed' => [],
+            'App\Sales\Domain\Order' => [['Lib\Base', DependencyType::Extends]],
+            'App\Sales\Domain\Hidden' => [],
+        ]);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 100000, 1000000);
+        self::assertNotNull($facts);
+        $codec = new AssignmentStream();
+        $rows = iterator_to_array($codec->encode($facts), false);
+        $stored = self::stored($rows, $graph);
+        self::assertNotInstanceOf(AssignmentEvidence::class, $stored);
+        $candidate = $codec->verifyCandidate($rows, $facts, [false, false, null], 10000, 100000);
+        self::assertTrue($candidate->equivalentTo($codec->decode($rows, 10000, 100000)));
+        self::assertSame($facts->viewNames(), $stored->viewNames());
+        self::assertSame($facts->policy('default'), $stored->policy('default'));
+        self::assertSame($facts->metadata('default'), $stored->metadata('default'));
+        self::assertSame(['alpha', 'zed'], $stored->metadata('default')['absorbedBindings'][0]['takenBy']);
+        self::assertTrue($stored->metadata('default')['provisional']);
+        self::assertSame($facts->definitions('default'), $stored->definitions('default'));
+        self::assertSame(iterator_to_array($facts->assignments()), iterator_to_array($stored->assignments()));
+        foreach ($stored->observedNames() as $name) {
+            self::assertSame($facts->context($name), $stored->context($name));
+            foreach ($stored->definitions('default') as $index => $layer) {
+                $why = $facts->explain($name, 'default', $index);
+                self::assertSame($why, $stored->explain($name, 'default', $index));
+                self::assertSame($why['exposed'], $stored->exposed($name, 'default', $index));
+                self::assertSame($why['exposed'], $facts->exposed($name, 'default', $index));
+            }
+        }
+        $positions = array_flip(array_column($rows, 0));
+        $binding = $positions['binding'];
+        $instance = $positions['instance'];
+        foreach ([$instance + 2, $instance + 3, $binding, $binding + 1] as $at) {
+            $missing = $extra = $changed = $rows;
+            array_splice($missing, $at, 1);
+            array_splice($extra, $at, 0, [$rows[$at]]);
+            $changed[$at] = array_values(array_replace($rows[$at], [1 => 'Other']));
+            foreach ([$missing, $extra, $changed] as $bad) {
+                self::refused($bad);
+                self::rejectCandidate($bad, $facts);
+            }
+        }
+        $reversed = $rows;
+        [$reversed[$binding + 1], $reversed[$binding + 2]] = [$rows[$binding + 2], $rows[$binding + 1]];
+        self::refused($reversed);
+        self::rejectCandidate($reversed, $facts);
+        self::assertSame(['zed', 'alpha'], self::stored($reversed, $graph)->metadata('default')['absorbedBindings'][0]['takenBy']);
+        foreach ([
+            ['binding', 1, 'absent'], ['binding', 3, 0], ['shadow', 1, 'absent'], ['shadow', 3, 'bad'],
+            ['established', 1, 'absent'], ['matches', 2, 1], ['criterion', 1, 'bad'], ['criterion', 2, 'missing'],
+            ['unansweredExcludes', 1, 'fallback'], ['contenders', 1, 'zed'], ['undecided', 1, 'fallback'],
+            ['excluded', 1, 'fallback'], ['chainStopsAt', 1, 'absent'], ['assignment', 3, false],
+        ] as [$tag, $field, $value]) {
+            $bad = $rows;
+            $bad[$positions[$tag]] = array_values(array_replace($rows[$positions[$tag]], [$field => $value]));
+            self::invalidRead($bad, $graph);
+        }
+        foreach (['alpha', 'fallback', 'missing'] as $owner) {
+            $bad = $rows;
+            $bad[$binding + 2] = ['value', $owner];
+            self::invalidRead($bad, $graph);
+        }
+    }
+
+    #[Test]
+    public function itChecksTheCurrentMemoryAllowanceOnEachTraversal(): void
+    {
+        $source = self::source();
+        $policy = self::policy($source, [['name' => 'app', 'patterns' => ['App']]]);
+        $graph = self::graph(['App\A' => []]);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000);
+        self::assertNotNull($facts);
+        $codec = new AssignmentStream();
+        $rows = iterator_to_array($codec->encode($facts), false);
+        $allowance = new class {
+            public bool $denied = false;
+        };
+        $failure = new RuntimeException('No allowance.');
+        $checkpoint = static function (int $bytes) use ($allowance, $failure): void {
+            if ($allowance->denied && $bytes > 0) {
+                throw $failure;
+            }
+        };
+        $stored = $codec->hydrate(static fn(): array => $rows, $graph, [false, false, null], 10000, 100000, $checkpoint);
+        self::assertSame(1, iterator_count($stored->assignments()));
+        $allowance->denied = true;
+        $this->expectExceptionObject($failure);
+        iterator_count($stored->assignments());
+    }
+
+    #[Test]
+    #[TestWith([ExpansionWork::class, 'binding'])]
+    #[TestWith([InstanceRecords::class, 'instances'])]
+    #[TestWith([ImplicitStringability::class, 'checkStatusGrowth'])]
+    public function itChecksGrowthInsideTemplateAndDeclarationWalks(string $owner, string $method): void
+    {
+        $source = self::source();
+        $pattern = 'App\\{v0}\\{v1}\\{v2}\\{v3}\\{v4}\\{v5}\\{v6}\\{v7}\\{v8}';
+        $policy = self::policy($source, [['name' => 'module-{v0}', 'patterns' => [$pattern], 'match' => 'all']]);
+        $edges = [];
+        $count = $owner === ImplicitStringability::class ? 9 : 1;
+        for ($i = 0; $i < $count; ++$i) {
+            $edges['App\\Item' . $i . '\\A\\B\\C\\D\\E\\F\\G\\H'] = [];
+        }
+        $graph = self::graph($edges);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 100000, 10000000);
+        self::assertNotNull($facts);
+        $codec = new AssignmentStream();
+        $rows = iterator_to_array($codec->encode($facts), false);
+        $failure = new RuntimeException('Pending allocation denied.');
+        $checkpoint = static function (int $bytes) use ($failure, $owner, $method): void {
+            if ($bytes > 0) {
+                foreach (debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS) as $frame) {
+                    if (($frame['class'] ?? null) === $owner && $frame['function'] === $method) {
+                        throw $failure;
+                    }
+                }
+            }
+        };
+        $this->expectExceptionObject($failure);
+        $restored = $codec->decode($rows, 100000, 10000000, $checkpoint);
+        $restored->verifyGraph($graph, $source, [false, false, null], 100000, 10000000, $checkpoint);
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function itChecksTheActualSubsetAtItsOwnDoublingBoundary(bool $edge): void
+    {
+        $rows = [];
+        for ($i = 0; $i < 34; ++$i) {
+            $name = 'Item' . $i;
+            $end = $i === 0 ? !$edge : $edge;
+            $rows[] = ['observed', $name, $end];
+            if (!$end) {
+                $rows[] = ['context', $name, true, true, 0, 0, 0, 0, 0, 0];
+            }
+        }
+        $records = new ArrayIterator($rows);
+        $refusal = new RuntimeException('Subset growth denied.');
+        $work = new AssignmentWork(10000, 100000, static function (int $bytes) use ($records, $edge, $refusal): void {
+            if (!$records->valid() && $bytes >= 32 * ($edge ? 80 : 32)) {
+                throw $refusal;
+            }
+        });
+        try {
+            ContextRecords::observed(new AssignmentInput($records, $work), 34, 0, 1);
+            self::fail('The last subset insertion was not checked.');
+        } catch (RuntimeException $error) {
+            self::assertSame($refusal, $error);
+        }
+        [$contexts, $ends, $declarations] = ContextRecords::observed(new AssignmentInput($rows, new AssignmentWork(10000, 100000)), 34, 0, 1);
+        self::assertCount(34, $contexts);
+        self::assertCount(33, $edge ? $ends : $declarations);
+    }
+
+    #[Test]
+    public function itAdmitsAllTemplateVariablesBeforeConstructingAnUninstantiatedDefinition(): void
+    {
+        $rows = [
+            ['entry', 'module-{v0}', true, null, false, null, 'default'],
+            ['criteria', 'all', 256, 0, 0, 0, 0, 0],
+        ];
+        for ($i = 0; $i < 256; ++$i) {
+            $rows[] = ['value', 'App\{v' . $i . '}\**'];
+        }
+        $refusal = new RuntimeException('Template index denied.');
+        $work = new AssignmentWork(10000, 1000000, static function (int $bytes) use ($refusal): void {
+            if ($bytes >= 256 * 160) {
+                throw $refusal;
+            }
+        });
+        try {
+            LayerRecords::decode(new AssignmentInput($rows, $work));
+            self::fail('The constructor ran without checking its combined variable index.');
+        } catch (RuntimeException $error) {
+            self::assertSame($refusal, $error);
+        }
+        [, $template] = LayerRecords::decode(new AssignmentInput($rows, new AssignmentWork(10000, 1000000)));
+        self::assertInstanceOf(TemplateLayerDefinition::class, $template);
+        self::assertCount(256, $template->variables);
+
+        $source = self::source();
+        $policy = self::policy($source, [[
+            'name' => $template->nameTemplate, 'patterns' => $template->membership->patterns, 'match' => 'all',
+        ]]);
+        $facts = $policy->captureAssignments($policy->reset(), self::graph([]), $source, new ProjectScopeJudgement(), self::DISABLED, 100000, 10000000);
+        self::assertNotNull($facts);
+        $codec = new AssignmentStream();
+        $records = iterator_to_array($codec->encode($facts), false);
+        foreach ([false, true] as $candidate) {
+            $failure = null;
+            try {
+                if ($candidate) {
+                    $codec->verifyCandidate($records, $facts, [false, false, null], 100000, 10000000, $work->checkpoint);
+                } else {
+                    $codec->decode($records, 100000, 10000000, $work->checkpoint);
+                }
+            } catch (RuntimeException $error) {
+                $failure = $error;
+            }
+            self::assertSame($refusal, $failure);
+        }
+        self::assertTrue($facts->equivalentTo($codec->decode($records, 100000, 10000000)));
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itChecksTheImageBudgetDuringExpansionAndThroughTheLastContext(bool $candidate): void
+    {
+        $source = self::source();
+        $policy = self::policy($source, [['name' => 'module-{m}', 'patterns' => ['App\{m}\**']]]);
+        $graph = self::graph(['App\A\Base' => [], 'App\B\Item' => [['App\A\Base', DependencyType::Extends]]]);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000);
+        self::assertNotNull($facts);
+        $codec = new AssignmentStream();
+        $schedule = [false, false, null];
+        $rows = iterator_to_array($codec->encode($facts), false);
+        $input = new ArrayIterator($rows);
+        $restore = static function (Closure $checkpoint) use ($candidate, $codec, $input, $facts, $schedule): AssignmentEvidence {
+            $input->rewind();
+            return $candidate
+                ? $codec->verifyCandidate($input, $facts, $schedule, 10000, 100000, $checkpoint)
+                : $codec->decode($input, 10000, 100000, $checkpoint);
+        };
+        $refusal = new RuntimeException('Image memory exhausted.');
+        try {
+            $restore(static function (int $bytes) use ($input, $refusal): void {
+                // The input has advanced past the expansion count, but the
+                // instance record has not been charged or consumed yet.
+                if (($input->current()[0] ?? null) === 'instance' && $bytes > 0) {
+                    throw $refusal;
+                }
+            });
+            self::fail('Expansion did not check its allocation.');
+        } catch (RuntimeException $error) {
+            self::assertSame($refusal, $error);
+        }
+
+        $log = new ArrayObject();
+        $checkpoint = $log->append(...);
+        $weak = WeakReference::create($checkpoint);
+        $restored = $restore($checkpoint);
+        self::assertTrue($facts->equivalentTo($restored));
+        $log->exchangeArray([]);
+        $restored->verifyGraph($graph, $source, $schedule, 10000, 100000, $checkpoint);
+        unset($checkpoint);
+        self::assertNull($weak->get());
+        $checks = $log->getArrayCopy();
+        self::assertNotEmpty($checks);
+        self::assertGreaterThan(0, max($checks));
+        self::assertSame(0, end($checks));
+
+        $remaining = new ArrayIterator($checks);
+        try {
+            $restored->verifyGraph($graph, $source, $schedule, 10000, 100000, static function (int $bytes) use ($remaining, $refusal): void {
+                self::assertSame($remaining->current(), $bytes);
+                $remaining->next();
+                if (!$remaining->valid()) {
+                    throw $refusal;
+                }
+            });
+            self::fail('The last context escaped the image budget.');
+        } catch (RuntimeException $error) {
+            self::assertSame($refusal, $error);
+        }
+    }
+
+    #[Test]
+    public function itRequiresTheAdmittedScheduleAndEveryOrderedAssignmentRecord(): void
+    {
+        $source = self::source();
+        $policy = self::policy($source, [
+            ['name' => 'app', 'suffix' => ['Item', 'Item'], 'exposes' => ['App\*']],
+            ['name' => 'fallback', 'patterns' => ['**']],
+        ]);
+        $graph = self::graph(['App\Item' => [], "Raw\\\xFF" => []]);
+        $scope = new ProjectScopeJudgement();
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, $scope, self::DISABLED, 10000, 100000);
+        self::assertNotNull($facts);
+        $codec = new AssignmentStream();
+        $rows = iterator_to_array($codec->encode($facts), false);
+        $decoded = $codec->decode($rows, 10000, 100000);
+        $schedule = [false, false, null];
+        $verified = $codec->verifyCandidate($rows, $facts, $schedule, 10000, 100000);
+        self::assertNotSame($facts, $verified);
+        $verified->verifyGraph($graph, $source, $schedule, 10000, 100000);
+        $decoded->verifyGraph($graph, $source, $schedule, 10000, 100000);
+        $index = array_flip(array_column($rows, 0));
+        $swapped = $rows;
+        $a = $index['assignment'];
+        $b = $index['criterion'];
+        [$swapped[$a], $swapped[$b]] = [$rows[$b], $rows[$a]];
+        $typed = $rows;
+        $typed[$a] = array_values(array_replace($typed[$a], [3 => 0]));
+        $missing = $rows;
+        array_splice($missing, $b, 1);
+        foreach ([$swapped, $typed, $missing, [...$rows, $rows[$b]]] as $changed) {
+            self::refused($changed);
+            self::rejectCandidate($changed, $facts);
+        }
+
+        // Removing a duplicate alternative preserves every match. Deep replay
+        // accepts the changed policy on its own, but it belongs to another run.
+        $other = self::policy($source, [
+            ['name' => 'app', 'suffix' => ['Item'], 'exposes' => ['App\*']],
+            ['name' => 'fallback', 'patterns' => ['**']],
+        ]);
+        $second = $other->captureAssignments($other->reset(), $graph, $source, $scope, self::DISABLED, 10000, 100000);
+        self::assertNotNull($second);
+        $alternative = iterator_to_array($codec->encode($second), false);
+        self::assertFalse($facts->equivalentTo($codec->decode($alternative, 10000, 100000)));
+        self::assertSame(iterator_to_array($facts->assignments()), iterator_to_array($second->assignments()));
+        self::rejectCandidate($alternative, $facts);
+        self::rejectCandidate($rows, $second);
+        self::rejectCandidate($rows, $decoded);
+        self::rejectCandidate($rows, $verified);
+        try {
+            $verified->verifyGraph(self::graph(['App\Item' => []]), $source, $schedule, 10000, 100000);
+            self::fail('Candidate evidence must still agree with the restored graph.');
+        } catch (UnexpectedValueException $error) {
+            self::assertSame('Inconsistent graph spellings.', $error->getMessage());
+        }
+        self::rejectCandidate($rows, $facts, [true, false, array_map(
+            static fn(string $name): string => SymbolPath::fromClassFqn($name)->toCanonical(),
+            $facts->observedNames(),
+        )]);
+        $this->expectException(Exception::class);
+        $this->expectExceptionMessage('Serialization of \'Closure\'');
+        serialize($facts);
+    }
+
+    /**
+     * @param list<list<mixed>> $rows
+     * @param array{bool,bool,list<string>|null} $schedule
+     */
+    private static function rejectCandidate(array $rows, AssignmentEvidence $facts, array $schedule = [false, false, null]): void
+    {
+        try {
+            (new AssignmentStream())->verifyCandidate($rows, $facts, $schedule, 10000, 100000);
+            self::fail('Candidate verification must refuse inconsistent or unavailable evidence.');
+        } catch (UnexpectedValueException $error) {
+            self::assertNotSame('', $error->getMessage());
+        }
     }
 
     #[Test]
@@ -1262,6 +1860,50 @@ final class AssignmentCaptureTest extends TestCase
         self::assertNull($policy->captureAssignments($binding, $graph, $source, new ProjectScopeJudgement(), $schedule, 1000, 10000));
         $schedule['paths'] = $zeroViews ? [] : null;
         self::assertNull($policy->captureAssignments($binding, $graph, $source, $scope, $schedule, 1000, 10000));
+    }
+
+    #[Test]
+    #[TestWith(['prefix'])]
+    #[TestWith(['inheritance'])]
+    public function itDeclinesExpandingContextsBeforeExhaustingTheProcess(string $shape): void
+    {
+        $result = ChildProcess::run([
+            \PHP_BINARY, '-d', 'memory_limit=64M', '-r',
+            'require $argv[1]; $argv[2]::exerciseContextLimit($argv[3]);',
+            \dirname(__DIR__, 5) . '/vendor/autoload.php', self::class, $shape,
+        ]);
+        self::assertSame(0, $result['exitCode'], $result['stderr']);
+        self::assertSame('refused', $result['stdout']);
+    }
+
+    public static function exerciseContextLimit(string $shape): void
+    {
+        $edges = [str_repeat('A\\', 5_000) . 'B' => []];
+        if ($shape === 'inheritance') {
+            $edges = ['Base0' => []];
+            for ($n = 1; $n <= 200; ++$n) {
+                $edges['Base' . $n] = [['Base' . ($n - 1), DependencyType::Extends], ['I' . $n, DependencyType::Implements]];
+            }
+            for ($n = 0; $n < 800; ++$n) {
+                $edges['Leaf' . $n] = [['Base200', DependencyType::Extends]];
+            }
+        }
+        $graph = self::graph($edges);
+        $paths = array_map(SymbolPath::fromClassFqn(...), array_keys($edges));
+        $limit = memory_get_usage(true) + 16_777_216;
+        if (ini_set('memory_limit', (string) $limit) === false) {
+            throw new LogicException('Cannot constrain the context replay.');
+        }
+        $factory = new ClassContextFactory(AssignmentWork::forGraphVerification(100_000_000, 8_589_934_592));
+        try {
+            $factory->bindGraph($graph, $paths);
+            $factory->completeObserved($paths);
+        } catch (RuntimeException $error) {
+            if ($error::class !== RuntimeException::class || !str_contains($error->getMessage(), 'memory_limit')) {
+                throw $error;
+            }
+            echo 'refused';
+        }
     }
 
     #[Test]

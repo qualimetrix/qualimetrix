@@ -129,11 +129,14 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php-version }}
-          extensions: igbinary, intl, soap, ldap, snmp, tidy, xsl, gmp, sockets, pgsql, odbc,
+          extensions: igbinary, sqlite3, intl, soap, ldap, snmp, tidy, xsl, gmp, sockets, pgsql, odbc,
             dba, ftp, bcmath, mysqli, gd, zip, pcntl, shmop, sysvmsg, sysvsem, sysvshm, ffi,
             enchant, calendar, exif, gettext, bz2, iconv, pdo_mysql, pdo_pgsql, pdo_odbc, pdo_firebird
           coverage: none
           tools: composer:v2
+
+      - name: Verify SQLite for snapshot tests and extension governance
+        run: php --ri sqlite3
 
       - name: Get composer cache directory
         id: composer-cache
@@ -286,8 +289,12 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
+          extensions: sqlite3
           coverage: none
           tools: composer:v2
+
+      - name: Verify SQLite for PHAR parity
+        run: php --ri sqlite3
 
       # --no-dev deliberately: the phar carries the production graph, so the
       # reference it is compared against has to be the same graph. A dev tree
@@ -558,6 +565,44 @@ jobs:
           .git/hooks/pre-commit > hook.txt 2>&1 || true
           cat hook.txt
           grep -q 'Analysis complete' hook.txt
+
+      # Exercise both production autoloaders with the optional extension absent.
+      # Keep the required extensions: php -n would disable those too.
+      - name: Disable SQLite for the remaining CLI smoke test
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: ':sqlite3'
+          coverage: none
+          tools: composer:v2
+
+      - name: Composer and PHAR work without SQLite and refuse snapshot operations
+        run: |
+          composer check-platform-reqs --no-dev
+          python3 - <<'PY'
+          import json, pathlib, shutil, subprocess, tempfile
+
+          modules = subprocess.check_output(['php', '-m'], text=True).splitlines()
+          assert 'sqlite3' not in modules, 'sqlite3 is still enabled'
+          with tempfile.TemporaryDirectory() as tmp:
+              project = pathlib.Path(tmp, 'project')
+              project.mkdir()
+              shutil.copy('src/Core/Version.php', project)
+              (project / 'qmx.yaml').write_text('paths: [Version.php]\n')
+              for entry in ('bin/qmx', 'build/qmx.phar'):
+                  cli = ['php', str(pathlib.Path(entry).resolve())]
+                  subprocess.run([*cli, 'snapshot:validate', '--help'], cwd=project, check=True)
+                  for args in ([], ['--no-snapshot', '--clear-cache']):
+                      report = subprocess.check_output([
+                          *cli, 'check', '--workers=0', '--format=json', '--fail-on=none',
+                          '--no-progress', '-v', f'--cache-dir={tmp}/cache', *args
+                      ], cwd=project)
+                      assert json.loads(report)['summary']['filesAnalyzed'] == 1
+                  for args in (['check', '--snapshot'], ['snapshot:create'], ['snapshot:list'], ['snapshot:export']):
+                      result = subprocess.run([*cli, *args], cwd=project, capture_output=True, text=True)
+                      output = result.stdout + result.stderr
+                      assert result.returncode == 3 and 'sqlite3' in output.lower(), (entry, args, output)
+          PY
 
       - name: Keep the comparison's evidence when it fails
         if: failure()

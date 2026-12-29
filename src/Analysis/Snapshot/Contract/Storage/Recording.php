@@ -9,31 +9,42 @@ use LogicException;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
-use Qualimetrix\Analysis\Snapshot\Format\ObservationWriter;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\MeasurementTransfer;
+use Qualimetrix\Analysis\Snapshot\Format\ImageCandidate;
+use Qualimetrix\Analysis\Snapshot\Format\ObservationReader;
 use Qualimetrix\Analysis\Snapshot\Format\Publication;
-use Qualimetrix\Analysis\Snapshot\Format\SnapshotSummary;
 use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
 use RuntimeException;
+use WeakReference;
 
 /**
  * One synchronous transfer. The caller must discard in finally, including on refusal.
- *
- * @phpstan-import-type Summary from SnapshotSelection
  */
 final class Recording
 {
-    private readonly PendingFileInterface $pending;
-    private readonly ObservationWriter $writer;
+    private readonly ImageCandidate $pending;
     private ?RuntimeException $error = null;
     /** @var list<SourceOutcome>|null Shared with the accepted roster until the handoff. */
     private ?array $sources = null;
+    /** @var WeakReference<AnalysisObservation>|null */
+    private ?WeakReference $paired = null;
+    /** @var WeakReference<MeasurementTransfer>|null */
+    private ?WeakReference $transfer = null;
+    private bool $started = false;
+    private bool $transferred = false;
     public private(set) ?string $candidate = null;
     public private(set) ?string $maintenanceWarning = null;
 
-    public function __construct(private readonly ProjectFilesInterface $files, private readonly string $build, AssignmentRecordsInterface $assignments)
-    {
-        $this->writer = new ObservationWriter($assignments);
-        $this->pending = $files->begin();
+    private function __clone() {}
+
+    public function __construct(
+        private readonly ProjectFilesInterface $files,
+        private readonly string $build,
+        AssignmentRecordsInterface $assignments,
+        InstallLimits $imageLimits,
+    ) {
+        $this->pending = new ImageCandidate($files, $assignments, new ObservationReader($imageLimits, $build, $assignments));
     }
 
     /** @param list<SourceOutcome> $outcomes */
@@ -43,17 +54,34 @@ final class Recording
             throw new LogicException('Duplicate source transfer.');
         }
         $this->sources = $outcomes;
-        try {
-            $this->pending->append($this->writer->sources($outcomes));
-        } catch (RuntimeException $error) {
-            // Preserve the ordinary check result. The failed document cannot be published.
-            $this->error = $error;
-        }
+        $this->error = $this->pending->sources($outcomes);
     }
 
-    /**
-     * @param Closure(): void $checkCancellation
-     */
+    public function pair(MeasurementTransfer $transfer): void
+    {
+        if ($this->paired !== null || $this->sources !== $transfer->observation->roster->evidence['outcomes']) {
+            throw new LogicException('Expected one accepted source transfer before pairing.');
+        }
+        $transfer->claim();
+        $this->paired = WeakReference::create($transfer->observation);
+        $this->transfer = WeakReference::create($transfer);
+    }
+
+    /** @param Closure(): void $cancel */
+    public function measurements(MeasurementTransfer $transfer, Closure $cancel): void
+    {
+        if ($this->error !== null) {
+            throw $this->error;
+        }
+        if ($this->started || $this->sources === null || $this->transfer?->get() !== $transfer || $this->paired?->get() !== $transfer->observation) {
+            throw new LogicException('Expected measurements from the accepted attempt.');
+        }
+        $this->started = true;
+        $this->pending->measurements($transfer, $cancel);
+        $this->transferred = true;
+    }
+
+    /** @param Closure(): void $checkCancellation */
     public function publish(AnalysisObservation $observation, ?string $pin, Closure $checkCancellation): SnapshotSelection
     {
         $category = $pin === null ? HistoryCategory::Explicit : HistoryCategory::Pin;
@@ -62,7 +90,7 @@ final class Recording
 
         $this->maintain($publication);
 
-        return new SnapshotSelection($this->summary($publication, $observation), $observation);
+        return new SnapshotSelection(SnapshotSelection::createdSummary($publication, $observation, $this->maintenanceWarning), $observation);
     }
 
     /**
@@ -72,7 +100,7 @@ final class Recording
     {
         $publication = $this->finish($observation, HistoryCategory::Automatic, null, $checkCancellation);
         $this->maintain($publication);
-        $summary = $this->summary($publication, $observation);
+        $summary = SnapshotSelection::createdSummary($publication, $observation, $this->maintenanceWarning);
         $summary['status'] = 'refreshed';
         $summary['reason'] = $reason;
         if (!$observation->hasReuseProof()) {
@@ -89,17 +117,6 @@ final class Recording
         $this->maintain($publication);
 
         return $publication->id;
-    }
-
-    /** @return Summary */
-    private function summary(Publication $publication, AnalysisObservation $observation): array
-    {
-        $summary = SnapshotSummary::describe($publication, $observation);
-        if ($this->maintenanceWarning !== null) {
-            $summary['warning'] = 'Snapshot cleanup was incomplete.';
-        }
-
-        return $summary;
     }
 
     private function maintain(Publication $publication): void
@@ -129,8 +146,9 @@ final class Recording
         if ($this->candidate !== null || $this->sources !== $observation->roster->evidence['outcomes']) {
             throw new LogicException('Expected one complete source transfer.');
         }
+        $this->checkTransfer($observation);
         $this->sources = null;
-        $publication = $this->writer->publication(
+        $publication = $this->pending->publication(
             $observation,
             $this->files->projectKey(),
             $this->build,
@@ -139,9 +157,16 @@ final class Recording
             time(),
         );
         $this->candidate = $publication->id;
-        $this->pending->publish($this->writer->finish($observation, $publication), $publication->suffix(), $checkCancellation);
+        $this->pending->publish($observation, $publication, $checkCancellation);
 
         return $publication;
+    }
+
+    private function checkTransfer(AnalysisObservation $observation): void
+    {
+        if (!$this->transferred || $this->paired?->get() !== $observation) {
+            throw new LogicException('Missing measurements for this observation.');
+        }
     }
 
     /** @return 'pending'|'attempting'|'committed' */

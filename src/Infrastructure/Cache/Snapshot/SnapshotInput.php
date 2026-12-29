@@ -9,12 +9,11 @@ use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
 use RuntimeException;
 use Throwable;
-use UnexpectedValueException;
 
 final class SnapshotInput
 {
-    /** @return iterable<string> */
-    public static function open(string $path, FileIdentity $selected): iterable
+    /** @return resource */
+    public static function hold(string $path, FileIdentity $selected): mixed
     {
         $target = TargetPath::resolve($path);
         if ($target->path?->value() !== $path || $target->identity?->sameAs($selected) !== true) {
@@ -26,7 +25,7 @@ final class SnapshotInput
                 throw new RuntimeException('Snapshot file changed during open.');
             }
 
-            return self::lines($handle);
+            return $handle;
         } catch (Throwable $failure) {
             fclose($handle);
             throw $failure;
@@ -123,47 +122,5 @@ final class SnapshotInput
         if ($warning !== null || FileIdentity::ofRegularFile($stat)?->sameAs($selected) !== true) {
             throw new RuntimeException('Snapshot name changed.');
         }
-    }
-
-    /**
-     * @param resource $handle
-     *
-     * @return iterable<string>
-     */
-    private static function lines(mixed $handle): iterable
-    {
-        try {
-            $ceiling = self::memoryCeiling();
-            $read = static fn() => fgets($handle, 65_537);
-            while (true) {
-                if (memory_get_usage(true) >= $ceiling) {
-                    throw new RuntimeException('Insufficient snapshot read memory. Check PHP memory_limit and the 512 MiB read limit.');
-                }
-                [$line, $warning] = NativeCall::attempt($read);
-                if ($warning !== null || ($line === false && !feof($handle))) {
-                    throw new RuntimeException('Cannot read snapshot file.');
-                }
-                if ($line === false) {
-                    return;
-                }
-                if (!str_ends_with($line, "\n")) {
-                    throw new UnexpectedValueException('Oversized or unterminated snapshot line.');
-                }
-                yield $line;
-            }
-        } finally {
-            fclose($handle);
-        }
-    }
-
-    private static function memoryCeiling(): int
-    {
-        // Account for retained PHP arrays even when the file contains only tiny rows.
-        // Leave room for array growth, graph verification and the refusal itself.
-        $limit = ini_parse_quantity((string) \ini_get('memory_limit'));
-        $start = memory_get_usage(true);
-        $available = $limit > 0 ? $limit - $start : \PHP_INT_MAX;
-
-        return $start + min(536_870_912, $available - max(8_388_608, intdiv($available, 4)));
     }
 }

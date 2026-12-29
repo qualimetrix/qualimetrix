@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 
+use Closure;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Encapsulation;
@@ -25,8 +26,11 @@ final readonly class AssignmentView
     /** @var array{hasDeclaredEntries:bool,emptyTemplates:list<string>,absorbedBindings:list<array{name:string,template:string,takenBy:list<string>}>,layers:list<string>,provisional:bool} */
     public array $metadata;
 
-    /** @param array<string,true> $provisional */
-    public function __construct(ViewDefinition $view, array $provisional, AssignmentWork $work, int $names)
+    /**
+     * @param array<string,true> $provisional
+     * @param list<array{name:string,template:string,takenBy:list<string>}>|null $absorbed
+     */
+    public function __construct(ViewDefinition $view, array $provisional, AssignmentWork $work, int $names, ?array $absorbed = null)
     {
         $work->reserve($names);
         // Admission, shadow sizing, ordered names and the two definition comparisons.
@@ -47,10 +51,11 @@ final readonly class AssignmentView
         }
         $membership->shadows($view->layers(), $names);
         $this->layers = $view->layers();
+        $work->checkMemory(32 * \count($this->layers));
         $this->metadata = [
             'hasDeclaredEntries' => !$view->isEmpty(),
             'emptyTemplates' => $view->emptyTemplateNames(),
-            'absorbedBindings' => self::absorbed($view, $work),
+            'absorbedBindings' => $absorbed ?? self::absorbed($view, $work),
             'layers' => $view->registry()->layerNames(),
             'provisional' => isset($provisional[$view->name()]),
         ];
@@ -68,14 +73,12 @@ final readonly class AssignmentView
     /** @return list<array{name:string,template:string,takenBy:list<string>}> */
     private static function absorbed(ViewDefinition $view, AssignmentWork $work): array
     {
-        $bindings = $view->templates->absorbedBindings();
+        $bindings = $view->templates->absorbedBindings($work->checkpoint);
         // One projection and the two definition comparisons.
         $work->reserve(\count($bindings), 3);
         foreach ($bindings as $binding) {
-            $work->reserve(\count($binding['takenBy']), 3);
-            foreach ([$binding['name'], $binding['template'], ...$binding['takenBy']] as $name) {
-                $work->bytes(\strlen($name), 3);
-            }
+            $work->reserve(\count($binding['takenBy']), 3, 32 * \count($binding['takenBy']));
+            $work->bytes(\strlen($binding['name']) + \strlen($binding['template']) + array_sum(array_map(\strlen(...), $binding['takenBy'])), 3);
         }
 
         return $bindings;
@@ -87,6 +90,7 @@ final readonly class AssignmentView
         $work->reserve(\count($view->policy()->forbidReach), 3);
         $bans = [];
         foreach ($view->policy()->forbidReach as $ban) {
+            $work->appending(\count($bans));
             $from = $ban['from']->originalString();
             $to = $ban['to']->originalString();
             $work->bytes(\strlen($ban['name']) + \strlen($from) + \strlen($to) + \strlen($ban['via']), 3);
@@ -106,11 +110,13 @@ final readonly class AssignmentView
             $template = $entry instanceof TemplateLayerDefinition;
             $name = $template ? $entry->nameTemplate : $entry->name;
             $work->bytes(\strlen($name), 3);
+            $rules = self::rules($entry, $work);
+            $work->appending(\count($entries));
             $entries[] = [
                 'name' => $name,
                 'template' => $template,
                 'lifecycle' => $template ? null : $entry->lifecycle->name,
-            ] + self::rules($entry, $work);
+            ] + $rules;
         }
 
         return $entries;
@@ -125,6 +131,7 @@ final readonly class AssignmentView
             $work->bytes(\strlen($entry->source->originalString()));
             $targets = [];
             foreach ($entry->targets as $target) {
+                $work->appending(\count($targets));
                 $work->reserve(\count($target->relations ?? []));
                 $work->bytes(\strlen($target->target->originalString()));
                 $targets[] = [
@@ -134,26 +141,45 @@ final readonly class AssignmentView
                     'allowCycle' => $target->allowCycle,
                 ];
             }
+            $work->appending(\count($allow));
             $allow[] = ['source' => $entry->source->originalString(), 'targets' => $targets];
         }
 
         return $allow;
     }
 
-    /** @return list<int> Layers whose explanation can fail after their row succeeded. */
-    public function fallibleLayers(): array
+    /**
+     * @param array<string,self> $views
+     * @param (Closure(int):void)|null $checkpoint
+     *
+     * @return array<string,array<int,LayerDefinition>> Layers whose explanation can fail after their row succeeded.
+     */
+    public static function fallibleLayers(array $views, ?Closure $checkpoint): array
     {
-        return array_keys(array_filter($this->layers, static fn(LayerDefinition $layer): bool => $layer->evaluatesRegex()));
+        $checkpoint?->__invoke(80 * \count($views));
+        $fallible = [];
+        foreach ($views as $name => $view) {
+            $checkpoint?->__invoke(80 * \count($view->layers));
+            $fallible[$name] = array_filter($view->layers, static fn(LayerDefinition $layer): bool => $layer->evaluatesRegex());
+        }
+
+        return $fallible;
     }
 
     /** @return list<array<string,mixed>> */
     public function definitions(): array
     {
-        return array_map(static fn(LayerDefinition $layer): array => [
+        return array_map(self::definition(...), $this->layers);
+    }
+
+    /** @return array<string,mixed> */
+    private static function definition(LayerDefinition $layer): array
+    {
+        return [
             'name' => $layer->name,
             'declaration' => $layer->declarationName(),
             'lifecycle' => $layer->lifecycle->name,
-        ] + self::rules($layer), $this->layers);
+        ] + self::rules($layer);
     }
 
     /** @return array<string,mixed> */
@@ -162,7 +188,7 @@ final readonly class AssignmentView
         $patterns = $entry instanceof TemplateLayerDefinition ? $entry->exposedPatterns : $entry->exposes();
         $exposes = null;
         if ($patterns !== null) {
-            $work?->reserve(\count($patterns), 3);
+            $work?->reserve(\count($patterns), 3, 32 * \count($patterns));
             $exposes = [];
             foreach ($patterns as $pattern) {
                 $raw = \is_string($pattern) ? $pattern : $pattern->rawPattern;
@@ -184,8 +210,9 @@ final readonly class AssignmentView
      * @param list<MembershipSpec> $clauses
      * @param array<string,ClassContext|null> $contexts
      * @param array<string,true> $ends
+     * @param (Closure(string,int):string)|null $outcomes
      */
-    public static function entryPoints(array $clauses, array $contexts, array $ends, int $limit, AssignmentWork $work): EntryAssignments
+    public static function entryPoints(array $clauses, array $contexts, array $ends, int $limit, AssignmentWork $work, ?Closure $outcomes = null): EntryAssignments
     {
         if ($clauses === []) {
             return new EntryAssignments([], [], [], $limit);
@@ -198,10 +225,13 @@ final readonly class AssignmentView
         $criteria = [];
         foreach ($clauses as $clause) {
             $membership->criteria($clause, $names);
+            $work->appending(\count($criteria));
             $criteria[] = self::membership($clause, $work);
         }
 
-        return new EntryAssignments($criteria, $clauses, array_diff_key($contexts, $ends), $limit);
+        $work->checkMemory(80 * \count($contexts));
+
+        return new EntryAssignments($criteria, $clauses, array_diff_key($contexts, $ends), $limit, $work->checkpoint, $outcomes);
     }
 
     /** @return array{membership:array<string,mixed>,exclude:array<string,mixed>|null} */
@@ -236,9 +266,20 @@ final readonly class AssignmentView
         return ['mode' => $spec->mode->value] + $lists;
     }
 
-    public function equivalentTo(self $other): bool
+    /** @param (Closure(int):void)|null $checkpoint */
+    public function equivalentTo(self $other, ?Closure $checkpoint = null): bool
     {
-        return $this->metadata === $other->metadata && $this->policy === $other->policy
-            && $this->definitions() === $other->definitions();
+        if ($this->metadata !== $other->metadata || $this->policy !== $other->policy || \count($this->layers) !== \count($other->layers)) {
+            return false;
+        }
+        foreach ($this->layers as $index => $layer) {
+            $peer = $other->layers[$index];
+            $checkpoint?->__invoke(32 * (\count((array) $layer->exposes()) + \count((array) $peer->exposes())));
+            if (self::definition($layer) !== self::definition($peer)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

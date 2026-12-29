@@ -108,6 +108,39 @@ final class ProjectScopeDoorsTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('provideInitialStates')]
+    public function itAdmitsOnlyStatesConsistentWithTheRecordedWalk(ProjectScopeState $initial, string $path, bool $judgesSelectors): void
+    {
+        $outside = RelativePath::fromString('other.php');
+        $walks = [
+            'complete' => new ScopeFacts([], [], [], false),
+            'outside' => new ScopeFacts([$outside], [], [], true),
+            'beyond' => new ScopeFacts([], [], [], true, beyondRoot: new BeyondRoot(missingFiles: 1)),
+            'unreadable' => new ScopeFacts([$outside], [RelativePath::fromString('blocked')], [], true),
+            'hidden' => new ScopeFacts([], [], [RelativePath::fromString('hidden')], true),
+            'unknown beyond' => new ScopeFacts([], [], [], true, beyondRoot: new BeyondRoot(AbsolutePath::fromString('/outside'), 1)),
+        ];
+        foreach ($walks as $index => $walk) {
+            $live = self::initial(state: $initial, path: $path)->withDiscoveredFiles(self::files($walk));
+            $selection = [
+                'missingByPaths' => $walk->missingByPaths,
+                'unlistableOutside' => $walk->unlistableOutside,
+                'hiddenOutsideDirectories' => $walk->hiddenOutsideDirectories,
+                'missingBeyondRoot' => $walk->beyondRoot->missingFiles,
+                'unlistableOutsideRoot' => $walk->beyondRoot->unlistable?->value(),
+            ];
+            $judgement = ['selectorDoors' => array_column($live->judgement()->selectorDoors(), 'value')];
+            // Only a complete walk with no selector barrier loses the manifest distinction.
+            $expected = $index === 'complete' && $judgesSelectors
+                ? [ProjectScopeState::Covered, ProjectScopeState::Unknown]
+                : [$live->state()];
+            foreach (ProjectScopeState::cases() as $candidate) {
+                self::assertSame(\in_array($candidate, $expected, true), $candidate->admitsSelection($selection, $judgement), $index . ': ' . $candidate->value);
+            }
+        }
+    }
+
+    #[Test]
     public function itMarksAnUnansweredSelectorOnlyAnInstalledFileWroteAndNamesTheFileOnce(): void
     {
         $installed = self::installedFile();

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Snapshot\Query\Diff;
 
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
 use UnexpectedValueException;
 
 /**
@@ -15,19 +15,20 @@ use UnexpectedValueException;
 final class ViewPolicy
 {
     /** @return list<Field> */
-    public static function declared(AssignmentEvidence $views): array
+    public static function declared(AssignmentRead $views, RowDiff $diff): array
     {
         $rows = [];
         foreach ($views->viewNames() as $view) {
+            $diff->check();
             $policy = $views->policy($view);
             foreach (['coverage', 'acyclic', 'refines', 'allow'] as $field) {
-                self::fields($rows, $view, null, $field, $policy[$field]);
+                self::fields($diff, $rows, $view, null, $field, $policy[$field]);
             }
             foreach ($policy['forbidReach'] as $position => $ban) {
-                self::fields($rows, $view, null, "forbidReach[$position]", $ban);
+                self::fields($diff, $rows, $view, null, "forbidReach[$position]", $ban);
             }
             foreach ($policy['entries'] as $position => $entry) {
-                self::fields($rows, $view, $entry['name'], "entries[$position]", $entry);
+                self::fields($diff, $rows, $view, $entry['name'], "entries[$position]", $entry);
             }
         }
 
@@ -35,17 +36,19 @@ final class ViewPolicy
     }
 
     /** @return list<Field> */
-    public static function expansion(AssignmentEvidence $views): array
+    public static function expansion(AssignmentRead $views, RowDiff $diff): array
     {
         $rows = [];
         foreach ($views->viewNames() as $view) {
+            $diff->check();
             $facts = $views->metadata($view) + $views->policy($view);
             foreach (['provisional', 'provenAcyclic', 'emptyTemplates', 'absorbedBindings'] as $field) {
-                self::fields($rows, $view, null, $field, $facts[$field]);
+                self::fields($diff, $rows, $view, null, $field, $facts[$field]);
             }
+            $diff->check(2048 * \count($facts['layers']));
             foreach ($views->definitions($view) as $position => $layer) {
                 if ($layer['name'] !== $layer['declaration']) {
-                    self::fields($rows, $view, $layer['name'], "layers[$position]", $layer);
+                    self::fields($diff, $rows, $view, $layer['name'], "layers[$position]", $layer);
                 }
             }
         }
@@ -54,9 +57,10 @@ final class ViewPolicy
     }
 
     /** @param list<Field> $rows */
-    private static function fields(array &$rows, string $view, ?string $layer, string $field, mixed $value): void
+    private static function fields(RowDiff $diff, array &$rows, string $view, ?string $layer, string $field, mixed $value): void
     {
         foreach (self::values($field, $value) as $path => $scalar) {
+            $diff->appending(\count($rows));
             $rows[] = ['view' => $view, 'layer' => $layer, 'field' => $path, 'value' => $scalar];
         }
     }

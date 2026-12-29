@@ -21,9 +21,12 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: igbinary, pcntl, posix
+          extensions: igbinary, pcntl, posix, sqlite3
           coverage: none
           tools: composer:v2
+
+      - name: Verify SQLite for gate captures
+        run: php --ri sqlite3
 
       - name: Install dependencies
         run: composer install --no-progress --prefer-dist --optimize-autoloader

@@ -17,6 +17,7 @@ use Symfony\Component\Console\Input\InputInterface;
 /** Open after invocation reset but before the first configuration or manifest read. */
 final readonly class SnapshotAnalysis
 {
+    /** @param Closure(Closure(): void): (Closure(): void) $registerExhaustion */
     public function __construct(
         private InstallObservationInterface $installs,
         private RuntimeConfigurator $runtime,
@@ -24,7 +25,13 @@ final readonly class SnapshotAnalysis
         private ExternalClassSpellingInterface $spelling,
         private ObservationAssemblerInterface $assembler,
         private ErrorStream $diagnostics,
+        public Closure $registerExhaustion,
     ) {}
+
+    public function observes(object $pipeline): bool
+    {
+        return $pipeline === $this->analysis;
+    }
 
     public function protectInstallation(): Closure
     {
@@ -38,13 +45,16 @@ final readonly class SnapshotAnalysis
             return null;
         }
 
+        $configuration = $this->runtime->observeNextConfiguration($input, $limits->maxEntries, $limits->maxBytes);
+
         return new CaptureInvocation(
-            $this->runtime->observeNextConfiguration($input, $limits->maxEntries, $limits->maxBytes),
+            $configuration,
             $session,
             $this->analysis,
             $this->spelling,
             $this->assembler,
             $limits,
+            new InvocationScope($configuration, $limits),
         );
     }
 }

@@ -131,14 +131,6 @@
         "count": 1
       }
     ],
-    "declaration:callable:Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\Expansion\\TupleExtractor::extractTuple@src/Analysis/Policy/Architecture/Layer/Expansion/TupleExtractor.php": [
-      {
-        "channel": "complexity.cognitive",
-        "magnitudes": [
-          15
-        ]
-      }
-    ],
     "declaration:callable:Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\LayerDefinition::__construct@src/Analysis/Policy/Architecture/Layer/LayerDefinition.php": [
       {
         "channel": "code-smell.boolean-argument",
@@ -651,14 +643,6 @@
         ]
       }
     ],
-    "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\LayerAssignment": [
-      {
-        "channel": "coupling.instability",
-        "magnitudes": [
-          0.914286
-        ]
-      }
-    ],
     "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\ClassContext": [
       {
         "channel": "coupling.distance",
@@ -843,14 +827,6 @@
         ]
       }
     ],
-    "ns:Qualimetrix\\Analysis\\Snapshot\\Query\\Diff": [
-      {
-        "channel": "health.maintainability",
-        "magnitudes": [
-          47.8
-        ]
-      }
-    ],
     "ns:Qualimetrix\\Analysis\\Snapshot\\Query\\Export": [
       {
         "channel": "health.maintainability",
@@ -871,7 +847,7 @@
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.62963
+          0.642858
         ]
       }
     ],
@@ -1164,14 +1140,6 @@
         "channel": "health.maintainability",
         "magnitudes": [
           34.4
-        ]
-      }
-    ],
-    "ns:Qualimetrix\\Infrastructure\\DependencyInjection\\Console\\RunSetup": [
-      {
-        "channel": "health.maintainability",
-        "magnitudes": [
-          41.6
         ]
       }
     ],

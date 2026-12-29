@@ -710,7 +710,7 @@ PHP;
         $runtimeConstructor = (new ReflectionClass(RuntimeConfigurator::class))->getConstructor();
         self::assertNotNull($analysisRuntimeConstructor);
         self::assertNotNull($runtimeConstructor);
-        self::assertCount(6, $analysisRuntimeConstructor->getParameters());
+        self::assertCount(7, $analysisRuntimeConstructor->getParameters());
         self::assertCount(6, $runtimeConstructor->getParameters());
         $checkConstructor = (new ReflectionClass(CheckCommand::class))->getConstructor();
         $baselineRunConstructor = (new ReflectionClass(BaselineRun::class))->getConstructor();
@@ -735,6 +735,11 @@ PHP;
         self::assertInstanceOf(RuntimeConfigurator::class, $runtimeConfigurator);
         $analysisRuntime = (new ReflectionProperty(RuntimeConfigurator::class, 'analysisRuntimeConfigurator'))->getValue($runtimeConfigurator);
         self::assertInstanceOf(AnalysisRuntimeConfigurator::class, $analysisRuntime);
+        $measurements = (new ReflectionProperty(RunPreparation::class, 'runMeasurement'))->getValue($this->runPreparation($pipeline));
+        self::assertSame(
+            (new ReflectionProperty(RunMeasurement::class, 'measurementAggregation'))->getValue($measurements),
+            (new ReflectionProperty(AnalysisRuntimeConfigurator::class, 'measurements'))->getValue($analysisRuntime),
+        );
         self::assertInstanceOf(
             RuleConfigurationInterface::class,
             (new ReflectionProperty(AnalysisRuntimeConfigurator::class, 'ruleOptionsRegistry'))->getValue($analysisRuntime),

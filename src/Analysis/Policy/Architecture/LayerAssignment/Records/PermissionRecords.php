@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records;
 
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
+use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowAliasExpander;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowListEntry;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowTarget;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelector;
@@ -22,30 +22,56 @@ final class PermissionRecords
     public static function decode(AssignmentInput $input, int $count, array $entries, NamedView $view, int $bans): LayerPolicy
     {
         $allow = $edges = [];
+        $marks = 0;
         $complete = $view->acyclic;
         for ($i = 0; $i < $count; ++$i) {
             $entry = self::entry($input, $entries);
             $name = $entry->source->originalString();
             AssignmentInput::fresh($allow, $name);
+            $input->work->growing(\count($allow));
             $allow[$name] = $entry;
-            foreach ($entry->targets as $target) {
-                // Only unmarked exact pairs participate in the declaration-time DAG.
-                $to = $target->target->originalString();
-                if (!$entry->source->isExact() || !$target->target->isExact()) {
-                    $complete = false;
-                } elseif (!$target->allowCycle || $to === $name) {
-                    $edges[$name][] = $to;
-                }
+            [$targets, $exact, $marked] = self::directions($entry, $input);
+            $marks += $marked;
+            $complete = $complete && $exact;
+            if ($targets !== []) {
+                $input->work->growing(\count($edges));
+                $edges[$name] = $targets;
             }
         }
-        $policy = new LayerPolicy(array_values($allow), $complete, self::bans($input, $bans, $entries));
+        $reach = self::bans($input, $bans, $entries);
+        $input->work->checkMemory(32 * \count($allow) + 256 * $marks);
+        $policy = new LayerPolicy(array_values($allow), $complete, $reach);
         if ($view->acyclic) {
-            self::checkDag($edges);
+            self::checkDag($edges, $input);
         } else {
             AssignmentInput::same($policy->returnMarks, []);
         }
 
         return $policy;
+    }
+
+    /**
+     * Only unmarked exact pairs and self-loops participate in the declaration-time DAG.
+     *
+     * @return array{list<string>,bool,int}
+     */
+    private static function directions(AllowListEntry $entry, AssignmentInput $input): array
+    {
+        $targets = [];
+        $exact = true;
+        $marked = 0;
+        foreach ($entry->targets as $target) {
+            $marked += (int) $target->allowCycle;
+            $to = $target->target->originalString();
+            if (!$entry->source->isExact() || !$target->target->isExact()) {
+                $exact = false;
+            } elseif (!$target->allowCycle || $to === $entry->source->originalString()) {
+                $input->work->appending(\count($targets));
+                $targets[] = $to;
+            }
+        }
+
+        return [$targets, $exact, $marked];
     }
 
     /**
@@ -71,8 +97,11 @@ final class PermissionRecords
                 self::checkName($input, $selector, $entries);
             }
             self::checkBindings($from->captureVariableShapes(), $to->captureVariableShapes());
+            $input->work->growing(\count($bans));
             $bans[$name] = compact('name', 'from', 'to', 'via');
         }
+
+        $input->work->checkMemory(32 * \count($bans));
 
         return array_values($bans);
     }
@@ -88,6 +117,7 @@ final class PermissionRecords
         $size = $input->number($size);
         for ($i = 0; $i < $size; ++$i) {
             $target = self::target($input, $shapes);
+            $input->work->appending(\count($targets));
             $targets[] = $target;
             self::checkName($input, $target->target, $entries);
             AssignmentInput::same($target->allowCycle && !($source->isExact() && $target->target->isExact()), false);
@@ -97,6 +127,7 @@ final class PermissionRecords
             $to = $target->target->originalString();
             if ($target->relations === null && !$target->allowCrossInstance && !$target->allowCycle) {
                 AssignmentInput::fresh($bare, $to);
+                $input->work->growing(\count($bare));
                 $bare[$to] = true;
             }
         }
@@ -115,9 +146,10 @@ final class PermissionRecords
         if (!$selector->isExact() || isset($entries[$name])) {
             return;
         }
-        foreach (array_keys($entries) as $declared) {
+        foreach ($entries as $declared => $_) {
             $input->compilation($declared);
         }
+        $input->work->checkMemory(64 * \count($entries));
         AssignmentInput::same(CapturePattern::templatesFor($name, array_keys($entries)) !== [], true);
     }
 
@@ -128,7 +160,9 @@ final class PermissionRecords
         $target = LayerSelectorParser::parse($input->text($name));
         self::checkBindings($shapes, $target->captureVariableShapes());
 
-        return new AllowTarget($target, $size === null ? null : self::relations($input, $size), $input->flag($cross), $input->flag($cycle));
+        $relations = $size === null ? null : AllowAliasExpander::directValues(self::relations($input, $size));
+
+        return new AllowTarget($target, $relations, $input->flag($cross), $input->flag($cycle));
     }
 
     /**
@@ -142,30 +176,47 @@ final class PermissionRecords
         }
     }
 
-    /** @return list<DependencyType> */
+    /** @return list<string> */
     private static function relations(AssignmentInput $input, mixed $count): array
     {
         $names = $input->strings($input->positive($count));
+        $input->work->checkMemory(112 * \count($names));
         AssignmentInput::same($names, array_unique($names));
 
-        return array_map(DependencyType::from(...), $names);
+        return $names;
     }
 
-    /** @param array<string,list<string>> $edges */
-    private static function checkDag(array $edges): void
+    /**
+     * @param array<string,list<string>> $edges
+     *
+     * @return array<string,int>
+     */
+    private static function incoming(array $edges, AssignmentInput $input): array
     {
+        $input->work->checkMemory(112 * \count($edges));
         $degrees = array_fill_keys(array_keys($edges), 0);
         foreach ($edges as $targets) {
             foreach ($targets as $target) {
+                $input->work->growing(\count($degrees));
                 $degrees[$target] = ($degrees[$target] ?? 0) + 1;
             }
         }
+
+        return $degrees;
+    }
+
+    /** @param array<string,list<string>> $edges */
+    private static function checkDag(array $edges, AssignmentInput $input): void
+    {
+        $degrees = self::incoming($edges, $input);
+        $input->work->checkMemory(32 * \count($degrees));
         $ready = array_keys($degrees, 0, true);
         while ($ready !== []) {
             $source = array_pop($ready);
             unset($degrees[$source]);
             foreach ($edges[$source] ?? [] as $target) {
                 if (--$degrees[$target] === 0) {
+                    $input->work->appending(\count($ready));
                     $ready[] = $target;
                 }
             }

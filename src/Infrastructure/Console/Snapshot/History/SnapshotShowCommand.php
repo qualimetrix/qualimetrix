@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Snapshot\History;
 
-use Closure;
-use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
-use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandDefinition\AnalysisReportCommandDefinition;
-use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
+use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotRuntime;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -32,21 +29,10 @@ final class SnapshotShowCommand extends SnapshotCommand
             ->addOption('no-refresh', null, InputOption::VALUE_NONE, 'Refuse missing or stale snapshots without rebuilding');
     }
 
-    protected function summary(InputInterface $input, OutputInterface $output, Closure $protectInputs, ProjectFilesInterface $files): array
+    protected function summary(InputInterface $input, OutputInterface $output, SnapshotRuntime $runtime): array
     {
-        $id = CommandLineSpelling::argument($input, 'id');
-        if ($id === null) {
-            return $this->session->resolve($files, $input, $output, $protectInputs, null)->summary;
-        }
-        foreach (['verify', 'no-refresh', 'config', 'preset', 'workers', 'no-cache'] as $name) {
-            if ($input->getOption($name) !== $this->getDefinition()->getOption($name)->getDefault()) {
-                throw ConfigurationRefusal::aboutCommandLineInput('--' . $name, 'A fixed snapshot cannot use live analysis options.');
-            }
-        }
-        if (trim($id) === '') {
-            throw ConfigurationRefusal::aboutCommandLineInput('id', 'Expected a full snapshot ID.');
-        }
+        $id = HistoryInput::showId($input, $this->getDefinition());
 
-        return $this->session->resolve($files, $input, $output, $protectInputs, $id)->summary;
+        return $this->session->resolve($runtime, $input, $output, $id)->summary;
     }
 }

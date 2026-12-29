@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
 
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
 
+use Qualimetrix\Analysis\Run\Contract\Observation\Measurement\MeasurementRecords;
 use Qualimetrix\Infrastructure\Cache\CacheFactory;
 use Qualimetrix\Infrastructure\Console\CacheLifecycle\CacheRunLifecycle;
 use Qualimetrix\Infrastructure\Console\RunSetup\CapabilityState\AnalysisRuntimeConfigurator;
@@ -75,13 +76,13 @@ final class RuntimeConfigurator
         // custom-store failure is fail-closed, but is not claimed to roll back.
         $this->cacheFactory->replaceConfiguration($run->cacheConfiguration);
         $this->parallelConfigurationStore->replace($run->parallelConfiguration);
-        $this->analysisRuntimeConfigurator->replace($prepared);
+        $installed = $this->analysisRuntimeConfigurator->replace($prepared);
         $this->captureExcludedFindings($document, $input);
 
         // These are fallible process/output effects. Failure aborts before
         // analysis; committed stores are reset at the next invocation entry.
         $this->effects->apply($runtimeLimits, $prepared->architectureWarnings(), $input, $output);
-        $this->observation()?->bind($document, $run->runConfiguration, $input, $prepared->architecturePolicy);
+        $this->observation()?->bind($document, $run->runConfiguration, $input, $prepared->architecturePolicy, MeasurementRecords::pinned($installed[0], $prepared->computedMetrics), $installed[1]);
     }
 
     private function captureExcludedFindings(ConfigurationDocument $document, InputInterface $input): void

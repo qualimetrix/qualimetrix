@@ -8,12 +8,23 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyRelationTok
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 
 /**
- * Policy's entry to the {@code relations:} vocabulary: words the refusal of an
- * unknown token and forwards parsing to {@see DependencyRelationTokens}, which
- * owns the vocabulary.
+ * Policy's entry to the {@code relations:} vocabulary. Authored tokens can
+ * expand to several kinds; a recorded kind must already be a direct value.
  */
 final class AllowAliasExpander
 {
+    /**
+     * Stored policy has already expanded aliases. Accept only the exact resulting kinds.
+     *
+     * @param list<string> $names
+     *
+     * @return list<DependencyType>
+     */
+    public static function directValues(array $names): array
+    {
+        return array_map(DependencyType::from(...), $names);
+    }
+
     /**
      * @return non-empty-list<DependencyType>|null null when the token is unknown
      */

@@ -24,6 +24,8 @@ final class ObservedConfiguration
     private bool $invalid = false;
     private ?RunConfiguration $configured = null;
     private ?ResolvedArchitecturePolicyInterface $policy = null;
+    private ?Closure $records = null;
+    private ?Closure $installed = null;
     private ?string $fingerprint = null;
     private ?ObservedOptions $options = null;
 
@@ -49,7 +51,7 @@ final class ObservedConfiguration
         $this->invalid = true;
     }
 
-    public function bind(ConfigurationDocument $document, RunConfiguration $run, InputInterface $input, ?ResolvedArchitecturePolicyInterface $policy): void
+    public function bind(ConfigurationDocument $document, RunConfiguration $run, InputInterface $input, ?ResolvedArchitecturePolicyInterface $policy, Closure $records, Closure $installed): void
     {
         if ($policy === null || !$this->reset || $this->configured !== null || $input !== $this->input) {
             $this->invalid = true;
@@ -58,6 +60,8 @@ final class ObservedConfiguration
         }
         $this->configured = $run;
         $this->policy = $policy;
+        $this->records = $records;
+        $this->installed = $installed;
         $this->fingerprint = $document->observationFingerprint($this->entries, $this->bytes);
         if ($this->fingerprint !== null) {
             try {
@@ -68,6 +72,11 @@ final class ObservedConfiguration
             }
         }
         $this->unavailable = $this->options === null;
+    }
+
+    public function measurements(): ?Closure
+    {
+        return $this->installed !== null && ($this->installed)() === true ? $this->records : null;
     }
 
     /** @return ProjectionConfirmation */

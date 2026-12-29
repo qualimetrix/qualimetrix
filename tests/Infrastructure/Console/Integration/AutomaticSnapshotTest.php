@@ -11,6 +11,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureRefusal;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallObservationInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\ObservationAssemblerInterface;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\Console\Hook\PreCommitHook;
@@ -57,8 +58,11 @@ final class AutomaticSnapshotTest extends TestCase
         $this->check(0, '--no-snapshot');
         self::assertDirectoryDoesNotExist($this->root . '/cache/snapshots');
         for ($i = 0; $i < 6; ++$i) {
-            $answer = $this->check(0);
-            self::assertStringNotContainsString('snapshot', $answer['stderr']);
+            $answer = $this->check(0, '--snapshot');
+            self::assertSame(1, preg_match_all('/^Snapshot: (\S+)$/m', $answer['stderr'], $matches));
+            $published = glob($this->root . '/cache/snapshots/*/*-Automatic-' . $matches[1][0] . '.qmx');
+            self::assertIsArray($published);
+            self::assertCount(1, $published);
         }
         $files = $this->snapshots();
         self::assertCount(5, $files);
@@ -75,14 +79,14 @@ final class AutomaticSnapshotTest extends TestCase
         $options = ['--cache-dir=../cache', '--format=json'];
         $pin = $this->invoke('snapshot:create', '--pin=keep', '--workers=0', ...$options);
         self::assertSame(0, $pin['exitCode'], $pin['stdout'] . $pin['stderr']);
-        $this->check(0);
+        $this->check(0, '--snapshot');
         self::assertCount(1, $this->snapshots());
         $current = $this->invoke('snapshot:show', '--no-refresh', ...$options);
         self::assertSame(0, $current['exitCode'], $current['stdout'] . $current['stderr']);
         $answer = json_decode($current['stdout'], true, flags: \JSON_THROW_ON_ERROR);
         self::assertSame('fresh', $answer['status']);
         self::assertNull($answer['pin']);
-        $clear = $this->invoke('check', '--clear-cache', '--no-snapshot', '--workers=0', ...$options);
+        $clear = $this->invoke('check', '--clear-cache', '--workers=0', ...$options);
         self::assertSame(0, $clear['exitCode'], $clear['stdout'] . $clear['stderr']);
         $remaining = glob($this->root . '/cache/snapshots/*/*.qmx');
         self::assertIsArray($remaining);
@@ -111,16 +115,98 @@ final class AutomaticSnapshotTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['--no-snapshot'])]
+    #[TestWith(['src'])]
+    #[TestWith(['--report=git:staged'])]
+    #[TestWith(['--report-strict'])]
+    #[TestWith(['--baseline=missing.json'])]
+    public function itRefusesIncompatibleRequestsBeforeClaimOrAnalysis(string $argument): void
+    {
+        file_put_contents($this->project . '/report', 'original');
+        $answer = $this->check(3, '--snapshot', $argument, '--output=report', '--log-file=check.log', '--profile=profile');
+        self::assertStringContainsString('--snapshot', json_decode($answer['stdout'], true, flags: \JSON_THROW_ON_ERROR)['error']);
+        self::assertSame('original', file_get_contents($this->project . '/report'));
+        self::assertFileDoesNotExist($this->project . '/check.log');
+        self::assertFileDoesNotExist($this->project . '/profile');
+        self::assertDirectoryDoesNotExist($this->root . '/cache/snapshots');
+    }
+
+    #[Test]
+    public function itReportsOnlyItsOwnPublicationWithConcurrentWriters(): void
+    {
+        // Race publication in an established cache, not creation of the private directory.
+        $seed = $this->invoke('snapshot:create', '--pin=seed', '--workers=0', '--cache-dir=../cache');
+        self::assertSame(0, $seed['exitCode'], $seed['stderr']);
+        $answer = ChildProcess::run([
+            '/bin/sh', '-c', '"$@" >first.json 2>first.err & pid=$!; "$@" >second.json 2>second.err; status=$?; wait "$pid" && exit "$status"',
+            'sh', \PHP_BINARY, self::CLI, 'check', '--snapshot', '--no-cache', '--cache-dir=../cache',
+            '--format=json', '--workers=0', '--fail-on=none',
+        ], $this->project);
+        self::assertSame(0, $answer['exitCode'], $answer['stderr']);
+        $ids = [];
+        foreach (['first', 'second'] as $name) {
+            $stderr = (string) file_get_contents($this->project . '/' . $name . '.err');
+            self::assertSame(1, preg_match_all('/^Snapshot: (\S+)$/m', $stderr, $matches), $stderr);
+            $ids[] = $matches[1][0];
+        }
+        $files = array_map(static fn(string $file) => explode('-Automatic-', basename($file, '.qmx'))[1], $this->snapshots());
+        self::assertCount(2, $files);
+        self::assertEqualsCanonicalizing($files, $ids);
+    }
+
+    #[Test]
+    #[TestWith(['text'])]
+    #[TestWith(['json'])]
+    public function itOmitsTheIdOnJoinedStreams(string $format): void
+    {
+        $answer = ChildProcess::run([
+            '/bin/sh', '-c', 'exec "$@" 2>&1', 'sh', \PHP_BINARY, self::CLI, 'check', '--snapshot',
+            '--no-cache', '--cache-dir=../cache', '--workers=0', '--fail-on=none', '--format=' . $format,
+        ], $this->project);
+        self::assertSame(0, $answer['exitCode'], $answer['stdout']);
+        self::assertCount(1, $this->snapshots());
+        self::assertStringNotContainsString('Snapshot:', $answer['stdout']);
+        if ($format === 'json') {
+            self::assertIsArray(json_decode($answer['stdout'], true, flags: \JSON_THROW_ON_ERROR));
+        }
+    }
+
+    #[Test]
+    public function itKeepsTheIdOffDiagnosticsRedirectedToHistory(): void
+    {
+        $this->check(0, '--snapshot');
+        $file = $this->snapshots()[0];
+        $before = file_get_contents($file);
+        $answer = ChildProcess::run([
+            '/bin/sh', '-c', 'exec "$1" "$2" check --snapshot --no-cache --format=json --cache-dir=../cache --workers=0 --fail-on=none 2>> "$3"',
+            'sh', \PHP_BINARY, self::CLI, $file,
+        ], $this->project);
+        self::assertSame(0, $answer['exitCode'], $answer['stdout']);
+        self::assertCount(2, $this->snapshots());
+        self::assertSame($before, file_get_contents($file));
+        self::assertIsArray(json_decode($answer['stdout'], true, flags: \JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function itSavesQuietlyAndReportsTheIdAtVerboseLevel(): void
+    {
+        self::assertSame('', $this->check(0, '--snapshot', '--quiet')['stderr']);
+        self::assertStringContainsString('Snapshot: ', $this->check(0, '--snapshot', '-v')['stderr']);
+        self::assertCount(2, $this->snapshots());
+    }
+
+    #[Test]
     public function itKeepsTheIncompleteVerdictAndReportAfterALateStorageFailure(): void
     {
         file_put_contents($this->project . '/src/B.php', '<?php class {');
-        $this->check(4);
+        $this->check(4, '--snapshot');
         $files = $this->snapshots();
         self::assertCount(1, $files);
         $lock = \dirname($files[0]) . '/.lock';
         unlink($lock);
         mkdir($lock);
-        $answer = $this->check(4, '--log-file=check.log', '--log-level=debug');
+        $answer = $this->check(4, '--snapshot', '--log-file=check.log', '--log-level=debug');
+        self::assertStringNotContainsString('Snapshot:', $answer['stderr']);
         self::assertSame(1, substr_count($answer['stderr'], 'Automatic snapshot'));
         self::assertSame($files, $this->snapshots());
         self::assertSame(1, substr_count((string) file_get_contents($this->project . '/check.log'), 'Starting analysis phase'));
@@ -131,7 +217,7 @@ final class AutomaticSnapshotTest extends TestCase
     {
         rmdir($this->root . '/cache');
         file_put_contents($this->root . '/cache', 'unavailable');
-        $answer = $this->check(0);
+        $answer = $this->check(0, '--snapshot');
         self::assertSame(1, substr_count($answer['stderr'], 'Automatic snapshot'));
         self::assertSame('unavailable', file_get_contents($this->root . '/cache'));
     }
@@ -143,14 +229,14 @@ final class AutomaticSnapshotTest extends TestCase
         $options = ['--format=json', '--only-rule=code-smell.goto', '--fail-on=warning', '--workers=0', '--no-cache', '--cache-dir=../cache'];
         $control = $this->invoke('check', ...[...$options, '--no-snapshot']);
         self::assertContains($control['exitCode'], [1, 2]);
-        $observed = $this->invoke('check', ...$options);
+        $observed = $this->invoke('check', '--snapshot', ...$options);
         self::assertSame($control['exitCode'], $observed['exitCode']);
         $files = $this->snapshots();
         self::assertCount(1, $files);
         $lock = \dirname($files[0]) . '/.lock';
         unlink($lock);
         mkdir($lock);
-        $failed = $this->invoke('check', ...$options);
+        $failed = $this->invoke('check', '--snapshot', ...$options);
         self::assertSame($control['exitCode'], $failed['exitCode']);
         self::assertSame(1, substr_count($failed['stderr'], 'Automatic snapshot'));
         $expected = json_decode($control['stdout'], true, flags: \JSON_THROW_ON_ERROR);
@@ -164,7 +250,7 @@ final class AutomaticSnapshotTest extends TestCase
     #[Test]
     public function itRefusesARegularAnswerWhenHistoryCannotBeInspected(): void
     {
-        $this->check(0);
+        $this->check(0, '--snapshot');
         $file = $this->snapshots()[0];
         $before = file_get_contents($file);
         chmod(\dirname($file), 0o755);
@@ -174,6 +260,36 @@ final class AutomaticSnapshotTest extends TestCase
         ], $this->project);
         self::assertSame(3, $answer['exitCode']);
         self::assertSame($before, file_get_contents($file));
+    }
+
+    #[Test]
+    public function itNeverOpensObservationWithoutAnExplicitRequest(): void
+    {
+        $container = (new ContainerFactory())->configure();
+        $installs = $this->createMock(InstallObservationInterface::class);
+        $installs->expects(self::never())->method('open');
+        $container->set('test.installs', $installs);
+        $container->getDefinition(SnapshotAnalysis::class)->setArgument('$installs', new Reference('test.installs'));
+        $container->compile();
+        $command = $container->get(CheckCommand::class);
+        self::assertInstanceOf(CheckCommand::class, $command);
+        $tester = new CommandTester($command);
+        $cwd = getcwd();
+        self::assertIsString($cwd);
+        chdir($this->project);
+        try {
+            foreach ([[], ['--no-snapshot' => true]] as $options) {
+                $exit = $tester->execute($options + [
+                    '--format' => 'json', '--cache-dir' => '../cache', '--no-cache' => true, '--workers' => '0', '--fail-on' => 'none',
+                ], ['capture_stderr_separately' => true, 'verbosity' => \Symfony\Component\Console\Output\OutputInterface::VERBOSITY_VERBOSE]);
+                self::assertSame(0, $exit, $tester->getDisplay() . $tester->getErrorOutput());
+                self::assertIsArray(json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR));
+                self::assertStringNotContainsStringIgnoringCase('snapshot', $tester->getErrorOutput());
+                self::assertDirectoryDoesNotExist($this->root . '/cache/snapshots');
+            }
+        } finally {
+            chdir($cwd);
+        }
     }
 
     #[Test]
@@ -203,6 +319,7 @@ final class AutomaticSnapshotTest extends TestCase
         try {
             $manifest->beginInvocation();
             $exit = $tester->execute([
+                '--snapshot' => true,
                 '--format' => 'json', '--cache-dir' => '../cache', '--no-cache' => true,
                 '--log-file' => 'check.log', '--log-level' => 'debug', '--workers' => '0', '--fail-on' => 'none',
             ], ['capture_stderr_separately' => true]);
@@ -222,7 +339,7 @@ final class AutomaticSnapshotTest extends TestCase
         rmdir($this->root . '/cache');
         file_put_contents($this->root . '/cache', 'unavailable');
         $answer = ChildProcess::run([
-            '/bin/sh', '-c', 'exec "$1" "$2" check --no-cache --format=json --cache-dir=../cache --workers=0 --fail-on=none 2>&1',
+            '/bin/sh', '-c', 'exec "$1" "$2" check --snapshot --no-cache --format=json --cache-dir=../cache --workers=0 --fail-on=none 2>&1',
             'sh', \PHP_BINARY, self::CLI,
         ], $this->project);
         self::assertSame(0, $answer['exitCode'], $answer['stdout']);
@@ -235,7 +352,7 @@ final class AutomaticSnapshotTest extends TestCase
     #[TestWith(['--profile'])]
     public function itProtectsExistingHistoryFromNamedTargetsEvenThroughAliases(string $option): void
     {
-        $this->check(0);
+        $this->check(0, '--snapshot');
         $file = $this->snapshots()[0];
         $before = file_get_contents($file);
         link($file, $this->project . '/alias');
@@ -252,7 +369,7 @@ final class AutomaticSnapshotTest extends TestCase
     #[TestWith(['--no-snapshot'])]
     public function itProtectsHistoryBeforeRefusalOrStandardPublication(string $argument): void
     {
-        $this->check(0);
+        $this->check(0, '--snapshot');
         $file = $this->snapshots()[0];
         $before = file_get_contents($file);
         $answer = ChildProcess::run([
@@ -329,7 +446,7 @@ PHP;
     #[Test]
     public function itKeepsTheNativeDirectoryWarningOffRedirectedDiagnostics(): void
     {
-        $this->check(0);
+        $this->check(0, '--snapshot');
         $file = $this->snapshots()[0];
         $before = file_get_contents($file);
         chmod($this->project, 0o400);

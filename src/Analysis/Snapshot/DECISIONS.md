@@ -5,6 +5,12 @@ Rewrite an entry in place when the decision changes; history is in Git.
 
 ## What is saved
 
+**Metric joins use direct occurrences from the same saved run.** Traversal
+can add implementations and omit type hints. It cannot reconstruct how
+many physical sites a marked direction has or which declaration made
+each reference. A duplicated logical target has no unique recipient for
+incoming consumers, but still has one logical assignment for direction tests.
+
 **Format builds the selection summary for both fresh and loaded observations.**
 The two representations store coverage differently. Mapping both beside the
 publication keeps their fields consistent and leaves callers of storage with
@@ -53,13 +59,33 @@ directory, not by `cache.dir` in the YAML file: today's configuration must not
 decide whether yesterday's analysis can be found.
 
 **It needs the same tool build, PHP version, PCRE version and `short_open_tag`
-setting.** Reading replays
+setting.** Deep validation replays
 template expansion, including regular expressions, and must reach the same
 answer. Reading across versions was given up for this. There is no conversion of
 older files; create a new snapshot.
 
 **The checksum finds damage, not forgery.** It does not prove who wrote the
 file.
+
+**Use recorded answers for ordinary questions.** Repeating template expansion
+and evaluating the full assignment matrix on every lookup costs almost as
+much as deep replay. Creation verifies the candidate against the accepted
+attempt. Ordinary reads check the relations they consume. A consistent
+rewrite may require independent validation to detect.
+
+**One selection owns one held copy.** Reopening a filename for another
+cursor could change the answer after pruning or concurrent publication.
+A failed traversal closes its own cursor. Only failures before handoff may
+turn confirmed damage into a refresh reason.
+
+**Keep the terminal outside the database image.** History protection and
+cache clearing need the metadata even when the PHP runtime lacks SQLite.
+The terminal covers framing and payload so an altered length fails verification.
+
+**Keep one heap allowance through image verification.** Decoded records stay
+live while the graph and its contexts are rebuilt. Recalculating the reserve
+after the last row spends part of it twice. A memory refusal says nothing
+about the stored facts and cannot authorize a refresh.
 
 ## History
 

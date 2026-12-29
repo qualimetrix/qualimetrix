@@ -16,6 +16,7 @@ use Qualimetrix\Infrastructure\Cache\Root\DefaultCacheDirectory;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Catalog;
 use Qualimetrix\Infrastructure\Cache\Snapshot\ProjectFiles;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SnapshotRoot;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseSchema;
 use RuntimeException;
 
 /** Snapshot storage must be resolvable even with the project configuration removed. */
@@ -23,6 +24,11 @@ final readonly class SnapshotLocation
 {
     /** @param list<string> $keys */
     private function __construct(private AbsolutePath $project, public AbsolutePath $cache, private array $keys) {}
+
+    public static function requireSQLite(): void
+    {
+        DatabaseSchema::requireSQLite();
+    }
 
     /** Without an override or a user default this run has no history to inspect or protect. */
     public static function isDefined(?string $directory): bool
@@ -38,21 +44,27 @@ final readonly class SnapshotLocation
         return (new SnapshotRoot($project, $cache))->snapshots;
     }
 
-    /** @param Closure(FileIdentity): void $protect */
-    public static function open(?string $directory, Closure $protect): ProjectFilesInterface
+    /**
+     * @param Closure(FileIdentity): void $protect
+     * @param (Closure(Closure(): void): (Closure(): void))|null $registerExhaustion
+     */
+    public static function open(?string $directory, Closure $protect, ?Closure $registerExhaustion = null): ProjectFilesInterface
     {
         [$root, $cache] = self::resolve($directory);
-        $files = new ProjectFiles($root, $cache);
+        $files = new ProjectFiles($root, $cache, registerExhaustion: $registerExhaustion);
         $files->protect($protect);
 
         return $files;
     }
 
-    /** @param Closure(FileIdentity): void $protect */
-    public static function openForClear(?string $directory, Closure $protect): ProjectFilesInterface
+    /**
+     * @param Closure(FileIdentity): void $protect
+     * @param (Closure(Closure(): void): (Closure(): void))|null $registerExhaustion
+     */
+    public static function openForClear(?string $directory, Closure $protect, ?Closure $registerExhaustion = null): ProjectFilesInterface
     {
         $location = self::prepareClear($directory);
-        $files = new ProjectFiles($location->project, $location->cache);
+        $files = new ProjectFiles($location->project, $location->cache, registerExhaustion: $registerExhaustion);
         $files->protect($protect);
         foreach ($location->keys as $key) {
             if ($key !== $files->projectKey()) {

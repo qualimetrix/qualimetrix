@@ -113,7 +113,7 @@ final class AnalysisReportCommandDefinition
                 'no-cache',
                 null,
                 InputOption::VALUE_NONE,
-                'Disable AST caching. For a full check, use --no-snapshot as well to skip automatic snapshots.',
+                'Disable AST caching only. Snapshot storage is independent.',
             )
             ->addOption(
                 'cache-dir',

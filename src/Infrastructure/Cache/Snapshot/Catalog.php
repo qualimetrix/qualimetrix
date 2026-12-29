@@ -101,7 +101,7 @@ final readonly class Catalog
         return new self(array_key_last($entries) ?? 0, $match, $identity);
     }
 
-    /** @return array{string, array{string, iterable<string>}}|'missing'|'incompatible' */
+    /** @return array{string, self}|'missing'|'incompatible' */
     public static function latest(AbsolutePath $directory, string $scope, string $build): array|string
     {
         $entries = self::entries($directory);
@@ -118,17 +118,25 @@ final readonly class Catalog
             }
         }
 
-        return $id === null ? $miss : [$id, self::select($entries, $id)->open()];
+        return $id === null ? $miss : [$id, self::select($entries, $id)];
     }
 
-    /** @return array{string, iterable<string>} */
-    public function open(): array
+    /** @return array{string, resource} */
+    public function openImage(): array
+    {
+        [$path, $identity] = $this->selected();
+
+        return [explode('-', basename($path), 2)[1], SnapshotInput::hold($path, $identity)];
+    }
+
+    /** @return array{string, FileIdentity} */
+    private function selected(): array
     {
         if ($this->match === null || $this->identity === null) {
             throw new RuntimeException('Snapshot not found.');
         }
 
-        return [explode('-', basename($this->match), 2)[1], SnapshotInput::open($this->match, $this->identity)];
+        return [$this->match, $this->identity];
     }
 
     public function nextOrder(): int

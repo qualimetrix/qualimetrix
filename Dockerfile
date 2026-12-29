@@ -36,8 +36,8 @@ LABEL maintainer="FractalizeR"
 LABEL description="Qualimetrix - PHP Static Analysis Tool"
 
 # pcntl lets PID 1 handle interruption and release report and worker temporaries.
-# The base PHP CLI supplies posix and proc_open for process workers.
-RUN docker-php-ext-install pcntl && apk add --no-cache git
+# The base PHP CLI supplies sqlite3, posix and proc_open.
+RUN php --ri sqlite3 && docker-php-ext-install pcntl && apk add --no-cache git
 
 # The first run creates /cache/qmx as a private directory for its UID; use a
 # separate cache volume when running the image as another user.

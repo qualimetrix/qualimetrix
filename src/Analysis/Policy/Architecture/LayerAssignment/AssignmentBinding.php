@@ -95,24 +95,29 @@ final readonly class AssignmentBinding
                 $work,
             );
 
-            $facts = $reference->detach($this->accepted, $this->provisional);
+            $digest = new AssignmentDigest();
+            $facts = $reference->detach($this->accepted, $this->provisional, $digest->matches(...));
             if ($facts !== null) {
-                self::admit($facts, $work);
+                self::admit($facts, $work, $digest);
+                // Only a completed walk proves every fallible explanation succeeded.
+                $digest->seal([$schedule['prepared'], $schedule['queried'], $schedule['paths']]);
             }
 
             return $facts;
         });
     }
 
-    private static function admit(DetachedAssignments $facts, AssignmentWork $work): void
+    private static function admit(DetachedAssignments $facts, AssignmentWork $work, AssignmentDigest $digest): void
     {
         $rows = new AssignmentRows(new MembershipWork($work));
         foreach ($rows->metadata($facts) as $record) {
             $work->record($record);
+            $digest->record($record);
         }
-        $facts->validate(static function (array $row) use ($work): void {
+        $facts->validate(static function (array $row) use ($work, $digest): void {
             foreach (AssignmentAnswers::records($row) as $record) {
                 $work->record($record);
+                $digest->record($record);
             }
         });
     }

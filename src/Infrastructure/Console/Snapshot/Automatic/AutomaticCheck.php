@@ -28,13 +28,13 @@ use Symfony\Component\Console\Output\OutputInterface;
 final class AutomaticCheck
 {
     private ?string $warning = null;
+    private ?string $published = null;
 
     public function __construct(
         public readonly SnapshotInputs $inputs,
         private readonly ?CaptureInvocation $capture,
         private readonly AssignmentRecordsInterface $assignments,
         private readonly ErrorStream $diagnostics,
-        private readonly bool $eligible,
     ) {}
 
     public function close(): void
@@ -44,51 +44,79 @@ final class AutomaticCheck
 
     /**
      * @param Closure(): ?int $signal
+     * @param Closure(Closure(): void): void $cleanup
      * @param Closure(): AnalysisResult $ordinary
      */
-    public function analyze(RunConfiguration $run, MetricRequirement $requirement, Closure $signal, OutputInterface $output, Closure $ordinary): AnalysisResult
-    {
-        if (!$this->eligible) {
+    public function analyze(
+        RunConfiguration $run,
+        MetricRequirement $requirement,
+        Closure $signal,
+        Closure $cleanup,
+        OutputInterface $output,
+        Closure $ordinary,
+    ): AnalysisResult {
+        $cancel = static function () use ($signal): void {
+            if ($signal() !== null) {
+                throw new CancelledException();
+            }
+        };
+        $cancel();
+        if (!$this->inputs->requested) {
             return $ordinary();
         }
         $recording = null;
-        try {
+        $result = SnapshotSession::settle($cleanup, $signal, function () use (&$recording, $cancel, $run, $requirement): ?AnalysisResult {
             $recording = $this->begin();
-            $result = $recording === null ? null : $this->record($recording, $run, $requirement, $signal);
-        } finally {
-            $this->finish($recording, $signal, $output);
-        }
-        if ($this->warning !== null) {
-            $this->diagnostics->write($output, '<comment>Warning: Automatic snapshot ' . $this->warning . '.</comment>');
-        }
+            $cancel();
 
-        return $result ?? $ordinary();
+            return $recording === null ? null : $this->record($recording, $run, $requirement, $cancel);
+        }, function () use (&$recording, $signal, $output): void {
+            $this->finish($recording, $signal, $output);
+        });
+        $cancel();
+
+        if ($result !== null) {
+            return $result;
+        }
+        return $ordinary();
     }
 
     /** @param Closure(): ?int $signal */
     private function finish(?Recording $recording, Closure $signal, OutputInterface $output): void
     {
+        $cleanupWarning = null;
         try {
             $recording?->discard();
         } catch (RuntimeException) {
-            $this->warning ??= 'cleanup failed';
+            $cleanupWarning = 'cleanup failed';
+            $this->warning ??= $cleanupWarning;
         } finally {
             $this->close();
-            if ($recording !== null && $signal() !== null) {
-                $this->warning = null;
-                $this->interrupted($output, $recording);
+        }
+        if ($signal() !== null) {
+            if ($recording !== null) {
+                $this->interrupted($output, $recording, $cleanupWarning);
             }
+
+            return;
+        }
+        if ($this->published !== null) {
+            $this->diagnostics->writeSeparate($output, 'Snapshot: ' . $this->published);
+        }
+        if ($this->warning !== null) {
+            $this->diagnostics->write($output, '<comment>Warning: Automatic snapshot ' . $this->warning . '.</comment>');
         }
     }
 
-    private function interrupted(OutputInterface $output, Recording $recording): void
+    private function interrupted(OutputInterface $output, Recording $recording, ?string $cleanupWarning): void
     {
         $warning = match ($recording->publicationState()) {
             'committed' => $recording->candidate . ' published; check interrupted',
             'attempting' => self::publicationWarning($recording),
             'pending' => null,
         };
-        if ($warning !== null) {
+        $warning = implode('; ', array_filter([$warning, $cleanupWarning], \is_string(...)));
+        if ($warning !== '') {
             $this->diagnostics->writer($output)->writeln(
                 '<comment>Warning: Automatic snapshot ' . $warning . '.</comment>',
                 OutputInterface::VERBOSITY_QUIET,
@@ -104,7 +132,9 @@ final class AutomaticCheck
             return null;
         }
         try {
-            return new Recording($this->inputs->files, SnapshotSession::build(), $this->assignments);
+            return new Recording($this->inputs->files, SnapshotSession::build(), $this->assignments, SnapshotSession::limits());
+        } catch (CancelledException $cancelled) {
+            throw $cancelled;
         } catch (Exception) {
             $this->warning = 'storage unavailable';
 
@@ -112,11 +142,11 @@ final class AutomaticCheck
         }
     }
 
-    /** @param Closure(): ?int $signal */
-    private function record(Recording $recording, RunConfiguration $run, MetricRequirement $requirement, Closure $signal): ?AnalysisResult
+    /** @param Closure(): void $cancel */
+    private function record(Recording $recording, RunConfiguration $run, MetricRequirement $requirement, Closure $cancel): ?AnalysisResult
     {
         $capture = $this->capture ?? throw new LogicException('Snapshot recording requires an active observation.');
-        $pair = $capture->analyze($run, $requirement, $recording->sources(...));
+        $pair = $capture->analyze($run, $requirement, $recording);
         if ($pair instanceof CaptureRefusal) {
             $this->warning = 'capture refused before analysis';
 
@@ -129,11 +159,8 @@ final class AutomaticCheck
             return $result;
         }
         try {
-            $recording->publishAutomatic($observation, static function () use ($signal): void {
-                if ($signal() !== null) {
-                    throw new CancelledException();
-                }
-            });
+            $capture->deliver($recording, $cancel);
+            $this->published = $recording->publishAutomatic($observation, $cancel);
             if ($recording->maintenanceWarning !== null) {
                 $this->warning = 'published; history maintenance incomplete';
             }

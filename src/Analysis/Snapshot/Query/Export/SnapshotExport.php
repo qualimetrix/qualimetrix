@@ -6,9 +6,9 @@ namespace Qualimetrix\Analysis\Snapshot\Query\Export;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachWork;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
-use Qualimetrix\Core\Symbol\ClassNameSpelling;
+use Qualimetrix\Analysis\Snapshot\Query\Graph\QuestionNames;
 use UnexpectedValueException;
 
 /**
@@ -30,7 +30,7 @@ final class SnapshotExport
      *
      * @return Export
      */
-    public static function project(GraphObservation $graph, AssignmentEvidence $assignments, array $summary, array $roster): array
+    public static function project(GraphObservation $graph, AssignmentRead $assignments, array $summary, array $roster): array
     {
         $export = [
             'scope' => $summary['scope'],
@@ -60,7 +60,7 @@ final class SnapshotExport
         return $export;
     }
 
-    private static function hasBans(AssignmentEvidence $assignments): bool
+    private static function hasBans(AssignmentRead $assignments): bool
     {
         foreach ($assignments->viewNames() as $view) {
             if ($assignments->policy($view)['forbidReach'] !== []) {
@@ -72,7 +72,7 @@ final class SnapshotExport
     }
 
     /** @return iterable<array{name:string,outcomes:string}> */
-    private static function outcomes(AssignmentEvidence $assignments): iterable
+    private static function outcomes(AssignmentRead $assignments): iterable
     {
         foreach ($assignments->entryOutcomes() as $name => $outcomes) {
             yield compact('name', 'outcomes');
@@ -80,7 +80,7 @@ final class SnapshotExport
     }
 
     /** @return iterable<View> */
-    private static function views(AssignmentEvidence $assignments): iterable
+    private static function views(AssignmentRead $assignments): iterable
     {
         foreach ($assignments->viewNames() as $name) {
             $policy = $assignments->policy($name);
@@ -103,14 +103,14 @@ final class SnapshotExport
      *
      * @return iterable<Node>
      */
-    private static function nodes(GraphObservation $graph, array $lines): iterable
+    public static function nodes(GraphObservation $graph, array $lines): iterable
     {
         foreach ($graph->input->declarations as $fact) {
             $path = $fact->declaration;
             $key = $path->toCanonical();
             $name = $path->logical->toString();
             yield [
-                'name' => $graph->input->canonicalByFold[ClassNameSpelling::fold($name)],
+                'name' => QuestionNames::canonical($graph->input->canonicalByFold, $name),
                 'observedName' => $name,
                 'status' => 'declared',
                 'declaration' => $key,
@@ -141,15 +141,15 @@ final class SnapshotExport
     }
 
     /** @return iterable<Edge> One occurrence per row preserves repeated sites and distinct shapes. */
-    private static function edges(GraphObservation $graph): iterable
+    public static function edges(GraphObservation $graph): iterable
     {
         $names = $graph->input->canonicalByFold;
         foreach ($graph->input->dependencies as $edge) {
             $source = $edge->sourceLogical()->toString();
             $target = $edge->targetLogical()->toString();
             yield [
-                'source' => $names[ClassNameSpelling::fold($source)],
-                'target' => $names[ClassNameSpelling::fold($target)],
+                'source' => QuestionNames::canonical($names, $source),
+                'target' => QuestionNames::canonical($names, $target),
                 'sourceDeclaration' => $edge->source->toCanonical(),
                 'observedSource' => $source,
                 'observedTarget' => $target,

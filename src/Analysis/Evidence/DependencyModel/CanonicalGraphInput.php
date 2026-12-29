@@ -33,38 +33,69 @@ final readonly class CanonicalGraphInput
      * @param list<MixedSpelling> $mixed
      * @param array<string, string> $canonicalByFold
      */
-    public static function project(array $dependencies, array $declarations, array $mixed, array $canonicalByFold): self
-    {
-        $canonicalDeclarations = array_map(
-            static function (ClassLikeDeclaration $declaration) use ($canonicalByFold): ClassLikeDeclaration {
-                $spelling = $declaration->logical->symbolPath->toString();
-                $canonical = $canonicalByFold[ClassNameSpelling::fold($spelling)];
-
-                return $spelling === $canonical
-                    ? $declaration
-                    : $declaration->withLogicalClass(new LogicalClassPath(SymbolPath::fromClassFqn($canonical)));
-            },
-            $declarations,
-        );
-
-        $namedClasses = DeclarationEvidence::namedClassIndex($declarations);
+    public static function project(
+        array $dependencies,
+        array $declarations,
+        array $mixed,
+        array $canonicalByFold,
+        ?GraphGrowth $growth = null,
+    ): self {
+        $endpoints = [];
+        $canonicalDeclarations = self::declarations($declarations, $canonicalByFold, $endpoints, $growth);
+        $namedClasses = null;
         $canonicalDependencies = [];
         foreach ($dependencies as $dependency) {
+            $growth?->check();
             $sourceSpelling = $dependency->sourceLogical()->toString();
             $targetSpelling = $dependency->targetLogical()->toString();
             $source = $canonicalByFold[ClassNameSpelling::fold($sourceSpelling)];
             $target = $canonicalByFold[ClassNameSpelling::fold($targetSpelling)];
-            if ($source === $target && !DeclarationEvidence::isNamedClassSelfExtends($dependency, $namedClasses)) {
+            if ($source === $target && !DeclarationEvidence::isNamedClassSelfExtends($dependency, $declarations, $namedClasses, $growth)) {
                 continue;
             }
+            $growth?->append(\count($canonicalDependencies));
             $canonicalDependencies[] = $sourceSpelling === $source && $targetSpelling === $target
                 ? $dependency
                 : $dependency->withLogicalEndpoints(
-                    new LogicalClassPath(SymbolPath::fromClassFqn($source)),
-                    new LogicalClassPath(SymbolPath::fromClassFqn($target)),
+                    self::endpoint($source, $endpoints, $growth),
+                    self::endpoint($target, $endpoints, $growth),
                 );
         }
+        $growth?->check();
 
         return new self($canonicalDependencies, $canonicalDeclarations, $mixed, $canonicalByFold);
+    }
+
+    /**
+     * @param list<ClassLikeDeclaration> $declarations
+     * @param array<string, string> $canonicalByFold
+     * @param array<string, LogicalClassPath> $endpoints
+     *
+     * @return list<ClassLikeDeclaration>
+     */
+    private static function declarations(array $declarations, array $canonicalByFold, array &$endpoints, ?GraphGrowth $growth): array
+    {
+        $result = [];
+        foreach ($declarations as $declaration) {
+            $growth?->append(\count($result));
+            $spelling = $declaration->logical->symbolPath->toString();
+            $canonical = $canonicalByFold[ClassNameSpelling::fold($spelling)];
+            $result[] = $spelling === $canonical
+                ? $declaration
+                : $declaration->withLogicalClass(self::endpoint($canonical, $endpoints, $growth));
+        }
+
+        return $result;
+    }
+
+    /** @param array<string, LogicalClassPath> $endpoints */
+    private static function endpoint(string $name, array &$endpoints, ?GraphGrowth $growth): LogicalClassPath
+    {
+        if (!isset($endpoints[$name])) {
+            $growth?->index(\count($endpoints));
+            $endpoints[$name] = new LogicalClassPath(SymbolPath::fromClassFqn($name));
+        }
+
+        return $endpoints[$name];
     }
 }

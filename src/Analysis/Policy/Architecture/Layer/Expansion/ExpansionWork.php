@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion;
 
+use Closure;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
@@ -13,6 +14,12 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 final readonly class ExpansionWork
 {
     public function __construct(private AssignmentWork $work) {}
+
+    /** @return (Closure(int):void)|null */
+    public function checkpoint(): ?Closure
+    {
+        return $this->work->checkpoint;
+    }
 
     public function template(TemplateLayerDefinition $template, int $classes): void
     {
@@ -42,9 +49,18 @@ final readonly class ExpansionWork
                 $this->work->bytes($length, 2);
             }
         }
-        foreach ($template->membership->exclude->patterns ?? [] as $pattern) {
+        $patterns = $template->membership->exclude->patterns ?? [];
+        $size = 32 * \count($patterns);
+        foreach ($patterns as $pattern) {
             $this->substitution($pattern, $length);
+            $size += \strlen($pattern) + $length * substr_count($pattern, '{') + 40;
         }
+        $this->work->checkMemory($size);
+    }
+
+    public function binding(int $count): void
+    {
+        $this->work->growing($count);
     }
 
     /** @param list<LayerDefinition> $earlier Every earlier layer is asked about each witness. */
@@ -65,10 +81,15 @@ final readonly class ExpansionWork
         // Instantiation validates the copied non-pattern lists and named types too.
         (new MembershipWork($this->work))->criteria($template->membership, 1);
         $longest = 0;
+        $keyBytes = 0;
         foreach ($tuple as $name => $value) {
             $longest = max($longest, \strlen($value));
-            $this->work->bytes(\strlen($name) + \strlen($value) + 2, 2);
+            $part = \strlen($name) + \strlen($value) + 2;
+            $this->work->bytes($part, 2);
+            $keyBytes += $part;
         }
+        // Deduplication sorts a copy, then joins one list of key fragments.
+        $this->work->checkMemory(152 * \count($tuple) + 2 * $keyBytes);
         $this->substitution($template->nameTemplate, $longest);
         // LayerDefinition validates before the private binding can discard its error.
         // Its message includes one expanded name, the fixed grammar and wording.

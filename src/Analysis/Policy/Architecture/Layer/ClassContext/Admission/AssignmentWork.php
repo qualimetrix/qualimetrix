@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission;
 
+use Closure;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
-use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use RuntimeException;
 
 /**
  * One additional binding, from graph admission through the last explanation.
@@ -16,11 +17,71 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  */
 final class AssignmentWork
 {
-    public function __construct(private int $entries, private int $bytes)
+    private int $ceiling = \PHP_INT_MAX;
+    private int $allocationLimit = \PHP_INT_MAX;
+
+    /** @param (Closure(int):void)|null $checkpoint */
+    public function __construct(private int $entries, private int $bytes, public readonly ?Closure $checkpoint = null)
     {
         if ($entries < 1 || $bytes < 1) {
             throw new AssignmentLimit();
         }
+    }
+
+    /**
+     * Standalone verification falls back to a local guard when no session checkpoint is supplied.
+     *
+     * @param (Closure(int):void)|null $checkpoint
+     */
+    public static function forGraphVerification(int $entries, int $bytes, ?Closure $checkpoint = null): self
+    {
+        $work = new self($entries, $bytes, $checkpoint);
+        if ($checkpoint !== null) {
+            $checkpoint(0);
+
+            return $work;
+        }
+        $limit = ini_parse_quantity((string) \ini_get('memory_limit'));
+        // The released decoder leaves reusable pages in the PHP allocator.
+        $start = memory_get_usage();
+        $available = $limit > 0 ? $limit - $start : \PHP_INT_MAX;
+        $work->ceiling = $start + min(536_870_912, $available - max(8_388_608, intdiv($available, 4)));
+        $work->allocationLimit = $limit > 0 ? $limit - 8_388_608 : \PHP_INT_MAX;
+        $work->checkMemory();
+
+        return $work;
+    }
+
+    /** A single context can retain a complete ancestor chain. Check during construction. */
+    public function checkMemory(int $upcoming = 0): void
+    {
+        $this->checkpoint?->__invoke($upcoming);
+        if ($this->ceiling !== \PHP_INT_MAX && (memory_get_usage() >= $this->ceiling || memory_get_usage(true) > $this->allocationLimit)) {
+            // A resource refusal must not authorize refreshing an otherwise valid snapshot.
+            throw new RuntimeException('Insufficient memory for snapshot contexts. Check PHP memory_limit.');
+        }
+    }
+
+    /** A doubled table may coexist with the original: 16 bytes per packed value, 40 per indexed bucket. */
+    public static function growth(int $size, int $width = 40): int
+    {
+        return $size >= 8 && ($size & ($size - 1)) === 0 ? 2 * $width * $size + 64 : 0;
+    }
+
+    public function growing(int $size): void
+    {
+        $this->checkpoint?->__invoke(self::growth($size));
+    }
+
+    public function appending(int $size): void
+    {
+        $this->checkpoint?->__invoke(self::growth($size, 16));
+    }
+
+    /** @param array<array-key,array<array-key,true>> $index */
+    public function nestedIndex(array $index, ?string $key): void
+    {
+        $this->checkMemory(self::growth(\count($index)) + self::growth(\count($index[$key] ?? [])));
     }
 
     /** @param list<mixed> $row */
@@ -34,8 +95,9 @@ final class AssignmentWork
         }
     }
 
-    public function reserve(int $count, int $repeat = 1): void
+    public function reserve(int $count, int $repeat = 1, int $upcoming = 0): void
     {
+        $this->checkMemory($upcoming);
         self::charge($this->entries, $count, $repeat);
     }
 
@@ -59,7 +121,9 @@ final class AssignmentWork
         $this->reserve(\count($declarations), 5);
         $paths = [];
         foreach ($declarations as $declaration) {
-            $path = $this->admitClass($declaration->logical);
+            $path = $declaration->logical->symbolPath;
+            $this->path($path);
+            $this->growing(\count($paths));
             $paths[$path->toCanonical()] = $path;
         }
         foreach ($graph->getOrdinaryClasses() as $class) {
@@ -73,14 +137,9 @@ final class AssignmentWork
             }
         }
 
+        $this->checkMemory(32 * \count($paths));
+
         return array_values($paths);
-    }
-
-    private function admitClass(LogicalClassPath $class): SymbolPath
-    {
-        $this->path($class->symbolPath);
-
-        return $class->symbolPath;
     }
 
     public function path(SymbolPath $path): void
@@ -130,11 +189,13 @@ final class AssignmentWork
         }
     }
 
-    public function context(string $name, int $cuts, int $ancestors, int $attributes): void
+    public function context(string $name, int $cuts, int $ancestors, int $attributes, int $cached = 0): void
     {
         $this->reserve(2 + $cuts);
         $this->reserve($ancestors, 3);
         $this->reserve($attributes, 2);
         $this->bytes(\strlen($name), 2);
+        // Four lookup sets, plus packed copies for cuts and the Stringable walk.
+        $this->checkMemory(144 * ($ancestors + $cuts) + 80 * $attributes + self::growth($cached));
     }
 }

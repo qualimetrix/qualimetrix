@@ -89,6 +89,7 @@ DependencyModel/
 ├── DeclarationEvidence.php       # exact facts, named self-inheritance and declaration occurrences
 ├── DependencyGraph.php
 ├── DependencyGraphBuilder.php
+├── GraphGrowth.php              # heap checkpoints for growing graph tables
 ├── LogicalGraphInventory.php     # logical class universe and namespace regions
 ├── NamespaceCouplingBuilder.php  # own and subtree namespace coupling construction
 ├── NamespaceCouplings.php        # both coupling scopes of every namespace
@@ -172,13 +173,21 @@ stores its fold, winner and status. Strings retain their original bytes.
 `decode()` bounds the input lists, checks source links and occurrence shapes,
 then calls `GraphObservation::capture()` with the closed spelling source and
 compares the ordered statuses. Invalid records raise `UnexpectedValueException`.
+`decode()` and `facts()` accept a heap checkpoint for the duration of the call.
+It receives bytes for an upcoming table allocation or zero to check current use.
+Keep the same ceiling through admission, spelling replay and projection, including
+work after the last row. Checkpoint failures propagate unchanged. Only a failure
+from the closed spelling source becomes an unavailable spelling during decode.
 Snapshot owns framing, byte transport and record length limits. On a fixed
 read, `Snapshot/Format/ObservationReader` joins graph declarations to the
 independent declaration sites supplied by Run.
 
-`Observation/` owns admission and replay. `SpellingReplay` classifies names
-only after checking the shared `DependencyIdentityCanonicalizer::spellings()`
-result and exhausting all lookups. `CanonicalGraphInput::project()` applies
+`Observation/` owns admission and replay. `GraphObservation` checks the shared
+`DependencyIdentityCanonicalizer::spellings()` result and requires all lookups
+to be exhausted before `SpellingReplay` classifies names. Only full builds collect mixed-spelling
+diagnostics. Rewritten declarations and occurrences share immutable canonical
+paths within a projection and retain their individual declaration sites.
+`CanonicalGraphInput::project()` applies
 the winners to declarations and occurrences when building a graph. Capture
 therefore checks the spelling decisions without constructing rewritten edges.
 Positive entry and byte limits reserve

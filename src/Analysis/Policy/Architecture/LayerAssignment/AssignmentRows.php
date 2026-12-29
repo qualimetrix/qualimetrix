@@ -26,31 +26,15 @@ final readonly class AssignmentRows
             yield from $this->membership($clause);
         }
         foreach ($names as $name) {
-            yield ['observed', $name, $facts->edgeEndOnly($name)];
+            yield ['observed', $name, isset($facts->edgeEnds[$name])];
             $context = $facts->context($name);
             if ($context !== null) {
                 yield from $this->context($context);
             }
         }
-        yield from self::outcomes($facts->entryOutcomes());
+        yield from EntryAssignments::records($facts->entryOutcomes());
         foreach ($views as $name) {
             yield from $this->view($facts, $name);
-        }
-    }
-
-    /**
-     * @param array<string,string> $outcomes
-     *
-     * @return iterable<list<mixed>>
-     */
-    public static function outcomes(array $outcomes): iterable
-    {
-        foreach ($outcomes as $name => $answers) {
-            yield ['entryClass', $name];
-            // Keep the raw name separate and leave framing space below the 64 KiB line limit.
-            for ($offset = 0; $offset < \strlen($answers); $offset += EntryAssignments::CHUNK_BYTES) {
-                yield ['entryOutcomes', $offset, substr($answers, $offset, EntryAssignments::CHUNK_BYTES)];
-            }
         }
     }
 
@@ -83,6 +67,7 @@ final readonly class AssignmentRows
             $metadata['provisional'], \count($policy['entries']), \count($policy['allow']), \count($policy['forbidReach']),
         ];
         yield from $this->declarations($policy['entries'], $facts->definitions($name));
+        yield from AssignmentAnswers::absorbed($metadata['absorbedBindings']);
         $names = array_column($policy['entries'], 'name');
         yield from $this->permissions($policy['allow'], $names);
         foreach ($policy['forbidReach'] as $index => $ban) {
@@ -202,9 +187,13 @@ final readonly class AssignmentRows
     {
         yield ['expansion', $end - $start];
         for ($i = $start; $i < $end; ++$i) {
-            yield ['instance', $layers[$i]['name']];
-            foreach ($layers[$i]['membership']['patterns'] as $pattern) {
-                yield ['value', $pattern];
+            $layer = $layers[$i];
+            yield ['instance', $layer['name']];
+            foreach ([$layer['membership']['patterns'], $layer['exclude']['patterns'] ?? [], $layer['exposes'] ?? []] as $patterns) {
+                foreach ($patterns as $pattern) {
+                    $this->reader?->compilation(\strlen($pattern), 1);
+                    yield ['value', $pattern];
+                }
             }
         }
     }

@@ -1,6 +1,10 @@
 # Snapshots and queries
 <!-- man: guide snapshots -->
 
+Enable [SQLite in PHP CLI](../getting-started/installation.md) for `check --snapshot`
+and every `snapshot:*` command, including history. Without it these operations
+exit 3 before analysis or publication. Plain checks, help and cache clearing still work.
+
 Save a dependency analysis before a refactoring. Keep the ID printed by
 `snapshot:create` to inspect that exact result later.
 
@@ -44,25 +48,150 @@ is an immutable label. Use the complete ID for lookup.
 `snapshot:show` reports the scope fingerprint, completeness, file, declaration
 and dependency counts, view names and failures. Repeated sites count separately.
 
-## Automatic capture
+## Save the same run as a check { #automatic-capture }
 
-`check` saves a snapshot when you run it over the configured scope without
-positional paths, a Git report or a baseline. Use `--no-snapshot` to opt
-out. Hooks and narrower runs leave history alone. Each check judges the code
-independently of history. A snapshot write error leaves the verdict intact.
+Plain `check` and `check --no-snapshot` leave no new snapshot. To keep the
+evidence behind a report, run `vendor/bin/qmx check --snapshot` over the
+configured scope without positional paths, Git reports, hooks or a baseline.
+On publication, look for `Snapshot: FULL_ID` on the separate diagnostic stream.
+QMX omits it in quiet mode or when diagnostics could overwrite inputs or mix
+with the report. Never infer the ID from the newest file: another process
+may have published since. `snapshot:create` runs a separate analysis.
+
+History never determines a check verdict. A handled capture failure warns
+and preserves the verdict. Capture needs extra memory from the start of the
+run; exhausting PHP memory can stop the check with exit 4 before a report
+is available. QMX never retries a completed analysis to save a snapshot.
 
 Refreshes triggered by live queries, `snapshot:show` or `snapshot:export`
-count toward the same limit as automatic `check` snapshots. Each automatic
+count toward the same automatic retention limit as `check --snapshot`. Each automatic
 publication keeps the latest five automatic snapshots per scope. Successful
 publication also removes unpinned snapshots older than 30 days in this
-project. `check --clear-cache` clears unpinned history across projects in
+project. Plain checks no longer trigger this maintenance.
+`check --clear-cache` clears eligible unpinned history across projects in
 the selected snapshot cache.
+
+## Validate saved evidence { #validation }
+<!-- man: command snapshot:validate -->
+
+```bash
+vendor/bin/qmx snapshot:validate "$id" --format=json --limit=10
+```
+
+Run this from the same project root, repeating `--cache-dir=DIR` if used.
+The default is text; `--format=json` selects JSON. The command checks one
+full ID offline, without repairing, replacing or refreshing it. Read the ID, build
+compatibility, validation result and collection completeness separately.
+A consistent partial snapshot passes (exit 0) with a warning and failure
+details. `--limit` (positive, default 50) shortens the preview only. Missing, incompatible, damaged
+or inconsistent snapshots fail with exit 3. `--verify` checks live source
+freshness and is unavailable here.
+
+QMX checks each candidate in depth before publication, including live
+refreshes. Ordinary reads check identity, build, checksum, schema and the
+records needed for the answer. A contradiction with a recomputed checksum
+can pass an ordinary read. `snapshot:validate` independently checks database
+integrity, recorded inputs, graph, summaries and numeric relationships,
+recomputes layer assignments and entry point matches and checks alternatives.
+A checksum cannot establish who produced the evidence.
+
+Offline checks are limited to recorded facts. For a standard full analysis
+with measured files, QMX requires a project, at least one namespace and the
+namespaces of recorded classes and callables with their named ancestors.
+It cannot always identify a missing namespace without surviving declarations,
+recover a missing callable, reproduce arbitrary formulas or identify every
+subject behind a count with only sample cases.
+
+## Saved measurements { #saved-measurements }
+<!-- man: command snapshot:metrics:show -->
+<!-- man: command snapshot:metrics:rank -->
+
+Start with a full snapshot ID and an exact published metric key. For example,
+to find complex classes that other layers refer to, then inspect one result:
+
+```bash
+vendor/bin/qmx snapshot:metrics:rank complexity.wmc --level=class --min=30 --consumers=default --snapshot="$id" --format=json
+vendor/bin/qmx snapshot:metrics:show 'declaration:class:App\Invoice@src/Invoice.php' --snapshot="$id"
+vendor/bin/qmx snapshot:metrics:rank complexity.wmc --level=class --marked=namespaces --snapshot="$id"
+```
+
+Use view names from your snapshot. Both commands require `--snapshot=ID`.
+Repeat `--cache-dir=DIR` if needed. They accept `--format=text|json` and
+`--limit=N` (default 50 per list). Totals include omitted entries. Reduce
+the limit if the nested previews make the answer too large. Neither command
+accepts live paths or freshness flags.
+
+Copy `subject` from a ranked row or the metrics report. A bare class name
+cannot identify a declaration. `class:App\Invoice` selects the logical class
+only. An exact declaration also shows values shared by its logical class.
+Ranks for a logical metric list each name once with its declarations.
+
+### Ranking options: `--min`, `--consumers`, `--marked`
+
+Choose `--level=project`, `namespace`, `file`, `class`, `method` or `function`.
+Ranks use descending numeric value, then subject bytes. `--min` includes
+the boundary. Integer literals retain integer precision; a decimal fraction
+or exponent selects floating point. Missing values and nonfinite numbers
+are counted separately. A measured zero participates in the ranking.
+`unknown` means there is no evidence of exactness. A lower bound, a saturated
+NPath value or a number of unknown quality below the minimum is excluded
+and counted as inconclusive. The counts describe the saved scope, even
+when the run completed successfully.
+
+For a class **declaration** metric, choose at most one option:
+
+- `--consumers=VIEW` puts the largest number of distinct other source layers
+  first, then the metric and subject. Only direct references count. A repeated
+  use in one layer counts once. The ranking lists positive counts; check the
+  separate zero and unknown totals. An ambiguous reference to a duplicate
+  target never gives credit to either declaration.
+- `--marked=VIEW` ranks sources by metric and shows direct sites where the
+  direction and relation match `allow_cycle`. Repeated uses count separately,
+  including PHPDoc. Overlapping permissions count a site once. Direction totals
+  include all matching sites before filtering, with single-site directions first.
+
+Check provisional views, uncertain owners, unassigned names and endpoints
+outside the observed assignments. A caller outside the analysed paths cannot
+contribute. A caller with no assigned layer contributes no consumer layer.
+In `measurement.recordedExclusions`, `excluded` counts explicitly named
+entries removed by selectors. A directory counts once regardless of its
+contents. `generated` counts skipped generated files. Paths skipped during
+directory traversal may leave only an `exclude` scope reason. The number of
+files skipped by selectors is then unknown.
+`measurement.status` is `unavailable` if the analysis did not
+measure metrics (exit 0). Create a measured snapshot explicitly; reading
+the old ID never starts another analysis. An unknown key on a measured
+snapshot is an input error (exit 3).
+
+### Measured costs
+
+On 2,069 PHP files with a warm AST cache, a plain check took 18.17 s.
+`check --snapshot` took 51.90 s and `snapshot:create` took 51.76 s.
+Peak allocated PHP memory rose from 472.5 to 500.5 MiB when saving the
+check. The snapshot held 453,502 numbers and 30,360 dependency sites
+in 42.6 MiB.
+
+With a fixed ID, the summary took 0.34 s, one declaration's metrics
+0.55 s, a class WMC ranking 0.56 s and direct dependencies 0.71 s.
+Ranking by consumer layers took 1.51 s and listing marked sources took
+1.50 s. Structural comparison of two captures of the same inputs took
+4.29 s. Independent validation took 14.45 s.
+
+These are medians of three interleaved runs on macOS with PHP 8.6.1,
+512 MiB, default workers and JSON output (`--limit=500` for metrics).
+Allow temporary space for a verified copy of each input image, two for
+a comparison. Measure your own project before choosing how often to save.
 
 ## Freshness
 
 Without an ID, `snapshot:show` checks the latest compatible snapshot of the
-configured scope. A missing, damaged or stale result triggers a new analysis.
-`--no-refresh` returns exit 3 with a bounded explanation instead. A changed configuration selects another
+configured scope. Missing, incompatible, damaged or stale data detected
+during selection can trigger one new analysis. `--no-refresh` returns exit 3
+with a bounded explanation instead. QMX never searches backwards for an
+older answer. Memory, temporary storage and I/O errors stop
+the query. A read failure after selection also stops it, without a retry.
+Discard any partial output if streaming already started.
+A changed configuration selects another
 scope. The fast check compares file bindings, sizes and modification times,
 then hashes changed files. A touch alone keeps a snapshot fresh. An edit
 that preserves size and modification time can go unnoticed; use `--verify`
@@ -267,9 +396,8 @@ When `path` finds nothing between a class and an implementation, use
 
 ### Work and preview limits
 
-Reading a fixed snapshot verifies the stored entry answers against the
-recorded class facts. This work grows with the number of classes and entry
-criteria. A diff verifies both snapshots before comparing them.
+Fixed queries and diffs use stored entry point matches. Use
+[deep validation](#validation) to recompute them from recorded class facts.
 
 `--max-reach-work` changes only the answer budget. Reducing `--limit` trims
 previews; the search still covers the graph. A reach preview allows 64 MiB
@@ -282,15 +410,13 @@ during required analysis stops `check`, `directives`, measuring baseline command
 and `snapshot:create` before publication (exit 4). A live refresh reports
 exit 3 instead, even for export. Raise the named setting for refresh.
 Snapshot verification has separate limits even with the rule off. If only
-capture exceeds them, automatic `check` warns and keeps its verdict;
-explicit capture or refresh exits 3.
+capture exceeds them, `check --snapshot` warns and keeps its verdict;
+`snapshot:create` or refresh exits 3.
 
 ## Check membership and compare revisions
 
-Snapshot v2 adds per-view bans, ordered entry criteria, their outcomes and
-the work limit to export and diff. Fixed reads refuse v1. Keep a compatible
-reader for old pins or run `snapshot:create` with the original inputs for
-a new ID. Live reads refresh unless `--no-refresh` prevents it.
+Export and diff include per-view bans, ordered entry criteria, their outcomes
+and the work limit.
 
 ```bash
 vendor/bin/qmx snapshot:views:assignment --view=default --limit=10
@@ -309,8 +435,8 @@ the mode and each reference's signature flag for exact reconstruction. Graph que
 row. A named `contender` identifies a possible owner when the assignment is
 uncertain. Both kinds of rows count toward `--limit`.
 
-`--limit` bounds the output. The command still verifies both snapshots in
-memory and releases their graphs before comparing views. For larger inputs,
+`--limit` bounds the output. The command still reads both snapshots under
+one memory budget and releases their graphs before comparing views. For larger inputs,
 set PHP's `memory_limit` on the process running `snapshot:diff`.
 
 Text marks a removed fact with `-` and an added one with `+`:
@@ -348,8 +474,10 @@ vendor/bin/qmx snapshot:export --path=src --path=lib --format=dot
 ```
 
 Text and JSON previews have stable order and report truncation, including
-nested lists. `--limit` defaults to 50. Unknown classes, views or groups
-exit 3 with a short list of nearby names. A parse failure can leave a valid
+nested lists. `--limit` defaults to 50. Graph and view queries suggest nearby
+names for unknown classes, views or groups (exit 3). Metric queries require
+exact keys and view names. To list views, run `snapshot:show ID` with the
+same ID and cache directory. A parse failure can leave a valid
 snapshot with `complete: false` and `failures`. Queries warn; a missing link
 in that result proves little. Export refuses incomplete evidence with exit 4.
 
@@ -391,6 +519,12 @@ marker. Use the export or a query to recover the original bytes.
 all pins and the latest five unpinned publications per scope across builds.
 Both inspect the publication metadata only. A listed file can still fail
 full validation. Entries with unverifiable metadata are skipped.
+
+The SQLite layout is private. QMX keeps the history metadata and pins of
+older JSONL snapshots without converting their contents. For an incompatible
+ID, use the creating build or rerun `snapshot:create` on the original inputs
+for a new ID. Allow temporary disk space for a private copy of each open
+database, including both sides of a diff.
 
 Run commands from the same project root: history is keyed by its canonical path. Fixed reads need no PHP inputs,
 project YAML or installed project dependencies. They do not check freshness.
@@ -443,6 +577,18 @@ The returned `SnapshotSelection` exposes `summary` and `graph()`. Read
 scope, freshness mode and a separate `Closure(int, int): void` to register
 each Composer input's device and inode. It returns a selection or a string
 explaining why a refresh is needed.
+
+`fixed()` loads the summary first. Graph and view reads can fail later;
+handle errors through the last iteration. QMX never substitutes another ID
+or retries a failed deferred load. A selection, a lazy iterable and its active
+iterator can each keep the private copy open. Release all references when
+done; no explicit close is required. For independent validation, call
+`CurrentSnapshot::validate($files, $id, $build, $limits)` for a `ValidationSummary`.
+
+Storage adapters implement `ProjectFilesInterface` directly. `beginImage()`
+returns a `PendingImageInterface`. `hold()` and `holdPair()` supply one
+opener per input. On a hit `latest()` returns the ID and an opener. Invoke
+each opener once with the expected build after releasing the catalog lock.
 
 **See also:**
 

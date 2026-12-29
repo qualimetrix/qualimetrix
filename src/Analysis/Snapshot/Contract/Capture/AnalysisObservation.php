@@ -16,7 +16,9 @@ use Qualimetrix\Analysis\Run\Contract\Observation\SourceRoster;
  */
 final readonly class AnalysisObservation
 {
-    /** @param Schedule $schedule */
+    /**
+     * @param Schedule $schedule
+     */
     public function __construct(
         public CaptureScope $scope,
         public SourceRoster $roster,

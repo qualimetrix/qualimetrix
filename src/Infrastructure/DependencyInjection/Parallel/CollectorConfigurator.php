@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\DependencyInjection\Parallel;
 
-use Closure;
-
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionDocumentFormsInterface;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
-use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\DependencyInjection\Configurator\ContainerConfiguratorInterface;
 use Qualimetrix\Infrastructure\Logging\DelegatingLogger;
@@ -45,9 +42,6 @@ final class CollectorConfigurator implements ContainerConfiguratorInterface
 
         $container->register(FileProcessingTaskFactory::class)
             ->setArgument('$documentForms', new Reference(RuleOptionDocumentFormsInterface::class));
-        $container->register('parallel.exhaustion-cleanup', Closure::class)
-            ->setFactory([Closure::class, 'fromCallable'])
-            ->setArguments([[new Reference(OutOfMemoryHint::class), 'onExhaustion']]);
 
         // AmphpParallelStrategy for parallel processing via amphp/parallel
         // The logger is what makes the parallel path observable. The selector
@@ -61,7 +55,7 @@ final class CollectorConfigurator implements ContainerConfiguratorInterface
                 '$sequentialStrategy' => new Reference(SequentialStrategy::class),
                 '$profiler' => new Reference(ProfilerInterface::class),
                 '$errorStream' => new Reference(ErrorStream::class),
-                '$registerExhaustion' => new Reference('parallel.exhaustion-cleanup'),
+                '$registerExhaustion' => new Reference('console.exhaustion-cleanup'),
             ]);
 
         // SequentialStrategy as fallback

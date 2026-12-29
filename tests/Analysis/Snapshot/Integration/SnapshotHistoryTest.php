@@ -59,7 +59,7 @@ final class SnapshotHistoryTest extends TestCase
         $latest = $this->files->latest($scope, $build);
         self::assertIsArray($latest);
         self::assertSame($pin->id, $latest[0]);
-        self::assertSame($pin->suffix(), $latest[1][0]);
+        self::assertEquals($pin, Publication::read($latest[1]($build)->terminal(), null));
         $current = $this->publish();
         file_put_contents($this->directory . '/6-' . $current->suffix(), 'truncated');
         $latest = $this->files->latest($scope, $build);
@@ -67,7 +67,7 @@ final class SnapshotHistoryTest extends TestCase
         self::assertSame($current->id, $latest[0]);
         self::assertNotSame($old->id, $current->id);
         $this->expectException(RuntimeException::class);
-        iterator_to_array($latest[1][1]);
+        $latest[1]($build);
     }
 
     #[Test]
@@ -76,17 +76,17 @@ final class SnapshotHistoryTest extends TestCase
         $left = $this->publish();
         $right = $this->publish(HistoryCategory::Explicit);
         $lock = fileinode($this->directory . '/.lock');
-        [$a, $b] = $this->files->readPair($left->id, $right->id);
-        [$first, $again] = $this->files->readPair($left->id, $left->id);
+        [$a, $b] = $this->files->holdPair($left->id, $right->id);
+        [$first, $again] = $this->files->holdPair($left->id, $left->id);
         self::assertSame(2, $this->history->clear(self::NOW)['removed']);
         self::assertSame($lock, fileinode($this->directory . '/.lock'));
-        self::assertSame($left->suffix(), $a[0]);
-        self::assertSame($right->suffix(), $b[0]);
-        self::assertSame(iterator_to_array($a[1]), iterator_to_array($first[1]));
-        self::assertSame($left->terminal(hash('sha256', "body\n")), iterator_to_array($again[1])[1]);
-        self::assertSame($right->terminal(hash('sha256', "body\n")), iterator_to_array($b[1])[1]);
+        foreach ([[$left, $a], [$right, $b], [$left, $first], [$left, $again]] as [$publication, $open]) {
+            $session = $open($publication->build);
+            self::assertEquals($publication, Publication::read($session->terminal(), null));
+            self::assertSame(["[1]\n"], iterator_to_array($session->records('sources'), false));
+        }
         $this->expectException(RuntimeException::class);
-        $this->files->readPair($left->id, $right->id);
+        $this->files->holdPair($left->id, $right->id);
     }
 
     #[Test]
@@ -195,9 +195,12 @@ final class SnapshotHistoryTest extends TestCase
             $category,
             $category === HistoryCategory::Pin ? 'keep' : null,
         );
-        $pending = $this->files->begin();
+        $pending = $this->files->beginImage();
+        $noop = static function (): void {};
         try {
-            $pending->publish(["body\n", $publication->terminal(hash('sha256', "body\n"))], $publication->suffix(), static function (): void {});
+            $pending->append('sources', ["[1]\n"]);
+            $receipt = $pending->seal($publication->suffix(), $publication->terminal(...), $noop, $noop);
+            $pending->publish($receipt, $noop);
         } finally {
             $pending->discard();
         }

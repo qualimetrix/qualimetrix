@@ -27,11 +27,12 @@ final readonly class DeclarationEvidence
      *
      * @return array<string, true>
      */
-    public static function namedClassIndex(array $declarations): array
+    private static function namedClassIndex(array $declarations, ?GraphGrowth $growth): array
     {
         $namedClasses = [];
         foreach ($declarations as $declaration) {
             if ($declaration->type === ClassType::Class_) {
+                $growth?->index(\count($namedClasses));
                 $namedClasses[$declaration->declaration->toCanonical()] = true;
             }
         }
@@ -39,12 +40,22 @@ final readonly class DeclarationEvidence
         return $namedClasses;
     }
 
-    /** @param array<string, true> $namedClasses */
-    public static function isNamedClassSelfExtends(Dependency $dependency, array $namedClasses): bool
-    {
-        return $dependency->type === DependencyType::Extends
-            && !$dependency->interfaceExtends && !$dependency->describesNestedAnonymousClass
-            && isset($namedClasses[$dependency->source->toCanonical()]);
+    /**
+     * @param list<ClassLikeDeclaration> $declarations
+     * @param array<string, true>|null $namedClasses
+     */
+    public static function isNamedClassSelfExtends(
+        Dependency $dependency,
+        array $declarations,
+        ?array &$namedClasses,
+        ?GraphGrowth $growth,
+    ): bool {
+        if ($dependency->type !== DependencyType::Extends || $dependency->interfaceExtends || $dependency->describesNestedAnonymousClass) {
+            return false;
+        }
+        $namedClasses ??= self::namedClassIndex($declarations, $growth);
+
+        return isset($namedClasses[$dependency->source->toCanonical()]);
     }
 
     /**
@@ -52,15 +63,17 @@ final readonly class DeclarationEvidence
      *
      * @return list<Dependency>
      */
-    public static function declarationsAmong(array $dependencies): array
+    public static function declarationsAmong(array $dependencies, ?GraphGrowth $growth = null): array
     {
-        return array_values(array_filter(
-            $dependencies,
-            static fn(Dependency $dependency): bool => match ($dependency->type) {
-                DependencyType::Extends, DependencyType::Implements, DependencyType::TraitUse, DependencyType::Attribute => true,
-                default => false,
-            },
-        ));
+        $result = [];
+        foreach ($dependencies as $dependency) {
+            if (\in_array($dependency->type, [DependencyType::Extends, DependencyType::Implements, DependencyType::TraitUse, DependencyType::Attribute], true)) {
+                $growth?->append(\count($result));
+                $result[] = $dependency;
+            }
+        }
+
+        return $result;
     }
 
     /** @return list<Dependency> */

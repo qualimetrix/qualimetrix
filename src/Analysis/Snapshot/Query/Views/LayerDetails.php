@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Snapshot\Query\Views;
 
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
 
 /**
  * @phpstan-import-type Criteria from EvidenceLimit
@@ -25,7 +25,7 @@ final readonly class LayerDetails
     public function __construct(private EvidenceLimit $preview) {}
 
     /** @return array{items:list<Layer>,omitted:int} */
-    public function layers(AssignmentEvidence $facts, string $class, string $view): array
+    public function layers(AssignmentRead $facts, string $class, string $view): array
     {
         return $this->preview->project(
             $facts->definitions($view),

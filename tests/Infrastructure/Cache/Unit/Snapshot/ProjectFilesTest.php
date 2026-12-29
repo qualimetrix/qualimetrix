@@ -6,9 +6,11 @@ namespace Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot;
 
 use FilesystemIterator;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Core\FileTarget\Publication\StagedReplacement;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Catalog;
 use Qualimetrix\Infrastructure\Cache\Snapshot\PendingFile;
@@ -158,6 +160,7 @@ final class ProjectFilesTest extends TestCase
     }
 
     #[Test]
+    #[RequiresPhpExtension('sqlite3')]
     public function itCapturesTheDefaultRootForTheInvocation(): void
     {
         $xdg = $this->base . '/xdg-cache';
@@ -179,9 +182,9 @@ final class ProjectFilesTest extends TestCase
                 $_SERVER['XDG_CACHE_HOME'] = $server;
             }
         }
-        $this->publish(self::suffix());
+        $this->files->beginImage()->discard();
+        self::assertDirectoryExists($xdg . '/qmx/snapshots/' . $this->files->projectKey());
         self::assertSame(hash('sha256', $this->base . '/project'), $this->files->projectKey());
-        self::assertFileExists($xdg . '/qmx/snapshots/' . $this->files->projectKey() . '/1-' . self::suffix());
     }
 
     #[Test]
@@ -193,7 +196,7 @@ final class ProjectFilesTest extends TestCase
         rename($path, $path . '.previous');
         file_put_contents($path, "other\n");
         $this->expectException(RuntimeException::class);
-        $catalog->open();
+        $catalog->openImage();
     }
 
     #[Test]
@@ -211,32 +214,35 @@ final class ProjectFilesTest extends TestCase
     public function itHoldsTheSelectedInodeWithoutHoldingTheLockDuringConsumption(): void
     {
         $large = str_repeat('x', 65_535) . "\n";
-        $pending = $this->files->begin();
+        $pending = $this->stage();
         try {
-            $pending->append(["one\n", "two\n", $large]);
-            $pending->append(["three\n"]);
-            $pending->publish(["four\n"], self::suffix(), static function (): void {});
+            $pending->publish(["one\n", "two\n", $large, "three\n", "four\n"], self::suffix(), static function (): void {});
         } finally {
             $pending->discard();
         }
         $path = $this->directory . '/1-' . self::suffix();
         self::assertSame(0600, fileperms($path) & 0777);
         self::assertSame(0700, fileperms($this->directory) & 0777);
-        [$suffix, $lines] = $this->files->read(self::ID);
-        self::assertSame(self::suffix(), $suffix);
+        $held = $this->files->hold(self::ID);
         $lock = fopen($this->directory . '/.lock', 'r');
         self::assertIsResource($lock);
         self::assertTrue(flock($lock, \LOCK_EX | \LOCK_NB));
         fclose($lock);
         unlink($path);
         file_put_contents($path, "other\n");
-        self::assertSame(["one\n", "two\n", $large, "three\n", "four\n"], iterator_to_array($lines));
+        $streams = array_filter(get_resources('stream'), static fn($stream): bool => (stream_get_meta_data($stream)['uri'] ?? null) === $path);
+        self::assertCount(1, $streams);
+        $handle = reset($streams);
+        self::assertIsResource($handle);
+        self::assertSame("one\ntwo\n" . $large . "three\nfour\n", stream_get_contents($handle));
+        unset($held);
+        self::assertFalse(\is_resource($handle));
     }
 
     #[Test]
     public function itOrdersAtPublicationAndRejectsDuplicateIdsAcrossCategories(): void
     {
-        $first = $this->files->begin();
+        $first = $this->stage();
         $second = self::suffix() . '.foreign';
         file_put_contents($this->directory . '/999-' . $second, '');
         try {
@@ -268,7 +274,7 @@ final class ProjectFilesTest extends TestCase
             file_put_contents($this->directory . '/1-' . self::suffix(), "data\n");
         }
         try {
-            $this->files->read(self::ID);
+            $this->files->hold(self::ID);
             self::fail('Read without lock succeeded');
         } catch (RuntimeException) {
             self::assertFileDoesNotExist($this->directory . '/.lock');
@@ -279,6 +285,7 @@ final class ProjectFilesTest extends TestCase
     }
 
     #[Test]
+    #[RequiresPhpExtension('sqlite3')]
     #[TestWith(['alias/cache', false])]
     #[TestWith(['alias/cache', true])]
     #[TestWith(['alias', true])]
@@ -289,7 +296,7 @@ final class ProjectFilesTest extends TestCase
         symlink($this->base . '/outside', $this->base . '/alias');
         $linked = $this->storage($this->base . '/' . $root);
         self::assertSame([], $linked->inventory());
-        $linked->begin()->discard();
+        $linked->beginImage()->discard();
         self::assertSame(['.', '..'], scandir($physical . '/snapshots/' . $linked->projectKey()));
         touch($physical . '/snapshots/' . $linked->projectKey() . '/history');
         foreach ([$linked, $this->storage($physical)] as $files) {
@@ -309,7 +316,7 @@ final class ProjectFilesTest extends TestCase
         chmod($this->base . '/open', 0777);
         symlink($this->base . '/outside', $this->base . '/open/alias');
         try {
-            $this->storage($this->base . '/open/alias/cache')->begin();
+            $this->storage($this->base . '/open/alias/cache')->beginImage();
             self::fail('Created cache through an untrusted link');
         } catch (RuntimeException) {
             self::assertDirectoryDoesNotExist($this->base . '/outside/cache');
@@ -337,7 +344,7 @@ final class ProjectFilesTest extends TestCase
             chmod($this->directory, 0755);
         }
         $this->expectException(RuntimeException::class);
-        $this->storage($root)->begin();
+        $this->storage($root)->beginImage();
     }
 
     #[Test]
@@ -364,7 +371,7 @@ final class ProjectFilesTest extends TestCase
             link($path, substr($path, 0, -5) . '0.qmx');
         }
         $this->expectException(RuntimeException::class);
-        $this->files->read($case === 'prefix' ? substr(self::ID, 0, -1) : self::ID);
+        $this->files->hold($case === 'prefix' ? substr(self::ID, 0, -1) : self::ID);
     }
 
     #[Test]
@@ -382,13 +389,11 @@ final class ProjectFilesTest extends TestCase
     #[Test]
     #[TestWith([false])]
     #[TestWith([true])]
-    public function itRejectsOversizedAndUnterminatedLines(bool $oversized): void
+    public function itWithholdsOversizedAndUnterminatedTerminals(bool $oversized): void
     {
         $this->publish(self::suffix());
         file_put_contents($this->directory . '/1-' . self::suffix(), $oversized ? str_repeat('a', 65_536) . "\n" : 'end');
-        [, $lines] = $this->files->read(self::ID);
-        $this->expectException(RuntimeException::class);
-        iterator_to_array($lines);
+        self::assertNull($this->files->inventory()[1]['terminal']);
     }
 
     #[Test]
@@ -412,7 +417,7 @@ final class ProjectFilesTest extends TestCase
     public function itDiscardsOnCancellationAndNeverDeletesACommittedName(): void
     {
         $failure = new RuntimeException('cancel');
-        $pending = $this->files->begin();
+        $pending = $this->stage();
         try {
             $pending->publish([], self::suffix(), static fn() => throw $failure);
             self::fail('Cancellation ignored');
@@ -423,7 +428,7 @@ final class ProjectFilesTest extends TestCase
         }
         self::assertSame('pending', $pending->publicationState());
         self::assertSame(['.', '..', '.lock'], scandir($this->directory));
-        $pending = $this->files->begin();
+        $pending = $this->stage();
         try {
             $pending->publish(["data\n"], self::suffix(), function (): void {
                 unlink($this->directory . '/.lock');
@@ -438,6 +443,14 @@ final class ProjectFilesTest extends TestCase
         self::assertSame("data\n", file_get_contents($this->directory . '/1-' . self::suffix()));
     }
 
+    private function stage(): PendingFile
+    {
+        $directory = new ProjectDirectory(AbsolutePath::fromString($this->base . '/project'), AbsolutePath::fromString($this->base . '/cache'));
+        $directory->check(true);
+
+        return new PendingFile($directory, StagedReplacement::create($directory->path));
+    }
+
     private function storage(string $cache): ProjectFiles
     {
         return new ProjectFiles(AbsolutePath::fromString($this->base . '/project'), AbsolutePath::fromString($cache));
@@ -450,7 +463,7 @@ final class ProjectFilesTest extends TestCase
 
     private function publish(string $suffix): void
     {
-        $pending = $this->files->begin();
+        $pending = $this->stage();
         try {
             $pending->publish(["data\n"], $suffix, static function (): void {});
         } finally {

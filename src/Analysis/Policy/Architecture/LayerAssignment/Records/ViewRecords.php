@@ -10,6 +10,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\TemplateEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentAnswers;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentView;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
@@ -25,16 +26,47 @@ final class ViewRecords
     /**
      * @param list<ClassContext> $declarations
      *
+     * @return array<string,AssignmentView>
+     */
+    public static function all(AssignmentInput $input, array $declarations, int $names, int $count): array
+    {
+        $views = [];
+        for ($i = 0; $i < $count; ++$i) {
+            [$name, $view] = self::decode($input, $declarations, $names);
+            AssignmentInput::fresh($views, $name);
+            $input->work->growing(\count($views));
+            $views[$name] = $view;
+        }
+
+        return $views;
+    }
+
+    /**
+     * @param list<ClassContext> $declarations
+     *
      * @return array{string,AssignmentView}
      */
-    public static function decode(AssignmentInput $input, array $declarations, int $names): array
+    private static function decode(AssignmentInput $input, array $declarations, int $names): array
     {
         [, $name, $coverage, $acyclic, $proven, $parent, $provisional, $count, $permissions, $bans] = $input->read('view', 9);
         $named = self::identity($input, $name, $acyclic, $parent);
-        [$entries, $layers, $templates, $uncertain] = self::layers($input, $input->positive($count), $declarations);
-        AssignmentInput::same($provisional, $uncertain);
+        $bindings = $input->stored ? new BindingRecords($input) : null;
+        [$entries, $layers, $templates, $uncertain] = self::layers($input, $input->positive($count), $declarations, $bindings);
+        $absorbed = null;
+        if ($bindings !== null) {
+            $templates = new TemplateEvidence($bindings->emptyTemplates());
+            $uncertain = $input->flag($provisional);
+            AssignmentInput::same($uncertain && !$bindings->hasInstances(), false);
+            $absorbed = $bindings->read(\count($declarations));
+        } else {
+            AssignmentInput::same($provisional, $uncertain);
+            foreach (AssignmentAnswers::absorbed($templates->absorbedBindings($input->work->checkpoint)) as $row) {
+                $input->expect($row);
+            }
+        }
         $policy = PermissionRecords::decode($input, $input->number($permissions), $entries, $named, $input->number($bans));
         AssignmentInput::same($policy->provenAcyclic, $proven);
+        $input->work->checkMemory(80 * \count($layers) + 32 * \count($entries));
         $view = new ViewDefinition(
             new LayerRegistry($layers),
             $policy,
@@ -44,7 +76,7 @@ final class ViewRecords
             named: $named,
         );
 
-        return [$view->name(), new AssignmentView($view, $uncertain ? [$view->name() => true] : [], $input->work, $names)];
+        return [$view->name(), new AssignmentView($view, $uncertain ? [$view->name() => true] : [], $input->work, $names, $absorbed)];
     }
 
     private static function identity(AssignmentInput $input, mixed $name, mixed $acyclic, mixed $parent): NamedView
@@ -60,7 +92,7 @@ final class ViewRecords
      *
      * @return array{array<string,LayerDefinition|TemplateLayerDefinition>,list<LayerDefinition>,TemplateEvidence,bool}
      */
-    private static function layers(AssignmentInput $input, int $count, array $declarations): array
+    private static function layers(AssignmentInput $input, int $count, array $declarations, ?BindingRecords $bindings): array
     {
         $entries = $layers = [];
         $templates = new TemplateEvidence();
@@ -68,15 +100,23 @@ final class ViewRecords
         for ($i = 0; $i < $count; ++$i) {
             [$key, $entry] = LayerRecords::decode($input);
             AssignmentInput::fresh($entries, $key);
+            $input->work->growing(\count($entries));
             $entries[$key] = $entry;
             if ($entry instanceof LayerDefinition) {
+                $bindings?->layer($key);
+                $input->work->appending(\count($layers));
                 $layers[] = $entry;
 
                 continue;
             }
             [$instances, $uncertain, $templates] = InstanceRecords::decode($input, $entry, $declarations, $layers, $templates);
+            $bindings?->template($key, \count($instances));
             $provisional = $provisional || $uncertain;
-            array_push($layers, ...$instances);
+            foreach ($instances as $instance) {
+                $bindings?->layer($instance->name, $key);
+                $input->work->appending(\count($layers));
+                $layers[] = $instance;
+            }
         }
 
         return [$entries, $layers, $templates, $provisional];

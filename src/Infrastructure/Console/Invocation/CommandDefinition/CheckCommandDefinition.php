@@ -169,10 +169,16 @@ final class CheckCommandDefinition
     {
         AnalysisReportCommandDefinition::addCacheOptions($command)
             ->addOption(
+                'snapshot',
+                null,
+                InputOption::VALUE_NONE,
+                'Save this configured full check as a snapshot (requires ext-sqlite3 and additional memory).',
+            )
+            ->addOption(
                 'no-snapshot',
                 null,
                 InputOption::VALUE_NONE,
-                'Skip automatic snapshot publication for a full configured check. --no-cache disables only AST caching.',
+                'Do not save a snapshot (default). Cannot be combined with --snapshot.',
             )
             ->addOption(
                 'clear-cache',

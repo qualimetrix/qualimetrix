@@ -116,6 +116,7 @@ final class SnapshotPresenter
             'Files: ' . $summary['files'],
             'Declarations: ' . $summary['declarations'],
             'Dependencies: ' . $summary['dependencies'],
+            ...self::validation($summary),
         ];
         if (isset($summary['warning'])) {
             $lines[] = 'Warning: ' . $summary['warning'];
@@ -136,6 +137,24 @@ final class SnapshotPresenter
         }
 
         return implode("\n", $lines) . "\n";
+    }
+
+    /**
+     * @param Summary $summary
+     *
+     * @return list<string>
+     */
+    private static function validation(array $summary): array
+    {
+        if (!isset($summary['valid'])) {
+            return [];
+        }
+
+        return [
+            'Build: ' . $summary['build'],
+            'Compatible: ' . ($summary['compatible'] ? 'yes' : 'no'),
+            'Valid: ' . ($summary['valid'] ? 'yes' : 'no'),
+        ];
     }
 
     private static function label(string $value): string

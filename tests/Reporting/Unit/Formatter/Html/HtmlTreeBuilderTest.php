@@ -508,7 +508,15 @@ final class HtmlTreeBuilderTest extends TestCase
             $metrics,
             'App',
             'Calculator',
-            MetricBag::fromArray(['normal' => 42, 'nan_val' => \NAN, 'inf_val' => \INF]),
+            MetricBag::fromArray([
+                'normal' => 42,
+                'nan_val' => \NAN,
+                'inf_val' => \INF,
+                'negative_inf' => -\INF,
+                'computed.limit' => \PHP_INT_MIN,
+                'computed.zero' => -0.0,
+                ':private' => \NAN,
+            ]),
             RelativePath::fromString('src/Calculator.php'),
             1,
         );
@@ -530,6 +538,10 @@ final class HtmlTreeBuilderTest extends TestCase
         self::assertSame(42, $classMetrics['normal']);
         self::assertNull($classMetrics['nan_val']);
         self::assertNull($classMetrics['inf_val']);
+        self::assertNull($classMetrics['negative_inf']);
+        self::assertSame(\PHP_INT_MIN, $classMetrics['computed.limit']);
+        self::assertSame(-\INF, fdiv(1, $classMetrics['computed.zero']));
+        self::assertArrayNotHasKey(':private', $classMetrics);
     }
 
     #[Test]
@@ -1095,6 +1107,7 @@ final class HtmlTreeBuilderTest extends TestCase
         $keys = [
             'complexity.ccn.sum', 'size.class-loc', 'health.complexity',
             'normal', 'nan_val', 'inf_val', 'maintainability.mi',
+            'negative_inf', 'computed.limit', 'computed.zero', ':private',
             'internal:cache_key', 'some:internal:value',
         ];
 

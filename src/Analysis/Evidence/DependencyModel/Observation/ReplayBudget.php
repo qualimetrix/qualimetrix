@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\DependencyModel\Observation;
 
+use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 /** Conservative simultaneous index slots and string storage for one replay, not PHP heap bytes. */
@@ -26,6 +27,13 @@ final class ReplayBudget
     {
         // Ordinal, framing, escaped file and the assembled declaration key.
         return $this->reserve(2, 64) && $this->reserve(0, $fileBytes, 6);
+    }
+
+    public function lookup(string $name, ?string $answer): bool
+    {
+        return $this->reserve(4, \strlen($name), 3)
+            && ($answer === null || ($this->reserve(0, \strlen($answer), 2)
+                && ClassNameSpelling::fold($name) === ClassNameSpelling::fold($answer)));
     }
 
     public function endpoint(SymbolPath $path, ?SymbolPath $other = null): bool
