@@ -84,10 +84,12 @@
 </testsuite>
         <testsuite name="Functional">
             <directory>tests/Analysis/Policy/Baseline/Functional</directory>
-                    <directory>tests/Analysis/Evidence/Duplication/Functional</directory>
-</testsuite>
+            <directory>tests/Analysis/Evidence/Duplication/Functional</directory>
+            <directory>tests/Infrastructure/Console/Functional</directory>
+        </testsuite>
         <testsuite name="Infrastructure">
             <directory>tests/Infrastructure</directory>
+            <exclude>tests/Infrastructure/Console/Functional</exclude>
         </testsuite>
         <testsuite name="Tooling">
             <directory>tools/phpstan/tests</directory>

@@ -4,6 +4,10 @@ Group `governance/` controls by the subject they guard. Register each flat
 group separately in `phpunit.xml.dist` (`Governance`). For fixtures
 add the `.gitignore` negation and `phpstan.neon` exclusion explicitly.
 
+`--testsuite Functional` includes `tests/Infrastructure/Console/Functional`.
+`--testsuite Infrastructure` excludes that directory. Run
+`vendor/bin/phpunit tests/Infrastructure` for all Infrastructure tests.
+
 When adding or moving a test root, recheck this list against the tree.
 Search by path, name, hardcoded artifact counts and literal commands.
 A green aggregate can miss an unregistered root or ship its files.
