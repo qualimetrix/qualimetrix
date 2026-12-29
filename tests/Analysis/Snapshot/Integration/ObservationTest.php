@@ -75,6 +75,7 @@ use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotAnalysis;
 use Qualimetrix\Infrastructure\Parallel\Strategy\AmphpParallelStrategy;
 use Qualimetrix\Infrastructure\Parallel\WorkerPool;
 use Qualimetrix\Infrastructure\Parallel\WorkerStartFailure;
+use Qualimetrix\Subprocess\ChildProcess;
 use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
 use Qualimetrix\Tests\TestSupport\Logging\Support\RecordingLogger;
 use ReflectionClass;
@@ -1645,6 +1646,12 @@ final class ObservationTest extends TestCase
         if (WorkerPool::unavailableCapability() !== null) {
             self::markTestSkipped('Parallel worker transport is unavailable.');
         }
+        // Xdebug develop retains stack arguments from the interrupted submission.
+        if (\function_exists('xdebug_info') && \in_array('develop', xdebug_info('mode'), true)) {
+            $this->runWithoutXdebug();
+
+            return;
+        }
         file_put_contents($this->root . '/src/Caller.php', '<?php class Caller extends A {}');
         $workers = new RecordingLogger();
         $this->prepareInterruptedBatch($workers);
@@ -1682,6 +1689,23 @@ final class ObservationTest extends TestCase
         self::assertSame('external', $observation->graph->statusByFold['lib\base']);
         self::assertArrayHasKey('Lib\Ancestor', $observation->install->answers);
         self::assertNotEmpty($observation->assignments->explain('Caller', 'default', 0));
+    }
+
+    private function runWithoutXdebug(): void
+    {
+        self::assertFalse(getenv('QMX_OBSERVATION_CHILD'), 'Xdebug develop is still active in the lifetime test child.');
+        $root = \dirname(__DIR__, 4);
+        require_once $root . '/scripts/subprocess/ChildProcess.php';
+
+        $test = self::class . '::' . $this->nameWithDataSet();
+        $result = ChildProcess::run([
+            \PHP_BINARY, 'vendor/bin/phpunit', '--configuration=phpunit.xml.dist',
+            '--order-by=default', '--do-not-record-test-run-history',
+            '--fail-on-empty-test-suite', '--fail-on-skipped', '--fail-on-incomplete',
+            '--filter', '/^' . preg_quote($test, '/') . '$/D',
+            'tests/Analysis/Snapshot/Integration/ObservationTest.php',
+        ], $root, environment: ['XDEBUG_MODE' => 'off', 'QMX_OBSERVATION_CHILD' => '1'] + getenv());
+        self::assertSame(0, $result['exitCode'], $result['stdout'] . $result['stderr']);
     }
 
     private function prepareInterruptedBatch(RecordingLogger $workers): void

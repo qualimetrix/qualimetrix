@@ -281,6 +281,11 @@ answer without reopening history or starting another analysis.
 inventories, scope isolation and clock rollback. `Unit/Query/` covers question
 resolution, view details, export and row comparison. Integration tests exercise
 capture, worker fallback, release of the accepted generation and fixed diffs.
+The worker fallback lifetime test requires process workers. Xdebug's `develop`
+mode retains stack arguments after the simulated submission failure even with
+`zend.exception_ignore_args=1`. In that mode each data set runs in a fresh
+PHPUnit process with `XDEBUG_MODE=off` so the weak reference measures whether
+the observation retains the repository. Coverage alone runs in process.
 Keep answers equivalent across capture and replay. Verify duplicate sites,
 uncertainty, omitted counts, changed scopes and refusal of either invalid
 operand. Preserve the separation of public exports and private proof. Run
