@@ -140,6 +140,32 @@ final class SnapshotQueriesTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsInconclusiveDepthAndSaturationSeparateFromObservedZeros(): void
+    {
+        $branches = str_repeat('if ($flag) { ++$n; }', 31);
+        file_put_contents($this->project . '/src/Bounds.php', '<?php namespace App; class Deep extends Missing {'
+            . 'public function walk(bool $flag): int { $n = 0;' . $branches . 'return $n; }}');
+        $id = $this->json(0, 'create', '--workers=0')['id'];
+        $fixed = '--snapshot=' . $id;
+        $depth = $this->json(0, 'metrics:rank', 'design.dit', '--level=class', $fixed, '--limit=1');
+        self::assertSame(5, $depth['totals']['finite']);
+        self::assertSame('lower-bound', $depth['rows']['items'][0]['quality']);
+        self::assertSame(4, $depth['rows']['omitted']);
+        $filtered = $this->json(0, 'metrics:rank', 'design.dit', '--level=class', $fixed, '--min=2');
+        self::assertSame(1, $filtered['totals']['inconclusiveQuality']['lower-bound']);
+        self::assertSame(0, $filtered['rows']['total']);
+
+        $paths = ['metrics:rank', 'complexity.npath', '--level=method', $fixed];
+        $capped = $this->json(0, ...[...$paths, '--min=1000000000']);
+        self::assertSame('saturated', $capped['rows']['items'][0]['quality']);
+        $above = $this->runCli(...[...$paths, '--min=1000000001']);
+        self::assertSame(0, $above['exitCode'], $above['stderr']);
+        self::assertStringContainsString('inconclusive=1', $above['stdout']);
+        self::assertStringContainsString('saturated=1', $above['stdout']);
+        self::assertStringContainsString('rows: 0 of 0', $above['stdout']);
+    }
+
+    #[Test]
     public function itReportsUnavailableMeasurementsWithoutRefreshingAGraphOnlyCheck(): void
     {
         $check = ChildProcess::run([
