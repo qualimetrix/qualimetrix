@@ -20,7 +20,6 @@ use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ResolvedCo
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphRecords;
-use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricDefinitionCatalogInterface;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
@@ -36,9 +35,7 @@ use Qualimetrix\Analysis\Run\Contract\Collection\SourceSlot;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface as Discovery;
-use Qualimetrix\Analysis\Run\Contract\Observation\Measurement\MeasurementRecords;
 use Qualimetrix\Analysis\Run\Contract\Observation\RosterFreshness;
-use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
 use Qualimetrix\Analysis\Snapshot\Capture\ClosedInstall;
@@ -79,6 +76,7 @@ use Qualimetrix\Infrastructure\Parallel\WorkerPool;
 use Qualimetrix\Infrastructure\Parallel\WorkerStartFailure;
 use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
 use Qualimetrix\Tests\TestSupport\Logging\Support\RecordingLogger;
+use ReflectionClass;
 use ReflectionProperty;
 use RuntimeException;
 use SplFileInfo;
@@ -299,20 +297,44 @@ final class ObservationTest extends TestCase
     }
 
     #[Test]
-    public function itCannotPairCallbackEvidenceWithAReconstructedResultOrForeignCatalog(): void
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itCannotIssueATransferFromDetachedCallbackEvidence(bool $rebuild): void
     {
         $files = $this->prepareImage();
         $recording = new Recording($files, hash('sha256', 'binding'), new AssignmentStream(), self::limits());
         try {
             $pair = $this->invocation->analyze($this->fixture->prepared()->runConfiguration, MetricRequirement::Required, $recording->sources(...));
             self::assertIsArray($pair);
-            [$result, $live] = $pair;
+            $live = $pair[1];
             self::assertInstanceOf(AnalysisObservation::class, $live);
-            $other = AnalysisResult::fromRun($result->measured, $result->directives, $result->ruleExecution, []);
-            self::assertNotSame($result, $other);
-            $foreign = MeasurementRecords::fromResult($other, self::createStub(MetricDefinitionCatalogInterface::class), new ResolvedComputedMetricDefinitions([]));
+            if ($rebuild) {
+                $live = new AnalysisObservation($live->scope, $live->roster, $live->graph, $live->assignments, $live->schedule, $live->install);
+            }
+            self::assertFalse((new ReflectionClass(MeasurementTransfer::class))->isInstantiable());
+            self::assertNull((new ReflectionProperty($this->invocation, 'transfer'))->getValue($this->invocation));
             $this->expectException(LogicException::class);
-            $recording->pair(new MeasurementTransfer($live, $foreign));
+            $recording->publishAutomatic($live, static function (): void {});
+        } finally {
+            $recording->discard();
+            self::assertSame([], $files->inventory());
+        }
+    }
+
+    #[Test]
+    #[TestWith(['copied-scope'])]
+    #[TestWith(['copied-roster'])]
+    public function itRequiresTheLiveScopeAndRosterAtTransferIssue(string $fault): void
+    {
+        $files = $this->prepareImage($fault);
+        $recording = new Recording($files, hash('sha256', 'binding'), new AssignmentStream(), self::limits());
+        try {
+            $pair = $this->invocation->analyze($this->fixture->prepared()->runConfiguration, MetricRequirement::Required, $recording);
+            self::assertIsArray($pair);
+            self::assertSame(CaptureRefusal::Binding, $pair[1]);
+            self::assertTrue($pair[0]->measured->isComplete());
+            $this->expectException(LogicException::class);
+            $this->invocation->deliver($recording, static function (): void {});
         } finally {
             $recording->discard();
             self::assertSame([], $files->inventory());
@@ -1451,11 +1473,21 @@ final class ObservationTest extends TestCase
                 if ($foreign === null) {
                     return;
                 }
-                if ($foreign === 'unconsumed') {
+                if (\in_array($foreign, ['unconsumed', 'copied-scope', 'copied-roster'], true)) {
                     $assembler = self::createStub(ObservationAssemblerInterface::class);
-                    $assembler->method('assemble')->willReturnCallback(static function (...$arguments): AnalysisObservation {
+                    $assembler->method('assemble')->willReturnCallback(static function (...$arguments) use ($foreign): AnalysisObservation {
                         $live = (new ObservationAssembler())->assemble(...$arguments);
                         self::assertInstanceOf(AnalysisObservation::class, $live);
+                        if ($foreign !== 'unconsumed') {
+                            return new AnalysisObservation(
+                                $foreign === 'copied-scope' ? clone $live->scope : $live->scope,
+                                $foreign === 'copied-roster' ? clone $live->roster : $live->roster,
+                                $live->graph,
+                                $live->assignments,
+                                $live->schedule,
+                                $live->install,
+                            );
+                        }
 
                         return self::withUnusedDemand($live);
                     });

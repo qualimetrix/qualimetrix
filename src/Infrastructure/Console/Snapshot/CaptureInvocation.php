@@ -81,7 +81,7 @@ final class CaptureInvocation
     }
 
     /**
-     * @param CaptureRefusal|array{AnalysisResult, AnalysisObservation|CaptureRefusal} $pair
+     * @param CaptureRefusal|array{AnalysisResult, MeasurementTransfer|CaptureRefusal} $pair
      *
      * @return CaptureRefusal|array{AnalysisResult, AnalysisObservation|CaptureRefusal}
      */
@@ -90,13 +90,11 @@ final class CaptureInvocation
         if ($pair instanceof CaptureRefusal || $pair[1] instanceof CaptureRefusal) {
             return $pair;
         }
-        $records = $configuration->measurements();
-        if ($records === null) {
+        if ($configuration->measurements() === null) {
             return [$pair[0], CaptureRefusal::Observation];
         }
         try {
-            // Even a callback-only observer must never receive a reusable pairing right.
-            $transfer = new MeasurementTransfer($pair[1], $records($pair[0]));
+            $transfer = $pair[1];
             if ($recording !== null) {
                 $recording->pair($transfer);
                 $this->transfer = $transfer;
@@ -112,7 +110,7 @@ final class CaptureInvocation
      * @param array{string, array{paths: list<string>, namespaces: list<string>}} $identity
      * @param (Closure(list<SourceOutcome>): void)|null $onOutcomes
      *
-     * @return CaptureRefusal|array{AnalysisResult, AnalysisObservation|CaptureRefusal}
+     * @return CaptureRefusal|array{AnalysisResult, MeasurementTransfer|CaptureRefusal}
      */
     private function observe(RunConfiguration $run, MetricRequirement $requirement, array $identity, ObservedConfiguration $configuration, ?Closure $onOutcomes): CaptureRefusal|array
     {
@@ -131,11 +129,12 @@ final class CaptureInvocation
                 return [$result, CaptureRefusal::Binding];
             }
             $scope = $this->scope->measured($run, $result->measured, $identity);
-            if ($scope === null) {
+            $records = $configuration->measurements();
+            if ($scope === null || $records === null) {
                 return [$result, CaptureRefusal::Observation];
             }
 
-            return [$result, $this->assembler->assemble($evidence, $scope, $request, $this->install)];
+            return [$result, MeasurementTransfer::capture($this->assembler, $evidence, $scope, $request, $this->install, $records($result))];
         } finally {
             $transfer->close();
         }

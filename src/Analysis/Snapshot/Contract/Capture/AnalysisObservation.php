@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Snapshot\Contract\Capture;
 
-use LogicException;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
-use Qualimetrix\Analysis\Run\Contract\Observation\Measurement\MeasurementRecords;
 use Qualimetrix\Analysis\Run\Contract\Observation\RunEvidence;
 use Qualimetrix\Analysis\Run\Contract\Observation\SourceRoster;
 
@@ -28,17 +26,7 @@ final readonly class AnalysisObservation
         public AssignmentEvidence $assignments,
         public array $schedule,
         public InstallEvidence $install,
-        private bool $bound = false,
     ) {}
-
-    public function pairedWith(MeasurementRecords $records): self
-    {
-        if ($this->bound || !$records->measures($this->scope->measurement) || !$this->scope->covers($this->roster)) {
-            throw new LogicException('Expected an unbound observation of this measured scope.');
-        }
-
-        return new self($this->scope, $this->roster, $this->graph, $this->assignments, $this->schedule, $this->install, true);
-    }
 
     public function hasReuseProof(): bool
     {

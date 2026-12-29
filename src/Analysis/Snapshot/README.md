@@ -74,8 +74,10 @@ current filesystem. Do not expose paths from installation or selection
 evidence in reports. `CaptureRefusal` (printed through `describe()`) leaves an already completed analysis
 available to its caller.
 
-`Contract/Capture/MeasurementTransfer` binds the accepted observation to Run's
-projection. `Recording` weakly remembers the transfer and observation, accepts
+`Contract/Capture/MeasurementTransfer::capture()` issues a transfer during
+live assembly, checking the exact roster and scope before Run closes its
+transfer. Detached observations carry no right to issue another transfer.
+`Recording` weakly remembers the transfer and observation, accepts
 one delivery, and requires that observation again at publication. The projection
 must still have its original result at delivery. The result can be released
 before the image is sealed.

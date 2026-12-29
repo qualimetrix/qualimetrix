@@ -6,20 +6,39 @@ namespace Qualimetrix\Analysis\Snapshot\Contract\Capture;
 
 use LogicException;
 use Qualimetrix\Analysis\Run\Contract\Observation\Measurement\MeasurementRecords;
+use Qualimetrix\Analysis\Run\Contract\Observation\ObservationRequest;
+use Qualimetrix\Analysis\Run\Contract\Observation\RunEvidence;
 
 /** One live pair on its way to its recording. */
 final class MeasurementTransfer
 {
-    public readonly AnalysisObservation $observation;
-    private ?MeasurementRecords $records;
     private bool $claimed = false;
 
     private function __clone() {}
 
-    public function __construct(AnalysisObservation $observation, MeasurementRecords $records)
-    {
-        $this->observation = $observation->pairedWith($records);
-        $this->records = $records;
+    private function __construct(public readonly AnalysisObservation $observation, private ?MeasurementRecords $records) {}
+
+    /** Only live assembly can issue a transfer. Detached facts carry no pairing authority. */
+    public static function capture(
+        ObservationAssemblerInterface $assembler,
+        RunEvidence $run,
+        CaptureScope $scope,
+        ObservationRequest $request,
+        InstallSessionInterface $install,
+        MeasurementRecords $records,
+    ): self|CaptureRefusal {
+        if (!$records->measures($scope->measurement) || !$scope->covers($run->roster)) {
+            return CaptureRefusal::Binding;
+        }
+        $observation = $assembler->assemble($run, $scope, $request, $install);
+        if ($observation instanceof CaptureRefusal) {
+            return $observation;
+        }
+        if ($observation->scope !== $scope || $observation->roster !== $run->roster || !$run->isCurrent()) {
+            return CaptureRefusal::Binding;
+        }
+
+        return new self($observation, $records);
     }
 
     public function claim(): void
