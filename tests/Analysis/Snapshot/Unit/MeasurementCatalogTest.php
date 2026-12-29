@@ -76,8 +76,7 @@ final class MeasurementCatalogTest extends TestCase
         $catalog->define(2, 'class', 'design.dit', self::DECLARATION);
         self::logicalSubject($catalog);
         self::fileSubject($catalog, 2);
-        self::methodSubject($catalog);
-        self::classSubject($catalog, 4);
+        self::classSubject($catalog, 3);
         $catalog->value(1, 1, 0);
         $catalog->value(2, 2, 1);
         $this->expectException(UnexpectedValueException::class);

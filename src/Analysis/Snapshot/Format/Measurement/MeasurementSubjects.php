@@ -7,7 +7,6 @@ namespace Qualimetrix\Analysis\Snapshot\Format\Measurement;
 use Closure;
 use InvalidArgumentException;
 use Qualimetrix\Core\Path\RelativePath;
-use Qualimetrix\Core\Symbol\CallableKind;
 use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\MetricSubjectCodec;
@@ -18,21 +17,22 @@ use UnexpectedValueException;
 final class MeasurementSubjects
 {
     /** @var array<string,true> */
-    private array $files;
-    /** @var array<int,string> */
+    private array $missingFiles;
+    /** @var array<string,string> */
     private array $logical = [];
-    private int $classes = 0;
+    /** @var array<string,bool> */
+    private array $linked = [];
+    private readonly MeasurementCallables $callables;
 
     /**
      * @param Closure(int):void $checkpoint
-     * @param array{declarationLines:array<string,int>, analyzedFiles:list<string>, inspectionFailures:list<string>} $roster
+     * @param array{declarationLines:array<string,int>, measuredFiles:array<string,true>} $roster
      * @param array<string,string> $names
      */
     public function __construct(private readonly Closure $checkpoint, private readonly array $roster, private readonly array $names)
     {
-        $count = \count($roster['analyzedFiles']) + \count($roster['inspectionFailures']);
-        $checkpoint(160 * $count);
-        $this->files = array_fill_keys([...$roster['analyzedFiles'], ...$roster['inspectionFailures']], true);
+        $this->missingFiles = $roster['measuredFiles'];
+        $this->callables = new MeasurementCallables($checkpoint);
     }
 
     /** @param list<mixed> $metadata */
@@ -52,7 +52,7 @@ final class MeasurementSubjects
                 throw new UnexpectedValueException('Inconsistent metric identity.');
             }
             $this->site($kind, $canonical, $line);
-            $this->context($kind, $metadata);
+            $this->callables->check($kind, $canonical, $metadata);
             $this->link($kind, $id, $logical, $canonical, $path);
         } catch (TypeError|InvalidArgumentException) {
             throw new UnexpectedValueException('Invalid metric subject.');
@@ -61,8 +61,11 @@ final class MeasurementSubjects
 
     private function identity(string $kind, ?string $namespace, ?string $class, ?string $member, ?string $file, ?int $ordinal): MetricSubject
     {
-        if ($file !== null && !isset($this->files[$file])) {
+        if ($file !== null && !isset($this->roster['measuredFiles'][$file])) {
             throw new UnexpectedValueException('Unmeasured source in metric subject.');
+        }
+        if ($kind === 'file') {
+            $this->consumeFile($file ?? throw new UnexpectedValueException('Missing measured file.'));
         }
         if ($ordinal === null) {
             return self::aggregate($kind, $namespace, $class, $file);
@@ -96,25 +99,16 @@ final class MeasurementSubjects
         }
     }
 
-    /** @param list<mixed> $metadata */
-    private function context(string $kind, array $metadata): void
+    private function consumeFile(string $file): void
     {
-        [$callable, $owner, $anonymous] = \array_slice($metadata, 6);
-        if (!\in_array($kind, ['method', 'function'], true)) {
-            if ([$callable, $owner, $anonymous] !== [null, null, false]) {
-                throw new UnexpectedValueException('Missing callable context.');
-            }
-
-            return;
+        if (!isset($this->missingFiles[$file])) {
+            throw new UnexpectedValueException('Duplicate measured file.');
         }
-        $context = CallableKind::tryFrom($callable);
-        if ($context === null || !\is_bool($anonymous)) {
-            throw new UnexpectedValueException('Invalid callable context.');
+        // The first removal separates the table from the accepted roster.
+        if (\count($this->missingFiles) === \count($this->roster['measuredFiles'])) {
+            ($this->checkpoint)(96 * \count($this->missingFiles));
         }
-        $member = !$anonymous && \in_array($context, [CallableKind::Method, CallableKind::PropertyHook], true);
-        if (($owner !== null) !== $member || ($owner !== null && !isset($this->roster['declarationLines'][$owner]))) {
-            throw new UnexpectedValueException('Invalid aggregation owner.');
-        }
+        unset($this->missingFiles[$file]);
     }
 
     private function link(string $kind, int $id, ?int $logical, string $canonical, SymbolPath $path): void
@@ -122,22 +116,32 @@ final class MeasurementSubjects
         if ($kind === 'logical') {
             $size = \count($this->logical);
             if (($size & ($size - 1)) === 0) {
-                ($this->checkpoint)(96 * $size);
+                ($this->checkpoint)(320 * $size);
             }
-            $this->logical[$id] = $path->toString();
-        } elseif ($kind === 'class') {
-            ++$this->classes;
-            $name = $this->logical[$logical] ?? throw new UnexpectedValueException('Missing logical class overlay.');
+            // Sparse IDs must not trigger an unbudgeted packed-to-hash conversion.
+            $key = 'logical:' . $id;
+            $this->logical[$key] = $path->toString();
+            $this->linked[$key] = false;
+        } elseif ($logical !== null) {
+            $key = 'logical:' . $logical;
+            $name = $this->logical[$key] ?? throw new UnexpectedValueException('Missing logical class overlay.');
             if (($this->names[$canonical] ?? null) !== $name) {
                 throw new UnexpectedValueException('Wrong logical class overlay.');
             }
+            $this->linked[$key] = true;
         }
     }
 
     public function finish(): void
     {
-        if ($this->classes !== \count($this->roster['declarationLines'])) {
+        if ($this->callables->declarations() !== \count($this->roster['declarationLines'])) {
             throw new UnexpectedValueException('Incomplete measured declaration set.');
+        }
+        if ($this->missingFiles !== []) {
+            throw new UnexpectedValueException('Incomplete measured file set.');
+        }
+        if (\in_array(false, $this->linked, true)) {
+            throw new UnexpectedValueException('Unlinked logical class overlay.');
         }
     }
 }

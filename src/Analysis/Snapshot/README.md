@@ -94,6 +94,10 @@ early cannot certify a prefix. Check depth against the unresolved flag within
 each subject and require the saturation flag exactly at the NPath limit.
 Run checks the measured scope against the walk; a complete walk alone cannot
 recover the manifest's original assessment of the project universe.
+Check the file set against successful collection, including files that failed
+later inspection. Check a callable's owner against its class and file, using
+the owner's own ordinal. A named class can inherit an anonymous context from
+an enclosing class. Its name alone cannot establish that it has an owner.
 Passing image limits to `Recording` selects `ImageCandidate`; the CLI still
 uses `Document`. `ImageFrame` delimits the closed database and `ImageEnvelope`
 binds its length and digest to the same history terminal. `RecordCursor`

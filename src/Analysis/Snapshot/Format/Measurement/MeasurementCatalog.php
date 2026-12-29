@@ -22,7 +22,7 @@ final class MeasurementCatalog
 
     /**
      * @param Closure(int):void $checkpoint
-     * @param array{declarationLines:array<string,int>, analyzedFiles:list<string>, inspectionFailures:list<string>} $roster
+     * @param array{declarationLines:array<string,int>, measuredFiles:array<string,true>} $roster
      * @param array<string,string> $names
      */
     public function __construct(private readonly Closure $checkpoint, array $roster, array $names)
