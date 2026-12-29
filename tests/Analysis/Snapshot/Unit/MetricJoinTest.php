@@ -145,6 +145,20 @@ final class MetricJoinTest extends TestCase
     }
 
     #[Test]
+    public function itRanksMarkedSourcesByMetricRegardlessOfSiteCount(): void
+    {
+        $join = new MetricJoin(self::input(), 'marked', 'view', 1, self::checkpoint());
+        $criteria = RankCriteria::read(['key' => 'metric', 'level' => 'class', 'marked' => 'view']);
+        $finite = ['status' => 'finite', 'quality' => 'exact'];
+        $answer = (new MetricRanking($criteria, 1, self::checkpoint(), $join))->answer([
+            ['subject' => self::key('source'), 'value' => 1] + $finite,
+            ['subject' => self::key('Peer'), 'value' => 100] + $finite,
+        ]);
+        self::assertSame(2, $answer['rows']['total']);
+        self::assertSame([self::key('Peer')], array_column($answer['rows']['items'], 'subject'));
+    }
+
+    #[Test]
     public function itKeepsAllDirectionsBeforeFilteringAndIndexesExactSourcesInOccurrenceOrder(): void
     {
         $join = new MetricJoin(self::input(), 'marked', 'view', 3, self::checkpoint());
