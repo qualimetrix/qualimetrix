@@ -24,6 +24,15 @@ final class InstanceRecords
     {
         $count = $input->number($input->read('expansion', 1)[1]);
         AssignmentInput::same($count <= \count($declarations), true);
+        if ($input->stored) {
+            $layers = [];
+            for ($i = 0; $i < $count; ++$i) {
+                $input->work->appending($i);
+                $layers[] = LayerRecords::instance($input, $entry);
+            }
+
+            return [$layers, false, $templates];
+        }
         $result = (new TupleExtractor())->collectContexts(
             $entry,
             $declarations,
@@ -55,10 +64,7 @@ final class InstanceRecords
         foreach ($tuples as $tuple) {
             $input->work->checkpoint?->__invoke(self::instanceBytes($entry, $tuple));
             $layer = $instantiator->instantiate($entry, $tuple, null);
-            $input->expect(['instance', $layer->name]);
-            foreach ($layer->patterns() as $pattern) {
-                $input->expect(['value', $pattern]);
-            }
+            LayerRecords::checkInstance($input, $layer);
             $input->work->appending(\count($layers));
             $layers[] = $layer;
         }

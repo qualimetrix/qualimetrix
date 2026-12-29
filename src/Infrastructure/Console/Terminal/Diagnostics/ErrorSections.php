@@ -59,23 +59,28 @@ final class ErrorSections
         $this->invocation = $channels;
     }
 
-    /** @return Closure(?int=): bool */
-    private function permission(): Closure
+    /**
+     * @param (Closure(AnswerChannel): bool)|null $accept
+     *
+     * @return Closure(?int=): bool
+     */
+    private function permission(?Closure $accept = null): Closure
     {
         $generation = $this->generation;
         $epoch = $this->invocation->generation;
 
-        return function (?int $writeOptions = null) use ($generation, $epoch): bool {
+        return function (?int $writeOptions = null) use ($generation, $epoch, $accept): bool {
             if ($generation !== $this->generation || $epoch !== $this->invocation->generation || !$this->invocation->diagnosticsAllowed()) {
                 return false;
             }
-            if ($this->boundTo === null || $this->output === null) {
+            $bound = $this->boundTo;
+            if ($bound === null || $this->output === null) {
                 return $this->invocation->fallbackAllowed();
             }
             $current = AnswerChannel::observe($this->output);
             $this->invocation->check($current);
 
-            return $this->permitCurrent($current, $this->boundTo, $writeOptions);
+            return ($accept === null || $accept($current)) && $this->permitCurrent($current, $bound, $writeOptions);
         };
     }
 
@@ -103,6 +108,16 @@ final class ErrorSections
     {
         $this->bind($output);
         return $this->currentWriter();
+    }
+
+    /** Even prose reports must stay free of a joined status line. */
+    public function writeSeparate(OutputInterface $output, string $message): void
+    {
+        $this->bind($output);
+        if ($this->hasWriter()) {
+            $permission = $this->permission(static fn(AnswerChannel $current): bool => !$current->shared);
+            (new GlyphOutput($this->diagnostics, $this->glyphMode, $permission))->writeln($message);
+        }
     }
 
     public function currentWriter(): OutputInterface

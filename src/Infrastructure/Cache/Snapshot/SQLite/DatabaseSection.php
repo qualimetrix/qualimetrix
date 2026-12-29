@@ -20,6 +20,8 @@ final readonly class DatabaseSection implements IteratorAggregate
 
     public function getIterator(): Traversable
     {
-        return ($this->cursor)();
+        // A retained generator created by a bound closure keeps its owner even
+        // after exhaustion. A method generator drops the factory on unwind.
+        yield from ($this->cursor)();
     }
 }

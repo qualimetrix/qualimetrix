@@ -73,7 +73,7 @@ and `RuleListing/RuleListingConfigurator` own their respective command bindings.
 `Console/Snapshot/SnapshotCaptureConfigurator` aliases observed analysis to this same
 pipeline and binds the private Console adapter, installation observer and
 Snapshot assembler. Invocation state is created at the call site.
-`RunSetupConfigurator` invokes `SnapshotConfigurator` to register the four
+`RunSetupConfigurator` invokes `SnapshotConfigurator` to register the five
 history commands, diff, export, graph questions and view questions
 as public services for the lazy product loader. They share `SnapshotSession`.
 `CurrentSnapshot` receives live discovery, installation and the assignment

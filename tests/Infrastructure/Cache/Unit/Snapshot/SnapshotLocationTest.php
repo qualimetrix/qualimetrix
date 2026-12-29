@@ -115,7 +115,7 @@ final class SnapshotLocationTest extends TestCase
     {
         $files = new ProjectFiles(AbsolutePath::fromString($this->base), AbsolutePath::fromString($this->cache), hash('sha256', 'other'));
         try {
-            $files->begin();
+            $files->beginImage();
             self::fail('Created a stage for an enumerated project.');
         } catch (RuntimeException $error) {
             self::assertStringContainsString('Cannot publish', $error->getMessage());
@@ -151,12 +151,15 @@ final class SnapshotLocationTest extends TestCase
             $category,
             $category === HistoryCategory::Pin ? 'keep' : null,
         );
-        $file = $files->begin();
-        try {
-            $file->publish(["body\n", $publication->terminal(hash('sha256', "body\n"))], $publication->suffix(), static function (): void {});
-        } finally {
-            $file->discard();
+        // A legacy descriptor must remain maintainable without a SQLite driver.
+        $directory = $this->cache . '/snapshots/' . $files->projectKey();
+        if (!is_dir($directory)) {
+            mkdir($directory, 0700, true);
+            touch($directory . '/.lock');
         }
+        $order = \count($files->inventory()) + 1;
+        $body = "body\n";
+        file_put_contents($directory . '/' . $order . '-' . $publication->suffix(), $body . $publication->terminal(hash('sha256', $body)));
 
         return $publication;
     }

@@ -9,6 +9,7 @@ use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCreateCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotListCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPruneCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotShowCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotValidateCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Graph\SnapshotCyclesCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Graph\SnapshotDependentsCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Graph\SnapshotDepsCommand;
@@ -37,6 +38,7 @@ final class SnapshotConfigurator
         $container->register(SnapshotListCommand::class)->setAutowired(true)->setPublic(true);
         $container->register(SnapshotPruneCommand::class)->setAutowired(true)->setPublic(true);
         $container->register(SnapshotShowCommand::class)->setAutowired(true)->setPublic(true);
+        $container->register(SnapshotValidateCommand::class)->setAutowired(true)->setPublic(true);
         $container->register(SnapshotDiffCommand::class)->setAutowired(true)->setPublic(true);
         $container->register(SnapshotExportCommand::class)->setAutowired(true)->setPublic(true);
     }

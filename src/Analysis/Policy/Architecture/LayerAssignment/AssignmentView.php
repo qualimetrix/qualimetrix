@@ -26,8 +26,11 @@ final readonly class AssignmentView
     /** @var array{hasDeclaredEntries:bool,emptyTemplates:list<string>,absorbedBindings:list<array{name:string,template:string,takenBy:list<string>}>,layers:list<string>,provisional:bool} */
     public array $metadata;
 
-    /** @param array<string,true> $provisional */
-    public function __construct(ViewDefinition $view, array $provisional, AssignmentWork $work, int $names)
+    /**
+     * @param array<string,true> $provisional
+     * @param list<array{name:string,template:string,takenBy:list<string>}>|null $absorbed
+     */
+    public function __construct(ViewDefinition $view, array $provisional, AssignmentWork $work, int $names, ?array $absorbed = null)
     {
         $work->reserve($names);
         // Admission, shadow sizing, ordered names and the two definition comparisons.
@@ -52,7 +55,7 @@ final readonly class AssignmentView
         $this->metadata = [
             'hasDeclaredEntries' => !$view->isEmpty(),
             'emptyTemplates' => $view->emptyTemplateNames(),
-            'absorbedBindings' => self::absorbed($view, $work),
+            'absorbedBindings' => $absorbed ?? self::absorbed($view, $work),
             'layers' => $view->registry()->layerNames(),
             'provisional' => isset($provisional[$view->name()]),
         ];
@@ -74,10 +77,8 @@ final readonly class AssignmentView
         // One projection and the two definition comparisons.
         $work->reserve(\count($bindings), 3);
         foreach ($bindings as $binding) {
-            $work->reserve(\count($binding['takenBy']), 3);
-            foreach ([$binding['name'], $binding['template'], ...$binding['takenBy']] as $name) {
-                $work->bytes(\strlen($name), 3);
-            }
+            $work->reserve(\count($binding['takenBy']), 3, 32 * \count($binding['takenBy']));
+            $work->bytes(\strlen($binding['name']) + \strlen($binding['template']) + array_sum(array_map(\strlen(...), $binding['takenBy'])), 3);
         }
 
         return $bindings;
@@ -209,8 +210,9 @@ final readonly class AssignmentView
      * @param list<MembershipSpec> $clauses
      * @param array<string,ClassContext|null> $contexts
      * @param array<string,true> $ends
+     * @param (Closure(string,int):string)|null $outcomes
      */
-    public static function entryPoints(array $clauses, array $contexts, array $ends, int $limit, AssignmentWork $work): EntryAssignments
+    public static function entryPoints(array $clauses, array $contexts, array $ends, int $limit, AssignmentWork $work, ?Closure $outcomes = null): EntryAssignments
     {
         if ($clauses === []) {
             return new EntryAssignments([], [], [], $limit);
@@ -229,7 +231,7 @@ final readonly class AssignmentView
 
         $work->checkMemory(80 * \count($contexts));
 
-        return new EntryAssignments($criteria, $clauses, array_diff_key($contexts, $ends), $limit, $work->checkpoint);
+        return new EntryAssignments($criteria, $clauses, array_diff_key($contexts, $ends), $limit, $work->checkpoint, $outcomes);
     }
 
     /** @return array{membership:array<string,mixed>,exclude:array<string,mixed>|null} */

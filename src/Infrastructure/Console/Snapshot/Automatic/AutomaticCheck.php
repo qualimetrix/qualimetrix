@@ -28,13 +28,13 @@ use Symfony\Component\Console\Output\OutputInterface;
 final class AutomaticCheck
 {
     private ?string $warning = null;
+    private ?string $published = null;
 
     public function __construct(
         public readonly SnapshotInputs $inputs,
         private readonly ?CaptureInvocation $capture,
         private readonly AssignmentRecordsInterface $assignments,
         private readonly ErrorStream $diagnostics,
-        private readonly bool $eligible,
     ) {}
 
     public function close(): void
@@ -48,7 +48,7 @@ final class AutomaticCheck
      */
     public function analyze(RunConfiguration $run, MetricRequirement $requirement, Closure $signal, OutputInterface $output, Closure $ordinary): AnalysisResult
     {
-        if (!$this->eligible) {
+        if (!$this->inputs->requested) {
             return $ordinary();
         }
         $recording = null;
@@ -57,6 +57,9 @@ final class AutomaticCheck
             $result = $recording === null ? null : $this->record($recording, $run, $requirement, $signal);
         } finally {
             $this->finish($recording, $signal, $output);
+        }
+        if ($this->published !== null) {
+            $this->diagnostics->writeSeparate($output, 'Snapshot: ' . $this->published);
         }
         if ($this->warning !== null) {
             $this->diagnostics->write($output, '<comment>Warning: Automatic snapshot ' . $this->warning . '.</comment>');
@@ -75,6 +78,7 @@ final class AutomaticCheck
         } finally {
             $this->close();
             if ($recording !== null && $signal() !== null) {
+                $this->published = null;
                 $this->warning = null;
                 $this->interrupted($output, $recording);
             }
@@ -104,7 +108,7 @@ final class AutomaticCheck
             return null;
         }
         try {
-            return new Recording($this->inputs->files, SnapshotSession::build(), $this->assignments);
+            return new Recording($this->inputs->files, SnapshotSession::build(), $this->assignments, SnapshotSession::limits());
         } catch (Exception) {
             $this->warning = 'storage unavailable';
 
@@ -135,7 +139,7 @@ final class AutomaticCheck
                 }
             };
             $capture->deliver($recording, $cancel);
-            $recording->publishAutomatic($observation, $cancel);
+            $this->published = $recording->publishAutomatic($observation, $cancel);
             if ($recording->maintenanceWarning !== null) {
                 $this->warning = 'published; history maintenance incomplete';
             }

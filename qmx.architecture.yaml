@@ -1195,6 +1195,7 @@ architecture:
             - 'class(Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotListCommand)'
             - 'class(Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPruneCommand)'
             - 'class(Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotShowCommand)'
+            - 'class(Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotValidateCommand)'
             - 'class(Qualimetrix\Infrastructure\Console\Snapshot\SnapshotSession)'
             - 'class(Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand)'
             - 'class(Qualimetrix\Infrastructure\Console\Snapshot\Query\Views\SnapshotAssignmentCommand)'

@@ -53,8 +53,8 @@ For flat sections the cursor uses rows already seen as an upper bound on
 the size of each growing table, including transient joins. This can refuse
 large sparse sections early. The graph and assignment decoders account for
 their own nested populations.
-The line reader reserves memory separately before rebuilding contexts; it can
-refuse a read close to the heap limit to avoid exhausting the process.
+The same initial ceiling applies to both inputs of a comparison and its
+projections, including sorting and membership changes.
 A memory refusal is operational: it never authorizes a
 refresh or marks a valid publication corrupt.
 These counters bound the recorded work, not PHP heap
@@ -84,7 +84,7 @@ before the image is sealed.
 
 ## File format
 
-`ImageFilesInterface` adds an internal image path for storage validation.
+`ProjectFilesInterface` stages a single SQLite image through `beginImage()`.
 `MeasurementWriter` streams effective definitions, subjects and scalar values
 into separate relations. The measurement section holds mode, scope, absences,
 counts and digests. `MeasurementReader` verifies the ordered streams against
@@ -97,8 +97,11 @@ For full runs with collected files, every configured formula yields one
 value or absence per subject at its level. Reconcile both absence counts
 with the population after subtracting recorded values, even when only three
 examples survive or a group is missing.
-With no successfully collected files, the evaluator skips all formulas.
-Keep their definitions and reject both built-in and configured formula values.
+With no successfully collected files, keep definitions and reject measured
+subjects. In a full capture with measured files, `MeasurementAggregates`
+requires one project, at least one namespace and the namespaces of recorded
+declarations including their named ancestors. Files without declarations
+can contribute additional namespaces whose identities cannot be recovered.
 `SnapshotSummary` checks the summary section against the decoded publication.
 Require the producer's return value after each relation: a consumer that stops
 early cannot certify a prefix. Check depth against the unresolved flag within
@@ -109,36 +112,35 @@ Check the file set against successful collection, including files that failed
 later inspection. Check a callable's owner against its class and file, using
 the owner's own ordinal. A named class can inherit an anonymous context from
 an enclosing class. Its name alone cannot establish that it has an owner.
-Passing image limits to `Recording` selects `ImageCandidate`; the CLI still
-uses `Document`. `ImageFrame` delimits the closed database and `ImageEnvelope`
+`Recording` requires the original measurement transfer. `ImageCandidate`
+verifies it before publication. `ImageFrame` delimits the closed database and `ImageEnvelope`
 binds its length and digest to the same history terminal. `RecordCursor`
 feeds decoded records into the existing owner decoders. During creation it
 checks each section against the ordered typed tuples sent to storage.
 `ObservationReader::image()` uses the accepted observation only during
 creation. Without one it independently recomputes the assignments.
 
-Body version 2 adds ordered entry criteria, compact per-name outcomes,
-the reach work limit and per-view bans. Recompute outcomes from verified
-class evidence during replay even when the live producer was off. The
+Keep ordered entry criteria, compact per-name outcomes, the reach work
+limit and per-view bans. Recompute outcomes from verified class evidence
+during deep replay even when the live producer was off. The
 terminal catalog stays compatible so old pins survive retention. Reading
 an old body requires its matching build.
 
-`Format/Document` hashes the header and ordered record lines incrementally.
 `RecordLine` carries positional tuples, with a leading NUL and base64 for raw
 byte strings that start with NUL or are not UTF-8. Each line including LF
 fits in 64 KiB. `Publication` binds the body digest to project, scope, build,
 ID, timestamp, category and pin. Its terminal checksum lets maintenance
-check metadata without restoring the graph. Readers must exhaust the document
-and check the returned publication before exposing any records. Checksums
+check metadata without restoring the graph. Readers verify the entire
+envelope and check the returned publication before exposing records. Checksums
 detect damage; they do not establish the origin of the data.
 
 `ScopeRecord` hashes the header and individual ordered selector rows.
-`ObservationReader` selects the input format. `ObservationReplay` compares the recorded roots and generated policy to
+`ObservationReplay` compares the recorded roots and generated policy to
 the discovery evidence. `Installation/InstallConsistency` checks the
 recorded root selection and placement evidence before closed replay.
 The assignment owner compares the schedule, names, contexts and declaration
 origins to `GraphObservation::facts()` without rebuilding metric indexes.
-All recorded external answers must be consumed.
+Deep verification requires exhaustion of all recorded external answers.
 
 ## Current selection
 
@@ -146,17 +148,23 @@ All recorded external answers must be consumed.
 scope before validating its held file. Missing or corrupt data and confirmed
 changes can trigger one refresh. An inconclusive live inspection stops the
 query. Never search backwards for an older answer. Run compares discovery
-and parser inputs. Composer checks installation evidence only after closed
-replay. With no reusable result, `select()` returns a bounded reason. Console
+and parser inputs. Composer checks installation evidence after admission
+of the graph and views. With no reusable result, `select()` returns a bounded reason. Console
 can refuse the refresh or measure once under the same resolved configuration.
 `Recording::refresh()` includes that reason and warns if the new observation
 lacks reusable evidence. The result can still answer the immediate question.
 
-`CurrentSnapshot::fixed()` verifies the requested ID offline. `compare()`
-acquires both inputs with `readPair()` and validates both held documents before
+`CurrentSnapshot::fixed()` checks the envelope, schema and summary offline.
+`Format/StoredSnapshot` loads the graph on demand. `StoredViews`
+admits the assignment stream when first needed, then opens a fresh cursor
+on the held copy per traversal. `validate()` independently replays the
+entire observation and returns a `ValidationSummary`. `compare()`
+acquires both inputs with `holdPair()` and admits both graphs and views before
 comparison. Missing, damaged or incompatible operands fail the request. Neither
 operation consults current project inputs or substitutes a newer publication.
-Pass the two verified operands directly to `SnapshotDiff::compare()`. It
+`DiffOperand` keeps coverage, graph and views. Drop parser outcomes and
+installation evidence before loading the second graph. Pass both projections
+directly to `SnapshotDiff::compare()`. It
 releases them after projecting graph and coverage changes so the view rows
 can reuse that memory. Keeping a caller reference would retain the graph.
 
@@ -172,7 +180,7 @@ compares clause order and compact outcome strings. Export streams those
 strings by name and includes bans with their view policy.
 
 `SnapshotSelection` pairs a public summary with either an accepted
-`AnalysisObservation` or a verified `LoadedSnapshot`. `Recording::publish()`
+`AnalysisObservation`, a deferred `StoredSnapshot` or a `LoadedSnapshot`. `Recording::publish()`
 and `refresh()` use the accepted observation directly, without reopening the
 file. `ask()`, `graph()` and `export()` use that same evidence. Private source
 bindings, installation answers and discovery proofs stay inside Snapshot.
@@ -197,7 +205,7 @@ bindings, installation answers and discovery proofs stay inside Snapshot.
 - `Query/Views/ViewQuery` selects observed names and views before applying
   list limits. `assignment()` returns `hasViews` and `assignments` with
   `items` and `omitted`. `explain()` returns one assignment, empty templates
-  and per-layer tests from Architecture's `AssignmentEvidence`. A known name
+  and per-layer tests from Architecture's `AssignmentRead`. A known name
   with no declared views has an empty matrix. Missing required evidence fails.
 - `Query/Diff/SnapshotDiff` compares physical occurrence multisets, declarations
   including isolates, node spelling and status, coverage, policy, expansion,
@@ -254,10 +262,10 @@ the diagnostic. Explicit creation and pinning use `publish()` without trim.
 The application chooses when to call these operations.
 
 `ProjectFilesInterface::latest()` returns `missing`, `incompatible` or the
-selected ID and held input. `readPair()` acquires two fixed IDs together.
-An input is the filename suffix and one pass over its lines, as for `read()`.
-Consumers must still verify the complete document and requested identity
-before answering. Selection alone says nothing about freshness or integrity.
+selected ID and held input. `holdPair()` acquires two fixed IDs together.
+Open each input once after releasing the catalog lock. Every storage-backed
+iterable and active iterator retains its session. A late refusal ends the
+answer without reopening history or starting another analysis.
 
 ## Test ownership and definition of done
 

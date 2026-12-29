@@ -8,7 +8,7 @@ CLI application based on Symfony Console with support for:
 - Progress reporting for large projects
 - Git integration for change analysis
 - Baseline management
-- Snapshot history, dependency and architecture queries, comparison and export
+- Snapshot history, validation, dependency and architecture queries, comparison and export
 
 Terminal diagnostics own one progress/diagnostic stream lifecycle. Glyphs own
 the selected output alphabet, its environment spelling and Symfony output
@@ -208,14 +208,17 @@ Console/
 │   ├── ScopeBudget.php
 │   ├── SnapshotAnalysis.php
 │   ├── SnapshotFailure.php
+│   ├── SnapshotRuntime.php
 │   ├── SnapshotSession.php
 │   └── History/
+│       ├── HistoryInput.php
 │       ├── SnapshotCommand.php
 │       ├── SnapshotCreateCommand.php
 │       ├── SnapshotListCommand.php
 │       ├── SnapshotPresenter.php
 │       ├── SnapshotPruneCommand.php
-│       └── SnapshotShowCommand.php
+│       ├── SnapshotShowCommand.php
+│       └── SnapshotValidateCommand.php
 └── Terminal/
     ├── Diagnostics/
     │   ├── ErrorSections.php
@@ -306,8 +309,10 @@ are fallible and do not roll committed stores back. `CacheRunLifecycle` resets
 cache state and reports discarded entries once across both session and loader
 completion. The committed ComputedMetrics catalog intentionally has no reset.
 
-`AutomaticSnapshot` opens one capture for a configured `check` without
-positional paths, Git reports, baseline or `--no-snapshot`. The command
+`AutomaticSnapshot` opens one capture for `check --snapshot` without
+positional paths, Git reports, baseline or `--no-snapshot`. `AutomaticCheck`
+reports the ID returned by publication only on separate, protected diagnostics
+at normal verbosity or higher. The command
 protects existing history even when publication is disabled. A refusal
 before discovery allows ordinary analysis. After an analysis result exists,
 publication failure issues a warning and returns that result unchanged.
@@ -326,7 +331,8 @@ foreign projects to find hard links outside the snapshot directory.
 manifest reset and the single runtime reset in analysis preflight. It passes
 the final source outcomes to the pending writer before rule execution.
 `snapshot:show` with an ID opens that exact publication without loading
-configuration. With no ID it uses the same preflight as creation to select
+configuration. `snapshot:validate` always runs the independent decoder on the
+specified ID. With no ID, `snapshot:show` uses the same preflight as creation to select
 current, retaining the invocation for one refresh if needed. List and prune
 inspect descriptors independently of the payload.
 History commands protect the physical files before publishing an answer,

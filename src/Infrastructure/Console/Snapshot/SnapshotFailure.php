@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\Snapshot;
 
 use Amp\CancelledException;
+use Closure;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
@@ -15,6 +16,33 @@ use Throwable;
 /** A nonzero code carries the guard's interruption status, including during cleanup. */
 final class SnapshotFailure extends RuntimeException implements EnvironmentFailureInterface
 {
+    /**
+     * Storage operations may refuse with a plain runtime exception. Once a
+     * selection escapes, only typed deferred failures have that meaning.
+     *
+     * @template T
+     *
+     * @param Closure(): T $operation
+     *
+     * @return T
+     */
+    public static function acquiring(Closure $operation): mixed
+    {
+        try {
+            return $operation();
+        } catch (RuntimeException $failure) {
+            if (self::isRefusal($failure)) {
+                throw $failure;
+            }
+            throw new self($failure->getMessage(), previous: $failure);
+        }
+    }
+
+    public static function isRefusal(Throwable $failure): bool
+    {
+        return $failure instanceof RefusalInterface || $failure instanceof EnvironmentFailureInterface;
+    }
+
     public static function checkCancellation(?int $signal): void
     {
         if ($signal !== null) {

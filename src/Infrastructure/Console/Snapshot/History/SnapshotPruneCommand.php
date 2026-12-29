@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Snapshot\History;
 
-use Closure;
-use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotHistory;
+use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotFailure;
+use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotRuntime;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -26,8 +26,10 @@ final class SnapshotPruneCommand extends SnapshotCommand
         $this->setHelp($this->getHelp() . "\n\nPrunes across builds using checked descriptors. Reports counts only. The display limit never restricts removal.");
     }
 
-    protected function summary(InputInterface $input, OutputInterface $output, Closure $protectInputs, ProjectFilesInterface $files): array
+    protected function summary(InputInterface $input, OutputInterface $output, SnapshotRuntime $runtime): array
     {
-        return (new SnapshotHistory($files))->prune();
+        $runtime->requireStorage();
+
+        return SnapshotFailure::acquiring(static fn() => (new SnapshotHistory($runtime->files))->prune());
     }
 }

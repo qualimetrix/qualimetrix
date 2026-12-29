@@ -643,14 +643,6 @@
         ]
       }
     ],
-    "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\LayerAssignment": [
-      {
-        "channel": "coupling.instability",
-        "magnitudes": [
-          0.914286
-        ]
-      }
-    ],
     "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\ClassContext": [
       {
         "channel": "coupling.distance",
@@ -832,14 +824,6 @@
         "channel": "coupling.cbo",
         "magnitudes": [
           21
-        ]
-      }
-    ],
-    "ns:Qualimetrix\\Analysis\\Snapshot\\Query\\Diff": [
-      {
-        "channel": "health.maintainability",
-        "magnitudes": [
-          47.8
         ]
       }
     ],

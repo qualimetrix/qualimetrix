@@ -8,6 +8,10 @@ use FilesystemIterator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageEnvelope;
+use Qualimetrix\Analysis\Snapshot\Format\ImageFrame;
+use Qualimetrix\Analysis\Snapshot\Format\Publication;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseRecords;
 use Qualimetrix\Infrastructure\Console\Application\Application;
 use Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics;
 use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
@@ -15,11 +19,13 @@ use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCreateCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPresenter;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotShowCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotValidateCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotSession;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Subprocess\ChildProcess;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use SQLite3;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\StreamOutput;
 
@@ -28,6 +34,7 @@ require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
 #[CoversClass(SnapshotCommand::class)]
 #[CoversClass(SnapshotCreateCommand::class)]
 #[CoversClass(SnapshotShowCommand::class)]
+#[CoversClass(SnapshotValidateCommand::class)]
 #[CoversClass(SnapshotSession::class)]
 #[CoversClass(SnapshotPresenter::class)]
 final class SnapshotCommandsTest extends TestCase
@@ -105,10 +112,24 @@ final class SnapshotCommandsTest extends TestCase
         $limited = $this->json(0, 'snapshot:show', $id, '--limit=1');
         self::assertSame(['modules'], $limited['views']);
         self::assertSame(1, $limited['omitted']['views']);
+        $checked = $this->json(0, 'snapshot:validate', $id, '--limit=1');
+        self::assertSame($id, $checked['id']);
+        self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $checked['build']);
+        self::assertTrue($checked['compatible']);
+        self::assertTrue($checked['valid']);
+        self::assertTrue($checked['complete']);
+        self::assertSame($limited['views'], $checked['views']);
+        self::assertSame($limited['omitted'], $checked['omitted']);
+        $validation = $this->invoke('snapshot:validate', $id);
+        self::assertSame(0, $validation['exitCode']);
+        foreach ([$id, 'Build: ' . $checked['build'], 'Compatible: yes', 'Valid: yes', 'Complete: yes'] as $field) {
+            self::assertStringContainsString($field, $validation['stdout']);
+        }
 
         rename($this->project, $this->root . '/moved');
         $this->project = $this->root . '/moved';
         $this->json(3, 'snapshot:show', $id);
+        $this->json(3, 'snapshot:validate', $id);
     }
 
     #[Test]
@@ -124,6 +145,14 @@ final class SnapshotCommandsTest extends TestCase
         self::assertFalse($answer['complete']);
         self::assertSame('src/BadA.php', $answer['failures'][0][1]);
         self::assertSame(1, $answer['omitted']['failures']);
+        $validated = $this->invoke('snapshot:validate', $answer['id'], '--limit=1', '--format=json');
+        self::assertSame(0, $validated['exitCode']);
+        self::assertStringContainsString('incomplete analysis', $validated['stderr']);
+        $partial = json_decode($validated['stdout'], true, flags: \JSON_THROW_ON_ERROR);
+        self::assertTrue($partial['valid']);
+        self::assertFalse($partial['complete']);
+        self::assertSame($answer['failures'], $partial['failures']);
+        self::assertSame($answer['omitted'], $partial['omitted']);
         $joined = ChildProcess::run([
             '/bin/sh', '-c', 'exec "$@" 2>&1', 'sh',
             \PHP_BINARY, self::CLI, 'snapshot:show', $answer['id'], '--cache-dir=../cache', '--format=json',
@@ -137,6 +166,10 @@ final class SnapshotCommandsTest extends TestCase
     {
         $this->json(3, 'snapshot:show', '--no-refresh');
         $this->json(3, 'snapshot:show', '2026-03');
+        $this->json(3, 'snapshot:validate');
+        $this->json(3, 'snapshot:validate', '2026-03');
+        $this->json(3, 'snapshot:validate', '2026-03', '--limit=0');
+        $this->json(3, 'snapshot:validate', '2026-03', '--verify');
         $this->json(3, 'snapshot:create', '--pin=');
         $this->json(3, 'snapshot:create', '--limit=0');
         $this->json(3, 'snapshot:create', '--limit=' . \PHP_INT_MAX . '0');
@@ -161,10 +194,116 @@ final class SnapshotCommandsTest extends TestCase
         self::assertCount(1, $matches);
         file_put_contents($matches[0], "[]\n", \FILE_APPEND);
         $this->json(3, 'snapshot:show', $second['id']);
+        $this->json(3, 'snapshot:validate', $second['id']);
         self::assertSame($first['id'], $this->json(0, 'snapshot:show', $first['id'])['id']);
         $retained = glob($this->root . '/cache/snapshots/*/*.qmx');
         self::assertIsArray($retained);
         self::assertCount(2, $retained);
+    }
+
+    #[Test]
+    public function itDoesNotAppendAnErrorDocumentAfterStreamingStarts(): void
+    {
+        $source = '<?php class Example {function run(){' . str_repeat('new Other();', 500) . '}}';
+        file_put_contents($this->project . '/src/Example.php', $source);
+        $id = $this->json(0, 'snapshot:create', 'src', '--workers=0')['id'];
+        // Inject a read refusal while encoding the second pass, after the edge chunks.
+        $script = <<<'PHP'
+            namespace Qualimetrix\Infrastructure\Console\Snapshot\Export\Document {
+                function json_encode(...$arguments) {
+                    static $pass = 0;
+                    if ($arguments[0] === 'meta') {
+                        ++$pass;
+                    }
+                    if ($pass === 2 && $arguments[0] === 'pin') {
+                        throw new \Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotReadFailure('Late read failure.');
+                    }
+                    return \json_encode(...$arguments);
+                }
+            }
+            namespace {
+                $_SERVER['argv'] = $argv = array_slice($argv, 1);
+                require $argv[0];
+            }
+            PHP;
+        $command = [\PHP_BINARY, '-r', $script, self::CLI, 'snapshot:export', $id, '--cache-dir=../cache', '--format=json'];
+        $streamed = ChildProcess::run($command, $this->project);
+        self::assertSame(3, $streamed['exitCode']);
+        self::assertGreaterThanOrEqual(65536, \strlen($streamed['stdout']));
+        self::assertStringNotContainsString('exit_code', $streamed['stdout']);
+        self::assertStringContainsString('Late read failure.', $streamed['stderr']);
+
+        file_put_contents($this->project . '/report', 'old');
+        $staged = ChildProcess::run([...$command, '--output=report'], $this->project);
+        self::assertSame(3, $staged['exitCode']);
+        self::assertSame(3, json_decode($staged['stdout'], true, flags: \JSON_THROW_ON_ERROR)['exit_code']);
+        self::assertSame('old', file_get_contents($this->project . '/report'));
+    }
+
+    #[Test]
+    public function itRefusesDamagedGraphRowsBeforePublishingAnyExport(): void
+    {
+        $id = $this->damageLastRecord('graph');
+        self::assertSame($id, $this->json(0, 'snapshot:show', $id)['id']);
+        $this->json(3, 'snapshot:validate', $id);
+        $this->json(3, 'snapshot:graph:deps', 'App\Example', '--snapshot=' . $id);
+        $this->json(3, 'snapshot:diff', $id, $id);
+        foreach (['text', 'dot', 'json'] as $format) {
+            $path = $this->project . '/report';
+            file_put_contents($path, 'old');
+            $result = $this->invoke('snapshot:export', $id, '--output=report', '--format=' . $format);
+            self::assertSame(3, $result['exitCode'], $result['stderr']);
+            self::assertSame('old', file_get_contents($path));
+            if ($format === 'json') {
+                self::assertSame(3, json_decode($result['stdout'], true, flags: \JSON_THROW_ON_ERROR)['exit_code']);
+            } else {
+                self::assertSame('', $result['stdout']);
+            }
+        }
+    }
+
+    #[Test]
+    public function itReadsOnlyTheGraphForTextAndDotButChecksAllAssignmentsBeforeJson(): void
+    {
+        $id = $this->damageLastRecord('views');
+        $this->json(0, 'snapshot:graph:deps', 'App\Example', '--snapshot=' . $id);
+        foreach (['text', 'dot'] as $format) {
+            $result = $this->invoke('snapshot:export', $id, '--format=' . $format);
+            self::assertSame(0, $result['exitCode'], $result['stderr']);
+            self::assertStringContainsString($id, $result['stdout']);
+        }
+        file_put_contents($this->project . '/report', 'old');
+        $this->json(3, 'snapshot:export', $id, '--output=report');
+        self::assertSame('old', file_get_contents($this->project . '/report'));
+        $this->json(3, 'snapshot:views:assignment', '--snapshot=' . $id, '--limit=1');
+        $this->json(3, 'snapshot:validate', $id);
+    }
+
+    private function damageLastRecord(string $section): string
+    {
+        $id = $this->json(0, 'snapshot:create', 'src', '--workers=0')['id'];
+        self::assertIsString($id);
+        $files = glob($this->root . '/cache/snapshots/*/*.qmx');
+        self::assertIsArray($files);
+        self::assertCount(1, $files);
+        $image = ImageFrame::extract(str_split((string) file_get_contents($files[0]), 32768));
+        $path = $this->root . '/image';
+        file_put_contents($path, implode('', iterator_to_array($image, false)));
+        $publication = Publication::read($image->getReturn(), null);
+        $db = new SQLite3($path);
+        try {
+            $base = DatabaseRecords::base($section);
+            $end = DatabaseRecords::base($section === 'graph' ? 'views' : 'summary');
+            self::assertTrue($db->exec("UPDATE records SET payload = x'00' WHERE id = (SELECT max(id) FROM records WHERE id > $base AND id <= $end)"));
+            self::assertSame(1, $db->changes());
+        } finally {
+            $db->close();
+        }
+        $bytes = (string) file_get_contents($path);
+        $sealed = ImageEnvelope::seal($publication->suffix(), \strlen($bytes), [$bytes], $publication->terminal(...));
+        file_put_contents($files[0], implode('', iterator_to_array($sealed->publish([$bytes]), false)));
+
+        return $id;
     }
 
     #[Test]
@@ -251,27 +390,20 @@ final class SnapshotCommandsTest extends TestCase
     public function itRefusesExcessiveRestoredMemoryBeforeExhaustingTheProcess(): void
     {
         $id = $this->json(0, 'snapshot:create', 'src', '--workers=0')['id'];
-        $files = glob($this->root . '/cache/snapshots/*/*.qmx');
-        self::assertIsArray($files);
-        self::assertCount(1, $files);
-        $body = (string) file_get_contents($files[0]);
-        $start = strpos($body, '["section","install"]');
-        self::assertIsInt($start);
-        file_put_contents($files[0], substr($body, 0, $start) . <<<'ROWS'
-            ["section","install"]
-            ["install",["install",true,false,0,0,1]]
-            ["install",["metadata","missing",300000]]
-
-            ROWS);
-        $batch = str_repeat("[\"install\",[\"missing\",\"a\"]]\n", 1000);
-        for ($i = 0; $i < 300; ++$i) {
-            file_put_contents($files[0], $batch, \FILE_APPEND);
-        }
+        $script = <<<'PHP'
+            namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite {
+                function memory_get_usage($real) { return 47 * 1024 * 1024; }
+            }
+            namespace {
+                $_SERVER['argv'] = $argv = array_slice($argv, 1);
+                require $argv[0];
+            }
+            PHP;
         $result = ChildProcess::run([
-            \PHP_BINARY, '-d', 'memory_limit=48M', self::CLI, 'snapshot:show', $id, '--cache-dir=../cache', '--format=json',
+            \PHP_BINARY, '-d', 'memory_limit=48M', '-r', $script, self::CLI, 'snapshot:show', $id, '--cache-dir=../cache', '--format=json',
         ], $this->project);
         self::assertSame(3, $result['exitCode'], $result['stderr']);
-        self::assertStringContainsString('snapshot read memory', $result['stdout']);
+        self::assertStringContainsString('memory', json_decode($result['stdout'], true, flags: \JSON_THROW_ON_ERROR)['error']);
     }
 
     #[Test]

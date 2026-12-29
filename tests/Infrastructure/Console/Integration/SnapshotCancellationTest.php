@@ -163,7 +163,7 @@ final class SnapshotCancellationTest extends TestCase
         $project = $this->root . '/project';
         file_put_contents($project . '/qmx.yaml', "paths: [src]\n");
         file_put_contents($project . '/report.json', 'original');
-        $diagnostic = $this->invoke($point, 143, 'check', '--format=json', '--output=report.json', '--log-file=check.log', '--log-level=debug', ...($quiet === null ? [] : [$quiet]));
+        $diagnostic = $this->invoke($point, 143, 'check', '--snapshot', '--format=json', '--output=report.json', '--log-file=check.log', '--log-level=debug', ...($quiet === null ? [] : [$quiet]));
         self::assertSame('original', file_get_contents($project . '/report.json'));
         self::assertSame(1, substr_count((string) file_get_contents($project . '/check.log'), 'Starting analysis phase'));
         $this->assertPublishedId($diagnostic, 'Automatic');

@@ -69,8 +69,15 @@ vendor/bin/qmx check src/ --cyclomatic-warning=15 --cyclomatic-error=25
 
 ## Snapshots and queries
 
-A full configured `check` saves dependency evidence automatically. Use
-`--no-snapshot` to opt out. To see who uses a class and why it belongs to a
+Plain `check` leaves no snapshot. For a report and saved evidence from the
+same configured run, use `vendor/bin/qmx check --snapshot` without paths,
+a Git report or a baseline. Capture needs extra memory. Keep the full ID
+from the `Snapshot:` diagnostic for `snapshot:show ID` or an independent
+offline check with `snapshot:validate ID`.
+
+Snapshots require `ext-sqlite3` (SQLite 3.31.0+) in the PHP CLI running
+QMX, including the PHAR. Check with `php --ri sqlite3`. The Docker image
+includes it. To see who uses a class and why it belongs to a
 layer, run these from your project root with your own class and view names:
 
 ```bash

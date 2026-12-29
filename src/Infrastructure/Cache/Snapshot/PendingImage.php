@@ -8,7 +8,6 @@ use Closure;
 use LogicException;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageEnvelope;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageWriteFailure;
-use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingFileInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingImageInterface;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseFailure;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageDatabase;
@@ -21,7 +20,7 @@ final class PendingImage implements PendingImageInterface
     private ?ImageEnvelope $validated = null;
 
     /** @param (Closure(Closure(): void): (Closure(): void))|null $registerExhaustion */
-    public static function begin(PendingFileInterface $target, string $root, ?Closure $registerExhaustion): self
+    public static function begin(PendingFile $target, string $root, ?Closure $registerExhaustion): self
     {
         $workspace = null;
         try {
@@ -39,7 +38,7 @@ final class PendingImage implements PendingImageInterface
         }
     }
 
-    private function __construct(private readonly PendingFileInterface $target, private readonly ImageWorkspace $workspace)
+    private function __construct(private readonly PendingFile $target, private readonly ImageWorkspace $workspace)
     {
         $this->writer = ImageDatabase::create($workspace->path());
     }

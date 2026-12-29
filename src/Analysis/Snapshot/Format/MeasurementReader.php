@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Format;
 
 use Generator;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
+
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementCatalog;
 use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementDigest;
@@ -20,17 +20,10 @@ final readonly class MeasurementReader
 
     /**
      * @param iterable<list<mixed>> $rows
-     * @param list<ClassLikeDeclaration> $declarations
+     * @param array<string,string> $names
      */
-    public function verify(LoadedSnapshot $snapshot, iterable $rows, array $declarations): void
+    public function verify(LoadedSnapshot $snapshot, iterable $rows, array $names): void
     {
-        // Reuse DependencyModel's verified endpoints, including mixed spelling.
-        $this->session->checkpoint(96 * \count($declarations));
-        $names = [];
-        foreach ($declarations as $class) {
-            $this->session->checkpoint(0);
-            $names[$class->declaration->toCanonical()] = $class->logical->symbolPath->toString();
-        }
         $catalog = new MeasurementCatalog($this->session->checkpoint(...), $snapshot->roster, $names);
         $header = null;
         foreach ($rows as $row) {

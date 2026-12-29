@@ -6,7 +6,6 @@ namespace Qualimetrix\Analysis\Snapshot\Format\Measurement;
 
 use Closure;
 use Qualimetrix\Analysis\Run\Contract\Observation\Measurement\MeasurementRecords;
-use Qualimetrix\Core\Symbol\SymbolLevel;
 use UnexpectedValueException;
 
 final class MeasurementCatalog
@@ -21,6 +20,7 @@ final class MeasurementCatalog
     private readonly MeasurementSummary $summary;
     private readonly MeasurementQuality $quality;
     private readonly MeasurementAbsences $absences;
+    private ?MeasurementAggregates $aggregates = null;
     private readonly bool $hasFiles;
 
     /**
@@ -47,12 +47,15 @@ final class MeasurementCatalog
     {
         $this->summary->check($mode, $reason);
         $this->measured = $mode === 'full';
+        if ($this->measured && $this->hasFiles) {
+            $this->aggregates = new MeasurementAggregates($this->checkpoint);
+        }
     }
 
     /** @param list<mixed> $metadata */
     public function define(int $id, string $level, string $key, array $metadata): void
     {
-        $target = self::definitionTarget($level, $key, $metadata);
+        $target = MeasurementDefinition::target($level, $key, $metadata);
         if (!$this->hasFiles && \in_array($metadata[1], ['configured', 'builtin'], true)) {
             $target = null;
         } elseif ($metadata[1] === 'configured' && $this->measured) {
@@ -66,64 +69,10 @@ final class MeasurementCatalog
     }
 
     /** @param list<mixed> $metadata */
-    private static function definitionTarget(string $level, string $key, array $metadata): string
-    {
-        if (SymbolLevel::tryFrom($level) === null || $key === '' || str_contains($key, ':')
-            || \count($metadata) !== 4 || !self::origin($level, $key, $metadata)
-            || !MeasurementQuality::definition($level, $key, $metadata)) {
-            throw new UnexpectedValueException('Invalid metric definition.');
-        }
-        [$storage, $origin] = $metadata;
-
-        return self::target($level, $storage, $origin);
-    }
-
-    private static function target(string $level, mixed $storage, mixed $origin): string
-    {
-        $target = $storage === 'logical' ? 'logical' : $level;
-        $scope = match ($target) {
-            'logical' => $level === 'class' && $origin === 'measured' ? 'logical' : false,
-            'class', 'callable' => 'declaration',
-            default => 'aggregate',
-        };
-        if ($scope === false || $storage !== $scope) {
-            throw new UnexpectedValueException('Invalid metric scope.');
-        }
-
-        return $target;
-    }
-
-    /** @param list<mixed> $metadata */
-    private static function origin(string $level, string $key, array $metadata): bool
-    {
-        [, $origin, $source, $detail] = $metadata;
-        if ($origin === 'measured') {
-            return [$source, $detail] === [null, null];
-        }
-        if (!\is_string($source) || !\is_string($detail) || \in_array('', [$source, $detail], true)) {
-            return false;
-        }
-        if ($origin === 'aggregation') {
-            return $key === $source . '.' . $detail;
-        }
-
-        return \in_array($origin, ['builtin', 'configured'], true) && self::formulaSource($level, $source);
-    }
-
-    private static function formulaSource(string $level, string $source): bool
-    {
-        return match ($level) {
-            'class', 'namespace' => $source === $level,
-            'project' => \in_array($source, ['project', 'namespace'], true),
-            default => false,
-        };
-    }
-
-    /** @param list<mixed> $metadata */
     public function subject(int $id, string $canonical, string $kind, ?int $logical, array $metadata): void
     {
         $this->quality->finishSubject();
-        $this->subjects->accept($id, $canonical, $kind, $logical, $metadata);
+        $this->subjects->accept($id, $canonical, $kind, $logical, $metadata, $this->aggregates);
         $this->current = match ($kind) {
             'function', 'method' => 'callable',
             default => $kind,
@@ -156,6 +105,10 @@ final class MeasurementCatalog
     {
         $this->quality->finishSubject();
         $this->subjects->finish();
+        if ($this->measured && !$this->hasFiles && isset($this->current)) {
+            throw new UnexpectedValueException('Unexpected metric subject without measured files.');
+        }
+        $this->aggregates?->finish();
         $this->absences->finish();
     }
 }

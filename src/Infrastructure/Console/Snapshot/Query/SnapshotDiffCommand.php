@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Snapshot\Query;
 
-use Closure;
-use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotRuntime;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -29,11 +28,11 @@ final class SnapshotDiffCommand extends SnapshotCommand
             ->addArgument('after', InputArgument::REQUIRED, 'Later snapshot ID');
     }
 
-    protected function summary(InputInterface $input, OutputInterface $output, Closure $protectInputs, ProjectFilesInterface $files): QueryAnswer
+    protected function summary(InputInterface $input, OutputInterface $output, SnapshotRuntime $runtime): QueryAnswer
     {
         $left = CommandLineSpelling::requiredArgument($input, 'before');
         $right = CommandLineSpelling::requiredArgument($input, 'after');
-        $answer = $this->session->compare($files, $left, $right, (int) $input->getOption('limit'));
+        $answer = $this->session->compare($runtime, $left, $right, (int) $input->getOption('limit'));
         $now = time();
         foreach (['before', 'after'] as $side) {
             $age = $now - $answer[$side]['created'];

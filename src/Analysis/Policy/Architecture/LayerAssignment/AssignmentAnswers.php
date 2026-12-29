@@ -7,10 +7,13 @@ namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 use Closure;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CriteriaEvaluation;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerMatch;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerShadowing;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MatchedCriterion;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ShadowExemption;
 
 /** Strip private match and explanation types at the observation boundary. */
 final class AssignmentAnswers
@@ -134,5 +137,39 @@ final class AssignmentAnswers
                 yield [$kind, $name];
             }
         }
+    }
+
+    /**
+     * @param list<array{name:string,template:string,takenBy:list<string>}> $bindings
+     *
+     * @return iterable<list<mixed>>
+     */
+    public static function absorbed(array $bindings): iterable
+    {
+        yield ['absorbed', \count($bindings)];
+        foreach ($bindings as $binding) {
+            yield ['binding', $binding['template'], $binding['name'], \count($binding['takenBy'])];
+            foreach ($binding['takenBy'] as $owner) {
+                yield ['value', $owner];
+            }
+        }
+    }
+
+    public static function validExemption(string $value): bool
+    {
+        return ShadowExemption::tryFrom($value) !== null;
+    }
+
+    public static function hasUnknown(ClassContext $context, MembershipSpec|ExcludeSpec $spec): bool
+    {
+        return (!$context->declarationAnalysed && ($spec->attributes !== [] || $spec->memberAttributes !== []))
+            || (!$context->parentChainKnown() && $spec->extends !== [])
+            || (!$context->interfacesKnown() && $spec->implements !== [])
+            || (!$context->implicitStringableKnown && self::asksStringable($spec));
+    }
+
+    private static function asksStringable(MembershipSpec|ExcludeSpec $spec): bool
+    {
+        return \in_array('Stringable', $spec->extends, true) || \in_array('Stringable', $spec->implements, true);
     }
 }

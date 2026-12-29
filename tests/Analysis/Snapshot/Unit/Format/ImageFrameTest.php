@@ -9,7 +9,6 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageEnvelope;
-use Qualimetrix\Analysis\Snapshot\Format\Document;
 use Qualimetrix\Analysis\Snapshot\Format\ImageFrame;
 use Qualimetrix\Analysis\Snapshot\Format\Publication;
 use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
@@ -107,7 +106,7 @@ final class ImageFrameTest extends TestCase
     #[Test]
     public function itChargesTheEntirePublicationIncludingTheTerminal(): void
     {
-        $length = Document::MAX_BYTES - \strlen(ImageFrame::header(1)) - \strlen($this->sealed->terminal) - 1;
+        $length = ImageFrame::MAX_BYTES - \strlen(ImageFrame::header(1)) - \strlen($this->sealed->terminal) - 1;
         ImageFrame::checkSize($length, $this->sealed->terminal);
         $this->expectException(UnexpectedValueException::class);
         ImageFrame::checkSize($length + 1, $this->sealed->terminal);

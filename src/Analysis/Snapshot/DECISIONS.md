@@ -53,13 +53,24 @@ directory, not by `cache.dir` in the YAML file: today's configuration must not
 decide whether yesterday's analysis can be found.
 
 **It needs the same tool build, PHP version, PCRE version and `short_open_tag`
-setting.** Reading replays
+setting.** Deep validation replays
 template expansion, including regular expressions, and must reach the same
 answer. Reading across versions was given up for this. There is no conversion of
 older files; create a new snapshot.
 
 **The checksum finds damage, not forgery.** It does not prove who wrote the
 file.
+
+**Use recorded answers for ordinary questions.** Repeating template expansion
+and evaluating the full assignment matrix on every lookup costs almost as
+much as deep replay. Creation verifies the candidate against the accepted
+attempt. Ordinary reads check the relations they consume. A consistent
+rewrite may require independent validation to detect.
+
+**One selection owns one held copy.** Reopening a filename for another
+cursor could change the answer after pruning or concurrent publication.
+A failed traversal closes its own cursor. Only failures before handoff may
+turn confirmed damage into a refresh reason.
 
 **Keep the terminal outside the database image.** History protection and
 cache clearing need the metadata even when the PHP runtime lacks SQLite.

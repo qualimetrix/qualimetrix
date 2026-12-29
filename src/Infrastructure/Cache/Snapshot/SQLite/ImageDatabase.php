@@ -8,7 +8,9 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Relation;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Sequence;
 use SQLite3;
 use SQLite3Result;
+use SQLite3Stmt;
 use Traversable;
+use UnexpectedValueException;
 
 final class ImageDatabase
 {
@@ -114,26 +116,40 @@ final class ImageDatabase
     {
         $this->assertReadable();
         $statement = DatabaseRecords::select($this->db, $base);
-        $result = DatabaseFailure::checked($statement->execute(...));
-        if ($result === false) {
-            throw new DatabaseFailure('Cannot read snapshot section.');
-        }
-        foreach ($this->rows($result) as $row) {
+        foreach ($this->rows($statement) as $row) {
             if ($row[0] !== ++$base || !\is_string($row[1])) {
-                throw new DatabaseFailure('Invalid snapshot record.');
+                throw new UnexpectedValueException('Invalid snapshot record.');
             }
             yield $row[1];
         }
     }
 
     /** @return Traversable<int,array<int,mixed>> */
-    private function rows(SQLite3Result $result): Traversable
+    private function rows(SQLite3Stmt $statement): Traversable
     {
-        $fetch = static function () use ($result): ?array {
-            $row = $result->fetchArray(\SQLITE3_NUM);
+        try {
+            $result = DatabaseFailure::checked($statement->execute(...));
+            if ($result === false) {
+                throw new DatabaseFailure('Cannot read snapshot rows.');
+            }
+            try {
+                yield from $this->fetch($result);
+            } finally {
+                if (!$this->closed) {
+                    DatabaseFailure::checked($result->finalize(...));
+                }
+            }
+        } finally {
+            if (!$this->closed) {
+                DatabaseFailure::checked($statement->close(...));
+            }
+        }
+    }
 
-            return $row === false ? null : $row;
-        };
+    /** @return Traversable<int,array<int,mixed>> */
+    private function fetch(SQLite3Result $result): Traversable
+    {
+        $fetch = DatabaseFailure::fetcher($result);
         while (true) {
             $this->assertReadable();
             $row = DatabaseFailure::checked($fetch);
@@ -152,13 +168,13 @@ final class ImageDatabase
 
         return new DatabaseSection(function () use ($name): Traversable {
             $this->assertReadable();
-            $result = DatabaseFailure::checked(fn() => $this->db->query($name->select()));
-            if ($result === false) {
+            $statement = DatabaseFailure::checked(fn() => $this->db->prepare($name->select()));
+            if ($statement === false) {
                 throw new DatabaseFailure('Cannot read snapshot measurements.');
             }
             $sequence = new Sequence();
-            foreach ($this->rows($result) as $row) {
-                yield $sequence->accept($name, $row) ?? throw new DatabaseFailure('Invalid stored measurement tuple.');
+            foreach ($this->rows($statement) as $row) {
+                yield $sequence->accept($name, $row) ?? throw new UnexpectedValueException('Invalid stored measurement tuple.');
             }
         });
     }

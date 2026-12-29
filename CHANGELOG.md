@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+
+- Plain `check` no longer saves history to avoid the extra memory cost. Use `check --snapshot` for the same configured run (no paths, Git report or baseline), or `snapshot:create` for a separate run. `--no-snapshot` remains valid.
+- `check --snapshot` and all `snapshot:*` commands now require CLI `ext-sqlite3` (SQLite 3.31.0+) for indexed storage. History still recognises old pins but does not convert JSONL snapshots. Use the creating build or recapture the original inputs under a new ID.
+- Ordinary reads now check integrity and the facts needed for the answer. For full semantic replay, run `snapshot:validate ID` offline; `--verify` still checks current source files.
+- PHP storage adapters: implement `ProjectFilesInterface` directly in place of `ImageFilesInterface`. Replace `begin`/`PendingFileInterface`, `read` and `readPair` with `beginImage`/`PendingImageInterface`, `hold` and `holdPair`. `latest` now returns an opener alongside the ID so reads can load data on demand. See [PHP snapshot access](https://qualimetrix.dev/usage/snapshots/#php-snapshot-access).
+
 ### Changed
 
 - Architecture patterns now accept `class(App\Billing\Invoice)` to match one type without including names below it in layers, exclusions, `exposes` and `entry_points`.

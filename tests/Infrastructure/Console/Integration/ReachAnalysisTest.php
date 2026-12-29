@@ -225,6 +225,7 @@ final class ReachAnalysisTest extends TestCase
             self::assertArrayNotHasKey('id', $error);
         }
         self::assertSame($exit, $this->json($exit, 'check', '--no-snapshot')['exit_code']);
+        self::assertSame($exit, $this->json($exit, 'check', '--snapshot')['exit_code']);
         foreach ([
             ['baseline:generate', 'baseline.json', '--force'],
             ['baseline:update', 'baseline.json'],
@@ -249,7 +250,7 @@ final class ReachAnalysisTest extends TestCase
         file_put_contents('../cache', 'unavailable');
         // The in-memory test stream fails the identity check when history cannot be inspected.
         $result = ChildProcess::run([
-            \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'check', '--format=json', '--cache-dir=../cache',
+            \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'check', '--snapshot', '--format=json', '--cache-dir=../cache',
         ], (string) getcwd());
         self::assertSame($enabled ? 4 : 0, $result['exitCode'], $result['stderr'] . $result['stdout']);
         $report = json_decode($result['stdout'], true, flags: \JSON_THROW_ON_ERROR);
@@ -281,7 +282,7 @@ final class ReachAnalysisTest extends TestCase
     {
         $this->configure(self::ROOTS . "\n  max_reach_work: 1", false);
         self::assertSame([], $this->json(0, 'check', '--no-snapshot')['violations']);
-        self::assertSame([], $this->json(0, 'check')['violations']);
+        self::assertSame([], $this->json(0, 'check', '--snapshot')['violations']);
         self::assertCount(1, $this->json(0, 'snapshot:list')['snapshots']);
         self::assertTrue($this->json(0, 'snapshot:create')['complete']);
         file_put_contents('src/New.php', '<?php namespace App; class Added {}');

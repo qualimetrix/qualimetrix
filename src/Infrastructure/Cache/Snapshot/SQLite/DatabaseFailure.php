@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
 
+use Closure;
 use Exception;
 use Qualimetrix\Core\FileTarget\NativeCall;
 use RuntimeException;
 use SQLite3Exception;
+use SQLite3Result;
+use UnexpectedValueException;
 
 final class DatabaseFailure extends RuntimeException
 {
@@ -23,6 +26,16 @@ final class DatabaseFailure extends RuntimeException
         18 => 'Snapshot value exceeds the SQLite size limit.',
         26 => 'Invalid snapshot SQLite image.',
     ];
+
+    /** @return Closure(): ?array<int,mixed> Map normal exhaustion to null before checked() interprets false as failure. */
+    public static function fetcher(SQLite3Result $result): Closure
+    {
+        return static function () use ($result): ?array {
+            $row = $result->fetchArray(\SQLITE3_NUM);
+
+            return $row === false ? null : $row;
+        };
+    }
 
     /**
      * Only wrap native calls, never iteration or caller code. SQLite3's
@@ -43,14 +56,23 @@ final class DatabaseFailure extends RuntimeException
                 throw $failure;
             }
 
-            // Extended SQLite result codes carry the primary code in the low byte.
-            $code = $failure instanceof SQLite3Exception ? $failure->getCode() & 0xff : 0;
-            throw new self(self::REASONS[$code] ?? 'Snapshot SQLite operation failed.', $code);
+            throw self::native($failure);
         }
         if ($warning !== null || $value === false) {
             throw new self('Snapshot SQLite operation failed.');
         }
 
         return $value;
+    }
+
+    private static function native(Exception $failure): RuntimeException
+    {
+        // Extended SQLite result codes carry the primary code in the low byte.
+        $code = $failure instanceof SQLite3Exception ? $failure->getCode() & 0xff : 0;
+
+        return match ($code) {
+            11, 26 => new UnexpectedValueException(self::REASONS[$code], $code),
+            default => new self(self::REASONS[$code] ?? 'Snapshot SQLite operation failed.', $code),
+        };
     }
 }

@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Snapshot\History;
 
-use Closure;
-use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
-use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandDefinition\AnalysisReportCommandDefinition;
-use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
+use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotRuntime;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -38,13 +35,8 @@ final class SnapshotCreateCommand extends SnapshotCommand
             ->addOption('pin', null, InputOption::VALUE_REQUIRED, 'Keep this snapshot under an immutable label');
     }
 
-    protected function summary(InputInterface $input, OutputInterface $output, Closure $protectInputs, ProjectFilesInterface $files): array
+    protected function summary(InputInterface $input, OutputInterface $output, SnapshotRuntime $runtime): array
     {
-        $pin = CommandLineSpelling::option($input, 'pin');
-        if ($pin !== null && preg_match('/\A[^\x00-\x1f\x7f]{1,128}\z/u', $pin) !== 1) {
-            throw ConfigurationRefusal::aboutCommandLineInput('--pin', 'Expected 1 to 128 UTF-8 characters without control characters for --pin.');
-        }
-
-        return $this->session->create($files, $input, $output, $protectInputs, $pin)->summary;
+        return $this->session->create($runtime, $input, $output, HistoryInput::pin($input))->summary;
     }
 }

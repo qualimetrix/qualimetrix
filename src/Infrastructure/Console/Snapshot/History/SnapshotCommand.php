@@ -4,24 +4,21 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Snapshot\History;
 
-use Closure;
 use InvalidArgumentException;
-use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotHistory;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
-use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use Qualimetrix\Infrastructure\Cache\Contract\SnapshotLocation;
 use Qualimetrix\Infrastructure\Console\Exhaustion\ReachFailure;
-use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
+use Qualimetrix\Infrastructure\Console\Publication\StagedSignalGuard;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\QueryAnswer;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotFailure;
+use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotRuntime;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotSession;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
-use RuntimeException;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -62,56 +59,71 @@ abstract class SnapshotCommand extends Command
     }
 
     /**
-     * @param Closure(Closure): void $protectInputs
-     *
      * @return Answer
      */
-    abstract protected function summary(InputInterface $input, OutputInterface $output, Closure $protectInputs, ProjectFilesInterface $files): array|QueryAnswer;
+    abstract protected function summary(InputInterface $input, OutputInterface $output, SnapshotRuntime $runtime): array|QueryAnswer;
 
     final protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $guard = StagedSignalGuard::start();
+        try {
+            $exit = $this->answer($input, $output, $guard);
+        } catch (Throwable $failure) {
+            if ($guard?->interruptedSignal() === null) {
+                throw $failure;
+            }
+
+            return 128 + $guard->interruptedSignal();
+        } finally {
+            $guard?->close();
+        }
+        $signal = $guard?->interruptedSignal();
+
+        return $signal === null ? $exit : 128 + $signal;
+    }
+
+    private function answer(InputInterface $input, OutputInterface $output, ?StagedSignalGuard $guard): int
     {
         $raw = $input->getOption('format');
         $channels = $this->refusals->beginInvocation();
         $channels->format = \is_string($raw) ? $raw : null;
+        $format = $channels->format ?? 'text';
         try {
             OutputHelper::observeInputs($input, $channels);
-            $format = $channels->format ?? 'text';
             try {
-                $files = $this->history($input);
-                $limit = self::validate($input);
+                $files = SnapshotFailure::acquiring(fn() => $this->history($input));
+                $limit = HistoryInput::validate($input);
                 // Both formats publish one complete answer, even when stderr is redirected to stdout.
                 $protect = OutputHelper::inputProtection($output, $channels);
                 OutputHelper::requireAnswer($output, $channels);
-                $summary = $this->summary($input, $output, $protect, $files);
-            } catch (RefusalInterface|EnvironmentFailureInterface $failure) {
+                $runtime = new SnapshotRuntime(
+                    $files,
+                    $protect,
+                    SnapshotLocation::requireSQLite(...),
+                    static fn(): ?int => $guard?->interruptedSignal(),
+                    static fn() => $guard?->beginCleanup(),
+                );
+                $summary = SnapshotRuntime::read(fn() => $this->summary($input, $output, $runtime));
+            } catch (Throwable $failure) {
                 return $this->failure($output, $format, $failure);
-            } catch (RuntimeException|InvalidArgumentException $failure) {
-                return $this->refusals->fallbackRefusal($output, $format, $failure);
             }
 
-            $content = $this->render($output, $summary, $format, $limit);
+            $content = SnapshotRuntime::read(fn() => $this->render($output, $summary, $format, $limit));
+            $guard?->assertNotInterrupted();
             // Both formats are one raw answer. Commit against the actual borrowed handle.
             OutputHelper::writeJson($output, $content, $channels);
 
             return self::SUCCESS;
+        } catch (SnapshotFailure $failure) {
+            return $this->failure($output, $format, $failure);
         } catch (RefusalInterface $failure) {
             return $this->refusals->refusal($output, $channels->format, $failure);
         } finally {
+            $guard?->beginCleanup();
+            unset($summary);
             $channels->freeze();
             $this->refusals->endInvocation();
         }
-    }
-
-    /** @param Answer $summary */
-    private function render(OutputInterface $output, array|QueryAnswer $summary, string $format, int $limit): string
-    {
-        $this->diagnostics->stopProgress();
-        $complete = $summary instanceof QueryAnswer ? $summary->complete : ($summary['complete'] ?? true);
-        if (!$complete) {
-            $this->diagnostics->write($output, '<comment>Warning: this snapshot contains incomplete analysis.</comment>');
-        }
-
-        return $summary instanceof QueryAnswer ? $summary->render($format) : SnapshotPresenter::render($summary, $format, $limit);
     }
 
     private function history(InputInterface $input): ProjectFilesInterface
@@ -121,7 +133,7 @@ abstract class SnapshotCommand extends Command
         $channels->protectedFiles->beginInspection();
         $defined = true;
         try {
-            $directory = CommandLineSpelling::option($input, 'cache-dir');
+            $directory = HistoryInput::directory($input);
             $defined = SnapshotLocation::isDefined($directory);
             $files = SnapshotLocation::open($directory, $channels->protectFile(...), $this->session->exhaustionHandler());
             $channels->protectedFiles->finishInspection();
@@ -137,15 +149,36 @@ abstract class SnapshotCommand extends Command
         }
     }
 
-    private function failure(OutputInterface $output, string $format, RefusalInterface|EnvironmentFailureInterface $failure): int
+    /** @param Answer $summary */
+    private function render(OutputInterface $output, array|QueryAnswer $summary, string $format, int $limit): string
     {
-        if (static::REQUIRES_ANALYSIS && $failure instanceof SnapshotFailure && $failure->getCode() === 0) {
+        $this->diagnostics->stopProgress();
+        $complete = $summary instanceof QueryAnswer ? $summary->complete : ($summary['complete'] ?? true);
+        if (!$complete) {
+            $this->diagnostics->write($output, '<comment>Warning: this snapshot contains incomplete analysis.</comment>');
+        }
+
+        return $summary instanceof QueryAnswer ? $summary->render($format) : SnapshotPresenter::render($summary, $format, $limit);
+    }
+
+    private function failure(OutputInterface $output, string $format, Throwable $failure): int
+    {
+        if (!$failure instanceof SnapshotFailure) {
+            if (SnapshotFailure::isRefusal($failure)) {
+                return $this->refusals->unhandled($output, $format, $failure);
+            }
+            if ($failure instanceof InvalidArgumentException) {
+                return $this->refusals->fallbackRefusal($output, $format, $failure);
+            }
+            throw $failure;
+        }
+        if (static::REQUIRES_ANALYSIS && $failure->getCode() === 0) {
             $limit = ReachFailure::analysis($failure, $failure->getPrevious());
             if ($limit !== null) {
                 return $this->refusals->resourceExhausted($output, $format, $limit);
             }
         }
-        if (!$failure instanceof SnapshotFailure || $failure->getCode() < 128) {
+        if ($failure->getCode() < 128) {
             return $this->refusals->unhandled($output, $format, $failure);
         }
         if ($failure->getMessage() !== '') {
@@ -153,22 +186,5 @@ abstract class SnapshotCommand extends Command
         }
 
         return $failure->getCode();
-    }
-
-    private static function validate(InputInterface $input): int
-    {
-        if (!\in_array(CommandLineSpelling::option($input, 'format'), ['text', 'json'], true)) {
-            throw ConfigurationRefusal::aboutCommandLineInput('--format', 'Expected --format=text or --format=json.');
-        }
-        $cache = CommandLineSpelling::option($input, 'cache-dir');
-        if ($cache !== null && (trim($cache) === '' || str_contains($cache, "\0"))) {
-            throw ConfigurationRefusal::aboutCommandLineInput('--cache-dir', 'Expected a non-empty cache directory.');
-        }
-        $limit = CommandLineSpelling::option($input, 'limit') ?? '';
-        if ((string) (int) $limit !== $limit || (int) $limit < 1) {
-            throw ConfigurationRefusal::aboutCommandLineInput('--limit', 'Expected a positive integer for --limit.');
-        }
-
-        return (int) $limit;
     }
 }

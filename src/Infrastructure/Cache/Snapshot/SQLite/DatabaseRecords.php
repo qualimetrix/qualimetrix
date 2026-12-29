@@ -8,6 +8,7 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Relation;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Sequence;
 use SQLite3;
 use SQLite3Stmt;
+use UnexpectedValueException;
 
 final class DatabaseRecords
 {
@@ -133,20 +134,20 @@ final class DatabaseRecords
 
     public static function verify(SQLite3 $db): void
     {
-        DatabaseFailure::checked(static function () use ($db): bool {
-            $last = \count(self::SECTIONS) * self::RANGE;
-            if ($db->querySingle('SELECT 1 FROM records WHERE id < 1 OR id > ' . $last . ' LIMIT 1') !== null) {
-                return false;
-            }
-            foreach (self::SECTIONS as $section) {
-                if (!self::validRange($db, self::base($section))) {
-                    return false;
-                }
-            }
-
-            return $db->querySingle('PRAGMA integrity_check(1)') === 'ok'
-                && $db->querySingle('PRAGMA foreign_key_check') === null;
-        });
+        $last = \count(self::SECTIONS) * self::RANGE;
+        $outside = DatabaseFailure::checked(static fn() => $db->querySingle('SELECT 1 FROM records WHERE id < 1 OR id > ' . $last . ' LIMIT 1'));
+        if ($outside !== null) {
+            throw new UnexpectedValueException('Unknown snapshot record range.');
+        }
+        foreach (self::SECTIONS as $section) {
+            DatabaseFailure::checked(static fn() => self::validRange($db, self::base($section)));
+        }
+        if (DatabaseFailure::checked(static fn() => $db->querySingle('PRAGMA integrity_check(1)')) !== 'ok') {
+            throw new UnexpectedValueException('Damaged snapshot SQLite image.');
+        }
+        if (DatabaseFailure::checked(static fn() => $db->querySingle('PRAGMA foreign_key_check')) !== null) {
+            throw new UnexpectedValueException('Invalid snapshot foreign key.');
+        }
     }
 
     private static function validRange(SQLite3 $db, int $base): bool
@@ -160,6 +161,14 @@ final class DatabaseRecords
         }
         $result = $query->execute();
 
-        return $result !== false && $result->fetchArray(\SQLITE3_NUM) === [1];
+        if ($result === false) {
+            return false;
+        }
+        $range = $result->fetchArray(\SQLITE3_NUM);
+        if ($range === [0]) {
+            throw new UnexpectedValueException('Invalid snapshot record range.');
+        }
+
+        return $range === [1];
     }
 }

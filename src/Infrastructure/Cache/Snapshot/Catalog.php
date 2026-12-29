@@ -101,7 +101,7 @@ final readonly class Catalog
         return new self(array_key_last($entries) ?? 0, $match, $identity);
     }
 
-    /** @return array{string, array{string, iterable<string>}}|'missing'|'incompatible' */
+    /** @return array{string, self}|'missing'|'incompatible' */
     public static function latest(AbsolutePath $directory, string $scope, string $build): array|string
     {
         $entries = self::entries($directory);
@@ -118,15 +118,7 @@ final readonly class Catalog
             }
         }
 
-        return $id === null ? $miss : [$id, self::select($entries, $id)->open()];
-    }
-
-    /** @return array{string, iterable<string>} */
-    public function open(): array
-    {
-        [$path, $identity] = $this->selected();
-
-        return [explode('-', basename($path), 2)[1], SnapshotInput::open($path, $identity)];
+        return $id === null ? $miss : [$id, self::select($entries, $id)];
     }
 
     /** @return array{string, resource} */

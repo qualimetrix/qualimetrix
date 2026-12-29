@@ -5,19 +5,17 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Cache\Snapshot;
 
 use Closure;
-use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingFileInterface;
 use Qualimetrix\Core\FileTarget\Publication\StagedReplacement;
 use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
 
-final readonly class PendingFile implements PendingFileInterface
+final readonly class PendingFile
 {
     public function __construct(private ProjectDirectory $directory, private StagedReplacement $stage) {}
 
-    public function append(iterable $chunks): void
-    {
-        $this->stage->append(self::batches($chunks));
-    }
-
+    /**
+     * @param iterable<string> $chunks
+     * @param Closure(): void $checkCancellation
+     */
     public function publish(iterable $chunks, string $suffix, Closure $checkCancellation): void
     {
         $this->stage->seal(self::batches($chunks));
@@ -29,6 +27,7 @@ final readonly class PendingFile implements PendingFileInterface
         });
     }
 
+    /** @return 'pending'|'attempting'|'committed' */
     public function publicationState(): string
     {
         return $this->stage->publicationState();

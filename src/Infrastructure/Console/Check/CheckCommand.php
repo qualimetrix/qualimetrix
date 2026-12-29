@@ -60,7 +60,8 @@ final class CheckCommand extends Command
         $this->setHelp(
             'Run <info>bin/qmx rules</info> to see all available rules and their options.' . "\n"
             . 'Use <info>--rule-opt=rule-name:option=value</info> to set rule-specific thresholds.' . "\n\n"
-            . 'Checks without positional paths, Git reports or baselines save a snapshot unless you pass <info>--no-snapshot</info>.' . "\n"
+            . 'Use <info>--snapshot</info> to save this check without positional paths, Git reports or a baseline.' . "\n"
+            . 'The published ID appears on separate stderr at normal verbosity or higher.' . "\n"
             . 'Snapshots use <info>--cache-dir</info> or the user cache directory. YAML cache.dir and --no-cache apply only to AST caching.',
         );
     }
@@ -175,6 +176,11 @@ final class CheckCommand extends Command
     {
         $automatic = $this->snapshots->open($input, $this->analyzer);
         try {
+            $conflict = $automatic->inputs->conflict;
+            if ($conflict !== null) {
+                throw ConfigurationRefusal::aboutCommandLineInput('--snapshot', "Cannot combine --snapshot with {$conflict}.");
+            }
+
             return $this->check($input, $output, $automatic);
         } finally {
             $automatic->close();

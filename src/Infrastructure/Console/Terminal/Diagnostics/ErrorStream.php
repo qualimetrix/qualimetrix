@@ -150,6 +150,13 @@ final class ErrorStream implements WorkerDiagnosticsInterface
         $this->writer($output)->writeln($message);
     }
 
+    public function writeSeparate(OutputInterface $output, string $message): void
+    {
+        if ($output->getVerbosity() >= OutputInterface::VERBOSITY_NORMAL) {
+            $this->sections->writeSeparate($output, $message);
+        }
+    }
+
     public function diagnostic(string $message): void
     {
         $this->sections->currentWriter()->writeln($message, OutputInterface::OUTPUT_RAW | OutputInterface::VERBOSITY_QUIET);

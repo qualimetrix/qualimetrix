@@ -6,6 +6,11 @@
 - **PHP 8.4** or higher (tested on 8.4, 8.5 and 8.6; analysed code may use syntax up to PHP 8.6)
 - **Composer** (any modern version)
 
+For [snapshots](../usage/snapshots.md) only, enable **ext-sqlite3** with
+SQLite 3.31.0 or later in the PHP CLI that runs QMX (Composer or PHAR).
+Check `php --ri sqlite3` and use `php --ini` to locate the CLI configuration.
+`pdo_sqlite` alone is insufficient. The Docker image includes `sqlite3`.
+
 !!! tip
     Not sure which PHP version you have? Run `php -v` in your terminal.
 
@@ -77,7 +82,7 @@ From the project you want to analyze, run:
 docker run --rm -v $(pwd):/app qmx check src/
 ```
 
-This mounts your current directory into the container and analyzes the `src/` folder. The image sets `XDG_CACHE_HOME=/cache`. Without a `/cache` volume, AST entries disappear with the container. Mount a persistent volume per uid; a volume owned by another uid disables the implicit cache with a warning. Keep it outside `/app`. For runs with `--user $(id -u)`, use a separate volume owned by that uid.
+This mounts your current directory into the container and analyzes the `src/` folder. The image sets `XDG_CACHE_HOME=/cache`. Without a `/cache` volume, AST entries and snapshots disappear with the container. Mount a persistent volume per project and uid; a volume owned by another uid disables the implicit cache with a warning. Keep it outside `/app`. For runs with `--user $(id -u)`, use a separate volume owned by that uid.
 
 You can pass any CLI options after `check`:
 

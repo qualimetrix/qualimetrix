@@ -15,6 +15,18 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 final class AllowAliasExpander
 {
     /**
+     * Stored policy has already expanded aliases. Accept only the exact resulting kinds.
+     *
+     * @param list<string> $names
+     *
+     * @return list<DependencyType>
+     */
+    public static function directValues(array $names): array
+    {
+        return array_map(DependencyType::from(...), $names);
+    }
+
+    /**
      * @return non-empty-list<DependencyType>|null null when the token is unknown
      */
     public static function expand(string $token): ?array

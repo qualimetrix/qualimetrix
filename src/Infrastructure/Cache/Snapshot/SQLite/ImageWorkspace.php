@@ -24,9 +24,9 @@ final class ImageWorkspace
     private function __clone() {}
 
     /** @param (Closure(Closure(): void): (Closure(): void))|null $registerExhaustion */
-    public static function create(string $projectRoot, ?Closure $registerExhaustion = null): self
+    public static function create(string $projectRoot, ?Closure $registerExhaustion = null, ?int $ceiling = null): self
     {
-        $ceiling = ImageBudget::ceiling();
+        $ceiling ??= ImageBudget::ceiling();
         ImageBudget::check($ceiling);
         $directory = WorkspaceDirectory::create($projectRoot);
         try {

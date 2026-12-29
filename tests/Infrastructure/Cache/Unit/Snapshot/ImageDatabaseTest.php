@@ -25,6 +25,8 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Sequence;
 use Qualimetrix\Subprocess\ChildProcess;
 use ReflectionProperty;
 use SQLite3;
+use SQLite3Exception;
+use UnexpectedValueException;
 use WeakReference;
 
 require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
@@ -180,7 +182,7 @@ final class ImageDatabaseTest extends TestCase
         try {
             iterator_to_array($reader->measurements($relation));
             self::fail('Invalid measurement accepted.');
-        } catch (DatabaseFailure) {
+        } catch (UnexpectedValueException) {
             self::assertLessThan(1_048_576, memory_get_peak_usage() - $start);
         }
     }
@@ -220,7 +222,7 @@ final class ImageDatabaseTest extends TestCase
         $changed = str_replace('number DESC', 'number ASC ', $image, $count);
         self::assertSame(1, $count);
         file_put_contents($this->image, $changed);
-        $this->expectException(DatabaseFailure::class);
+        $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('schema cell');
         ImageDatabase::open($this->image);
     }
@@ -232,7 +234,7 @@ final class ImageDatabaseTest extends TestCase
         $db = new SQLite3($this->image);
         self::assertTrue($db->exec('PRAGMA foreign_keys=OFF; DELETE FROM subjects'));
         $db->close();
-        $this->expectException(DatabaseFailure::class);
+        $this->expectException(UnexpectedValueException::class);
         ImageDatabase::open($this->image)->verify();
     }
 
@@ -443,7 +445,7 @@ final class ImageDatabaseTest extends TestCase
     public function itRequiresTheExactSchema(string $change): void
     {
         $this->modify($change);
-        $this->expectException(DatabaseFailure::class);
+        $this->expectException(UnexpectedValueException::class);
         ImageDatabase::open($this->image);
     }
 
@@ -461,10 +463,10 @@ final class ImageDatabaseTest extends TestCase
         try {
             iterator_to_array($reader->records('sources'));
             self::fail('Accepted malformed row.');
-        } catch (DatabaseFailure) {
+        } catch (UnexpectedValueException) {
             self::assertLessThan(1_048_576, memory_get_peak_usage() - $start);
         }
-        $this->expectException(DatabaseFailure::class);
+        $this->expectException(UnexpectedValueException::class);
         $reader->verify();
     }
 
@@ -473,8 +475,28 @@ final class ImageDatabaseTest extends TestCase
     {
         $this->modify('UPDATE records SET id=-1');
         $reader = ImageDatabase::open($this->image);
-        $this->expectException(DatabaseFailure::class);
+        $this->expectException(UnexpectedValueException::class);
         $reader->verify();
+    }
+
+    #[Test]
+    #[TestWith([11, true])]
+    #[TestWith([523, true])]
+    #[TestWith([26, true])]
+    #[TestWith([10, false])]
+    #[TestWith([7, false])]
+    #[TestWith([6, false])]
+    #[TestWith([1, false])]
+    public function itOnlyTreatsConfirmedEngineDamageAsCorruption(int $code, bool $damage): void
+    {
+        try {
+            DatabaseFailure::checked(static fn() => throw new SQLite3Exception('private diagnostic', $code));
+        } catch (DatabaseFailure|UnexpectedValueException $failure) {
+            self::assertSame($damage, $failure instanceof UnexpectedValueException);
+            self::assertSame($code & 0xff, $failure->getCode());
+            self::assertStringNotContainsString('private diagnostic', $failure->getMessage());
+            self::assertNull($failure->getPrevious());
+        }
     }
 
     #[Test]
@@ -489,7 +511,7 @@ final class ImageDatabaseTest extends TestCase
         try {
             ImageDatabase::open($this->image)->verify();
             self::fail('Damaged page accepted.');
-        } catch (DatabaseFailure $failure) {
+        } catch (UnexpectedValueException $failure) {
             self::assertSame(11, $failure->getCode());
             self::assertStringContainsString('Damaged', $failure->getMessage());
             self::assertNull($failure->getPrevious());

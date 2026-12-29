@@ -165,12 +165,16 @@ final class SnapshotHistoryCommandsTest extends TestCase
             $category,
             $category === HistoryCategory::Pin ? '<info>keep</info>' : null,
         );
-        $pending = $this->files->begin();
-        try {
-            $pending->publish(["invalid body\n", $publication->terminal(hash('sha256', 'other'))], $publication->suffix(), static function (): void {});
-        } finally {
-            $pending->discard();
+        $directory = $this->root . '/cache/snapshots/' . $this->files->projectKey();
+        if (!is_dir($directory)) {
+            mkdir($directory, 0o700, true);
+            touch($directory . '/.lock');
+            chmod($directory . '/.lock', 0o600);
         }
+        $order = \count($this->files->inventory()) + 1;
+        $path = $directory . '/' . $order . '-' . $publication->suffix();
+        file_put_contents($path, "invalid body\n" . $publication->terminal(hash('sha256', 'other')));
+        chmod($path, 0o600);
 
         return $publication;
     }

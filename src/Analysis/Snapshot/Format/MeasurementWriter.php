@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Format;
 
 use Closure;
+
 use Exception;
 use Generator;
 use Qualimetrix\Analysis\Run\Contract\Observation\Measurement\MeasurementRecords;
