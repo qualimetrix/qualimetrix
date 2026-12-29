@@ -94,7 +94,6 @@ DependencyModel/
 ├── NamespaceCouplingBuilder.php  # own and subtree namespace coupling construction
 ├── NamespaceCouplings.php        # both coupling scopes of every namespace
 ├── SpellingObservation.php       # ordered external spelling calls for one build
-├── StringSet.php                 # unique-dependency counting for coupling
 └── UnplacedExternalClassSpelling.php
 ```
 
@@ -108,7 +107,7 @@ it to compose workers and the coordinator. The participant controls file
 resets, statement order, accepted tags and dependency emission.
 `DependencyGraph`, `DependencyGraphBuilder`, `NamespaceCouplings`,
 `ClassCouplings`, `LogicalGraphInventory`, `DeclarationEvidence`,
-`StringSet`, and every type under `Extraction/` are internal implementation
+and every type under `Extraction/` are internal implementation
 details.
 `DependencyLocationInterface` exposes a structured relative file and line so
 Finding consumers can project DependencyModel-owned extraction locations
@@ -518,25 +517,6 @@ coupling queries. Declaration facts are graph evidence, not a lifecycle port or
 metric. The graph query boundary remains the stable contract used by graph
 builders, analysis, projection and measurement consumers.
 
-## StringSet
-
-An immutable set of unique strings, used by the builder to accumulate each
-namespace's efferent and afferent dependencies without counting a class twice.
-It lived in `Core` until its subject was named: `Core` holds primitives with no
-natural leaf owner, and this one has exactly one.
-
-It is immutable: `add`, `addAll`, `filter`, `union`, `intersect`, `diff` and
-the static `fromArray` never modify the receiver. They do not always allocate,
-though — `add` returns the receiver when the value is already present, and
-`addAll` returns it when every value is, which is what
-`itReturnsTheSameInstanceWhenAddingADuplicate` pins. Identity is therefore not
-a safe proxy for "nothing changed". It implements `Countable` and
-`IteratorAggregate`, and answers `contains`, `isEmpty` and `toArray`.
-
-`StringSet` is private to DependencyModel. Before sharing it, review the owner
-and the API needed by the other module. Exposing the type in `api` would make
-it available to all ordinary consumers allowed to depend on DependencyModel.
-
 ## Extraction and worker reconstruction
 
 `DependencyTraversalParticipantInterface` is a DependencyModel-owned promise
@@ -568,7 +548,7 @@ The module owns these Unit test classes under
 `tests/Analysis/Evidence/DependencyModel/Unit/`:
 
 - `DependencyTest`, `DependencyGraphTest`, `DependencyGraphBuilderTest`, `GraphObservationTest`, `GraphQueriesTest`, `CycleCutTest`, `GraphRecordsTest`,
-  `NamespaceCouplingsTest`, and `StringSetTest` at the root
+  and `NamespaceCouplingsTest` at the root
 - `AttributeSiteTest`, `ClassLikeDeclarationTest`, `DependencyRelationTokensTest`,
   and `TypeShapeTest` in `Contract/`
 - `DependencyResolverTest`, `DependencyVisitorTest`, and

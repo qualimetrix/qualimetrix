@@ -19,7 +19,6 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\LogicalGraphInventory;
 use Qualimetrix\Analysis\Evidence\DependencyModel\NamespaceCouplings;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Projection\NativeGraph;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Projection\OrdinaryGraph;
-use Qualimetrix\Analysis\Evidence\DependencyModel\StringSet;
 use Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Core\Path\RelativePath;
@@ -655,10 +654,10 @@ final class DependencyGraphTest extends TestCase
             [4 => $target, 0 => $source, 9 => $target],
             [3 => $namespace, 0 => $namespace],
             NamespaceCouplings::fromScopes(
-                [$key => StringSet::fromArray(['A', 'B', 'C'])],
-                [$key => StringSet::fromArray(['D', 'E', 'F', 'G'])],
-                [$key => StringSet::fromArray(['A'])],
-                [$key => StringSet::fromArray(['D', 'E'])],
+                [$key => ['A' => true, 'B' => true, 'C' => true]],
+                [$key => ['D' => true, 'E' => true, 'F' => true, 'G' => true]],
+                [$key => ['A' => true]],
+                [$key => ['D' => true, 'E' => true]],
             ),
             [$source->toCanonical() => 17],
             [$target->toCanonical() => 23],

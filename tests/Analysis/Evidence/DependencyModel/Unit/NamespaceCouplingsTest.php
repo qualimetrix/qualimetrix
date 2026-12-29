@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\DependencyModel\NamespaceCouplings;
-use Qualimetrix\Analysis\Evidence\DependencyModel\StringSet;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 #[CoversClass(NamespaceCouplings::class)]
@@ -28,10 +27,10 @@ final class NamespaceCouplingsTest extends TestCase
         $key = $namespace->toCanonical();
 
         $couplings = NamespaceCouplings::fromScopes(
-            [$key => StringSet::fromArray(['a', 'b', 'c', 'd'])],
-            [$key => StringSet::fromArray(['e', 'f', 'g'])],
-            [$key => StringSet::fromArray(['h', 'i'])],
-            [$key => StringSet::fromArray(['j'])],
+            [$key => ['a' => true, 'b' => true, 'c' => true, 'd' => true]],
+            [$key => ['e' => true, 'f' => true, 'g' => true]],
+            [$key => ['h' => true, 'i' => true]],
+            [$key => ['j' => true]],
         );
 
         self::assertSame(4, $couplings->subtreeCe($namespace));
@@ -65,9 +64,9 @@ final class NamespaceCouplingsTest extends TestCase
         $leaf = SymbolPath::forNamespace('App\\Service');
 
         $couplings = NamespaceCouplings::fromScopes(
-            [$parent->toCanonical() => StringSet::fromArray(['a', 'b'])],
+            [$parent->toCanonical() => ['a' => true, 'b' => true]],
             [],
-            [$leaf->toCanonical() => StringSet::fromArray(['c'])],
+            [$leaf->toCanonical() => ['c' => true]],
             [],
         );
 

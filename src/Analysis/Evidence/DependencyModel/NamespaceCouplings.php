@@ -29,27 +29,21 @@ final readonly class NamespaceCouplings
     private function __construct(private array $byNamespace) {}
 
     /**
-     * @param array<string, StringSet> $subtreeCe external classes the namespace's subtree depends on
-     * @param array<string, StringSet> $subtreeCa external classes that depend on the namespace's subtree
-     * @param array<string, StringSet> $ownCe same, for the declarations of exactly this namespace
-     * @param array<string, StringSet> $ownCa same, for the declarations of exactly this namespace
+     * @param array<string, array<string, true>> $subtreeCe external classes the namespace's subtree depends on
+     * @param array<string, array<string, true>> $subtreeCa external classes that depend on the namespace's subtree
+     * @param array<string, array<string, true>> $ownCe same, for the declarations of exactly this namespace
+     * @param array<string, array<string, true>> $ownCa same, for the declarations of exactly this namespace
      */
     public static function fromScopes(array $subtreeCe, array $subtreeCa, array $ownCe, array $ownCa): self
     {
         $rows = [];
 
-        foreach ([$subtreeCe, $subtreeCa, $ownCe, $ownCa] as $sets) {
-            foreach ($sets as $canonical => $set) {
-                $rows[$canonical] ??= ['subtreeCe' => 0, 'subtreeCa' => 0, 'ownCe' => 0, 'ownCa' => 0];
-            }
-        }
-
-        foreach ($rows as $canonical => $row) {
+        foreach ($subtreeCe + $subtreeCa + $ownCe + $ownCa as $canonical => $_) {
             $rows[$canonical] = [
-                'subtreeCe' => isset($subtreeCe[$canonical]) ? $subtreeCe[$canonical]->count() : 0,
-                'subtreeCa' => isset($subtreeCa[$canonical]) ? $subtreeCa[$canonical]->count() : 0,
-                'ownCe' => isset($ownCe[$canonical]) ? $ownCe[$canonical]->count() : 0,
-                'ownCa' => isset($ownCa[$canonical]) ? $ownCa[$canonical]->count() : 0,
+                'subtreeCe' => \count($subtreeCe[$canonical] ?? []),
+                'subtreeCa' => \count($subtreeCa[$canonical] ?? []),
+                'ownCe' => \count($ownCe[$canonical] ?? []),
+                'ownCa' => \count($ownCa[$canonical] ?? []),
             ];
         }
 

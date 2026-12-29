@@ -7,7 +7,11 @@ namespace Qualimetrix\Analysis\Evidence\DependencyModel;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
-/** Builds the own and subtree coupling views of the graph's namespace universe. */
+/**
+ * Builds the own and subtree coupling views of the graph's namespace universe.
+ *
+ * @phpstan-type Scope array{efferent: array<string, array<string, true>>, afferent: array<string, array<string, true>>}
+ */
 final class NamespaceCouplingBuilder
 {
     /**
@@ -75,16 +79,11 @@ final class NamespaceCouplingBuilder
      * @param list<Dependency> $dependencies
      * @param array<string, SymbolPath> $namespaceMap
      *
-     * @return array{'efferent': array<string, StringSet>, 'afferent': array<string, StringSet>}
+     * @return Scope
      */
     private function ownCouplings(array $dependencies, array $namespaceMap): array
     {
-        $ce = [];
-        $ca = [];
-        foreach ($namespaceMap as $key => $_namespace) {
-            $ce[$key] = new StringSet();
-            $ca[$key] = new StringSet();
-        }
+        $ce = $ca = array_fill_keys(array_keys($namespaceMap), []);
 
         $canonicalCache = [];
         foreach ($dependencies as $dependency) {
@@ -95,11 +94,11 @@ final class NamespaceCouplingBuilder
             }
             if ($source->namespace !== null) {
                 $key = $canonicalCache[$source->namespace] ??= SymbolPath::forNamespace($source->namespace)->toCanonical();
-                $ce[$key] = $ce[$key]->add($target->toCanonical());
+                $ce[$key][$target->toCanonical()] = true;
             }
             if ($target->namespace !== null) {
                 $key = $canonicalCache[$target->namespace] ??= SymbolPath::forNamespace($target->namespace)->toCanonical();
-                $ca[$key] = $ca[$key]->add($source->toCanonical());
+                $ca[$key][$source->toCanonical()] = true;
             }
         }
 
@@ -109,9 +108,9 @@ final class NamespaceCouplingBuilder
     /**
      * @param list<Dependency> $dependencies
      * @param array<string, SymbolPath> $parentNamespaces
-     * @param array{'efferent': array<string, StringSet>, 'afferent': array<string, StringSet>} $own
+     * @param Scope $own
      *
-     * @return array{'efferent': array<string, StringSet>, 'afferent': array<string, StringSet>}
+     * @return Scope
      */
     private function withParentCouplings(array $dependencies, array $parentNamespaces, array $own): array
     {
@@ -120,8 +119,8 @@ final class NamespaceCouplingBuilder
         $canonical = [];
         foreach ($parentNamespaces as $name => $path) {
             $canonical[$name] = $path->toCanonical();
-            $ce[$canonical[$name]] = new StringSet();
-            $ca[$canonical[$name]] = new StringSet();
+            $ce[$canonical[$name]] = [];
+            $ca[$canonical[$name]] = [];
         }
 
         foreach ($dependencies as $dependency) {
@@ -133,10 +132,10 @@ final class NamespaceCouplingBuilder
             $sourceScopes = self::parentScopesOf($source->namespace, $canonical);
             $targetScopes = self::parentScopesOf($target->namespace, $canonical);
             foreach (array_diff_key($sourceScopes, $targetScopes) as $key) {
-                $ce[$key] = $ce[$key]->add($target->toCanonical());
+                $ce[$key][$target->toCanonical()] = true;
             }
             foreach (array_diff_key($targetScopes, $sourceScopes) as $key) {
-                $ca[$key] = $ca[$key]->add($source->toCanonical());
+                $ca[$key][$source->toCanonical()] = true;
             }
         }
 
