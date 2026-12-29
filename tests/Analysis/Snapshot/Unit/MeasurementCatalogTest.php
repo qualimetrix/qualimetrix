@@ -125,7 +125,13 @@ final class MeasurementCatalogTest extends TestCase
         $catalog->summary(['scope', 'covered']);
         if (!str_starts_with($case, 'valid')) {
             $this->expectException(UnexpectedValueException::class);
-            $this->expectExceptionMessage('computed absence');
+            $this->expectExceptionMessage(match ($case) {
+                'present' => 'Value contradicts computed absence.',
+                'repeat-sample', 'too-many' => 'Invalid computed absence sample.',
+                'missing-sample', 'missing-key' => 'Incomplete computed absence.',
+                'repeat-key', 'extra-key' => 'Invalid computed absence key.',
+                default => 'Unmatched computed absence.',
+            });
         }
         $missing = \in_array($case, ['valid-keys', 'repeat-key', 'missing-key'], true);
         $group = ['absence', $case === 'wrong-level' ? 'file' : 'class', 'computed.cost', $missing ? 1 : 0, $missing ? 0 : ($case === 'repeat-sample' ? 2 : 1)];

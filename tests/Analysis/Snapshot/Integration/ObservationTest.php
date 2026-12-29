@@ -595,6 +595,8 @@ final class ObservationTest extends TestCase
     #[TestWith([' class D {}', 'reduced'])]
     #[TestWith(['', 'omitted'])]
     #[TestWith(['', 'overflow'])]
+    #[TestWith([' class D {} class E {function go(){}}', 'sample-present'])]
+    #[TestWith([' class D {} class E {function go(){}}', 'sample-repeat'])]
     public function itChecksAbsenceTotalsBeyondTheThreeRecordedExamples(string $extra, string $fault): void
     {
         if (!\extension_loaded('sqlite3')) {
@@ -606,7 +608,11 @@ final class ObservationTest extends TestCase
         $session = $files->hold($id)(hash('sha256', 'test-build'));
         $reader->image($session, $files->projectKey(), $id);
         $this->expectException(UnexpectedValueException::class);
-        $this->expectExceptionMessage('Impossible computed absence count.');
+        $this->expectExceptionMessage(match ($fault) {
+            'sample-present' => 'Value contradicts computed absence.',
+            'sample-repeat' => 'Invalid computed absence sample.',
+            default => 'Impossible computed absence count.',
+        });
         $reader->image(self::alterReadback($session, $fault), $files->projectKey(), $id);
     }
 
@@ -719,6 +725,11 @@ final class ObservationTest extends TestCase
             }
             $site = null;
             foreach ($session->records($name) as $line) {
+                if ($name === 'measurement' && str_starts_with($fault, 'sample-')
+                    && RecordLine::decode($line) === ['sample', 'declaration:class:C@src/A.php']) {
+                    $class = $fault === 'sample-present' ? 'E' : 'B';
+                    $line = RecordLine::encode(['sample', 'declaration:class:' . $class . '@src/A.php']);
+                }
                 if ($fault === 'overflow' && $name === 'measurement' && RecordLine::decode($line)[0] === 'absence') {
                     yield RecordLine::encode(['absence', 'class', 'computed.cost', \PHP_INT_MAX, \PHP_INT_MAX]);
                     yield RecordLine::encode(['missing', 'complexity.wmc']);
