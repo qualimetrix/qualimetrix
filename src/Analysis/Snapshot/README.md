@@ -163,7 +163,7 @@ acquires both inputs with `holdPair()` and admits both graphs and views before
 comparison. Missing, damaged or incompatible operands fail the request. Neither
 operation consults current project inputs or substitutes a newer publication.
 `DiffOperand` keeps coverage, graph and views. Drop parser outcomes and
-installation evidence before loading the second graph. Pass both projections
+installation evidence before admitting each operand's views. Pass both projections
 directly to `SnapshotDiff::compare()`. It
 releases them after projecting graph and coverage changes so the view rows
 can reuse that memory. Keeping a caller reference would retain the graph.

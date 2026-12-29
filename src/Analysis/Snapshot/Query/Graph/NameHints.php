@@ -40,6 +40,8 @@ final class NameHints
     {
         $short = $subject === 'class' && !str_contains($written, '\\');
         $lookup = $subject === 'class' ? ltrim($written, '\\') : $written;
+        // Rank bounded text fragments for both class and view hints. Only
+        // QuestionNames resolves an actual class identity or accepts a match.
         $needle = strtolower(substr($lookup, -self::MAX_BYTES));
         foreach ($candidates as $name) {
             $candidate = $short ? self::shortName($name) : $name;

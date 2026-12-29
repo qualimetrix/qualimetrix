@@ -73,8 +73,8 @@ final readonly class CurrentSnapshot
             $after = $second($build);
 
             return SnapshotDiff::compare(
-                DiffOperand::from($reader->stored($before, $files->projectKey(), $left)->admit()),
-                DiffOperand::from($reader->stored($after, $files->projectKey(), $right)->admit()),
+                DiffOperand::from($reader->stored($before, $files->projectKey(), $left)->graph())->admitted(),
+                DiffOperand::from($reader->stored($after, $files->projectKey(), $right)->graph())->admitted(),
                 $limit,
                 $before->checkpoint(...),
             );

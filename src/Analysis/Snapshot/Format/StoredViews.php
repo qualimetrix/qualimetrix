@@ -19,8 +19,14 @@ final class StoredViews implements AssignmentRead
     /**
      * @param list<string> $names
      * @param Closure():AssignmentRead $load
+     * @param Closure():list<string> $observed
      */
-    public function __construct(private readonly ImageSessionInterface $session, private readonly array $names, private ?Closure $load) {}
+    public function __construct(
+        private readonly ImageSessionInterface $session,
+        private readonly array $names,
+        private ?Closure $load,
+        private ?Closure $observed,
+    ) {}
 
     public function admit(): AssignmentRead
     {
@@ -29,6 +35,7 @@ final class StoredViews implements AssignmentRead
         }
         $load = $this->load ?? throw new SnapshotReadFailure('Snapshot view loading already failed.');
         $this->load = null;
+        $this->observed = null;
         try {
             $facts = $load();
             if ($facts->viewNames() !== $this->names) {
@@ -48,7 +55,7 @@ final class StoredViews implements AssignmentRead
         try {
             return $this->admit();
         } catch (RuntimeException $error) {
-            throw new SnapshotReadFailure('Cannot read snapshot views.', previous: $error);
+            throw SnapshotReadFailure::during('views', $error);
         }
     }
 
@@ -65,13 +72,22 @@ final class StoredViews implements AssignmentRead
         try {
             yield from $facts->assignments();
         } catch (RuntimeException $error) {
-            throw new SnapshotReadFailure('Cannot read snapshot assignments.', previous: $error);
+            throw SnapshotReadFailure::during('assignments', $error);
         }
     }
 
     public function observedNames(): array
     {
-        return $this->read()->observedNames();
+        if ($this->observed === null) {
+            return $this->read()->observedNames();
+        }
+        try {
+            return ($this->observed)();
+        } catch (RuntimeException $error) {
+            $this->load = $this->observed = null;
+            $this->session->release();
+            throw SnapshotReadFailure::during('graph names', $error);
+        }
     }
 
     public function viewNames(): array
@@ -116,11 +132,19 @@ final class StoredViews implements AssignmentRead
 
     public function explain(string $observedName, string $viewName, int $layerIndex): array
     {
-        return $this->read()->explain($observedName, $viewName, $layerIndex);
+        try {
+            return $this->read()->explain($observedName, $viewName, $layerIndex);
+        } catch (UnexpectedValueException $error) {
+            throw SnapshotReadFailure::during('layer explanation', $error);
+        }
     }
 
     public function exposed(string $observedName, string $viewName, int $layerIndex): bool
     {
-        return $this->read()->exposed($observedName, $viewName, $layerIndex);
+        try {
+            return $this->read()->exposed($observedName, $viewName, $layerIndex);
+        } catch (UnexpectedValueException $error) {
+            throw SnapshotReadFailure::during('layer exposure', $error);
+        }
     }
 }

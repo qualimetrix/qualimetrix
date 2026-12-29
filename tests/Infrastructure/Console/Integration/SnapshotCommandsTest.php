@@ -263,6 +263,41 @@ final class SnapshotCommandsTest extends TestCase
     }
 
     #[Test]
+    public function itUsesOnlyFilteredGraphNamesForNamespaceQuestions(): void
+    {
+        file_put_contents($this->project . '/src/Example.php', <<<'PHP'
+            <?php
+            namespace App;
+            class A { public \Lib\B $peer; public \Closure $callback; }
+            namespace Lib;
+            class B { public \App\A $peer; }
+            PHP);
+        $id = $this->damageLastRecord('views');
+        $fixed = '--snapshot=' . $id;
+        $links = $this->json(0, 'snapshot:graph:edges', '--group-by=namespace:1', '--from=App', '--to=Lib', $fixed);
+        self::assertContains('Lib\B', array_column($links['items'], 'to'));
+        $cut = $this->json(0, 'snapshot:graph:cycles', '--level=namespace:1', '--propose-cut=App', $fixed);
+        self::assertSame(['classPairs' => 1, 'references' => 1], $cut['cost']);
+        $unknown = $this->json(3, 'snapshot:graph:edges', '--group-by=namespace:1', '--from=App', '--to=(global)', $fixed);
+        self::assertStringContainsString('Unknown group', $unknown['error']);
+        $this->json(3, 'snapshot:views:assignment', $fixed);
+    }
+
+    #[Test]
+    public function itRefusesALateExplanationFailureWithoutPrintingThePattern(): void
+    {
+        file_put_contents($this->project . '/qmx.yaml', <<<'YAML'
+            architecture:
+              layers: [{name: app, patterns: [App], exposes: [App, Unused]}]
+            YAML);
+        $id = $this->damageLastRecord('exposure');
+        $fixed = '--snapshot=' . $id;
+        $this->json(0, 'snapshot:views:assignment', $fixed);
+        $failed = $this->json(3, 'snapshot:views:explain', 'App\Example', '--view=default', $fixed);
+        self::assertStringNotContainsString('private-invalid-value', $failed['error']);
+    }
+
+    #[Test]
     public function itReadsOnlyTheGraphForTextAndDotButChecksAllAssignmentsBeforeJson(): void
     {
         $id = $this->damageLastRecord('views');
@@ -292,9 +327,15 @@ final class SnapshotCommandsTest extends TestCase
         $publication = Publication::read($image->getReturn(), null);
         $db = new SQLite3($path);
         try {
-            $base = DatabaseRecords::base($section);
-            $end = DatabaseRecords::base($section === 'graph' ? 'views' : 'summary');
-            self::assertTrue($db->exec("UPDATE records SET payload = x'00' WHERE id = (SELECT max(id) FROM records WHERE id > $base AND id <= $end)"));
+            if ($section === 'exposure') {
+                $old = bin2hex("[\"value\",\"Unused\"]\n");
+                $new = bin2hex("[\"value\",\"private-invalid-value" . str_repeat('?', 50_000) . "\"]\n");
+                self::assertTrue($db->exec("UPDATE records SET payload = x'$new' WHERE payload = x'$old'"));
+            } else {
+                $base = DatabaseRecords::base($section);
+                $end = DatabaseRecords::base($section === 'graph' ? 'views' : 'summary');
+                self::assertTrue($db->exec("UPDATE records SET payload = x'00' WHERE id = (SELECT max(id) FROM records WHERE id > $base AND id <= $end)"));
+            }
             self::assertSame(1, $db->changes());
         } finally {
             $db->close();

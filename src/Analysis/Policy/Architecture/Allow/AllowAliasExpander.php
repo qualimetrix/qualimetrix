@@ -8,9 +8,8 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyRelationTok
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 
 /**
- * Policy's entry to the {@code relations:} vocabulary: words the refusal of an
- * unknown token and forwards parsing to {@see DependencyRelationTokens}, which
- * owns the vocabulary.
+ * Policy's entry to the {@code relations:} vocabulary. Authored tokens can
+ * expand to several kinds; a recorded kind must already be a direct value.
  */
 final class AllowAliasExpander
 {

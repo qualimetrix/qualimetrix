@@ -35,6 +35,8 @@ final class StoredSummaryTest extends TestCase
     #[TestWith([0, 10, '1'])]
     #[TestWith([0, 11, 0])]
     #[TestWith([1, 1, ''])]
+    #[TestWith([1, 1, 'Bad name'])]
+    #[TestWith([1, 1, 'api.main'])]
     #[TestWith([2, 1, 'unknown'])]
     #[TestWith([2, 2, '/tmp/outside'])]
     #[TestWith([2, 2, '../outside'])]

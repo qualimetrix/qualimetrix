@@ -78,11 +78,32 @@ final readonly class ObservationReplay
             $this->limits->maxEntries,
             $this->limits->maxBytes,
             $checkpoint,
-        ));
+        ), static fn() => self::observedNames($graph, $session));
         $loaded = new LoadedSnapshot($publication, $scope, $roster, $schedule, $install, $graph, $views);
         self::checkDeclarations($loaded);
 
         return $loaded;
+    }
+
+    /** @return list<string> */
+    private static function observedNames(GraphObservation $graph, ImageSessionInterface $session): array
+    {
+        // Ordinary classes already include declarations. Declaration-only relations
+        // add endpoints such as built-in interfaces, but not a type-hint-only Closure.
+        $facts = $graph->facts($session->checkpoint(...));
+        $names = [];
+        foreach ($facts->getOrdinaryClasses() as $class) {
+            $session->checkpoint(80 * \count($names));
+            $names[$class->toString()] = true;
+        }
+        foreach ($facts->getDeclarationDependencies() as $edge) {
+            $session->checkpoint(80 * (\count($names) + 2));
+            $names[$edge->sourceLogical()->toString()] = true;
+            $names[$edge->targetLogical()->toString()] = true;
+        }
+        $session->checkpoint(32 * \count($names));
+
+        return array_keys($names);
     }
 
     /**

@@ -9,9 +9,10 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\GraphInputEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
 use Qualimetrix\Analysis\Snapshot\Format\LoadedSnapshot;
 use Qualimetrix\Analysis\Snapshot\Format\Publication;
+use Qualimetrix\Analysis\Snapshot\Format\StoredViews;
 
 /**
- * Drop installation proofs and per-file parser outcomes before admitting the next graph.
+ * Drop installation proofs and per-file parser outcomes before admitting the view answers.
  *
  * @phpstan-import-type Changes from RowDiff
  *
@@ -46,6 +47,15 @@ final readonly class DiffOperand
             'excluded' => $roster['excluded'],
             'failures' => $roster['failures'],
         ], $snapshot->graph->input, $snapshot->graph->statusByFold, $snapshot->assignments);
+    }
+
+    public function admitted(): self
+    {
+        if ($this->assignments instanceof StoredViews) {
+            $this->assignments->admit();
+        }
+
+        return $this;
     }
 
     /** @return Changes */

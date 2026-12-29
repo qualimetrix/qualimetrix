@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Snapshot\Format;
 
 use Generator;
 use InvalidArgumentException;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
@@ -128,8 +129,7 @@ final class SnapshotSummary
      */
     private static function checkView(array $row, array $views, ?string $previous): void
     {
-        if (\count($row) !== 2 || $previous !== null || !\is_string($row[1]) || $row[1] === ''
-            || str_contains($row[1], "\0") || isset($views[$row[1]])) {
+        if (\count($row) !== 2 || $previous !== null || !\is_string($row[1]) || !ViewName::valid($row[1]) || isset($views[$row[1]])) {
             throw new UnexpectedValueException('Invalid snapshot view.');
         }
     }

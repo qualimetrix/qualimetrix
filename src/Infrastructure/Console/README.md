@@ -904,7 +904,8 @@ not against the working directory `--working-dir` has since changed.
 | Option          | Default          | Description                                            |
 | --------------- | ---------------- | ------------------------------------------------------ |
 | `--no-cache`    | false            | Disable AST caching only                               |
-| `--no-snapshot` | false            | Skip automatic snapshot publication by `check`         |
+| `--snapshot`    | false            | Save the same configured check in snapshot history     |
+| `--no-snapshot` | false            | Explicitly keep the default check without publication  |
 | `--cache-dir`   | user cache `qmx` | Select an external POSIX root for ASTs and snapshots   |
 | `--clear-cache` | false            | Clear AST entries and unpinned history across projects |
 

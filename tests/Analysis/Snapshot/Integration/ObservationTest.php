@@ -1089,6 +1089,81 @@ final class ObservationTest extends TestCase
     }
 
     #[Test]
+    public function itDropsEachInstallationBeforeAdmittingItsOwnViewAnswers(): void
+    {
+        [, $files, $id] = $this->recordSnapshot();
+        $build = hash('sha256', 'test-build');
+        $opened = 0;
+        $open = function (string $version) use ($files, $id, &$opened): ImageSessionInterface {
+            $source = ($files->hold($id))($version);
+            $session = self::createStub(ImageSessionInterface::class);
+            $session->method('terminal')->willReturn($source->terminal());
+            $session->method('release')->willReturnCallback($source->release(...));
+            $proof = null;
+            $session->method('checkpoint')->willReturnCallback(static function () use (&$proof): void {
+                if ($proof !== null) {
+                    return;
+                }
+                foreach (debug_backtrace(0) as $frame) {
+                    if (($frame['class'] ?? null) === ClosedInstall::class && $frame['function'] === '__construct') {
+                        $installation = $frame['args'][0] ?? null;
+                        self::assertInstanceOf(InstallEvidence::class, $installation);
+                        $proof = WeakReference::create($installation);
+                        break;
+                    }
+                }
+            });
+            $session->method('records')->willReturnCallback(static function (string $name) use ($source, &$proof, &$opened): iterable {
+                if ($name === 'views') {
+                    self::assertNotNull($proof);
+                    self::assertNull($proof->get(), 'The current operand retained its private installation through view hydration.');
+                    ++$opened;
+                }
+
+                return $source->records($name);
+            });
+
+            return $session;
+        };
+        $storage = self::createStub(ProjectFilesInterface::class);
+        $storage->method('projectKey')->willReturn($files->projectKey());
+        $storage->method('holdPair')->willReturn([$open, $open]);
+        $this->current()->compare($storage, $id, $id, $build, self::limits(), 1);
+        self::assertGreaterThanOrEqual(2, $opened);
+    }
+
+    #[Test]
+    #[TestWith(['graph'])]
+    #[TestWith(['views'])]
+    public function itKeepsMemoryAdviceWithoutPublishingInternalDiagnostics(string $section): void
+    {
+        [, $files, $id] = $this->recordSnapshot();
+        $build = hash('sha256', 'test-build');
+        $source = ($files->hold($id))($build);
+        $session = self::createStub(ImageSessionInterface::class);
+        $session->method('terminal')->willReturn($source->terminal());
+        $session->method('release')->willReturnCallback($source->release(...));
+        $session->method('records')->willReturnCallback(static function (string $name) use ($source, $section): iterable {
+            if ($section === $name) {
+                throw new DatabaseFailure('private-image-name: Check PHP memory_limit.');
+            }
+
+            return $source->records($name);
+        });
+        $storage = self::createStub(ProjectFilesInterface::class);
+        $storage->method('projectKey')->willReturn($files->projectKey());
+        $storage->method('hold')->willReturn(static fn(): ImageSessionInterface => $session);
+        $selection = $this->current()->fixed($storage, $id, $build, self::limits());
+        try {
+            $selection->export();
+            self::fail('Expected a deferred storage refusal.');
+        } catch (SnapshotReadFailure $failure) {
+            self::assertStringContainsString('memory_limit', $failure->getMessage());
+            self::assertStringNotContainsString('private-image-name', $failure->getMessage());
+        }
+    }
+
+    #[Test]
     public function itNeverAuthorizesRefreshOnContextMemoryRefusal(): void
     {
         [, $files, , $live] = $this->recordSnapshot();

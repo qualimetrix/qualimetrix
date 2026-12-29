@@ -26,7 +26,7 @@ final class StoredSnapshot
         private ?Closure $decode,
     ) {}
 
-    /** Live reuse and comparison require the entire assignment population before handoff. */
+    /** Live reuse requires the entire assignment population before handoff. */
     public function admit(): LoadedSnapshot
     {
         $loaded = $this->load();
@@ -42,7 +42,7 @@ final class StoredSnapshot
         try {
             return $this->load();
         } catch (RuntimeException $error) {
-            throw new SnapshotReadFailure('Cannot read snapshot graph.', previous: $error);
+            throw SnapshotReadFailure::during('graph', $error);
         }
     }
 
