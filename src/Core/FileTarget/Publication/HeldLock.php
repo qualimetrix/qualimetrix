@@ -74,63 +74,71 @@ final class HeldLock
 
     private function waitForLock(ResolvedTarget $lockFile, float $timeoutSeconds): void
     {
-        if (!$lockFile->sameAs(TargetPath::resolve($lockFile->spelling, $lockFile->membership()))) {
-            throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $lockFile->spelling, 'lock target changed before acquisition');
-        }
-
         $deadline = hrtime(true) / 1e9 + $timeoutSeconds;
+        $lockFile = self::prepareLock($lockFile);
+        $path = $lockFile->path?->value() ?? throw new LogicException('Lock path is missing');
         do {
-            $now = TargetPath::resolve($lockFile->spelling, $lockFile->membership());
             $this->assertActive($lockFile);
-            $path = self::lockPath($lockFile, $now);
-            if ($now->kind === TargetKind::Absent) {
-                self::createLockName($lockFile, $path);
-            }
-
             $this->handle = self::openLock($lockFile, $path);
-            if ($this->lockMatchesName($this->handle, $path)) {
+            if ($this->lockMatchesName($this->handle, $path, $lockFile)) {
                 $this->assertActive($lockFile);
 
                 return;
             }
             $this->closeHandle();
             usleep(10_000);
+            self::recheck($lockFile);
         } while (hrtime(true) / 1e9 < $deadline);
 
         throw new FileTargetFailure(FileTargetFailureKind::Unopenable, $lockFile->spelling, \sprintf('could not acquire the exclusive lock within %g seconds; another process may hold it', $timeoutSeconds));
     }
 
-    private static function lockPath(ResolvedTarget $judged, ResolvedTarget $now): string
+    private static function prepareLock(ResolvedTarget $judged): ResolvedTarget
     {
-        if ($now->kind !== TargetKind::Regular && $now->kind !== TargetKind::Absent) {
+        $now = self::recheck($judged);
+        if ($now->kind === TargetKind::Absent) {
+            $path = $now->path?->value() ?? throw new LogicException('Lock path is missing');
+            $now = self::createLockName($now, $path);
+        }
+        if ($now->kind !== TargetKind::Regular) {
             throw new FileTargetFailure(FileTargetFailureKind::Unopenable, $judged->spelling, 'lock target is not a regular file');
         }
 
-        return $now->path?->value() ?? throw new LogicException('Lock path is missing');
+        return $now;
     }
 
-    private static function createLockName(ResolvedTarget $lockFile, string $path): void
+    private static function recheck(ResolvedTarget $judged): ResolvedTarget
+    {
+        $now = TargetPath::resolve($judged->spelling, $judged->membership());
+        if (!$judged->sameAs($now) && !$judged->becameRegularFile($now)) {
+            throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $judged->spelling, 'lock target changed before acquisition');
+        }
+
+        return $now;
+    }
+
+    private static function createLockName(ResolvedTarget $lockFile, string $path): ResolvedTarget
     {
         $temporary = TemporarySibling::create(AbsolutePath::fromString(\dirname($path)), 0666);
         try {
             [$linked, $linkWarning] = NativeCall::attempt(static fn() => link($temporary->path()->value(), $path));
+            // Both the winning link and a competitor's name need a fresh judgment.
+            $now = self::recheck($lockFile);
             if (!$linked) {
-                clearstatcache(true, $path);
-                [$appeared] = NativeCall::attempt(static fn() => lstat($path));
-                if ($appeared === false) {
+                if ($now->kind === TargetKind::Absent) {
                     throw new FileTargetFailure(FileTargetFailureKind::NoHardLinks, $lockFile->spelling, 'filesystem cannot create a lock hard link', $linkWarning ?? 'unknown error');
                 }
 
-                return;
+                return $now;
             }
 
-            clearstatcache(true, $path);
-            [$named] = NativeCall::attempt(static fn() => lstat($path));
             $opened = fstat($temporary->handle());
-            if ($named === false || $opened === false || !FileIdentity::fromStat($named)->sameAs(FileIdentity::fromStat($opened))) {
+            if ($opened === false || $now->identity?->sameAs(FileIdentity::fromStat($opened)) !== true) {
                 $temporary->cleanupLinkedReferent($path);
                 throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $lockFile->spelling, 'new lock identity changed after linking');
             }
+
+            return $now;
         } finally {
             $temporary->discard();
         }
@@ -148,7 +156,7 @@ final class HeldLock
     }
 
     /** @param resource $handle */
-    private function lockMatchesName(mixed $handle, string $path): bool
+    private function lockMatchesName(mixed $handle, string $path, ResolvedTarget $judged): bool
     {
         [$locked, $warning] = NativeCall::attempt(static fn() => flock($handle, \LOCK_EX | \LOCK_NB));
         if (!$locked) {
@@ -167,7 +175,9 @@ final class HeldLock
         [$named] = NativeCall::attempt(static fn() => lstat($path));
         $opened = fstat($handle);
 
-        return $named !== false && $opened !== false && FileIdentity::fromStat($named)->sameAs(FileIdentity::fromStat($opened));
+        return $named !== false && $opened !== false
+            && $judged->identity?->sameAs(FileIdentity::fromStat($named)) === true
+            && $judged->identity->sameAs(FileIdentity::fromStat($opened));
     }
 
     public function release(): void

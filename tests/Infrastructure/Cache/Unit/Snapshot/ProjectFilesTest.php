@@ -59,6 +59,51 @@ final class ProjectFilesTest extends TestCase
     }
 
     #[Test]
+    public function itRechecksADirectoryCreatedDuringTheAbsenceProof(): void
+    {
+        $script = <<<'PHP'
+            namespace Qualimetrix\Infrastructure\Cache\Snapshot {
+                function lstat($path) {
+                    $stat = \lstat($path);
+                    if ($stat === false && basename($path) === 'history') {
+                        mkdir($path, 0700);
+                        if ($GLOBALS['unsafe']) {
+                            chmod($path, 0777);
+                        }
+                    }
+                    return $stat;
+                }
+                function file_exists($path) {
+                    if (basename($path) === 'intermediate' && !\file_exists($path)) {
+                        mkdir($path, 0700);
+                        return false;
+                    }
+                    return \file_exists($path);
+                }
+            }
+            namespace {
+                use Qualimetrix\Core\Path\AbsolutePath;
+                use Qualimetrix\Infrastructure\Cache\Snapshot\SnapshotRoot;
+                require $argv[1];
+                foreach (['history', 'intermediate/leaf', 'unsafe/history'] as $name) {
+                    $unsafe = str_starts_with($name, 'unsafe');
+                    try {
+                        $answers[] = SnapshotRoot::directory(AbsolutePath::fromString($argv[2] . '/' . $name), true);
+                    } catch (RuntimeException) {
+                        $answers[] = false;
+                    }
+                }
+                echo json_encode($answers, JSON_THROW_ON_ERROR);
+            }
+            PHP;
+        mkdir($this->base . '/unsafe', 0700);
+        $result = ChildProcess::run([\PHP_BINARY, '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', $this->base]);
+        self::assertSame(0, $result['exitCode'], $result['stderr']);
+        self::assertSame('', $result['stderr']);
+        self::assertSame([true, true, false], json_decode($result['stdout'], true, flags: \JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
     public function itRequiresPositiveEvidenceBeforeIgnoringARacingRemovalDuringProtection(): void
     {
         $this->publish(self::suffix());

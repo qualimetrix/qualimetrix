@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Cache\Snapshot;
 
+use Qualimetrix\Core\FileTarget\FileTargetFailure;
+use Qualimetrix\Core\FileTarget\FileTargetFailureKind;
 use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
 use Qualimetrix\Core\FileTarget\TargetKind;
@@ -48,6 +50,14 @@ final readonly class SnapshotRoot
             }
             CacheLayout::ensureDirectory($path);
         }
+        self::checkDirectory($directory);
+
+        return true;
+    }
+
+    private static function checkDirectory(AbsolutePath $directory): void
+    {
+        $path = $directory->value();
         if (!is_dir($path) || !is_executable($path) || realpath($path) !== $path) {
             throw new RuntimeException('Missing, inaccessible or indirect snapshot directory: ' . $path);
         }
@@ -55,8 +65,6 @@ final readonly class SnapshotRoot
         if ($reason !== null) {
             throw new CacheRootUntrusted($reason);
         }
-
-        return true;
     }
 
     private static function missing(string $path): bool
@@ -66,19 +74,59 @@ final readonly class SnapshotRoot
             return false;
         }
 
-        // Ask Core to prove the first missing component through a searchable parent.
-        // A failed stat of the full path can also mean an inaccessible ancestor.
+        // A concurrent mkdir can invalidate the absence proof. Advance only
+        // through verified directories, never retry a persistent stat failure.
+        $previous = '';
+        do {
+            $candidate = self::firstMissing($path);
+            if (\strlen($candidate) <= \strlen($previous)) {
+                throw new CacheRootUntrusted('Cannot verify snapshot directory absence: ' . $path);
+            }
+            if (self::absent($candidate)) {
+                return true;
+            }
+            $previous = $candidate;
+        } while ($candidate !== $path);
+
+        return false;
+    }
+
+    private static function firstMissing(string $path): string
+    {
         $candidate = $path;
         $parent = \dirname($candidate);
         while ($parent !== '/' && !file_exists($parent) && !is_link($parent)) {
             $candidate = $parent;
             $parent = \dirname($candidate);
         }
-        if (realpath($parent) !== $parent || TargetPath::resolve($candidate)->kind !== TargetKind::Absent) {
+        if (realpath($parent) !== $parent) {
             throw new CacheRootUntrusted('Cannot verify snapshot directory absence: ' . $path);
         }
 
-        return true;
+        return $candidate;
+    }
+
+    private static function absent(string $candidate): bool
+    {
+        try {
+            if (TargetPath::resolve($candidate)->kind !== TargetKind::Absent) {
+                throw new CacheRootUntrusted('Cannot verify snapshot directory absence: ' . $candidate);
+            }
+
+            return true;
+        } catch (FileTargetFailure $failure) {
+            if ($failure->kind !== FileTargetFailureKind::Directory) {
+                throw $failure;
+            }
+        }
+        clearstatcache(true, $candidate);
+        [$stat, $warning] = NativeCall::attempt(static fn() => lstat($candidate));
+        if ($stat === false || $warning !== null || ($stat['mode'] & 0170000) !== 0040000) {
+            throw new CacheRootUntrusted('Cannot verify concurrent snapshot directory: ' . $candidate);
+        }
+        self::checkDirectory(AbsolutePath::fromString($candidate));
+
+        return false;
     }
 
     public static function isProjectKey(string $key): bool

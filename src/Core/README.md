@@ -1045,6 +1045,9 @@ publication primitive for immediate replacement,
 and `HeldLock::acquire()` holds a named lock without truncating it, using a
 monotonic acquisition deadline. Native lock contention waits; another native
 lock failure refuses immediately with its cause.
+When a competing writer creates an absent lock, acquisition accepts a regular
+file only at the same resolved path under the same directory identities.
+Retries remain bound to the first accepted file.
 `HeldLock::pending()` lets the caller register `release()` before `acquireFor()`.
 That same object holds each descriptor before attempting the lock, including
 the interval between successful acquisition and name verification. Release

@@ -63,6 +63,14 @@ final readonly class ResolvedTarget
             && $this->inspection->sameDirectoriesAs($other->inspection);
     }
 
+    public function becameRegularFile(self $other): bool
+    {
+        return $this->kind === TargetKind::Absent
+            && $other->kind === TargetKind::Regular
+            && $this->path?->value() === $other->path?->value()
+            && $this->inspection->sameDirectoriesAs($other->inspection);
+    }
+
     private function sameLocationAs(self $other): bool
     {
         return $this->kind === $other->kind

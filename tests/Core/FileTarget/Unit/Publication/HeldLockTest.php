@@ -125,6 +125,90 @@ PHP;
     }
 
     #[Test]
+    public function itContendsOnTheLockAnotherPublisherCreatedAtTheJudgedName(): void
+    {
+        $base = realpath(sys_get_temp_dir()) . '/qmx-lock-' . bin2hex(random_bytes(6));
+        mkdir($base, 0700);
+        $path = $base . '/lock';
+        $absent = TargetPath::resolve($path);
+        $first = HeldLock::acquire(TargetPath::resolve($path), 0.2);
+        try {
+            $inode = fileinode($path);
+            try {
+                HeldLock::acquire($absent, 0.01);
+                self::fail('The second writer bypassed the existing lock.');
+            } catch (FileTargetFailure $failure) {
+                self::assertSame(FileTargetFailureKind::Unopenable, $failure->kind);
+                self::assertStringContainsString('another process', $failure->getMessage());
+            }
+            $first->release();
+            $second = HeldLock::acquire($absent, 0.2);
+            $second->release();
+            self::assertSame($inode, fileinode($path));
+        } finally {
+            $first->release();
+            unlink($path);
+            rmdir($base);
+        }
+    }
+
+    #[Test]
+    public function itRefusesAFirstLockInAReplacementDirectory(): void
+    {
+        $base = realpath(sys_get_temp_dir()) . '/qmx-lock-' . bin2hex(random_bytes(6));
+        mkdir($base, 0700);
+        $absent = TargetPath::resolve($base . '/lock');
+        rename($base, $base . '.old');
+        mkdir($base, 0700);
+        touch($base . '/lock');
+        try {
+            $this->expectException(FileTargetFailure::class);
+            HeldLock::acquire($absent, 0.2);
+        } finally {
+            unlink($base . '/lock');
+            rmdir($base);
+            rmdir($base . '.old');
+        }
+    }
+
+    #[Test]
+    public function itRechecksTheNameAfterLosingTheCreationRace(): void
+    {
+        if (\DIRECTORY_SEPARATOR !== '/') {
+            self::markTestSkipped('Requires symbolic links.');
+        }
+        $base = realpath(sys_get_temp_dir()) . '/qmx-lock-' . bin2hex(random_bytes(6));
+        mkdir($base, 0700);
+        touch($base . '/other');
+        $script = <<<'PHP'
+            namespace Qualimetrix\Core\FileTarget\Publication {
+                function link($source, $destination) {
+                    \symlink('other', $destination);
+                    return false;
+                }
+            }
+            namespace {
+                require $argv[1];
+                $target = \Qualimetrix\Core\FileTarget\Resolution\TargetPath::resolve($argv[2]);
+                try {
+                    \Qualimetrix\Core\FileTarget\Publication\HeldLock::acquire($target, 0.2);
+                } catch (\Qualimetrix\Core\FileTarget\FileTargetFailure $error) {
+                    echo $error->kind->name;
+                }
+            }
+            PHP;
+        try {
+            $result = ChildProcess::run([\PHP_BINARY, '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', $base . '/lock']);
+            self::assertSame(0, $result['exitCode'], $result['stderr']);
+            self::assertSame('IdentityChanged', $result['stdout']);
+        } finally {
+            unlink($base . '/lock');
+            unlink($base . '/other');
+            rmdir($base);
+        }
+    }
+
+    #[Test]
     public function itOpensAnExistingLockWithoutChangingItsContent(): void
     {
         $path = tempnam(sys_get_temp_dir(), 'qmx-lock-');
@@ -136,6 +220,43 @@ PHP;
             $lock->release();
             self::assertSame('sentinel', file_get_contents($path));
         } finally {
+            unlink($path);
+        }
+    }
+
+    #[Test]
+    public function itStaysBoundToTheFirstLockWhileWaiting(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'qmx-lock-');
+        self::assertIsString($path);
+        $first = HeldLock::acquire(TargetPath::resolve($path), 0.2);
+        $script = <<<'PHP'
+            namespace Qualimetrix\Core\FileTarget\Publication {
+                function usleep($duration) {
+                    $path = $GLOBALS['argv'][2];
+                    \rename($path, $path . '.previous');
+                    \touch($path);
+                }
+            }
+            namespace {
+                require $argv[1];
+                $target = \Qualimetrix\Core\FileTarget\Resolution\TargetPath::resolve($argv[2]);
+                try {
+                    \Qualimetrix\Core\FileTarget\Publication\HeldLock::acquire($target, 0.5);
+                } catch (\Qualimetrix\Core\FileTarget\FileTargetFailure $error) {
+                    echo $error->kind->name;
+                }
+            }
+            PHP;
+        try {
+            $result = ChildProcess::run([\PHP_BINARY, '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', $path]);
+            self::assertSame(0, $result['exitCode'], $result['stderr']);
+            self::assertSame('IdentityChanged', $result['stdout']);
+        } finally {
+            $first->release();
+            if (is_file($path . '.previous')) {
+                unlink($path . '.previous');
+            }
             unlink($path);
         }
     }

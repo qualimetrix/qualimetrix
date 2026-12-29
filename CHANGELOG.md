@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Concurrent first snapshot saves can share newly created history directories and a lock without losing a publication to the creation race.
 - Quoted numeric metric keys in computed formulas now report an unknown key (exit 3) instead of an internal error (exit 5).
 - `snapshot:diff` frees both graphs before comparing architecture views, reducing peak memory on large comparisons.
 - LCOM, TCC and LCC now recognize shared reads of the literal property `'*'`, including through traits.
