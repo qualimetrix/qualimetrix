@@ -88,21 +88,24 @@ final class SnapshotQueriesTest extends TestCase
     #[Test]
     public function itRequiresFixedMetricInputsAndRejectsLiveOptionsWithoutAnalysis(): void
     {
-        $fixed = '--snapshot=' . str_repeat('a', 64);
+        $fixed = '--snapshot=' . $this->json(0, 'create', '--workers=0')['id'];
+        $before = glob($this->root . '/cache/snapshots/*/*.qmx');
+        self::assertIsArray($before);
+        self::assertCount(1, $before);
+        self::assertStringContainsString('required', $this->json(3, 'metrics:show', 'class:App\Reader')['error']);
+        self::assertStringContainsString('required', $this->json(3, 'metrics:rank', 'complexity.wmc', $fixed)['error']);
         foreach ([
-            ['metrics:show', 'class:App\Reader'],
             ['metrics:show', 'class:App\Reader', '--snapshot='],
             ['metrics:rank', 'complexity.wmc', '--level=class'],
-            ['metrics:rank', 'complexity.wmc', $fixed],
             ['metrics:rank', 'complexity.wmc', '--level=class', '--snapshot=short'],
             ['metrics:rank', 'complexity.wmc', '--level=class', $fixed, '--limit=01'],
             ['metrics:rank', 'complexity.wmc', '--level=class', $fixed, '--verify'],
             ['metrics:show', 'class:App\Reader', $fixed, '--no-refresh'],
-            ['metrics:show', 'class:App\Reader', $fixed, 'src'],
+            ['metrics:rank', 'complexity.wmc', '--level=class', $fixed, 'src'],
         ] as $arguments) {
             self::assertArrayHasKey('error', $this->json(3, ...$arguments));
         }
-        self::assertDirectoryDoesNotExist($this->root . '/cache/snapshots');
+        self::assertSame($before, glob($this->root . '/cache/snapshots/*/*.qmx'));
     }
 
     #[Test]
@@ -137,6 +140,51 @@ final class SnapshotQueriesTest extends TestCase
         $this->json(3, 'metrics:rank', 'unknown.key', '--level=class', $fixed);
         $this->json(3, 'metrics:rank', 'complexity.wmc', '--level=class', '--min=1e9999', $fixed);
         $this->json(3, ...[...$args, '--consumers=modules', '--marked=modules']);
+    }
+
+    #[Test]
+    #[TestWith(['covered', 'covered', null])]
+    #[TestWith(['partial', 'covered', null])]
+    #[TestWith(['named', 'narrowed', 'explicit-files'])]
+    #[TestWith(['excluded', 'covered', 'exclude'])]
+    #[TestWith(['root', 'unknown', 'no-declared-code'])]
+    #[TestWith(['subset', 'unmeasured', 'no-declared-code'])]
+    public function itKeepsTheObservedScopeIndependentOfCompletenessAndCallerCounts(string $selection, string $scope, ?string $reason): void
+    {
+        $src = $this->project . '/src';
+        file_put_contents($src . '/A.php', '<?php namespace App; class Reader { function read() {} }');
+        file_put_contents($src . '/B.php', '<?php namespace App; class Request { function run() { new Reader; } }');
+        if ($selection === 'partial') {
+            file_put_contents($src . '/bad.php', '<?php class {');
+        }
+        if (!\in_array($selection, ['root', 'subset'], true)) {
+            file_put_contents($this->project . '/composer.json', '{"autoload":{"psr-4":{"App\\\\":"src/"}}}');
+        }
+        if ($selection === 'excluded') {
+            file_put_contents($this->project . '/qmx.yaml', "\nexclude: [{exact: src/B.php}]\n", \FILE_APPEND);
+        }
+        $paths = match ($selection) {
+            'root' => ['.'],
+            'named' => ['src/A.php'],
+            default => [],
+        };
+        $id = $this->json(0, 'create', '--workers=0', ...$paths)['id'];
+        $outside = \in_array($selection, ['named', 'excluded'], true);
+        foreach (['consumers', 'marked'] as $mode) {
+            $result = $this->runCli('metrics:rank', 'complexity.wmc', '--level=class', '--' . $mode . '=modules', '--snapshot=' . $id, '--format=json');
+            self::assertSame(0, $result['exitCode'], $result['stderr']);
+            $answer = json_decode($result['stdout'], true, flags: \JSON_THROW_ON_ERROR);
+            self::assertSame($selection !== 'partial', $answer['complete']);
+            self::assertSame($selection === 'partial', str_contains($result['stderr'], 'incomplete analysis'));
+            self::assertSame($scope, $answer['measurement']['scope']);
+            self::assertSame($reason === null ? [] : [$reason], $answer['measurement']['reasons']['items']);
+            self::assertSame(['excluded' => 0, 'generated' => 0], $answer['measurement']['exclusions']);
+            self::assertSame($outside ? 0 : 1, $answer['join']['total']);
+            if ($mode === 'consumers') {
+                self::assertSame($outside ? 0 : 1, $answer['join']['positive']);
+                self::assertSame(1, $answer['join']['zero']);
+            }
+        }
     }
 
     #[Test]
@@ -175,6 +223,12 @@ final class SnapshotQueriesTest extends TestCase
         self::assertSame(0, $check['exitCode'], $check['stdout'] . $check['stderr']);
         self::assertSame(1, preg_match('/^Snapshot: (\S+)$/m', $check['stderr'], $match), $check['stderr']);
         $fixed = '--snapshot=' . $match[1];
+        foreach (['--consumers=', '--marked='] as $option) {
+            $args = ['metrics:rank', 'complexity.wmc', '--level=class', $fixed];
+            $unavailable = $this->json(0, ...[...$args, $option . 'modules']);
+            self::assertSame('unavailable', $unavailable['measurement']['status']);
+            self::assertStringContainsString('view', $this->json(3, ...[...$args, $option . 'absent'])['error']);
+        }
         foreach ([['metrics:show', 'class:App\Reader', $fixed], ['metrics:rank', 'complexity.wmc', '--level=class', $fixed]] as $args) {
             $answer = $this->json(0, ...$args);
             self::assertSame('fixed snapshot', $answer['status']);

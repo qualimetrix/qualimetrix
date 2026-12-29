@@ -74,14 +74,15 @@ final class MetricOutput
      */
     private static function section(string $label, array $section, string $indent): iterable
     {
-        $preview = \count($section) === 3 && isset($section['items'], $section['total'], $section['omitted']);
+        $preview = isset($section['items'], $section['total'], $section['omitted']);
         if (!$preview && !array_is_list($section)) {
             yield from self::record($label, $section, $indent);
 
             return;
         }
         $items = $preview ? $section['items'] : $section;
-        yield $indent . $label . ': ' . \count($items) . ' of ' . ($section['total'] ?? \count($items));
+        $extra = isset($section['singletons']) ? '  singletons=' . $section['singletons'] : '';
+        yield $indent . $label . ': ' . \count($items) . ' of ' . ($section['total'] ?? \count($items)) . $extra;
         foreach ($items as $index => $item) {
             if (\is_array($item)) {
                 yield from self::record((string) ($index + 1), $item, $indent . '  ');

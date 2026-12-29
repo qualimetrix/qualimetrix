@@ -61,7 +61,7 @@ final class MetricOutputTest extends TestCase
         ];
         $answer = QueryAnswer::metrics(self::HEADER + [
             'totals' => ['inconclusiveQuality' => ['unknown' => 1, 'lower-bound' => 2, 'saturated' => 3]],
-            'join' => ['provisional' => true, 'directions' => ['items' => [], 'total' => 2, 'omitted' => 2]],
+            'join' => ['provisional' => true, 'directions' => ['items' => [], 'total' => 2, 'omitted' => 2, 'singletons' => 1]],
             'rows' => ['items' => [$row], 'total' => 4, 'omitted' => 3],
         ]);
         $json = json_decode($answer->render('json'), true, flags: \JSON_THROW_ON_ERROR);
@@ -73,6 +73,8 @@ final class MetricOutputTest extends TestCase
         self::assertSame([['%' => '%25%FF'], ['%' => '%25%FF']], array_column($sites['items'], 'target'));
         self::assertSame($site['file'], $sites['items'][0]['file']);
         $text = $answer->render('text');
+        self::assertStringContainsString('directions: 0 of 2', $text);
+        self::assertStringContainsString('singletons=1', $text);
         self::assertSame(2, substr_count($text, 'target={"%":"%25%FF"}'));
         self::assertSame(2, substr_count($text, 'file="a\n\u001b\u202e"'));
         foreach (['Incomplete analysis.', 'scope=narrowed', 'quality=lower-bound', 'provisional=true', 'inconclusiveQuality: unknown=1  lower-bound=2  saturated=3', 'sites omitted 1', 'directions omitted 2', 'rows omitted 3'] as $fact) {

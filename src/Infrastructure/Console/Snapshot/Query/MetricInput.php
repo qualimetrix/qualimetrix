@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Snapshot\Query;
 
+use InvalidArgumentException;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputDefinition;
@@ -17,7 +18,7 @@ final readonly class MetricInput
 
     public function __construct(private InputInterface $input)
     {
-        $this->id = CommandLineSpelling::of($input->getOption('snapshot'), '--snapshot');
+        $this->id = CommandLineSpelling::option($input, 'snapshot') ?? throw new InvalidArgumentException('A full --snapshot=ID is required.');
         $this->limit = (int) $input->getOption('limit');
     }
 
@@ -54,7 +55,8 @@ final readonly class MetricInput
     {
         return [
             'key' => CommandLineSpelling::requiredArgument($this->input, 'metric'),
-            'level' => CommandLineSpelling::of($this->input->getOption('level'), '--level'),
+            'level' => CommandLineSpelling::option($this->input, 'level')
+                ?? throw new InvalidArgumentException('--level is required: project, namespace, file, class, method or function.'),
             'minimum' => CommandLineSpelling::option($this->input, 'min'),
             'consumers' => CommandLineSpelling::option($this->input, 'consumers'),
             'marked' => CommandLineSpelling::option($this->input, 'marked'),

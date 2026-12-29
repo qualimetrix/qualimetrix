@@ -13,6 +13,7 @@ use Qualimetrix\Analysis\Snapshot\Query\Graph\QuestionNames;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\MetricJoin;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\MetricRanking;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\RankCriteria;
+use RuntimeException;
 
 final readonly class MetricQuestions
 {
@@ -47,14 +48,19 @@ final readonly class MetricQuestions
             ? $show($this->request, $this->limit)
             : $this->ranking($this->request, $rank, $stored, $checkpoint);
         $summary = array_intersect_key($stored->summary, array_flip(['id', 'created', 'complete', 'status', 'scope', 'warning']));
-        if ($data['measurement']['mode'] === 'none') {
-            $data['measurement']['status'] = 'unavailable';
+        if ($data['measurement']['status'] === 'unavailable') {
             $data['guidance'] = 'Create a measured snapshot with check --snapshot or snapshot:create.';
-        } else {
-            $data['measurement']['status'] = 'available';
         }
         $answer = $summary + $data;
-        $checkpoint(self::renderBytes($answer));
+        $bytes = self::renderBytes($answer);
+        try {
+            $checkpoint($bytes);
+        } catch (RuntimeException $error) {
+            if (!str_contains($error->getMessage(), 'memory_limit')) {
+                throw $error;
+            }
+            throw new InvalidArgumentException('Insufficient memory for the metric answer. Reduce --limit or check PHP memory_limit.', previous: $error);
+        }
 
         return $answer;
     }
@@ -67,6 +73,9 @@ final readonly class MetricQuestions
      */
     private function ranking(RankCriteria $criteria, Closure $rank, StoredSnapshot $stored, Closure $checkpoint): array
     {
+        if ($criteria->view !== null && !\in_array($criteria->view, $stored->summary['views'], true)) {
+            throw new InvalidArgumentException('Unknown architecture view. Use snapshot:show to list the saved views.');
+        }
         $loaded = $criteria->mode === null ? null : $stored->graph();
         $data = $rank($criteria->key, $criteria->level, $this->limit, $loaded);
         if ($data['measurement']['mode'] === 'none') {

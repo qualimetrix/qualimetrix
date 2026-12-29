@@ -109,7 +109,7 @@ src/Core/SourceText/SourceBytes.php	12	coupling.cbo	21 -- Snapshot answers and e
 src/Core/Symbol/ClassType.php	8	coupling.cbo	24 -- Graph and installation records preserve the same declaration kind used by analysis.
 src/Core/Symbol/DeclarationPath.php	19	coupling.cbo	26 -- Restoring occurrence sites requires the exact declaration identity used by the measured graph.
 src/Infrastructure/Console/Application/Application.php	53	coupling.cbo	21 -- The outer command boundary must trap working-directory warnings before routing a refusal.
-src/Infrastructure/Console/Application/CommandLoading/ProductCommandLoader.php	48	coupling.cbo	40 -- A single explicit lazy map keeps the full command family discoverable without container construction.
+src/Infrastructure/Console/Application/CommandLoading/ProductCommandLoader.php	44	coupling.cbo	40 -- A single explicit lazy map keeps the full command family discoverable without container construction.
 src/Infrastructure/Console/Invocation/CommandLineSpelling.php	24	coupling.cbo	33 -- Early cache protection and bound commands must agree on valid embedded option spellings.
 src/Infrastructure/Console/RunTarget/RunTargets.php	25	coupling.cbo	21 -- Export reuses target judgment and the standard input protection and claim lifecycle.
 src/Infrastructure/Console/Snapshot/Export/SnapshotExportCommand.php	26	coupling.cbo	21 -- One delivery adapter joins preflight, guarded output and complete DOT or JSON publication.
@@ -204,7 +204,7 @@ src/Infrastructure/Console/Snapshot/Export/Document/DotInput.php	23	coupling.ins
 src/Infrastructure/Console/Snapshot/Export/SnapshotExportCommand.php	27	coupling.instability	0.900001 -- One delivery adapter joins preflight, guarded output and complete DOT or JSON publication.
 src/Infrastructure/Console/Snapshot/History/SnapshotCreateCommand.php	16	coupling.instability	0.833334 -- This entry point binds the shared analysis option groups before requesting a recording.
 src/Infrastructure/Console/Snapshot/History/SnapshotShowCommand.php	16	coupling.instability	0.846154 -- The command validates mutually exclusive offline and current options before choosing a read.
-src/Infrastructure/Console/Snapshot/Query/SnapshotDiffCommand.php	18	coupling.instability	0.800001 -- The command joins the two fixed operands and their completeness in one response.
+src/Infrastructure/Console/Snapshot/Query/SnapshotDiffCommand.php	15	coupling.instability	0.800001 -- The command joins the two fixed operands and their completeness in one response.
 src/Infrastructure/DependencyInjection/Configuration/ConfigurationConfigurator.php	20	coupling.instability	0.800001 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
 src/Infrastructure/DependencyInjection/RuleCatalog/ConfigurationValidatorCompilerPass.php	29	coupling.instability	0.800001 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
 src/Infrastructure/Parallel/Bootstrap/WorkerBootstrap.php	35	coupling.instability	0.882354 -- The worker-side composition rebuilds the registered collector, parser and source-control services for its few task consumers; moving the assembly only transfers those required dependencies.
