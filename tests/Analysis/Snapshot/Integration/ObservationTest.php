@@ -92,6 +92,8 @@ use Traversable;
 use UnexpectedValueException;
 use WeakReference;
 
+require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
+
 #[CoversClass(ObservationAssembler::class)]
 #[CoversClass(ClosedInstall::class)]
 #[CoversClass(CaptureInvocation::class)]
@@ -1695,8 +1697,6 @@ final class ObservationTest extends TestCase
     {
         self::assertFalse(getenv('QMX_OBSERVATION_CHILD'), 'Xdebug develop is still active in the lifetime test child.');
         $root = \dirname(__DIR__, 4);
-        require_once $root . '/scripts/subprocess/ChildProcess.php';
-
         $test = self::class . '::' . $this->nameWithDataSet();
         $result = ChildProcess::run([
             \PHP_BINARY, 'vendor/bin/phpunit', '--configuration=phpunit.xml.dist',
