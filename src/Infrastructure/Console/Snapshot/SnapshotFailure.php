@@ -85,7 +85,7 @@ final class SnapshotFailure extends RuntimeException implements EnvironmentFailu
         if ($primary !== null && !$primary instanceof CancelledException) {
             $message .= ' ' . $primary->getMessage();
         }
-        if ($cleanup !== null) {
+        if ($cleanup !== null && !$cleanup instanceof CancelledException) {
             $message .= ' Snapshot cleanup failed: ' . $cleanup->getMessage();
         }
 

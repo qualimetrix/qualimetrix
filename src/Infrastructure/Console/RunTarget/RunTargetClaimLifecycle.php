@@ -53,6 +53,7 @@ final class RunTargetClaimLifecycle
             fn(): bool => $this->targets->outputAttempted(),
         );
         $this->signals = StagedSignalGuard::start();
+        $this->signals?->assertNotInterrupted();
         $this->targets->claim($judged);
         $this->targets->verify(TargetAccess::identities($judged), $hasStandardOutputReport ? ProcessStreams::identity(1) : null);
     }

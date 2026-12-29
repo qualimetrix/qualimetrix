@@ -7,6 +7,7 @@ namespace Qualimetrix\Infrastructure\Cache\Snapshot;
 use Closure;
 use Qualimetrix\Core\FileTarget\Publication\StagedReplacement;
 use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\WorkspaceCleanup;
 
 final readonly class PendingFile
 {
@@ -35,7 +36,7 @@ final readonly class PendingFile
 
     public function discard(): void
     {
-        $this->stage->discard();
+        WorkspaceCleanup::protect($this->stage->discard(...));
     }
 
     /**

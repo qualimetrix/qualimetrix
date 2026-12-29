@@ -37,7 +37,9 @@ final class StagedSignalGuard
             }
         }
         $guard = new self($ownerPid);
-        return $guard->register() ? $guard : null;
+        // A handler may already have run before registration finished. Its
+        // latch must reach the caller even if the partial registration closed.
+        return $guard->register() || $guard->interrupted !== null ? $guard : null;
     }
 
     public static function isInterruptionExitCode(int $exitCode): bool
