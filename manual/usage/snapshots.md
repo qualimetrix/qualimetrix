@@ -153,9 +153,11 @@ For a class **declaration** metric, choose at most one option:
 Check provisional views, uncertain owners, unassigned names and endpoints
 outside the observed assignments. A caller outside the analysed paths cannot
 contribute. A caller with no assigned layer contributes no consumer layer.
-`measurement.recordedExclusions` counts only files recorded by collection.
-A selector can skip files or whole directories before collection, leaving
-only an `exclude` scope reason. The number of skipped files is then unknown.
+In `measurement.recordedExclusions`, `excluded` counts explicitly named
+entries removed by selectors. A directory counts once regardless of its
+contents. `generated` counts skipped generated files. Paths skipped during
+directory traversal may leave only an `exclude` scope reason. The number of
+files skipped by selectors is then unknown.
 `measurement.status` is `unavailable` if the analysis did not
 measure metrics (exit 0). Create a measured snapshot explicitly; reading
 the old ID never starts another analysis. An unknown key on a measured
@@ -453,8 +455,10 @@ vendor/bin/qmx snapshot:export --path=src --path=lib --format=dot
 ```
 
 Text and JSON previews have stable order and report truncation, including
-nested lists. `--limit` defaults to 50. Unknown classes, views or groups
-exit 3 with a short list of nearby names. A parse failure can leave a valid
+nested lists. `--limit` defaults to 50. Graph and view queries suggest nearby
+names for unknown classes, views or groups (exit 3). Metric queries require
+exact keys and view names. To list views, run `snapshot:show ID` with the
+same ID and cache directory. A parse failure can leave a valid
 snapshot with `complete: false` and `failures`. Queries warn; a missing link
 in that result proves little. Export refuses incomplete evidence with exit 4.
 
