@@ -19,12 +19,7 @@ final class MeasurementSubjects
 {
     /** @var array<string,true> */
     private array $missingFiles;
-    /** @var array<string,string> */
-    private array $logical = [];
-    /** @var array<string,bool> */
-    private array $linked = [];
-    /** @var array<string,true> */
-    private array $folds = [];
+    private readonly MeasurementOverlays $overlays;
     private readonly MeasurementCallables $callables;
 
     /**
@@ -36,11 +31,12 @@ final class MeasurementSubjects
     public function __construct(
         private readonly Closure $checkpoint,
         private readonly array $roster,
-        private readonly ?array $names,
-        private readonly ?array $canonicalByFold = null,
+        ?array $names,
+        ?array $canonicalByFold = null,
     ) {
         $this->missingFiles = $roster['measuredFiles'];
         $this->callables = new MeasurementCallables($checkpoint);
+        $this->overlays = new MeasurementOverlays($checkpoint, $names, $canonicalByFold);
     }
 
     /** @param list<mixed> $metadata */
@@ -61,7 +57,10 @@ final class MeasurementSubjects
             }
             $this->site($kind, $canonical, $line);
             $this->callables->check($kind, $canonical, $metadata);
-            $this->link($kind, $id, $logical, $canonical, $path);
+            if (\in_array($kind, ['class', 'logical'], true)) {
+                $name = $path->toString();
+                $this->overlays->link($id, $logical, $canonical, $name, ClassNameSpelling::fold($name));
+            }
             $aggregates?->accept($kind, ClassNameSpelling::fold($path->namespace ?? ''));
         } catch (TypeError|InvalidArgumentException) {
             throw new UnexpectedValueException('Invalid metric subject.');
@@ -120,43 +119,6 @@ final class MeasurementSubjects
         unset($this->missingFiles[$file]);
     }
 
-    private function link(string $kind, int $id, ?int $logical, string $canonical, SymbolPath $path): void
-    {
-        if ($kind === 'logical') {
-            $size = \count($this->logical);
-            if (($size & ($size - 1)) === 0) {
-                ($this->checkpoint)(480 * $size);
-            }
-            // Sparse IDs must not trigger an unbudgeted packed-to-hash conversion.
-            $key = 'logical:' . $id;
-            $this->logical[$key] = $path->toString();
-            if ($this->names === null) {
-                $this->checkSpelling($this->logical[$key]);
-            }
-            $this->linked[$key] = false;
-        } elseif ($logical !== null) {
-            $key = 'logical:' . $logical;
-            $name = $this->logical[$key] ?? throw new UnexpectedValueException('Missing logical class overlay.');
-            $matches = $this->names === null
-                ? ClassNameSpelling::fold($path->toString()) === ClassNameSpelling::fold($name)
-                : ($this->names[$canonical] ?? null) === $name;
-            if (!$matches) {
-                throw new UnexpectedValueException('Wrong logical class overlay.');
-            }
-            $this->linked[$key] = true;
-        }
-    }
-
-    private function checkSpelling(string $name): void
-    {
-        ($this->checkpoint)(1024 + \strlen($name));
-        $fold = ClassNameSpelling::fold($name);
-        if (isset($this->folds[$fold]) || ($this->canonicalByFold !== null && ($this->canonicalByFold[$fold] ?? null) !== $name)) {
-            throw new UnexpectedValueException('Invalid logical class spelling.');
-        }
-        $this->folds[$fold] = true;
-    }
-
     public function finish(): void
     {
         if ($this->callables->declarations() !== \count($this->roster['declarationLines'])) {
@@ -165,8 +127,6 @@ final class MeasurementSubjects
         if ($this->missingFiles !== []) {
             throw new UnexpectedValueException('Incomplete measured file set.');
         }
-        if (\in_array(false, $this->linked, true)) {
-            throw new UnexpectedValueException('Unlinked logical class overlay.');
-        }
+        $this->overlays->finish();
     }
 }

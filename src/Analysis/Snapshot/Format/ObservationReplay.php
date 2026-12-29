@@ -7,16 +7,13 @@ namespace Qualimetrix\Analysis\Snapshot\Format;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphRecords;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
-use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Run\Contract\Observation\RosterRecords;
-use Qualimetrix\Analysis\Run\Contract\Observation\SourceRecord;
 use Qualimetrix\Analysis\Snapshot\Capture\ClosedInstall;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallEvidence;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Analysis\Snapshot\Format\Installation\InstallRecords;
-use Throwable;
 use UnexpectedValueException;
 
 /** @phpstan-import-type Projection from RosterRecords as Roster */
@@ -24,8 +21,22 @@ final readonly class ObservationReplay
 {
     public function __construct(private InstallLimits $limits, private string $build, private AssignmentRecordsInterface $assignments) {}
 
-    public function restore(RecordCursor $cursor, string $projectKey, string $id, string $suffix, ?AnalysisObservation $accepted): LoadedSnapshot
-    {
+    /**
+     * Return verified declaration spellings and the two remaining lazy sections on the same image.
+     *
+     * @param array<string,string>|null $expected
+     *
+     * @return array{LoadedSnapshot,array<string,string>,iterable<list<mixed>>,iterable<list<mixed>>}
+     */
+    public function restore(
+        ImageSessionInterface $session,
+        string $projectKey,
+        string $id,
+        string $suffix,
+        ?AnalysisObservation $accepted,
+        ?array $expected,
+    ): array {
+        $cursor = new RecordCursor($session, $expected);
         [$scope, $roster, $schedule, $install, $closed, $graph] = $this->prefix($cursor, $projectKey);
         $entries = $this->limits->maxEntries;
         $bytes = $this->limits->maxBytes;
@@ -58,10 +69,8 @@ final readonly class ObservationReplay
             $cursor->checkMemory();
             $names[$class->declaration->toCanonical()] = $class->logical->symbolPath->toString();
         }
-        unset($declarations);
-        $cursor->verifyMeasurements($loaded, $names);
 
-        return $loaded;
+        return [$loaded, $names, RecordCursor::tuples($session, 'summary', $expected), RecordCursor::tuples($session, 'measurement', $expected)];
     }
 
     /** @param list<string> $names */
@@ -112,12 +121,14 @@ final readonly class ObservationReplay
      */
     private function prefix(RecordCursor $cursor, string $projectKey): array
     {
-        [$sources, $scope] = self::selection($cursor, $this->limits);
+        $sources = $cursor->sources($this->limits->maxEntries);
+        $cursor->enter('scope');
+        $scope = ScopeRecord::read($cursor, $this->limits->maxEntries);
         $cursor->enter('schedule');
         $schedule = $this->schedule($cursor);
         $entries = $this->limits->maxEntries;
         $bytes = $this->limits->maxBytes;
-        $roster = self::roster($cursor, $this->limits, $sources, $scope);
+        $roster = $cursor->roster($this->limits, $sources, $scope);
         $install = InstallRecords::decode($cursor->section('install'), $entries, $bytes);
         [$project, $paths] = $install->metadata['project'][0];
         if ($scope[1] !== $paths || !str_starts_with($project, '/') || hash('sha256', $project) !== $projectKey) {
@@ -127,70 +138,6 @@ final readonly class ObservationReplay
         $graph = GraphRecords::decode($cursor->section('graph'), $closed, $entries, $bytes, $cursor->checkpoint);
 
         return [$scope, $roster, $schedule, $install, $closed, $graph];
-    }
-
-    /** @return Roster */
-    public static function measuredRoster(ImageSessionInterface $session, InstallLimits $limits): array
-    {
-        $cursor = new RecordCursor($session, isRosterOnly: true);
-        try {
-            [$sources, $scope] = self::selection($cursor, $limits);
-            $roster = self::roster($cursor, $limits, $sources, $scope);
-            $publication = $cursor->publication();
-            if ($publication->scope !== ScopeRecord::key($scope)) {
-                throw new UnexpectedValueException('Snapshot scope contradicts its terminal.');
-            }
-        } catch (Throwable $failure) {
-            $cursor->fail($failure);
-        }
-        $summary = SnapshotSummary::read($session, $publication, $limits);
-        if ($summary['files'] !== \count($roster['analyzedFiles']) || $summary['declarations'] !== \count($roster['declarationLines'])
-            || \count($summary['failures']) !== \count($roster['failures'])) {
-            throw new UnexpectedValueException('Snapshot roster contradicts the summary.');
-        }
-        foreach ($roster['failures'] as $index => [$path, $code]) {
-            if ($summary['failures'][$index] !== [$code, $path]) {
-                throw new UnexpectedValueException('Snapshot failures contradict the summary.');
-            }
-        }
-
-        return $roster;
-    }
-
-    /**
-     * @param list<SourceOutcome> $sources
-     * @param list<mixed> $scope
-     *
-     * @return Roster
-     */
-    private static function roster(RecordCursor $cursor, InstallLimits $limits, array $sources, array $scope): array
-    {
-        $cursor->checkMemory(2 * 80 * \count($sources));
-        $roster = RosterRecords::decode($cursor->section('roster'), $sources, $limits->maxEntries, $limits->maxBytes);
-        $cursor->checkMemory(32 * \count($roster['roots']));
-        if ([$scope[1], $scope[5]] !== [array_column($roster['roots'], 0), $roster['selection']['policy']]) {
-            throw new UnexpectedValueException('Snapshot scope contradicts the measured selection.');
-        }
-
-        return $roster;
-    }
-
-    /** @return array{list<SourceOutcome>,list<mixed>} */
-    private static function selection(RecordCursor $cursor, InstallLimits $limits): array
-    {
-        $cursor->enter('sources');
-        $count = $cursor->take('sources', 2)[1];
-        if (!\is_int($count) || $count < 0 || $count > $limits->maxEntries) {
-            throw new UnexpectedValueException('Invalid snapshot source count.');
-        }
-        $sources = [];
-        for ($i = 0; $i < $count; ++$i) {
-            $sources[] = SourceRecord::decode($cursor->tuple('source'));
-        }
-
-        $cursor->enter('scope');
-
-        return [$sources, ScopeRecord::read($cursor, $limits->maxEntries)];
     }
 
     /** @return array{bool, bool, list<string>|null} */

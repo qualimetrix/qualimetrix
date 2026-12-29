@@ -6,10 +6,9 @@ namespace Qualimetrix\Analysis\Snapshot\Format\Measurement\Lookup;
 
 use Closure;
 use InvalidArgumentException;
-use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementCatalog;
 use UnexpectedValueException;
 
-final class SubjectDetails
+final class SubjectDetails implements SubjectProjectionInterface
 {
     private readonly Preview $declarations;
     /** @var array<string,int> */
@@ -22,14 +21,20 @@ final class SubjectDetails
     /** @var list<string> */
     private array $hints = [];
 
-    /** @param Closure(int):void $checkpoint */
-    public function __construct(private readonly string $subject, private readonly int $limit, private readonly Closure $checkpoint)
-    {
+    /**
+     * @param Closure(int):void $checkpoint
+     * @param Closure(self,int,?int):void $load
+     */
+    public function __construct(
+        private readonly string $subject,
+        private readonly int $limit,
+        private readonly Closure $checkpoint,
+        private readonly Closure $load,
+    ) {
         $this->declarations = new Preview($limit, $checkpoint);
     }
 
-    /** @param array{subject:string,kind:string,file:?string,line:?int} $site */
-    public function select(int $id, ?int $logical, array $site): bool
+    public function subject(int $id, ?int $logical, array $site): void
     {
         $kind = $site['kind'];
         $this->population[$kind] = ($this->population[$kind] ?? 0) + 1;
@@ -41,7 +46,7 @@ final class SubjectDetails
                 $this->hint($site['subject'], $site['line']);
             }
 
-            return false;
+            return;
         }
         if ($this->selectedId !== null) {
             throw new UnexpectedValueException('Duplicate metric subject.');
@@ -49,7 +54,7 @@ final class SubjectDetails
         $this->selectedId = $id;
         $this->selected = $site;
 
-        return true;
+        ($this->load)($this, $id, $logical);
     }
 
     private function hint(string $canonical, ?int $line): void
@@ -66,14 +71,17 @@ final class SubjectDetails
         }
     }
 
-    /** @param array{int,int,int|float,int} $row */
-    public function number(MeasurementCatalog $catalog, int $expected, int $last, array $row): int
+    /**
+     * @param Closure(int,int|float,int):void $validate
+     * @param array{int,int,int|float,int} $row
+     */
+    public function number(Closure $validate, int $expected, int $last, array $row): int
     {
         [$subject, $definition, $value, $quality] = $row;
         if ($subject !== $expected || $definition <= $last || isset($this->values[$definition])) {
             throw new UnexpectedValueException('Invalid subject measurement.');
         }
-        $catalog->value($definition, $value, $quality);
+        $validate($definition, $value, $quality);
         ($this->checkpoint)(1024 + 160 * \count($this->values));
         $this->values[$definition] = [$value, $quality];
 

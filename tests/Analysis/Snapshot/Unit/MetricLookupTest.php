@@ -71,12 +71,12 @@ final class MetricLookupTest extends TestCase
         ], null);
         $subjects->accept(1, 'class:A', 'logical', null, ['', 'A', null, null, null, null, null, null, false]);
         $catalog = new MeasurementCatalog($checkpoint, ['measuredFiles' => [], 'declarationLines' => []], null);
-        $rank = new RankPopulation(1, 'logical', 1, $checkpoint);
-        $rank->subject($catalog, 1, null, ['subject' => 'class:A', 'kind' => 'logical', 'file' => null, 'line' => null]);
+        $rank = new RankPopulation(1, 'logical', 1, $checkpoint, $catalog->value(...));
+        $rank->subject(1, null, ['subject' => 'class:A', 'kind' => 'logical', 'file' => null, 'line' => null]);
         foreach ([1 => 'A', 2 => 'a'] as $line => $name) {
             $subject = 'declaration:class:' . $name . '@a.php';
             $subjects->accept($line + 1, $subject, 'class', 1, ['', $name, null, 'a.php', $line, 0, null, null, false]);
-            $rank->subject($catalog, $line + 1, 1, ['subject' => $subject, 'kind' => 'class', 'file' => 'a.php', 'line' => $line]);
+            $rank->subject($line + 1, 1, ['subject' => $subject, 'kind' => 'class', 'file' => 'a.php', 'line' => $line]);
         }
         $subjects->accept(4, 'file:a.php', 'file', null, [null, null, null, 'a.php', null, null, null, null, false]);
         $subjects->finish();
@@ -101,9 +101,11 @@ final class MetricLookupTest extends TestCase
     public function itNeverSuggestsTruncatedOrUnsafeArguments(): void
     {
         $checkpoint = static function (): void {};
-        $details = new SubjectDetails('Widget', 1, $checkpoint);
+        $details = new SubjectDetails('Widget', 1, $checkpoint, static function (): void {
+            self::fail('A short name must not select a bag.');
+        });
         foreach ([str_repeat('a', 200), "control\n", "a'b", "a\xff", 'a%23'] as $index => $file) {
-            $details->select($index + 2, 1, [
+            $details->subject($index + 2, 1, [
                 'subject' => 'declaration:class:App\Widget@' . $file . '.php', 'kind' => 'class', 'file' => $file, 'line' => 2,
             ]);
         }

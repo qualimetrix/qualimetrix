@@ -8,6 +8,8 @@ use UnexpectedValueException;
 
 final class MetricNumber
 {
+    private const array QUALITY = ['unknown', 'exact', 'lower-bound', 'saturated'];
+
     /**
      * @param array{int|float,int}|null $record
      *
@@ -23,13 +25,7 @@ final class MetricNumber
             $value > 0 => 'positive-infinity',
             default => 'negative-infinity',
         };
-        $quality = match ($code) {
-            0 => 'unknown',
-            1 => 'exact',
-            2 => 'lower-bound',
-            3 => 'saturated',
-            default => throw new UnexpectedValueException('Invalid measurement quality.'),
-        };
+        $quality = self::QUALITY[$code] ?? throw new UnexpectedValueException('Invalid measurement quality.');
 
         return ['value' => $status === 'finite' ? $value : null, 'status' => $status, 'quality' => $quality];
     }
