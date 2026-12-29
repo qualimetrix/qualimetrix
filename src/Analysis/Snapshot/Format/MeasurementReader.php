@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementCatalog;
 use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementDigest;
+use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementSummary;
 use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementValue;
 use UnexpectedValueException;
 
@@ -36,6 +37,9 @@ final readonly class MeasurementReader
             if ($header === null) {
                 $header = $row;
                 continue;
+            }
+            if (($row[0] ?? null) === 'scope') {
+                MeasurementSummary::checkScope($row, $snapshot->roster);
             }
             $catalog->summary($row);
         }

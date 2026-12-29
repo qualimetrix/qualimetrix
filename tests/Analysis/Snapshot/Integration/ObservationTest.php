@@ -14,11 +14,13 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Qualimetrix\Analysis\Evidence\Complexity\Npath\NpathArithmetic;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Configuration\ComputedMetricConfiguratorInterface;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ResolvedComputedMetricDefinitions;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphRecords;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricDefinitionCatalogInterface;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
@@ -34,7 +36,9 @@ use Qualimetrix\Analysis\Run\Contract\Collection\SourceSlot;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface as Discovery;
+use Qualimetrix\Analysis\Run\Contract\Observation\Measurement\MeasurementRecords;
 use Qualimetrix\Analysis\Run\Contract\Observation\RosterFreshness;
+use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
 use Qualimetrix\Analysis\Snapshot\Capture\ClosedInstall;
@@ -295,6 +299,105 @@ final class ObservationTest extends TestCase
     }
 
     #[Test]
+    public function itCannotPairCallbackEvidenceWithAReconstructedResultOrForeignCatalog(): void
+    {
+        $files = $this->prepareImage();
+        $recording = new Recording($files, hash('sha256', 'binding'), new AssignmentStream(), self::limits());
+        try {
+            $pair = $this->invocation->analyze($this->fixture->prepared()->runConfiguration, MetricRequirement::Required, $recording->sources(...));
+            self::assertIsArray($pair);
+            [$result, $live] = $pair;
+            self::assertInstanceOf(AnalysisObservation::class, $live);
+            $other = AnalysisResult::fromRun($result->measured, $result->directives, $result->ruleExecution, []);
+            self::assertNotSame($result, $other);
+            $foreign = MeasurementRecords::fromResult($other, self::createStub(MetricDefinitionCatalogInterface::class), new ResolvedComputedMetricDefinitions([]));
+            $this->expectException(LogicException::class);
+            $recording->pair(new MeasurementTransfer($live, $foreign));
+        } finally {
+            $recording->discard();
+            self::assertSame([], $files->inventory());
+        }
+    }
+
+    #[Test]
+    #[TestWith(['definitions', 'prefix'])]
+    #[TestWith(['subjects', 'prefix'])]
+    #[TestWith(['values', 'prefix'])]
+    #[TestWith(['values', 'skip'])]
+    #[TestWith(['values', 'write'])]
+    #[TestWith(['values', 'memory'])]
+    #[TestWith(['values', 'cancel'])]
+    public function itCannotSealAfterAnInterruptedMeasurementStream(string $relation, string $failure): void
+    {
+        $files = $this->prepareImage();
+        $image = $files->beginImage();
+        $pending = $this->unpublishedImage($image);
+        $pending->method('append')->willReturnCallback($image->append(...));
+        $pending->expects(self::never())->method('seal');
+        $interruption = new RuntimeException('Cancelled.');
+        $writing = false;
+        $pending->method('appendMeasurements')->willReturnCallback(static function (string $name, iterable $rows) use ($relation, $image, $failure, &$writing): void {
+            if (!\in_array($name, ['definitions', 'subjects', 'values'], true)) {
+                self::fail('Unexpected relation.');
+            }
+            if ($relation !== $name) {
+                $image->appendMeasurements($name, $rows);
+
+                return;
+            }
+            if ($failure === 'skip') {
+                return;
+            }
+            $writing = true;
+            if ($failure === 'cancel') {
+                $image->appendMeasurements($name, $rows);
+
+                return;
+            }
+            foreach ($rows as $row) {
+                $image->appendMeasurements($name, [$row]);
+                if ($failure === 'memory') {
+                    throw new ImageWriteFailure('Insufficient memory.');
+                }
+                if ($failure === 'write') {
+                    $image->appendMeasurements($name, [$row]);
+                }
+
+                return;
+            }
+        });
+        $recording = $this->recording($files, $pending);
+        try {
+            $pair = $this->invocation->analyze($this->fixture->prepared()->runConfiguration, MetricRequirement::Required, $recording);
+            self::assertIsArray($pair);
+            self::assertInstanceOf(AnalysisObservation::class, $pair[1]);
+            try {
+                $this->invocation->deliver($recording, static function () use (&$writing, $failure, $interruption): void {
+                    if ($writing && $failure === 'cancel') {
+                        throw $interruption;
+                    }
+                });
+                self::fail('Accepted an incomplete measurement stream.');
+            } catch (RuntimeException $error) {
+                if ($failure === 'cancel') {
+                    self::assertSame($interruption, $error);
+                } else {
+                    self::assertInstanceOf(ImageWriteFailure::class, $error);
+                    if ($failure === 'prefix' || $failure === 'skip') {
+                        self::assertSame('Incomplete measurement transfer.', $error->getMessage());
+                    }
+                }
+            }
+            self::assertTrue($pair[0]->measured->isComplete());
+            $this->expectException(LogicException::class);
+            $recording->publishAutomatic($pair[1], static function (): void {});
+        } finally {
+            $recording->discard();
+            self::assertSame([], $files->inventory());
+        }
+    }
+
+    #[Test]
     #[TestWith(['released'])]
     #[TestWith(['other'])]
     #[TestWith(['repeat'])]
@@ -339,6 +442,9 @@ final class ObservationTest extends TestCase
                 $this->invocation->deliver($recording, $cancel);
             }
             $this->expectException(LogicException::class);
+            if ($scenario === 'released') {
+                $this->expectExceptionMessage('Missing live measurement pair.');
+            }
             match ($scenario) {
                 'missing' => $recording->publishAutomatic($live, $cancel),
                 'clone' => $recording->publishAutomatic(clone $live, $cancel),
@@ -464,6 +570,7 @@ final class ObservationTest extends TestCase
     #[TestWith(['measurement'])]
     #[TestWith(['extra-site'])]
     #[TestWith(['changed-site'])]
+    #[TestWith(['covered'])]
     #[TestWith(['definitions'])]
     #[TestWith(['subjects'])]
     #[TestWith(['values'])]
@@ -480,6 +587,8 @@ final class ObservationTest extends TestCase
         $this->expectException(UnexpectedValueException::class);
         if ($fault === 'extra-site') {
             $this->expectExceptionMessage('sites without declarations');
+        } elseif ($fault === 'covered') {
+            $this->expectExceptionMessage('Measured scope contradicts the recorded selection.');
         }
         $reader->image($changed, $files->projectKey(), $id);
     }
@@ -555,6 +664,13 @@ final class ObservationTest extends TestCase
             }
             $site = null;
             foreach ($session->records($name) as $line) {
+                if ($fault === 'covered' && $name === 'measurement') {
+                    $row = RecordLine::decode($line);
+                    if ($row[0] === 'scope') {
+                        self::assertSame('narrowed', $row[1]);
+                        $line = RecordLine::encode(['scope', 'covered']);
+                    }
+                }
                 if ($fault === 'extra-site' && $name === 'roster') {
                     $row = RecordLine::decode($line);
                     if ($row[0] === 'site') {
@@ -593,6 +709,29 @@ final class ObservationTest extends TestCase
         });
 
         return $changed;
+    }
+
+    #[Test]
+    public function itReplaysCappedPathsAndLowerBoundDepthsWithTheirOwnerEvidence(): void
+    {
+        if (!\extension_loaded('sqlite3')) {
+            self::markTestSkipped('Requires ext-sqlite3.');
+        }
+        file_put_contents($this->root . '/src/A.php', '<?php class A extends Unknown {} function f(bool $b) {' . str_repeat('if ($b) { echo 1; }', 70) . '}');
+        [$reader, $files, $id] = $this->recordSnapshot(self::limits());
+        $session = $files->hold($id)(hash('sha256', 'test-build'));
+        $reader->image($session, $files->projectKey(), $id);
+        $keys = [];
+        foreach ($session->measurements('definitions') as [$definition, , $key]) {
+            $keys[$definition] = $key;
+        }
+        $facts = [];
+        foreach ($session->measurements('values') as [, $definition, , $number, , $quality]) {
+            $facts[$keys[$definition]] = [$number, $quality];
+        }
+        self::assertSame([NpathArithmetic::LIMIT, 3], $facts['complexity.npath']);
+        self::assertSame([1, 2], $facts['design.dit']);
+        self::assertSame([1, 0], $facts['design.dit-unresolved']);
     }
 
     #[Test]

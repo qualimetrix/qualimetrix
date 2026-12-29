@@ -15,6 +15,18 @@ final class MeasurementSummary
     private bool $absence = false;
     private int $samples = 0;
 
+    /**
+     * @param list<mixed> $row
+     * @param array{selection:array<string,mixed>,scope:array<string,mixed>} $roster
+     */
+    public static function checkScope(array $row, array $roster): void
+    {
+        $state = \is_string($row[1] ?? null) ? ProjectScopeState::tryFrom($row[1]) : null;
+        if ($state === null || !$state->admitsSelection($roster['selection'], $roster['scope'])) {
+            throw new UnexpectedValueException('Measured scope contradicts the recorded selection.');
+        }
+    }
+
     /** @param list<mixed> $row */
     public function accept(array $row): void
     {

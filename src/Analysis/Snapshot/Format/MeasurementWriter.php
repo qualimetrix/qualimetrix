@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Format;
 
 use Closure;
+use Exception;
+use Generator;
 use Qualimetrix\Analysis\Run\Contract\Observation\Measurement\MeasurementRecords;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageWriteFailure;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingImageInterface;
 use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementDigest;
 use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementValue;
@@ -18,15 +21,28 @@ final readonly class MeasurementWriter
     /** @return iterable<list<mixed>> */
     public function write(MeasurementRecords $records): iterable
     {
-        $counts = [];
-        foreach (['definitions' => $records->definitions(), 'subjects' => $records->subjects()] as $relation => $rows) {
-            $digest = new MeasurementDigest();
-            $this->image->appendMeasurements($relation, $this->metadata($rows, $digest));
-            $counts[] = $digest->finish();
+        $definitions = $this->append('definitions', $this->metadata($records->definitions()));
+        $subjects = $this->append('subjects', $this->metadata($records->subjects()));
+        $values = $this->append('values', $this->values($records));
+
+        return $this->summary($records, ['measurements', $records->mode()->value, $records->reason(), $definitions, $subjects, $values]);
+    }
+
+    /**
+     * @param 'definitions'|'subjects'|'values' $relation
+     * @param Generator<int,array{int,string,string,string}|array{int,string,string,?int,string}|array{int,int,int,int|float|null,?string,int},void,array{int,string}> $rows
+     *
+     * @return array{int,string}
+     */
+    private function append(string $relation, Generator $rows): array
+    {
+        $this->image->appendMeasurements($relation, $rows);
+        try {
+            // A storage adapter that stopped at a prefix cannot supply the producer's return value.
+            return $rows->getReturn();
+        } catch (Exception $failure) {
+            throw new ImageWriteFailure('Incomplete measurement transfer.', previous: $failure);
         }
-        $digest = new MeasurementDigest();
-        $this->image->appendMeasurements('values', $this->values($records, $digest));
-        return $this->summary($records, ['measurements', $records->mode()->value, $records->reason(), ...$counts, $digest->finish()]);
     }
 
     /**
@@ -43,10 +59,11 @@ final readonly class MeasurementWriter
     /**
      * @param iterable<array{int,string,string,list<mixed>}|array{int,string,string,?int,list<mixed>}> $rows
      *
-     * @return iterable<array{int,string,string,string}|array{int,string,string,?int,string}>
+     * @return Generator<int,array{int,string,string,string}|array{int,string,string,?int,string},void,array{int,string}>
      */
-    private function metadata(iterable $rows, MeasurementDigest $digest): iterable
+    private function metadata(iterable $rows): Generator
     {
+        $digest = new MeasurementDigest();
         foreach ($rows as $row) {
             ($this->cancel)();
             $digest->add($row);
@@ -54,11 +71,14 @@ final readonly class MeasurementWriter
                 ? [$row[0], $row[1], $row[2], RecordLine::encode($row[3])]
                 : [$row[0], $row[1], $row[2], $row[3], RecordLine::encode($row[4])];
         }
+
+        return $digest->finish();
     }
 
-    /** @return iterable<array{int,int,int,int|float|null,?string,int}> */
-    private function values(MeasurementRecords $records, MeasurementDigest $digest): iterable
+    /** @return Generator<int,array{int,int,int,int|float|null,?string,int},void,array{int,string}> */
+    private function values(MeasurementRecords $records): Generator
     {
+        $digest = new MeasurementDigest();
         $position = 0;
         foreach ($records->values() as $row) {
             if (($position++ & 255) === 0) {
@@ -67,5 +87,7 @@ final readonly class MeasurementWriter
             $digest->number($row);
             yield MeasurementValue::encode($row);
         }
+
+        return $digest->finish();
     }
 }

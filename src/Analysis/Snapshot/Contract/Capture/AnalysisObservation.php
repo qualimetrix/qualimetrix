@@ -28,7 +28,7 @@ final readonly class AnalysisObservation
         public AssignmentEvidence $assignments,
         public array $schedule,
         public InstallEvidence $install,
-        public bool $bound = false,
+        private bool $bound = false,
     ) {}
 
     public function pairedWith(MeasurementRecords $records): self

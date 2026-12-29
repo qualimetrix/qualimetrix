@@ -74,7 +74,7 @@ final class CaptureInvocation
 
             $pair = $this->observe($run, $requirement, $identity, $this->configuration, $onOutcomes instanceof Recording ? $onOutcomes->sources(...) : $onOutcomes);
 
-            return $onOutcomes instanceof Recording ? $this->paired($pair, $onOutcomes, $this->configuration) : $pair;
+            return $this->paired($pair, $onOutcomes instanceof Recording ? $onOutcomes : null, $this->configuration);
         } finally {
             $this->close();
         }
@@ -85,7 +85,7 @@ final class CaptureInvocation
      *
      * @return CaptureRefusal|array{AnalysisResult, AnalysisObservation|CaptureRefusal}
      */
-    private function paired(CaptureRefusal|array $pair, Recording $recording, ObservedConfiguration $configuration): CaptureRefusal|array
+    private function paired(CaptureRefusal|array $pair, ?Recording $recording, ObservedConfiguration $configuration): CaptureRefusal|array
     {
         if ($pair instanceof CaptureRefusal || $pair[1] instanceof CaptureRefusal) {
             return $pair;
@@ -95,15 +95,17 @@ final class CaptureInvocation
             return [$pair[0], CaptureRefusal::Observation];
         }
         try {
-            $this->transfer = new MeasurementTransfer($pair[1], $records($pair[0]));
-            $recording->pair($this->transfer);
+            // Even a callback-only observer must never receive a reusable pairing right.
+            $transfer = new MeasurementTransfer($pair[1], $records($pair[0]));
+            if ($recording !== null) {
+                $recording->pair($transfer);
+                $this->transfer = $transfer;
+            }
         } catch (LogicException) {
-            $this->transfer = null;
-
             return [$pair[0], CaptureRefusal::Binding];
         }
 
-        return [$pair[0], $this->transfer->observation];
+        return [$pair[0], $transfer->observation];
     }
 
     /**
