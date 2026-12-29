@@ -50,6 +50,7 @@ final class QueryAnswerTest extends TestCase
             $publication = new Publication($digest, $digest, $digest, $id, 0, HistoryCategory::Explicit, null);
             $snapshot = new LoadedSnapshot($publication, [], [
                 'analyzedFiles' => [$graph->input->declarations[0]->declaration->file->value()],
+                'measuredFiles' => [$graph->input->declarations[0]->declaration->file->value() => true],
                 'failures' => $complete ? [] : [['Broken.php', 'parse']],
                 'outcomes' => [], 'roots' => [], 'generatedExcludedFiles' => [], 'excluded' => [], 'declarationLines' => [],
                 'reusable' => false, 'retries' => 0, 'removedPaths' => [], 'inspectionFailures' => [], 'selection' => [], 'scope' => [],

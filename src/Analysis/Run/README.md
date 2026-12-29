@@ -536,6 +536,9 @@ Keep the original result live through delivery. `measures()` checks the weak
 references to the final result and its measurement against the exact project
 scope. Release the projection and its iterators before sealing the capture.
 `mode()` follows the measured reason even for an optional request.
+`RosterRecords::decode()` exposes the accepted collection's `measuredFiles`
+before inspection failures change coverage. Removed attempts and failed
+parses never contribute file subjects.
 
 Definition metadata is `[scope, origin, source, detail]`. Scope is `aggregate`,
 `declaration` or `logical`. Origin `measured` has two null fields, `aggregation`
