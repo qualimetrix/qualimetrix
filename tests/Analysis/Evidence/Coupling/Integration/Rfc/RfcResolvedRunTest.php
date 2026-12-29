@@ -68,18 +68,19 @@ final class RfcResolvedRunTest extends TestCase
         /** @var array{spans: list<array<string, mixed>>} $report */
         $report = json_decode($profile, true, flags: \JSON_THROW_ON_ERROR);
         $spans = $report['spans'];
+        $workerCounts = [];
         while ($spans !== []) {
             $span = array_pop($spans);
+            // A replacement failure can finish files in-process inside the worker span.
+            self::assertNotSame('collection.file', $span['name'], 'Unexpected sequential fallback.');
             if ($span['name'] === 'collection.workers') {
-                self::assertSame(2, $span['attributes']['workers']);
                 self::assertTrue($span['stopped']);
-
-                return;
+                $workerCounts[] = $span['attributes']['workers'];
             }
             array_push($spans, ...$span['children']);
         }
 
-        self::fail('Expected collection.workers in the parallel run profile.');
+        self::assertSame([2], $workerCounts);
     }
 
     /** @return list<array{type: string, name: string, subject: string, rfc: int, count: int}> */
