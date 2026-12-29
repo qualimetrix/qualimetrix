@@ -202,6 +202,10 @@ can authorize streaming the same bytes to the stage.
 Calling the returned factory once consumes a `HeldImage` after unlocking.
 It copies the payload into private scratch while Snapshot checks the envelope.
 Each `ImageSession` cursor retains the workspace through its final row.
+Failed decoding explicitly releases the session, even when a retained
+exception holds a cursor. An extracted session removes its private copy.
+A validation session borrows the candidate; `PendingImage` keeps it for
+publication or discard.
 The exhaustion handler retains only `WorkspaceCleanup`, which owns the
 files independently of the session. `ImageBudget` measures headroom at the
 start of source transfer, after analysis and when validation starts.

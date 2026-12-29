@@ -61,7 +61,7 @@ final class PendingImage implements PendingImageInterface
         $this->writer = null;
         $length = $this->workspace->startValidation();
         $receipt = ImageEnvelope::seal($suffix, $length, $this->workspace->chunks(), $terminal);
-        $session = new ImageSession($this->workspace, $receipt->terminal);
+        $session = ImageSession::borrowed($this->workspace, $receipt->terminal);
         try {
             $cancel();
             $session->verify();

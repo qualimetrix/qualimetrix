@@ -35,7 +35,7 @@ final class HeldImage
             $workspace = ImageWorkspace::create($this->root, $this->registerExhaustion);
             $terminal = ImageEnvelope::extract($suffix, hash('sha256', $this->root), $this->id, $build, self::chunks($handle), $workspace->write(...));
 
-            return new ImageSession($workspace, $terminal);
+            return ImageSession::extracted($workspace, $terminal);
         } catch (Throwable $failure) {
             // Exception trace arguments can retain the copy callback and its lease.
             $workspace?->release();

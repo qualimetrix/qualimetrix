@@ -13,4 +13,7 @@ interface ImageSessionInterface
     public function records(string $section): iterable;
 
     public function verify(): void;
+
+    /** A failed consumer invalidates its cursors. Best effort, including repeated calls. */
+    public function release(): void;
 }

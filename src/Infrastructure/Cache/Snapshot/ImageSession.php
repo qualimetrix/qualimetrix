@@ -8,7 +8,7 @@ use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseSection;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageDatabase;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageWorkspace;
-use RuntimeException;
+use Throwable;
 use Traversable;
 
 /** Every cursor retains this session until iteration finishes. */
@@ -16,9 +16,19 @@ final readonly class ImageSession implements ImageSessionInterface
 {
     private ImageDatabase $database;
 
-    public function __construct(private ImageWorkspace $workspace, private string $terminal)
+    private function __construct(private ImageWorkspace $workspace, private string $terminal, private bool $ownsCopy)
     {
         $this->database = ImageDatabase::open($workspace->path());
+    }
+
+    public static function extracted(ImageWorkspace $workspace, string $terminal): self
+    {
+        return new self($workspace, $terminal, true);
+    }
+
+    public static function borrowed(ImageWorkspace $workspace, string $terminal): self
+    {
+        return new self($workspace, $terminal, false);
     }
 
     public function terminal(): string
@@ -48,9 +58,13 @@ final readonly class ImageSession implements ImageSessionInterface
     {
         try {
             $this->close();
-        } catch (RuntimeException) {
+        } catch (Throwable) {
             // Cleanup cannot replace the original read error.
             return;
+        } finally {
+            if ($this->ownsCopy) {
+                $this->workspace->release();
+            }
         }
     }
 

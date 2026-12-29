@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
+use Throwable;
 use UnexpectedValueException;
 
 final readonly class ObservationReader
@@ -43,8 +44,14 @@ final readonly class ObservationReader
     /** @param array<string,string>|null $expected */
     public function image(ImageSessionInterface $session, string $project, string $id, ?AnalysisObservation $accepted = null, ?array $expected = null): LoadedSnapshot
     {
-        $publication = Publication::read($session->terminal(), null);
+        try {
+            $publication = Publication::read($session->terminal(), null);
 
-        return $this->replay->restore(new RecordCursor($session, $expected), $project, $id, $publication->suffix(), $accepted);
+            return $this->replay->restore(new RecordCursor($session, $expected), $project, $id, $publication->suffix(), $accepted);
+        } catch (Throwable $failure) {
+            // Trace arguments can keep a failed decoder and its suspended cursors alive.
+            $session->release();
+            throw $failure;
+        }
     }
 }

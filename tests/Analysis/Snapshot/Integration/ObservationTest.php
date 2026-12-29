@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Analysis\Snapshot\Integration;
 
 use Closure;
+use IteratorIterator;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -73,6 +74,7 @@ use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\Filesystem\Filesystem;
+use Traversable;
 use UnexpectedValueException;
 use WeakReference;
 
@@ -371,6 +373,45 @@ final class ObservationTest extends TestCase
         $changed = self::alterReadback($session, $fault);
         $this->expectException(UnexpectedValueException::class);
         $reader->image($changed, $files->projectKey(), $id);
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function itReleasesAnOwnedImageOnDecodeFailureEvenWithRetainedCursors(bool $early): void
+    {
+        if (!\extension_loaded('sqlite3')) {
+            self::markTestSkipped('Requires ext-sqlite3.');
+        }
+        [$reader, , $id] = $this->recordSnapshot(self::limits());
+        $releases = 0;
+        $files = new ProjectFiles(
+            $this->fixture->prepared()->runConfiguration->projectRoot,
+            AbsolutePath::fromString($this->root . '-cache'),
+            registerExhaustion: static function () use (&$releases): Closure {
+                return static function () use (&$releases): void {
+                    ++$releases;
+                    throw new RuntimeException('Cleanup failed.');
+                };
+            },
+        );
+        $session = $files->hold($id)(hash('sha256', 'test-build'));
+        $records = $session->records('sources');
+        self::assertInstanceOf(Traversable::class, $records);
+        $cursor = new IteratorIterator($records);
+        $cursor->rewind();
+        self::assertTrue($cursor->valid());
+        try {
+            $reader->image($session, $files->projectKey(), 'wrong-id', expected: $early ? [] : null);
+            self::fail('Accepted a mismatched image.');
+        } catch (UnexpectedValueException $failure) {
+            self::assertStringContainsString($early ? 'accepted transfer' : 'misplaced snapshot', $failure->getMessage());
+        }
+        $afterFailure = $releases;
+        $session->release();
+        self::assertSame([1, 1], [$afterFailure, $releases]);
+        $this->expectException(DatabaseFailure::class);
+        $session->verify();
     }
 
     private static function alterReadback(ImageSessionInterface $session, string $fault): ImageSessionInterface
