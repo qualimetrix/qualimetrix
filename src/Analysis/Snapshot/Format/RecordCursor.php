@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Snapshot\Format;
 
+use Closure;
 use Generator;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use UnexpectedValueException;
@@ -13,7 +14,8 @@ final readonly class RecordCursor
 {
     /** @var Generator<int, list<mixed>, void, Publication> */
     private Generator $rows;
-    public bool $partitioned;
+    /** @var (Closure(int): void)|null */
+    public ?Closure $checkpoint;
 
     /**
      * @param iterable<string>|ImageSessionInterface $lines
@@ -21,7 +23,7 @@ final readonly class RecordCursor
      */
     public function __construct(iterable|ImageSessionInterface $lines, ?array $expected = null)
     {
-        $this->partitioned = $lines instanceof ImageSessionInterface;
+        $this->checkpoint = $lines instanceof ImageSessionInterface ? $lines->checkpoint(...) : null;
         $this->rows = $lines instanceof ImageSessionInterface ? self::image($lines, $expected) : Document::records($lines);
     }
 
@@ -76,6 +78,12 @@ final readonly class RecordCursor
         return ($this->rows->current()[0] ?? null) === $tag;
     }
 
+    /** Decoded records stay live after the iterator reaches its terminal. */
+    public function checkMemory(): void
+    {
+        $this->checkpoint?->__invoke(0);
+    }
+
     /** @return list<mixed> */
     public function take(string $tag, int $width): array
     {
@@ -102,7 +110,7 @@ final readonly class RecordCursor
     /** The line format has no physical boundaries before the roster. */
     public function enterHeader(string $tag): void
     {
-        if ($this->partitioned) {
+        if ($this->checkpoint !== null) {
             $this->enter($tag);
         }
     }

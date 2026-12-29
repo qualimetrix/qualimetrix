@@ -18,7 +18,7 @@ final readonly class ImageSession implements ImageSessionInterface
 
     private function __construct(private ImageWorkspace $workspace, private string $terminal, private bool $ownsCopy)
     {
-        $this->database = ImageDatabase::open($workspace->path());
+        $this->database = ImageDatabase::open($workspace->path(), $workspace->ceiling);
     }
 
     public static function extracted(ImageWorkspace $workspace, string $terminal): self
@@ -39,6 +39,11 @@ final readonly class ImageSession implements ImageSessionInterface
     public function verify(): void
     {
         $this->database->verify();
+    }
+
+    public function checkpoint(int $bytes): void
+    {
+        $this->database->checkpoint($bytes);
     }
 
     public function records(string $section): iterable

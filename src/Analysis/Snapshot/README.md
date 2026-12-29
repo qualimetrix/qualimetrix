@@ -47,9 +47,11 @@ work for an accepted attempt before storage. Image validation adds independent
 passes for the roster, installation, graph decoding, assignment restoration
 and graph verification. Each uses the corresponding reader limits. The
 writer and reader also hash each ordered section during transfer.
-Image verification reserves space for the projected graph after leaving
-the cursor. Architecture monitors heap growth during context reconstruction
-for both formats. A memory refusal is operational: it never authorizes a
+Image verification carries the original read budget through graph admission,
+spelling replay, assignment decoding, graph projection and context reconstruction.
+The line reader reserves memory separately before rebuilding contexts; it can
+refuse a read close to the heap limit to avoid exhausting the process.
+A memory refusal is operational: it never authorizes a
 refresh or marks a valid publication corrupt.
 These counters bound the recorded work, not PHP heap
 or ordinary analysis. Retries can repeat attempt-local work. Installation,

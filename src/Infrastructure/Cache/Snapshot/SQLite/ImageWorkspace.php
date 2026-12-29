@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
 
 use Closure;
-use Qualimetrix\Core\FileTarget\NativeCall;
 use RuntimeException;
 use Throwable;
 
@@ -19,7 +18,7 @@ final class ImageWorkspace
 
     private function __construct(
         private readonly WorkspaceCleanup $cleanup,
-        private int $ceiling,
+        public private(set) int $ceiling,
     ) {}
 
     private function __clone() {}
@@ -114,15 +113,9 @@ final class ImageWorkspace
     {
         $size = $this->checkSize();
         $this->cleanup->image->checkContents($this->cleanup->journal());
-        $handle = $this->cleanup->image->handle;
         for ($offset = 0; $offset < $size; $offset += 65_536) {
             ImageBudget::check($this->ceiling);
-            $length = min(65_536, $size - $offset);
-            [$chunk, $warning] = NativeCall::attempt(static fn() => stream_get_contents($handle, $length, $offset));
-            if ($chunk === false || $warning !== null || \strlen($chunk) !== $length) {
-                throw new RuntimeException('Cannot read snapshot image.');
-            }
-            yield $chunk;
+            yield $this->cleanup->image->read($offset, min(65_536, $size - $offset));
             $this->checkSize($size);
         }
     }

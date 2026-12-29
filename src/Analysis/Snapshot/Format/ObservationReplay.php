@@ -13,7 +13,6 @@ use Qualimetrix\Analysis\Snapshot\Capture\ClosedInstall;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Analysis\Snapshot\Format\Installation\InstallRecords;
-use RuntimeException;
 use UnexpectedValueException;
 
 final readonly class ObservationReplay
@@ -40,11 +39,12 @@ final readonly class ObservationReplay
             throw new UnexpectedValueException('Snapshot scope contradicts the measured selection.');
         }
         $closed = new ClosedInstall($install);
-        $graph = GraphRecords::decode($cursor->section('graph'), $closed, $entries, $bytes);
+        $checkpoint = $cursor->checkpoint;
+        $graph = GraphRecords::decode($cursor->section('graph'), $closed, $entries, $bytes, $checkpoint);
         $records = $cursor->section('views');
         $views = $accepted === null
-            ? $this->assignments->decode($records, $entries, $bytes)
-            : $this->assignments->verifyCandidate($records, $accepted->assignments, $schedule, $entries, $bytes);
+            ? $this->assignments->decode($records, $entries, $bytes, $checkpoint)
+            : $this->assignments->verifyCandidate($records, $accepted->assignments, $schedule, $entries, $bytes, $checkpoint);
         $publication = $cursor->publication();
         if ([$publication->id, $publication->suffix(), $publication->scope, $publication->project, $publication->build]
             !== [$id, $suffix, $key, $projectKey, $this->build]
@@ -52,31 +52,15 @@ final readonly class ObservationReplay
             throw new UnexpectedValueException('Incompatible or misplaced snapshot.');
         }
         $loaded = new LoadedSnapshot($publication, $scope, $roster, $schedule, $install, $graph, $views);
-        if ($cursor->partitioned) {
-            self::reserveReplay($loaded);
-        }
+        $cursor->checkMemory();
         self::checkDeclarations($loaded);
-        $views->verifyGraph($graph->facts(), $closed, $schedule, $entries, $bytes);
+        $views->verifyGraph($graph->facts($checkpoint), $closed, $schedule, $entries, $bytes, $checkpoint);
+        $cursor->checkMemory();
         if (!$closed->exhausted()) {
             throw new UnexpectedValueException('Unconsumed installation evidence.');
         }
 
         return $loaded;
-    }
-
-    private static function reserveReplay(LoadedSnapshot $loaded): void
-    {
-        $limit = ini_parse_quantity((string) \ini_get('memory_limit'));
-        if ($limit <= 0) {
-            return;
-        }
-        // The last cursor check precedes projection. Architecture checks variable-depth
-        // prefixes and ancestor chains while rebuilding contexts.
-        $input = $loaded->graph->input;
-        $projection = 4_096 * \count($input->canonicalByFold) + 256 * \count($input->dependencies);
-        if ($limit - memory_get_usage() < $projection + 8_388_608) {
-            throw new RuntimeException('Insufficient memory to verify the snapshot graph. Check PHP memory_limit.');
-        }
     }
 
     /** @return list<SourceOutcome> */
@@ -128,9 +112,9 @@ final readonly class ObservationReplay
             if (!isset($lines[$key])) {
                 throw new UnexpectedValueException('Snapshot declaration has no measured site.');
             }
-            unset($lines[$key]);
         }
-        if ($lines !== []) {
+        // Graph decoding rejects repeated declaration keys, so membership and size prove equality.
+        if (\count($lines) !== \count($loaded->graph->input->declarations)) {
             throw new UnexpectedValueException('Snapshot contains sites without declarations.');
         }
     }

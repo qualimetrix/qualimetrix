@@ -19,7 +19,7 @@ final readonly class WorkspaceFile
     private function __construct(
         private WorkspaceDirectory $directory,
         public AbsolutePath $path,
-        public mixed $handle,
+        private mixed $handle,
     ) {}
 
     public static function database(WorkspaceDirectory $directory): self
@@ -41,6 +41,16 @@ final readonly class WorkspaceFile
         } catch (FileTargetFailure) {
             throw new RuntimeException('Cannot write private snapshot image.');
         }
+    }
+
+    public function read(int $offset, int $length): string
+    {
+        [$chunk, $warning] = NativeCall::attempt(fn() => stream_get_contents($this->handle, $length, $offset));
+        if ($chunk === false || $warning !== null || \strlen($chunk) !== $length) {
+            throw new RuntimeException('Cannot read snapshot image.');
+        }
+
+        return $chunk;
     }
 
     /** Reserve the rollback journal before a single DELETE-mode transaction. */

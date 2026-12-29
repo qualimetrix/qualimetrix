@@ -14,6 +14,9 @@ interface ImageSessionInterface
 
     public function verify(): void;
 
+    /** Check retained heap and the next allocation against the original read allowance. */
+    public function checkpoint(int $bytes): void;
+
     /** A failed consumer invalidates its cursors. Best effort, including repeated calls. */
     public function release(): void;
 }

@@ -17,8 +17,9 @@ final class ImageDatabase
     private function __construct(
         private readonly SQLite3 $db,
         private ?DatabaseRecords $writer = null,
+        ?int $readCeiling = null,
     ) {
-        $ceiling = ImageBudget::ceiling();
+        $ceiling = $readCeiling ?? ImageBudget::ceiling();
         ImageBudget::check($ceiling);
         if ($writer === null) {
             $this->ceiling = $ceiling;
@@ -30,9 +31,9 @@ final class ImageDatabase
         return DatabaseSchema::create($path, static fn(SQLite3 $db): self => new self($db, DatabaseRecords::prepare($db)));
     }
 
-    public static function open(string $path): self
+    public static function open(string $path, ?int $ceiling = null): self
     {
-        return DatabaseSchema::open($path, static fn(SQLite3 $db): self => new self($db));
+        return DatabaseSchema::open($path, static fn(SQLite3 $db): self => new self($db, readCeiling: $ceiling));
     }
 
     /** @param iterable<string> $records */
@@ -122,11 +123,16 @@ final class ImageDatabase
         DatabaseRecords::verify($this->db);
     }
 
+    public function checkpoint(int $bytes): void
+    {
+        ImageBudget::check($this->ceiling ?? throw new DatabaseFailure('Missing snapshot read budget.'), $bytes);
+    }
+
     private function assertReadable(): void
     {
         if ($this->closed || $this->writer !== null) {
             throw new DatabaseFailure('Snapshot image is not readable.');
         }
-        ImageBudget::check($this->ceiling ?? throw new DatabaseFailure('Missing snapshot read budget.'));
+        $this->checkpoint(0);
     }
 }

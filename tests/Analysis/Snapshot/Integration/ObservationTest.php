@@ -460,12 +460,46 @@ final class ObservationTest extends TestCase
         $session = $files->hold($id)(hash('sha256', 'test-build'));
         $session->verify();
         $saved = $reader->image($session, $files->projectKey(), $id);
+        $lease = WeakReference::create($session);
+        unset($session);
+        gc_collect_cycles();
+        self::assertNull($lease->get(), 'Detached evidence retained the read budget and its session.');
         self::assertSame('before', $saved->publication->pin);
         self::assertEquals($live->roster->evidence['outcomes'], $saved->roster['outcomes']);
         self::assertEquals($live->install, $saved->install);
         self::assertEquals($live->graph->input, $saved->graph->input);
         self::assertTrue($live->assignments->equivalentTo($saved->assignments));
         self::assertSame($live->assignments->explain('A', 'default', 0), $saved->assignments->explain('A', 'default', 0));
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itKeepsTheImageBudgetAfterTheLastRow(bool $candidate): void
+    {
+        if (!\extension_loaded('sqlite3')) {
+            self::markTestSkipped('Requires ext-sqlite3.');
+        }
+        [$reader, $files, $id, $live] = $this->recordSnapshot(self::limits());
+        $session = $files->hold($id)(hash('sha256', 'test-build'));
+        $guarded = self::createMock(ImageSessionInterface::class);
+        $guarded->method('terminal')->willReturn($session->terminal());
+        $finished = false;
+        $guarded->method('records')->willReturnCallback(static function (string $section) use ($session, &$finished): iterable {
+            yield from $session->records($section);
+            if ($section === 'views') {
+                $finished = true;
+            }
+        });
+        $failure = new DatabaseFailure('Insufficient memory for the snapshot image.');
+        $guarded->method('checkpoint')->willReturnCallback(static function () use (&$finished, $failure): void {
+            if ($finished) {
+                throw $failure;
+            }
+        });
+        $guarded->expects(self::once())->method('release')->willReturnCallback($session->release(...));
+        $this->expectExceptionObject($failure);
+        $reader->image($guarded, $files->projectKey(), $id, $candidate ? $live : null);
     }
 
     #[Test]

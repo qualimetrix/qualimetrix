@@ -77,6 +77,21 @@ final class ImageDatabaseTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsTheOriginalReadCeilingWhenReservingWorkAfterTheLastRow(): void
+    {
+        $writer = ImageDatabase::create($this->image);
+        $writer->append('graph', ['row']);
+        $writer->seal();
+        $ceiling = memory_get_usage(true) + 16_777_216;
+        $reader = ImageDatabase::open($this->image, $ceiling);
+        self::assertSame(['row'], iterator_to_array($reader->records('graph')));
+        $reader->checkpoint(1_048_576);
+        $this->expectException(DatabaseFailure::class);
+        $this->expectExceptionMessage('memory_limit');
+        $reader->checkpoint($ceiling - memory_get_usage());
+    }
+
+    #[Test]
     public function itKeepsOrderedOpaqueRecordsAcrossBatchesAndIndependentCursors(): void
     {
         $writer = ImageDatabase::create($this->image);
