@@ -1108,14 +1108,15 @@ final class ObservationTest extends TestCase
             self::assertSame($expected, $selection->ask('edges', $args, 1));
         }
         try {
-            $selection->ask('assignment', ['class' => 'A'], 1);
+            // Resolving a class filter would warm the graph names in both cases.
+            $selection->ask('assignment', [], 1);
             self::fail('Accepted incomplete views.');
         } catch (SnapshotReadFailure $failure) {
             self::assertStringContainsString('views', $failure->getMessage());
         }
         self::assertSame($expected, $selection->ask('edges', $args, 1));
         $this->expectExceptionMessage('Snapshot view loading already failed.');
-        $selection->ask('assignment', ['class' => 'A'], 1);
+        $selection->ask('assignment', [], 1);
     }
 
     #[Test]
