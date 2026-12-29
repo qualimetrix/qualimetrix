@@ -52,7 +52,9 @@ final readonly class ObservationReplay
             throw new UnexpectedValueException('Incompatible or misplaced snapshot.');
         }
         $loaded = new LoadedSnapshot($publication, $scope, $roster, $schedule, $install, $graph, $views);
-        self::reserveReplay($loaded);
+        if ($cursor->partitioned) {
+            self::reserveReplay($loaded);
+        }
         self::checkDeclarations($loaded);
         $views->verifyGraph($graph->facts(), $closed, $schedule, $entries, $bytes);
         if (!$closed->exhausted()) {
@@ -73,7 +75,7 @@ final readonly class ObservationReplay
         $input = $loaded->graph->input;
         $projection = 4_096 * \count($input->canonicalByFold) + 256 * \count($input->dependencies);
         if ($limit - memory_get_usage() < $projection + 8_388_608) {
-            throw new RuntimeException('Insufficient memory to verify the snapshot graph.');
+            throw new RuntimeException('Insufficient memory to verify the snapshot graph. Check PHP memory_limit.');
         }
     }
 

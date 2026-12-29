@@ -62,7 +62,7 @@ final readonly class DetachedAssignments extends AssignmentEvidence
             throw new UnexpectedValueException('Inconsistent assignment schedule.');
         }
         try {
-            $work = new AssignmentWork($maxEntries, $maxBytes);
+            $work = AssignmentWork::forGraphVerification($maxEntries, $maxBytes);
             $universe = $work->universe($graph);
             $questions = self::questions($paths, $universe, $work->path(...));
             $factory = new ClassContextFactory($work);

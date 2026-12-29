@@ -8,6 +8,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterf
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use RuntimeException;
 
 /**
  * One additional binding, from graph admission through the last explanation.
@@ -16,25 +17,37 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  */
 final class AssignmentWork
 {
-    private readonly int $ceiling;
+    private int $ceiling = \PHP_INT_MAX;
+    private int $allocationLimit = \PHP_INT_MAX;
 
     public function __construct(private int $entries, private int $bytes)
     {
         if ($entries < 1 || $bytes < 1) {
             throw new AssignmentLimit();
         }
+    }
+
+    /** After record consumption, only the reconstructed graph needs a new context index. */
+    public static function forGraphVerification(int $entries, int $bytes): self
+    {
+        $work = new self($entries, $bytes);
         $limit = ini_parse_quantity((string) \ini_get('memory_limit'));
-        $start = memory_get_usage(true);
+        // The released decoder leaves reusable pages in the PHP allocator.
+        $start = memory_get_usage();
         $available = $limit > 0 ? $limit - $start : \PHP_INT_MAX;
-        $this->ceiling = $start + min(536_870_912, $available - max(8_388_608, intdiv($available, 4)));
-        $this->checkMemory();
+        $work->ceiling = $start + min(536_870_912, $available - max(8_388_608, intdiv($available, 4)));
+        $work->allocationLimit = $limit > 0 ? $limit - 8_388_608 : \PHP_INT_MAX;
+        $work->checkMemory();
+
+        return $work;
     }
 
     /** A single context can retain a complete ancestor chain. Check during construction. */
     public function checkMemory(): void
     {
-        if (memory_get_usage(true) >= $this->ceiling) {
-            throw new AssignmentLimit();
+        if ($this->ceiling !== \PHP_INT_MAX && (memory_get_usage() >= $this->ceiling || memory_get_usage(true) > $this->allocationLimit)) {
+            // A resource refusal must not authorize refreshing an otherwise valid snapshot.
+            throw new RuntimeException('Insufficient memory for snapshot contexts. Check PHP memory_limit.');
         }
     }
 

@@ -64,6 +64,7 @@ use Qualimetrix\Subprocess\ChildProcess;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 use ReflectionMethod;
+use RuntimeException;
 use Throwable;
 use UnexpectedValueException;
 use WeakReference;
@@ -1392,11 +1393,14 @@ final class AssignmentCaptureTest extends TestCase
         if (ini_set('memory_limit', (string) $limit) === false) {
             throw new LogicException('Cannot constrain the context replay.');
         }
-        $factory = new ClassContextFactory(new AssignmentWork(100_000_000, 8_589_934_592));
+        $factory = new ClassContextFactory(AssignmentWork::forGraphVerification(100_000_000, 8_589_934_592));
         try {
             $factory->bindGraph($graph, $paths);
             $factory->completeObserved($paths);
-        } catch (AssignmentLimit) {
+        } catch (RuntimeException $error) {
+            if ($error::class !== RuntimeException::class || !str_contains($error->getMessage(), 'memory_limit')) {
+                throw $error;
+            }
             echo 'refused';
         }
     }

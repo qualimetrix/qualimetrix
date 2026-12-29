@@ -15,6 +15,8 @@ use Psr\Log\LoggerInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentStream;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
@@ -24,6 +26,8 @@ use Qualimetrix\Analysis\Run\Contract\Collection\SourceRequest;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceSlot;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface;
+use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface as Discovery;
+use Qualimetrix\Analysis\Run\Contract\Observation\RosterFreshness;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
 use Qualimetrix\Analysis\Snapshot\Capture\ClosedInstall;
@@ -32,6 +36,8 @@ use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureRefusal;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallEvidence;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallObservationInterface;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\CurrentSnapshot;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageEnvelope;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageFilesInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
@@ -419,6 +425,40 @@ final class ObservationTest extends TestCase
         self::assertEquals($live->graph->input, $saved->graph->input);
         self::assertTrue($live->assignments->equivalentTo($saved->assignments));
         self::assertSame($live->assignments->explain('A', 'default', 0), $saved->assignments->explain('A', 'default', 0));
+    }
+
+    #[Test]
+    public function itNeverAuthorizesRefreshOnContextMemoryRefusal(): void
+    {
+        [, $files, , $live] = $this->recordSnapshot();
+        $before = $files->inventory();
+        $codec = self::createMock(AssignmentRecordsInterface::class);
+        $codec->expects(self::once())->method('decode')->willReturnCallback(static function (iterable $records, int $entries, int $bytes): AssignmentEvidence {
+            $views = (new AssignmentStream())->decode($records, $entries, $bytes);
+            // Narrow the budget only after reading an intact document.
+            self::assertNotFalse(ini_set('memory_limit', (string) (memory_get_usage(true) + 4_194_304)));
+
+            return $views;
+        });
+        $current = new CurrentSnapshot(self::createStub(Discovery::class), self::createStub(InstallObservationInterface::class), $codec);
+        $limit = (string) \ini_get('memory_limit');
+        try {
+            $current->select(
+                $files,
+                hash('sha256', 'test-build'),
+                self::limits(),
+                $this->fixture->prepared()->runConfiguration,
+                $live->scope,
+                RosterFreshness::Fast,
+                static function (): void {},
+            );
+            self::fail('Returned a refresh reason for a valid snapshot.');
+        } catch (RuntimeException $error) {
+            self::assertStringContainsString('memory_limit', $error->getMessage());
+        } finally {
+            ini_set('memory_limit', $limit);
+        }
+        self::assertSame($before, $files->inventory());
     }
 
     #[Test]

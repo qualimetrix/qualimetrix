@@ -13,7 +13,7 @@ final readonly class RecordCursor
 {
     /** @var Generator<int, list<mixed>, void, Publication> */
     private Generator $rows;
-    private bool $partitioned;
+    public bool $partitioned;
 
     /**
      * @param iterable<string>|ImageSessionInterface $lines
