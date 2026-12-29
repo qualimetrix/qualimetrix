@@ -163,6 +163,25 @@ measure metrics (exit 0). Create a measured snapshot explicitly; reading
 the old ID never starts another analysis. An unknown key on a measured
 snapshot is an input error (exit 3).
 
+### Measured costs
+
+On 2,069 PHP files with a warm AST cache, a plain check took 18.17 s.
+`check --snapshot` took 51.90 s and `snapshot:create` took 51.76 s.
+Peak allocated PHP memory rose from 472.5 to 500.5 MiB when saving the
+check. The snapshot held 453,502 numbers and 30,360 dependency sites
+in 42.6 MiB.
+
+With a fixed ID, the summary took 0.34 s, one declaration's metrics
+0.55 s, a class WMC ranking 0.56 s and direct dependencies 0.71 s.
+Ranking by consumer layers took 1.51 s and listing marked sources took
+1.50 s. Structural comparison of two captures of the same inputs took
+4.29 s. Independent validation took 14.45 s.
+
+These are medians of three interleaved runs on macOS with PHP 8.6.1,
+512 MiB, default workers and JSON output (`--limit=500` for metrics).
+Allow temporary space for a verified copy of each input image, two for
+a comparison. Measure your own project before choosing how often to save.
+
 ## Freshness
 
 Without an ID, `snapshot:show` checks the latest compatible snapshot of the
