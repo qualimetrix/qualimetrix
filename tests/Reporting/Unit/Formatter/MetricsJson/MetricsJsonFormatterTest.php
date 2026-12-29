@@ -273,6 +273,8 @@ final class MetricsJsonFormatterTest extends TestCase
                 'inf' => \INF,
                 'neg_inf' => -\INF,
                 'float' => 3.14,
+                'computed.limit' => \PHP_INT_MAX,
+                ':private' => \NAN,
             ]));
 
         $report = new Report(
@@ -291,6 +293,8 @@ final class MetricsJsonFormatterTest extends TestCase
         $metrics = $data['symbols'][0]['metrics'];
         self::assertSame(42, $metrics['valid']);
         self::assertSame(3.14, $metrics['float']);
+        self::assertSame(\PHP_INT_MAX, $metrics['computed.limit']);
+        self::assertArrayNotHasKey(':private', $metrics);
         // Non-finite values should be replaced with null, not dropped
         self::assertArrayHasKey('nan', $metrics);
         self::assertNull($metrics['nan']);

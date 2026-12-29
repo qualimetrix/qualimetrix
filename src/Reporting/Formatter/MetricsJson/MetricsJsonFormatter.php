@@ -6,6 +6,7 @@ namespace Qualimetrix\Reporting\Formatter\MetricsJson;
 
 use LogicException;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\PublicMetric;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Core\Symbol\MetricSubject;
 
@@ -20,6 +21,7 @@ use Qualimetrix\Reporting\Contract\Report\Report;
 use Qualimetrix\Reporting\Publication\FormattedReport;
 use Qualimetrix\Reporting\Publication\PublicationKind;
 use Qualimetrix\Reporting\Publication\PublishedUtf8;
+use Qualimetrix\Reporting\Publication\Structured\PublishedNumber;
 
 /**
  * Exports all collected metrics as JSON (not just findings).
@@ -121,13 +123,10 @@ final class MetricsJsonFormatter implements FormatterInterface
         $bag = $repository->getSubject($subject);
         $rawMetrics = array_filter(
             $bag->all(),
-            static fn(string $key): bool => !str_contains($key, ':'),
+            PublicMetric::accepts(...),
             \ARRAY_FILTER_USE_KEY,
         );
-        $metricsArray = array_map(
-            static fn(int|float $value): int|float|null => \is_int($value) || is_finite($value) ? $value : null,
-            $rawMetrics,
-        );
+        $metricsArray = PublishedNumber::map($rawMetrics);
 
         if ($metricsArray === []) {
             return null;

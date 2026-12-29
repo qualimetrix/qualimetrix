@@ -26,6 +26,7 @@ Measurement/
 │   │   ├── TraitCompositionSourceInterface.php
 │   │   └── TraitCompositionCheckInterface.php
 │   ├── MetricDefinitionCatalogInterface.php # measured definitions for composition
+│   ├── PublicMetric.php # scalar key eligibility
 │   └── FileNamespaceIndex.php # declared and lexical namespaces of each measured physical file
 ├── FileMeasurement/    # file collectors and derived metrics
 │   └── DeclarationBindings.php # namespaces and local callable identities
@@ -41,6 +42,10 @@ Measurement/
 ```
 
 ## Public contracts
+
+`PublicMetric::accepts()` excludes scalar keys containing `:` anywhere.
+Read values from `MetricBag::all()` unchanged, including non-finite floats.
+Structured entries have their own accessors.
 
 For declaration-only collection, the registered Cohesion and RFC sources
 each provide a fresh collector through `forComposition()`. Both checks

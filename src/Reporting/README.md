@@ -889,6 +889,11 @@ inputs. Namespace and project records have `file: null` and `line: null`.
 The HTML class node uses the same subject as its navigation id, keeping
 same-name declarations independently selectable.
 
+`MetricsJsonFormatter` and `HtmlTreeBuilder` select scalar keys with
+Measurement's `PublicMetric::accepts()`. `PublishedNumber` preserves integers
+and finite floats and maps non-finite values to `null` before encoding.
+The metrics JSON export omits subjects with no public keys.
+
 **Name:** `metrics`
 
 Exports raw metric values for all symbols (methods, classes, namespaces, files) as JSON. Unlike `json` which outputs findings, this formatter outputs the actual metric data collected during analysis — useful for cross-tool comparison, metrics analysis, and custom dashboards.
