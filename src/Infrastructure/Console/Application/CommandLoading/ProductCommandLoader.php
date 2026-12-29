@@ -28,6 +28,8 @@ use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPruneCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotShowCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotValidateCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Graph\GraphCommands;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\Metrics\SnapshotMetricsRankCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\Metrics\SnapshotMetricsShowCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotDiffCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Views\SnapshotAssignmentCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Views\SnapshotExplainCommand;
@@ -68,6 +70,8 @@ final class ProductCommandLoader implements CommandLoaderInterface
         ...GraphCommands::NAMES,
         'snapshot:views:assignment' => SnapshotAssignmentCommand::class,
         'snapshot:views:explain' => SnapshotExplainCommand::class,
+        'snapshot:metrics:show' => SnapshotMetricsShowCommand::class,
+        'snapshot:metrics:rank' => SnapshotMetricsRankCommand::class,
     ];
 
     private ?ContainerInterface $container = null;

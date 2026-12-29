@@ -15,8 +15,9 @@ final readonly class QueryAnswer
      * @param array<string,mixed> $fields
      * @param array<string,mixed> $data
      * @param Closure(array<string,mixed>):iterable<string> $lines
+     * @param (Closure(mixed):string)|null $encode
      */
-    public function __construct(private array $fields, private array $data, public bool $complete, private Closure $lines) {}
+    public function __construct(private array $fields, private array $data, public bool $complete, private Closure $lines, private ?Closure $encode = null) {}
 
     /**
      * @param Closure():array<string,mixed> $question
@@ -26,6 +27,18 @@ final readonly class QueryAnswer
     public static function to(Closure $question, array $summary, Closure $lines): self
     {
         $answer = ReachQuestion::ask($question, $summary);
+
+        return self::single($summary, $answer, $lines);
+    }
+
+    /**
+     * @param array<string,mixed> $summary
+     * @param array<string,mixed> $answer
+     * @param Closure(array<string,mixed>):iterable<string> $lines
+     * @param (Closure(mixed):string)|null $encode
+     */
+    public static function single(array $summary, array $answer, Closure $lines, ?Closure $encode = null): self
+    {
         $age = time() - $summary['created'];
         $fields = [
             'id' => $summary['id'],
@@ -34,7 +47,7 @@ final readonly class QueryAnswer
             'status' => $summary['status'],
         ] + array_intersect_key($summary, ['reason' => true, 'warning' => true]);
 
-        return new self($fields, $answer, $summary['complete'], $lines);
+        return new self($fields, $answer, $summary['complete'], $lines, $encode);
     }
 
     /** @param array<string,mixed> $answer */
@@ -51,7 +64,9 @@ final readonly class QueryAnswer
         if ($format === 'json') {
             $document = ['meta' => ProductIdentity::meta(gmdate('c'))] + $fields + $this->data;
 
-            return json_encode(PlainText::framed($document), \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES) . "\n";
+            $framed = PlainText::framed($document);
+
+            return ($this->encode === null ? json_encode($framed, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES) : ($this->encode)($framed)) . "\n";
         }
         return $this->text($fields, ($this->lines)($this->data));
     }

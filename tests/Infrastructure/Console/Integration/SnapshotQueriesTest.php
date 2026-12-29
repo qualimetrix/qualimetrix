@@ -11,6 +11,8 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Infrastructure\Console\Application\Application;
 use Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics;
 use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\Metrics\SnapshotMetricsRankCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\Metrics\SnapshotMetricsShowCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\QuestionCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotDiffCommand;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
@@ -21,6 +23,8 @@ use Symfony\Component\Filesystem\Filesystem;
 require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
 
 #[CoversClass(QuestionCommand::class)]
+#[CoversClass(SnapshotMetricsRankCommand::class)]
+#[CoversClass(SnapshotMetricsShowCommand::class)]
 #[CoversClass(SnapshotDiffCommand::class)]
 final class SnapshotQueriesTest extends TestCase
 {
@@ -78,6 +82,85 @@ final class SnapshotQueriesTest extends TestCase
             self::assertSame(3, $code, $tester->getDisplay());
             self::assertStringContainsString('Invalid ' . $name . ' value of type null', $tester->getDisplay());
             self::assertDirectoryDoesNotExist($this->root . '/cache/snapshots');
+        }
+    }
+
+    #[Test]
+    public function itRequiresFixedMetricInputsAndRejectsLiveOptionsWithoutAnalysis(): void
+    {
+        $fixed = '--snapshot=' . str_repeat('a', 64);
+        foreach ([
+            ['metrics:show', 'class:App\Reader'],
+            ['metrics:show', 'class:App\Reader', '--snapshot='],
+            ['metrics:rank', 'complexity.wmc', '--level=class'],
+            ['metrics:rank', 'complexity.wmc', $fixed],
+            ['metrics:rank', 'complexity.wmc', '--level=class', '--snapshot=short'],
+            ['metrics:rank', 'complexity.wmc', '--level=class', $fixed, '--limit=01'],
+            ['metrics:rank', 'complexity.wmc', '--level=class', $fixed, '--verify'],
+            ['metrics:show', 'class:App\Reader', $fixed, '--no-refresh'],
+            ['metrics:show', 'class:App\Reader', $fixed, 'src'],
+        ] as $arguments) {
+            self::assertArrayHasKey('error', $this->json(3, ...$arguments));
+        }
+        self::assertDirectoryDoesNotExist($this->root . '/cache/snapshots');
+    }
+
+    #[Test]
+    public function itReusesTheRankedSubjectAndBothViewsWithoutCheckoutInputs(): void
+    {
+        file_put_contents($this->project . '/qmx.yaml', "\n      allow:\n        requests: [readers]\n        readers: [other]\n        other: [{target: requests, allow_cycle: true}]\n", \FILE_APPEND);
+        $id = $this->json(0, 'create', '--workers=0')['id'];
+        $fixed = '--snapshot=' . $id;
+        (new Filesystem())->remove([$this->project . '/src', $this->project . '/qmx.yaml', $this->project . '/composer.json']);
+        $args = ['metrics:rank', 'complexity.wmc', '--level=class', '--min=1', $fixed, '--limit=1'];
+        $rank = $this->json(0, ...$args);
+        self::assertSame($id, $rank['id']);
+        self::assertSame('fixed snapshot', $rank['status']);
+        self::assertSame('available', $rank['measurement']['status']);
+        self::assertSame(4, $rank['totals']['population']);
+        self::assertSame(4, $rank['totals']['eligible']);
+        self::assertSame(3, $rank['rows']['omitted']);
+        $row = $rank['rows']['items'][0];
+        $show = $this->json(0, 'metrics:show', $row['subject'], $fixed, '--limit=500');
+        self::assertSame($row['subject'], $show['subject']);
+        self::assertSame($row['value'], array_column($show['metrics']['items'], 'value', 'key')['complexity.wmc']);
+        $consumers = $this->json(0, ...[...$args, '--consumers=modules']);
+        self::assertSame(2, $consumers['rows']['items'][0]['join']['count']);
+        $marked = $this->json(0, ...[...$args, '--marked=modules']);
+        self::assertSame(1, $marked['rows']['total']);
+        self::assertSame(1, $marked['join']['directions']['total']);
+        $text = $this->runCli(...$args);
+        self::assertSame(0, $text['exitCode'], $text['stderr']);
+        self::assertStringContainsString('population=4', $text['stdout']);
+        self::assertStringContainsString('rows omitted 3', $text['stdout']);
+        $this->json(3, 'metrics:show', 'App\Reader', $fixed);
+        $this->json(3, 'metrics:rank', 'unknown.key', '--level=class', $fixed);
+        $this->json(3, 'metrics:rank', 'complexity.wmc', '--level=class', '--min=1e9999', $fixed);
+        $this->json(3, ...[...$args, '--consumers=modules', '--marked=modules']);
+    }
+
+    #[Test]
+    public function itReportsUnavailableMeasurementsWithoutRefreshingAGraphOnlyCheck(): void
+    {
+        $check = ChildProcess::run([
+            \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'check', '--snapshot', '--only-rule=architecture.layer-violation',
+            '--format=json', '--workers=0', '--fail-on=none', '--cache-dir=../cache',
+        ], $this->project);
+        self::assertSame(0, $check['exitCode'], $check['stdout'] . $check['stderr']);
+        self::assertSame(1, preg_match('/^Snapshot: (\S+)$/m', $check['stderr'], $match), $check['stderr']);
+        $fixed = '--snapshot=' . $match[1];
+        foreach ([['metrics:show', 'class:App\Reader', $fixed], ['metrics:rank', 'complexity.wmc', '--level=class', $fixed]] as $args) {
+            $answer = $this->json(0, ...$args);
+            self::assertSame('fixed snapshot', $answer['status']);
+            self::assertSame('unavailable', $answer['measurement']['status']);
+            self::assertSame('none', $answer['measurement']['mode']);
+            self::assertNotEmpty($answer['measurement']['reason']);
+            self::assertArrayNotHasKey('totals', $answer);
+            self::assertStringContainsString('snapshot:create', $answer['guidance']);
+            $text = $this->runCli(...$args);
+            self::assertSame(0, $text['exitCode'], $text['stderr']);
+            self::assertStringContainsString('status=unavailable', $text['stdout']);
+            self::assertStringContainsString('snapshot:create', $text['stdout']);
         }
     }
 
