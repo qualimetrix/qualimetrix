@@ -239,13 +239,8 @@ final class LlmsIndexRegisteredSurfaceTest extends TestCase
     }
 
     /**
-     * The command sweep below is a filesystem walk: it can come back empty
-     * without raising an error of its own (a moved directory, a glob that
-     * stopped matching). `bin/qmx`'s command-loader map is an independent
-     * second source for the *count* — not the enumeration, per
-     * `ConsoleComposition\CommandRegistrationTest`'s docblock — so a
-     * disagreement here means the sweep (or the map) broke, not merely that
-     * `llms.txt` fell behind.
+     * A moved directory or a missed attribute can silently shrink the sweep.
+     * Compare its size with the composed map before trusting the index check.
      */
     #[Test]
     public function itRefusesWhenCommandSweepDisagreesWithTheBinaryMap(): void
@@ -253,12 +248,12 @@ final class LlmsIndexRegisteredSurfaceTest extends TestCase
         $sweptCount = \count(self::commandNames());
         $mappedCount = \count(ProductCommandLoader::NAMES);
 
-        self::assertGreaterThan(0, $mappedCount, 'Found no "\'name\' => XxxCommand::class" entries in bin/qmx.');
+        self::assertGreaterThan(0, $mappedCount, 'ProductCommandLoader::NAMES is empty.');
         self::assertSame(
             $mappedCount,
             $sweptCount,
             \sprintf(
-                'The #[AsCommand] filesystem sweep found %d command(s) but bin/qmx\'s command-loader map has %d '
+                'The #[AsCommand] filesystem sweep found %d command(s) but ProductCommandLoader::NAMES has %d '
                 . 'entries. One of the two sources is broken.',
                 $sweptCount,
                 $mappedCount,

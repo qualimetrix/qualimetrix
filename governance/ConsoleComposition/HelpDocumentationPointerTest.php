@@ -23,11 +23,8 @@ use Symfony\Component\Console\Command\Command;
  * who lands on `--help` for any one command is never the exception that a
  * hand-maintained list would eventually drop.
  *
- * The population is read off the filesystem via `#[AsCommand]`, exactly as
- * {@see CommandRegistrationTest} does and for the same reason stated in its
- * docblock: an enumeration taken from `bin/qmx`'s command-loader map could
- * only ever confirm the map against itself, and the failure this guard exists
- * to catch is precisely a command the map does not mention.
+ * Discover attributed classes independently of ProductCommandLoader::NAMES,
+ * just as {@see CommandRegistrationTest} does, then load each command by name.
  *
  * **The population is not "every command a running `qmx` process answers
  * to."** Symfony adds `help`, `list`, `completion` and `_complete` to a live
@@ -49,11 +46,6 @@ use Symfony\Component\Console\Command\Command;
  * exception table this guard is built to avoid needing for `Help:`.
  *
  * The command comes through {@see ProductCommandLoader}, which appends the line.
- *
- * @see \Qualimetrix\Governance\DocumentationCensus\LlmsIndexRegisteredSurfaceTest
- *     for the sibling guard this test's second-witness idea is borrowed from:
- *     same rationale ("a count is not an enumeration"), applied here to
- *     `Help:` content instead of the `llms.txt` index.
  */
 #[Group('integration')]
 final class HelpDocumentationPointerTest extends TestCase
@@ -83,22 +75,8 @@ final class HelpDocumentationPointerTest extends TestCase
     }
 
     /**
-     * Independent second witness for the population's *size*, not its
-     * membership — same distinction {@see \Qualimetrix\Governance\DocumentationCensus\LlmsIndexRegisteredSurfaceTest::itRefusesWhenCommandSweepDisagreesWithTheBinaryMap()}
-     * draws. A sweep that comes back fully empty is already refused by
-     * PHPUnit itself (an empty `#[DataProvider]` result is an error, not a
-     * silent pass, measured while rehearsing this guard) — this test's own
-     * contribution is the sweep that loses *some* members while keeping the
-     * rest: a moved file, a glob that stopped matching one command, a broken
-     * `#[AsCommand]` read on one class. That failure mode leaves every
-     * surviving case green in {@see self::itCarriesTheDocumentationPointerInItsHelp()}
-     * and nothing else notices. `bin/qmx`'s command-loader map is a second
-     * source, built by hand and not by this sweep, so comparing the two
-     * *counts* catches it without ever reading the map's enumeration back
-     * out — which is the one thing {@see CommandRegistrationTest}'s docblock
-     * forbids ("an enumeration taken from the map could only ever confirm the
-     * map against itself"). A count borrowed from the map to check a number
-     * is not that.
+     * A partial filesystem sweep could leave every remaining help case green.
+     * Compare its size with the full map, including the graph command group.
      */
     #[Test]
     public function itRefusesWhenTheCommandSweepDisagreesWithTheBinaryMapCount(): void
@@ -106,12 +84,12 @@ final class HelpDocumentationPointerTest extends TestCase
         $sweptCount = \count(iterator_to_array(self::provideCommandClasses()));
         $mappedCount = \count(ProductCommandLoader::NAMES);
 
-        self::assertGreaterThan(0, $mappedCount, 'Found no "\'name\' => XxxCommand::class" entries in bin/qmx.');
+        self::assertGreaterThan(0, $mappedCount, 'ProductCommandLoader::NAMES is empty.');
         self::assertSame(
             $mappedCount,
             $sweptCount,
             \sprintf(
-                'The #[AsCommand] filesystem sweep found %d command(s) but bin/qmx\'s command-loader map has %d '
+                'The #[AsCommand] filesystem sweep found %d command(s) but ProductCommandLoader::NAMES has %d '
                 . 'entries. One of the two sources is broken, and the Help: check above cannot be trusted until '
                 . 'they agree.',
                 $sweptCount,

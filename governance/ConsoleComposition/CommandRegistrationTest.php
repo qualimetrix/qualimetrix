@@ -18,18 +18,10 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 
 /**
- * Every console command is reachable both ways it has to be reachable.
- *
- * The binary loads commands lazily from the container by class name, so a
- * command can be declared with `#[AsCommand]`, written, tested through
- * `CommandTester`, and still be missing from `bin/qmx` or from the container —
- * neither of which any other test would notice, because a lazy loader only
- * fails when the name is typed.
- *
- * The set under test is read off the filesystem rather than out of the
- * binary's map: an enumeration taken from the map could only ever confirm the
- * map against itself, and the failure being guarded is precisely a command the
- * map does not mention.
+ * Discover attributed commands on disk independently of the lazy loader.
+ * Check the composed map by exact class name, then resolve that service in
+ * the product container. A missing entry or a mismatched class would otherwise
+ * surface only when a caller requests that command.
  */
 #[Group('integration')]
 final class CommandRegistrationTest extends TestCase

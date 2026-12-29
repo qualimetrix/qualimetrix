@@ -2,25 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Infrastructure\Console\Snapshot\Query\Metrics;
+namespace Qualimetrix\Infrastructure\Console\Snapshot\Query;
 
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\PlainText;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\QueryAnswer;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotFailure;
 
 final class MetricOutput
 {
-    /** @param array<string,mixed> $answer */
-    public static function answer(array $answer): QueryAnswer
-    {
-        $summary = array_intersect_key($answer, array_flip(['id', 'status', 'complete', 'created']));
-        $data = $answer;
-        unset($data['id'], $data['status'], $data['complete']);
-
-        return QueryAnswer::single($summary, $data, self::lines(...), self::encode(...));
-    }
-
-    private static function encode(mixed $value): string
+    public static function encode(mixed $value): string
     {
         $flags = \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES | \JSON_PRESERVE_ZERO_FRACTION;
         $precision = \ini_get('serialize_precision');
@@ -48,7 +36,7 @@ final class MetricOutput
      *
      * @return iterable<string>
      */
-    private static function lines(array $answer): iterable
+    public static function lines(array $answer): iterable
     {
         yield from self::record('Measurement', $answer['measurement'], '');
         unset($answer['measurement']);

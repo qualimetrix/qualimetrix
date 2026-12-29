@@ -37,7 +37,7 @@ final readonly class QueryAnswer
      * @param Closure(array<string,mixed>):iterable<string> $lines
      * @param (Closure(mixed):string)|null $encode
      */
-    public static function single(array $summary, array $answer, Closure $lines, ?Closure $encode = null): self
+    private static function single(array $summary, array $answer, Closure $lines, ?Closure $encode = null): self
     {
         $age = time() - $summary['created'];
         $fields = [
@@ -48,6 +48,16 @@ final readonly class QueryAnswer
         ] + array_intersect_key($summary, ['reason' => true, 'warning' => true]);
 
         return new self($fields, $answer, $summary['complete'], $lines, $encode);
+    }
+
+    /** @param array<string,mixed> $answer */
+    public static function metrics(array $answer): self
+    {
+        $summary = array_intersect_key($answer, array_flip(['id', 'status', 'complete', 'created']));
+        $data = $answer;
+        unset($data['id'], $data['status'], $data['complete']);
+
+        return self::single($summary, $data, MetricOutput::lines(...), MetricOutput::encode(...));
     }
 
     /** @param array<string,mixed> $answer */

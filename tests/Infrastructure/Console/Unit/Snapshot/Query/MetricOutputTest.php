@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\Metrics\MetricOutput;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\MetricOutput;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\QueryAnswer;
 
 #[CoversClass(MetricOutput::class)]
@@ -30,7 +30,7 @@ final class MetricOutputTest extends TestCase
         self::assertNotFalse($original);
         try {
             $numbers = [1.0000000000000002, -0.0, 1.0, 1, \PHP_INT_MIN, \PHP_INT_MAX, 9007199254740993];
-            $answer = MetricOutput::answer(self::HEADER + ['values' => $numbers]);
+            $answer = QueryAnswer::metrics(self::HEADER + ['values' => $numbers]);
             $json = $answer->render('json');
             self::assertSame($precision, \ini_get('serialize_precision'));
             self::assertSame($numbers, json_decode($json, true, flags: \JSON_THROW_ON_ERROR)['values']);
@@ -41,7 +41,7 @@ final class MetricOutputTest extends TestCase
                 self::assertStringContainsString('  ' . $token . "\n", $text);
             }
             try {
-                MetricOutput::answer(self::HEADER + ['value' => \NAN])->render('json');
+                QueryAnswer::metrics(self::HEADER + ['value' => \NAN])->render('json');
                 self::fail('An unclassified nonfinite value must fail encoding.');
             } catch (JsonException) {
                 self::assertSame($precision, \ini_get('serialize_precision'));
@@ -59,7 +59,7 @@ final class MetricOutputTest extends TestCase
             'subject' => 'class:App\A', 'status' => 'finite', 'quality' => 'lower-bound', 'value' => 7,
             'join' => ['sites' => ['items' => [$site, $site], 'total' => 3, 'omitted' => 1]],
         ];
-        $answer = MetricOutput::answer(self::HEADER + [
+        $answer = QueryAnswer::metrics(self::HEADER + [
             'totals' => ['inconclusiveQuality' => ['unknown' => 1, 'lower-bound' => 2, 'saturated' => 3]],
             'join' => ['provisional' => true, 'directions' => ['items' => [], 'total' => 2, 'omitted' => 2]],
             'rows' => ['items' => [$row], 'total' => 4, 'omitted' => 3],

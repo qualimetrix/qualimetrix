@@ -9,11 +9,11 @@ use Qualimetrix\Infrastructure\Console\Snapshot\Query\Graph\SnapshotDependentsCo
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Graph\SnapshotDepsCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Graph\SnapshotEdgesCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Graph\SnapshotPathCommand;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\Metrics\SnapshotMetricsRankCommand;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\Metrics\SnapshotMetricsShowCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Reach\SnapshotConsumersCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Reach\SnapshotUnreachedCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotDiffCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotMetricsRankCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotMetricsShowCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Views\SnapshotAssignmentCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Views\SnapshotExplainCommand;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
