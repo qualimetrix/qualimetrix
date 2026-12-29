@@ -67,7 +67,7 @@ abstract class SnapshotCommand extends Command
     {
         $guard = StagedSignalGuard::start();
         try {
-            $guard?->assertNotInterrupted();
+            $guard?->activate();
             $exit = $this->answer($input, $output, $guard);
         } catch (Throwable $failure) {
             if ($guard?->interruptedSignal() === null) {

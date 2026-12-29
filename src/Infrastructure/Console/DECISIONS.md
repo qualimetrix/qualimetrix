@@ -83,6 +83,10 @@ existing SIGINT or SIGTERM handler, or any signal callback in the event loop, ke
 its place; the run continues, and an interrupt may then leave a private temporary
 file. The guard uses native handlers. A watcher in the event loop was rejected
 because it can wait until the workers finish.
+The guard records signals during registration. Its owner calls `activate()`
+inside the protected operation so an exception cannot escape before the
+owner can restore the handlers. Temporary cleanup defers exceptions while
+retaining the signal and any independent failure to remove a file.
 
 ## Pre-commit hook
 

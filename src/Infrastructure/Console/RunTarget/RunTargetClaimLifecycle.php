@@ -53,7 +53,7 @@ final class RunTargetClaimLifecycle
             fn(): bool => $this->targets->outputAttempted(),
         );
         $this->signals = StagedSignalGuard::start();
-        $this->signals?->assertNotInterrupted();
+        $this->signals?->activate();
         $this->targets->claim($judged);
         $this->targets->verify(TargetAccess::identities($judged), $hasStandardOutputReport ? ProcessStreams::identity(1) : null);
     }
@@ -134,9 +134,14 @@ final class RunTargetClaimLifecycle
         }
     }
 
-    public function beginCleanup(): void
+    /** @param (Closure(): void)|null $operation */
+    public function beginCleanup(?Closure $operation = null): void
     {
-        $this->signals?->beginCleanup();
+        if ($this->signals === null) {
+            $operation?->__invoke();
+        } else {
+            $this->signals->beginCleanup($operation);
+        }
     }
 
     public function abandon(): void

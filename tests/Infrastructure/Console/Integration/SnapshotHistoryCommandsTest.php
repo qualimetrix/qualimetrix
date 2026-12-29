@@ -74,6 +74,49 @@ final class SnapshotHistoryCommandsTest extends TestCase
     }
 
     #[Test]
+    public function itCancelsBeforeRemovingAnEligibleSnapshotDuringGuardRegistration(): void
+    {
+        if (!\function_exists('pcntl_signal') || !\function_exists('posix_kill')) {
+            self::markTestSkipped('Requires asynchronous signals.');
+        }
+        $digests = [];
+        for ($order = 1; $order <= 6; ++$order) {
+            $snapshot = $this->publish();
+            $path = $this->root . '/cache/snapshots/' . $this->files->projectKey() . '/' . $order . '-' . $snapshot->suffix();
+            $digests[$path] = hash_file('sha256', $path);
+        }
+        $script = <<<'PHP'
+            namespace Qualimetrix\Infrastructure\Console\Publication;
+            function pcntl_signal($number, $handler, ...$args) {
+                $ok = \pcntl_signal($number, $handler, ...$args);
+                if ($ok && $number === SIGTERM && $handler instanceof \Closure) {
+                    posix_kill(getmypid(), SIGTERM);
+                    file_put_contents('../sent', 'delivered');
+                }
+                return $ok;
+            }
+            $_SERVER['argv'] = $argv = array_slice($argv, 1);
+            require $argv[0];
+            PHP;
+        $result = ChildProcess::run([
+            \PHP_BINARY, '-r', $script, \dirname(__DIR__, 4) . '/bin/qmx', 'snapshot:prune', '--cache-dir=../cache',
+        ], $this->root . '/project');
+        self::assertSame(143, $result['exitCode'], $result['stderr']);
+        self::assertSame('', $result['stdout']);
+        self::assertFileExists($this->root . '/sent');
+        self::assertSame('delivered', file_get_contents($this->root . '/sent'));
+        self::assertCount(6, $digests);
+        foreach ($digests as $path => $digest) {
+            self::assertFileExists($path);
+            self::assertSame($digest, hash_file('sha256', $path));
+        }
+        self::assertSame(1, $this->json('snapshot:prune')['removed']);
+        $oldest = array_key_first($digests);
+        self::assertIsString($oldest);
+        self::assertFileDoesNotExist($oldest);
+    }
+
+    #[Test]
     public function itPrunesAllScopesAcrossBuildsRegardlessOfDisplayLimitAndKeepsPins(): void
     {
         $pin = $this->publish(HistoryCategory::Pin);

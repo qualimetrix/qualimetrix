@@ -154,7 +154,7 @@ abstract class BaselineCommand extends Command
         $guard = StagedSignalGuard::start();
         $prepared = null;
         try {
-            $guard?->assertNotInterrupted();
+            $guard?->activate();
             $prepared = PreparedTarget::prepare($target);
             $result = $action($prepared, $guard);
         } catch (Throwable $failure) {

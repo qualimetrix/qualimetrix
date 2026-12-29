@@ -17,7 +17,7 @@ final class StagedSignalGuard
     private array $previousHandlers = [];
 
     private bool $previousAsync = false;
-    private bool $closing = false;
+    private bool $deferred = true;
     private ?int $interrupted = null;
 
     private function __construct(private readonly int $ownerPid) {}
@@ -97,6 +97,13 @@ final class StagedSignalGuard
         return $this->interrupted;
     }
 
+    /** Enable asynchronous throws only once the owner can release this guard in finally. */
+    public function activate(): void
+    {
+        $this->deferred = false;
+        $this->assertNotInterrupted();
+    }
+
     public function assertNotInterrupted(): void
     {
         if ($this->interrupted !== null) {
@@ -125,7 +132,7 @@ final class StagedSignalGuard
             return;
         }
         $this->interrupted = $signal;
-        if (!$this->closing) {
+        if (!$this->deferred) {
             $this->assertNotInterrupted();
         }
     }
@@ -150,15 +157,15 @@ final class StagedSignalGuard
      */
     public function beginCleanup(?Closure $operation = null): void
     {
-        $previous = $this->closing;
-        $this->closing = true;
+        $previous = $this->deferred;
+        $this->deferred = true;
         if ($operation === null) {
             return;
         }
         try {
             $operation();
         } finally {
-            $this->closing = $previous;
+            $this->deferred = $previous;
         }
     }
 }

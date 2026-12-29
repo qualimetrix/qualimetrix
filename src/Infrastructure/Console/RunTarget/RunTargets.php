@@ -185,10 +185,13 @@ final class RunTargets
         $this->claims->writeStandardOutput($output, $chunks);
     }
 
-    public function beginCleanup(): void
+    /** @param (Closure(): void)|null $operation A temporary cleanup keeps the answer channel open. */
+    public function beginCleanup(?Closure $operation = null): void
     {
-        $this->claims->beginCleanup();
-        $this->inputs->channels->freeze();
+        $this->claims->beginCleanup($operation);
+        if ($operation === null) {
+            $this->inputs->channels->freeze();
+        }
     }
 
     public function settle(?Closure $secondary = null): void

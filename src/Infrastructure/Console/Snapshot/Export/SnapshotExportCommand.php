@@ -117,7 +117,14 @@ final class SnapshotExportCommand extends Command
             $target->claim();
         };
 
-        $runtime = new SnapshotRuntime($files, $target->protect(...), SnapshotLocation::requireSQLite(...), $this->publication->targets()->interruptedSignal(...));
+        $targets = $this->publication->targets();
+        $runtime = new SnapshotRuntime(
+            $files,
+            $target->protect(...),
+            SnapshotLocation::requireSQLite(...),
+            $targets->interruptedSignal(...),
+            $targets->beginCleanup(...),
+        );
 
         return $this->session->resolve($runtime, $input, $output, $request->id, $claim);
     }

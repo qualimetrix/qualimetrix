@@ -41,7 +41,6 @@ final class SnapshotCancellationTest extends TestCase
 
     #[Test]
     #[TestWith(['snapshot:create'])]
-    #[TestWith(['snapshot:prune'])]
     #[TestWith(['check', '--snapshot'])]
     #[TestWith(['snapshot:export', '--path=src'])]
     public function itKeepsAnInterruptReceivedDuringGuardRegistration(string $command, string ...$arguments): void
@@ -51,7 +50,7 @@ final class SnapshotCancellationTest extends TestCase
         }
         file_put_contents($this->root . '/project/qmx.yaml', "paths: [src]\n");
         $this->invoke('register', 130, $command, ...[...$arguments, '--format=json']);
-        self::assertSame('installed', file_get_contents($this->root . '/injected'));
+        self::assertSame('installed;returned', file_get_contents($this->root . '/injected'));
         self::assertFileDoesNotExist($this->root . '/pipeline');
         self::assertSame([], glob($this->root . '/cache/snapshots/*/*.qmx'));
     }
@@ -225,6 +224,7 @@ final class SnapshotCancellationTest extends TestCase
     #[TestWith(['link-cleanup', 143])]
     #[TestWith(['link-repeat', 143])]
     #[TestWith(['committed', 143])]
+    #[TestWith(['committed-cleanup', 143])]
     public function itHonorsTheExportClaimSignalDuringRefresh(string $point, int $exit): void
     {
         if (!\function_exists('pcntl_signal') || !\function_exists('posix_kill')) {
@@ -238,10 +238,18 @@ final class SnapshotCancellationTest extends TestCase
             self::assertSame([], glob($this->root . '/cache/snapshots/*/*.qmx'));
         } else {
             $this->assertPublishedId($diagnostic, 'Automatic');
-            self::assertStringContainsString($point === 'committed' ? 'was published' : 'Could not confirm snapshot', $diagnostic);
+            self::assertStringContainsString(str_starts_with($point, 'committed') ? 'was published' : 'Could not confirm snapshot', $diagnostic);
             self::assertStringNotContainsString('Snapshot cleanup failed: The operation was cancelled', $diagnostic);
         }
-        if ($point === 'link-cleanup') {
+        if ($point === 'committed-cleanup') {
+            $stage = file_get_contents($this->root . '/injected');
+            self::assertIsString($stage);
+            $published = glob($this->root . '/cache/snapshots/*/*.qmx');
+            self::assertIsArray($published);
+            self::assertCount(1, $published);
+            self::assertSame(fileinode($published[0]), fileinode($stage));
+        }
+        if ($point === 'link-cleanup' || $point === 'committed-cleanup') {
             self::assertStringContainsString('cannot remove the temporary file', $diagnostic);
         } else {
             self::assertSame([], glob($this->root . '/cache/snapshots/*/.qmx-*'));
@@ -300,6 +308,7 @@ final class SnapshotCancellationTest extends TestCase
                     if ($ok && $GLOBALS['point'] === 'register' && $number === SIGINT && $handler instanceof \Closure) {
                         file_put_contents('../injected', 'installed');
                         posix_kill(getmypid(), SIGINT);
+                        file_put_contents('../injected', ';returned', FILE_APPEND);
                     }
                     return $ok;
                 }
@@ -380,6 +389,11 @@ final class SnapshotCancellationTest extends TestCase
                         $GLOBALS['stage'] = $path;
                     }
                     if ($path === ($GLOBALS['stage'] ?? null)) {
+                        if ($GLOBALS['point'] === 'committed-cleanup') {
+                            file_put_contents('../injected', $path);
+                            posix_kill(getmypid(), SIGTERM);
+                            return false;
+                        }
                         if ($GLOBALS['point'] === 'committed') {
                             $GLOBALS['point'] = 'recovered';
                             posix_kill(getmypid(), SIGTERM);
@@ -442,7 +456,7 @@ final class SnapshotCancellationTest extends TestCase
                 require $argv[0];
             }
             PHP;
-        $fixed = \in_array($point, ['fixed-unlink', 'fixed-show'], true) || ($arguments[0] ?? null) === 'snapshot:prune';
+        $fixed = \in_array($point, ['fixed-unlink', 'fixed-show'], true);
         $run = ChildProcess::run([
             \PHP_BINARY, '-r', $script, $point, \dirname(__DIR__, 4) . '/bin/qmx',
             ...($arguments === [] ? ['snapshot:create', 'src'] : array_values($arguments)),
