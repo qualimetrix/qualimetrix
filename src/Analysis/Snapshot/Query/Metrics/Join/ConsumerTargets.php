@@ -22,7 +22,7 @@ final class ConsumerTargets implements OccurrenceRanking
     {
         $paths = $this->population->declarations($target);
         if ($reason !== null) {
-            if ($paths !== []) {
+            if ($paths !== [] && !($reason === 'unassigned' && $this->population->exclusion($source) === 'unassigned')) {
                 $this->exclude($target, $paths);
             }
 
@@ -77,10 +77,11 @@ final class ConsumerTargets implements OccurrenceRanking
     /**
      * @param array<string,true> $eligible
      * @param array<string,true> $missing
+     * @param array<string,true> $nonfinite
      *
      * @return array<string,int>
      */
-    public function summary(array $eligible, array $missing): array
+    public function summary(array $eligible, array $missing, array $nonfinite): array
     {
         $positive = $unknown = $zero = $positiveWithExclusions = 0;
         foreach ($eligible as $subject => $_) {
@@ -96,6 +97,8 @@ final class ConsumerTargets implements OccurrenceRanking
             }
         }
 
-        return compact('positive', 'zero', 'unknown', 'positiveWithExclusions') + ['missing' => \count($missing)];
+        return compact('positive', 'zero', 'unknown', 'positiveWithExclusions') + [
+            'missing' => \count($missing), 'nonfinite' => \count($nonfinite),
+        ];
     }
 }

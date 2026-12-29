@@ -103,12 +103,14 @@ final class MarkedSources implements OccurrenceRanking
     /**
      * @param array<string,true> $eligible
      * @param array<string,true> $missing
+     * @param array<string,true> $nonfinite
      *
      * @return array<string,mixed>
      */
-    public function summary(array $eligible, array $missing): array
+    public function summary(array $eligible, array $missing, array $nonfinite): array
     {
         $eligibleSources = $eligibleSites = $missingSources = $missingSites = 0;
+        $nonfiniteSources = $nonfiniteSites = 0;
         foreach ($this->counts as $subject => $count) {
             if (isset($eligible[$subject])) {
                 ++$eligibleSources;
@@ -116,10 +118,13 @@ final class MarkedSources implements OccurrenceRanking
             } elseif (isset($missing[$subject])) {
                 ++$missingSources;
                 $missingSites += $count;
+            } elseif (isset($nonfinite[$subject])) {
+                ++$nonfiniteSources;
+                $nonfiniteSites += $count;
             }
         }
 
-        return compact('eligibleSources', 'eligibleSites', 'missingSources', 'missingSites') + [
+        return compact('eligibleSources', 'eligibleSites', 'missingSources', 'missingSites', 'nonfiniteSources', 'nonfiniteSites') + [
             'sources' => \count($this->counts),
             'directions' => $this->directions(),
         ];

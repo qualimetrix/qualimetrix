@@ -17,8 +17,9 @@ interface OccurrenceRanking
     /**
      * @param array<string,true> $eligible
      * @param array<string,true> $missing
+     * @param array<string,true> $nonfinite
      *
      * @return array<string,mixed>
      */
-    public function summary(array $eligible, array $missing): array;
+    public function summary(array $eligible, array $missing, array $nonfinite): array;
 }

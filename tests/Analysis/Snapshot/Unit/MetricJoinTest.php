@@ -22,6 +22,8 @@ use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\JoinPopulation;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\MarkedSources;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\SiteCounts;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\MetricJoin;
+use Qualimetrix\Analysis\Snapshot\Query\Metrics\MetricRanking;
+use Qualimetrix\Analysis\Snapshot\Query\Metrics\RankCriteria;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\ClassType;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
@@ -60,6 +62,40 @@ final class MetricJoinTest extends TestCase
         ['source', 'Peer', 2], ['Peer', 'Source', 3],
         ['source', 'Free', 8],
     ];
+
+    #[Test]
+    public function itSeparatesNonfiniteAndMissingValuesInBothJoins(): void
+    {
+        $rows = [];
+        foreach (['source' => 'nan', 'Peer' => 'missing', 'Other' => 'positive-infinity'] as $name => $status) {
+            $rows[] = ['subject' => self::key($name), 'value' => null, 'status' => $status, 'quality' => 'unknown'];
+        }
+        foreach (['consumers', 'marked'] as $mode) {
+            $join = new MetricJoin(self::input(), $mode, 'view', 3, self::checkpoint());
+            $criteria = RankCriteria::read(['key' => 'metric', 'level' => 'class', $mode => 'view']);
+            $answer = (new MetricRanking($criteria, 3, self::checkpoint(), $join))->answer($rows);
+            self::assertSame(1, $answer['totals']['missing']);
+            self::assertSame(2, $answer['totals']['nonfinite']);
+            self::assertSame(1, $answer['join'][$mode === 'marked' ? 'missingSources' : 'missing']);
+            self::assertSame(2, $answer['join'][$mode === 'marked' ? 'nonfiniteSources' : 'nonfinite']);
+            if ($mode === 'marked') {
+                self::assertSame(1, $answer['join']['missingSites']);
+                self::assertSame(7, $answer['join']['nonfiniteSites']);
+            }
+        }
+    }
+
+    #[Test]
+    public function itDoesNotTreatAnUnassignedCallerAsAPossibleLayer(): void
+    {
+        $input = self::input();
+        $input['dependencies'] = [$input['dependencies'][7]];
+        $join = new MetricJoin($input, 'consumers', 'view', 1, self::checkpoint());
+        $answer = $join->summary([self::key('Maybe') => true], []);
+        self::assertSame(1, $answer['sites']['unassigned']);
+        self::assertSame(1, $answer['zero']);
+        self::assertSame(0, $answer['unknown']);
+    }
 
     #[Test]
     public function itCountsOtherOwnersOnceAndSeparatesZeroFromExcludedIncomingSites(): void

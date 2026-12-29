@@ -74,15 +74,16 @@ final readonly class MetricJoin
     /**
      * @param array<string,true> $eligible
      * @param array<string,true> $missing
+     * @param array<string,true> $nonfinite
      *
      * @return array<string,mixed>
      */
-    public function summary(array $eligible, array $missing): array
+    public function summary(array $eligible, array $missing, array $nonfinite = []): array
     {
         return [
             'mode' => $this->mode,
             'view' => $this->view,
             'provisional' => $this->provisional,
-        ] + $this->counts->summary() + $this->ranking->summary($eligible, $missing);
+        ] + $this->counts->summary() + $this->ranking->summary($eligible, $missing, $nonfinite);
     }
 }

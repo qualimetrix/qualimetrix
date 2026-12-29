@@ -25,13 +25,15 @@ final readonly class MetricRanking
     public function answer(array $rows): array
     {
         $population = new RankPopulation($this->criteria->minimum);
-        $ordered = $eligible = $missing = [];
+        $ordered = $eligible = $missing = $nonfinite = [];
         ($this->checkpoint)(256 * \count($rows));
         foreach ($rows as $row) {
             $subject = $row['subject'];
             if (!$population->accepts($row['status'], $row['quality'], $row['value'])) {
-                if ($this->join !== null && $row['value'] === null) {
+                if ($row['status'] === 'missing') {
                     $missing[$subject] = true;
+                } elseif ($row['value'] === null) {
+                    $nonfinite[$subject] = true;
                 }
                 continue;
             }
@@ -52,7 +54,7 @@ final readonly class MetricRanking
             'totals' => $population->totals(),
         ];
         if ($this->join !== null) {
-            $answer['join'] = $this->join->summary($eligible, $missing);
+            $answer['join'] = $this->join->summary($eligible, $missing, $nonfinite);
         }
         $answer['rows'] = $this->preview($ordered);
 

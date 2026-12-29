@@ -152,7 +152,10 @@ For a class **declaration** metric, choose at most one option:
 
 Check provisional views, uncertain owners, unassigned names and endpoints
 outside the observed assignments. A caller outside the analysed paths cannot
-contribute. `measurement.status` is `unavailable` if the analysis did not
+contribute. A caller with no assigned layer contributes no consumer layer.
+The exclusion counts cover files recorded by collection. A selector can
+prune a directory before collection, leaving only an `exclude` scope reason.
+`measurement.status` is `unavailable` if the analysis did not
 measure metrics (exit 0). Create a measured snapshot explicitly; reading
 the old ID never starts another analysis. An unknown key on a measured
 snapshot is an input error (exit 3).
