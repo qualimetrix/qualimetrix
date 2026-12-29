@@ -84,6 +84,12 @@ the conflict stays in the code, every question about the current state runs a
 new analysis, or is refused under `--no-refresh`. The same holds when a file was
 read by the parser but failed in a later inspection.
 
+**Numeric evidence belongs to the final result and its measurement.** Equal
+rosters and graphs can accompany different values. A second result can share a
+measurement and differ in computed absences. Borrow both objects weakly.
+Read logical overlays once: summing each declaration view would count the
+same measurement repeatedly.
+
 **This evidence is not a frozen copy of the project.** A change that is undone
 between two checks can escape, and reads by other participants, such as the
 search for duplicates, are not recorded. Do not promise more. The recorded

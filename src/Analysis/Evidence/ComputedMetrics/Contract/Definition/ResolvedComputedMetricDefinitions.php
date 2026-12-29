@@ -33,6 +33,16 @@ final readonly class ResolvedComputedMetricDefinitions implements ComputedMetric
         return $this->definitions;
     }
 
+    /** @return iterable<array{SymbolLevel, string, string, ?string, ?string}> */
+    public function metadata(): iterable
+    {
+        foreach ($this->definitions as $formula) {
+            foreach ($formula->reportingLevels() as $level) {
+                yield [$level, $formula->name, $formula->isBuiltinFormulaForLevel($level) ? 'builtin' : 'configured', $formula->formulaLevelFor($level), $formula->getFormulaForLevel($level)];
+            }
+        }
+    }
+
     public function find(string $name): ?ComputedMetricDefinition
     {
         foreach ($this->definitions as $definition) {

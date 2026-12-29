@@ -19,6 +19,9 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseSection;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageBudget;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageDatabase;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageWorkspace;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Relation;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Scalar;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Sequence;
 use Qualimetrix\Subprocess\ChildProcess;
 use ReflectionProperty;
 use SQLite3;
@@ -32,6 +35,9 @@ require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 #[CoversClass(DatabaseRecords::class)]
 #[CoversClass(DatabaseSchema::class)]
 #[CoversClass(DatabaseSection::class)]
+#[CoversClass(Relation::class)]
+#[CoversClass(Scalar::class)]
+#[CoversClass(Sequence::class)]
 #[RequiresPhpExtension('sqlite3')]
 final class ImageDatabaseTest extends TestCase
 {
@@ -47,6 +53,187 @@ final class ImageDatabaseTest extends TestCase
     protected function tearDown(): void
     {
         unlink($this->image);
+    }
+
+    #[Test]
+    public function itReadsOneClassAndItsWmc(): void
+    {
+        $relations = [
+            'definitions' => [[1, 'class', 'complexity.wmc', 'definition']],
+            'subjects' => [[1, 'class:Example', 'class', null, 'declaration']],
+            'values' => [[1, 1, 0, 2, null, 0]],
+        ];
+        $writer = ImageDatabase::create($this->image);
+        foreach ($relations as $relation => $rows) {
+            $writer->appendMeasurements($relation, $rows);
+        }
+        $writer->seal();
+        $reader = ImageDatabase::open($this->image);
+        $reader->verify();
+        foreach ($relations as $relation => $rows) {
+            self::assertSame($rows, iterator_to_array($reader->measurements($relation)));
+        }
+    }
+
+    #[Test]
+    public function itPreservesBytesNumericExtremesAndOrderAcrossBatches(): void
+    {
+        $writer = ImageDatabase::create($this->image);
+        $bytes = str_repeat("\xff\0", 32_768);
+        $subjects = [[1, "X\0", 'logical', null, $bytes], [2, "x\0", 'class', 1, 'data']];
+        $writer->appendMeasurements('subjects', $subjects);
+        $values = [
+            [1, 1, 0, \PHP_INT_MIN, null, 0],
+            [1, 2, 0, \PHP_INT_MAX, null, 1],
+            [1, 3, 1, 2.0, pack('E', 2.0), 2],
+            [1, 4, 1, -0.0, pack('E', -0.0), 3],
+            [1, 5, 1, \PHP_FLOAT_MAX, pack('E', \PHP_FLOAT_MAX), 0],
+            [1, 6, 1, 5.0e-324, pack('E', 5.0e-324), 0],
+            [2, 1, 2, null, null, 0],
+            [2, 2, 3, null, null, 0],
+            [2, 3, 4, null, null, 0],
+        ];
+        for ($i = 1; $i <= 6; ++$i) {
+            $writer->appendMeasurements('definitions', [[$i, 'class', "k\0$i", $bytes]]);
+        }
+        foreach (array_chunk($values, 2) as $batch) {
+            $writer->appendMeasurements('values', $batch);
+        }
+        $writer->append('summary', ['summary']);
+        $writer->seal();
+        $db = new SQLite3($this->image);
+        self::assertTrue($db->exec('UPDATE measurements SET number=0.0 WHERE definition=4'));
+        $db->close();
+        $reader = ImageDatabase::open($this->image);
+        $reader->verify();
+        self::assertSame($subjects, iterator_to_array($reader->measurements('subjects')));
+        self::assertSame(['summary'], iterator_to_array($reader->records('summary')));
+        $read = iterator_to_array($reader->measurements('values'));
+        self::assertSame($values, $read);
+        self::assertSame(pack('E', -0.0), pack('E', $read[3][3]));
+    }
+
+    private function measurements(): ImageDatabase
+    {
+        $writer = ImageDatabase::create($this->image);
+        $writer->appendMeasurements('definitions', [[1, 'class', 'wmc', 'data'], [2, 'class', 'cbo', 'data']]);
+        $writer->appendMeasurements('subjects', [[1, 'C', 'class', null, 'data']]);
+        $writer->appendMeasurements('values', [[1, 1, 0, 0, null, 0]]);
+
+        return $writer;
+    }
+
+    /** @param list<mixed> $row */
+    #[Test]
+    #[TestWith(['unknown', []])]
+    #[TestWith(['definitions', [3, 'class', 'wmc', 'data']])]
+    #[TestWith(['definitions', [4, 'class', 'dit', 'data']])]
+    #[TestWith(['subjects', [2, 'C', 'class', null, 'data']])]
+    #[TestWith(['subjects', [2, 'D', 'class', 2, 'data']])]
+    #[TestWith(['subjects', [2, 'D', 'class', 0, 'data']])]
+    #[TestWith(['values', [1, 1, 0, 2, null, 0]])]
+    #[TestWith(['values', [2, 1, 0, 2, null, 0]])]
+    #[TestWith(['values', [1, 3, 0, 2, null, 0]])]
+    #[TestWith(['values', [1, 2, 0, 2.0, null, 0]])]
+    #[TestWith(['values', [1, 2, 1, 2.0, null, 0]])]
+    #[TestWith(['values', [1, 2, 1, 2.0, '12345678', 0]])]
+    #[TestWith(['values', [1, 2, 1, \INF, "\x7f\xf0\0\0\0\0\0\0", 0]])]
+    #[TestWith(['values', [1, 2, 2, 0, null, 0]])]
+    #[TestWith(['values', [1, 2, 5, null, null, 0]])]
+    #[TestWith(['values', [1, 2, 0, 2, null, 4]])]
+    #[TestWith(['values', [1, 2, 0, 2, null, -1]])]
+    #[TestWith(['values', [1, 2, 0, 2, null, 0, 0]])]
+    public function itPoisonsTheWholeCandidateOnInvalidMeasurementInput(string $relation, array $row): void
+    {
+        $writer = $this->measurements();
+        try {
+            $writer->appendMeasurements($relation, [$row]);
+            self::fail('Accepted invalid input.');
+        } catch (DatabaseFailure) {
+            $this->expectException(DatabaseFailure::class);
+            $writer->seal();
+        } finally {
+            $writer->close();
+        }
+    }
+
+    #[Test]
+    #[TestWith(['definitions', "UPDATE definitions SET key='text' WHERE id=1"])]
+    #[TestWith(['definitions', 'UPDATE definitions SET payload=zeroblob(8388608)'])]
+    #[TestWith(['definitions', 'UPDATE definitions SET id=3 WHERE id=2'])]
+    #[TestWith(['subjects', 'UPDATE subjects SET logical_id=1'])]
+    #[TestWith(['subjects', 'UPDATE subjects SET canonical=zeroblob(8388608)'])]
+    #[TestWith(['values', 'UPDATE measurements SET quality=4'])]
+    #[TestWith(['values', 'UPDATE measurements SET number=zeroblob(8388608)'])]
+    #[TestWith(['values', 'UPDATE measurements SET number=0.0'])]
+    #[TestWith(['values', 'UPDATE measurements SET type=1, number=1.0, bits=zeroblob(8)'])]
+    #[TestWith(['values', 'UPDATE measurements SET bits=zeroblob(8388608)'])]
+    public function itBoundsMeasurementFieldsBeforeDelivery(string $relation, string $change): void
+    {
+        $this->measurements()->seal();
+        $db = new SQLite3($this->image);
+        self::assertTrue($db->exec($change));
+        $db->close();
+        $reader = ImageDatabase::open($this->image);
+        $start = memory_get_usage();
+        memory_reset_peak_usage();
+        try {
+            iterator_to_array($reader->measurements($relation));
+            self::fail('Invalid measurement accepted.');
+        } catch (DatabaseFailure) {
+            self::assertLessThan(1_048_576, memory_get_peak_usage() - $start);
+        }
+    }
+
+    #[Test]
+    public function itRejectsDecreasingPairsEvenWhenTheKeysAreUnique(): void
+    {
+        $writer = $this->measurements();
+        $writer->appendMeasurements('subjects', [[2, 'D', 'class', null, 'data']]);
+        $writer->appendMeasurements('values', [[2, 1, 0, 0, null, 0]]);
+        try {
+            $this->expectException(DatabaseFailure::class);
+            $writer->appendMeasurements('values', [[1, 2, 0, 0, null, 0]]);
+        } finally {
+            $writer->close();
+        }
+    }
+
+    #[Test]
+    public function itRejectsAnOversizedMeasurementPayloadBeforeBinding(): void
+    {
+        $writer = ImageDatabase::create($this->image);
+        try {
+            $this->expectException(DatabaseFailure::class);
+            $writer->appendMeasurements('definitions', [[1, 'class', 'wmc', str_repeat('x', 65_537)]]);
+        } finally {
+            $writer->close();
+        }
+    }
+
+    #[Test]
+    public function itRejectsChangedIndexBytesBeforeSqliteParsesTheCatalog(): void
+    {
+        $this->measurements()->seal();
+        $image = file_get_contents($this->image);
+        self::assertIsString($image);
+        $changed = str_replace('number DESC', 'number ASC ', $image, $count);
+        self::assertSame(1, $count);
+        file_put_contents($this->image, $changed);
+        $this->expectException(DatabaseFailure::class);
+        $this->expectExceptionMessage('schema cell');
+        ImageDatabase::open($this->image);
+    }
+
+    #[Test]
+    public function itChecksForeignKeysOnSealedMeasurements(): void
+    {
+        $this->measurements()->seal();
+        $db = new SQLite3($this->image);
+        self::assertTrue($db->exec('PRAGMA foreign_keys=OFF; DELETE FROM subjects'));
+        $db->close();
+        $this->expectException(DatabaseFailure::class);
+        ImageDatabase::open($this->image)->verify();
     }
 
     #[Test]
@@ -185,7 +372,9 @@ final class ImageDatabaseTest extends TestCase
         $writer = ImageDatabase::create($this->image);
         $connection = new ReflectionProperty(ImageDatabase::class, 'db')->getValue($writer);
         self::assertInstanceOf(SQLite3::class, $connection);
-        self::assertSame(2, $connection->querySingle('PRAGMA max_page_count=2'));
+        $pages = $connection->querySingle('PRAGMA page_count');
+        self::assertIsInt($pages);
+        self::assertSame($pages, $connection->querySingle('PRAGMA max_page_count=' . $pages));
         $rows = array_fill(0, $preceding, 'small');
         $rows[] = str_repeat('x', 65_536);
         try {
@@ -245,6 +434,8 @@ final class ImageDatabaseTest extends TestCase
 
     #[Test]
     #[TestWith(['PRAGMA user_version=9'])]
+    #[TestWith(['DROP INDEX ranking'])]
+    #[TestWith(['DROP INDEX ranking; CREATE INDEX ranking ON measurements(subject, definition, number)'])]
     #[TestWith(['CREATE INDEX extra ON records(payload)'])]
     #[TestWith(['CREATE VIEW extra AS SELECT 1'])]
     #[TestWith(['ALTER TABLE records ADD COLUMN extra'])]

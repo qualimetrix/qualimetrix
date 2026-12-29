@@ -57,11 +57,15 @@ final readonly class ObservationReplay
         $loaded = new LoadedSnapshot($publication, $scope, $roster, $schedule, $install, $graph, $views);
         $cursor->checkMemory();
         self::checkDeclarations($loaded);
-        $views->verifyGraph($graph->facts($checkpoint), $closed, $schedule, $entries, $bytes, $checkpoint);
+        $facts = $graph->facts($checkpoint);
+        $views->verifyGraph($facts, $closed, $schedule, $entries, $bytes, $checkpoint);
+        $declarations = $facts->getClassLikeDeclarations();
+        unset($facts);
         $cursor->checkMemory();
         if (!$closed->exhausted()) {
             throw new UnexpectedValueException('Unconsumed installation evidence.');
         }
+        $cursor->verifyMeasurements($loaded, $declarations);
 
         return $loaded;
     }

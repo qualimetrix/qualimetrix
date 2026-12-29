@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\RunSetup\CapabilityState;
 
+use Closure;
 use LogicException;
 
 use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
@@ -13,6 +14,7 @@ use Qualimetrix\Analysis\Evidence\Cohesion\Contract\LcomCollectionConfigurationS
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Configuration\ComputedMetricConfiguratorInterface;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ResolvedComputedMetricDefinitions;
 use Qualimetrix\Analysis\Evidence\Coupling\Contract\Configuration\CouplingConfiguratorInterface;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricDefinitionCatalogInterface;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleChannelRegistryInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface;
@@ -33,6 +35,7 @@ final readonly class AnalysisRuntimeConfigurator
         private ArchitecturePolicyConfiguratorInterface $architecturePolicyConfigurator,
         private ComputedMetricConfiguratorInterface $computedMetricConfigurator,
         private CouplingConfiguratorInterface $couplingConfigurator,
+        private MetricDefinitionCatalogInterface $measurements,
     ) {}
 
     private function resolveArchitecturePolicy(ConfigurationDocument $document): ResolvedArchitecturePolicyInterface
@@ -70,13 +73,16 @@ final readonly class AnalysisRuntimeConfigurator
         return new PreparedAnalysisRuntimeConfiguration($findingConfiguration, $lcomConfiguration, $architecturePolicy, $computedMetrics, $frameworkNamespaces, $channels);
     }
 
-    public function replace(PreparedAnalysisRuntimeConfiguration $configuration): void
+    /** @return array{MetricDefinitionCatalogInterface, Closure} */
+    public function replace(PreparedAnalysisRuntimeConfiguration $configuration): array
     {
         $this->architecturePolicyConfigurator->replace($configuration->architecturePolicy);
-        $this->computedMetricConfigurator->replace($configuration->computedMetrics);
+        $installed = $this->computedMetricConfigurator->replace($configuration->computedMetrics);
         $this->couplingConfigurator->replace($configuration->frameworkNamespaces);
         $this->ruleOptionsRegistry->replace($configuration->findingConfiguration);
         $this->lcomConfigurationStore->replace($configuration->lcomConfiguration);
+
+        return [$this->measurements, $installed];
     }
 
     public function captureExcludedFindings(): void

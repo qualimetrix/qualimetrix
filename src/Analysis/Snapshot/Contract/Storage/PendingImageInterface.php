@@ -12,6 +12,14 @@ interface PendingImageInterface
     public function append(string $section, iterable $records): void;
 
     /**
+     * Append contiguous IDs or strictly increasing subject/definition pairs across batches.
+     *
+     * @param 'definitions'|'subjects'|'values' $relation
+     * @param iterable<array{int,string,string,string}|array{int,string,string,?int,string}|array{int,int,int,int|float|null,?string,int}> $rows
+     */
+    public function appendMeasurements(string $relation, iterable $rows): void;
+
+    /**
      * The validator borrows the sealed session only for this call. Throw on any disagreement.
      *
      * @param Closure(string): string $terminal

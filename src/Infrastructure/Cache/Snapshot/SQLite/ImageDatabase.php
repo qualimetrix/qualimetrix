@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
 
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Relation;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Sequence;
 use SQLite3;
+use SQLite3Result;
 use Traversable;
 
 final class ImageDatabase
@@ -28,7 +31,7 @@ final class ImageDatabase
 
     public static function create(string $path): self
     {
-        return DatabaseSchema::create($path, static fn(SQLite3 $db): self => new self($db, DatabaseRecords::prepare($db)));
+        return DatabaseSchema::create($path, static fn(SQLite3 $db): self => new self($db, new DatabaseRecords($db)));
     }
 
     public static function open(string $path, ?int $ceiling = null): self
@@ -40,6 +43,22 @@ final class ImageDatabase
     public function append(string $section, iterable $records): void
     {
         $writer = $this->writer();
+        $writer->append($section, $records, $this->beginBatch($section));
+        $this->incomplete = false;
+    }
+
+    /** @param iterable<mixed> $rows */
+    public function appendMeasurements(string $relation, iterable $rows): void
+    {
+        $writer = $this->writer();
+        $ceiling = $this->beginBatch();
+        $name = Relation::tryFrom($relation) ?? throw new DatabaseFailure('Unknown snapshot measurement relation.');
+        $writer->appendMeasurements($name, $rows, $ceiling);
+        $this->incomplete = false;
+    }
+
+    private function beginBatch(?string $section = null): int
+    {
         $this->incomplete = true;
         // The measured result can grow between early source capture and
         // transfer. Charge later sections and commit to one fresh allowance.
@@ -47,8 +66,8 @@ final class ImageDatabase
             $this->afterAnalysis = true;
             $this->ceiling = ImageBudget::ceiling();
         }
-        $writer->append($section, $records, $this->ceiling ??= ImageBudget::ceiling());
-        $this->incomplete = false;
+
+        return $this->ceiling ??= ImageBudget::ceiling();
     }
 
     public function seal(): void
@@ -99,6 +118,17 @@ final class ImageDatabase
         if ($result === false) {
             throw new DatabaseFailure('Cannot read snapshot section.');
         }
+        foreach ($this->rows($result) as $row) {
+            if ($row[0] !== ++$base || !\is_string($row[1])) {
+                throw new DatabaseFailure('Invalid snapshot record.');
+            }
+            yield $row[1];
+        }
+    }
+
+    /** @return Traversable<int,array<int,mixed>> */
+    private function rows(SQLite3Result $result): Traversable
+    {
         $fetch = static function () use ($result): ?array {
             $row = $result->fetchArray(\SQLITE3_NUM);
 
@@ -110,11 +140,27 @@ final class ImageDatabase
             if ($row === null) {
                 return;
             }
-            if ($row[0] !== ++$base || !\is_string($row[1])) {
-                throw new DatabaseFailure('Invalid snapshot record.');
-            }
-            yield $row[1];
+            yield $row;
         }
+    }
+
+    /** @return iterable<array{int,string,string,string}|array{int,string,string,?int,string}|array{int,int,int,int|float|null,?string,int}> */
+    public function measurements(string $relation): iterable
+    {
+        $this->assertReadable();
+        $name = Relation::tryFrom($relation) ?? throw new DatabaseFailure('Unknown snapshot measurement relation.');
+
+        return new DatabaseSection(function () use ($name): Traversable {
+            $this->assertReadable();
+            $result = DatabaseFailure::checked(fn() => $this->db->query($name->select()));
+            if ($result === false) {
+                throw new DatabaseFailure('Cannot read snapshot measurements.');
+            }
+            $sequence = new Sequence();
+            foreach ($this->rows($result) as $row) {
+                yield $sequence->accept($name, $row) ?? throw new DatabaseFailure('Invalid stored measurement tuple.');
+            }
+        });
     }
 
     public function verify(): void

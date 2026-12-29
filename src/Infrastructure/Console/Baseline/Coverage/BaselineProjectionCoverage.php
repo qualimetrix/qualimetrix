@@ -11,7 +11,7 @@ use Qualimetrix\Analysis\Policy\Baseline\RunCoverage\RunRuleCoverage;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestReaderInterface;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectTreeQueryInterface;
-use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
+use Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult;
 use Qualimetrix\Reporting\FindingProjection\Contract\FindingProjectionOptions;
 
 /** Builds fresh comparison facts for baseline commands and check projection. */
@@ -25,7 +25,7 @@ final readonly class BaselineProjectionCoverage
 
     public function withRunCoverage(
         FindingProjectionOptions $options,
-        AnalysisResult $result,
+        MeasuredRunResult $result,
         RunConfiguration $configuration,
     ): FindingProjectionOptions {
         if ($options->baselineDocument === null) {
@@ -35,16 +35,16 @@ final readonly class BaselineProjectionCoverage
         return $options->withRunCoverage($this->forRun($result, $configuration), $this->ruleCoverage);
     }
 
-    public function forRun(AnalysisResult $result, RunConfiguration $configuration): RunCoverage
+    public function forRun(MeasuredRunResult $result, RunConfiguration $configuration): RunCoverage
     {
         return new RunCoverage(
             RunScope::record($configuration->paths, $configuration->projectRoot),
-            $result->measured->coverage,
+            $result->coverage,
             RecordedExclusions::fromRunConfiguration($configuration),
             $configuration->projectScope->universe,
             $this->composerReader->read($configuration->projectRoot)->psr4Roots(),
             $this->projectTree,
-            $result->measured->subjectCoverage,
+            $result->subjectCoverage,
         );
     }
 }

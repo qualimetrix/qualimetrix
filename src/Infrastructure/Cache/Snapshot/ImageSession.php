@@ -54,6 +54,14 @@ final readonly class ImageSession implements ImageSessionInterface
         });
     }
 
+    public function measurements(string $relation): iterable
+    {
+        return new DatabaseSection(function () use ($relation): Traversable {
+            $this->workspace->path();
+            yield from $this->database->measurements($relation);
+        });
+    }
+
     public function close(): void
     {
         $this->database->close();

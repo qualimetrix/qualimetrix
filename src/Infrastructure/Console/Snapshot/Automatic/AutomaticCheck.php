@@ -116,7 +116,7 @@ final class AutomaticCheck
     private function record(Recording $recording, RunConfiguration $run, MetricRequirement $requirement, Closure $signal): ?AnalysisResult
     {
         $capture = $this->capture ?? throw new LogicException('Snapshot recording requires an active observation.');
-        $pair = $capture->analyze($run, $requirement, $recording->sources(...));
+        $pair = $capture->analyze($run, $requirement, $recording);
         if ($pair instanceof CaptureRefusal) {
             $this->warning = 'capture refused before analysis';
 
@@ -129,11 +129,13 @@ final class AutomaticCheck
             return $result;
         }
         try {
-            $recording->publishAutomatic($observation, static function () use ($signal): void {
+            $cancel = static function () use ($signal): void {
                 if ($signal() !== null) {
                     throw new CancelledException();
                 }
-            });
+            };
+            $capture->deliver($recording, $cancel);
+            $recording->publishAutomatic($observation, $cancel);
             if ($recording->maintenanceWarning !== null) {
                 $this->warning = 'published; history maintenance incomplete';
             }

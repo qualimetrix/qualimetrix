@@ -719,6 +719,8 @@ architecture:
             - 'class(Qualimetrix\Analysis\Run\Contract\Discovery\ProjectTreeSnapshot)'
             - 'Qualimetrix\Analysis\Run\Contract\Movement\*'
             - 'Qualimetrix\Analysis\Run\Contract\Observation\*'
+            - 'class(Qualimetrix\Analysis\Run\Contract\Observation\Measurement\MeasurementRecords)'
+            - 'class(Qualimetrix\Analysis\Run\Contract\Observation\Measurement\MeasurementMode)'
             - 'Qualimetrix\Analysis\Run\Contract\Pipeline\*'
             - 'Qualimetrix\Analysis\Run\Contract\Progress\*'
         - name: analysis-snapshot

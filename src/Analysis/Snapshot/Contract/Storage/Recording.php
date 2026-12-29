@@ -10,11 +10,13 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentReco
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\MeasurementTransfer;
 use Qualimetrix\Analysis\Snapshot\Format\ImageCandidate;
 use Qualimetrix\Analysis\Snapshot\Format\ObservationWriter;
 use Qualimetrix\Analysis\Snapshot\Format\Publication;
 use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
 use RuntimeException;
+use WeakReference;
 
 /**
  * One synchronous transfer. The caller must discard in finally, including on refusal.
@@ -26,8 +28,16 @@ final class Recording
     private ?RuntimeException $error = null;
     /** @var list<SourceOutcome>|null Shared with the accepted roster until the handoff. */
     private ?array $sources = null;
+    /** @var WeakReference<AnalysisObservation>|null */
+    private ?WeakReference $paired = null;
+    /** @var WeakReference<MeasurementTransfer>|null */
+    private ?WeakReference $transfer = null;
+    private bool $started = false;
+    private bool $transferred = false;
     public private(set) ?string $candidate = null;
     public private(set) ?string $maintenanceWarning = null;
+
+    private function __clone() {}
 
     public function __construct(
         private readonly ProjectFilesInterface $files,
@@ -63,9 +73,35 @@ final class Recording
         }
     }
 
-    /**
-     * @param Closure(): void $checkCancellation
-     */
+    public function pair(MeasurementTransfer $transfer): void
+    {
+        if ($this->paired !== null || $this->sources !== $transfer->observation->roster->evidence['outcomes']) {
+            throw new LogicException('Expected one accepted source transfer before pairing.');
+        }
+        $transfer->claim();
+        $this->paired = WeakReference::create($transfer->observation);
+        $this->transfer = WeakReference::create($transfer);
+    }
+
+    /** @param Closure(): void $cancel */
+    public function measurements(MeasurementTransfer $transfer, Closure $cancel): void
+    {
+        if ($this->error !== null) {
+            throw $this->error;
+        }
+        if ($this->started || $this->sources === null || $this->transfer?->get() !== $transfer || $this->paired?->get() !== $transfer->observation) {
+            throw new LogicException('Expected measurements from the accepted attempt.');
+        }
+        $this->started = true;
+        if ($this->pending instanceof ImageCandidate) {
+            $this->pending->measurements($transfer, $cancel);
+        } else {
+            $transfer->take();
+        }
+        $this->transferred = true;
+    }
+
+    /** @param Closure(): void $checkCancellation */
     public function publish(AnalysisObservation $observation, ?string $pin, Closure $checkCancellation): SnapshotSelection
     {
         $category = $pin === null ? HistoryCategory::Explicit : HistoryCategory::Pin;
@@ -130,6 +166,7 @@ final class Recording
         if ($this->candidate !== null || $this->sources !== $observation->roster->evidence['outcomes']) {
             throw new LogicException('Expected one complete source transfer.');
         }
+        $this->checkTransfer($observation);
         $this->sources = null;
         $publication = $this->writer->publication(
             $observation,
@@ -147,6 +184,14 @@ final class Recording
         }
 
         return $publication;
+    }
+
+    private function checkTransfer(AnalysisObservation $observation): void
+    {
+        if (($this->pending instanceof ImageCandidate || $this->paired !== null)
+            && (!$this->transferred || $this->paired?->get() !== $observation)) {
+            throw new LogicException('Missing measurements for this observation.');
+        }
     }
 
     /** @return 'pending'|'attempting'|'committed' */

@@ -38,6 +38,15 @@ of them holds a cache directory in place, the command reports a failure, since
 
 ## Snapshots
 
+**Keep the SQLite catalog on one page.** PHP SQLite3 exposes no per-connection
+parser limits. Check the packed catalog cells against the exact table and index
+definitions before opening the image. Schema changes must still fit this page.
+
+**Maintain the ranking index during insertion.** Building it from the whole
+table at commit can require a full in-memory sort with `temp_store=MEMORY`.
+The searchable column has no type affinity so integer and real values stay
+distinct. The binary float carries the original sign of zero.
+
 **Open SQLite on a private copy of the held bytes.** Reopening a history
 path after selection could lose a concurrent prune or read another file.
 Each reader needs temporary space for its image. A killed process may leave

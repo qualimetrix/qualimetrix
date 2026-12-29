@@ -20,6 +20,7 @@ use Qualimetrix\Analysis\Evidence\Cohesion\Runtime\LcomCollectionConfigurationSt
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Configuration\ComputedMetricConfiguratorInterface;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ResolvedComputedMetricDefinitions;
 use Qualimetrix\Analysis\Evidence\Coupling\Contract\Configuration\CouplingConfiguratorInterface;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricDefinitionCatalogInterface;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\RuleOptionsBuild;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
@@ -305,6 +306,7 @@ final class BaselineCommandFailureReportingTest extends TestCase
                 $architecture,
                 self::createStub(ComputedMetricConfiguratorInterface::class),
                 self::createStub(CouplingConfiguratorInterface::class),
+                self::createStub(MetricDefinitionCatalogInterface::class),
             ),
             $cacheFactory,
             $parallelStore,

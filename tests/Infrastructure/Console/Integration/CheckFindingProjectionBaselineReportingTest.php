@@ -111,11 +111,11 @@ final class CheckFindingProjectionBaselineReportingTest extends TestCase
             $rules,
         );
         $withoutBaseline = new FindingProjectionOptions();
-        self::assertSame($withoutBaseline, $factory->withRunCoverage($withoutBaseline, $result, $configuration));
+        self::assertSame($withoutBaseline, $factory->withRunCoverage($withoutBaseline, $result->measured, $configuration));
 
-        $command = $factory->forRun($result, $configuration);
+        $command = $factory->forRun($result->measured, $configuration);
         $document = (new \Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader())->preflight($this->writeBaseline([]));
-        $projection = $factory->withRunCoverage(new FindingProjectionOptions(baselineDocument: $document), $result, $configuration);
+        $projection = $factory->withRunCoverage(new FindingProjectionOptions(baselineDocument: $document), $result->measured, $configuration);
         self::assertSame($rules, $projection->ruleCoverage);
         self::assertNotNull($projection->runCoverage);
         self::assertNotSame($command, $projection->runCoverage);

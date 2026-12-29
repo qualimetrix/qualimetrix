@@ -74,9 +74,41 @@ current filesystem. Do not expose paths from installation or selection
 evidence in reports. `CaptureRefusal` (printed through `describe()`) leaves an already completed analysis
 available to its caller.
 
+`Contract/Capture/MeasurementTransfer::capture()` issues a transfer during
+live assembly, checking the exact roster and scope before Run closes its
+transfer. Detached observations carry no right to issue another transfer.
+`Recording` weakly remembers the transfer and observation, accepts
+one delivery, and requires that observation again at publication. The projection
+must still have its original result at delivery. The result can be released
+before the image is sealed.
+
 ## File format
 
 `ImageFilesInterface` adds an internal image path for storage validation.
+`MeasurementWriter` streams effective definitions, subjects and scalar values
+into separate relations. The measurement section holds mode, scope, absences,
+counts and digests. `MeasurementReader` verifies the ordered streams against
+those digests, the accepted roster and DependencyModel's canonical declarations.
+The value cursor advances alongside the subject cursor, including empty bags.
+`MeasurementAbsences` matches each absence group to a configured formula at
+its reporting level. It checks ordered, distinct examples against the counts,
+recorded subjects and values without retaining unsampled measurements.
+For full runs with collected files, every configured formula yields one
+value or absence per subject at its level. Reconcile both absence counts
+with the population after subtracting recorded values, even when only three
+examples survive or a group is missing.
+With no successfully collected files, the evaluator skips all formulas.
+Keep their definitions and reject both built-in and configured formula values.
+`SnapshotSummary` checks the summary section against the decoded publication.
+Require the producer's return value after each relation: a consumer that stops
+early cannot certify a prefix. Check depth against the unresolved flag within
+each subject and require the saturation flag exactly at the NPath limit.
+Run checks the measured scope against the walk; a complete walk alone cannot
+recover the manifest's original assessment of the project universe.
+Check the file set against successful collection, including files that failed
+later inspection. Check a callable's owner against its class and file, using
+the owner's own ordinal. A named class can inherit an anonymous context from
+an enclosing class. Its name alone cannot establish that it has an owner.
 Passing image limits to `Recording` selects `ImageCandidate`; the CLI still
 uses `Document`. `ImageFrame` delimits the closed database and `ImageEnvelope`
 binds its length and digest to the same history terminal. `RecordCursor`

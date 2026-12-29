@@ -52,6 +52,7 @@ final class RosterRecordsTest extends TestCase
         self::assertTrue($view['reusable']);
         self::assertSame($roster->selection['roots'], $view['roots']);
         self::assertSame(['A.php'], $view['analyzedFiles']);
+        self::assertSame(['A.php' => true], $view['measuredFiles']);
         self::assertSame(['G.php'], $view['generatedExcludedFiles']);
         self::assertSame(['001'], $view['excluded']);
         self::assertSame($roster->coverage['failures'], $view['failures']);
@@ -69,6 +70,7 @@ final class RosterRecordsTest extends TestCase
     #[Test]
     #[TestWith(['retry', 'parse'])]
     #[TestWith(['inspection', 'unreadable-file'])]
+    #[TestWith(['parse-before-inspection', 'parse'])]
     #[TestWith(['missing-proof', null])]
     public function itPreservesRawWinnersWithoutCertifyingReuse(string $variant, ?string $failure): void
     {
@@ -88,11 +90,17 @@ final class RosterRecordsTest extends TestCase
             $coverage['analyzedFiles'] = [];
             $coverage['failures'][] = ['A.php', $failure];
         }
-        $roster = new SourceRoster($variant === 'retry' ? [] : $base->declarationLines, $evidence, $coverage, $selection, $base->scope);
+        if ($variant === 'parse-before-inspection') {
+            $record = SourceRecord::encode($evidence['outcomes'][0]);
+            $record[5] = 'parse';
+            $evidence['outcomes'][0] = SourceRecord::decode($record);
+        }
+        $roster = new SourceRoster($failure === 'parse' ? [] : $base->declarationLines, $evidence, $coverage, $selection, $base->scope);
         $view = RosterRecords::decode(RosterRecords::encode($roster), $evidence['outcomes'], 1000, 100000);
         self::assertFalse($view['reusable']);
         self::assertSame($evidence['removedPaths'], $view['removedPaths']);
         self::assertSame($evidence['inspectionFailures'], $view['inspectionFailures']);
+        self::assertSame($failure === 'parse' ? [] : ['A.php' => true], $view['measuredFiles']);
         self::assertSame($selection['candidates'], $view['selection']['candidates']);
         self::assertSame($coverage['failures'], $view['failures']);
     }

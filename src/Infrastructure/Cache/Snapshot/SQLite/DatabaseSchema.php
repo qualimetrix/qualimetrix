@@ -10,7 +10,15 @@ use Throwable;
 
 final class DatabaseSchema
 {
-    private const string TABLE = 'CREATE TABLE records (id INTEGER PRIMARY KEY, payload BLOB NOT NULL)';
+    private const array SCHEMA = [
+        ['table', 'records', 'records', 'CREATE TABLE records (id INTEGER PRIMARY KEY, payload BLOB NOT NULL)'],
+        ['table', 'definitions', 'definitions', 'CREATE TABLE definitions (id INTEGER PRIMARY KEY, level BLOB NOT NULL, key BLOB NOT NULL, payload BLOB NOT NULL)'],
+        ['index', 'metric_keys', 'definitions', 'CREATE UNIQUE INDEX metric_keys ON definitions(level, key)'],
+        ['table', 'subjects', 'subjects', 'CREATE TABLE subjects (id INTEGER PRIMARY KEY, canonical BLOB NOT NULL, kind BLOB NOT NULL, logical_id INTEGER REFERENCES subjects(id), payload BLOB NOT NULL)'],
+        ['index', 'identities', 'subjects', 'CREATE UNIQUE INDEX identities ON subjects(canonical)'],
+        ['table', 'measurements', 'measurements', 'CREATE TABLE measurements (subject INTEGER REFERENCES subjects(id), definition INTEGER REFERENCES definitions(id), type INTEGER NOT NULL, number, bits BLOB, quality INTEGER NOT NULL, PRIMARY KEY(subject, definition)) WITHOUT ROWID'],
+        ['index', 'ranking', 'measurements', 'CREATE INDEX ranking ON measurements(definition, number DESC, subject)'],
+    ];
 
     // Reserve seventeen 4 KiB pages for the terminal and envelope.
     private const int MAX_PAGES = 131_055;
@@ -90,7 +98,7 @@ final class DatabaseSchema
                 return false;
             }
 
-            return $db->exec('BEGIN IMMEDIATE; PRAGMA user_version=1; ' . self::TABLE);
+            return $db->exec('BEGIN IMMEDIATE; PRAGMA user_version=2; ' . implode('; ', array_column(self::SCHEMA, 3)));
         });
     }
 
@@ -111,14 +119,20 @@ final class DatabaseSchema
     private static function inspect(SQLite3 $db): void
     {
         $version = DatabaseFailure::checked(static fn() => $db->querySingle('PRAGMA user_version'));
-        $schema = DatabaseFailure::checked(static fn() => $db->querySingle('SELECT type, name, tbl_name, rootpage, sql FROM sqlite_master', true));
-        if ($version !== 1 || $schema !== [
-            'type' => 'table',
-            'name' => 'records',
-            'tbl_name' => 'records',
-            'rootpage' => 2,
-            'sql' => self::TABLE,
-        ]) {
+        $matches = DatabaseFailure::checked(static function () use ($db): bool {
+            $rows = $db->query('SELECT type, name, tbl_name, sql, rootpage FROM sqlite_master ORDER BY rowid');
+            if ($rows === false) {
+                return false;
+            }
+            foreach (self::SCHEMA as $index => $expected) {
+                if ($rows->fetchArray(\SQLITE3_NUM) !== [...$expected, $index + 2]) {
+                    return false;
+                }
+            }
+
+            return $rows->fetchArray(\SQLITE3_NUM) === false;
+        });
+        if ($version !== 2 || !$matches) {
             throw new DatabaseFailure('Unsupported snapshot SQLite schema or version.');
         }
     }
@@ -157,12 +171,38 @@ final class DatabaseSchema
 
     private static function checkSchemaPage(string $page): void
     {
-        // ext-sqlite3 exposes no sqlite3_limit(). Bound schema parsing before
-        // opening: one table leaf, one inline cell with a one-byte payload size.
-        $offset = \ord($page[108]) * 256 + \ord($page[109]);
-        if ($page[100] !== "\x0d" || substr($page, 103, 2) !== "\0\x01"
-            || $offset < 110 || $offset >= 4096 || \ord($page[$offset]) >= 128) {
+        // ext-sqlite3 exposes no sqlite3_limit(). Check the entire catalog
+        // before opening: one table leaf with packed, inline schema records.
+        $count = \count(self::SCHEMA);
+        $end = 4096;
+        foreach (self::SCHEMA as $index => $entry) {
+            $cell = self::schemaCell($index, $entry);
+            $end -= \strlen($cell);
+            if (substr($page, 108 + 2 * $index, 2) !== pack('n', $end)
+                || substr($page, $end, \strlen($cell)) !== $cell) {
+                throw new DatabaseFailure('Invalid snapshot schema cell.');
+            }
+        }
+        if (substr($page, 100, 8) !== pack('CnnnC', 13, 0, $count, $end, 0)) {
             throw new DatabaseFailure('Unsupported snapshot schema page.');
         }
+    }
+
+    /** @param array{string,string,string,string} $entry */
+    private static function schemaCell(int $index, array $entry): string
+    {
+        [$type, $name, $table, $sql] = $entry;
+        // SQLite record serial types: 13 + twice the UTF-8 byte length for
+        // text, 1 for the one-byte root page. Only the SQL can need two bytes.
+        $types = pack('CCCC', 13 + 2 * \strlen($type), 13 + 2 * \strlen($name), 13 + 2 * \strlen($table), 1)
+            . self::varint(13 + 2 * \strlen($sql));
+        $record = \chr(1 + \strlen($types)) . $types . $type . $name . $table . \chr($index + 2) . $sql;
+
+        return self::varint(\strlen($record)) . \chr($index + 1) . $record;
+    }
+
+    private static function varint(int $value): string
+    {
+        return $value < 128 ? \chr($value) : pack('CC', 128 | ($value >> 7), $value & 127);
     }
 }

@@ -22,7 +22,7 @@ use ValueError;
  *
  * @phpstan-type Failure array{string,value-of<AnalysisFailureKind>}
  * @phpstan-type Coverage array{analyzedFiles:list<string>,generatedExcludedFiles:list<string>,excluded:list<string>,failures:list<Failure>}
- * @phpstan-type Projection array{outcomes:list<SourceOutcome>,roots:list<array{string,string}>,analyzedFiles:list<string>,generatedExcludedFiles:list<string>,excluded:list<string>,failures:list<Failure>,declarationLines:array<string,int>,reusable:bool,retries:int,removedPaths:list<string>,inspectionFailures:list<string>,selection:array<string,mixed>,scope:array<string,mixed>}
+ * @phpstan-type Projection array{outcomes:list<SourceOutcome>,measuredFiles:array<string,true>,roots:list<array{string,string}>,analyzedFiles:list<string>,generatedExcludedFiles:list<string>,excluded:list<string>,failures:list<Failure>,declarationLines:array<string,int>,reusable:bool,retries:int,removedPaths:list<string>,inspectionFailures:list<string>,selection:array<string,mixed>,scope:array<string,mixed>}
  */
 final class RosterRecords
 {
@@ -107,6 +107,7 @@ final class RosterRecords
 
         return [
             'outcomes' => $outcomes,
+            'measuredFiles' => $sources,
             'roots' => $selection['roots'],
             ...$coverage,
             ...compact('declarationLines', 'reusable', 'retries', 'removedPaths', 'inspectionFailures', 'selection', 'scope'),

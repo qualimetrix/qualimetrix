@@ -273,7 +273,10 @@ two native positions.
   Pure subject evaluation and its closed outcomes remain internal; catalog and
   configuration ports gain no runtime mutation operation.
 - `ResolvedComputedMetricDefinitions` — immutable definitions resolved for one
-  run. Infrastructure Rule receives it as the input to its exact
+  run. `metadata()` streams the origin and effective formula for each reporting
+  level, including inherited project formulas. `ComputedMetricAnalysis::replace()`
+  returns a check of that installation which expires on every replacement.
+  Infrastructure Rule receives the definitions as the input to its exact
   `RuleChannelSnapshotFactoryInterface`, which builds a preflight channel
   universe over it.
 - `ComputedMetricDefinitionCatalogInterface` — Health and Reporting's named
@@ -378,7 +381,8 @@ Check `api` separately for cross-module visibility and `computed-di` for the
 
 - Definitions are resolved as `ResolvedComputedMetricDefinitions` and replaced
   atomically between runs; Infrastructure Rule receives only the run value.
-- Run depends only on the evaluation contract and stores no capability state.
+- Run uses the evaluation contract for execution and the resolved definition
+  contract for observation. It stores no mutable computed-metric state.
 - Health imports no Reporting type; Reporting imports only root/Health
   contracts for computed-metric semantics.
 - Applicable all-dimension values retain arithmetic order. Inapplicability,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\ComputedMetrics;
 
+use Closure;
 use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Configuration\ComputedMetricConfiguratorInterface;
@@ -18,6 +19,7 @@ final class ComputedMetricAnalysis implements
     ComputedMetricDefinitionCatalogInterface
 {
     private ResolvedComputedMetricDefinitions $definitions;
+    private int $generation = 0;
 
     /** @var WeakMap<ConfigurationDocument, ResolvedComputedMetricDefinitions> */
     private WeakMap $resolved;
@@ -34,9 +36,12 @@ final class ComputedMetricAnalysis implements
         return $this->resolved[$document] ??= $this->configResolver->resolveWithSources($document->resolved());
     }
 
-    public function replace(ResolvedComputedMetricDefinitions $definitions): void
+    public function replace(ResolvedComputedMetricDefinitions $definitions): Closure
     {
         $this->definitions = $definitions;
+        $generation = ++$this->generation;
+
+        return fn(): bool => $this->generation === $generation && $this->definitions === $definitions;
     }
 
     public function refuseFormula(ComputedMetricDefinition $definition, SymbolLevel $level, string $summary): ConfigurationRefusal

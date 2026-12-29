@@ -48,7 +48,7 @@ final class UnusedPrivateCompositionCollector implements GlobalContextCollectorI
     public function getMetricDefinitions(): array
     {
         return array_map(
-            static fn(string $name): MetricDefinition => new MetricDefinition(name: $name, collectedAt: SymbolLevel::Class_),
+            static fn(string $name): MetricDefinition => new MetricDefinition(name: $name, collectedAt: SymbolLevel::Class_, entryOnly: \in_array($name, self::ENTRIES, true)),
             $this->provides(),
         );
     }

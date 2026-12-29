@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Snapshot\Format;
 use Closure;
 use LogicException;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\MeasurementTransfer;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageFilesInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageWriteFailure;
@@ -50,6 +51,14 @@ final class ImageCandidate
         return null;
     }
 
+    /** @param Closure(): void $cancel */
+    public function measurements(MeasurementTransfer $transfer, Closure $cancel): void
+    {
+        $cancel();
+        $rows = (new MeasurementWriter($this->image, $cancel))->write($transfer->take());
+        $this->image->append('measurement', $this->encode('measurement', $rows));
+    }
+
     /**
      * @param iterable<list<mixed>> $records
      *
@@ -76,6 +85,8 @@ final class ImageCandidate
      */
     public function publish(iterable $sections, AnalysisObservation $observation, Publication $publication, Closure $cancel): void
     {
+        $cancel();
+        $this->image->append('summary', $this->encode('summary', SnapshotSummary::rows($publication, $observation)));
         foreach ($sections as $name => $records) {
             $cancel();
             $this->image->append($name, $this->encode($name, $records));

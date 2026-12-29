@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\Snapshot\Automatic;
 
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
-use Qualimetrix\Analysis\Run\Contract\Observation\ObservedAnalysisInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
 use Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotAnalysis;
@@ -22,7 +21,6 @@ final readonly class AutomaticSnapshot
 {
     public function __construct(
         private SnapshotAnalysis $analysis,
-        private ObservedAnalysisInterface $observed,
         private AssignmentRecordsInterface $assignments,
         private ErrorStream $diagnostics,
     ) {}
@@ -35,7 +33,7 @@ final readonly class AutomaticSnapshot
     public function open(InputInterface $input, AnalysisPipelineInterface $pipeline): AutomaticCheck
     {
         $inputs = new SnapshotInputs($input, $this->diagnostics->channels(), $this->analysis->registerExhaustion);
-        $eligible = $pipeline === $this->observed && self::configured($input);
+        $eligible = $this->analysis->observes($pipeline) && self::configured($input);
         $capture = $eligible && $inputs->files !== null ? $this->analysis->open($input, SnapshotSession::limits()) : null;
 
         return new AutomaticCheck($inputs, $capture, $this->assignments, $this->diagnostics, $eligible);
