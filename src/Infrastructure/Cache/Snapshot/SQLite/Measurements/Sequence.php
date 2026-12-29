@@ -72,17 +72,17 @@ final class Sequence
     }
 
     /**
-     * @param list<mixed> $row
+     * @param array<int,mixed> $row
      *
      * @return array{int,int,int,int|float|null,?string,int}|null
      */
-    private function value(array $row): ?array
+    public function value(array $row, ?ValueLookup $lookup = null, ?int $id = null): ?array
     {
-        if (\count($row) !== 6) {
+        if (\count($row) !== 6 || !array_is_list($row)) {
             return null;
         }
         [$subject, $definition, $type, $number, $bits, $quality] = $row;
-        if (!\is_int($subject) || !\is_int($definition) || !$this->advance($subject, $definition)) {
+        if (!$this->acceptsKey($subject, $definition, $lookup, $id)) {
             return null;
         }
         if (!\is_int($quality) || $quality < 0 || $quality > 3) {
@@ -94,9 +94,26 @@ final class Sequence
         return $scalar === null ? null : [$subject, $definition, ...$scalar, $quality];
     }
 
+    /**
+     * @phpstan-assert-if-true positive-int $subject
+     * @phpstan-assert-if-true positive-int $definition
+     */
+    private function acceptsKey(mixed $subject, mixed $definition, ?ValueLookup $lookup, ?int $id): bool
+    {
+        if (!\is_int($subject) || !\is_int($definition) || $subject < 1 || $definition < 1) {
+            return false;
+        }
+        if ($lookup === ValueLookup::Definition) {
+            // Ranking order can revisit smaller subject IDs. Lookup reconciles the population by ID.
+            return $definition === $id;
+        }
+
+        return ($lookup === null || $subject === $id) && $this->advance($subject, $definition);
+    }
+
     private function advance(int $subject, int $definition): bool
     {
-        if ($subject < 1 || $definition < 1 || $subject < $this->lastSubject
+        if ($subject < $this->lastSubject
             || ($subject === $this->lastSubject && $definition <= $this->lastDefinition)) {
             return false;
         }

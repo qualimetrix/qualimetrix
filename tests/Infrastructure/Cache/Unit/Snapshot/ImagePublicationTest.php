@@ -242,15 +242,14 @@ final class ImagePublicationTest extends TestCase
         return new RuntimeException('decoder failed');
     }
 
-    #[Test]
-    public function itHoldsMeasurementCursorsAcrossPublicationAndSessionReleaseByTheCaller(): void
+    /** @param list<array{int,int,int,int,null,int}> $rows */
+    private function publishMeasurements(array $rows): ImageSessionInterface
     {
         $publication = self::publication($this->files);
         $candidate = $this->files->beginImage();
-        $rows = [[1, 1, 0, 2, null, 0]];
         try {
             $candidate->appendMeasurements('definitions', [[1, 'class', 'complexity.wmc', 'definition']]);
-            $candidate->appendMeasurements('subjects', [[1, 'Example', 'class', null, 'declaration']]);
+            $candidate->appendMeasurements('subjects', [[1, 'A', 'class', null, 'data'], [2, 'B', 'class', null, 'data']]);
             $candidate->appendMeasurements('values', $rows);
             $receipt = $candidate->seal(
                 $publication->suffix(),
@@ -264,7 +263,15 @@ final class ImagePublicationTest extends TestCase
         } finally {
             $candidate->discard();
         }
-        $session = $this->files->hold($publication->id)($publication->build);
+
+        return $this->files->hold($publication->id)($publication->build);
+    }
+
+    #[Test]
+    public function itHoldsMeasurementCursorsAcrossPublicationAndSessionReleaseByTheCaller(): void
+    {
+        $rows = [[1, 1, 0, 2, null, 0]];
+        $session = $this->publishMeasurements($rows);
         $lease = WeakReference::create($session);
         $cursor = $session->measurements('values');
         unset($session);
@@ -274,6 +281,54 @@ final class ImagePublicationTest extends TestCase
         }
         self::assertSame($rows, iterator_to_array($cursor));
         unset($cursor);
+        self::assertNull($lease->get());
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function itInvalidatesSuspendedLookupsOnSessionRelease(bool $bySubject): void
+    {
+        $session = $this->publishMeasurements([[1, 1, 0, 2, null, 0]]);
+        $stream = $bySubject ? $session->valuesForSubject(1) : $session->valuesForDefinition(1);
+        foreach ($stream as $row) {
+            self::assertSame(2, $row[3]);
+            $session->release();
+            $this->expectException(DatabaseFailure::class);
+        }
+        self::fail('Continued after session release.');
+    }
+
+    #[Test]
+    public function itUnwindsOneLookupWhileAnotherRetainsTheImage(): void
+    {
+        $first = [1, 1, 0, 2, null, 0];
+        $second = [2, 1, 0, 3, null, 1];
+        $session = $this->publishMeasurements([$first, $second]);
+        $lease = WeakReference::create($session);
+        $subject = $session->valuesForSubject(1);
+        $ranking = $session->valuesForDefinition(1);
+        self::assertInstanceOf(IteratorAggregate::class, $subject);
+        self::assertInstanceOf(IteratorAggregate::class, $ranking);
+        $failed = $subject->getIterator();
+        $other = $ranking->getIterator();
+        self::assertInstanceOf(Generator::class, $failed);
+        self::assertInstanceOf(Generator::class, $other);
+        self::assertSame($second, $other->current());
+        self::assertSame($first, $failed->current());
+        self::assertSame([$second, $first], iterator_to_array($ranking));
+        $error = new RuntimeException('decoder failed');
+        try {
+            $failed->throw($error);
+            self::fail('Decoder failure was swallowed.');
+        } catch (RuntimeException $caught) {
+            self::assertSame($error, $caught);
+        }
+        self::assertFalse($failed->valid());
+        self::assertSame([$first], iterator_to_array($subject));
+        unset($session, $subject, $ranking);
+        self::assertNotNull($lease->get());
+        self::assertSame([$second, $first], iterator_to_array($other));
         self::assertNull($lease->get());
     }
 

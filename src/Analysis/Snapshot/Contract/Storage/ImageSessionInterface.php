@@ -26,6 +26,21 @@ interface ImageSessionInterface
      */
     public function measurements(string $relation): iterable;
 
+    /**
+     * Values of one positive subject ID in ascending definition order.
+     *
+     * @return iterable<array{int,int,int,int|float|null,?string,int}>
+     */
+    public function valuesForSubject(int $subject): iterable;
+
+    /**
+     * Values of one positive definition ID in index order (number descending, then subject).
+     * The caller checks subject uniqueness and computes the final numeric ranking.
+     *
+     * @return iterable<array{int,int,int,int|float|null,?string,int}>
+     */
+    public function valuesForDefinition(int $definition): iterable;
+
     public function verify(): void;
 
     /** Check retained heap and the next allocation against the original read allowance. */

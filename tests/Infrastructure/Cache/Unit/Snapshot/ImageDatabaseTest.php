@@ -23,6 +23,7 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageWorkspace;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Relation;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Scalar;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Sequence;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\ValueLookup;
 use Qualimetrix\Subprocess\ChildProcess;
 use ReflectionProperty;
 use SQLite3;
@@ -41,6 +42,7 @@ require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 #[CoversClass(Relation::class)]
 #[CoversClass(Scalar::class)]
 #[CoversClass(Sequence::class)]
+#[CoversClass(ValueLookup::class)]
 #[RequiresPhpExtension('sqlite3')]
 final class ImageDatabaseTest extends TestCase
 {
@@ -114,6 +116,61 @@ final class ImageDatabaseTest extends TestCase
         $read = iterator_to_array($reader->measurements('values'));
         self::assertSame($values, $read);
         self::assertSame(pack('E', -0.0), pack('E', $read[3][3]));
+        $subject = iterator_to_array($reader->values(ValueLookup::Subject, 1));
+        self::assertSame(\array_slice($values, 0, 6), $subject);
+        self::assertSame(pack('E', -0.0), pack('E', $subject[3][3]));
+        $definition = iterator_to_array($reader->values(ValueLookup::Definition, 4));
+        self::assertSame(pack('E', -0.0), pack('E', $definition[0][3]));
+    }
+
+    #[Test]
+    public function itSeeksSparseValuesInPrimaryAndRankingOrder(): void
+    {
+        $writer = $this->measurements();
+        $writer->appendMeasurements('definitions', [[3, 'class', 'dit', 'data']]);
+        for ($i = 2; $i <= 5; ++$i) {
+            $writer->appendMeasurements('subjects', [[$i, "C$i", 'class', null, 'data']]);
+        }
+        $first = [1, 3, 0, 7, null, 1];
+        $second = [2, 3, 3, null, null, 0];
+        $third = [3, 3, 1, 7.0, pack('E', 7.0), 2];
+        $last = [5, 3, 0, \PHP_INT_MAX, null, 0];
+        $writer->appendMeasurements('values', [$first, [2, 1, 0, 1, null, 0], $second, $third, $last]);
+        $writer->seal();
+        $db = new SQLite3($this->image);
+        self::assertTrue($db->exec('UPDATE measurements SET quality=4 WHERE subject=2 AND definition=1'));
+        $db->close();
+        $reader = ImageDatabase::open($this->image);
+        self::assertSame([[1, 1, 0, 0, null, 0], $first], iterator_to_array($reader->values(ValueLookup::Subject, 1)));
+        self::assertSame([], iterator_to_array($reader->values(ValueLookup::Subject, 4)));
+        self::assertSame([], iterator_to_array($reader->values(ValueLookup::Definition, 2)));
+        self::assertSame([$last, $first, $third, $second], iterator_to_array($reader->values(ValueLookup::Definition, 3)));
+        $this->expectException(UnexpectedValueException::class);
+        iterator_to_array($reader->measurements('values'));
+    }
+
+    #[Test]
+    #[TestWith([ValueLookup::Subject, 0])]
+    #[TestWith([ValueLookup::Definition, -1])]
+    public function itRejectsNonPositiveLookupIds(ValueLookup $lookup, int $id): void
+    {
+        $this->measurements()->seal();
+        $reader = ImageDatabase::open($this->image);
+        $this->expectException(DatabaseFailure::class);
+        iterator_to_array($reader->values($lookup, $id));
+    }
+
+    #[Test]
+    public function itChecksBoundIdsAndSparseDefinitionOrder(): void
+    {
+        $sequence = new Sequence();
+        $row = [2, 4, 0, 0, null, 0];
+        self::assertNull($sequence->value($row, ValueLookup::Subject, 1));
+        self::assertNull($sequence->value($row, ValueLookup::Definition, 1));
+        self::assertSame($row, $sequence->value($row, ValueLookup::Subject, 2));
+        self::assertNull($sequence->value($row, ValueLookup::Subject, 2));
+        self::assertNull($sequence->value([2, 3, 0, 0, null, 0], ValueLookup::Subject, 2));
+        self::assertNull($sequence->value([0, 4, 0, 0, null, 0], ValueLookup::Definition, 4));
     }
 
     private function measurements(): ImageDatabase
@@ -178,13 +235,20 @@ final class ImageDatabaseTest extends TestCase
         self::assertTrue($db->exec($change));
         $db->close();
         $reader = ImageDatabase::open($this->image);
-        $start = memory_get_usage();
-        memory_reset_peak_usage();
-        try {
-            iterator_to_array($reader->measurements($relation));
-            self::fail('Invalid measurement accepted.');
-        } catch (UnexpectedValueException) {
-            self::assertLessThan(1_048_576, memory_get_peak_usage() - $start);
+        $streams = [$reader->measurements($relation)];
+        if ($relation === 'values') {
+            $streams[] = $reader->values(ValueLookup::Subject, 1);
+            $streams[] = $reader->values(ValueLookup::Definition, 1);
+        }
+        foreach ($streams as $stream) {
+            $start = memory_get_usage();
+            memory_reset_peak_usage();
+            try {
+                iterator_to_array($stream);
+                self::fail('Invalid measurement accepted.');
+            } catch (UnexpectedValueException) {
+                self::assertLessThan(1_048_576, memory_get_peak_usage() - $start);
+            }
         }
     }
 
