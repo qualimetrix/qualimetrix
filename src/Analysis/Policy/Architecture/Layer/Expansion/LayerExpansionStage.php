@@ -13,7 +13,6 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
-use Qualimetrix\Analysis\Run\Collection\CollectionOrchestrator;
 
 /**
  * Expands a mixed list of {@see LayerDefinition} and
