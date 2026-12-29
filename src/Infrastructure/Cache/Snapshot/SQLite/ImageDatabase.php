@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
 
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Relation;
-use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Sequence;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\ValueLookup;
 use SQLite3;
 use SQLite3Result;
 use SQLite3Stmt;
@@ -125,9 +125,12 @@ final class ImageDatabase
     }
 
     /** @return Traversable<int,array<int,mixed>> */
-    private function rows(SQLite3Stmt $statement): Traversable
+    private function rows(SQLite3Stmt $statement, ?int $id = null): Traversable
     {
         try {
+            if ($id !== null) {
+                DatabaseFailure::checked(static fn() => $statement->bindValue(1, $id, \SQLITE3_INTEGER));
+            }
             $result = DatabaseFailure::checked($statement->execute(...));
             if ($result === false) {
                 throw new DatabaseFailure('Cannot read snapshot rows.');
@@ -167,16 +170,31 @@ final class ImageDatabase
         $name = Relation::tryFrom($relation) ?? throw new DatabaseFailure('Unknown snapshot measurement relation.');
 
         return new DatabaseSection(function () use ($name): Traversable {
-            $this->assertReadable();
-            $statement = DatabaseFailure::checked(fn() => $this->db->prepare($name->select()));
-            if ($statement === false) {
-                throw new DatabaseFailure('Cannot read snapshot measurements.');
-            }
-            $sequence = new Sequence();
-            foreach ($this->rows($statement) as $row) {
-                yield $sequence->accept($name, $row) ?? throw new UnexpectedValueException('Invalid stored measurement tuple.');
+            $decode = DatabaseRecords::measurementDecoder($name);
+            foreach ($this->rows($this->prepare($name->select())) as $row) {
+                yield $decode($row);
             }
         });
+    }
+
+    /** @return Traversable<int,array{int,int,int,int|float|null,?string,int}> */
+    public function values(ValueLookup $lookup, int $id): Traversable
+    {
+        $decode = DatabaseRecords::valueDecoder($lookup, $id);
+        foreach ($this->rows($this->prepare($lookup->select()), $id) as $row) {
+            yield $decode($row);
+        }
+    }
+
+    private function prepare(string $sql): SQLite3Stmt
+    {
+        $this->assertReadable();
+        $statement = DatabaseFailure::checked(fn() => $this->db->prepare($sql));
+        if ($statement === false) {
+            throw new DatabaseFailure('Cannot read snapshot measurements.');
+        }
+
+        return $statement;
     }
 
     public function verify(): void

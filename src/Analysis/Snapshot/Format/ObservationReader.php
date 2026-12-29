@@ -53,7 +53,13 @@ final readonly class ObservationReader
         try {
             $publication = Publication::read($session->terminal(), null);
 
-            return $this->replay->restore(new RecordCursor($session, $expected), $project, $id, $publication->suffix(), $accepted);
+            [$loaded, $names, $summary, $measurements] = $this->replay->restore($session, $project, $id, $publication->suffix(), $accepted, $expected);
+            SnapshotSummary::verify($loaded, $summary);
+            $reader = new MeasurementReader($session);
+            $reader->verify($loaded, $measurements, $names);
+            $session->checkpoint(0);
+
+            return $loaded;
         } catch (Throwable $failure) {
             // Trace arguments can keep a failed decoder and its suspended cursors alive.
             $session->release();

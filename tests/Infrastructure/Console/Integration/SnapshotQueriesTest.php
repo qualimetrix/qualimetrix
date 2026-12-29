@@ -13,6 +13,8 @@ use Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics;
 use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\QuestionCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotDiffCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotMetricsRankCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotMetricsShowCommand;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Subprocess\ChildProcess;
 use Symfony\Component\Console\Tester\ApplicationTester;
@@ -21,6 +23,8 @@ use Symfony\Component\Filesystem\Filesystem;
 require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
 
 #[CoversClass(QuestionCommand::class)]
+#[CoversClass(SnapshotMetricsRankCommand::class)]
+#[CoversClass(SnapshotMetricsShowCommand::class)]
 #[CoversClass(SnapshotDiffCommand::class)]
 final class SnapshotQueriesTest extends TestCase
 {
@@ -78,6 +82,165 @@ final class SnapshotQueriesTest extends TestCase
             self::assertSame(3, $code, $tester->getDisplay());
             self::assertStringContainsString('Invalid ' . $name . ' value of type null', $tester->getDisplay());
             self::assertDirectoryDoesNotExist($this->root . '/cache/snapshots');
+        }
+    }
+
+    #[Test]
+    public function itRequiresFixedMetricInputsAndRejectsLiveOptionsWithoutAnalysis(): void
+    {
+        $fixed = '--snapshot=' . $this->json(0, 'create', '--workers=0')['id'];
+        $before = glob($this->root . '/cache/snapshots/*/*.qmx');
+        self::assertIsArray($before);
+        self::assertCount(1, $before);
+        self::assertStringContainsString('required', $this->json(3, 'metrics:show', 'class:App\Reader')['error']);
+        self::assertStringContainsString('required', $this->json(3, 'metrics:rank', 'complexity.wmc', $fixed)['error']);
+        foreach ([
+            ['metrics:show', 'class:App\Reader', '--snapshot='],
+            ['metrics:rank', 'complexity.wmc', '--level=class'],
+            ['metrics:rank', 'complexity.wmc', '--level=class', '--snapshot=short'],
+            ['metrics:rank', 'complexity.wmc', '--level=class', $fixed, '--limit=01'],
+            ['metrics:rank', 'complexity.wmc', '--level=class', $fixed, '--verify'],
+            ['metrics:show', 'class:App\Reader', $fixed, '--no-refresh'],
+            ['metrics:rank', 'complexity.wmc', '--level=class', $fixed, 'src'],
+        ] as $arguments) {
+            self::assertArrayHasKey('error', $this->json(3, ...$arguments));
+        }
+        self::assertSame($before, glob($this->root . '/cache/snapshots/*/*.qmx'));
+    }
+
+    #[Test]
+    public function itReusesTheRankedSubjectAndBothViewsWithoutCheckoutInputs(): void
+    {
+        file_put_contents($this->project . '/qmx.yaml', "\n      allow:\n        requests: [readers]\n        readers: [other]\n        other: [{target: requests, allow_cycle: true}]\n", \FILE_APPEND);
+        $id = $this->json(0, 'create', '--workers=0')['id'];
+        $fixed = '--snapshot=' . $id;
+        (new Filesystem())->remove([$this->project . '/src', $this->project . '/qmx.yaml', $this->project . '/composer.json']);
+        $args = ['metrics:rank', 'complexity.wmc', '--level=class', '--min=1', $fixed, '--limit=1'];
+        $rank = $this->json(0, ...$args);
+        self::assertSame($id, $rank['id']);
+        self::assertSame('fixed snapshot', $rank['status']);
+        self::assertSame('available', $rank['measurement']['status']);
+        self::assertSame(4, $rank['totals']['population']);
+        self::assertSame(4, $rank['totals']['eligible']);
+        self::assertSame(3, $rank['rows']['omitted']);
+        $row = $rank['rows']['items'][0];
+        $show = $this->json(0, 'metrics:show', $row['subject'], $fixed, '--limit=500');
+        self::assertSame($row['subject'], $show['subject']);
+        self::assertSame($row['value'], array_column($show['metrics']['items'], 'value', 'key')['complexity.wmc']);
+        $consumers = $this->json(0, ...[...$args, '--consumers=modules']);
+        self::assertSame(2, $consumers['rows']['items'][0]['join']['count']);
+        $marked = $this->json(0, ...[...$args, '--marked=modules']);
+        self::assertSame(1, $marked['rows']['total']);
+        self::assertSame(1, $marked['join']['directions']['total']);
+        $text = $this->runCli(...$args);
+        self::assertSame(0, $text['exitCode'], $text['stderr']);
+        self::assertStringContainsString('population=4', $text['stdout']);
+        self::assertStringContainsString('rows omitted 3', $text['stdout']);
+        $this->json(3, 'metrics:show', 'App\Reader', $fixed);
+        $this->json(3, 'metrics:rank', 'unknown.key', '--level=class', $fixed);
+        $this->json(3, 'metrics:rank', 'complexity.wmc', '--level=class', '--min=1e9999', $fixed);
+        $this->json(3, ...[...$args, '--consumers=modules', '--marked=modules']);
+    }
+
+    #[Test]
+    #[TestWith(['covered', 'covered', null])]
+    #[TestWith(['partial', 'covered', null])]
+    #[TestWith(['named', 'narrowed', 'explicit-files'])]
+    #[TestWith(['excluded', 'covered', 'exclude'])]
+    #[TestWith(['root', 'unknown', 'no-declared-code'])]
+    #[TestWith(['subset', 'unmeasured', 'no-declared-code'])]
+    public function itKeepsTheObservedScopeIndependentOfCompletenessAndCallerCounts(string $selection, string $scope, ?string $reason): void
+    {
+        $src = $this->project . '/src';
+        file_put_contents($src . '/A.php', '<?php namespace App; class Reader { function read() {} }');
+        file_put_contents($src . '/B.php', '<?php namespace App; class Request { function run() { new Reader; } }');
+        if ($selection === 'partial') {
+            file_put_contents($src . '/bad.php', '<?php class {');
+        }
+        if (!\in_array($selection, ['root', 'subset'], true)) {
+            file_put_contents($this->project . '/composer.json', '{"autoload":{"psr-4":{"App\\\\":"src/"}}}');
+        }
+        if ($selection === 'excluded') {
+            file_put_contents($this->project . '/qmx.yaml', "\nexclude: [{exact: src/B.php}]\n", \FILE_APPEND);
+        }
+        $paths = match ($selection) {
+            'root' => ['.'],
+            'named' => ['src/A.php'],
+            default => [],
+        };
+        $id = $this->json(0, 'create', '--workers=0', ...$paths)['id'];
+        $outside = \in_array($selection, ['named', 'excluded'], true);
+        foreach (['consumers', 'marked'] as $mode) {
+            $result = $this->runCli('metrics:rank', 'complexity.wmc', '--level=class', '--' . $mode . '=modules', '--snapshot=' . $id, '--format=json');
+            self::assertSame(0, $result['exitCode'], $result['stderr']);
+            $answer = json_decode($result['stdout'], true, flags: \JSON_THROW_ON_ERROR);
+            self::assertSame($selection !== 'partial', $answer['complete']);
+            self::assertSame($selection === 'partial', str_contains($result['stderr'], 'incomplete analysis'));
+            self::assertSame($scope, $answer['measurement']['scope']);
+            self::assertSame($reason === null ? [] : [$reason], $answer['measurement']['reasons']['items']);
+            self::assertSame(['excluded' => 0, 'generated' => 0], $answer['measurement']['recordedExclusions']);
+            self::assertSame($outside ? 0 : 1, $answer['join']['total']);
+            if ($mode === 'consumers') {
+                self::assertSame($outside ? 0 : 1, $answer['join']['positive']);
+                self::assertSame(1, $answer['join']['zero']);
+            }
+        }
+    }
+
+    #[Test]
+    public function itKeepsInconclusiveDepthAndSaturationSeparateFromObservedZeros(): void
+    {
+        $branches = str_repeat('if ($flag) { ++$n; }', 31);
+        file_put_contents($this->project . '/src/Bounds.php', '<?php namespace App; class Deep extends Missing {'
+            . 'public function walk(bool $flag): int { $n = 0;' . $branches . 'return $n; }}');
+        $id = $this->json(0, 'create', '--workers=0')['id'];
+        $fixed = '--snapshot=' . $id;
+        $depth = $this->json(0, 'metrics:rank', 'design.dit', '--level=class', $fixed, '--limit=1');
+        self::assertSame(5, $depth['totals']['finite']);
+        self::assertSame('lower-bound', $depth['rows']['items'][0]['quality']);
+        self::assertSame(4, $depth['rows']['omitted']);
+        $filtered = $this->json(0, 'metrics:rank', 'design.dit', '--level=class', $fixed, '--min=2');
+        self::assertSame(1, $filtered['totals']['inconclusiveQuality']['lower-bound']);
+        self::assertSame(0, $filtered['rows']['total']);
+
+        $paths = ['metrics:rank', 'complexity.npath', '--level=method', $fixed];
+        $capped = $this->json(0, ...[...$paths, '--min=1000000000']);
+        self::assertSame('saturated', $capped['rows']['items'][0]['quality']);
+        $above = $this->runCli(...[...$paths, '--min=1000000001']);
+        self::assertSame(0, $above['exitCode'], $above['stderr']);
+        self::assertStringContainsString('inconclusive=1', $above['stdout']);
+        self::assertStringContainsString('saturated=1', $above['stdout']);
+        self::assertStringContainsString('rows: 0 of 0', $above['stdout']);
+    }
+
+    #[Test]
+    public function itReportsUnavailableMeasurementsWithoutRefreshingAGraphOnlyCheck(): void
+    {
+        $check = ChildProcess::run([
+            \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'check', '--snapshot', '--only-rule=architecture.layer-violation',
+            '--format=json', '--workers=0', '--fail-on=none', '--cache-dir=../cache',
+        ], $this->project);
+        self::assertSame(0, $check['exitCode'], $check['stdout'] . $check['stderr']);
+        self::assertSame(1, preg_match('/^Snapshot: (\S+)$/m', $check['stderr'], $match), $check['stderr']);
+        $fixed = '--snapshot=' . $match[1];
+        foreach (['--consumers=', '--marked='] as $option) {
+            $args = ['metrics:rank', 'complexity.wmc', '--level=class', $fixed];
+            $unavailable = $this->json(0, ...[...$args, $option . 'modules']);
+            self::assertSame('unavailable', $unavailable['measurement']['status']);
+            self::assertStringContainsString('view', $this->json(3, ...[...$args, $option . 'absent'])['error']);
+        }
+        foreach ([['metrics:show', 'class:App\Reader', $fixed], ['metrics:rank', 'complexity.wmc', '--level=class', $fixed]] as $args) {
+            $answer = $this->json(0, ...$args);
+            self::assertSame('fixed snapshot', $answer['status']);
+            self::assertSame('unavailable', $answer['measurement']['status']);
+            self::assertSame('none', $answer['measurement']['mode']);
+            self::assertNotEmpty($answer['measurement']['reason']);
+            self::assertArrayNotHasKey('totals', $answer);
+            self::assertStringContainsString('snapshot:create', $answer['guidance']);
+            $text = $this->runCli(...$args);
+            self::assertSame(0, $text['exitCode'], $text['stderr']);
+            self::assertStringContainsString('status=unavailable', $text['stdout']);
+            self::assertStringContainsString('snapshot:create', $text['stdout']);
         }
     }
 

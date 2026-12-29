@@ -5,6 +5,12 @@ Rewrite an entry in place when the decision changes; history is in Git.
 
 ## What is saved
 
+**Metric joins use direct occurrences from the same saved run.** Traversal
+can add implementations and omit type hints. It cannot reconstruct how
+many physical sites a marked direction has or which declaration made
+each reference. A duplicated logical target has no unique recipient for
+incoming consumers, but still has one logical assignment for direction tests.
+
 **Format builds the selection summary for both fresh and loaded observations.**
 The two representations store coverage differently. Mapping both beside the
 publication keeps their fields consistent and leaves callers of storage with

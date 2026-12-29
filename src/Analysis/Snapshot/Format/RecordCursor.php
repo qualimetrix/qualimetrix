@@ -9,11 +9,19 @@ use Closure;
 use Generator;
 
 use IteratorAggregate;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
+use Qualimetrix\Analysis\Run\Contract\Observation\RosterRecords;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
+use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementRoster;
 use Throwable;
 use UnexpectedValueException;
 
-/** Owner codecs borrow a contiguous section; no section is buffered or revisited. */
+/**
+ * Owner codecs borrow a contiguous section; no section is buffered or revisited.
+ *
+ * @phpstan-import-type Projection from RosterRecords as Roster
+ */
 final readonly class RecordCursor
 {
     // A doubled packed table needs 32 bytes per entry, a keyed table up to
@@ -31,10 +39,10 @@ final readonly class RecordCursor
     public Closure $checkpoint;
 
     /** @param array<string,string>|null $expected */
-    public function __construct(private ImageSessionInterface $session, private ?array $expected = null)
+    public function __construct(ImageSessionInterface $session, ?array $expected = null, bool $isRosterOnly = false)
     {
         $this->checkpoint = $session->checkpoint(...);
-        $this->rows = self::image($session, $expected);
+        $this->rows = self::image($session, $expected, $isRosterOnly);
     }
 
     /**
@@ -42,16 +50,24 @@ final readonly class RecordCursor
      *
      * @return Generator<int, list<mixed>, void, Publication>
      */
-    private static function image(ImageSessionInterface $session, ?array $expected): Generator
+    private static function image(ImageSessionInterface $session, ?array $expected, bool $isRosterOnly): Generator
     {
-        foreach (['sources', 'scope', 'schedule'] as $name) {
+        [$flat, $nested] = $isRosterOnly
+            ? [['sources', 'scope'], ['roster']]
+            : [['sources', 'scope', 'schedule'], ['roster', 'install', 'graph', 'views']];
+        foreach ($flat as $name) {
             yield ['section', $name];
             yield from self::tuples($session, $name, $expected);
         }
-        foreach (['roster', 'install', 'graph', 'views'] as $name) {
+        foreach ($nested as $name) {
             yield ['section', $name];
-            foreach (self::tuples($session, $name, $expected) as $tuple) {
-                yield [$name, $tuple];
+            $section = self::tuples($session, $name, $expected);
+            foreach ($section as $tuple) {
+                try {
+                    yield [$name, $tuple];
+                } catch (Throwable $failure) {
+                    self::abort($section, $failure);
+                }
             }
         }
 
@@ -92,7 +108,52 @@ final readonly class RecordCursor
         return isset(self::TABLE_BYTES[$name]) ? self::boundedRows($session, $rows, self::TABLE_BYTES[$name]) : $rows;
     }
 
-    /** @param iterable<string> $rows */
+    /**
+     * @template T
+     *
+     * @param iterable<T> $rows
+     * @param Closure(T):void $accept
+     */
+    public static function consume(iterable $rows, Closure $accept): void
+    {
+        $iterator = $rows instanceof IteratorAggregate ? $rows->getIterator() : $rows;
+        try {
+            foreach ($iterator as $row) {
+                $accept($row);
+            }
+        } catch (Throwable $failure) {
+            self::abort($iterator, $failure);
+        }
+    }
+
+    /**
+     * @param iterable<array{int,string,string,string}> $rows
+     * @param Closure(array{int,string,string,list<mixed>}):void $accept
+     */
+    public static function definitions(iterable $rows, Closure $accept): void
+    {
+        self::consume($rows, static function ($row) use ($accept): void {
+            $accept([$row[0], $row[1], $row[2], RecordLine::decode($row[3])]);
+        });
+    }
+
+    /**
+     * @param iterable<array{int,string,string,?int,string}> $rows
+     * @param Closure(array{int,string,string,?int,list<mixed>}):void $accept
+     */
+    public static function subjects(iterable $rows, Closure $accept): void
+    {
+        self::consume($rows, static function ($row) use ($accept): void {
+            $accept([$row[0], $row[1], $row[2], $row[3], RecordLine::decode($row[4])]);
+        });
+    }
+
+    public function fail(Throwable $failure): never
+    {
+        self::abort($this->rows, $failure);
+    }
+
+    /** @param iterable<mixed> $rows */
     private static function abort(iterable $rows, Throwable $failure): never
     {
         // A retained decoder trace can keep the physical cursor suspended.
@@ -118,8 +179,12 @@ final readonly class RecordCursor
     {
         $count = 0;
         foreach ($rows as $row) {
-            $session->checkpoint(++$count * $width);
-            yield $row;
+            try {
+                $session->checkpoint(++$count * $width);
+                yield $row;
+            } catch (Throwable $failure) {
+                self::abort($rows, $failure);
+            }
         }
         $session->checkpoint($count * $width);
     }
@@ -174,6 +239,25 @@ final readonly class RecordCursor
         }
     }
 
+    /** @return list<SourceOutcome> */
+    public function sources(int $maxEntries): array
+    {
+        $this->enter('sources');
+
+        return MeasurementRoster::sources($this->take('sources', 2)[1], $maxEntries, fn() => $this->tuple('source'));
+    }
+
+    /**
+     * @param list<SourceOutcome> $sources
+     * @param list<mixed> $scope
+     *
+     * @return Roster
+     */
+    public function roster(InstallLimits $limits, array $sources, array $scope): array
+    {
+        return MeasurementRoster::decode($this->section('roster'), $sources, $scope, $limits->maxEntries, $limits->maxBytes, $this->checkMemory(...));
+    }
+
     public function publication(): Publication
     {
         if ($this->rows->valid()) {
@@ -181,14 +265,5 @@ final readonly class RecordCursor
         }
 
         return $this->rows->getReturn();
-    }
-
-    /** @param array<string,string> $names */
-    public function verifyMeasurements(LoadedSnapshot $loaded, array $names): void
-    {
-        SnapshotSummary::verify($loaded, self::tuples($this->session, 'summary', $this->expected));
-        $reader = new MeasurementReader($this->session);
-        $reader->verify($loaded, self::tuples($this->session, 'measurement', $this->expected), $names);
-        $this->checkMemory();
     }
 }

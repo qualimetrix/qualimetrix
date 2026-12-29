@@ -209,6 +209,26 @@ final readonly class SnapshotSession
         return SnapshotFailure::acquiring(fn() => $this->current->compare($runtime->files, $left, $right, self::build(), self::limits(), $limit));
     }
 
+    /** @return array<string,mixed> */
+    public function metricShow(SnapshotRuntime $runtime, string $id, string $subject, int $limit): array
+    {
+        $runtime->requireStorage($id);
+
+        return SnapshotFailure::acquiring(fn() => $this->current->metricShow($runtime->files, $id, self::build(), self::limits(), $subject, $limit));
+    }
+
+    /**
+     * @param array{key:string, level:string, minimum:?string, consumers:?string, marked:?string} $criteria
+     *
+     * @return array<string,mixed>
+     */
+    public function metricRank(SnapshotRuntime $runtime, string $id, array $criteria, int $limit): array
+    {
+        $runtime->requireStorage($id);
+
+        return SnapshotFailure::acquiring(fn() => $this->current->metricRank($runtime->files, $id, self::build(), self::limits(), $criteria, $limit));
+    }
+
     public static function limits(): InstallLimits
     {
         return new InstallLimits(100_000_000, 8_589_934_592, 16_777_216);

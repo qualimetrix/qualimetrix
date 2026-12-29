@@ -8,7 +8,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObse
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachWork;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
-use Qualimetrix\Core\Symbol\ClassNameSpelling;
+use Qualimetrix\Analysis\Snapshot\Query\Graph\QuestionNames;
 use UnexpectedValueException;
 
 /**
@@ -110,7 +110,7 @@ final class SnapshotExport
             $key = $path->toCanonical();
             $name = $path->logical->toString();
             yield [
-                'name' => $graph->input->canonicalByFold[ClassNameSpelling::fold($name)],
+                'name' => QuestionNames::canonical($graph->input->canonicalByFold, $name),
                 'observedName' => $name,
                 'status' => 'declared',
                 'declaration' => $key,
@@ -148,8 +148,8 @@ final class SnapshotExport
             $source = $edge->sourceLogical()->toString();
             $target = $edge->targetLogical()->toString();
             yield [
-                'source' => $names[ClassNameSpelling::fold($source)],
-                'target' => $names[ClassNameSpelling::fold($target)],
+                'source' => QuestionNames::canonical($names, $source),
+                'target' => QuestionNames::canonical($names, $target),
                 'sourceDeclaration' => $edge->source->toCanonical(),
                 'observedSource' => $source,
                 'observedTarget' => $target,

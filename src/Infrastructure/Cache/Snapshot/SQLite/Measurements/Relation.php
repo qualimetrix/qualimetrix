@@ -28,16 +28,21 @@ enum Relation: string
             self::Subjects => 'SELECT id, ' . self::blob('canonical') . ', ' . self::blob('kind')
                 . ", CASE WHEN typeof(logical_id) IN ('integer','null') THEN logical_id ELSE -1 END, "
                 . self::blob('payload') . ' FROM subjects ORDER BY id',
-            self::Values => <<<'SQL'
-                SELECT CASE WHEN typeof(subject)='integer' THEN subject END,
-                       CASE WHEN typeof(definition)='integer' THEN definition END,
-                       CASE WHEN typeof(type)='integer' THEN type END,
-                       CASE WHEN typeof(number) IN ('integer','real','null') THEN number ELSE 'invalid' END,
-                       CASE WHEN bits IS NULL OR (typeof(bits)='blob' AND length(bits)=8) THEN bits ELSE -1 END,
-                       CASE WHEN typeof(quality)='integer' THEN quality END
-                FROM measurements ORDER BY subject, definition
-                SQL,
+            self::Values => self::valueProjection() . ' ORDER BY subject, definition',
         };
+    }
+
+    public static function valueProjection(): string
+    {
+        return <<<'SQL'
+            SELECT CASE WHEN typeof(subject)='integer' THEN subject END,
+                   CASE WHEN typeof(definition)='integer' THEN definition END,
+                   CASE WHEN typeof(type)='integer' THEN type END,
+                   CASE WHEN typeof(number) IN ('integer','real','null') THEN number ELSE 'invalid' END,
+                   CASE WHEN bits IS NULL OR (typeof(bits)='blob' AND length(bits)=8) THEN bits ELSE -1 END,
+                   CASE WHEN typeof(quality)='integer' THEN quality END
+            FROM measurements
+            SQL;
     }
 
     private static function blob(string $field): string

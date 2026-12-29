@@ -185,6 +185,14 @@ and `refresh()` use the accepted observation directly, without reopening the
 file. `ask()`, `graph()` and `export()` use that same evidence. Private source
 bindings, installation answers and discovery proofs stay inside Snapshot.
 
+- `CurrentSnapshot::metricShow()` and `metricRank()` materialize one fixed
+  answer and release the image even on failure. `Format/MeasurementReader`
+  checks the requested rows and their supporting facts. `Query/MetricQuestions`
+  loads the graph only for joins. `Query/Metrics` compares finite numbers
+  without rounding integers, counts quality before limiting the answer and
+  joins direct occurrences to the saved assignments. Keep exact source
+  declarations and folded logical targets distinct. A logical overlay
+  contributes once to a ranking, regardless of its declaration count.
 - `Query/Questions` resolves graph and view questions. `Graph/QuestionNames`
   looks up folded class identities, accepts an unambiguous short name and
   checks view subjects against observed names. `NameHints` bounds suggestions.

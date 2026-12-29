@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Snapshot\Query\Diff;
 
 use Closure;
 use InvalidArgumentException;
+use Qualimetrix\Analysis\Snapshot\Format\LoadedSnapshot;
 use UnexpectedValueException;
 
 /**
@@ -18,6 +19,12 @@ use UnexpectedValueException;
  */
 final class SnapshotDiff
 {
+    /** Release the full observation before the caller admits its views. */
+    public static function operand(LoadedSnapshot $snapshot): DiffOperand
+    {
+        return DiffOperand::from($snapshot);
+    }
+
     /**
      * @param (Closure(int):void)|null $checkpoint Shared heap allowance for both operands.
      *

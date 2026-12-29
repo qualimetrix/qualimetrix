@@ -102,17 +102,31 @@ final class MeasurementAbsences
         }
     }
 
-    public function finish(): void
+    public function checkGroups(): void
     {
         if ($this->pending !== [] || array_filter($this->samples) !== []) {
             throw new UnexpectedValueException('Unmatched computed absence.');
         }
-        foreach ($this->totals as $definition => [$level, $missing, $empty]) {
-            // Only recorded subjects are countable offline. Adding the two untrusted counts may overflow.
-            $available = ($this->population[$level] ?? 0) - $this->present[$definition];
-            if ($missing > $available || $empty !== $available - $missing) {
-                throw new UnexpectedValueException('Impossible computed absence count.');
-            }
+    }
+
+    public function reconcile(int $definition): void
+    {
+        if (!isset($this->totals[$definition])) {
+            return;
+        }
+        [$level, $missing, $empty] = $this->totals[$definition];
+        // Adding the two untrusted counts may overflow.
+        $available = ($this->population[$level] ?? 0) - $this->present[$definition];
+        if ($missing > $available || $empty !== $available - $missing) {
+            throw new UnexpectedValueException('Impossible computed absence count.');
+        }
+    }
+
+    public function finish(): void
+    {
+        $this->checkGroups();
+        foreach ($this->totals as $definition => $_) {
+            $this->reconcile($definition);
         }
     }
 }

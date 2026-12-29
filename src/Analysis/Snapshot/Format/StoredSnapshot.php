@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Format;
 
 use Closure;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotReadFailure;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
@@ -14,6 +15,8 @@ use UnexpectedValueException;
 /** @phpstan-import-type Summary from SnapshotSelection */
 final class StoredSnapshot
 {
+    public const int MAX_METRIC_ANSWER_BYTES = 536_870_912;
+
     private ?LoadedSnapshot $loaded = null;
 
     /**
@@ -25,6 +28,39 @@ final class StoredSnapshot
         private readonly ImageSessionInterface $session,
         private ?Closure $decode,
     ) {}
+
+    /**
+     * @template T
+     *
+     * @param Closure(Closure(string,int):array<string,mixed>,Closure(string,string,int,?LoadedSnapshot):array<string,mixed>):T $question
+     *
+     * @return T
+     */
+    public function metrics(InstallLimits $limits, Closure $question): mixed
+    {
+        try {
+            $reader = new MeasurementReader($this->session);
+
+            return $question(
+                static fn(string $subject, int $limit) => $reader->show($subject, $limit, $limits),
+                static fn(string $key, string $level, int $limit, ?LoadedSnapshot $loaded) => $reader->rank($key, $level, $limit, $limits, $loaded),
+            );
+        } catch (RuntimeException $error) {
+            throw SnapshotReadFailure::during('measurements', $error);
+        }
+    }
+
+    public function reserveMetricAnswer(int $bytes): void
+    {
+        if ($bytes > self::MAX_METRIC_ANSWER_BYTES) {
+            throw new SnapshotReadFailure('Metric answer too large. Reduce --limit.');
+        }
+        try {
+            $this->session->checkpoint($bytes);
+        } catch (RuntimeException $error) {
+            throw SnapshotReadFailure::during('metric answer', $error);
+        }
+    }
 
     /** Live reuse requires the entire assignment population before handoff. */
     public function admit(): LoadedSnapshot

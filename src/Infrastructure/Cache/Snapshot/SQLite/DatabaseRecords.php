@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
 
+use Closure;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Relation;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Sequence;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\ValueLookup;
 use SQLite3;
 use SQLite3Stmt;
 use UnexpectedValueException;
@@ -77,6 +79,27 @@ final class DatabaseRecords
             ImageBudget::check($ceiling);
         }
         ImageBudget::check($ceiling);
+    }
+
+    /** @return Closure(array<int,mixed>): (array{int,string,string,string}|array{int,string,string,?int,string}|array{int,int,int,int|float|null,?string,int}) */
+    public static function measurementDecoder(Relation $relation): Closure
+    {
+        $sequence = new Sequence();
+
+        return static fn(array $row): array => $sequence->accept($relation, $row)
+            ?? throw new UnexpectedValueException('Invalid stored measurement tuple.');
+    }
+
+    /** @return Closure(array<int,mixed>): array{int,int,int,int|float|null,?string,int} */
+    public static function valueDecoder(ValueLookup $lookup, int $id): Closure
+    {
+        if ($id < 1) {
+            throw new DatabaseFailure('Invalid snapshot measurement ID.');
+        }
+        $sequence = new Sequence();
+
+        return static fn(array $row): array => $sequence->value($row, $lookup, $id)
+            ?? throw new UnexpectedValueException('Invalid stored measurement tuple.');
     }
 
     /** @param list<int|float|string|null> $tuple */

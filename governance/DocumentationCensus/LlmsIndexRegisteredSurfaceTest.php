@@ -21,6 +21,7 @@ use Qualimetrix\Analysis\Policy\Inline\Threshold\ThresholdOverrideExtractor;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use Qualimetrix\Infrastructure\Console\Application\CommandLoading\ProductCommandLoader;
 use Qualimetrix\Infrastructure\Console\Refusal\MachineReadableFormats;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use RecursiveDirectoryIterator;
@@ -83,14 +84,8 @@ use Symfony\Component\Console\Command\Command;
  * below can come back empty (a moved directory, a broken glob) with nothing
  * else to notice — so {@see self::itRefusesWhenCommandSweepDisagreesWithTheBinaryMap()}
  * cross-checks its cardinality against an independent second source: the
- * number of `'name' => XxxCommand::class` entries in `bin/qmx`'s command-loader
- * map. `bin/qmx` ends in `exit()` and cannot be included, so that count comes
- * from a regex over its text — deliberately used only as a *count*, never as
- * the *enumeration*, which is exactly the thing
- * `ConsoleComposition\CommandRegistrationTest`'s docblock forbids ("an
- * enumeration taken from the map could only ever confirm the map against
- * itself"). A count is not an enumeration: here the map confirms a source
- * other than itself.
+ * size of the composed ProductCommandLoader::NAMES map. The filesystem
+ * remains the independent source of the names checked in the index.
  *
  * Presets, root keys, formats and directives have no second, independent
  * source anywhere in this tree — extraction and cardinality both come from
@@ -107,8 +102,6 @@ use Symfony\Component\Console\Command\Command;
 final class LlmsIndexRegisteredSurfaceTest extends TestCase
 {
     private const string COMMAND_DIRECTORY = __DIR__ . '/../../src/Infrastructure/Console';
-
-    private const string BINARY_PATH = __DIR__ . '/../../src/Infrastructure/Console/Application/CommandLoading/ProductCommandLoader.php';
 
     private const string LLMS_TXT_PATH = __DIR__ . '/../../manual/llms.txt';
 
@@ -246,26 +239,21 @@ final class LlmsIndexRegisteredSurfaceTest extends TestCase
     }
 
     /**
-     * The command sweep below is a filesystem walk: it can come back empty
-     * without raising an error of its own (a moved directory, a glob that
-     * stopped matching). `bin/qmx`'s command-loader map is an independent
-     * second source for the *count* — not the enumeration, per
-     * `ConsoleComposition\CommandRegistrationTest`'s docblock — so a
-     * disagreement here means the sweep (or the map) broke, not merely that
-     * `llms.txt` fell behind.
+     * A moved directory or a missed attribute can silently shrink the sweep.
+     * Compare its size with the composed map before trusting the index check.
      */
     #[Test]
     public function itRefusesWhenCommandSweepDisagreesWithTheBinaryMap(): void
     {
         $sweptCount = \count(self::commandNames());
-        $mappedCount = self::commandMapCountInBinary();
+        $mappedCount = \count(ProductCommandLoader::NAMES);
 
-        self::assertGreaterThan(0, $mappedCount, 'Found no "\'name\' => XxxCommand::class" entries in bin/qmx.');
+        self::assertGreaterThan(0, $mappedCount, 'ProductCommandLoader::NAMES is empty.');
         self::assertSame(
             $mappedCount,
             $sweptCount,
             \sprintf(
-                'The #[AsCommand] filesystem sweep found %d command(s) but bin/qmx\'s command-loader map has %d '
+                'The #[AsCommand] filesystem sweep found %d command(s) but ProductCommandLoader::NAMES has %d '
                 . 'entries. One of the two sources is broken.',
                 $sweptCount,
                 $mappedCount,
@@ -315,14 +303,6 @@ final class LlmsIndexRegisteredSurfaceTest extends TestCase
         $class = $namespace[1] . '\\' . $file->getBasename('.php');
 
         return class_exists($class) ? $class : null;
-    }
-
-    private static function commandMapCountInBinary(): int
-    {
-        $binary = (string) file_get_contents(self::BINARY_PATH);
-        $count = preg_match_all('/\'[\w:-]+\'\s*=>\s*[A-Za-z_][A-Za-z0-9_]*Command::class/', $binary);
-
-        return $count === false ? 0 : $count;
     }
 
     /** @return list<string> */

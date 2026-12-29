@@ -4,19 +4,38 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Snapshot\Format;
 
-use Generator;
-
+use Closure;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
-use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementCatalog;
-use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementDigest;
-use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementSummary;
-use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementValue;
+use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementStream;
+use Throwable;
 use UnexpectedValueException;
 
-/** Join the ordered value stream to one subject at a time, including subjects with no values. */
+/** @phpstan-import-type Roster from MeasurementStream */
 final readonly class MeasurementReader
 {
     public function __construct(private ImageSessionInterface $session) {}
+
+    /** @return array<string,mixed> */
+    public function show(string $subject, int $limit, InstallLimits $limits): array
+    {
+        $stream = $this->stream($this->measuredRoster($limits), RecordCursor::tuples($this->session, 'measurement'));
+
+        return $stream->show($subject, $limit, function (int $id, Closure $accept): void {
+            RecordCursor::consume($this->session->valuesForSubject($id), $accept);
+        });
+    }
+
+    /** @return array<string,mixed> */
+    public function rank(string $key, string $level, int $limit, InstallLimits $limits, ?LoadedSnapshot $loaded): array
+    {
+        $roster = $loaded->roster ?? $this->measuredRoster($limits);
+        $stream = $this->stream($roster, RecordCursor::tuples($this->session, 'measurement'), $loaded?->graph->input->canonicalByFold);
+
+        return $stream->rank($key, $level, $limit, function (int $id, Closure $accept): void {
+            RecordCursor::consume($this->session->valuesForDefinition($id), $accept);
+        });
+    }
 
     /**
      * @param iterable<list<mixed>> $rows
@@ -24,78 +43,60 @@ final readonly class MeasurementReader
      */
     public function verify(LoadedSnapshot $snapshot, iterable $rows, array $names): void
     {
-        $catalog = new MeasurementCatalog($this->session->checkpoint(...), $snapshot->roster, $names);
-        $header = null;
-        foreach ($rows as $row) {
-            if ($header === null) {
-                $header = $row;
-                continue;
-            }
-            if (($row[0] ?? null) === 'scope') {
-                MeasurementSummary::checkScope($row, $snapshot->roster);
-            }
-            $catalog->summary($row);
-        }
-        if ($header === null || \count($header) !== 6 || $header[0] !== 'measurements') {
-            throw new UnexpectedValueException('Missing measurement header.');
-        }
-        $catalog->mode($header[1], $header[2]);
-        $this->definitions($catalog, $header[3]);
-        $this->subjects($catalog, $header[4], $header[5]);
-        $catalog->finish();
+        $this->stream($snapshot->roster, $rows)->verify($names, $this->session->measurements('values'));
     }
 
-    private function definitions(MeasurementCatalog $catalog, mixed $expected): void
+    /**
+     * @param Roster $roster
+     * @param iterable<list<mixed>> $rows
+     * @param array<string,string>|null $names
+     */
+    private function stream(array $roster, iterable $rows, ?array $names = null): MeasurementStream
     {
-        $digest = new MeasurementDigest();
-        $position = 0;
-        foreach ($this->session->measurements('definitions') as [$id, $level, $key, $payload]) {
-            if ($id !== ++$position) {
-                throw new UnexpectedValueException('Invalid definition order.');
-            }
-            $metadata = RecordLine::decode($payload);
-            $digest->add([$id, $level, $key, $metadata]);
-            $catalog->define($id, $level, $key, $metadata);
-        }
-        if ($expected !== $digest->finish()) {
-            throw new UnexpectedValueException('Inconsistent definition stream.');
-        }
+        return new MeasurementStream(
+            $roster,
+            $names,
+            $this->session->checkpoint(...),
+            static function (Closure $accept) use ($rows): void {
+                RecordCursor::consume($rows, $accept);
+            },
+            function (Closure $accept): void {
+                RecordCursor::definitions($this->session->measurements('definitions'), $accept);
+            },
+            function (Closure $accept): void {
+                RecordCursor::subjects($this->session->measurements('subjects'), $accept);
+            },
+        );
     }
 
-    private function subjects(MeasurementCatalog $catalog, mixed $subjects, mixed $values): void
+    /** @return Roster */
+    private function measuredRoster(InstallLimits $limits): array
     {
-        $digest = new MeasurementDigest();
-        $numbers = new MeasurementDigest();
-        $stream = $this->numbers();
-        $position = 0;
-        foreach ($this->session->measurements('subjects') as [$id, $canonical, $kind, $logical, $payload]) {
-            if ($id !== ++$position) {
-                throw new UnexpectedValueException('Invalid subject order.');
+        $session = $this->session;
+        $cursor = new RecordCursor($session, isRosterOnly: true);
+        try {
+            $sources = $cursor->sources($limits->maxEntries);
+            $cursor->enter('scope');
+            $scope = ScopeRecord::read($cursor, $limits->maxEntries);
+            $roster = $cursor->roster($limits, $sources, $scope);
+            $publication = $cursor->publication();
+            if ($publication->scope !== ScopeRecord::key($scope)) {
+                throw new UnexpectedValueException('Snapshot scope contradicts its terminal.');
             }
-            $metadata = RecordLine::decode($payload);
-            $digest->add([$id, $canonical, $kind, $logical, $metadata]);
-            $catalog->subject($id, $canonical, $kind, $logical, $metadata);
-            $last = 0;
-            while (($row = $stream->current()) !== null && $row[0] === $id) {
-                if ($row[1] <= $last) {
-                    throw new UnexpectedValueException('Invalid measurement order.');
-                }
-                $last = $row[1];
-                $catalog->value($last, $row[2], $row[3]);
-                $numbers->number($row);
-                $stream->next();
+        } catch (Throwable $failure) {
+            $cursor->fail($failure);
+        }
+        $summary = SnapshotSummary::read($session, $publication, $limits);
+        if ($summary['files'] !== \count($roster['analyzedFiles']) || $summary['declarations'] !== \count($roster['declarationLines'])
+            || \count($summary['failures']) !== \count($roster['failures'])) {
+            throw new UnexpectedValueException('Snapshot roster contradicts the summary.');
+        }
+        foreach ($roster['failures'] as $index => [$path, $code]) {
+            if ($summary['failures'][$index] !== [$code, $path]) {
+                throw new UnexpectedValueException('Snapshot failures contradict the summary.');
             }
         }
-        if ($stream->valid() || $subjects !== $digest->finish() || $values !== $numbers->finish()) {
-            throw new UnexpectedValueException('Inconsistent measurement stream.');
-        }
-    }
 
-    /** @return Generator<int,array{int,int,int|float,int}> */
-    private function numbers(): Generator
-    {
-        foreach ($this->session->measurements('values') as $row) {
-            yield MeasurementValue::decode($row);
-        }
+        return $roster;
     }
 }

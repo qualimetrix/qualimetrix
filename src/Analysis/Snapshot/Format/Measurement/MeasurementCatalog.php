@@ -22,15 +22,17 @@ final class MeasurementCatalog
     private readonly MeasurementAbsences $absences;
     private ?MeasurementAggregates $aggregates = null;
     private readonly bool $hasFiles;
+    private int $remainingValues = \PHP_INT_MAX;
 
     /**
      * @param Closure(int):void $checkpoint
      * @param array{declarationLines:array<string,int>, measuredFiles:array<string,true>} $roster
-     * @param array<string,string> $names
+     * @param array<string,string>|null $names
+     * @param array<string,string>|null $canonicalByFold
      */
-    public function __construct(private readonly Closure $checkpoint, array $roster, array $names)
+    public function __construct(private readonly Closure $checkpoint, array $roster, ?array $names, ?array $canonicalByFold = null)
     {
-        $this->subjects = new MeasurementSubjects($checkpoint, $roster, $names);
+        $this->subjects = new MeasurementSubjects($checkpoint, $roster, $names, $canonicalByFold);
         $this->hasFiles = $roster['measuredFiles'] !== [];
         $this->absences = new MeasurementAbsences($checkpoint);
         $this->summary = new MeasurementSummary($this->absences);
@@ -43,9 +45,10 @@ final class MeasurementCatalog
         $this->summary->accept($row);
     }
 
-    public function mode(mixed $mode, mixed $reason): void
+    public function mode(mixed $mode, mixed $reason, int $valueCount = \PHP_INT_MAX): void
     {
         $this->summary->check($mode, $reason);
+        $this->remainingValues = $valueCount;
         $this->measured = $mode === 'full';
         if ($this->measured && $this->hasFiles) {
             $this->aggregates = new MeasurementAggregates($this->checkpoint);
@@ -82,7 +85,7 @@ final class MeasurementCatalog
 
     public function value(int $definition, int|float $value, int $quality): void
     {
-        if (!$this->measured || ($this->levels[$definition] ?? null) !== $this->current) {
+        if (!$this->measured || ($this->levels[$definition] ?? null) !== $this->current || $this->remainingValues-- <= 0) {
             throw new UnexpectedValueException('Metric outside its declared scope.');
         }
         $this->absences->value($definition, $this->keys[$definition]);
@@ -101,7 +104,28 @@ final class MeasurementCatalog
         };
     }
 
+    public function overlay(): void
+    {
+        $this->quality->finishSubject();
+        $this->current = 'logical';
+    }
+
+    public function finishLookup(?int $definition): void
+    {
+        $this->finishPopulation();
+        $this->absences->checkGroups();
+        if ($definition !== null) {
+            $this->absences->reconcile($definition);
+        }
+    }
+
     public function finish(): void
+    {
+        $this->finishPopulation();
+        $this->absences->finish();
+    }
+
+    private function finishPopulation(): void
     {
         $this->quality->finishSubject();
         $this->subjects->finish();
@@ -109,6 +133,5 @@ final class MeasurementCatalog
             throw new UnexpectedValueException('Unexpected metric subject without measured files.');
         }
         $this->aggregates?->finish();
-        $this->absences->finish();
     }
 }

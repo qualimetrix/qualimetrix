@@ -44,7 +44,7 @@ If it manages a tool subsystem or resource → namespaced.
 
 Use a third segment when several questions address the same part of a resource.
 Keep lifecycle operations at two segments. The middle segment identifies the
-part (`graph`, `views`); the final segment names an action or the requested
+part (`graph`, `views`, `metrics`); the final segment names an action or the requested
 result (`explain`, `path`, `assignment`). Use the full registered spelling.
 
 ```
@@ -55,7 +55,8 @@ bin/qmx snapshot:views:explain 'App\Order' --view=roles
 
 Keep `check --snapshot` a flag for saving the same analysis. Place live
 paths after named subjects. Use `--snapshot=ID` for a fixed graph
-or view question, an optional positional ID for `snapshot:show` and
+or view question. Require `--snapshot=ID` for `snapshot:metrics:show` and
+`snapshot:metrics:rank`. Use an optional positional ID for `snapshot:show` and
 `snapshot:export`, one required ID for offline `snapshot:validate`, and two
 required IDs for `snapshot:diff`. Reserve `--verify` for hashing live inputs. Refuse fixed IDs
 combined with live paths or freshness flags. All snapshot commands accept

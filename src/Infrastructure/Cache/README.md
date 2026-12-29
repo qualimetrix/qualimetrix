@@ -214,6 +214,10 @@ can authorize streaming the same bytes to the stage.
 Calling the returned factory once consumes a `HeldImage` after unlocking.
 It copies the payload into private scratch while Snapshot checks the envelope.
 Each `ImageSession` cursor retains the workspace through its final row.
+`valuesForSubject()` uses the primary key. `valuesForDefinition()` traverses
+the ranking index in its native order to avoid a temporary SQLite sort.
+Both use the same scalar projection as the full measurement stream.
+The query owner checks subject IDs and orders the final answer independently.
 Failed admission explicitly releases the session. After handoff, unwind
 only the failed traversal: throw into the suspended generator returned by
 `getIterator()` if exception arguments can retain it. `ImageDatabase` closes

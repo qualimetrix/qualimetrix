@@ -102,6 +102,86 @@ It cannot always identify a missing namespace without surviving declarations,
 recover a missing callable, reproduce arbitrary formulas or identify every
 subject behind a count with only sample cases.
 
+## Saved measurements { #saved-measurements }
+<!-- man: command snapshot:metrics:show -->
+<!-- man: command snapshot:metrics:rank -->
+
+Start with a full snapshot ID and an exact published metric key. For example,
+to find complex classes that other layers refer to, then inspect one result:
+
+```bash
+vendor/bin/qmx snapshot:metrics:rank complexity.wmc --level=class --min=30 --consumers=default --snapshot="$id" --format=json
+vendor/bin/qmx snapshot:metrics:show 'declaration:class:App\Invoice@src/Invoice.php' --snapshot="$id"
+vendor/bin/qmx snapshot:metrics:rank complexity.wmc --level=class --marked=namespaces --snapshot="$id"
+```
+
+Use view names from your snapshot. Both commands require `--snapshot=ID`.
+Repeat `--cache-dir=DIR` if needed. They accept `--format=text|json` and
+`--limit=N` (default 50 per list). Totals include omitted entries. Reduce
+the limit if the nested previews make the answer too large. Neither command
+accepts live paths or freshness flags.
+
+Copy `subject` from a ranked row or the metrics report. A bare class name
+cannot identify a declaration. `class:App\Invoice` selects the logical class
+only. An exact declaration also shows values shared by its logical class.
+Ranks for a logical metric list each name once with its declarations.
+
+### Ranking options: `--min`, `--consumers`, `--marked`
+
+Choose `--level=project`, `namespace`, `file`, `class`, `method` or `function`.
+Ranks use descending numeric value, then subject bytes. `--min` includes
+the boundary. Integer literals retain integer precision; a decimal fraction
+or exponent selects floating point. Missing values and nonfinite numbers
+are counted separately. A measured zero participates in the ranking.
+`unknown` means there is no evidence of exactness. A lower bound, a saturated
+NPath value or a number of unknown quality below the minimum is excluded
+and counted as inconclusive. The counts describe the saved scope, even
+when the run completed successfully.
+
+For a class **declaration** metric, choose at most one option:
+
+- `--consumers=VIEW` puts the largest number of distinct other source layers
+  first, then the metric and subject. Only direct references count. A repeated
+  use in one layer counts once. The ranking lists positive counts; check the
+  separate zero and unknown totals. An ambiguous reference to a duplicate
+  target never gives credit to either declaration.
+- `--marked=VIEW` ranks sources by metric and shows direct sites where the
+  direction and relation match `allow_cycle`. Repeated uses count separately,
+  including PHPDoc. Overlapping permissions count a site once. Direction totals
+  include all matching sites before filtering, with single-site directions first.
+
+Check provisional views, uncertain owners, unassigned names and endpoints
+outside the observed assignments. A caller outside the analysed paths cannot
+contribute. A caller with no assigned layer contributes no consumer layer.
+In `measurement.recordedExclusions`, `excluded` counts explicitly named
+entries removed by selectors. A directory counts once regardless of its
+contents. `generated` counts skipped generated files. Paths skipped during
+directory traversal may leave only an `exclude` scope reason. The number of
+files skipped by selectors is then unknown.
+`measurement.status` is `unavailable` if the analysis did not
+measure metrics (exit 0). Create a measured snapshot explicitly; reading
+the old ID never starts another analysis. An unknown key on a measured
+snapshot is an input error (exit 3).
+
+### Measured costs
+
+On 2,069 PHP files with a warm AST cache, a plain check took 18.17 s.
+`check --snapshot` took 51.90 s and `snapshot:create` took 51.76 s.
+Peak allocated PHP memory rose from 472.5 to 500.5 MiB when saving the
+check. The snapshot held 453,502 numbers and 30,360 dependency sites
+in 42.6 MiB.
+
+With a fixed ID, the summary took 0.34 s, one declaration's metrics
+0.55 s, a class WMC ranking 0.56 s and direct dependencies 0.71 s.
+Ranking by consumer layers took 1.51 s and listing marked sources took
+1.50 s. Structural comparison of two captures of the same inputs took
+4.29 s. Independent validation took 14.45 s.
+
+These are medians of three interleaved runs on macOS with PHP 8.6.1,
+512 MiB, default workers and JSON output (`--limit=500` for metrics).
+Allow temporary space for a verified copy of each input image, two for
+a comparison. Measure your own project before choosing how often to save.
+
 ## Freshness
 
 Without an ID, `snapshot:show` checks the latest compatible snapshot of the
@@ -394,8 +474,10 @@ vendor/bin/qmx snapshot:export --path=src --path=lib --format=dot
 ```
 
 Text and JSON previews have stable order and report truncation, including
-nested lists. `--limit` defaults to 50. Unknown classes, views or groups
-exit 3 with a short list of nearby names. A parse failure can leave a valid
+nested lists. `--limit` defaults to 50. Graph and view queries suggest nearby
+names for unknown classes, views or groups (exit 3). Metric queries require
+exact keys and view names. To list views, run `snapshot:show ID` with the
+same ID and cache directory. A parse failure can leave a valid
 snapshot with `complete: false` and `failures`. Queries warn; a missing link
 in that result proves little. Export refuses incomplete evidence with exit 4.
 

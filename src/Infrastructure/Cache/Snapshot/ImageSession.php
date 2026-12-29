@@ -8,6 +8,7 @@ use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseSection;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageDatabase;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageWorkspace;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\ValueLookup;
 use Throwable;
 use Traversable;
 
@@ -59,6 +60,25 @@ final readonly class ImageSession implements ImageSessionInterface
         return new DatabaseSection(function () use ($relation): Traversable {
             $this->workspace->path();
             yield from $this->database->measurements($relation);
+        });
+    }
+
+    public function valuesForSubject(int $subject): iterable
+    {
+        return $this->values(ValueLookup::Subject, $subject);
+    }
+
+    public function valuesForDefinition(int $definition): iterable
+    {
+        return $this->values(ValueLookup::Definition, $definition);
+    }
+
+    /** @return iterable<array{int,int,int,int|float|null,?string,int}> */
+    private function values(ValueLookup $lookup, int $id): iterable
+    {
+        return new DatabaseSection(function () use ($lookup, $id): Traversable {
+            $this->workspace->path();
+            yield from $this->database->values($lookup, $id);
         });
     }
 

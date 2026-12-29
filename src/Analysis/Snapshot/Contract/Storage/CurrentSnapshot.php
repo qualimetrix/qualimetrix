@@ -16,8 +16,8 @@ use Qualimetrix\Analysis\Snapshot\Format\LoadedSnapshot;
 use Qualimetrix\Analysis\Snapshot\Format\ObservationReader;
 use Qualimetrix\Analysis\Snapshot\Format\Publication;
 use Qualimetrix\Analysis\Snapshot\Format\ScopeRecord;
-use Qualimetrix\Analysis\Snapshot\Query\Diff\DiffOperand;
 use Qualimetrix\Analysis\Snapshot\Query\Diff\SnapshotDiff;
+use Qualimetrix\Analysis\Snapshot\Query\MetricQuestions;
 use RuntimeException;
 use UnexpectedValueException;
 
@@ -73,8 +73,8 @@ final readonly class CurrentSnapshot
             $after = $second($build);
 
             return SnapshotDiff::compare(
-                DiffOperand::from($reader->stored($before, $files->projectKey(), $left)->graph())->admitted(),
-                DiffOperand::from($reader->stored($after, $files->projectKey(), $right)->graph())->admitted(),
+                SnapshotDiff::operand($reader->stored($before, $files->projectKey(), $left)->graph())->admitted(),
+                SnapshotDiff::operand($reader->stored($after, $files->projectKey(), $right)->graph())->admitted(),
                 $limit,
                 $before->checkpoint(...),
             );
@@ -85,6 +85,38 @@ final readonly class CurrentSnapshot
             if (isset($after)) {
                 $after->release();
             }
+        }
+    }
+
+    /** @return array<string,mixed> */
+    public function metricShow(ProjectFilesInterface $files, string $id, string $build, InstallLimits $limits, string $subject, int $limit): array
+    {
+        return $this->metrics($files, $id, $build, $limits, MetricQuestions::show($subject, $limit));
+    }
+
+    /**
+     * @param array{key:string, level:string, minimum:?string, consumers:?string, marked:?string} $criteria
+     *
+     * @return array<string,mixed>
+     */
+    public function metricRank(ProjectFilesInterface $files, string $id, string $build, InstallLimits $limits, array $criteria, int $limit): array
+    {
+        return $this->metrics($files, $id, $build, $limits, MetricQuestions::rank($criteria, $limit));
+    }
+
+    /** @return array<string,mixed> */
+    private function metrics(ProjectFilesInterface $files, string $id, string $build, InstallLimits $limits, MetricQuestions $question): array
+    {
+        if (!self::validId($id)) {
+            throw new UnexpectedValueException('Invalid snapshot ID.');
+        }
+        $session = ($files->hold($id))($build);
+        try {
+            $stored = (new ObservationReader($limits, $build, $this->assignments))->stored($session, $files->projectKey(), $id);
+
+            return $stored->metrics($limits, fn($show, $rank) => $question->answer($show, $rank, $stored, $session->checkpoint(...)));
+        } finally {
+            $session->release();
         }
     }
 

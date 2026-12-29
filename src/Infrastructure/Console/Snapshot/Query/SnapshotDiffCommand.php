@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\Snapshot\Query;
 
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
-use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotRuntime;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
@@ -13,17 +12,14 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * @extends SnapshotCommand<QueryAnswer>
- *
  * @qmx-threshold coupling.instability 0.800001 -- The command joins the two fixed operands and their completeness in one response.
  */
 #[AsCommand(name: 'snapshot:diff', description: 'Compare two exact snapshots without reading the checkout')]
-final class SnapshotDiffCommand extends SnapshotCommand
+final class SnapshotDiffCommand extends FixedQuestionCommand
 {
     protected function configure(): void
     {
         parent::configure();
-        $this->addHistoryOptions();
         $this->addArgument('before', InputArgument::REQUIRED, 'Earlier snapshot ID')
             ->addArgument('after', InputArgument::REQUIRED, 'Later snapshot ID');
     }

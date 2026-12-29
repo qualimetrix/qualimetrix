@@ -202,7 +202,7 @@ Console/
 ├── Snapshot/
 │   ├── Automatic/              # full check eligibility, input protection and optional publication
 │   ├── Export/                 # SnapshotExportCommand, ExportTarget and Document/{DotInput,ExportInput,ExportDocument,ExportJson}
-│   ├── Query/                  # QuestionCommand, QueryArguments, QueryAnswer, SnapshotDiffCommand and shared DiffText, PlainText, LinkText; Graph/, Reach/ and Views/ hold commands with their text
+│   ├── Query/                  # QuestionCommand, FixedQuestionCommand, QueryAnswer, fixed diff and metric commands with their input and output; Graph/, Reach/ and Views/ hold live questions with their text
 │   ├── CaptureInvocation.php
 │   ├── InvocationScope.php
 │   ├── ScopeBudget.php
@@ -811,6 +811,11 @@ observed evidence. Unknown names exit 3 with bounded suggestions.
   query object, including `hasViews` and `assignments.items` for assignment,
   or `assignment`, `emptyTemplates`, `absorbedBindings` and `layers` for
   explanation.
+
+`snapshot:metrics:show` and `snapshot:metrics:rank` require a full `--snapshot`
+ID. Use the fixed history options and `SnapshotSession` metric methods so
+omitting the ID cannot trigger a live analysis. Keep measurement availability
+separate from the snapshot status and preserve floating-point precision.
 
 `QueryAnswer` renders text or JSON with stable list order and explicit omissions.
 Each command supplies the text lines of its own answer from the class beside it
