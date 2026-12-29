@@ -44,9 +44,12 @@ final class LayerRecords
             return null;
         }
         $patterns = $input->strings($count);
+        $bytes = 0;
         foreach ($patterns as $pattern) {
             $input->compilation($pattern);
+            $bytes += 512 + 12 * \strlen($pattern);
         }
+        $input->work->checkMemory($bytes);
 
         return $patterns;
     }

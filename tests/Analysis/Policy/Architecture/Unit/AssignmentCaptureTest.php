@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Unit;
 
+use ArrayIterator;
+use ArrayObject;
+use Closure;
 use Exception;
 use LogicException;
 use OutOfBoundsException;
@@ -404,6 +407,69 @@ final class AssignmentCaptureTest extends TestCase
         }
 
         return $restored;
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itChecksTheImageBudgetDuringExpansionAndThroughTheLastContext(bool $candidate): void
+    {
+        $source = self::source();
+        $policy = self::policy($source, [['name' => 'module-{m}', 'patterns' => ['App\{m}\**']]]);
+        $graph = self::graph(['App\A\Base' => [], 'App\B\Item' => [['App\A\Base', DependencyType::Extends]]]);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000);
+        self::assertNotNull($facts);
+        $codec = new AssignmentStream();
+        $schedule = [false, false, null];
+        $rows = iterator_to_array($codec->encode($facts), false);
+        $input = new ArrayIterator($rows);
+        $restore = static function (Closure $checkpoint) use ($candidate, $codec, $input, $facts, $schedule): AssignmentEvidence {
+            $input->rewind();
+            return $candidate
+                ? $codec->verifyCandidate($input, $facts, $schedule, 10000, 100000, $checkpoint)
+                : $codec->decode($input, 10000, 100000, $checkpoint);
+        };
+        $refusal = new RuntimeException('Image memory exhausted.');
+        try {
+            $restore(static function (int $bytes) use ($input, $refusal): void {
+                // The input has advanced past the expansion count, but the
+                // instance record has not been charged or consumed yet.
+                if (($input->current()[0] ?? null) === 'instance' && $bytes > 0) {
+                    throw $refusal;
+                }
+            });
+            self::fail('Expansion did not check its allocation.');
+        } catch (RuntimeException $error) {
+            self::assertSame($refusal, $error);
+        }
+
+        $log = new ArrayObject();
+        $checkpoint = $log->append(...);
+        $weak = WeakReference::create($checkpoint);
+        $restored = $restore($checkpoint);
+        self::assertTrue($facts->equivalentTo($restored));
+        $log->exchangeArray([]);
+        $restored->verifyGraph($graph, $source, $schedule, 10000, 100000, $checkpoint);
+        unset($checkpoint);
+        self::assertNull($weak->get());
+        $checks = $log->getArrayCopy();
+        self::assertNotEmpty($checks);
+        self::assertGreaterThan(0, max($checks));
+        self::assertSame(0, end($checks));
+
+        $remaining = new ArrayIterator($checks);
+        try {
+            $restored->verifyGraph($graph, $source, $schedule, 10000, 100000, static function (int $bytes) use ($remaining, $refusal): void {
+                self::assertSame($remaining->current(), $bytes);
+                $remaining->next();
+                if (!$remaining->valid()) {
+                    throw $refusal;
+                }
+            });
+            self::fail('The last context escaped the image budget.');
+        } catch (RuntimeException $error) {
+            self::assertSame($refusal, $error);
+        }
     }
 
     #[Test]

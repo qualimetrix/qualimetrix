@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission;
 
+use Closure;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Core\Symbol\LogicalClassPath;
@@ -20,17 +21,27 @@ final class AssignmentWork
     private int $ceiling = \PHP_INT_MAX;
     private int $allocationLimit = \PHP_INT_MAX;
 
-    public function __construct(private int $entries, private int $bytes)
+    /** @param (Closure(int):void)|null $checkpoint */
+    public function __construct(private int $entries, private int $bytes, public readonly ?Closure $checkpoint = null)
     {
         if ($entries < 1 || $bytes < 1) {
             throw new AssignmentLimit();
         }
     }
 
-    /** After record consumption, only the reconstructed graph needs a new context index. */
-    public static function forGraphVerification(int $entries, int $bytes): self
+    /**
+     * Only the line reader starts a local guard after record consumption.
+     *
+     * @param (Closure(int):void)|null $checkpoint
+     */
+    public static function forGraphVerification(int $entries, int $bytes, ?Closure $checkpoint = null): self
     {
-        $work = new self($entries, $bytes);
+        $work = new self($entries, $bytes, $checkpoint);
+        if ($checkpoint !== null) {
+            $checkpoint(0);
+
+            return $work;
+        }
         $limit = ini_parse_quantity((string) \ini_get('memory_limit'));
         // The released decoder leaves reusable pages in the PHP allocator.
         $start = memory_get_usage();
@@ -43,12 +54,30 @@ final class AssignmentWork
     }
 
     /** A single context can retain a complete ancestor chain. Check during construction. */
-    public function checkMemory(): void
+    public function checkMemory(int $upcoming = 0): void
     {
+        $this->checkpoint?->__invoke($upcoming);
         if ($this->ceiling !== \PHP_INT_MAX && (memory_get_usage() >= $this->ceiling || memory_get_usage(true) > $this->allocationLimit)) {
             // A resource refusal must not authorize refreshing an otherwise valid snapshot.
             throw new RuntimeException('Insufficient memory for snapshot contexts. Check PHP memory_limit.');
         }
+    }
+
+    /** A growing PHP table doubles at powers of two: 32 bytes per pair of packed slots, 72 for keyed slots. */
+    public function growing(int $size, int $bytes = 72): void
+    {
+        $this->checkpoint?->__invoke(self::growth($size, $bytes));
+    }
+
+    private static function growth(int $size, int $bytes): int
+    {
+        return ($size & ($size - 1)) === 0 ? $size * $bytes : 0;
+    }
+
+    /** @param array<array-key,array<array-key,true>> $index */
+    public function nestedIndex(array $index, ?string $key): void
+    {
+        $this->checkMemory(self::growth(\count($index), 72) + self::growth(\count($index[$key] ?? []), 72));
     }
 
     /** @param list<mixed> $row */
@@ -62,9 +91,9 @@ final class AssignmentWork
         }
     }
 
-    public function reserve(int $count, int $repeat = 1): void
+    public function reserve(int $count, int $repeat = 1, int $upcoming = 0): void
     {
-        $this->checkMemory();
+        $this->checkMemory($upcoming);
         self::charge($this->entries, $count, $repeat);
     }
 
@@ -89,6 +118,7 @@ final class AssignmentWork
         $paths = [];
         foreach ($declarations as $declaration) {
             $path = $this->admitClass($declaration->logical);
+            $this->growing(\count($paths));
             $paths[$path->toCanonical()] = $path;
         }
         foreach ($graph->getOrdinaryClasses() as $class) {
@@ -101,6 +131,8 @@ final class AssignmentWork
                 $this->path($edge->targetLogical());
             }
         }
+
+        $this->checkMemory(32 * \count($paths));
 
         return array_values($paths);
     }
@@ -159,11 +191,13 @@ final class AssignmentWork
         }
     }
 
-    public function context(string $name, int $cuts, int $ancestors, int $attributes): void
+    public function context(string $name, int $cuts, int $ancestors, int $attributes, int $cached = 0): void
     {
         $this->reserve(2 + $cuts);
         $this->reserve($ancestors, 3);
         $this->reserve($attributes, 2);
         $this->bytes(\strlen($name), 2);
+        // Four lookup sets, plus packed copies for cuts and the Stringable walk.
+        $this->checkMemory(136 * ($ancestors + $cuts) + 72 * $attributes + self::growth($cached, 72));
     }
 }

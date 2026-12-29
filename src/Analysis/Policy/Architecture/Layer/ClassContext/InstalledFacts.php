@@ -35,6 +35,7 @@ final class InstalledFacts
         $this->work?->reserve(1);
         $facts = ($this->read)($fqn) ?? ExternalSupertypes::notPlaced();
         $this->work?->external($facts);
+        $this->work?->growing(\count($this->answers));
         $this->answers[$fqn] = $facts;
         if ($facts->declaredSpelling !== null && $facts->classType !== null) {
             $this->relations->addExternal($fqn, $facts);

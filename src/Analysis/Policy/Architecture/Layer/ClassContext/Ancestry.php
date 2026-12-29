@@ -49,14 +49,14 @@ final class Ancestry
         $this->work?->reserve(\count($seeds));
         if ($this->relations->isInterface($fqn)) {
             $extended = $this->relations->extendsOf($fqn) ?? [];
-            $this->work?->reserve(\count($extended));
+            $this->work?->reserve(\count($extended), upcoming: 32 * (\count($seeds) + \count($extended)));
             foreach ($extended as $interface) {
                 $seeds[] = $interface;
             }
         } else {
             foreach ($parents as $parent) {
                 $inherited = $this->directInterfacesOf($parent);
-                $this->work?->reserve(1 + \count($inherited));
+                $this->work?->reserve(1 + \count($inherited), upcoming: 32 * (\count($seeds) + \count($inherited)));
                 foreach ($inherited as $interface) {
                     $seeds[] = $interface;
                 }
@@ -110,28 +110,29 @@ final class Ancestry
     private function closure(array $seeds, array &$unresolved, callable $phpAbove, array $alsoAbove = []): array
     {
         $result = [];
-        $this->work?->reserve(\count($seeds), 4);
+        // Deduplication, discovery map and one [name, depth] pair per seed.
+        $this->work?->reserve(\count($seeds), 4, 384 * \count($seeds));
         $seeds = array_values(array_unique($seeds));
         $discovered = array_fill_keys($seeds, true);
         $queue = array_map(static fn(string $seed): array => [$seed, 1], $seeds);
 
         for ($cursor = 0; isset($queue[$cursor]); ++$cursor) {
             [$next, $depth] = $queue[$cursor];
-            $this->work?->reserve(1);
+            $this->work?->reserve(1, upcoming: 32 * $cursor);
             $result[] = $next;
             $neighbours = $this->supertypesOf($next, $unresolved, $phpAbove, $alsoAbove);
-            $this->work?->reserve(\count($neighbours), 3);
+            $this->work?->reserve(\count($neighbours), 3, 208 * \count($neighbours));
             $fresh = array_values(array_unique(array_filter(
                 $neighbours,
                 static fn(string $neighbour): bool => !isset($discovered[$neighbour]),
             )));
             if ($depth >= self::MAX_DEPTH) {
-                $this->work?->reserve(\count($fresh));
+                $this->work?->reserve(\count($fresh), upcoming: 72 * (\count($unresolved) + 2 * \count($fresh)));
                 $unresolved += array_fill_keys($fresh, true);
 
                 continue;
             }
-            $this->work?->reserve(\count($fresh), 2);
+            $this->work?->reserve(\count($fresh), 2, 104 * \count($queue) + 400 * \count($fresh));
             $discovered += array_fill_keys($fresh, true);
             foreach ($fresh as $neighbour) {
                 $queue[] = [$neighbour, $depth + 1];
@@ -171,12 +172,12 @@ final class Ancestry
         $unresolved += $this->relations->unknownHeaders($fqn);
         $above = $this->relations->extendsOf($fqn) ?? $phpRelations;
         if ($above !== null) {
-            $this->work?->reserve(\count($above) + \count($also));
+            $this->work?->reserve(\count($above) + \count($also), upcoming: 32 * (\count($above) + \count($also)));
 
             return [...$above, ...$also];
         }
         if ($also === [] && !$this->hasReadableDeclaration($fqn)) {
-            $this->work?->reserve(1);
+            $this->work?->reserve(1, upcoming: 72 * \count($unresolved));
             $unresolved[$fqn] = true;
         }
 

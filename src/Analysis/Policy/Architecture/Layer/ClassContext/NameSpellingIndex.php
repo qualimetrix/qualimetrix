@@ -23,9 +23,9 @@ final readonly class NameSpellingIndex
     /** @param iterable<SymbolPath> $analysedClasses */
     public function __construct(DependencyFactsInterface $graph, iterable $analysedClasses, private ?AssignmentWork $work = null)
     {
-        $spellings = self::canonicalSpellings(self::collectSpellings($graph, $analysedClasses));
+        $spellings = $this->canonicalSpellings($this->collectSpellings($graph, $analysedClasses));
         $this->spellings = $spellings;
-        $this->prefixSpellings = self::canonicalSpellings(self::collectPrefixes($spellings, $work));
+        $this->prefixSpellings = $this->canonicalSpellings($this->collectPrefixes($spellings));
     }
 
     /**
@@ -33,22 +33,22 @@ final readonly class NameSpellingIndex
      *
      * @return array<string, array<string, true>>
      */
-    private static function collectSpellings(DependencyFactsInterface $graph, iterable $analysedClasses): array
+    private function collectSpellings(DependencyFactsInterface $graph, iterable $analysedClasses): array
     {
         $byIdentity = [];
         foreach ($analysedClasses as $class) {
-            self::add($byIdentity, self::fqn($class));
+            $this->add($byIdentity, self::fqn($class));
         }
         foreach ($graph->getClassLikeDeclarations() as $declaration) {
-            self::add($byIdentity, self::fqn($declaration->logical->symbolPath));
+            $this->add($byIdentity, self::fqn($declaration->logical->symbolPath));
         }
         foreach ($graph->getOrdinaryClasses() as $class) {
-            self::add($byIdentity, self::fqn($class));
+            $this->add($byIdentity, self::fqn($class));
         }
         foreach ([$graph->getAllDependencies(), $graph->getDeclarationDependencies()] as $dependencies) {
             foreach ($dependencies as $dependency) {
-                self::add($byIdentity, self::fqn($dependency->sourceLogical()));
-                self::add($byIdentity, self::fqn($dependency->targetLogical()));
+                $this->add($byIdentity, self::fqn($dependency->sourceLogical()));
+                $this->add($byIdentity, self::fqn($dependency->targetLogical()));
             }
         }
 
@@ -60,19 +60,17 @@ final readonly class NameSpellingIndex
      *
      * @return array<string, array<string, true>>
      */
-    private static function collectPrefixes(array $spellings, ?AssignmentWork $work): array
+    private function collectPrefixes(array $spellings): array
     {
         $prefixes = [];
         foreach ($spellings as $spelling) {
-            $work?->prefixes($spelling);
+            $this->work?->prefixes($spelling);
             $offset = 0;
             while (($end = strpos($spelling, '\\', $offset)) !== false) {
-                // A short sequence of deeply nested names can retain quadratic prefix bytes.
-                $work?->checkMemory();
-                self::add($prefixes, substr($spelling, 0, $end));
+                $this->add($prefixes, substr($spelling, 0, $end));
                 $offset = $end + 1;
             }
-            self::add($prefixes, $spelling);
+            $this->add($prefixes, $spelling);
         }
 
         return $prefixes;
@@ -83,10 +81,11 @@ final readonly class NameSpellingIndex
      *
      * @return array<string, string>
      */
-    private static function canonicalSpellings(array $formsByIdentity): array
+    private function canonicalSpellings(array $formsByIdentity): array
     {
         $spellings = [];
         foreach ($formsByIdentity as $identity => $forms) {
+            $this->work?->checkMemory(72 * \count($spellings) + 64 * \count($forms));
             $spellings[$identity] = ClassNameSpelling::canonical(array_keys($forms));
         }
 
@@ -171,12 +170,14 @@ final readonly class NameSpellingIndex
     }
 
     /** @param array<string, array<string, true>> $index */
-    private static function add(array &$index, ?string $spelling): void
+    private function add(array &$index, ?string $spelling): void
     {
         if ($spelling === null) {
             return;
         }
-        $index[ClassNameSpelling::fold($spelling)][$spelling] = true;
+        $identity = ClassNameSpelling::fold($spelling);
+        $this->work?->nestedIndex($index, $identity);
+        $index[$identity][$spelling] = true;
     }
 
     private static function fqn(SymbolPath $path): ?string

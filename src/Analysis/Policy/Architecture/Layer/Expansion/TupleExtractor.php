@@ -113,7 +113,7 @@ final class TupleExtractor
         ?Closure $reserveOne = null,
         array $earlier = [],
     ): array {
-        $tally = new WitnessTally($earlier);
+        $tally = new WitnessTally($earlier, $work?->checkpoint());
         $reserve = static function (int $position) use ($template, $reserveOne): void {
             $reserveOne?->__invoke($template->nameTemplate(), $position);
         };
@@ -145,7 +145,7 @@ final class TupleExtractor
     {
         $membership = $template->membership();
 
-        [$captureProducing, $nonCapturePatterns] = self::splitPatterns($membership->patterns);
+        [$captureProducing, $nonCapturePatterns] = self::splitPatterns($membership->patterns, $work);
 
         if ($captureProducing === []) {
             // TemplateLayerDefinition's invariant guarantees at least one
@@ -190,11 +190,14 @@ final class TupleExtractor
      *
      * @return array{0: list<CapturePattern>, 1: list<string>}
      */
-    private static function splitPatterns(array $patterns): array
+    private static function splitPatterns(array $patterns, ?ExpansionWork $work): array
     {
         $capture = [];
         $nonCapture = [];
+        $checkpoint = $work?->checkpoint();
+        $checkpoint?->__invoke(32 * \count($patterns));
         foreach ($patterns as $pattern) {
+            $checkpoint?->__invoke(12 * \strlen($pattern));
             $compiled = CapturePattern::compile($pattern);
             if ($compiled->variableNames !== []) {
                 $capture[] = $compiled;

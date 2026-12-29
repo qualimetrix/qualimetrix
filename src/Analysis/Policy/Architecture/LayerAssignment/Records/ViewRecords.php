@@ -25,9 +25,27 @@ final class ViewRecords
     /**
      * @param list<ClassContext> $declarations
      *
+     * @return array<string,AssignmentView>
+     */
+    public static function all(AssignmentInput $input, array $declarations, int $names, int $count): array
+    {
+        $views = [];
+        for ($i = 0; $i < $count; ++$i) {
+            [$name, $view] = self::decode($input, $declarations, $names);
+            AssignmentInput::fresh($views, $name);
+            $input->work->growing($i);
+            $views[$name] = $view;
+        }
+
+        return $views;
+    }
+
+    /**
+     * @param list<ClassContext> $declarations
+     *
      * @return array{string,AssignmentView}
      */
-    public static function decode(AssignmentInput $input, array $declarations, int $names): array
+    private static function decode(AssignmentInput $input, array $declarations, int $names): array
     {
         [, $name, $coverage, $acyclic, $proven, $parent, $provisional, $count, $permissions, $bans] = $input->read('view', 9);
         $named = self::identity($input, $name, $acyclic, $parent);
@@ -35,6 +53,7 @@ final class ViewRecords
         AssignmentInput::same($provisional, $uncertain);
         $policy = PermissionRecords::decode($input, $input->number($permissions), $entries, $named, $input->number($bans));
         AssignmentInput::same($policy->provenAcyclic, $proven);
+        $input->work->checkMemory(72 * \count($layers) + 32 * \count($entries));
         $view = new ViewDefinition(
             new LayerRegistry($layers),
             $policy,
@@ -68,15 +87,20 @@ final class ViewRecords
         for ($i = 0; $i < $count; ++$i) {
             [$key, $entry] = LayerRecords::decode($input);
             AssignmentInput::fresh($entries, $key);
+            $input->work->growing($i);
             $entries[$key] = $entry;
             if ($entry instanceof LayerDefinition) {
+                $input->work->growing(\count($layers), 32);
                 $layers[] = $entry;
 
                 continue;
             }
             [$instances, $uncertain, $templates] = InstanceRecords::decode($input, $entry, $declarations, $layers, $templates);
             $provisional = $provisional || $uncertain;
-            array_push($layers, ...$instances);
+            foreach ($instances as $instance) {
+                $input->work->growing(\count($layers), 32);
+                $layers[] = $instance;
+            }
         }
 
         return [$entries, $layers, $templates, $provisional];

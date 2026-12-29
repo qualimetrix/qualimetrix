@@ -45,6 +45,8 @@ final class ContextRecords
         AssignmentInput::fresh($seen, $identity);
         AssignmentInput::same($name, trim($name, '\\'));
         AssignmentInput::same(is_numeric($name), false);
+        // The same item also grows contexts and either declarations or edge ends.
+        $input->work->growing(\count($seen), 216);
         $seen[$identity] = true;
 
         return [$name, $input->flag($edge)];
@@ -55,14 +57,12 @@ final class ContextRecords
         $row = $input->read('context', 9);
         $fqn = $input->text($row[1]);
         AssignmentInput::same($fqn, PhpBuiltinClassRegistry::canonicalName($name) ?? $name);
-        $position = strrpos($fqn, '\\');
         [$attributes, $interfaces, $parents, $parentCuts, $interfaceCuts, $members] = $input->lists(\array_slice($row, 4));
         $cuts = \count($parentCuts) + \count($interfaceCuts);
         $input->work->reserve($cuts, $views);
         $input->work->context($fqn, $cuts, \count($parents) + \count($interfaces), \count($attributes) + \count($members));
-        foreach ([$parents, $interfaces, $parentCuts, $interfaceCuts] as $list) {
-            AssignmentInput::same($list, array_unique($list));
-        }
+        self::uniqueAncestry($parents, $interfaces, $parentCuts, $interfaceCuts);
+        $position = strrpos($fqn, '\\');
 
         return new ClassContext(
             $fqn,
@@ -75,5 +75,13 @@ final class ContextRecords
             implicitStringableKnown: $input->flag($row[2]),
             declarationAnalysed: $input->flag($row[3]),
         );
+    }
+
+    /** @param list<string> ...$lists */
+    private static function uniqueAncestry(array ...$lists): void
+    {
+        foreach ($lists as $list) {
+            AssignmentInput::same($list, array_unique($list));
+        }
     }
 }

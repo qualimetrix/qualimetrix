@@ -177,6 +177,7 @@ final class ClassContextFactory
             \count($parentCuts) + \count($interfaceCuts),
             \count($parents) + \count($interfaces),
             \count($attributes) + \count($memberAttributes),
+            \count($this->contextCache),
         );
 
         return new ClassContext(

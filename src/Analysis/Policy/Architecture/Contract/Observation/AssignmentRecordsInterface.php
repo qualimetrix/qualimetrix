@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Contract\Observation;
 
+use Closure;
 use UnexpectedValueException;
 
 /** Positional owner records. Framing and byte encoding belong to the caller. */
@@ -12,8 +13,11 @@ interface AssignmentRecordsInterface
     /** @return iterable<list<mixed>> */
     public function encode(AssignmentEvidence $facts): iterable;
 
-    /** @param iterable<mixed> $records */
-    public function decode(iterable $records, int $maxEntries, int $maxBytes): AssignmentEvidence;
+    /**
+     * @param iterable<mixed> $records
+     * @param (Closure(int):void)|null $checkpoint Imminent allocation in bytes, or zero to check current usage.
+     */
+    public function decode(iterable $records, int $maxEntries, int $maxBytes, ?Closure $checkpoint = null): AssignmentEvidence;
 
     /**
      * Creation only. Supply the accepted closed pass from this attempt.
@@ -22,6 +26,7 @@ interface AssignmentRecordsInterface
      *
      * @param iterable<mixed> $records
      * @param array{bool, bool, list<string>|null} $schedule
+     * @param (Closure(int):void)|null $checkpoint Same budget as decode() and the subsequent verifyGraph().
      *
      * @throws UnexpectedValueException If admission is unavailable or replay disagrees.
      */
@@ -31,5 +36,6 @@ interface AssignmentRecordsInterface
         array $schedule,
         int $maxEntries,
         int $maxBytes,
+        ?Closure $checkpoint = null,
     ): AssignmentEvidence;
 }

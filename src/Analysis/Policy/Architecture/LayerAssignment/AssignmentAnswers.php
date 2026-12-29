@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 
+use Closure;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CriteriaEvaluation;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerMatch;
@@ -14,12 +15,20 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\MatchedCriterion;
 /** Strip private match and explanation types at the observation boundary. */
 final class AssignmentAnswers
 {
-    /** @return array<string,mixed> */
-    public static function row(AssignmentView $view, ClassContext $context): array
+    /**
+     * @param (Closure(int):void)|null $checkpoint
+     *
+     * @return array<string,mixed>
+     */
+    public static function row(AssignmentView $view, ClassContext $context, ?Closure $checkpoint = null): array
     {
+        // One result, answer pair and possible match per layer, plus the merged ancestry cuts.
+        $checkpoint?->__invoke(1024 * \count($view->layers) + 136 * (\count($context->ancestryCuts['parentChain']) + \count($context->ancestryCuts['interfaces'])));
         $row = LayerRegistry::evaluate($view->layers, $context);
+        $checkpoint?->__invoke(192 * \count($row['established']));
         $shadows = [];
         foreach (LayerShadowing::verdicts($row['established']) as $verdict) {
+            $checkpoint?->__invoke(0);
             $shadows[] = [
                 'earlier' => $verdict->earlier->layerName,
                 'later' => $verdict->later->layerName,
@@ -28,10 +37,28 @@ final class AssignmentAnswers
         }
 
         return [
-            'matches' => array_map(self::match(...), $row['matches']),
-            'established' => array_map(self::match(...), $row['established']),
+            'matches' => self::matches($row['matches'], $checkpoint),
+            'established' => self::matches($row['established'], $checkpoint),
             'shadowVerdicts' => $shadows,
         ] + $row;
+    }
+
+    /**
+     * @param list<LayerMatch> $matches
+     * @param (Closure(int):void)|null $checkpoint
+     *
+     * @return list<array<string,mixed>>
+     */
+    private static function matches(array $matches, ?Closure $checkpoint): array
+    {
+        $checkpoint?->__invoke(32 * \count($matches));
+        $result = [];
+        foreach ($matches as $match) {
+            $checkpoint?->__invoke(0);
+            $result[] = self::match($match);
+        }
+
+        return $result;
     }
 
     /** @return array<string,mixed> */

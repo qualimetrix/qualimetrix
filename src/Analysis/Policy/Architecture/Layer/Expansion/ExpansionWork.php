@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion;
 
+use Closure;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
@@ -13,6 +14,12 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 final readonly class ExpansionWork
 {
     public function __construct(private AssignmentWork $work) {}
+
+    /** @return (Closure(int):void)|null */
+    public function checkpoint(): ?Closure
+    {
+        return $this->work->checkpoint;
+    }
 
     public function template(TemplateLayerDefinition $template, int $classes): void
     {
@@ -42,9 +49,13 @@ final readonly class ExpansionWork
                 $this->work->bytes($length, 2);
             }
         }
-        foreach ($template->membership->exclude->patterns ?? [] as $pattern) {
+        $patterns = $template->membership->exclude->patterns ?? [];
+        $size = 32 * \count($patterns);
+        foreach ($patterns as $pattern) {
             $this->substitution($pattern, $length);
+            $size += \strlen($pattern) + $length * substr_count($pattern, '{') + 40;
         }
+        $this->work->checkMemory($size);
     }
 
     /** @param list<LayerDefinition> $earlier Every earlier layer is asked about each witness. */

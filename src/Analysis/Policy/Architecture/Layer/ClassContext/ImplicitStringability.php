@@ -35,7 +35,7 @@ final class ImplicitStringability
     {
         $status = $this->status($fqn, []);
         if ($status === null) {
-            $this->work?->reserve(1);
+            $this->work?->reserve(1, upcoming: 72 * \count($this->doubts));
             $this->doubts[$fqn] = true;
 
             return;
@@ -63,7 +63,7 @@ final class ImplicitStringability
     /** @param array<string, true> $visiting */
     private function status(string $fqn, array $visiting): ?bool
     {
-        $this->work?->reserve(1);
+        $this->work?->reserve(1, upcoming: 72 * \count($this->statuses));
         $initial = $this->initialStatus($fqn, $visiting);
         if ($initial['resolved']) {
             return $initial['status'];

@@ -99,7 +99,7 @@ final class DeclarationRelationIndex
         } else {
             // Interface closure can still own the previous map while a lookup adds facts.
             if ($facts->interfaces !== []) {
-                $this->work?->reserve(\count($this->implements));
+                $this->work?->reserve(\count($this->implements), upcoming: 72 * \count($this->implements));
             }
             foreach ($facts->interfaces as $interface) {
                 $this->append($this->implements, $fqn, $interface);
@@ -172,7 +172,7 @@ final class DeclarationRelationIndex
     /** @param array<string, list<string>> $map */
     private function append(array &$map, string $source, string $target): void
     {
-        $this->work?->reserve(1 + \count($map[$source] ?? []));
+        $this->work?->reserve(1 + \count($map[$source] ?? []), upcoming: 72 * \count($map));
         if (!\in_array($target, $map[$source] ?? [], true)) {
             $map[$source][] = $target;
         }

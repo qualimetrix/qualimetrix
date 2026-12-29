@@ -82,15 +82,23 @@ final readonly class KnownTypes
         $pending = [];
         foreach ($fqns as $fqn) {
             if ($this->analysed->contains($fqn) || PhpBuiltinClassRegistry::canonicalName($fqn) !== null) {
+                $this->work?->growing(\count($known));
                 $known[$fqn] = true;
             } else {
+                $this->work?->growing(\count($pending));
                 $pending[$fqn] = true;
             }
         }
 
-        $known += $this->onEdges($pending);
+        $onEdges = $this->onEdges($pending);
+        $this->work?->checkMemory(72 * (\count($known) + \count($onEdges)));
+        $known += $onEdges;
+        unset($onEdges);
+        $this->work?->checkMemory(144 * \count($pending));
+        $installed = $this->inInstall(array_diff_key($pending, $known));
+        $this->work?->checkMemory(144 * (\count($known) + \count($installed)));
 
-        return $known + $this->inInstall(array_diff_key($pending, $known));
+        return $known + $installed;
     }
 
     public function met(string $fqn): bool
@@ -179,6 +187,7 @@ final readonly class KnownTypes
                 foreach ([$dependency->sourceLogical(), $dependency->targetLogical()] as $end) {
                     $name = $this->fqnOf($end->namespace, $end->type);
                     if (isset($pending[$name])) {
+                        $this->work?->growing(\count($met));
                         $met[$name] = true;
                     }
                 }

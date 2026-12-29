@@ -70,6 +70,7 @@ final class AssignmentInput
     public function compilation(string $pattern, int $passes = 1): void
     {
         $this->membership->compilation(\strlen($pattern), $passes);
+        $this->work->checkMemory(12 * \strlen($pattern));
     }
 
     /** @return list<mixed> */
@@ -128,6 +129,7 @@ final class AssignmentInput
         $size = $this->number($count);
         $values = [];
         for ($i = 0; $i < $size; ++$i) {
+            $this->work->growing($i, 32);
             $values[] = $this->text($this->read('value', 1)[1]);
         }
 

@@ -110,7 +110,7 @@ final class DeclarationRelations
         $traits = $this->traitsOf($fqn);
         $parents = $this->extendsOf($fqn) ?? [];
         $interfaces = $this->implementsOf($fqn);
-        $work?->reserve(\count($traits) + \count($parents) + \count($interfaces));
+        $work?->reserve(\count($traits) + \count($parents) + \count($interfaces), upcoming: 32 * (\count($traits) + \count($parents) + \count($interfaces)));
 
         return [...$traits, ...$parents, ...$interfaces];
     }
@@ -133,6 +133,8 @@ final class DeclarationRelations
     /** @return list<string> */
     public function declarationNames(): array
     {
+        $this->work?->checkMemory(32 * \count($this->declarations));
+
         return array_keys($this->declarations);
     }
 
@@ -160,6 +162,7 @@ final class DeclarationRelations
     private function recordBody(string $fqn, ClassLikeDeclaration $body): void
     {
         if (!$this->hasDeclaration($fqn)) {
+            $this->work?->growing(\count($this->declarations));
             $this->declarations[$fqn] = $body;
             return;
         }

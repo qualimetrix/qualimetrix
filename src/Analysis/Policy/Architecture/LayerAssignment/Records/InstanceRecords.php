@@ -39,7 +39,7 @@ final class InstanceRecords
         return [
             self::instances($input, $entry, $result['tuples']),
             $result['hasProvisionalTuples'],
-            $templates->with($entry->nameTemplate, $result),
+            $templates->with($entry->nameTemplate, $result, $input->work->checkpoint),
         ];
     }
 
@@ -53,14 +53,38 @@ final class InstanceRecords
         $layers = [];
         $instantiator = new LayerInstantiator();
         foreach ($tuples as $tuple) {
+            $input->work->checkpoint?->__invoke(self::instanceBytes($entry, $tuple));
             $layer = $instantiator->instantiate($entry, $tuple, null);
             $input->expect(['instance', $layer->name]);
             foreach ($layer->patterns() as $pattern) {
                 $input->expect(['value', $pattern]);
             }
+            $input->work->growing(\count($layers), 32);
             $layers[] = $layer;
         }
 
         return $layers;
+    }
+
+    /**
+     * The extractor already admitted the substitutions as work. Instantiation keeps
+     * all expanded strings and compiled exposures alive before reading another record.
+     *
+     * @param array<string,string> $tuple
+     */
+    private static function instanceBytes(TemplateLayerDefinition $entry, array $tuple): int
+    {
+        $longest = max([0, ...array_map(strlen(...), $tuple)]);
+        $size = \strlen($entry->nameTemplate) + $longest * substr_count($entry->nameTemplate, '{');
+        foreach ([$entry->membership->patterns, $entry->membership->exclude->patterns ?? []] as $patterns) {
+            foreach ($patterns as $pattern) {
+                $size += 72 + \strlen($pattern) + $longest * substr_count($pattern, '{');
+            }
+        }
+        foreach ($entry->exposedPatterns ?? [] as $pattern) {
+            $size += 512 + 13 * (\strlen($pattern) + $longest * substr_count($pattern, '{'));
+        }
+
+        return $size;
     }
 }

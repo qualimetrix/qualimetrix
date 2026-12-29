@@ -39,8 +39,11 @@ final class WitnessTally
 
     private CriterionOutcome $exclude = CriterionOutcome::DoesNotMatch;
 
-    /** @param list<LayerDefinition> $earlier Concrete layers of the declarations before the template. */
-    public function __construct(private readonly array $earlier) {}
+    /**
+     * @param list<LayerDefinition> $earlier Concrete layers of the declarations before the template.
+     * @param (Closure(int):void)|null $checkpoint
+     */
+    public function __construct(private readonly array $earlier, private readonly ?Closure $checkpoint = null) {}
 
     /**
      * Whether the template's `exclude:` removed the class. One removal outweighs any unanswered class.
@@ -56,6 +59,7 @@ final class WitnessTally
         if ($outcome !== CriterionOutcome::Matches) {
             return false;
         }
+        $this->growth(\count($this->excluded));
         $this->excluded[self::tupleKey($tuple)] = $tuple;
 
         return true;
@@ -64,12 +68,16 @@ final class WitnessTally
     /** @param array<string, string> $tuple */
     public function absorbs(array $tuple, ClassContext $context): bool
     {
+        $this->checkpoint?->__invoke(1024 * \count($this->earlier) + 136 * (\count($context->ancestryCuts['parentChain']) + \count($context->ancestryCuts['interfaces'])));
         $owner = LayerRegistry::evaluate($this->earlier, $context)['established'][0] ?? null;
         if ($owner === null) {
             return false;
         }
         $key = self::tupleKey($tuple);
+        $this->growth(\count($this->absorbed));
         $this->absorbed[$key] = $tuple;
+        $this->growth(\count($this->takers));
+        $this->growth(\count($this->takers[$key][$owner->layerName] ?? []));
         $this->takers[$key][$owner->layerName][] = $context->fqn;
 
         return true;
@@ -84,12 +92,19 @@ final class WitnessTally
         $key = self::tupleKey($tuple);
         if (!isset($this->observed[$key])) {
             $reserveOne(\count($this->observed) + 1);
+            $this->growth(\count($this->observed));
             $this->observed[$key] = $tuple;
         }
         // Any certain witness establishes this binding within this template.
         if ($membership === CriterionOutcome::Matches) {
+            $this->growth(\count($this->certain));
             $this->certain[$key] = true;
         }
+    }
+
+    private function growth(int $size): void
+    {
+        $this->checkpoint?->__invoke(($size & ($size - 1)) === 0 ? 72 * $size : 0);
     }
 
     /**
@@ -101,15 +116,21 @@ final class WitnessTally
      */
     public function observation(array $variables): array
     {
+        // Sorting separates the map; the provisional index keeps its original keys.
+        $this->checkpoint?->__invoke(248 * \count($this->observed));
         $tuples = self::sortTuplesLexicographically($this->observed, $variables);
         $provisional = array_map(static fn(): true => true, array_filter(
             array_keys($tuples),
             fn(string|int $key): bool => !isset($this->certain[$key]),
         ));
         $absorbed = [];
+        $this->checkpoint?->__invoke(144 * \count($this->absorbed));
         foreach (self::sortTuplesLexicographically(array_diff_key($this->absorbed, $this->observed), $variables) as $key => $tuple) {
+            $this->growth(\count($absorbed));
             $absorbed[] = ['bindings' => $tuple, 'takenBy' => $this->takenBy($key)];
         }
+
+        $this->checkpoint?->__invoke(32 * \count($tuples) + 104 * \count($this->excluded));
 
         return [
             'tuples' => array_values($tuples),
@@ -128,6 +149,7 @@ final class WitnessTally
         foreach ($this->earlier as $layer) {
             $classes = $this->takers[$key][$layer->name()] ?? [];
             if ($classes !== []) {
+                $this->checkpoint?->__invoke(32 * \count($classes));
                 sort($classes, \SORT_STRING);
                 $takenBy[$layer->name()] = $classes;
             }
