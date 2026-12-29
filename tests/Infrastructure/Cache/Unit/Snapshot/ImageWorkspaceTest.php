@@ -7,6 +7,7 @@ namespace Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot;
 use Closure;
 use Generator;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -28,6 +29,57 @@ require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 #[CoversClass(WorkspaceFile::class)]
 final class ImageWorkspaceTest extends TestCase
 {
+    #[Test]
+    #[RequiresPhpExtension('pcntl')]
+    public function itMasksInterruptsOnlyDuringRemovalAndRestoresTheCallerStateEvenOnFailure(): void
+    {
+        $script = <<<'PHP'
+            namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
+            function unlink($path) {
+                pcntl_sigprocmask(SIG_BLOCK, [SIGUSR1], $mask);
+                $GLOBALS['masks'][] = $mask;
+                return \unlink($path);
+            }
+            require $argv[1];
+            $handler = static function (): void {};
+            pcntl_signal(SIGTERM, $handler);
+            pcntl_sigprocmask(SIG_SETMASK, [SIGUSR1, SIGINT]);
+            pcntl_sigprocmask(SIG_BLOCK, [SIGUSR1], $original);
+            foreach ([false, true] as $fail) {
+                $workspace = ImageWorkspace::create($argv[2]);
+                $directory = dirname($workspace->path());
+                if ($fail) {
+                    touch($directory . '/foreign');
+                }
+                try {
+                    $workspace->close();
+                    if ($fail) {
+                        exit(1);
+                    }
+                } catch (\RuntimeException $error) {
+                    if (!$fail) {
+                        throw $error;
+                    }
+                    \unlink($directory . '/foreign');
+                    rmdir($directory);
+                }
+                pcntl_sigprocmask(SIG_BLOCK, [SIGUSR1], $after);
+                if ($original !== $after || pcntl_signal_get_handler(SIGTERM) !== $handler) {
+                    exit(2);
+                }
+            }
+            echo json_encode($GLOBALS['masks'], JSON_THROW_ON_ERROR);
+            PHP;
+        $result = ChildProcess::run([\PHP_BINARY, '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', __DIR__]);
+        self::assertSame(0, $result['exitCode'], $result['stderr']);
+        self::assertSame('', $result['stderr']);
+        $masks = json_decode($result['stdout'], true, flags: \JSON_THROW_ON_ERROR);
+        self::assertCount(4, $masks);
+        foreach ($masks as $mask) {
+            self::assertEqualsCanonicalizing([\SIGINT, \SIGTERM, \SIGUSR1], $mask);
+        }
+    }
+
     #[Test]
     public function itHoldsTwoIndependentPrivateImagesAndStreamsBinaryBytes(): void
     {
