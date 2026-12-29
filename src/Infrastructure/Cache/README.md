@@ -194,6 +194,13 @@ the candidate ID for diagnostics.
 The internal image path uses `PendingImage` over the same publication
 stage. `SQLite/ImageDatabase` requires PHP SQLite3 with SQLite 3.31 or newer
 and `trusted_schema` disabled. It writes ordered sections in one transaction.
+In that same transaction `DatabaseRecords` streams definitions, subjects and
+numeric values through prepared statements. `SQLite/Measurements` defines
+the three physical tuple shapes and their order. Each traversal checks the
+storage classes and field bounds before handing rows to PHP, then checks
+the sequence and numeric representation. `verify()` checks SQLite integrity,
+foreign keys and section ranges; the validator must also consume each
+measurement relation to compare its rows with the accepted observation.
 `SQLite/ImageWorkspace` owns the private database and rollback journal.
 The writer closes before validation. Only the receipt from that validation
 can authorize streaming the same bytes to the stage.

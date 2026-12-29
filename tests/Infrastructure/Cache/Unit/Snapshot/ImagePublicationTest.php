@@ -50,6 +50,41 @@ final class ImagePublicationTest extends TestCase
     }
 
     #[Test]
+    public function itHoldsMeasurementCursorsAcrossPublicationAndSessionReleaseByTheCaller(): void
+    {
+        $publication = self::publication($this->files);
+        $candidate = $this->files->beginImage();
+        $rows = [[1, 1, 0, 2, null, 0]];
+        try {
+            $candidate->appendMeasurements('definitions', [[1, 'class', 'complexity.wmc', 'definition']]);
+            $candidate->appendMeasurements('subjects', [[1, 'Example', 'class', null, 'declaration']]);
+            $candidate->appendMeasurements('values', $rows);
+            $receipt = $candidate->seal(
+                $publication->suffix(),
+                $publication->terminal(...),
+                static function (ImageSessionInterface $session) use ($rows): void {
+                    self::assertSame($rows, iterator_to_array($session->measurements('values')));
+                },
+                static function (): void {},
+            );
+            $candidate->publish($receipt, static function (): void {});
+        } finally {
+            $candidate->discard();
+        }
+        $session = $this->files->hold($publication->id)($publication->build);
+        $lease = WeakReference::create($session);
+        $cursor = $session->measurements('values');
+        unset($session);
+        foreach ($cursor as $row) {
+            self::assertSame($rows[0], $row);
+            self::assertSame($rows, iterator_to_array($cursor));
+        }
+        self::assertSame($rows, iterator_to_array($cursor));
+        unset($cursor);
+        self::assertNull($lease->get());
+    }
+
+    #[Test]
     #[TestWith(['write'])]
     #[TestWith(['validate'])]
     public function itCleansFrameLocalScratchAfterRealExhaustion(string $phase): void

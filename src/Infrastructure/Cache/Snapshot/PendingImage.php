@@ -53,6 +53,15 @@ final class PendingImage implements PendingImageInterface
         }
     }
 
+    public function appendMeasurements(string $relation, iterable $rows): void
+    {
+        try {
+            ($this->writer ?? throw new LogicException('Snapshot writer already closed.'))->appendMeasurements($relation, $rows);
+        } catch (DatabaseFailure $failure) {
+            throw new ImageWriteFailure($failure->getMessage(), previous: $failure);
+        }
+    }
+
     public function seal(string $suffix, Closure $terminal, Closure $validate, Closure $cancel): ImageEnvelope
     {
         $database = $this->writer ?? throw new LogicException('Snapshot writer already closed.');

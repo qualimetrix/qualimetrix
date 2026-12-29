@@ -12,6 +12,15 @@ interface ImageSessionInterface
     /** @return iterable<string> */
     public function records(string $section): iterable;
 
+    /**
+     * @param 'definitions'|'subjects'|'values' $relation
+     *
+     * @return ($relation is 'definitions' ? iterable<array{int,string,string,string}> :
+     *     ($relation is 'subjects' ? iterable<array{int,string,string,?int,string}> :
+     *     iterable<array{int,int,int,int|float|null,?string,int}>))
+     */
+    public function measurements(string $relation): iterable;
+
     public function verify(): void;
 
     /** Check retained heap and the next allocation against the original read allowance. */

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
 
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Relation;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\Measurements\Sequence;
 use SQLite3;
 use SQLite3Stmt;
 
@@ -20,17 +22,25 @@ final class DatabaseRecords
 
     /** @var array<string, int> */
     private array $counts = [];
+    private ?Sequence $measurements = null;
 
-    public function __construct(private readonly SQLite3Stmt $insert) {}
+    /** @var array<string, SQLite3Stmt> */
+    private array $statements = [];
 
-    public static function prepare(SQLite3 $db): self
+    public function __construct(private readonly SQLite3 $db) {}
+
+    private function statement(?Relation $relation = null): SQLite3Stmt
     {
-        $insert = DatabaseFailure::checked(static fn() => $db->prepare('INSERT INTO records VALUES (?, ?)'));
+        $key = $relation->value ?? 'records';
+        if (isset($this->statements[$key])) {
+            return $this->statements[$key];
+        }
+        $insert = DatabaseFailure::checked(fn() => $this->db->prepare($relation?->insert() ?? 'INSERT INTO records VALUES (?, ?)'));
         if ($insert === false) {
             throw new DatabaseFailure('Cannot prepare snapshot insert.');
         }
 
-        return new self($insert);
+        return $this->statements[$key] = $insert;
     }
 
     /** @param iterable<string> $records */
@@ -38,13 +48,14 @@ final class DatabaseRecords
     {
         $base = self::base($section);
         ImageBudget::check($ceiling);
+        $insert = $this->statement();
         foreach ($records as $record) {
             ImageBudget::check($ceiling);
             $ordinal = ($this->counts[$section] ?? 0) + 1;
             if ($ordinal > self::RANGE || !\is_string($record) || $record === '' || \strlen($record) > 65_536) {
                 throw new DatabaseFailure('Invalid snapshot record or section size.');
             }
-            $this->insert($base + $ordinal, $record);
+            self::insert($insert, [$base + $ordinal, $record]);
             $this->counts[$section] = $ordinal;
             // Advancing the producer can allocate the next encoded record.
             ImageBudget::check($ceiling);
@@ -52,15 +63,40 @@ final class DatabaseRecords
         ImageBudget::check($ceiling);
     }
 
-    private function insert(int $id, string $record): void
+    /** @param iterable<mixed> $rows */
+    public function appendMeasurements(Relation $relation, iterable $rows, int $ceiling): void
     {
-        DatabaseFailure::checked(function () use ($id, $record): bool {
-            if (!$this->insert->reset() || !$this->insert->bindValue(1, $id, \SQLITE3_INTEGER)
-                || !$this->insert->bindValue(2, $record, \SQLITE3_BLOB)) {
+        ImageBudget::check($ceiling);
+        $insert = $this->statement($relation);
+        $sequence = $this->measurements ??= new Sequence();
+        foreach ($rows as $row) {
+            ImageBudget::check($ceiling);
+            $tuple = $sequence->accept($relation, $row) ?? throw new DatabaseFailure('Invalid snapshot measurement tuple.');
+            self::insert($insert, $tuple);
+            ImageBudget::check($ceiling);
+        }
+        ImageBudget::check($ceiling);
+    }
+
+    /** @param list<int|float|string|null> $tuple */
+    private static function insert(SQLite3Stmt $insert, array $tuple): void
+    {
+        DatabaseFailure::checked(static function () use ($insert, $tuple): bool {
+            if (!$insert->reset()) {
                 return false;
             }
-            $result = $this->insert->execute();
-
+            foreach ($tuple as $index => $value) {
+                $type = match (true) {
+                    \is_int($value) => \SQLITE3_INTEGER,
+                    \is_float($value) => \SQLITE3_FLOAT,
+                    \is_string($value) => \SQLITE3_BLOB,
+                    default => \SQLITE3_NULL,
+                };
+                if (!$insert->bindValue($index + 1, $value, $type)) {
+                    return false;
+                }
+            }
+            $result = $insert->execute();
             if ($result === false) {
                 return false;
             }

@@ -8,10 +8,14 @@ use Closure;
 use IteratorAggregate;
 use Traversable;
 
-/** @implements IteratorAggregate<int, string> */
+/**
+ * @template T
+ *
+ * @implements IteratorAggregate<int, T>
+ */
 final readonly class DatabaseSection implements IteratorAggregate
 {
-    /** @param Closure(): Traversable<int, string> $cursor */
+    /** @param Closure(): Traversable<int, T> $cursor */
     public function __construct(private Closure $cursor) {}
 
     public function getIterator(): Traversable
