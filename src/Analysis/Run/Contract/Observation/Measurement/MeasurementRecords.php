@@ -8,6 +8,7 @@ use Closure;
 use LogicException;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ResolvedComputedMetricDefinitions;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricDefinitionCatalogInterface;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult;
 use Qualimetrix\Analysis\Run\Observation\Measurement\MeasurementDefinitions;
@@ -24,6 +25,11 @@ use WeakReference;
  */
 final class MeasurementRecords
 {
+    /** Keys with local evidence that a reader can check independently. */
+    public const string DEPTH = MetricName::DESIGN_DIT;
+    public const string UNRESOLVED = MetricName::DESIGN_DIT_UNRESOLVED;
+    public const string PATHS = MetricName::COMPLEXITY_NPATH;
+
     private ?MeasurementDefinitions $catalog = null;
 
     private function __clone() {}

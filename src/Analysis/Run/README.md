@@ -536,6 +536,8 @@ Keep the original result live through delivery. `measures()` checks the weak
 references to the final result and its measurement against the exact project
 scope. Release the projection and its iterators before sealing the capture.
 `mode()` follows the measured reason even for an optional request.
+`DEPTH`, `UNRESOLVED` and `PATHS` identify the three keys used to validate
+quality evidence. Readers use these names without importing collectors.
 `RosterRecords::decode()` exposes the accepted collection's `measuredFiles`
 before inspection failures change coverage. Removed attempts and failed
 parses never contribute file subjects.

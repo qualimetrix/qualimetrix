@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Snapshot\Format\Measurement;
 
+use Qualimetrix\Analysis\Run\Contract\Observation\Measurement\MeasurementRecords;
 use UnexpectedValueException;
 
 /** Independent readback of owner evidence for the current subject only. */
@@ -19,8 +20,8 @@ final class MeasurementQuality
     public static function definition(string $level, string $key, array $metadata): bool
     {
         $expected = match ($key) {
-            'design.dit', 'design.dit-unresolved' => 'class',
-            'complexity.npath' => 'callable',
+            MeasurementRecords::DEPTH, MeasurementRecords::UNRESOLVED => 'class',
+            MeasurementRecords::PATHS => 'callable',
             default => null,
         };
 

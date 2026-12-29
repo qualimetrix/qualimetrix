@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Format\Measurement;
 
 use Closure;
+use Qualimetrix\Analysis\Run\Contract\Observation\Measurement\MeasurementRecords;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use UnexpectedValueException;
 
@@ -117,9 +118,9 @@ final class MeasurementCatalog
     private function quality(string $key, int|float $value, int $quality): bool
     {
         return match ($key) {
-            'design.dit' => $this->quality->depth($value, $quality),
-            'design.dit-unresolved' => $this->quality->unresolved($value, $quality),
-            'complexity.npath' => MeasurementQuality::paths($value, $quality),
+            MeasurementRecords::DEPTH => $this->quality->depth($value, $quality),
+            MeasurementRecords::UNRESOLVED => $this->quality->unresolved($value, $quality),
+            MeasurementRecords::PATHS => MeasurementQuality::paths($value, $quality),
             default => $quality === 0,
         };
     }
