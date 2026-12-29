@@ -67,8 +67,8 @@ abstract class SnapshotCommand extends Command
     {
         $guard = StagedSignalGuard::start();
         try {
-            $guard?->activate();
-            $exit = $this->answer($input, $output, $guard);
+            $raw = $input->getOption('format');
+            $exit = $this->answer($input, $output, $guard, \is_string($raw) ? $raw : null);
         } catch (Throwable $failure) {
             if ($guard?->interruptedSignal() === null) {
                 throw $failure;
@@ -83,13 +83,13 @@ abstract class SnapshotCommand extends Command
         return $signal === null ? $exit : 128 + $signal;
     }
 
-    private function answer(InputInterface $input, OutputInterface $output, ?StagedSignalGuard $guard): int
+    private function answer(InputInterface $input, OutputInterface $output, ?StagedSignalGuard $guard, ?string $requested): int
     {
-        $raw = $input->getOption('format');
+        $format = $requested ?? 'text';
         $channels = $this->refusals->beginInvocation();
-        $channels->format = \is_string($raw) ? $raw : null;
-        $format = $channels->format ?? 'text';
         try {
+            $guard?->activate();
+            $channels->format = $requested;
             OutputHelper::observeInputs($input, $channels);
             try {
                 $files = SnapshotFailure::acquiring(fn() => $this->history($input));

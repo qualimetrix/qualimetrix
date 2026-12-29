@@ -65,13 +65,14 @@ final class AutomaticCheck
             return $ordinary();
         }
         $recording = null;
-        try {
+        $result = SnapshotSession::settle($cleanup, $signal, function () use (&$recording, $cancel, $run, $requirement): ?AnalysisResult {
             $recording = $this->begin();
             $cancel();
-            $result = $recording === null ? null : $this->record($recording, $run, $requirement, $cancel);
-        } finally {
-            SnapshotSession::settle($cleanup, $signal, fn() => $this->finish($recording, $signal, $output));
-        }
+
+            return $recording === null ? null : $this->record($recording, $run, $requirement, $cancel);
+        }, function () use (&$recording, $signal, $output): void {
+            $this->finish($recording, $signal, $output);
+        });
         $cancel();
 
         if ($result !== null) {

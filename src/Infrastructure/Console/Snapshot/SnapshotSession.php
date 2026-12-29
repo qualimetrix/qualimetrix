@@ -111,57 +111,69 @@ final readonly class SnapshotSession
         $recording = null;
         $signal = $runtime->signal;
         $checkCancellation = static fn() => SnapshotFailure::checkCancellation($signal());
-        try {
+        return self::settle($runtime->beginCleanup, $signal, function () use (&$recording, $checkCancellation, $runtime, $capture): SnapshotSelection {
             // Stale selection cleanup may have consumed the first asynchronous exception.
             $checkCancellation();
             $recording = new Recording($runtime->files, self::build(), $this->assignments, self::limits());
             $checkCancellation();
-            $result = $capture($recording, $checkCancellation);
-        } catch (Throwable $failure) {
-            $result = $failure;
-        }
 
-        $selection = null;
-        self::settle($runtime->beginCleanup, $signal, static function () use ($recording, $signal, $result, &$selection): void {
-            $cleanup = null;
-            try {
-                $recording?->discard();
-            } catch (Throwable $failure) {
-                $cleanup = $failure;
-            }
-            $selection = SnapshotFailure::finish($recording, $result, $cleanup, $signal());
+            return $capture($recording, $checkCancellation);
+        }, static function (SnapshotSelection|Throwable $result) use (&$recording, $signal): void {
+            self::finishRecording($recording, $result, $signal);
         });
+    }
 
-        return $selection ?? throw new LogicException('Missing snapshot result.');
+    /** @param Closure(): ?int $signal */
+    private static function finishRecording(?Recording $recording, SnapshotSelection|Throwable $result, Closure $signal): void
+    {
+        $cleanup = null;
+        try {
+            $recording?->discard();
+        } catch (Throwable $failure) {
+            $cleanup = $failure;
+        }
+        SnapshotFailure::finish($recording, $result, $cleanup, $signal());
     }
 
     /**
      * The first signal can interrupt entry to deferral. Once latched it cannot
      * throw again. Never repeat a discard or diagnostic that already started.
      *
+     * @template T
+     *
      * @param (Closure(Closure(): void): void)|null $defer
      * @param Closure(): ?int $signal
-     * @param Closure(): void $finish
+     * @param Closure(): T $action
+     * @param Closure(T|Throwable): void $finish
+     *
+     * @return T
      */
-    public static function settle(?Closure $defer, Closure $signal, Closure $finish): void
+    public static function settle(?Closure $defer, Closure $signal, Closure $action, Closure $finish): mixed
     {
-        if ($defer === null) {
-            $finish();
-
-            return;
-        }
         $started = false;
         try {
-            $defer(static function () use (&$started, $finish): void {
-                $started = true;
-                $finish();
-            });
-        } catch (Throwable $failure) {
-            if ($started || $signal() === null) {
-                throw $failure;
+            try {
+                $result = $action();
+            } catch (Throwable $error) {
+                $result = $error;
             }
-            $finish();
+            $once = static function () use (&$started, $finish, $result): void {
+                $started = true;
+                $finish($result);
+            };
+            if ($defer === null) {
+                $once();
+            } else {
+                $defer($once);
+            }
+        } catch (Throwable $failure) {
+            if (!$started && $signal() !== null) {
+                $finish($failure);
+            }
+            throw $failure;
         }
+
+        return $result instanceof Throwable ? throw $result : $result;
     }
 
     /**

@@ -54,12 +54,11 @@ final class SnapshotCancellationTest extends TestCase
             throw $failure;
         };
         try {
-            SnapshotSession::settle($defer, static fn(): int => 15, static function () use (&$calls): void {
+            SnapshotSession::settle($defer, static fn(): int => 15, static fn(): int => 0, static function () use (&$calls): void {
                 ++$calls;
             });
-            self::assertFalse($entered);
+            self::fail('Cancellation must propagate.');
         } catch (\Amp\CancelledException $caught) {
-            self::assertTrue($entered);
             self::assertSame($failure, $caught);
         }
         self::assertSame(1, $calls);
