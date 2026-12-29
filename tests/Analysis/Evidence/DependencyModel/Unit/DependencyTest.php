@@ -5,23 +5,62 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit;
 
 use Error;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\AttributeSite;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\TypeShape;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyLocation;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use ReflectionClass;
 
 #[CoversClass(Dependency::class)]
+#[CoversClass(DependencyLocation::class)]
 #[CoversClass(DependencyType::class)]
 final class DependencyTest extends TestCase
 {
+    #[Test]
+    public function itTransfersConstructorFactsAndPreservesCanonicalEndpoints(): void
+    {
+        $file = RelativePath::fromString('a.php');
+        $source = DeclarationPath::of(SymbolPath::forClass('', 'Example'), $file, DeclarationOrdinal::fromRank(2));
+        $logical = new LogicalClassPath(SymbolPath::forClass('', 'EXAMPLE'));
+        $target = new LogicalClassPath(SymbolPath::forClass('', 'Port'));
+        $location = new DependencyLocation($file, 42);
+        $typed = Dependency::ofType($source, $target, DependencyType::TypeHint, $location, TypeShape::Union, true)
+            ->withLogicalEndpoints($logical, $target);
+        $attribute = Dependency::ofAttribute($source, $target, $location, AttributeSite::Method, true);
+
+        self::assertSame([$file, 42], $location->__serialize());
+        self::assertSame([$source, $logical, $target, DependencyType::TypeHint, $location, TypeShape::Union, 4], $typed->__serialize());
+        [$first, $second] = unserialize(serialize([$typed, $attribute]));
+        self::assertEquals($typed, $first);
+        self::assertEquals($attribute, $second);
+        self::assertTrue($first->isSignature());
+        self::assertSame('EXAMPLE', $first->sourceLogical()->toString());
+        self::assertSame($first->source, $second->source);
+        self::assertSame($first->target, $second->target);
+        self::assertSame($first->location, $second->location);
+        self::assertSame($first->source->file, $first->location->file());
+    }
+
+    #[Test]
+    public function itRejectsNonPositiveWorkerLines(): void
+    {
+        $location = (new ReflectionClass(DependencyLocation::class))->newInstanceWithoutConstructor();
+        $this->expectException(InvalidArgumentException::class);
+        $location->__unserialize([RelativePath::fromString('a.php'), 0]);
+    }
+
     #[Test]
     public function itDescribesEveryRelationAndIdentifiesStrongCoupling(): void
     {

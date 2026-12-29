@@ -14,9 +14,27 @@ final readonly class DependencyLocation implements DependencyLocationInterface
         private RelativePath $file,
         private int $positiveLine,
     ) {
-        if ($this->positiveLine < 1) {
+        self::assertPositiveLine($positiveLine);
+    }
+
+    private static function assertPositiveLine(int $line): void
+    {
+        if ($line < 1) {
             throw new InvalidArgumentException('Dependency location line must be positive');
         }
+    }
+
+    /** @return array{RelativePath, int} */
+    public function __serialize(): array
+    {
+        return [$this->file, $this->positiveLine];
+    }
+
+    /** @param array{RelativePath, int} $data */
+    public function __unserialize(array $data): void
+    {
+        self::assertPositiveLine($data[1]);
+        [$this->file, $this->positiveLine] = $data;
     }
 
     public function file(): RelativePath
