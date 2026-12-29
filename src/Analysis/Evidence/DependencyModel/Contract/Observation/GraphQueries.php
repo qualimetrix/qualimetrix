@@ -81,14 +81,20 @@ final readonly class GraphQueries
         $ordinary = $this->observation->facts()->getAllDependencies();
         // Without groups every class is its own.
         $crossings = new Crossings($membership, $groups === null ? DependencyGraphBuilder::cycleEdges($ordinary) : $ordinary);
-        $items = [];
+        $components = [];
         $total = 0;
         foreach ((new CycleComponents($crossings->directions()))->components() as $members) {
             if (++$total <= $limit) {
-                $shown = \array_slice($members, 0, $limit);
-                $items[] = ['members' => $shown, 'omitted' => \count($members) - \count($shown)]
-                    + ($groups === null ? [] : ['crossings' => $crossings->rarestWithin($members, $limit)]);
+                $components[] = $members;
             }
+        }
+
+        $previews = $groups === null ? [] : $crossings->rarestByComponent($components, $limit);
+        $items = [];
+        foreach ($components as $index => $members) {
+            $shown = \array_slice($members, 0, $limit);
+            $items[] = ['members' => $shown, 'omitted' => \count($members) - \count($shown)]
+                + ($groups === null ? [] : ['crossings' => $previews[$index]]);
         }
 
         return ['items' => $items, 'omitted' => $total - \count($items)] + $membership->coverage();
