@@ -56,6 +56,7 @@ use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingImageInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording;
 use Qualimetrix\Analysis\Snapshot\Format\Document;
+use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementDigest;
 use Qualimetrix\Analysis\Snapshot\Format\ObservationReader;
 use Qualimetrix\Analysis\Snapshot\Format\Publication;
 use Qualimetrix\Analysis\Snapshot\Format\RecordCursor;
@@ -593,6 +594,8 @@ final class ObservationTest extends TestCase
     #[TestWith(['extra-site'])]
     #[TestWith(['changed-site'])]
     #[TestWith(['covered'])]
+    #[TestWith(['measured-absence'])]
+    #[TestWith(['empty-relations'])]
     #[TestWith(['definitions'])]
     #[TestWith(['subjects'])]
     #[TestWith(['values'])]
@@ -611,6 +614,10 @@ final class ObservationTest extends TestCase
             $this->expectExceptionMessage('sites without declarations');
         } elseif ($fault === 'covered') {
             $this->expectExceptionMessage('Measured scope contradicts the recorded selection.');
+        } elseif ($fault === 'measured-absence') {
+            $this->expectExceptionMessage('Value contradicts computed absence.');
+        } elseif ($fault === 'empty-relations') {
+            $this->expectExceptionMessage('Incomplete measured declaration set.');
         }
         $reader->image($changed, $files->projectKey(), $id);
     }
@@ -662,6 +669,9 @@ final class ObservationTest extends TestCase
         $changed = self::createStub(ImageSessionInterface::class);
         $changed->method('terminal')->willReturn($session->terminal());
         $changed->method('measurements')->willReturnCallback(static function (string $relation) use ($session, $fault): iterable {
+            if ($fault === 'empty-relations' && $relation !== 'definitions') {
+                return;
+            }
             if (!\in_array($relation, ['definitions', 'subjects', 'values'], true)) {
                 self::fail('Unexpected measurement relation.');
             }
@@ -686,6 +696,13 @@ final class ObservationTest extends TestCase
             }
             $site = null;
             foreach ($session->records($name) as $line) {
+                if ($fault === 'empty-relations' && $name === 'measurement') {
+                    $row = RecordLine::decode($line);
+                    if ($row[0] === 'measurements') {
+                        $empty = (new MeasurementDigest())->finish();
+                        $line = RecordLine::encode([$row[0], $row[1], $row[2], $row[3], $empty, $empty]);
+                    }
+                }
                 if ($fault === 'covered' && $name === 'measurement') {
                     $row = RecordLine::decode($line);
                     if ($row[0] === 'scope') {
@@ -724,6 +741,10 @@ final class ObservationTest extends TestCase
             }
             if ($fault === 'moved' && $name === 'sources') {
                 yield from $session->records('scope');
+            }
+            if ($fault === 'measured-absence' && $name === 'measurement') {
+                yield RecordLine::encode(['absence', 'class', 'complexity.wmc', 0, 1]);
+                yield RecordLine::encode(['sample', 'declaration:class:A@src/A.php']);
             }
             if ($name === $fault) {
                 yield RecordLine::encode([$name, 1]);

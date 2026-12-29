@@ -13,7 +13,8 @@ final class MeasurementSummary
 {
     private bool $scope = false;
     private bool $absence = false;
-    private int $samples = 0;
+
+    public function __construct(private readonly MeasurementAbsences $absences) {}
 
     /**
      * @param list<mixed> $row
@@ -43,8 +44,8 @@ final class MeasurementSummary
         }
         if ($row[0] === 'absence') {
             $this->absence = true;
-            $this->samples = 0;
             self::absence($row);
+            $this->absences->begin($row[1], $row[2], $row[3], $row[4]);
 
             return;
         }
@@ -55,12 +56,18 @@ final class MeasurementSummary
 
     private function detail(mixed $kind, string $value): bool
     {
-        return match ($kind) {
-            'reason' => !$this->absence && ProjectScopeReasonKind::tryFrom($value) !== null,
-            'missing' => $this->absence && $this->samples === 0 && $value !== '',
-            'sample' => $this->absence && ++$this->samples <= 3 && $value !== '',
-            default => false,
-        };
+        if (!$this->absence) {
+            return $kind === 'reason' && ProjectScopeReasonKind::tryFrom($value) !== null;
+        }
+        if ($kind === 'sample') {
+            $this->absences->sample($value);
+        } elseif ($kind === 'missing') {
+            $this->absences->missingKey($value);
+        } else {
+            return false;
+        }
+
+        return true;
     }
 
     /** @param list<mixed> $row */
@@ -82,5 +89,6 @@ final class MeasurementSummary
         if (!$this->scope || !$valid) {
             throw new UnexpectedValueException('Invalid measurement mode.');
         }
+        $this->absences->endGroup();
     }
 }

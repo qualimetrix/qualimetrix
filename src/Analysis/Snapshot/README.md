@@ -90,6 +90,9 @@ into separate relations. The measurement section holds mode, scope, absences,
 counts and digests. `MeasurementReader` verifies the ordered streams against
 those digests, the accepted roster and DependencyModel's canonical declarations.
 The value cursor advances alongside the subject cursor, including empty bags.
+`MeasurementAbsences` matches each absence group to a configured formula at
+its reporting level. It checks ordered, distinct examples against the counts,
+recorded subjects and values without retaining unsampled measurements.
 `SnapshotSummary` checks the summary section against the decoded publication.
 Require the producer's return value after each relation: a consumer that stops
 early cannot certify a prefix. Check depth against the unresolved flag within

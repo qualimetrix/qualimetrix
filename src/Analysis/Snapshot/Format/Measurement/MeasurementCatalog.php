@@ -20,6 +20,7 @@ final class MeasurementCatalog
     private readonly MeasurementSubjects $subjects;
     private readonly MeasurementSummary $summary;
     private readonly MeasurementQuality $quality;
+    private readonly MeasurementAbsences $absences;
 
     /**
      * @param Closure(int):void $checkpoint
@@ -29,7 +30,8 @@ final class MeasurementCatalog
     public function __construct(private readonly Closure $checkpoint, array $roster, array $names)
     {
         $this->subjects = new MeasurementSubjects($checkpoint, $roster, $names);
-        $this->summary = new MeasurementSummary();
+        $this->absences = new MeasurementAbsences($checkpoint);
+        $this->summary = new MeasurementSummary($this->absences);
         $this->quality = new MeasurementQuality();
     }
 
@@ -54,6 +56,9 @@ final class MeasurementCatalog
             throw new UnexpectedValueException('Invalid metric definition.');
         }
         $target = self::target($level, $metadata[0], $metadata[1]);
+        if ($metadata[1] === 'configured') {
+            $this->absences->configured($level, $key);
+        }
         if (($id & ($id - 1)) === 0) {
             ($this->checkpoint)(128 * $id);
         }
@@ -103,12 +108,16 @@ final class MeasurementCatalog
             'function', 'method' => 'callable',
             default => $kind,
         };
+        $this->absences->subject($this->current, $canonical);
     }
 
     public function value(int $definition, int|float $value, int $quality): void
     {
         if (!$this->measured || ($this->levels[$definition] ?? null) !== $this->current) {
             throw new UnexpectedValueException('Metric outside its declared scope.');
+        }
+        if ($this->absences->missing($this->keys[$definition])) {
+            throw new UnexpectedValueException('Value contradicts computed absence.');
         }
         if (!$this->quality($this->keys[$definition], $value, $quality)) {
             throw new UnexpectedValueException('Invalid measurement quality.');
@@ -129,5 +138,6 @@ final class MeasurementCatalog
     {
         $this->quality->finishSubject();
         $this->subjects->finish();
+        $this->absences->finish();
     }
 }

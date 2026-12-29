@@ -19,6 +19,63 @@ final class MeasurementCatalogTest extends TestCase
     private const array DECLARATION = ['declaration', 'measured', null, null];
 
     #[Test]
+    #[TestWith(['valid'])]
+    #[TestWith(['measured'])]
+    #[TestWith(['builtin'])]
+    #[TestWith(['unknown'])]
+    #[TestWith(['wrong-level'])]
+    #[TestWith(['duplicate'])]
+    #[TestWith(['repeat-sample'])]
+    #[TestWith(['missing-sample'])]
+    #[TestWith(['missing-key'])]
+    #[TestWith(['repeat-key'])]
+    #[TestWith(['extra-key'])]
+    #[TestWith(['valid-keys'])]
+    #[TestWith(['too-many'])]
+    #[TestWith(['unknown-subject'])]
+    #[TestWith(['present'])]
+    public function itChecksComputedAbsencesAgainstTheRecordedCatalogAndSubjects(string $case): void
+    {
+        $catalog = new MeasurementCatalog(static function (int $bytes): void {}, [
+            'declarationLines' => [self::OWNER => 2], 'measuredFiles' => ['Widget.php' => true],
+        ], [self::OWNER => 'App\Widget']);
+        $catalog->summary(['scope', 'covered']);
+        if (!str_starts_with($case, 'valid')) {
+            $this->expectException(UnexpectedValueException::class);
+            $this->expectExceptionMessage('computed absence');
+        }
+        $missing = \in_array($case, ['valid-keys', 'repeat-key', 'missing-key'], true);
+        $group = ['absence', $case === 'wrong-level' ? 'file' : 'class', 'computed.cost', $missing ? 1 : 0, $missing ? 0 : ($case === 'repeat-sample' ? 2 : 1)];
+        $catalog->summary($group);
+        if (\in_array($case, ['valid-keys', 'extra-key', 'repeat-key'], true)) {
+            $catalog->summary(['missing', 'a']);
+            $catalog->summary(['missing', $case === 'repeat-key' ? 'a' : 'b']);
+        }
+        if ($case !== 'missing-sample') {
+            $catalog->summary(['sample', $case === 'unknown-subject' ? 'other' : self::OWNER]);
+        }
+        if ($case === 'duplicate') {
+            $catalog->summary($group);
+        }
+        if ($case === 'too-many' || $case === 'repeat-sample') {
+            $catalog->summary(['sample', $case === 'too-many' ? 'other' : self::OWNER]);
+        }
+        $catalog->mode('full', null);
+        if ($case !== 'unknown') {
+            $metadata = $case === 'measured' ? self::DECLARATION : ['declaration', $case === 'builtin' ? 'builtin' : 'configured', 'class', '42'];
+            $catalog->define(1, 'class', 'computed.cost', $metadata);
+        }
+        self::logicalSubject($catalog);
+        self::classSubject($catalog, 2);
+        if ($case === 'present') {
+            $catalog->value(1, 42.0, 0);
+        }
+        self::fileSubject($catalog, 3);
+        $catalog->finish();
+        $this->addToAssertionCount(1);
+    }
+
+    #[Test]
     #[TestWith([0, 1, 0, 1])]
     #[TestWith([2, 2, 1, NpathArithmetic::LIMIT])]
     #[TestWith([null, null, 1, NpathArithmetic::LIMIT - 1])]
