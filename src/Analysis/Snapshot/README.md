@@ -49,6 +49,10 @@ and graph verification. Each uses the corresponding reader limits. The
 writer and reader also hash each ordered section during transfer.
 Image verification carries the original read budget through graph admission,
 spelling replay, assignment decoding, graph projection and context reconstruction.
+For flat sections the cursor uses rows already seen as an upper bound on
+the size of each growing table, including transient joins. This can refuse
+large sparse sections early. The graph and assignment decoders account for
+their own nested populations.
 The line reader reserves memory separately before rebuilding contexts; it can
 refuse a read close to the heap limit to avoid exhausting the process.
 A memory refusal is operational: it never authorizes a

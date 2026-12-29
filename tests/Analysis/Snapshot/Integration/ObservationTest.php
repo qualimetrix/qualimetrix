@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Snapshot\Integration;
 
+use ArrayObject;
 use Closure;
 use IteratorIterator;
 use LogicException;
@@ -14,10 +15,13 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphRecords;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\DetachedAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentStream;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
@@ -363,6 +367,7 @@ final class ObservationTest extends TestCase
     #[TestWith(['moved'])]
     #[TestWith(['summary'])]
     #[TestWith(['measurement'])]
+    #[TestWith(['extra-site'])]
     public function itRejectsMisplacedOrExtraRecordsDuringIndependentReplay(string $fault): void
     {
         if (!\extension_loaded('sqlite3')) {
@@ -372,6 +377,9 @@ final class ObservationTest extends TestCase
         $session = $files->hold($id)(hash('sha256', 'test-build'));
         $changed = self::alterReadback($session, $fault);
         $this->expectException(UnexpectedValueException::class);
+        if ($fault === 'extra-site') {
+            $this->expectExceptionMessage('sites without declarations');
+        }
         $reader->image($changed, $files->projectKey(), $id);
     }
 
@@ -425,7 +433,19 @@ final class ObservationTest extends TestCase
             if ($fault === 'moved' && $name === 'scope') {
                 return;
             }
+            $site = null;
             foreach ($session->records($name) as $line) {
+                if ($fault === 'extra-site' && $name === 'roster') {
+                    $row = RecordLine::decode($line);
+                    if ($row[0] === 'site') {
+                        $site = $row;
+                    }
+                    if ($row[0] === 'end-roster') {
+                        self::assertNotNull($site);
+                        yield RecordLine::encode(['site', $site[1] . '#42', $site[2]]);
+                        $line = RecordLine::encode(['end-roster', $row[1] + 1]);
+                    }
+                }
                 if ($fault === 'missing' && $name === 'sources' && RecordLine::decode($line)[0] === 'source') {
                     continue;
                 }
@@ -470,6 +490,57 @@ final class ObservationTest extends TestCase
         self::assertEquals($live->graph->input, $saved->graph->input);
         self::assertTrue($live->assignments->equivalentTo($saved->assignments));
         self::assertSame($live->assignments->explain('A', 'default', 0), $saved->assignments->explain('A', 'default', 0));
+    }
+
+    #[Test]
+    #[TestWith(['sources'])]
+    #[TestWith(['scope'])]
+    #[TestWith(['schedule'])]
+    #[TestWith(['roster'])]
+    #[TestWith(['install'])]
+    #[TestWith([GraphRecords::class, 'decode'])]
+    #[TestWith([AssignmentStream::class, 'decode'])]
+    #[TestWith([AssignmentStream::class, 'verifyCandidate'])]
+    #[TestWith([GraphObservation::class, 'facts'])]
+    #[TestWith([DetachedAssignments::class, 'verifyGraph'])]
+    public function itPropagatesTheSessionRefusalFromEachReplayPhase(string $phase, ?string $method = null): void
+    {
+        if (!\extension_loaded('sqlite3')) {
+            self::markTestSkipped('Requires ext-sqlite3.');
+        }
+        [$reader, $files, $id, $live] = $this->recordSnapshot(self::limits());
+        $session = $files->hold($id)(hash('sha256', 'test-build'));
+        $guarded = self::createMock(ImageSessionInterface::class);
+        $guarded->method('terminal')->willReturn($session->terminal());
+        $sections = new ArrayObject(['current' => '', 'last' => '']);
+        $guarded->method('records')->willReturnCallback(static function (string $name) use ($session, $sections): iterable {
+            $sections['current'] = $name;
+            yield from $session->records($name);
+            $sections['last'] = $name;
+            $sections['current'] = '';
+        });
+        $failure = new DatabaseFailure('Image read budget exhausted.');
+        $guarded->method('checkpoint')->willReturnCallback(static function (int $bytes) use ($phase, $method, $sections, $failure): void {
+            if ($method === null) {
+                if ($bytes > 0 && $sections['current'] === $phase) {
+                    throw $failure;
+                }
+
+                return;
+            }
+            if ($phase === GraphRecords::class && ($sections['last'] !== 'graph' || $sections['current'] !== '')) {
+                return;
+            }
+            // Select the owner without coupling the test to a number or ordering of allocations.
+            foreach (debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS) as $frame) {
+                if (($frame['class'] ?? null) === $phase && $frame['function'] === $method) {
+                    throw $failure;
+                }
+            }
+        });
+        $guarded->expects(self::once())->method('release')->willReturnCallback($session->release(...));
+        $this->expectExceptionObject($failure);
+        $reader->image($guarded, $files->projectKey(), $id, $method === 'verifyCandidate' ? $live : null);
     }
 
     #[Test]

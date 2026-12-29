@@ -30,9 +30,12 @@ final readonly class ObservationReplay
         $schedule = $this->schedule($cursor);
         $entries = $this->limits->maxEntries;
         $bytes = $this->limits->maxBytes;
+        // Roster reconciliation indexes the earlier outcomes by terminal and source.
+        $cursor->checkMemory(2 * 80 * \count($sources));
         $roster = RosterRecords::decode($cursor->section('roster'), $sources, $entries, $bytes);
         $install = InstallRecords::decode($cursor->section('install'), $entries, $bytes);
         [$project, $paths] = $install->metadata['project'][0];
+        $cursor->checkMemory(32 * \count($roster['roots']));
         if ([$scope[1], $scope[5]] !== [array_column($roster['roots'], 0), $roster['selection']['policy']]
             || $scope[1] !== $paths || !str_starts_with($project, '/') || hash('sha256', $project) !== $projectKey
         ) {

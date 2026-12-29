@@ -12,6 +12,15 @@ use UnexpectedValueException;
 /** Owner codecs borrow a contiguous section; no section is buffered or revisited. */
 final readonly class RecordCursor
 {
+    // A doubled packed table needs 32 bytes per entry, a keyed table up to
+    // 80. The roster reconciles regular targets, links, names and terminals;
+    // installation joins answers with source paths. Graph and view codecs
+    // have nested populations and check their individual tables instead.
+    private const array TABLE_BYTES = [
+        'sources' => 32, 'scope' => 32, 'schedule' => 32,
+        'roster' => 4 * 80, 'install' => 2 * 80,
+    ];
+
     /** @var Generator<int, list<mixed>, void, Publication> */
     private Generator $rows;
     /** @var (Closure(int): void)|null */
@@ -61,7 +70,11 @@ final readonly class RecordCursor
     private static function tuples(ImageSessionInterface $session, string $name, ?array $expected): iterable
     {
         $digest = $expected === null ? null : hash_init('sha256');
-        foreach ($session->records($name) as $row) {
+        $rows = $session->records($name);
+        if (isset(self::TABLE_BYTES[$name])) {
+            $rows = self::boundedRows($session, $rows, self::TABLE_BYTES[$name]);
+        }
+        foreach ($rows as $row) {
             $tuple = RecordLine::decode($row);
             if ($digest !== null) {
                 hash_update($digest, serialize($tuple));
@@ -73,15 +86,33 @@ final readonly class RecordCursor
         }
     }
 
+    /**
+     * Bound flat tables by rows already read, never an advertised count.
+     * Keep the allowance through the final consistency checks.
+     *
+     * @param iterable<string> $rows
+     *
+     * @return iterable<string>
+     */
+    private static function boundedRows(ImageSessionInterface $session, iterable $rows, int $width): iterable
+    {
+        $count = 0;
+        foreach ($rows as $row) {
+            $session->checkpoint(++$count * $width);
+            yield $row;
+        }
+        $session->checkpoint($count * $width);
+    }
+
     public function at(string $tag): bool
     {
         return ($this->rows->current()[0] ?? null) === $tag;
     }
 
     /** Decoded records stay live after the iterator reaches its terminal. */
-    public function checkMemory(): void
+    public function checkMemory(int $bytes = 0): void
     {
-        $this->checkpoint?->__invoke(0);
+        $this->checkpoint?->__invoke($bytes);
     }
 
     /** @return list<mixed> */

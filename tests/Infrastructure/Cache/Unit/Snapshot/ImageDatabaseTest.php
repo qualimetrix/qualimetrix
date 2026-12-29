@@ -11,12 +11,14 @@ use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Infrastructure\Cache\Snapshot\ImageSession;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseFailure;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseRecords;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseSchema;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseSection;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageBudget;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageDatabase;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageWorkspace;
 use Qualimetrix\Subprocess\ChildProcess;
 use ReflectionProperty;
 use SQLite3;
@@ -74,6 +76,33 @@ final class ImageDatabaseTest extends TestCase
         self::assertInstanceOf(SQLite3::class, $connection);
         $this->expectException(Error::class);
         $connection->querySingle('SELECT 1');
+    }
+
+    #[Test]
+    public function itCarriesTheWorkspaceCeilingIntoTheSessionAndReservesOneHeapChunk(): void
+    {
+        $workspace = ImageWorkspace::create(__DIR__);
+        ImageDatabase::create($workspace->path())->seal();
+        $workspace->startValidation();
+        $ceiling = $workspace->ceiling;
+        // Grow the heap between the two acquisitions to distinguish a fresh allowance.
+        $held = str_repeat('x', 4_194_304);
+        $session = ImageSession::extracted($workspace, 'terminal');
+        try {
+            $session->checkpoint(0);
+            $this->expectException(DatabaseFailure::class);
+            $session->checkpoint($ceiling - memory_get_usage(true));
+        } finally {
+            $session->release();
+            unset($held);
+        }
+    }
+
+    #[Test]
+    public function itLeavesRoomForTheNextHeapChunkEvenForSmallRecords(): void
+    {
+        $this->expectException(DatabaseFailure::class);
+        ImageBudget::check(memory_get_usage(true) + 1_048_576, 128);
     }
 
     #[Test]
