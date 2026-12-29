@@ -52,8 +52,8 @@ final readonly class MetricJoin
             );
         foreach ($input['dependencies'] as $ordinal => $edge) {
             $checkpoint(4096);
-            $source = $population->canonical($edge->sourceLogical()->toString());
-            $target = $population->canonical($edge->targetLogical()->toString());
+            $source = $population->names->endpoint($edge->sourceLogical()->toString());
+            $target = $population->names->endpoint($edge->targetLogical()->toString());
             $reason = $this->counts->exclusion($population, $source, $target);
             $this->counts->record($this->ranking instanceof ConsumerTargets
                 ? $this->ranking->observe($population, $source, $target, $reason)

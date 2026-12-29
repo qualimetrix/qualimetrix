@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Snapshot\Query\Graph;
 
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
+use UnexpectedValueException;
 
 /** Class identity comes from the verified graph; view and group labels retain their exact spelling. */
 final readonly class QuestionNames
@@ -24,6 +25,19 @@ final readonly class QuestionNames
     public function isDeclared(string $class): bool
     {
         return ($this->statusByFold[ClassNameSpelling::fold($class)] ?? null) === 'declared';
+    }
+
+    /** A recorded endpoint must resolve exactly, without interactive short-name hints. */
+    public function endpoint(string $spelling): string
+    {
+        return $this->canonicalByFold[ClassNameSpelling::fold($spelling)]
+            ?? throw new UnexpectedValueException('Missing graph endpoint.');
+    }
+
+    public function status(string $name): string
+    {
+        return $this->statusByFold[ClassNameSpelling::fold($name)]
+            ?? throw new UnexpectedValueException('Missing graph status.');
     }
 
     public function observed(AssignmentRead $facts, string $name): string

@@ -16,6 +16,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObse
 use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyLocation;
 use Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling;
+use Qualimetrix\Analysis\Snapshot\Query\Graph\QuestionNames;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\ConsumerTargets;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\JoinPopulation;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\MarkedSources;
@@ -260,8 +261,7 @@ final class MetricJoinTest extends TestCase
         return [
             'dependencies' => $graph->input->dependencies,
             'declarations' => $graph->input->declarations,
-            'canonicalByFold' => $graph->input->canonicalByFold,
-            'statusByFold' => $graph->statusByFold,
+            'names' => new QuestionNames($graph->input->canonicalByFold, $graph->statusByFold, 50),
             'observedNames' => array_keys(self::OWNERS),
             'groupings' => self::groupings($skip),
             'provisional' => true,

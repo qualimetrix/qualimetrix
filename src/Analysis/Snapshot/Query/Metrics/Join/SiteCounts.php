@@ -26,7 +26,7 @@ final class SiteCounts
 
     public function exclusion(JoinPopulation $population, string $source, string $target): ?string
     {
-        $status = $population->status($target);
+        $status = $population->names->status($target);
         $duplicate = \count($population->declarations($target)) > 1;
         $from = $this->endpoint('source', $population->exclusion($source));
         $to = $this->endpoint('target', $population->exclusion($target));

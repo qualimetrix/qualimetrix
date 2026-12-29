@@ -80,9 +80,9 @@ final class MarkedSources
     private function site(int $ordinal, string $subject): array
     {
         $edge = $this->dependencies[$ordinal];
-        $source = $this->population->canonical($edge->sourceLogical()->toString());
+        $source = $this->population->names->endpoint($edge->sourceLogical()->toString());
         $observedTarget = $edge->targetLogical()->toString();
-        $target = $this->population->canonical($observedTarget);
+        $target = $this->population->names->endpoint($observedTarget);
 
         return [
             'ordinal' => $ordinal,
@@ -90,7 +90,7 @@ final class MarkedSources
             'source' => $source,
             'target' => $target,
             'observedTarget' => $observedTarget,
-            'status' => $this->population->status($target),
+            'status' => $this->population->names->status($target),
             'duplicate' => \count($this->population->declarations($target)) > 1,
             'from' => $this->population->owner($source),
             'to' => $this->population->owner($target),

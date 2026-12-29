@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Query\Metrics\Join;
 
 use Closure;
-use Qualimetrix\Core\Symbol\ClassNameSpelling;
+use Qualimetrix\Analysis\Snapshot\Query\Graph\QuestionNames;
 use UnexpectedValueException;
 
 /**
@@ -14,8 +14,7 @@ use UnexpectedValueException;
  * @phpstan-type JoinInput array{
  *     dependencies: Occurrences,
  *     declarations: list<\Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration>,
- *     canonicalByFold: array<string,string>,
- *     statusByFold: array<string,'declared'|'external'|'unresolved'>,
+ *     names: QuestionNames,
  *     groupings: iterable<string,Membership>,
  *     observedNames: list<string>,
  *     provisional: bool,
@@ -24,10 +23,7 @@ use UnexpectedValueException;
  */
 final class JoinPopulation
 {
-    /** @var array<string,string> */
-    private readonly array $canonicalByFold;
-    /** @var array<string,string> */
-    private readonly array $statusByFold;
+    public readonly QuestionNames $names;
     /** @var array<string,Membership> */
     private array $owners = [];
     /** @var array<string,list<string>> */
@@ -39,8 +35,7 @@ final class JoinPopulation
      */
     public function __construct(array $input, Closure $checkpoint)
     {
-        $this->canonicalByFold = $input['canonicalByFold'];
-        $this->statusByFold = $input['statusByFold'];
+        $this->names = $input['names'];
         $names = $input['observedNames'];
         foreach ($input['groupings'] as $name => $membership) {
             $checkpoint(2048 + 96 * \count($this->owners));
@@ -60,24 +55,14 @@ final class JoinPopulation
         foreach ($input['declarations'] as $position => $fact) {
             $checkpoint(4096 + 128 * $position);
             $path = $fact->declaration;
-            $this->declarations[$this->canonical($path->logical->toString())][] = $path->toCanonical();
+            $this->declarations[$this->names->endpoint($path->logical->toString())][] = $path->toCanonical();
         }
-    }
-
-    public function canonical(string $observed): string
-    {
-        return $this->canonicalByFold[ClassNameSpelling::fold($observed)];
     }
 
     /** @return list<string> */
     public function declarations(string $name): array
     {
         return $this->declarations[$name] ?? [];
-    }
-
-    public function status(string $name): string
-    {
-        return $this->statusByFold[ClassNameSpelling::fold($name)];
     }
 
     public function exclusion(string $name): ?string
