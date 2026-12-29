@@ -60,8 +60,6 @@ final class HelpDocumentationPointerTest extends TestCase
 {
     private const string COMMAND_DIRECTORY = __DIR__ . '/../../src/Infrastructure/Console';
 
-    private const string BINARY_PATH = __DIR__ . '/../../src/Infrastructure/Console/Application/CommandLoading/ProductCommandLoader.php';
-
     /** @param class-string<Command> $class */
     #[Test]
     #[DataProvider('provideCommandClasses')]
@@ -106,7 +104,7 @@ final class HelpDocumentationPointerTest extends TestCase
     public function itRefusesWhenTheCommandSweepDisagreesWithTheBinaryMapCount(): void
     {
         $sweptCount = \count(iterator_to_array(self::provideCommandClasses()));
-        $mappedCount = self::commandMapCountInBinary();
+        $mappedCount = \count(ProductCommandLoader::NAMES);
 
         self::assertGreaterThan(0, $mappedCount, 'Found no "\'name\' => XxxCommand::class" entries in bin/qmx.');
         self::assertSame(
@@ -162,13 +160,5 @@ final class HelpDocumentationPointerTest extends TestCase
         $class = $namespace[1] . '\\' . $file->getBasename('.php');
 
         return class_exists($class) ? $class : null;
-    }
-
-    private static function commandMapCountInBinary(): int
-    {
-        $binary = (string) file_get_contents(self::BINARY_PATH);
-        $count = preg_match_all('/\'[\w:-]+\'\s*=>\s*[A-Za-z_][A-Za-z0-9_]*Command::class/', $binary);
-
-        return $count === false ? 0 : $count;
     }
 }

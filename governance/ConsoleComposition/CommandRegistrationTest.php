@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Infrastructure\Console\Application\CommandLoading\ProductCommandLoader;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -35,8 +36,6 @@ final class CommandRegistrationTest extends TestCase
 {
     private const string COMMAND_DIRECTORY = __DIR__ . '/../../src/Infrastructure/Console';
 
-    private const string BINARY = __DIR__ . '/../../src/Infrastructure/Console/Application/CommandLoading/ProductCommandLoader.php';
-
     /** @param class-string<Command> $class */
     #[Test]
     #[DataProvider('provideCommandClasses')]
@@ -44,16 +43,7 @@ final class CommandRegistrationTest extends TestCase
         string $class,
         string $name,
     ): void {
-        // The mapping, not merely the name: `'directives' => CheckCommand::class`
-        // would satisfy a test that only looked for the key, and the loader
-        // resolves whatever the value says.
-        $binary = (string) file_get_contents(self::BINARY);
-        $shortName = substr((string) strrchr('\\' . $class, '\\'), 1);
-        self::assertStringContainsString(
-            \sprintf("'%s' => %s::class", $name, $shortName),
-            $binary,
-            \sprintf('bin/qmx does not map "%s" to %s.', $name, $class),
-        );
+        self::assertSame($class, ProductCommandLoader::NAMES[$name] ?? null);
 
         $command = (new ContainerFactory())->create()->get($class);
         self::assertInstanceOf($class, $command);

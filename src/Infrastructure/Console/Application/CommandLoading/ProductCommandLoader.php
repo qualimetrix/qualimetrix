@@ -27,13 +27,7 @@ use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotListCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPruneCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotShowCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotValidateCommand;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\Graph\SnapshotCyclesCommand;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\Graph\SnapshotDependentsCommand;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\Graph\SnapshotDepsCommand;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\Graph\SnapshotEdgesCommand;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\Graph\SnapshotPathCommand;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\Reach\SnapshotConsumersCommand;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\Reach\SnapshotUnreachedCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\Graph\GraphCommands;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotDiffCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Views\SnapshotAssignmentCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Views\SnapshotExplainCommand;
@@ -71,13 +65,7 @@ final class ProductCommandLoader implements CommandLoaderInterface
         'snapshot:validate' => SnapshotValidateCommand::class,
         'snapshot:diff' => SnapshotDiffCommand::class,
         'snapshot:export' => SnapshotExportCommand::class,
-        'snapshot:graph:deps' => SnapshotDepsCommand::class,
-        'snapshot:graph:dependents' => SnapshotDependentsCommand::class,
-        'snapshot:graph:path' => SnapshotPathCommand::class,
-        'snapshot:graph:consumers' => SnapshotConsumersCommand::class,
-        'snapshot:graph:unreached' => SnapshotUnreachedCommand::class,
-        'snapshot:graph:edges' => SnapshotEdgesCommand::class,
-        'snapshot:graph:cycles' => SnapshotCyclesCommand::class,
+        ...GraphCommands::NAMES,
         'snapshot:views:assignment' => SnapshotAssignmentCommand::class,
         'snapshot:views:explain' => SnapshotExplainCommand::class,
     ];
