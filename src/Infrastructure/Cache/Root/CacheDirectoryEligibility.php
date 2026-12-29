@@ -70,7 +70,7 @@ final class CacheDirectoryEligibility
         return match (self::targetKind($path)) {
             TargetKind::Absent => true,
             null => false,
-            default => throw new CacheRootUntrusted('Cannot verify snapshot directory absence: ' . $path),
+            default => throw new CacheRootUntrusted('Expected a directory or an absent cache path: ' . $path),
         };
     }
 
