@@ -357,6 +357,23 @@ final class GraphQueriesTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsCrossingsSeparateAcrossDisplayedAndHiddenComponents(): void
+    {
+        $query = self::query([
+            ['e1', 'f1', 1], ['f1', 'e1', 2],
+            ['c1', 'd1', 3], ['d1', 'c1', 4], ['d1', 'e1', 5],
+            ['a1', 'b1', 6], ['b1', 'a1', 7], ['b1', 'c1', 8],
+        ]);
+        $answer = $query->cycles(2, self::byLetter(...));
+        self::assertSame(1, $answer['omitted']);
+        self::assertSame([['a', 'b'], ['c', 'd']], array_column($answer['items'], 'members'));
+        self::assertSame([
+            ['items' => [self::crossing('a', 'b', 1, 1, 'a1', 'b1', 6), self::crossing('b', 'a', 1, 1, 'b1', 'a1', 7)], 'omitted' => 0],
+            ['items' => [self::crossing('c', 'd', 1, 1, 'c1', 'd1', 3), self::crossing('d', 'c', 1, 1, 'd1', 'c1', 4)], 'omitted' => 0],
+        ], array_column($answer['items'], 'crossings'));
+    }
+
+    #[Test]
     public function itCountsOnlyUndeclaredClassesWithoutAGroupAsExternal(): void
     {
         $query = self::query([['a1', 'b1', 1], ['a1', 'Vendor', 2], ['b1', 'Vendor', 3], ['a1', 'Lib', 4], ['a1', 'u1', 5], ['u1', 'a1', 6]]);

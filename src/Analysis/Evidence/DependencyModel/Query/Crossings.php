@@ -130,19 +130,25 @@ final class Crossings
     /**
      * The rarest direction comes first: in a cycle it is the likely exception.
      *
-     * @param list<string> $members
+     * @param list<list<string>> $components Full membership of the displayed components, before truncation.
      *
-     * @return Preview
+     * @return list<Preview>
      */
-    public function rarestWithin(array $members, int $limit): array
+    public function rarestByComponent(array $components, int $limit): array
     {
-        $inside = array_fill_keys($members, true);
+        if ($components === []) {
+            return [];
+        }
+        $owners = CycleComponents::owners($components);
+        $inside = array_fill(0, \count($components), []);
+        foreach ($this->rows as $row) {
+            $index = $owners[$row['from']] ?? null;
+            if ($index !== null && $index === ($owners[$row['to']] ?? null)) {
+                $inside[$index][] = $row;
+            }
+        }
 
-        return self::preview(
-            array_filter($this->rows, static fn(array $row): bool => isset($inside[$row['from']], $inside[$row['to']])),
-            $limit,
-            self::compareRarity(...),
-        );
+        return array_map(static fn(array $rows): array => self::preview($rows, $limit, self::compareRarity(...)), $inside);
     }
 
     /**
@@ -168,7 +174,7 @@ final class Crossings
     }
 
     /**
-     * @param array<string, Row> $rows
+     * @param array<Row> $rows
      * @param Closure(Row, Row): int $order
      *
      * @return Preview

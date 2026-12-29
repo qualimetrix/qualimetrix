@@ -607,6 +607,30 @@ final class DependencyGraphBuilderTest extends TestCase
     }
 
     #[Test]
+    public function itCountsSharedGlobalEndpointsOnceAcrossParentAndChildDeclarations(): void
+    {
+        $edges = [
+            self::dependency('App\Root', 'GlobalTarget', DependencyType::New_),
+            self::dependency('GlobalSource', 'App\Root', DependencyType::New_),
+            self::dependency('App\Child\A', 'GlobalTarget', DependencyType::New_),
+            self::dependency('GlobalSource', 'App\Child\A', DependencyType::New_),
+            self::dependency('App\Child\A', 'App\Root', DependencyType::New_),
+            self::dependency('App\Child\A', 'External\X', DependencyType::New_),
+            self::dependency('App\Child\B', 'External\X', DependencyType::New_),
+            self::dependency('App\Child\B', 'External\Y', DependencyType::New_),
+        ];
+        $graph = self::builder()->build($edges, [])->graph;
+        $parent = SymbolPath::forNamespace('App');
+        $leaf = SymbolPath::forNamespace('App\Child');
+        self::assertSame(1, $graph->getNamespaceOwnCe($parent));
+        self::assertSame(2, $graph->getNamespaceOwnCa($parent));
+        self::assertSame(3, $graph->getNamespaceCe($parent));
+        self::assertSame(1, $graph->getNamespaceCa($parent));
+        self::assertSame(4, $graph->getNamespaceCe($leaf));
+        self::assertSame(1, $graph->getNamespaceCa($leaf));
+    }
+
+    #[Test]
     public function itTreatsSiblingEdgesAsInternalToTheirParentAndExternalEdgesAsBoundaryCrossings(): void
     {
         $sibling = self::dependency('App\One\Source', 'App\Two\Target', DependencyType::New_);

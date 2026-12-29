@@ -32,12 +32,8 @@ final class CycleComponents
     {
         $pairs = array_map(static fn(array $edge): array => [$edge[0], $edge[1]], $links);
         $components = iterator_to_array((new self($pairs))->components(), false);
-        $owners = $inside = [];
-        foreach ($components as $index => $names) {
-            foreach ($names as $name) {
-                $owners[$name] = $index;
-            }
-        }
+        $owners = self::owners($components);
+        $inside = [];
         foreach ($links as $key => [$from, $to]) {
             if (isset($owners[$from]) && $owners[$from] === ($owners[$to] ?? null)) {
                 $inside[$owners[$from]][$key] = $links[$key];
@@ -49,6 +45,23 @@ final class CycleComponents
         }
 
         return $parts;
+    }
+
+    /**
+     * @param list<list<string>> $components
+     *
+     * @return array<string, int>
+     */
+    public static function owners(array $components): array
+    {
+        $owners = [];
+        foreach ($components as $index => $names) {
+            foreach ($names as $name) {
+                $owners[$name] = $index;
+            }
+        }
+
+        return $owners;
     }
 
     /** @return iterable<list<string>> */

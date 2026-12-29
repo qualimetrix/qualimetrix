@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcGlobalCollector;
+use Qualimetrix\Infrastructure\Parallel\WorkerPool;
 use Symfony\Component\Process\Process;
 
 #[CoversClass(RfcGlobalCollector::class)]
@@ -27,14 +28,14 @@ final class RfcResolvedRunTest extends TestCase
     protected function tearDown(): void
     {
         self::removeTree($this->root);
+        self::removeTree($this->root . '-cache');
     }
 
     #[Test]
-    public function itPreservesExactResolvedMetricsAcrossWorkersAndWarmAstCache(): void
+    public function itPreservesExactResolvedMetricsWithAWarmAstCache(): void
     {
         $cold = $this->responses(0);
         self::assertSame($cold, $this->responses(0));
-        self::assertSame($cold, $this->responses(2));
         $twins = array_filter($cold, static fn(array $symbol): bool => $symbol['name'] === 'App\\Twin');
         self::assertSame([4, 1, 2], array_column(array_values($twins), 'rfc'));
         foreach ($cold as $symbol) {
@@ -48,12 +49,47 @@ final class RfcResolvedRunTest extends TestCase
         }
     }
 
+    #[Test]
+    public function itPreservesResolvedResponsesThroughTwoWorkers(): void
+    {
+        if (WorkerPool::unavailableCapability() !== null) {
+            self::markTestSkipped('Requires process workers.');
+        }
+        // Reach the parallel threshold without changing the declaration population.
+        for ($i = 0; $i < 97; ++$i) {
+            file_put_contents($this->root . '/src/Empty' . $i . '.php', '<?php');
+        }
+
+        $expected = $this->responses(0);
+        self::assertNotEmpty($expected);
+        self::assertSame($expected, $this->responses(2));
+        $profile = file_get_contents($this->root . '/workers.json');
+        self::assertIsString($profile);
+        /** @var array{spans: list<array<string, mixed>>} $report */
+        $report = json_decode($profile, true, flags: \JSON_THROW_ON_ERROR);
+        $spans = $report['spans'];
+        $workerCounts = [];
+        while ($spans !== []) {
+            $span = array_pop($spans);
+            // A replacement failure can finish files in-process inside the worker span.
+            self::assertNotSame('collection.file', $span['name'], 'Unexpected sequential fallback.');
+            if ($span['name'] === 'collection.workers') {
+                self::assertTrue($span['stopped']);
+                $workerCounts[] = $span['attributes']['workers'];
+            }
+            array_push($spans, ...$span['children']);
+        }
+
+        self::assertSame([2], $workerCounts);
+    }
+
     /** @return list<array{type: string, name: string, subject: string, rfc: int, count: int}> */
     private function responses(int $workers): array
     {
         $process = new Process([
             \PHP_BINARY, \dirname(__DIR__, 6) . '/bin/qmx', 'check', 'src',
-            '--workers=' . $workers, '--no-progress', '--format=metrics', '--fail-on=none',
+            '--workers=' . $workers, '--cache-dir=' . $this->root . '-cache', '--no-progress', '--format=metrics', '--fail-on=none',
+            ...($workers > 1 ? ['--profile=workers.json'] : []),
         ], $this->root);
         $process->run();
         self::assertSame(0, $process->getExitCode(), $process->getErrorOutput());

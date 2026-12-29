@@ -80,7 +80,13 @@ final class RunPreparation
      */
     public function prepare(RunConfiguration $configuration, CollectionMode $mode = CollectionMode::Full, ?MovementRequest $movement = null, bool $shouldObserveSources = false): array
     {
-        return $this->run($configuration, $mode, $movement, $shouldObserveSources, null);
+        return $this->run(
+            $configuration,
+            $mode,
+            $movement,
+            $shouldObserveSources ? new SelectionReconciliation($configuration) : null,
+            null,
+        );
     }
 
     /**
@@ -112,7 +118,7 @@ final class RunPreparation
         }
 
         try {
-            return $this->run($configuration, $mode, null, true, $observation);
+            return $this->run($configuration, $mode, null, new SelectionReconciliation($configuration, $observation), $observation);
         } catch (Throwable $failure) {
             $observation->abort();
 
@@ -121,7 +127,7 @@ final class RunPreparation
     }
 
     /** @return array{PreparedRun, \Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement} */
-    private function run(RunConfiguration $configuration, CollectionMode $mode, ?MovementRequest $movement, bool $shouldObserveSources, ?ObservedPreparation $observation): array
+    private function run(RunConfiguration $configuration, CollectionMode $mode, ?MovementRequest $movement, ?SelectionReconciliation $selection, ?ObservedPreparation $observation): array
     {
         $profiler = $this->profiler;
         $comparison = $this->requestedComparison($movement);
@@ -135,7 +141,7 @@ final class RunPreparation
             ]);
 
             $populationPublication = $this->rulePublication->publication();
-            [$discovery, $selection, $attempts] = $this->discover($configuration, $movement, $shouldObserveSources, $observation);
+            [$discovery, $selection, $attempts] = $this->discover($configuration, $movement, $selection);
             $discoveryPopulation = $this->unmatchedExcludeAudit->population(
                 $discovery->measuredScope->judgement(),
                 $populationPublication,
@@ -241,10 +247,9 @@ final class RunPreparation
     }
 
     /** @return array{DiscoveryResult, ?SelectionReconciliation, ?CollectionAttempts} */
-    private function discover(RunConfiguration $configuration, ?MovementRequest $movement, bool $shouldObserveSources, ?ObservedPreparation $observation): array
+    private function discover(RunConfiguration $configuration, ?MovementRequest $movement, ?SelectionReconciliation $selection): array
     {
         $this->profiler->start('discovery', 'pipeline');
-        $selection = $shouldObserveSources ? new SelectionReconciliation($configuration, $observation) : null;
         $discoveredFiles = $selection === null ? $this->projectFiles->discover($configuration) : $selection->discover($this->projectFiles);
         if (($movement->changes ?? []) === []) {
             $discoveredFiles = $discoveredFiles->withoutReplay();

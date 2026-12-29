@@ -4,6 +4,14 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Governance\ConfigurationVocabulary;
 
+use PhpParser\Node\Expr\ClassConstFetch;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
+use PhpParser\NodeFinder;
+use PhpParser\NodeTraverser;
+use PhpParser\NodeVisitor\NameResolver;
+use PhpParser\Parser;
+use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -221,39 +229,30 @@ final class ConfigSchemaEntryClosureTest extends TestCase
         }
     }
 
-    /**
-     * Verifies no key constant is defined in ConfigSchema but unused
-     * by any consumer. A dangling constant means the key is configurable
-     * in YAML but silently ignored at runtime.
-     *
-     * Consumer files are discovered dynamically to avoid hardcoded lists
-     * going stale when new consumers are added.
-     */
+    /** This checks direct constant references. A key's runtime effect needs a behavior test. */
     #[Test]
     public function itLeavesNoConstantUnreferencedByAConsumer(): void
     {
         $sourceDir = \dirname(__DIR__, 2) . '/src';
         $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($sourceDir));
-        $consumerFiles = [];
+        $reflection = new ReflectionClass(ConfigSchema::class);
+        $definition = $reflection->getFileName();
+        self::assertIsString($definition);
+        $parser = (new ParserFactory())->createForHostVersion();
+        $references = [];
         foreach ($iterator as $file) {
-            if ($file->isFile() && $file->getExtension() === 'php') {
-                $consumerFiles[] = $file->getPathname();
+            if (!$file->isFile() || $file->getExtension() !== 'php' || $file->getRealPath() === $definition) {
+                continue;
+            }
+            $code = file_get_contents($file->getPathname());
+            if ($code === false) {
+                self::fail('Cannot inspect ' . $file->getPathname());
+            }
+            if (stripos($code, 'ConfigSchema') !== false) {
+                $references += self::schemaReferences($parser, $code);
             }
         }
-        self::assertNotEmpty($consumerFiles, 'No PHP files found in src/.');
-
-        // Exclude ConfigSchema itself — we check consumers, not the definition
-        $consumerFiles = array_filter(
-            $consumerFiles,
-            static fn(string $f): bool => !str_ends_with($f, 'ConfigSchema.php'),
-        );
-
-        $allCode = '';
-        foreach ($consumerFiles as $file) {
-            $allCode .= file_get_contents($file);
-        }
-
-        $reflection = new ReflectionClass(ConfigSchema::class);
+        self::assertNotEmpty($references);
 
         foreach ($reflection->getReflectionConstants() as $rc) {
             if (!$rc->isPublic() || !$rc->getType() instanceof ReflectionNamedType || $rc->getType()->getName() !== 'string') {
@@ -271,9 +270,9 @@ final class ConfigSchemaEntryClosureTest extends TestCase
             }
 
             $search = 'ConfigSchema::' . $rc->getName();
-            self::assertStringContainsString(
-                $search,
-                $allCode,
+            self::assertArrayHasKey(
+                $rc->getName(),
+                $references,
                 \sprintf(
                     '%s is defined but not referenced in any consumer. '
                     . 'Either wire it to a consumer or remove the constant.',
@@ -281,5 +280,39 @@ final class ConfigSchemaEntryClosureTest extends TestCase
                 ),
             );
         }
+    }
+
+    #[Test]
+    public function itCountsOnlyExactConstantFetchesOnTheResolvedSchema(): void
+    {
+        $code = <<<'PHP'
+            <?php
+            namespace App;
+            use Qualimetrix\Analysis\Configuration\ConfigSchema as Schema;
+            // ConfigSchema::EXCLUDE
+            $example = 'ConfigSchema::EXCLUDE';
+            $unrelated = ConfigSchema::EXCLUDE;
+            $actual = Schema::EXCLUDE_HEALTH;
+            PHP;
+        $parser = (new ParserFactory())->createForHostVersion();
+        self::assertSame(['EXCLUDE_HEALTH' => true], self::schemaReferences($parser, $code));
+        self::assertArrayHasKey('EXCLUDE', self::schemaReferences($parser, $code . "\nSchema::EXCLUDE;"));
+    }
+
+    /** @return array<string, true> */
+    private static function schemaReferences(Parser $parser, string $code): array
+    {
+        $nodes = $parser->parse($code);
+        self::assertNotNull($nodes);
+        $resolved = (new NodeTraverser(new NameResolver()))->traverse($nodes);
+        $names = [];
+        foreach ((new NodeFinder())->findInstanceOf($resolved, ClassConstFetch::class) as $fetch) {
+            if ($fetch->class instanceof Name && strcasecmp($fetch->class->toString(), ConfigSchema::class) === 0
+                && $fetch->name instanceof Identifier) {
+                $names[$fetch->name->toString()] = true;
+            }
+        }
+
+        return $names;
     }
 }

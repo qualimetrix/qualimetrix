@@ -226,11 +226,12 @@ final class RegisteredDirectoriesReachTrackedFilesTest extends TestCase
             if ($index < 2) {
                 throw new LogicException($path . ' lacks an owner.');
             }
-            if ($segments[1] === 'Infrastructure') {
+            $directory = implode('/', \array_slice($segments, 0, $index + 1));
+            if ($segments[1] === 'Infrastructure' && $directory !== 'tests/Infrastructure/Console/Functional') {
                 return ['tests/Infrastructure', 'Infrastructure'];
             }
 
-            return [implode('/', \array_slice($segments, 0, $index + 1)), $segments[$index]];
+            return [$directory, $segments[$index]];
         }
         foreach (array_keys(ToolingTestRoots::OWNERS) as $root) {
             if (str_ends_with($root, '/') && str_starts_with($path, $root)) {

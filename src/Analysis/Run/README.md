@@ -769,6 +769,10 @@ reuse. Snapshot separately checks compatibility, scope identity, limits
 and installation inputs. This comparison never starts measurement.
 
 `Preparation\SelectionReconciliation` joins the walk and collection results.
+`RunPreparation::prepare()` requests it independently of Movement.
+`prepareForTransfer()` always creates it after observation starts, using
+that invocation's limits. If discovery declines collection evidence, the
+same run continues without source observation or a second walk.
 `Observation\SelectionScope` requests observed discovery only from a
 capable provider. `ProjectScopeCoverage::matches()` replays path resolution
 with the captured manifest before discovery and at handoff. For inferred paths
