@@ -279,7 +279,17 @@ final readonly class ChannelDeclaration
         if ($this->purpose === ChannelPurpose::RunAudit) {
             throw new LogicException('A configuration validator cannot declare a run audit.');
         }
-        return new self($this->direction, ChannelPurpose::ConfigurationError, $this->judges, $this->levels, $this->description, $this->usesProducerWarningBoundary, $this->selectionRole, $this->readsRunEvidence, $this->populationGates);
+        return new self(
+            direction: $this->direction,
+            purpose: ChannelPurpose::ConfigurationError,
+            judges: $this->judges,
+            levels: $this->levels,
+            description: $this->description,
+            usesProducerWarningBoundary: $this->usesProducerWarningBoundary,
+            selectionRole: $this->selectionRole,
+            readsRunEvidence: $this->readsRunEvidence,
+            populationGates: $this->populationGates,
+        );
     }
 
     /**
@@ -299,23 +309,63 @@ final readonly class ChannelDeclaration
             throw new InvalidArgumentException('A channel description must not be blank.');
         }
 
-        return new self($this->direction, $this->purpose, $this->judges, $this->levels, $description, $this->usesProducerWarningBoundary, $this->selectionRole, $this->readsRunEvidence, $this->populationGates);
+        return new self(
+            $this->direction,
+            $this->purpose,
+            $this->judges,
+            $this->levels,
+            description: $description,
+            usesProducerWarningBoundary: $this->usesProducerWarningBoundary,
+            selectionRole: $this->selectionRole,
+            readsRunEvidence: $this->readsRunEvidence,
+            populationGates: $this->populationGates,
+        );
     }
 
     public function withoutConfiguredWarningBoundary(): self
     {
-        return new self($this->direction, $this->purpose, $this->judges, $this->levels, $this->description, false, $this->selectionRole, $this->readsRunEvidence, $this->populationGates);
+        return new self(
+            $this->direction,
+            $this->purpose,
+            $this->judges,
+            $this->levels,
+            description: $this->description,
+            usesProducerWarningBoundary: false,
+            selectionRole: $this->selectionRole,
+            readsRunEvidence: $this->readsRunEvidence,
+            populationGates: $this->populationGates,
+        );
     }
 
     public function selectedAs(ChannelSelectionRole $role): self
     {
-        return new self($this->direction, $this->purpose, $this->judges, $this->levels, $this->description, $this->usesProducerWarningBoundary, $role, $this->readsRunEvidence, $this->populationGates);
+        return new self(
+            $this->direction,
+            $this->purpose,
+            $this->judges,
+            $this->levels,
+            description: $this->description,
+            usesProducerWarningBoundary: $this->usesProducerWarningBoundary,
+            selectionRole: $role,
+            readsRunEvidence: $this->readsRunEvidence,
+            populationGates: $this->populationGates,
+        );
     }
 
     /** A channel without catalog judges may state that its evidence depends on the run. */
     public function readingRunEvidence(): self
     {
-        return new self($this->direction, $this->purpose, $this->judges, $this->levels, $this->description, $this->usesProducerWarningBoundary, $this->selectionRole, true, $this->populationGates);
+        return new self(
+            $this->direction,
+            $this->purpose,
+            $this->judges,
+            $this->levels,
+            description: $this->description,
+            usesProducerWarningBoundary: $this->usesProducerWarningBoundary,
+            selectionRole: $this->selectionRole,
+            readsRunEvidence: true,
+            populationGates: $this->populationGates,
+        );
     }
 
     public function withGates(PopulationGate ...$gates): self
@@ -334,7 +384,17 @@ final readonly class ChannelDeclaration
             $units[$coordinate] = $gate->unit;
             $seen[$key] = true;
         }
-        return new self($this->direction, $this->purpose, $this->judges, $this->levels, $this->description, $this->usesProducerWarningBoundary, $this->selectionRole, $this->readsRunEvidence, array_values($gates));
+        return new self(
+            $this->direction,
+            $this->purpose,
+            $this->judges,
+            $this->levels,
+            description: $this->description,
+            usesProducerWarningBoundary: $this->usesProducerWarningBoundary,
+            selectionRole: $this->selectionRole,
+            readsRunEvidence: $this->readsRunEvidence,
+            populationGates: array_values($gates),
+        );
     }
 
     /** @return list<PopulationGate> */

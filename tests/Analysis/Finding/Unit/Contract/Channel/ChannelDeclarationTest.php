@@ -12,7 +12,10 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelSelectionRole;
+use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Channel\JudgedMetrics;
+use Qualimetrix\Analysis\Finding\Contract\Population\KeyPresent;
+use Qualimetrix\Analysis\Finding\Contract\Population\PopulationGate;
 use Qualimetrix\Core\Observation\WorseDirection;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use ReflectionClass;
@@ -21,6 +24,45 @@ use ReflectionParameter;
 #[CoversClass(ChannelDeclaration::class)]
 final class ChannelDeclarationTest extends TestCase
 {
+    #[Test]
+    public function itClearsGatesWithoutLosingCombinedChangesOrMutatingEarlierCopies(): void
+    {
+        $channel = new FindingChannel('complexity.ccn');
+        $judges = JudgedMetrics::of(MetricName::COMPLEXITY_CCN);
+        $gate = new PopulationGate(
+            'value',
+            $channel,
+            SymbolLevel::Callable,
+            'declaration',
+            new KeyPresent('value', $judges->keys),
+            'Complexity missing.',
+        );
+        $original = ChannelDeclaration::judging(WorseDirection::Higher, $judges, SymbolLevel::Callable);
+        $configured = $original->withGates($gate)
+            ->withoutConfiguredWarningBoundary()
+            ->selectedAs(ChannelSelectionRole::FilterExempt)
+            ->readingRunEvidence()
+            ->describedAs('Reports complexity.')
+            ->asConfigurationError();
+        $cleared = $configured->withGates();
+
+        self::assertTrue($original->usesProducerWarningBoundary);
+        self::assertTrue($original->reachedByRuleSuppression);
+        self::assertSame([], $original->populationGates);
+        self::assertSame([$gate], $configured->populationGates);
+        self::assertSame([$gate], $configured->gatesFor($channel, SymbolLevel::Callable));
+        self::assertSame([], $cleared->populationGates);
+        self::assertSame([], $cleared->gatesFor($channel, SymbolLevel::Callable));
+        self::assertFalse($cleared->usesProducerWarningBoundary);
+        self::assertSame(ChannelSelectionRole::FilterExempt, $cleared->selectionRole);
+        self::assertTrue($cleared->readsRunEvidence);
+        self::assertSame('Reports complexity.', $cleared->description);
+        self::assertTrue($cleared->isConfigurationError());
+        self::assertFalse($cleared->reachedByRuleSuppression);
+        self::assertSame($judges, $cleared->judges);
+        self::assertSame(WorseDirection::Higher, $cleared->direction);
+    }
+
     #[Test]
     public function itPreservesBoundaryEligibilityWhenSelectingAChannelRole(): void
     {
