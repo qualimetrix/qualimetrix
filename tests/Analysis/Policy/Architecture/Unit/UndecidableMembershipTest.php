@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Unit;
 
+use InvalidArgumentException;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -465,6 +466,48 @@ final class UndecidableMembershipTest extends TestCase
 
         self::assertSame([self::MIDDLE], $factory->build($this->child())->chainStopsAt());
         self::assertTrue($factory->build($this->child())->declarationAnalysed);
+    }
+
+    #[Test]
+    public function itProducesTheSamePatternEvidenceWithAndWithoutANeutralSuffix(): void
+    {
+        $context = new ClassContext(self::CHILD, 'OrderController', graphBacked: false);
+        foreach ([
+            [],
+            ['class(App\Web)', 'Other\**'],
+            ['class(App\Web\OrderController)', 'App'],
+            ['App\{area}\*', 'App\**'],
+        ] as $patterns) {
+            $only = LayerCriteriaMatcher::evaluate($context, $patterns, [], [], [], [], []);
+            // A miss is neutral for Any; a hit is neutral for All.
+            $miss = LayerCriteriaMatcher::evaluate($context, $patterns, ['Service'], [], [], [], []);
+            $hit = LayerCriteriaMatcher::evaluate($context, $patterns, ['Controller'], [], [], [], []);
+
+            self::assertEquals($miss->matched, $only->matched);
+            self::assertSame([], $only->undecidable);
+            self::assertSame($miss->outcome(MatchMode::Any), $only->outcome(MatchMode::Any));
+            self::assertSame($hit->outcome(MatchMode::All), $only->outcome(MatchMode::All));
+        }
+    }
+
+    #[Test]
+    public function itOnlyReportsAPatternErrorWhenTheWalkReachesIt(): void
+    {
+        $context = new ClassContext(self::CHILD, 'OrderController', graphBacked: false);
+        $hit = LayerCriteriaMatcher::evaluate($context, ['App', '{'], [], [], [], [], []);
+        self::assertSame('App', $hit->matched[0]->value);
+
+        $this->expectException(InvalidArgumentException::class);
+        LayerCriteriaMatcher::evaluate($context, ['Other', '{'], [], [], [], [], []);
+    }
+
+    #[Test]
+    public function itRefusesUnbackedCriteriaBeforeTryingAnInvalidPattern(): void
+    {
+        $context = new ClassContext(self::CHILD, 'OrderController', graphBacked: false);
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('without a dependency graph');
+        LayerCriteriaMatcher::evaluate($context, ['{'], [], [], ['Marker'], [], []);
     }
 
     #[Test]

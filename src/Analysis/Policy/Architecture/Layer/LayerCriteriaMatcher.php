@@ -65,6 +65,10 @@ final class LayerCriteriaMatcher
         array $implements,
         array $extends,
     ): CriteriaEvaluation {
+        if ([$suffix, $attributes, $memberAttributes, $implements, $extends] === [[], [], [], [], []]) {
+            return self::evaluatePatterns($context, $patterns);
+        }
+
         self::refuseUnbackedCriteria($context, $attributes, $memberAttributes, $implements, $extends);
 
         $parentChainKnown = $context->parentChainKnown()
@@ -72,16 +76,19 @@ final class LayerCriteriaMatcher
         $interfacesKnown = $context->interfacesKnown()
             && ($context->implicitStringableKnown || !\in_array('Stringable', $implements, true));
 
-        /** @var list<array{0: ?MatchedCriterion, 1: list<string>, 2: bool, 3: MatchedCriterionKind}> $kinds */
-        $kinds = [
+        return self::evaluateKinds([
             [self::matchPatterns($context, $patterns), $patterns, true, MatchedCriterionKind::Pattern],
             [self::matchSuffix($context, $suffix), $suffix, true, MatchedCriterionKind::Suffix],
             [self::matchAttributes($context, $attributes), $attributes, $context->declarationAnalysed, MatchedCriterionKind::Attribute],
             [self::matchMemberAttributes($context, $memberAttributes), $memberAttributes, $context->declarationAnalysed, MatchedCriterionKind::MemberAttribute],
             [self::matchImplements($context, $implements), $implements, $interfacesKnown, MatchedCriterionKind::Implements],
             [self::matchExtends($context, $extends), $extends, $parentChainKnown, MatchedCriterionKind::Extends],
-        ];
+        ]);
+    }
 
+    /** @param list<array{0: ?MatchedCriterion, 1: list<string>, 2: bool, 3: MatchedCriterionKind}> $kinds */
+    private static function evaluateKinds(array $kinds): CriteriaEvaluation
+    {
         $declaredKinds = 0;
         $matched = [];
         $undecidable = [];
@@ -131,19 +138,12 @@ final class LayerCriteriaMatcher
             return;
         }
 
-        $declared = [];
-        if ($attributes !== []) {
-            $declared[] = 'attributes';
-        }
-        if ($memberAttributes !== []) {
-            $declared[] = 'member_attributes';
-        }
-        if ($implements !== []) {
-            $declared[] = 'implements';
-        }
-        if ($extends !== []) {
-            $declared[] = 'extends';
-        }
+        $declared = array_keys(array_filter([
+            'attributes' => $attributes,
+            'member_attributes' => $memberAttributes,
+            'implements' => $implements,
+            'extends' => $extends,
+        ], static fn(array $criteria): bool => $criteria !== []));
 
         if ($declared === []) {
             return;
@@ -232,6 +232,14 @@ final class LayerCriteriaMatcher
             $exclude->implements,
             $exclude->extends,
         );
+    }
+
+    /** @param list<string> $patterns */
+    private static function evaluatePatterns(ClassContext $context, array $patterns): CriteriaEvaluation
+    {
+        $pattern = self::matchPatterns($context, $patterns);
+
+        return new CriteriaEvaluation($pattern === null ? [] : [$pattern], [], $patterns === [] ? 0 : 1);
     }
 
     /**
