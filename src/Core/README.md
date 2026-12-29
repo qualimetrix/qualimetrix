@@ -684,10 +684,11 @@ level.
 
 Within a same-build worker result, `SymbolPath` transfers its four nullable
 components and the project flag as a tuple. `DeclarationPath` carries its
-logical symbol, file and integer rank. PHP can share the symbol and file
-references within one message. Reconstruction checks the declaration kind
-and rank and avoids keeping PHP's default unserialized property tables on
-these frequently repeated values. This representation is internal to the
+logical symbol, file and integer rank. `LogicalClassPath` carries its class
+symbol alone and checks the symbol kind again on restoration. PHP can share
+symbol and file references within one message. Reconstruction checks the
+declaration kind and rank and avoids keeping PHP's default unserialized
+property tables on these repeated values. This representation is internal to the
 running processes. Canonical strings and the DataBag grammar are unchanged.
 
 ### MetricSubjectCodec
@@ -1045,6 +1046,9 @@ publication primitive for immediate replacement,
 and `HeldLock::acquire()` holds a named lock without truncating it, using a
 monotonic acquisition deadline. Native lock contention waits; another native
 lock failure refuses immediately with its cause.
+When a competing writer creates an absent lock, acquisition accepts a regular
+file only at the same resolved path under the same directory identities.
+Retries remain bound to the first accepted file.
 `HeldLock::pending()` lets the caller register `release()` before `acquireFor()`.
 That same object holds each descriptor before attempting the lock, including
 the interval between successful acquisition and name verification. Release

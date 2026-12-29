@@ -29,9 +29,12 @@ final readonly class Dependency
 
     /**
      * @param DeclarationPath $source Exact source declaration identity
+     * @param LogicalClassPath $logicalSource Canonicalization can change this projection independently of the declaration.
      * @param LogicalClassPath $target Logical class identity of the dependency target
      * @param DependencyType $type The type of dependency relationship
      * @param DependencyLocationInterface $location Where in the source code this dependency occurs
+     * @param TypeShape|AttributeSite|null $syntax Type syntax and attribute placement are mutually exclusive
+     *                                             on a single occurrence, including after worker transfer.
      * @param int $facts Occurrence facts retained together when the graph canonicalizes endpoints.
      *                   Declaration readers skip nested anonymous declarations and distinguish
      *                   interface parents from class parents; coupling still sees all three.
@@ -45,10 +48,7 @@ final readonly class Dependency
         TypeShape|AttributeSite|null $syntax,
         private int $facts = 0,
     ) {
-        $this->shape = $syntax instanceof TypeShape ? $syntax : null;
-        $this->attributeSite = $syntax instanceof AttributeSite ? $syntax : null;
-        $this->describesNestedAnonymousClass = ($facts & self::NESTED_ANONYMOUS) !== 0;
-        $this->interfaceExtends = ($facts & self::INTERFACE_PARENT) !== 0;
+        [$this->shape, $this->attributeSite, $this->describesNestedAnonymousClass, $this->interfaceExtends] = self::occurrenceFacts($syntax, $facts);
     }
 
     public static function ofKind(
@@ -162,5 +162,33 @@ final readonly class Dependency
     public function targetLogical(): SymbolPath
     {
         return $this->target->symbolPath;
+    }
+
+    /** @return array{?TypeShape, ?AttributeSite, bool, bool} */
+    private static function occurrenceFacts(TypeShape|AttributeSite|null $syntax, int $facts): array
+    {
+        return [
+            $syntax instanceof TypeShape ? $syntax : null,
+            $syntax instanceof AttributeSite ? $syntax : null,
+            ($facts & self::NESTED_ANONYMOUS) !== 0,
+            ($facts & self::INTERFACE_PARENT) !== 0,
+        ];
+    }
+
+    /**
+     * A temporary tuple avoids retaining a PHP property table per worker occurrence.
+     *
+     * @return array{DeclarationPath, LogicalClassPath, LogicalClassPath, DependencyType, DependencyLocationInterface, TypeShape|AttributeSite|null, int}
+     */
+    public function __serialize(): array
+    {
+        return [$this->source, $this->logicalSource, $this->target, $this->type, $this->location, $this->shape ?? $this->attributeSite, $this->facts];
+    }
+
+    /** @param array{DeclarationPath, LogicalClassPath, LogicalClassPath, DependencyType, DependencyLocationInterface, TypeShape|AttributeSite|null, int} $data */
+    public function __unserialize(array $data): void
+    {
+        [$this->source, $this->logicalSource, $this->target, $this->type, $this->location, $syntax, $this->facts] = $data;
+        [$this->shape, $this->attributeSite, $this->describesNestedAnonymousClass, $this->interfaceExtends] = self::occurrenceFacts($syntax, $this->facts);
     }
 }

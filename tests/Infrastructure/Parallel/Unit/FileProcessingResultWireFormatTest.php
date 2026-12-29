@@ -164,7 +164,7 @@ final class FileProcessingResultWireFormatTest extends TestCase
                         'line' => 2,
                     ],
                 ],
-                dependencies: [$dependency, $interfaceParent, $documented],
+                dependencies: [$dependency, $interfaceParent, $documented, $dependency],
                 suppressions: [$suppression],
                 thresholdOverrides: [$override],
                 thresholdDiagnostics: [$diagnostic],
@@ -183,7 +183,9 @@ final class FileProcessingResultWireFormatTest extends TestCase
         self::assertEquals($callable, $restored->callableMetrics()[0]);
         self::assertSame(4, $restored->classMetrics()['class']['metrics']->get('complexity.wmc'));
         self::assertSame(3, $restored->namespaceMetrics()['namespace:One']['metrics']->get('size.loc'));
-        self::assertEquals($dependency, $restored->dependencies()[0]);
+        self::assertEquals($result->dependencies(), $restored->dependencies());
+        self::assertSame($restored->dependencies()[0], $restored->dependencies()[3]);
+        self::assertSame($restored->filePath, $restored->dependencies()[0]->location->file());
         self::assertEquals($classLike, $restored->classLikeDeclarations()[0]);
         self::assertSame('One\\Thing', $restored->classLikeDeclarations()[0]->declaration->logical->toString());
         self::assertSame('Canonical\\Thing', $restored->classLikeDeclarations()[0]->logical->symbolPath->toString());

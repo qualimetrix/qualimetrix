@@ -515,6 +515,16 @@ final class ComputedMetricsConfigResolverTest extends TestCase
     }
 
     #[Test]
+    public function itRefusesAQuotedNumericMetricKeyAsAnUnknownKey(): void
+    {
+        self::expectException(RuntimeException::class);
+        self::expectExceptionMessage('references unknown metric key "10"');
+        $this->resolve([
+            'computed.example' => ['formula' => 'm["10"] ?? 1', 'levels' => ['class']],
+        ]);
+    }
+
+    #[Test]
     public function itThrowsForATypoedMetricKey(): void
     {
         self::expectException(RuntimeException::class);

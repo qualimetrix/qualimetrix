@@ -7,6 +7,12 @@ Rewrite an entry in place when the decision changes; history is in Git.
 loaded.** Each worker starts with its own PHP settings, error log and output
 streams. This lets qmx say why a worker died and keep the damage to one file.
 
+**Unix worker sockets stay in a private directory under the chosen temporary
+root.** PHP can silently truncate a long socket name, losing randomness and
+leaving a socket behind on close. Refuse an overlong address before binding.
+Moving to a shared root ignores the caller's choice; TCP would also expose
+the listener to other local users.
+
 **An explicit worker count is a promise.** If the first worker cannot start, a run
 with an explicit count above one is refused, while automatic selection warns and
 continues in one process. Falling back silently was rejected: the user would

@@ -11,12 +11,14 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\Parallel\WorkerContextFactory;
+use Qualimetrix\Infrastructure\Parallel\WorkerIpc;
 use Qualimetrix\Infrastructure\Parallel\WorkerNotes;
 use Qualimetrix\Infrastructure\Parallel\WorkerRequest;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
 #[CoversClass(WorkerContextFactory::class)]
+#[CoversClass(WorkerIpc::class)]
 final class WorkerContextFactoryTest extends TestCase
 {
     #[Test]
@@ -28,7 +30,7 @@ final class WorkerContextFactoryTest extends TestCase
         if (\DIRECTORY_SEPARATOR !== '/') {
             self::markTestSkipped('Literal wildcard filenames require a POSIX host.');
         }
-        $root = '/tmp/qmx-w-' . bin2hex(random_bytes(6));
+        $root = self::shortRoot();
         $directory = $root . '/' . $name;
         $sibling = $root . '/w1';
         mkdir($directory, 0700, true);
@@ -65,12 +67,118 @@ PHP;
             self::assertTrue($record['siblingExists']);
             self::assertSame('', $process->getErrorOutput());
         } finally {
-            $entries = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
-            foreach ($entries as $entry) {
-                $entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
-            }
-            rmdir($root);
+            self::removeRoot($root);
         }
+    }
+
+    #[Test]
+    #[TestWith([60])]
+    #[TestWith([61])]
+    #[TestWith([63])]
+    #[TestWith([80, true])]
+    #[TestWith([88])]
+    #[TestWith([89, true])]
+    #[TestWith([92])]
+    #[TestWith([93, true])]
+    public function itBoundsTheUnixSocketBeforeStartingAndRemovesOnlyItsOwnEntries(int $bytes, bool $multibyte = false): void
+    {
+        if (\DIRECTORY_SEPARATOR !== '/') {
+            self::markTestSkipped('Unix socket path limits require a POSIX host.');
+        }
+        $root = self::shortRoot();
+        $prefix = $root . '/' . ($multibyte ? 'é' : '');
+        $directory = str_pad($prefix, $bytes, 'x');
+        mkdir($directory, 0700, true);
+        $script = $root . '/worker.php';
+        file_put_contents($script, '<?php return static fn(): string => AMP_CONTEXT;');
+        $control = $directory . '/amp-parallel-ipc-existing.s';
+        file_put_contents($control, 'keep');
+        $coordinator = <<<'PHP'
+require $argv[1];
+$notes = new \Qualimetrix\Infrastructure\Parallel\WorkerNotes(new \Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream());
+try {
+    $factory = new \Qualimetrix\Infrastructure\Parallel\WorkerContextFactory(new \Qualimetrix\Infrastructure\Parallel\WorkerRequest(2, '--workers=2'), $notes, new \Psr\Log\NullLogger());
+} catch (\Qualimetrix\Infrastructure\Parallel\WorkerStartFailure $failure) {
+    echo $failure->getMessage();
+    exit(3);
+}
+try {
+    $sockets = [];
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(sys_get_temp_dir(), FilesystemIterator::SKIP_DOTS)) as $entry) {
+        if ($entry->getType() === 'socket') {
+            $sockets[] = [$entry->getPath(), fileperms($entry->getPath()) & 0777];
+        }
+    }
+    echo json_encode([$factory->start($argv[2])->join(), $factory->start($argv[2])->join(), $sockets], JSON_THROW_ON_ERROR);
+} finally {
+    $factory->close();
+    $factory->close();
+}
+PHP;
+        try {
+            self::assertSame($bytes, \strlen($directory));
+            $process = new \Symfony\Component\Process\Process([\PHP_BINARY, '-d', 'sys_temp_dir=' . $directory, '-r', $coordinator, \dirname(__DIR__, 4) . '/vendor/autoload.php', $script]);
+            $process->run();
+            self::assertSame('', $process->getErrorOutput());
+            if ($bytes > (\PHP_OS_FAMILY === 'Linux' ? 92 : 88)) {
+                self::assertSame(3, $process->getExitCode(), $process->getOutput());
+                self::assertStringContainsString($directory, $process->getOutput());
+                self::assertStringContainsString('sys_temp_dir', $process->getOutput());
+                self::assertStringContainsString('TMPDIR', $process->getOutput());
+                self::assertStringContainsString('--workers=2', $process->getOutput());
+            } else {
+                self::assertSame(0, $process->getExitCode(), $process->getOutput());
+                [$first, $second, $sockets] = json_decode($process->getOutput(), true, flags: \JSON_THROW_ON_ERROR);
+                self::assertSame(['process', 'process'], [$first, $second]);
+                self::assertCount(1, $sockets);
+                self::assertSame($directory, \dirname($sockets[0][0]));
+                self::assertSame(0700, $sockets[0][1]);
+            }
+            self::assertSame(['.', '..', basename($control)], scandir($directory));
+            self::assertSame('keep', file_get_contents($control));
+        } finally {
+            self::removeRoot($root);
+        }
+    }
+
+    #[Test]
+    public function itLeavesAReplacementAtTheBoundSocketNameAlone(): void
+    {
+        if (\DIRECTORY_SEPARATOR !== '/') {
+            self::markTestSkipped('Requires a Unix socket.');
+        }
+        $ipc = new WorkerIpc();
+        $socket = substr($ipc->hub->getUri(), \strlen('unix://'));
+        self::assertSame('socket', filetype($socket));
+        unlink($socket);
+        file_put_contents($socket, 'replacement');
+        try {
+            $ipc->close();
+            $ipc->close();
+            self::assertFileExists($socket);
+            self::assertSame('replacement', file_get_contents($socket));
+        } finally {
+            if (is_file($socket)) {
+                unlink($socket);
+                rmdir(\dirname($socket));
+            }
+        }
+    }
+
+    private static function shortRoot(): string
+    {
+        $parent = sys_get_temp_dir();
+        $suffix = '/qmx-w-' . bin2hex(random_bytes(6));
+        return (\strlen($parent . $suffix . '/') < 60 ? $parent : '/tmp') . $suffix;
+    }
+
+    private static function removeRoot(string $root): void
+    {
+        $entries = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+        foreach ($entries as $entry) {
+            $entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
+        }
+        rmdir($root);
     }
 
     #[Test]
@@ -188,6 +296,7 @@ PHP;
         $process->run();
         self::assertSame(3, $process->getExitCode(), $process->getErrorOutput());
         self::assertStringContainsString('cannot open local worker IPC', $process->getOutput());
+        self::assertStringContainsString('/dev/null', $process->getOutput());
         self::assertStringContainsString('--workers=2', $process->getOutput());
         self::assertStringContainsString('--workers=0', $process->getOutput());
         self::assertSame('', $process->getErrorOutput());

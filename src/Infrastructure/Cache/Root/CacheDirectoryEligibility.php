@@ -7,6 +7,7 @@ namespace Qualimetrix\Infrastructure\Cache\Root;
 use Qualimetrix\Core\FileTarget\FileTargetFailure;
 use Qualimetrix\Core\FileTarget\FileTargetFailureKind;
 use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
+use Qualimetrix\Core\FileTarget\TargetKind;
 use Qualimetrix\Core\Path\AbsolutePath;
 
 final class CacheDirectoryEligibility
@@ -55,12 +56,36 @@ final class CacheDirectoryEligibility
     private static function targetReason(string $path): ?string
     {
         try {
-            TargetPath::resolve($path);
+            self::targetKind($path);
         } catch (FileTargetFailure $failure) {
-            return $failure->kind === FileTargetFailureKind::Directory ? null : $failure->getMessage();
+            return $failure->getMessage();
         }
 
         return null;
+    }
+
+    /** A directory may have appeared since the caller observed a missing component. */
+    public static function isAbsent(string $path): bool
+    {
+        return match (self::targetKind($path)) {
+            TargetKind::Absent => true,
+            null => false,
+            default => throw new CacheRootUntrusted('Expected a directory or an absent cache path: ' . $path),
+        };
+    }
+
+    /** Core reports a directory as a refusal because it cannot be a file target. */
+    private static function targetKind(string $path): ?TargetKind
+    {
+        try {
+            return TargetPath::resolve($path)->kind;
+        } catch (FileTargetFailure $failure) {
+            if ($failure->kind !== FileTargetFailureKind::Directory) {
+                throw $failure;
+            }
+
+            return null;
+        }
     }
 
     private static function accessReason(string $path): ?string

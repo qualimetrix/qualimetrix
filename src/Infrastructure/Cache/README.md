@@ -182,6 +182,8 @@ path behind any trusted links. Links inside `snapshots/` refuse. `ProjectDirecto
 `snapshots/<SHA-256 of canonical working root>/` directory and one stable
 `.lock` there. Reads never create directories or a lock. A project without
 published names can have an interrupted first stage and no lock.
+Concurrent directory creation requires a fresh successful stat, physical
+path and trust checks before continuing through the remaining components.
 
 `PendingFile` batches small chunks up to 64 KiB during publication.
 Core seals the private sibling before lock acquisition. Under the

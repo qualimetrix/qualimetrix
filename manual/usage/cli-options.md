@@ -770,11 +770,20 @@ bin/qmx check src/ --workers=4
 !!! tip
     Use `--workers=1` for debugging or single-process environments. `--workers=0` disables parallelism (sequential execution). Worker transport uses processes, not threads or forks. It requires `proc_open` and, outside Windows, `ext-posix`. On an eligible run, an explicit count above one refuses with environment exit 3 if the first worker cannot start or answer within 10 seconds; automatic selection warns and falls back to sequential processing. `NUMBER_OF_PROCESSORS` is read only on Windows and must be a positive decimal integer there.
 
+On Unix, workers need a private socket under PHP's temporary directory.
+Keep the directory path within 88 bytes on macOS and 92 bytes on Linux.
+If startup reports a long socket path, shorten PHP's `sys_temp_dir`
+or, when unset, `TMPDIR`. You can also use `--workers=0`.
+
 ### `--memory-limit`
 
 Set the PHP memory limit for analysis. By default, PHP's `memory_limit` from `php.ini` is used.
 
 The limit governs the worker processes too (see [`--workers`](#--workers--w)), where files are parsed and measured. A worker that runs out of memory fails the file it held: the run reports that file as failed, exits with code 4, and the failure names the limit the workers ran with; PHP's own "Allowed memory size … exhausted" line appears on stderr.
+
+The main process also needs room for the collected results and the final
+document. If a large `--format=metrics` report reaches the limit, try
+`--workers=0` to avoid transferring results between processes.
 
 ```bash
 # Set memory limit to 1GB for large projects

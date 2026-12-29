@@ -555,6 +555,13 @@ the extraction family. Parallel worker bootstrapping reconstructs the participan
 same internal configuration used sequentially; it does not serialize a visitor
 or allow other modules to import extraction internals.
 
+Same-build worker messages transfer `Dependency` and `DependencyLocation` as
+tuples to avoid retaining PHP property tables for every occurrence. Keep the
+exact declaration and both logical endpoints separate. Each edge retains its
+location object, carries one optional syntax value and restores flags from the
+same bits used during extraction. Extraction locations recheck the positive
+line on restoration. Snapshot records have their own codec.
+
 ## Test ownership
 
 The module owns these Unit test classes under

@@ -205,7 +205,8 @@ final class ComputedMetricExpression implements ComputedMetricExpressionInterfac
      */
     public function keysOf(string $formula): array
     {
-        return array_keys(array_fill_keys($this->accesses($formula), true));
+        // PHP coerces integer-looking array keys before the catalog can diagnose them.
+        return array_values(array_unique($this->accesses($formula)));
     }
 
     /**

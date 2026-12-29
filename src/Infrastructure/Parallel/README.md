@@ -129,6 +129,12 @@ PHP notes only on stderr; other lines remain visible as worker diagnostics.
 error handler and shutdown note. Console retains only the coordinator's memory
 refusal, keeping dependencies in the Console-to-Parallel direction.
 
+`WorkerIpc` owns one `SocketIpcHub` per pool. On Unix the socket lives in
+its own private directory under the configured temporary root. The full
+pathname must fit before binding: 107 bytes on Linux, 103 elsewhere, including
+15 bytes for the private directory and socket. Windows uses IPv4 loopback.
+The startup logs have a separate lifetime and directory.
+
 An unavailable local IPC socket or startup-log directory is a worker startup
 failure. An explicit worker count is refused with its native cause; automatic
 selection warns once and collects in-process. A partially opened IPC hub is
