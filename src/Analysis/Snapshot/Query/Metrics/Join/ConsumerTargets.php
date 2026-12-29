@@ -6,7 +6,7 @@ namespace Qualimetrix\Analysis\Snapshot\Query\Metrics\Join;
 
 use Closure;
 
-final class ConsumerTargets
+final class ConsumerTargets implements OccurrenceRanking
 {
     /** @var array<string,array<string,string>> */
     private array $owners = [];
@@ -16,11 +16,11 @@ final class ConsumerTargets
     private array $unknown = [];
 
     /** @param Closure(int):void $checkpoint */
-    public function __construct(private readonly int $limit, private readonly Closure $checkpoint) {}
+    public function __construct(private readonly JoinPopulation $population, private readonly int $limit, private readonly Closure $checkpoint) {}
 
-    public function observe(JoinPopulation $population, string $source, string $target, ?string $reason): string
+    public function observe(int $ordinal, string $source, string $target, ?string $reason): string
     {
-        $paths = $population->declarations($target);
+        $paths = $this->population->declarations($target);
         if ($reason !== null) {
             if ($paths !== []) {
                 $this->exclude($target, $paths);
@@ -28,8 +28,8 @@ final class ConsumerTargets
 
             return $reason;
         }
-        $from = $population->owner($source);
-        if ($from === $population->owner($target)) {
+        $from = $this->population->owner($source);
+        if ($from === $this->population->owner($target)) {
             return 'same';
         }
         $subject = $paths[0];

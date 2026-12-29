@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\ConsumerTargets;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\JoinPopulation;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\MarkedSources;
+use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\OccurrenceRanking;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\SiteCounts;
 
 /**
@@ -19,7 +20,7 @@ use Qualimetrix\Analysis\Snapshot\Query\Metrics\Join\SiteCounts;
  */
 final readonly class MetricJoin
 {
-    private ConsumerTargets|MarkedSources $ranking;
+    private OccurrenceRanking $ranking;
     private SiteCounts $counts;
     private bool $provisional;
 
@@ -42,7 +43,7 @@ final readonly class MetricJoin
         $population = new JoinPopulation($input, $checkpoint);
         $this->counts = new SiteCounts($mode);
         $this->ranking = $mode === 'consumers'
-            ? new ConsumerTargets($limit, $checkpoint)
+            ? new ConsumerTargets($population, $limit, $checkpoint)
             : new MarkedSources(
                 $input['dependencies'],
                 $population,
@@ -55,9 +56,7 @@ final readonly class MetricJoin
             $source = $population->names->endpoint($edge->sourceLogical()->toString());
             $target = $population->names->endpoint($edge->targetLogical()->toString());
             $reason = $this->counts->exclusion($population, $source, $target);
-            $this->counts->record($this->ranking instanceof ConsumerTargets
-                ? $this->ranking->observe($population, $source, $target, $reason)
-                : $this->ranking->observe($ordinal, $source, $target, $reason));
+            $this->counts->record($this->ranking->observe($ordinal, $source, $target, $reason));
         }
     }
 

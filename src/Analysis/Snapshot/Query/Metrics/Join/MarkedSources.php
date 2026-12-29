@@ -7,7 +7,7 @@ namespace Qualimetrix\Analysis\Snapshot\Query\Metrics\Join;
 use Closure;
 
 /** @phpstan-import-type Occurrences from JoinPopulation */
-final class MarkedSources
+final class MarkedSources implements OccurrenceRanking
 {
     /** @var array<string,int> */
     private array $counts = [];

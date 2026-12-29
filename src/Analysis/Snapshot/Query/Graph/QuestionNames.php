@@ -30,7 +30,13 @@ final readonly class QuestionNames
     /** A recorded endpoint must resolve exactly, without interactive short-name hints. */
     public function endpoint(string $spelling): string
     {
-        return $this->canonicalByFold[ClassNameSpelling::fold($spelling)]
+        return self::canonical($this->canonicalByFold, $spelling);
+    }
+
+    /** @param array<string,string> $canonicalByFold */
+    public static function canonical(array $canonicalByFold, string $spelling): string
+    {
+        return $canonicalByFold[ClassNameSpelling::fold($spelling)]
             ?? throw new UnexpectedValueException('Missing graph endpoint.');
     }
 
