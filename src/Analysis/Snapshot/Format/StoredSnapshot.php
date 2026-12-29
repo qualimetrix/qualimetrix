@@ -15,6 +15,8 @@ use UnexpectedValueException;
 /** @phpstan-import-type Summary from SnapshotSelection */
 final class StoredSnapshot
 {
+    public const int MAX_METRIC_ANSWER_BYTES = 536_870_912;
+
     private ?LoadedSnapshot $loaded = null;
 
     /**
@@ -45,6 +47,18 @@ final class StoredSnapshot
             );
         } catch (RuntimeException $error) {
             throw SnapshotReadFailure::during('measurements', $error);
+        }
+    }
+
+    public function reserveMetricAnswer(int $bytes): void
+    {
+        if ($bytes > self::MAX_METRIC_ANSWER_BYTES) {
+            throw new SnapshotReadFailure('Metric answer too large. Reduce --limit.');
+        }
+        try {
+            $this->session->checkpoint($bytes);
+        } catch (RuntimeException $error) {
+            throw SnapshotReadFailure::during('metric answer', $error);
         }
     }
 

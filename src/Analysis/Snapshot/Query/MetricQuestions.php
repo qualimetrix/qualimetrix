@@ -13,7 +13,6 @@ use Qualimetrix\Analysis\Snapshot\Query\Graph\QuestionNames;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\MetricJoin;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\MetricRanking;
 use Qualimetrix\Analysis\Snapshot\Query\Metrics\RankCriteria;
-use RuntimeException;
 
 final readonly class MetricQuestions
 {
@@ -52,15 +51,7 @@ final readonly class MetricQuestions
             $data['guidance'] = 'Create a measured snapshot with check --snapshot or snapshot:create.';
         }
         $answer = $summary + $data;
-        $bytes = self::renderBytes($answer);
-        try {
-            $checkpoint($bytes);
-        } catch (RuntimeException $error) {
-            if (!str_contains($error->getMessage(), 'memory_limit')) {
-                throw $error;
-            }
-            throw new InvalidArgumentException('Insufficient memory for the metric answer. Reduce --limit or check PHP memory_limit.', previous: $error);
-        }
+        $stored->reserveMetricAnswer(self::renderBytes($answer));
 
         return $answer;
     }
@@ -74,7 +65,7 @@ final readonly class MetricQuestions
     private function ranking(RankCriteria $criteria, Closure $rank, StoredSnapshot $stored, Closure $checkpoint): array
     {
         if ($criteria->view !== null && !\in_array($criteria->view, $stored->summary['views'], true)) {
-            throw new InvalidArgumentException('Unknown architecture view. Use snapshot:show to list the saved views.');
+            throw new InvalidArgumentException('Unknown architecture view. Use snapshot:show ID with the same snapshot ID and cache directory to list saved views.');
         }
         $loaded = $criteria->mode === null ? null : $stored->graph();
         $data = $rank($criteria->key, $criteria->level, $this->limit, $loaded);
@@ -144,8 +135,8 @@ final readonly class MetricQuestions
         $bytes = 512;
         foreach ($value as $item) {
             $bytes += self::renderBytes($item);
-            if ($bytes > 536_870_912) {
-                throw new InvalidArgumentException('Metric answer too large. Reduce --limit.');
+            if ($bytes > StoredSnapshot::MAX_METRIC_ANSWER_BYTES) {
+                return $bytes;
             }
         }
 

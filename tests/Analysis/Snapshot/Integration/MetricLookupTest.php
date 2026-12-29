@@ -14,14 +14,17 @@ use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotReadFailure;
 use Qualimetrix\Analysis\Snapshot\Format\MeasurementReader;
 use Qualimetrix\Analysis\Snapshot\Format\ObservationReader;
 use Qualimetrix\Analysis\Snapshot\Format\RecordLine;
+use Qualimetrix\Analysis\Snapshot\Format\StoredSnapshot;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Cache\Snapshot\ProjectFiles;
 use Qualimetrix\Infrastructure\Console\Snapshot\CaptureInvocation;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotAnalysis;
 use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
+use RuntimeException;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\Filesystem\Filesystem;
@@ -62,6 +65,27 @@ final class MetricLookupTest extends TestCase
             $this->invocation->close();
         }
         (new Filesystem())->remove([$this->root, $this->root . '-cache']);
+    }
+
+    #[Test]
+    public function itKeepsTheRenderBudgetRefusalOperational(): void
+    {
+        [$files, $build, $id] = $this->capture();
+        $original = (new ObservationReader($this->limits, $build, new AssignmentStream()))
+            ->stored($this->source, $files->projectKey(), $id);
+        $session = $this->createMock(ImageSessionInterface::class);
+        $session->expects(self::once())->method('checkpoint')->with(1024)
+            ->willThrowException(new RuntimeException('Insufficient memory. Check PHP memory_limit.'));
+        $stored = new StoredSnapshot($original->summary, $session, static fn() => self::fail('Unexpected graph load.'));
+        try {
+            $stored->reserveMetricAnswer(StoredSnapshot::MAX_METRIC_ANSWER_BYTES + 1);
+            self::fail('Oversized answer accepted.');
+        } catch (SnapshotReadFailure $error) {
+            self::assertStringContainsString('--limit', $error->getMessage());
+        }
+        $this->expectException(SnapshotReadFailure::class);
+        $this->expectExceptionMessage('--limit');
+        $stored->reserveMetricAnswer(1024);
     }
 
     #[Test]
