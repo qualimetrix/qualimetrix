@@ -50,7 +50,7 @@ final class RecordedMeasurements
         return [
             'status' => $mode === 'full' ? 'available' : 'unavailable',
             'mode' => $mode, 'reason' => $reason, 'scope' => $this->scope,
-            'reasons' => $this->reasons->result(), 'exclusions' => compact('excluded', 'generated'),
+            'reasons' => $this->reasons->result(), 'recordedExclusions' => compact('excluded', 'generated'),
         ];
     }
 

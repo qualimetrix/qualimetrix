@@ -178,7 +178,7 @@ final class SnapshotQueriesTest extends TestCase
             self::assertSame($selection === 'partial', str_contains($result['stderr'], 'incomplete analysis'));
             self::assertSame($scope, $answer['measurement']['scope']);
             self::assertSame($reason === null ? [] : [$reason], $answer['measurement']['reasons']['items']);
-            self::assertSame(['excluded' => 0, 'generated' => 0], $answer['measurement']['exclusions']);
+            self::assertSame(['excluded' => 0, 'generated' => 0], $answer['measurement']['recordedExclusions']);
             self::assertSame($outside ? 0 : 1, $answer['join']['total']);
             if ($mode === 'consumers') {
                 self::assertSame($outside ? 0 : 1, $answer['join']['positive']);
