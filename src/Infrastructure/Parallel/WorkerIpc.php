@@ -15,12 +15,23 @@ final class WorkerIpc
 {
     public readonly SocketIpcHub $hub;
     private ?string $directory = null;
+    /** @var array{int,int}|null */
+    private ?array $directoryId = null;
+    /** @var array{int,int}|null */
+    private ?array $socketId = null;
+
+    private function __clone() {}
 
     public function __construct()
     {
         $address = \PHP_OS_FAMILY === 'Windows' ? 'tcp://127.0.0.1:0' : $this->unixAddress();
         try {
-            $this->hub = new SocketIpcHub(listen($address));
+            $server = listen($address);
+            if ($this->directory !== null) {
+                $this->socketId = self::identity($this->directory . '/s', 0140000)
+                    ?? throw new SocketException('cannot identify worker socket');
+            }
+            $this->hub = new SocketIpcHub($server);
         } catch (Throwable $failure) {
             $this->cleanup();
             throw $failure;
@@ -39,14 +50,22 @@ final class WorkerIpc
         $directory = rtrim($root, '/') . '/' . strtr(base64_encode(random_bytes(9)), '+/', '-_');
         $path = $directory . '/s';
         // PHP can silently truncate sun_path on bind. Reserve the terminating NUL.
-        if (\strlen($path) > (\PHP_OS_FAMILY === 'Linux' ? 107 : 103)) {
-            throw new SocketException('Unix socket path too long; use a shorter TMPDIR');
+        $limit = \PHP_OS_FAMILY === 'Linux' ? 107 : 103;
+        if (\strlen($path) > $limit) {
+            throw new SocketException(\sprintf(
+                'Unix socket path under "%s" is too long (%d bytes, maximum %d); shorten sys_temp_dir or TMPDIR',
+                $root,
+                \strlen($path),
+                $limit,
+            ));
         }
         [$created, $warning] = NativeCall::attempt(static fn(): bool => mkdir($directory, 0700));
         if (!$created) {
-            throw new SocketException($warning ?? 'cannot create private socket directory');
+            throw new SocketException('cannot create private socket directory under "' . $root . '": ' . ($warning ?? 'unknown error'));
         }
         $this->directory = $directory;
+        $this->directoryId = self::identity($directory, 0040000)
+            ?? throw new SocketException('cannot identify private socket directory');
         return 'unix://' . $path;
     }
 
@@ -71,10 +90,26 @@ final class WorkerIpc
             return;
         }
         $this->directory = null;
-        $path = $directory . '/s';
-        if (file_exists($path)) {
-            unlink($path);
+        if ($this->directoryId === null || self::identity($directory, 0040000) !== $this->directoryId) {
+            return;
         }
-        rmdir($directory);
+        $path = $directory . '/s';
+        if ($this->socketId !== null && self::identity($path, 0140000) === $this->socketId) {
+            NativeCall::attempt(static fn() => unlink($path));
+        }
+        // A replacement entry keeps the directory non-empty and belongs to someone else.
+        NativeCall::attempt(static fn() => rmdir($directory));
+    }
+
+    /** @return array{int,int}|null */
+    private static function identity(string $path, int $type): ?array
+    {
+        clearstatcache(true, $path);
+        [$stat, $warning] = NativeCall::attempt(static fn() => lstat($path));
+        if ($stat === false || $warning !== null || ($stat['mode'] & 0170000) !== $type || $stat['ino'] === 0) {
+            return null;
+        }
+
+        return [$stat['dev'], $stat['ino']];
     }
 }

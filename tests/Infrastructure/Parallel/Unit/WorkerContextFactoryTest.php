@@ -11,12 +11,14 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\Parallel\WorkerContextFactory;
+use Qualimetrix\Infrastructure\Parallel\WorkerIpc;
 use Qualimetrix\Infrastructure\Parallel\WorkerNotes;
 use Qualimetrix\Infrastructure\Parallel\WorkerRequest;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
 #[CoversClass(WorkerContextFactory::class)]
+#[CoversClass(WorkerIpc::class)]
 final class WorkerContextFactoryTest extends TestCase
 {
     #[Test]
@@ -120,6 +122,8 @@ PHP;
             self::assertSame('', $process->getErrorOutput());
             if ($bytes > (\PHP_OS_FAMILY === 'Linux' ? 92 : 88)) {
                 self::assertSame(3, $process->getExitCode(), $process->getOutput());
+                self::assertStringContainsString($directory, $process->getOutput());
+                self::assertStringContainsString('sys_temp_dir', $process->getOutput());
                 self::assertStringContainsString('TMPDIR', $process->getOutput());
                 self::assertStringContainsString('--workers=2', $process->getOutput());
             } else {
@@ -137,11 +141,35 @@ PHP;
         }
     }
 
+    #[Test]
+    public function itLeavesAReplacementAtTheBoundSocketNameAlone(): void
+    {
+        if (\DIRECTORY_SEPARATOR !== '/') {
+            self::markTestSkipped('Requires a Unix socket.');
+        }
+        $ipc = new WorkerIpc();
+        $socket = substr($ipc->hub->getUri(), \strlen('unix://'));
+        self::assertSame('socket', filetype($socket));
+        unlink($socket);
+        file_put_contents($socket, 'replacement');
+        try {
+            $ipc->close();
+            $ipc->close();
+            self::assertFileExists($socket);
+            self::assertSame('replacement', file_get_contents($socket));
+        } finally {
+            if (is_file($socket)) {
+                unlink($socket);
+                rmdir(\dirname($socket));
+            }
+        }
+    }
+
     private static function shortRoot(): string
     {
         $parent = sys_get_temp_dir();
         $suffix = '/qmx-w-' . bin2hex(random_bytes(6));
-        return (\strlen($parent . $suffix . '/') <= 60 ? $parent : '/tmp') . $suffix;
+        return (\strlen($parent . $suffix . '/') < 60 ? $parent : '/tmp') . $suffix;
     }
 
     private static function removeRoot(string $root): void
@@ -268,6 +296,7 @@ PHP;
         $process->run();
         self::assertSame(3, $process->getExitCode(), $process->getErrorOutput());
         self::assertStringContainsString('cannot open local worker IPC', $process->getOutput());
+        self::assertStringContainsString('/dev/null', $process->getOutput());
         self::assertStringContainsString('--workers=2', $process->getOutput());
         self::assertStringContainsString('--workers=0', $process->getOutput());
         self::assertSame('', $process->getErrorOutput());

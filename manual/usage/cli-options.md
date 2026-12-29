@@ -772,8 +772,8 @@ bin/qmx check src/ --workers=4
 
 On Unix, workers need a private socket under PHP's temporary directory.
 Keep the directory path within 88 bytes on macOS and 92 bytes on Linux.
-If startup reports a long socket path, set a shorter `TMPDIR` before
-starting PHP or use `--workers=0`.
+If startup reports a long socket path, shorten PHP's `sys_temp_dir`
+or, when unset, `TMPDIR`. You can also use `--workers=0`.
 
 ### `--memory-limit`
 
