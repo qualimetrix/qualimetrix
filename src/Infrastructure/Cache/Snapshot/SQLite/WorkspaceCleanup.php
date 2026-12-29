@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
 
+use Closure;
 use RuntimeException;
 use Throwable;
 
@@ -15,15 +16,30 @@ final class WorkspaceCleanup
 {
     private bool $closed = false;
     private ?WorkspaceFile $journal = null;
+    private readonly WorkspaceDirectory $directory;
+    public readonly WorkspaceFile $image;
 
-    public function __construct(
-        private readonly WorkspaceDirectory $directory,
-        public readonly WorkspaceFile $image,
-    ) {}
+    public function __construct(string $projectRoot)
+    {
+        $this->directory = WorkspaceDirectory::create($projectRoot);
+        try {
+            $this->image = WorkspaceFile::database($this->directory);
+        } catch (Throwable $failure) {
+            $this->directory->remove();
+            throw $failure;
+        }
+    }
 
     public function reserveJournal(): void
     {
-        $this->journal ??= $this->image->journal();
+        if ($this->journal === null) {
+            $restore = self::deferInterrupts();
+            try {
+                $this->journal = $this->image->journal();
+            } finally {
+                $restore();
+            }
+        }
     }
 
     public function journal(): ?WorkspaceFile
@@ -41,17 +57,33 @@ final class WorkspaceCleanup
         if ($this->closed) {
             return;
         }
-        // Removal consumes the held descriptors. Deliver pending interrupts
-        // only after the last identity check and directory removal.
-        $previous = [];
-        $masked = \function_exists('pcntl_sigprocmask') && pcntl_sigprocmask(\SIG_BLOCK, [\SIGINT, \SIGTERM], $previous);
+        $restore = self::deferInterrupts();
         try {
             $this->removeFiles();
         } finally {
-            if ($masked && !pcntl_sigprocmask(\SIG_SETMASK, $previous)) {
-                throw new RuntimeException('Cannot restore the signal mask after snapshot cleanup.');
-            }
+            $restore();
         }
+    }
+
+    /** @return Closure(): void Restore in finally immediately after the ownership change. */
+    public static function deferInterrupts(): Closure
+    {
+        $previous = [];
+        $masked = \function_exists('pcntl_sigprocmask') && pcntl_sigprocmask(\SIG_BLOCK, [\SIGINT, \SIGTERM], $previous);
+        $resume = !$masked && \function_exists('pcntl_async_signals') && pcntl_async_signals(false);
+
+        return static function () use ($masked, $previous, $resume): void {
+            if ($masked && !pcntl_sigprocmask(\SIG_SETMASK, $previous)) {
+                throw new RuntimeException('Cannot restore the signal mask after a snapshot workspace operation.');
+            }
+            if ($resume) {
+                pcntl_async_signals(true);
+                // Re-enabling async delivery alone leaves queued signals pending.
+                if (\function_exists('pcntl_signal_dispatch')) {
+                    pcntl_signal_dispatch();
+                }
+            }
+        };
     }
 
     private function removeFiles(): void

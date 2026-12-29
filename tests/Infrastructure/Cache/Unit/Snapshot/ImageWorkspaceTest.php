@@ -31,6 +31,98 @@ final class ImageWorkspaceTest extends TestCase
 {
     #[Test]
     #[RequiresPhpExtension('pcntl')]
+    #[RequiresPhpExtension('posix')]
+    #[TestWith(['directory'])]
+    #[TestWith(['image'])]
+    #[TestWith(['journal'])]
+    #[TestWith(['remove'])]
+    public function itDefersInterruptsUntilScratchOwnershipIsSettledWithOrWithoutSignalMasks(string $point): void
+    {
+        $script = <<<'PHP'
+            namespace Qualimetrix\Core\FileTarget {
+                function fopen($path, $mode, ...$args) {
+                    $handle = \fopen($path, $mode, ...$args);
+                    if ($handle && str_starts_with($mode, 'x') && str_starts_with($path, sys_get_temp_dir() . '/qmx-')) {
+                        \interrupt('image');
+                    }
+                    return $handle;
+                }
+            }
+            namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite {
+                function mkdir($path, $mode) {
+                    $ok = \mkdir($path, $mode);
+                    if ($ok) {
+                        \interrupt('directory');
+                    }
+                    return $ok;
+                }
+                function fopen($path, $mode) {
+                    $handle = \fopen($path, $mode);
+                    if ($handle && str_ends_with($path, '-journal')) {
+                        \interrupt('journal');
+                    }
+                    return $handle;
+                }
+                function unlink($path) {
+                    if (!str_ends_with($path, '-journal')) {
+                        \interrupt('remove');
+                    }
+                    return \unlink($path);
+                }
+            }
+            namespace {
+                use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageWorkspace;
+                require $argv[1];
+                function interrupt($point) {
+                    if ($point === $GLOBALS['argv'][3]) {
+                        posix_kill(getmypid(), SIGTERM);
+                    }
+                }
+                $handler = static function (int $signal): void {
+                    throw new RuntimeException('interrupted', $signal);
+                };
+                pcntl_signal(SIGTERM, $handler);
+                pcntl_async_signals(true);
+                $workspace = null;
+                try {
+                    $workspace = ImageWorkspace::create($argv[2]);
+                    $workspace->path();
+                    $workspace->close();
+                } catch (RuntimeException $error) {
+                    echo $error->getMessage(), ':', $error->getCode();
+                } finally {
+                    $workspace?->release();
+                }
+                if (!pcntl_async_signals() || pcntl_signal_get_handler(SIGTERM) !== $handler) {
+                    exit(2);
+                }
+                pcntl_async_signals(false);
+                $GLOBALS['argv'][3] = 'none';
+                posix_kill(getmypid(), SIGTERM);
+                $next = ImageWorkspace::create($argv[2]);
+                $next->path();
+                $next->close();
+                if (pcntl_async_signals()) {
+                    exit(3);
+                }
+            }
+            PHP;
+        foreach (['', 'pcntl_sigprocmask'] as $disabled) {
+            $scratch = \constant('QMX_TEST_PROCESS_ROOT') . '/signals-' . bin2hex(random_bytes(6));
+            mkdir($scratch, 0700);
+            $result = ChildProcess::run([
+                \PHP_BINARY, '-d', 'sys_temp_dir=' . $scratch, '-d', 'disable_functions=' . $disabled,
+                '-d', 'zend.exception_ignore_args=0', '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', __DIR__, $point,
+            ]);
+            self::assertSame(0, $result['exitCode'], $result['stderr']);
+            self::assertSame('', $result['stderr']);
+            self::assertSame('interrupted:' . \SIGTERM, $result['stdout']);
+            self::assertSame(['.', '..'], scandir($scratch));
+        }
+    }
+
+    #[Test]
+    #[RequiresPhpExtension('pcntl')]
     public function itMasksInterruptsOnlyDuringRemovalAndRestoresTheCallerStateEvenOnFailure(): void
     {
         $script = <<<'PHP'
