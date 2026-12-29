@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Snapshot\Capture;
 
+use Closure;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
@@ -15,9 +16,16 @@ final class ClosedInstall implements ExternalSupertypeSourceInterface, ExternalC
 {
     private int $position = 0;
     /** @var array<string, true> */
-    private array $used = [];
+    private array $remaining;
 
-    public function __construct(private readonly InstallEvidence $install) {}
+    /** @param (Closure(int): void)|null $checkpoint */
+    public function __construct(private readonly InstallEvidence $install, ?Closure $checkpoint = null)
+    {
+        // Spelling and ancestry share answers. Reserve the key list and set
+        // once, before either caller can translate a lookup failure.
+        $checkpoint?->__invoke(128 * \count($install->answers));
+        $this->remaining = array_fill_keys(array_keys($install->answers), true);
+    }
 
     public function declaredSpelling(string $className): ?string
     {
@@ -45,13 +53,13 @@ final class ClosedInstall implements ExternalSupertypeSourceInterface, ExternalC
     public function exhausted(): bool
     {
         return $this->position === \count($this->install->demands)
-            && \count($this->used) === \count($this->install->answers);
+            && $this->remaining === [];
     }
 
     private function answer(string $name): ExternalSupertypes
     {
         $answer = $this->install->answers[$name] ?? throw new ExternalAnswerUnavailable();
-        $this->used[$name] = true;
+        unset($this->remaining[$name]);
 
         return $answer->answer;
     }

@@ -53,6 +53,7 @@ use Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording;
 use Qualimetrix\Analysis\Snapshot\Format\Document;
 use Qualimetrix\Analysis\Snapshot\Format\ObservationReader;
 use Qualimetrix\Analysis\Snapshot\Format\Publication;
+use Qualimetrix\Analysis\Snapshot\Format\RecordCursor;
 use Qualimetrix\Analysis\Snapshot\Format\RecordLine;
 use Qualimetrix\Analysis\Snapshot\Format\ScopeRecord;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -498,6 +499,8 @@ final class ObservationTest extends TestCase
     #[TestWith(['schedule'])]
     #[TestWith(['roster'])]
     #[TestWith(['install'])]
+    #[TestWith([RecordCursor::class, 'checkMemory'])]
+    #[TestWith([ClosedInstall::class, '__construct'])]
     #[TestWith([GraphRecords::class, 'decode'])]
     #[TestWith([AssignmentStream::class, 'decode'])]
     #[TestWith([AssignmentStream::class, 'verifyCandidate'])]
@@ -512,9 +515,10 @@ final class ObservationTest extends TestCase
         $session = $files->hold($id)(hash('sha256', 'test-build'));
         $guarded = self::createMock(ImageSessionInterface::class);
         $guarded->method('terminal')->willReturn($session->terminal());
-        $sections = new ArrayObject(['current' => '', 'last' => '']);
+        $sections = new ArrayObject(['current' => '', 'last' => '', 'roster' => 'pending']);
         $guarded->method('records')->willReturnCallback(static function (string $name) use ($session, $sections): iterable {
             $sections['current'] = $name;
+            $sections[$name] = 'started';
             yield from $session->records($name);
             $sections['last'] = $name;
             $sections['current'] = '';
@@ -529,6 +533,9 @@ final class ObservationTest extends TestCase
                 return;
             }
             if ($phase === GraphRecords::class && ($sections['last'] !== 'graph' || $sections['current'] !== '')) {
+                return;
+            }
+            if ($phase === RecordCursor::class && ($sections['roster'] !== 'pending' || $bytes === 0)) {
                 return;
             }
             // Select the owner without coupling the test to a number or ordering of allocations.

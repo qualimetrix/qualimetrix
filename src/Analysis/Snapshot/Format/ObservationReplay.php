@@ -41,8 +41,8 @@ final readonly class ObservationReplay
         ) {
             throw new UnexpectedValueException('Snapshot scope contradicts the measured selection.');
         }
-        $closed = new ClosedInstall($install);
         $checkpoint = $cursor->checkpoint;
+        $closed = new ClosedInstall($install, $checkpoint);
         $graph = GraphRecords::decode($cursor->section('graph'), $closed, $entries, $bytes, $checkpoint);
         $records = $cursor->section('views');
         $views = $accepted === null

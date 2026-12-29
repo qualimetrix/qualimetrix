@@ -13,10 +13,43 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\ExternalAnswer
 use Qualimetrix\Analysis\Snapshot\Capture\ClosedInstall;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallAnswer;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallEvidence;
+use RuntimeException;
 
 #[CoversClass(ClosedInstall::class)]
 final class ClosedInstallTest extends TestCase
 {
+    #[Test]
+    public function itReservesTheWholeAnswerIndexBeforeSpellingAndAncestryShareIt(): void
+    {
+        $miss = new InstallAnswer(ExternalSupertypes::notPlaced(), null, null, null);
+        $answers = [];
+        for ($i = 0; $i <= 32; ++$i) {
+            $answers['Type' . $i] = $miss;
+        }
+        $install = new InstallEvidence(true, $answers, ['Type0', 'Type32'], [], false);
+        $failure = new RuntimeException('Insufficient memory.');
+        $caught = null;
+        try {
+            new ClosedInstall($install, static function (int $bytes) use ($failure): void {
+                if ($bytes >= 32 * 80) {
+                    throw $failure;
+                }
+            });
+        } catch (RuntimeException $error) {
+            $caught = $error;
+        }
+        self::assertSame($failure, $caught);
+
+        $reader = new ClosedInstall($install);
+        for ($i = 0; $i < 32; ++$i) {
+            self::assertNull($reader->declaredSpelling('Type' . $i));
+        }
+        self::assertFalse($reader->supertypesOf('Type0')->placed);
+        self::assertFalse($reader->exhausted());
+        self::assertFalse($reader->supertypesOf('Type32')->placed);
+        self::assertTrue($reader->exhausted());
+    }
+
     #[Test]
     public function itRequiresAllQuestionsAndAllAnswersIncludingMisses(): void
     {

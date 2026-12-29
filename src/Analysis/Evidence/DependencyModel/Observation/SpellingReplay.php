@@ -47,8 +47,6 @@ final class SpellingReplay implements ExternalClassSpellingInterface
 
     public function declaredSpelling(string $className): ?string
     {
-        // Each spelling question can add a distinct key to the closed source's used-answer index.
-        $this->growth?->index($this->position);
         $row = $this->lookups[$this->position] ?? null;
         if (!$this->consistent || $row === null || $row[0] !== $className
             || ($this->closed !== null && $this->closed->declaredSpelling($className) !== $row[1])
