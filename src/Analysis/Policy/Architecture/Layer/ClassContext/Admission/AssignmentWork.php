@@ -29,7 +29,7 @@ final class AssignmentWork
     }
 
     /**
-     * Only the line reader starts a local guard after record consumption.
+     * Standalone verification falls back to a local guard when no session checkpoint is supplied.
      *
      * @param (Closure(int):void)|null $checkpoint
      */

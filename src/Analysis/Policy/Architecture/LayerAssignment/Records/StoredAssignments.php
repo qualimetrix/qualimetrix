@@ -23,6 +23,7 @@ final readonly class StoredAssignments implements AssignmentRead
      * @param array<string,true> $edgeEnds
      * @param array<string,AssignmentView> $views
      * @param Closure():AssignmentInput $cursor
+     * @param Closure(int):void $checkpoint
      */
     public function __construct(
         private array $contexts,
@@ -31,7 +32,22 @@ final readonly class StoredAssignments implements AssignmentRead
         private EntryAssignments $entries,
         private Closure $cursor,
         private int $prefix,
+        private Closure $checkpoint,
     ) {}
+
+    public function definitions(string $viewName): array
+    {
+        $view = $this->view($viewName);
+        // Criteria share their lists. Each expanded layer rebuilds a packed exposure list,
+        // with up to twice its final width plus the old buffer during growth.
+        $upcoming = 2048 * \count($view->layers);
+        foreach ($view->layers as $layer) {
+            $upcoming += 48 * \count($layer->exposes() ?? []);
+        }
+        ($this->checkpoint)($upcoming);
+
+        return $view->definitions();
+    }
 
     public static function outcomes(AssignmentInput $input, string $name, int $width): string
     {

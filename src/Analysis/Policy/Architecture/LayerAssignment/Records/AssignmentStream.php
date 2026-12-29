@@ -48,7 +48,7 @@ final class AssignmentStream implements AssignmentRecordsInterface
                 AssignmentWork::forGraphVerification($maxEntries, $maxBytes, $checkpoint),
             );
             $cursor = static fn(): AssignmentInput => new AssignmentInput($records(), new AssignmentWork($maxEntries, $maxBytes, $checkpoint), stored: true);
-            $stored = new StoredAssignments($contexts, $ends, $views, $entries, $cursor, $input->position);
+            $stored = new StoredAssignments($contexts, $ends, $views, $entries, $cursor, $input->position, $checkpoint);
             iterator_count($stored->rows($input));
 
             return $stored;

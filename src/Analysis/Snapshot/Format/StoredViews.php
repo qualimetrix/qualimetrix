@@ -132,7 +132,11 @@ final class StoredViews implements AssignmentRead
 
     public function definitions(string $viewName): array
     {
-        return $this->read()->definitions($viewName);
+        try {
+            return $this->read()->definitions($viewName);
+        } catch (RuntimeException $error) {
+            throw SnapshotReadFailure::during('layer definitions', $error);
+        }
     }
 
     public function explain(string $observedName, string $viewName, int $layerIndex): array

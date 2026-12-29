@@ -528,6 +528,44 @@ final class AssignmentCaptureTest extends TestCase
     }
 
     #[Test]
+    public function itChecksAllExpandedExposureListsAgainstTheOriginalAllowanceBeforeProjection(): void
+    {
+        $source = self::source();
+        $graph = self::graph(array_fill_keys(['App\A\Page', 'App\B\Page', 'App\C\Page', 'App\D\Page'], []));
+        $codec = new AssignmentStream();
+        $refusal = new RuntimeException('Definition projection denied.');
+        foreach ([1, 257] as $width) {
+            $policy = self::policy($source, [[
+                'name' => 'app-{m}', 'patterns' => ['App\{m}\**'], 'exposes' => array_fill(0, $width, 'App\{m}\Api'),
+            ]]);
+            $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000000, 100000000);
+            self::assertNotNull($facts);
+            $rows = iterator_to_array($codec->encode($facts), false);
+            $limit = \PHP_INT_MAX;
+            $checkpoint = static function (int $upcoming) use (&$limit, $refusal): void {
+                if ($upcoming > $limit) {
+                    throw $refusal;
+                }
+            };
+            $stored = $codec->hydrate(static fn(): array => $rows, $graph, [false, false, null], 10000000, 100000000, $checkpoint);
+            $limit = 32000; // Enough for four headers or one wide list, but not four packed lists.
+            if ($width === 1) {
+                self::assertSame($facts->definitions('default'), $stored->definitions('default'));
+                continue;
+            }
+            $caught = null;
+            try {
+                $stored->definitions('default');
+            } catch (RuntimeException $error) {
+                $caught = $error;
+            }
+            self::assertSame($refusal, $caught, 'The combined exposure lists must be admitted together.');
+            $limit = \PHP_INT_MAX;
+            self::assertSame($facts->definitions('default'), $stored->definitions('default'));
+        }
+    }
+
+    #[Test]
     public function itStreamsStoredAnswersEvenWhenReplayingAWideFinalTemplateWouldDisagree(): void
     {
         $source = self::source();
