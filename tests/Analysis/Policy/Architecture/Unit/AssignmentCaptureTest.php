@@ -39,7 +39,9 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\Assign
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\AnalysedDeclarations;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ImplicitStringability;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\ExpansionWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\KnownTypes;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
@@ -56,6 +58,7 @@ use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\EntryAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentInput;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentStream;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\ContextRecords;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\InstanceRecords;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\LayerRecords;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
@@ -410,6 +413,40 @@ final class AssignmentCaptureTest extends TestCase
         }
 
         return $restored;
+    }
+
+    #[Test]
+    #[TestWith([ExpansionWork::class, 'binding'])]
+    #[TestWith([InstanceRecords::class, 'instances'])]
+    #[TestWith([ImplicitStringability::class, 'checkStatusGrowth'])]
+    public function itChecksGrowthInsideTemplateAndDeclarationWalks(string $owner, string $method): void
+    {
+        $source = self::source();
+        $pattern = 'App\\{v0}\\{v1}\\{v2}\\{v3}\\{v4}\\{v5}\\{v6}\\{v7}\\{v8}';
+        $policy = self::policy($source, [['name' => 'module-{v0}', 'patterns' => [$pattern], 'match' => 'all']]);
+        $edges = [];
+        $count = $owner === ImplicitStringability::class ? 9 : 1;
+        for ($i = 0; $i < $count; ++$i) {
+            $edges['App\\Item' . $i . '\\A\\B\\C\\D\\E\\F\\G\\H'] = [];
+        }
+        $graph = self::graph($edges);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 100000, 10000000);
+        self::assertNotNull($facts);
+        $codec = new AssignmentStream();
+        $rows = iterator_to_array($codec->encode($facts), false);
+        $failure = new RuntimeException('Pending allocation denied.');
+        $checkpoint = static function (int $bytes) use ($failure, $owner, $method): void {
+            if ($bytes > 0) {
+                foreach (debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS) as $frame) {
+                    if (($frame['class'] ?? null) === $owner && $frame['function'] === $method) {
+                        throw $failure;
+                    }
+                }
+            }
+        };
+        $this->expectExceptionObject($failure);
+        $restored = $codec->decode($rows, 100000, 10000000, $checkpoint);
+        $restored->verifyGraph($graph, $source, [false, false, null], 100000, 10000000, $checkpoint);
     }
 
     #[Test]
