@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot;
 
+use Error;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
@@ -44,6 +45,35 @@ final class ImageDatabaseTest extends TestCase
     protected function tearDown(): void
     {
         unlink($this->image);
+    }
+
+    #[Test]
+    #[TestWith(['create'])]
+    #[TestWith(['open'])]
+    public function itClosesAConnectionWhenItsOwnerCannotAcceptIt(string $mode): void
+    {
+        if ($mode === 'open') {
+            ImageDatabase::create($this->image)->seal();
+        }
+        $connection = null;
+        $failure = new LogicException('Owner declined.');
+        $decline = static function (SQLite3 $db) use (&$connection, $failure): never {
+            $connection = $db;
+            throw $failure;
+        };
+        try {
+            if ($mode === 'open') {
+                DatabaseSchema::open($this->image, $decline);
+            } else {
+                DatabaseSchema::create($this->image, $decline);
+            }
+        } catch (LogicException $caught) {
+            self::assertSame($failure, $caught);
+        }
+        self::assertFileDoesNotExist($this->image . '-journal');
+        self::assertInstanceOf(SQLite3::class, $connection);
+        $this->expectException(Error::class);
+        $connection->querySingle('SELECT 1');
     }
 
     #[Test]

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
 
+use Closure;
 use SQLite3;
+use Throwable;
 
 final class DatabaseSchema
 {
@@ -13,9 +15,38 @@ final class DatabaseSchema
     // Reserve seventeen 4 KiB pages for the terminal and envelope.
     private const int MAX_PAGES = 131_055;
 
-    private static function connect(string $path, int $flags): SQLite3
+    /**
+     * @template T
+     *
+     * @param Closure(SQLite3): T $accept
+     *
+     * @return T
+     */
+    private static function connect(string $path, int $flags, Closure $accept): mixed
     {
         $db = DatabaseFailure::checked(static fn() => new SQLite3($path, $flags));
+        try {
+            self::configure($db, $flags);
+            if ($flags === \SQLITE3_OPEN_READONLY) {
+                self::inspect($db);
+            } else {
+                self::initialize($db);
+            }
+
+            return $accept($db);
+        } catch (Throwable $failure) {
+            // A retained exception can keep the connection alive through its trace arguments.
+            try {
+                DatabaseFailure::checked($db->close(...));
+            } catch (Throwable) {
+                throw $failure;
+            }
+            throw $failure;
+        }
+    }
+
+    private static function configure(SQLite3 $db, int $flags): void
+    {
         DatabaseFailure::checked(static function () use ($db, $flags): bool {
             $db->enableExceptions(true);
             $db->exec('PRAGMA trusted_schema=OFF; PRAGMA temp_store=MEMORY; PRAGMA mmap_size=0; PRAGMA cache_size=-2048');
@@ -32,16 +63,25 @@ final class DatabaseSchema
             return $db->querySingle('PRAGMA foreign_keys') === 1
                 && $db->querySingle('PRAGMA query_only') === (int) $readOnly;
         });
-
-        return $db;
     }
 
-    public static function create(string $path): SQLite3
+    /**
+     * @template T
+     *
+     * @param Closure(SQLite3): T $accept
+     *
+     * @return T
+     */
+    public static function create(string $path, Closure $accept): mixed
     {
         if (self::fileSize($path) !== 0) {
             throw new DatabaseFailure('Expected an empty snapshot image.');
         }
-        $db = self::connect($path, \SQLITE3_OPEN_READWRITE);
+        return self::connect($path, \SQLITE3_OPEN_READWRITE, $accept);
+    }
+
+    private static function initialize(SQLite3 $db): void
+    {
         DatabaseFailure::checked(static function () use ($db): bool {
             $db->exec('PRAGMA page_size=4096; PRAGMA auto_vacuum=NONE');
             if ($db->querySingle('PRAGMA page_size') !== 4096
@@ -52,14 +92,24 @@ final class DatabaseSchema
 
             return $db->exec('BEGIN IMMEDIATE; PRAGMA user_version=1; ' . self::TABLE);
         });
-
-        return $db;
     }
 
-    public static function open(string $path): SQLite3
+    /**
+     * @template T
+     *
+     * @param Closure(SQLite3): T $accept
+     *
+     * @return T
+     */
+    public static function open(string $path, Closure $accept): mixed
     {
         self::checkHeader($path, self::fileSize($path));
-        $db = self::connect($path, \SQLITE3_OPEN_READONLY);
+
+        return self::connect($path, \SQLITE3_OPEN_READONLY, $accept);
+    }
+
+    private static function inspect(SQLite3 $db): void
+    {
         $version = DatabaseFailure::checked(static fn() => $db->querySingle('PRAGMA user_version'));
         $schema = DatabaseFailure::checked(static fn() => $db->querySingle('SELECT type, name, tbl_name, rootpage, sql FROM sqlite_master', true));
         if ($version !== 1 || $schema !== [
@@ -71,8 +121,6 @@ final class DatabaseSchema
         ]) {
             throw new DatabaseFailure('Unsupported snapshot SQLite schema or version.');
         }
-
-        return $db;
     }
 
     private static function fileSize(string $path): int

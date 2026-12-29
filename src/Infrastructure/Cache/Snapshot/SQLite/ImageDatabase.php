@@ -27,14 +27,12 @@ final class ImageDatabase
 
     public static function create(string $path): self
     {
-        $db = DatabaseSchema::create($path);
-
-        return new self($db, DatabaseRecords::prepare($db));
+        return DatabaseSchema::create($path, static fn(SQLite3 $db): self => new self($db, DatabaseRecords::prepare($db)));
     }
 
     public static function open(string $path): self
     {
-        return new self(DatabaseSchema::open($path));
+        return DatabaseSchema::open($path, static fn(SQLite3 $db): self => new self($db));
     }
 
     /** @param iterable<string> $records */
