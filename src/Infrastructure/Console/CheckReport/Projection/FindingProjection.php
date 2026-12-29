@@ -27,7 +27,7 @@ final readonly class FindingProjection
         if ($result->measured->movement?->request !== $options->gitScope?->movement) {
             throw new LogicException('Movement evidence belongs to a different Git comparison.');
         }
-        $options = $this->baselineCoverage->withRunCoverage($options, $result, $configuration);
+        $options = $this->baselineCoverage->withRunCoverage($options, $result->measured, $configuration);
         $publication = $result->populationPublication ?? throw new LogicException('Late finding projection requires captured channel publication');
         $measurement = $result->measured->projectScope ?? throw new LogicException('A pipeline result requires measured project scope');
         $suppression = $this->unboundSuppressions($result, $options, $measurement->valueScopeJudgement());

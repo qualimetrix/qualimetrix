@@ -97,7 +97,7 @@ final readonly class BaselineRun implements BaselineRunInterface
         $coverage = self::complete($run->result->measured->coverage);
         $this->narrateIntentionallyEmpty($coverage, $output);
 
-        $runCoverage = $this->baselineCoverage->forRun($run->result, $configuration);
+        $runCoverage = $this->baselineCoverage->forRun($run->result->measured, $configuration);
 
         return new BaselineRunContext($run, $runCoverage->scope, $configuration->projectRoot, $configuration, $runCoverage);
     }
