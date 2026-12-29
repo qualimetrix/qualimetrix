@@ -108,7 +108,7 @@ final readonly class SnapshotSession
      */
     private function record(Closure $capture, SnapshotRuntime $runtime): SnapshotSelection
     {
-        $recording = $cleanup = null;
+        $recording = null;
         $signal = $runtime->signal;
         $checkCancellation = static fn() => SnapshotFailure::checkCancellation($signal());
         try {
@@ -119,19 +119,49 @@ final readonly class SnapshotSession
             $result = $capture($recording, $checkCancellation);
         } catch (Throwable $failure) {
             $result = $failure;
-        } finally {
+        }
+
+        $selection = null;
+        self::settle($runtime->beginCleanup, $signal, static function () use ($recording, $signal, $result, &$selection): void {
+            $cleanup = null;
             try {
-                if ($runtime->beginCleanup === null) {
-                    $recording?->discard();
-                } else {
-                    ($runtime->beginCleanup)(static fn() => $recording?->discard());
-                }
+                $recording?->discard();
             } catch (Throwable $failure) {
                 $cleanup = $failure;
             }
-        }
+            $selection = SnapshotFailure::finish($recording, $result, $cleanup, $signal());
+        });
 
-        return SnapshotFailure::finish($recording, $result, $cleanup, $signal());
+        return $selection ?? throw new LogicException('Missing snapshot result.');
+    }
+
+    /**
+     * The first signal can interrupt entry to deferral. Once latched it cannot
+     * throw again. Never repeat a discard or diagnostic that already started.
+     *
+     * @param (Closure(Closure(): void): void)|null $defer
+     * @param Closure(): ?int $signal
+     * @param Closure(): void $finish
+     */
+    public static function settle(?Closure $defer, Closure $signal, Closure $finish): void
+    {
+        if ($defer === null) {
+            $finish();
+
+            return;
+        }
+        $started = false;
+        try {
+            $defer(static function () use (&$started, $finish): void {
+                $started = true;
+                $finish();
+            });
+        } catch (Throwable $failure) {
+            if ($started || $signal() === null) {
+                throw $failure;
+            }
+            $finish();
+        }
     }
 
     /**

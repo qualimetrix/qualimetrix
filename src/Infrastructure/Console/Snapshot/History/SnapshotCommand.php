@@ -120,10 +120,13 @@ abstract class SnapshotCommand extends Command
         } catch (RefusalInterface $failure) {
             return $this->refusals->refusal($output, $channels->format, $failure);
         } finally {
-            $guard?->beginCleanup();
-            unset($summary);
-            $channels->freeze();
-            $this->refusals->endInvocation();
+            try {
+                $guard?->beginCleanup();
+            } finally {
+                unset($summary);
+                $channels->freeze();
+                $this->refusals->endInvocation();
+            }
         }
     }
 

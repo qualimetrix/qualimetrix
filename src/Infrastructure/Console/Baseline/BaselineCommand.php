@@ -154,9 +154,13 @@ abstract class BaselineCommand extends Command
         $guard = StagedSignalGuard::start();
         $prepared = null;
         try {
-            $guard?->activate();
-            $prepared = PreparedTarget::prepare($target);
-            $result = $action($prepared, $guard);
+            try {
+                $guard?->activate();
+                $prepared = PreparedTarget::prepare($target);
+                $result = $action($prepared, $guard);
+            } finally {
+                $guard?->beginCleanup();
+            }
         } catch (Throwable $failure) {
             $result = $failure;
         } finally {
@@ -180,7 +184,6 @@ abstract class BaselineCommand extends Command
     private static function discardPreparedTarget(?PreparedTarget $prepared, ?StagedSignalGuard $guard): ?Throwable
     {
         try {
-            $guard?->beginCleanup();
             $prepared?->discard();
         } catch (Throwable $cleanup) {
             return $cleanup;

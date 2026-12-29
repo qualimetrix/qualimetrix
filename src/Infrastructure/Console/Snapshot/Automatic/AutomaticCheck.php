@@ -70,45 +70,40 @@ final class AutomaticCheck
             $cancel();
             $result = $recording === null ? null : $this->record($recording, $run, $requirement, $cancel);
         } finally {
-            $this->finish($recording, $signal, $cleanup, $output);
+            SnapshotSession::settle($cleanup, $signal, fn() => $this->finish($recording, $signal, $output));
         }
         $cancel();
-        if ($this->published !== null) {
-            $this->diagnostics->writeSeparate($output, 'Snapshot: ' . $this->published);
-        }
-        if ($this->warning !== null) {
-            $this->diagnostics->write($output, '<comment>Warning: Automatic snapshot ' . $this->warning . '.</comment>');
-        }
 
         if ($result !== null) {
             return $result;
         }
-        $cancel();
-
         return $ordinary();
     }
 
-    /**
-     * @param Closure(): ?int $signal
-     * @param Closure(Closure(): void): void $cleanup
-     */
-    private function finish(?Recording $recording, Closure $signal, Closure $cleanup, OutputInterface $output): void
+    /** @param Closure(): ?int $signal */
+    private function finish(?Recording $recording, Closure $signal, OutputInterface $output): void
     {
         $cleanupWarning = null;
         try {
-            if ($recording !== null) {
-                $cleanup($recording->discard(...));
-            }
+            $recording?->discard();
         } catch (RuntimeException) {
             $cleanupWarning = 'cleanup failed';
             $this->warning ??= $cleanupWarning;
         } finally {
             $this->close();
-            if ($recording !== null && $signal() !== null) {
-                $this->published = null;
-                $this->warning = null;
+        }
+        if ($signal() !== null) {
+            if ($recording !== null) {
                 $this->interrupted($output, $recording, $cleanupWarning);
             }
+
+            return;
+        }
+        if ($this->published !== null) {
+            $this->diagnostics->writeSeparate($output, 'Snapshot: ' . $this->published);
+        }
+        if ($this->warning !== null) {
+            $this->diagnostics->write($output, '<comment>Warning: Automatic snapshot ' . $this->warning . '.</comment>');
         }
     }
 

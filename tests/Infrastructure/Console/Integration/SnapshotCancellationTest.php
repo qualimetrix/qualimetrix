@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Infrastructure\Console\Integration;
 
+use Closure;
 use FilesystemIterator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -37,6 +38,31 @@ final class SnapshotCancellationTest extends TestCase
             $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
         }
         rmdir($this->root);
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itSettlesExactlyOnceWhenTheGuardIsInterrupted(bool $entered): void
+    {
+        $calls = 0;
+        $failure = new \Amp\CancelledException();
+        $defer = static function (Closure $operation) use ($failure, $entered): never {
+            if ($entered) {
+                $operation();
+            }
+            throw $failure;
+        };
+        try {
+            SnapshotSession::settle($defer, static fn(): int => 15, static function () use (&$calls): void {
+                ++$calls;
+            });
+            self::assertFalse($entered);
+        } catch (\Amp\CancelledException $caught) {
+            self::assertTrue($entered);
+            self::assertSame($failure, $caught);
+        }
+        self::assertSame(1, $calls);
     }
 
     #[Test]
