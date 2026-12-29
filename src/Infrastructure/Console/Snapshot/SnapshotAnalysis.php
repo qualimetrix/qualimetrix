@@ -28,6 +28,11 @@ final readonly class SnapshotAnalysis
         public Closure $registerExhaustion,
     ) {}
 
+    public function observes(object $pipeline): bool
+    {
+        return $pipeline === $this->analysis;
+    }
+
     public function protectInstallation(): Closure
     {
         return $this->diagnostics->channels()->protectedFiles->observeInput(...);
@@ -40,13 +45,16 @@ final readonly class SnapshotAnalysis
             return null;
         }
 
+        $configuration = $this->runtime->observeNextConfiguration($input, $limits->maxEntries, $limits->maxBytes);
+
         return new CaptureInvocation(
-            $this->runtime->observeNextConfiguration($input, $limits->maxEntries, $limits->maxBytes),
+            $configuration,
             $session,
             $this->analysis,
             $this->spelling,
             $this->assembler,
             $limits,
+            new InvocationScope($configuration, $limits),
         );
     }
 }

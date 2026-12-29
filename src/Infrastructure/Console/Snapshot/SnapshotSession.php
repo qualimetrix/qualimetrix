@@ -55,7 +55,7 @@ final readonly class SnapshotSession
             $reason = null;
             if ($mode !== null) {
                 $run = $prepared->runConfiguration;
-                $scope = $invocation->requestedScope($run) ?? throw new RuntimeException('Cannot determine the requested snapshot scope.');
+                $scope = $invocation->scope->requested($run) ?? throw new RuntimeException('Cannot determine the requested snapshot scope.');
                 $latest = $this->current->select($files, self::build(), self::limits(), $run, $scope, $mode, $this->analysis->protectInstallation());
                 if ($latest instanceof SnapshotSelection) {
                     return $latest;
@@ -67,7 +67,7 @@ final readonly class SnapshotSession
             }
             return $this->record($files, static function (Recording $recording, Closure $checkCancellation) use ($invocation, $prepared, $pin, $reason): SnapshotSelection {
                 try {
-                    $pair = $invocation->analyze($prepared->runConfiguration, MetricRequirement::Required, $recording->sources(...));
+                    $pair = $invocation->analyze($prepared->runConfiguration, MetricRequirement::Required, $recording);
                 } catch (RuntimeException $error) {
                     // A bare pipeline exception is an internal failure, not a storage refusal.
                     if ($error::class === RuntimeException::class) {
@@ -75,11 +75,13 @@ final readonly class SnapshotSession
                     }
                     throw $error;
                 }
-                $observation = $pair instanceof CaptureRefusal ? $pair : $pair[1];
-                unset($pair);
-                if ($observation instanceof CaptureRefusal) {
-                    throw new RuntimeException('Snapshot capture refused: ' . $observation->describe() . '.');
+                if ($pair instanceof CaptureRefusal || $pair[1] instanceof CaptureRefusal) {
+                    $refusal = $pair instanceof CaptureRefusal ? $pair : $pair[1];
+                    throw new RuntimeException('Snapshot capture refused: ' . $refusal->describe() . '.');
                 }
+                $observation = $pair[1];
+                $invocation->deliver($recording, $checkCancellation);
+                unset($pair);
 
                 return $reason === null ? $recording->publish($observation, $pin, $checkCancellation)
                     : $recording->refresh($observation, $reason, $checkCancellation);

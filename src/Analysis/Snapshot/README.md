@@ -74,9 +74,21 @@ current filesystem. Do not expose paths from installation or selection
 evidence in reports. `CaptureRefusal` (printed through `describe()`) leaves an already completed analysis
 available to its caller.
 
+`Contract/Capture/MeasurementTransfer` binds the accepted observation to Run's
+projection. `Recording` weakly remembers the transfer and observation, accepts
+one delivery, and requires that observation again at publication. The projection
+must still have its original result at delivery. The result can be released
+before the image is sealed.
+
 ## File format
 
 `ImageFilesInterface` adds an internal image path for storage validation.
+`MeasurementWriter` streams effective definitions, subjects and scalar values
+into separate relations. The measurement section holds mode, scope, absences,
+counts and digests. `MeasurementReader` verifies the ordered streams against
+those digests, the accepted roster and DependencyModel's canonical declarations.
+The value cursor advances alongside the subject cursor, including empty bags.
+`SnapshotSummary` checks the summary section against the decoded publication.
 Passing image limits to `Recording` selects `ImageCandidate`; the CLI still
 uses `Document`. `ImageFrame` delimits the closed database and `ImageEnvelope`
 binds its length and digest to the same history terminal. `RecordCursor`

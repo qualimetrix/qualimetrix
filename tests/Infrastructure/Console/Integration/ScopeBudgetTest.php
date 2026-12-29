@@ -173,7 +173,7 @@ final class ScopeBudgetTest extends TestCase
                 $input->method('getOption')->willReturn($value);
                 $configuration = new ObservedConfiguration($input, 100, 1000);
                 $configuration->reset();
-                $configuration->bind($document, $run, $input, $policy);
+                $configuration->bind($document, $run, $input, $policy, static fn() => null, static fn(): bool => true);
                 self::assertSame($option !== 'suppress-namespace', $configuration->unavailable());
                 self::assertNull($configuration->identity($run));
                 self::assertTrue($configuration->unavailable());
@@ -196,7 +196,7 @@ final class ScopeBudgetTest extends TestCase
             foreach (['missing', 'duplicate', 'foreign input', 'foreign run', 'git', 'second request'] as $case) {
                 $configuration = new ObservedConfiguration($input, 100, 1000);
                 $configuration->reset();
-                $configuration->bind($document, $run, $input, $policy);
+                $configuration->bind($document, $run, $input, $policy, static fn() => null, static fn(): bool => true);
                 self::assertNotNull($configuration->identity($run));
                 $confirm = $configuration->requestProjectionConfirmation($case === 'foreign run' ? clone $run : $run);
                 if ($case === 'second request') {
@@ -239,7 +239,7 @@ final class ScopeBudgetTest extends TestCase
             foreach ([$bytes - 1, $bytes] as $limit) {
                 $configuration = new ObservedConfiguration($input, 100, $limit);
                 $configuration->reset();
-                $configuration->bind($document, $run, $input, $policy);
+                $configuration->bind($document, $run, $input, $policy, static fn() => null, static fn(): bool => true);
                 self::assertFalse($configuration->unavailable());
                 $identity = $configuration->identity($run);
                 self::assertSame($limit === $bytes, $identity !== null);
@@ -249,7 +249,7 @@ final class ScopeBudgetTest extends TestCase
 
             $confirmed = new ObservedConfiguration($input, 100, $bytes);
             $confirmed->reset();
-            $confirmed->bind($document, $run, $input, $policy);
+            $confirmed->bind($document, $run, $input, $policy, static fn() => null, static fn(): bool => true);
             self::assertNotNull($confirmed->identity($run));
             $confirmed->requestProjectionConfirmation($run)($input, [], [$value, $value], null, $value);
             self::assertNull($confirmed->identity($run));

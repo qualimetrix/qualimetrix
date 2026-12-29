@@ -1,0 +1,126 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Analysis\Snapshot\Format\Measurement;
+
+use Closure;
+use Qualimetrix\Core\Symbol\SymbolLevel;
+use UnexpectedValueException;
+
+final class MeasurementCatalog
+{
+    /** @var array<int, string> */
+    private array $levels = [];
+    /** @var array<int, string> */
+    private array $keys = [];
+    private string $current;
+    private bool $measured;
+    private readonly MeasurementSubjects $subjects;
+    private readonly MeasurementSummary $summary;
+
+    /**
+     * @param Closure(int):void $checkpoint
+     * @param array{declarationLines:array<string,int>, analyzedFiles:list<string>, inspectionFailures:list<string>} $roster
+     * @param array<string,string> $names
+     */
+    public function __construct(private readonly Closure $checkpoint, array $roster, array $names)
+    {
+        $this->subjects = new MeasurementSubjects($checkpoint, $roster, $names);
+        $this->summary = new MeasurementSummary();
+    }
+
+    /** @param list<mixed> $row */
+    public function summary(array $row): void
+    {
+        $this->summary->accept($row);
+    }
+
+    public function mode(mixed $mode, mixed $reason): void
+    {
+        $this->summary->check($mode, $reason);
+        $this->measured = $mode === 'full';
+    }
+
+    /** @param list<mixed> $metadata */
+    public function define(int $id, string $level, string $key, array $metadata): void
+    {
+        if (SymbolLevel::tryFrom($level) === null || $key === '' || str_contains($key, ':')
+            || \count($metadata) !== 4 || !self::origin($level, $key, $metadata)) {
+            throw new UnexpectedValueException('Invalid metric definition.');
+        }
+        $target = self::target($level, $metadata[0], $metadata[1]);
+        if (($id & ($id - 1)) === 0) {
+            ($this->checkpoint)(128 * $id);
+        }
+        $this->levels[$id] = $target;
+        $this->keys[$id] = $key;
+    }
+
+    private static function target(string $level, mixed $storage, mixed $origin): string
+    {
+        $target = $storage === 'logical' ? 'logical' : $level;
+        $scope = match ($target) {
+            'logical' => $level === 'class' && $origin === 'measured' ? 'logical' : false,
+            'class', 'callable' => 'declaration',
+            default => 'aggregate',
+        };
+        if ($scope === false || $storage !== $scope) {
+            throw new UnexpectedValueException('Invalid metric scope.');
+        }
+
+        return $target;
+    }
+
+    /** @param list<mixed> $metadata */
+    private static function origin(string $level, string $key, array $metadata): bool
+    {
+        [, $origin, $source, $detail] = $metadata;
+        if ($origin === 'measured') {
+            return [$source, $detail] === [null, null];
+        }
+        if (!\is_string($source) || !\is_string($detail) || \in_array('', [$source, $detail], true)) {
+            return false;
+        }
+        if ($origin === 'aggregation') {
+            return $key === $source . '.' . $detail;
+        }
+
+        return \in_array($origin, ['builtin', 'configured'], true)
+            && ($source === $level || ($level === 'project' && $source === 'namespace'));
+    }
+
+    /** @param list<mixed> $metadata */
+    public function subject(int $id, string $canonical, string $kind, ?int $logical, array $metadata): void
+    {
+        $this->subjects->accept($id, $canonical, $kind, $logical, $metadata);
+        $this->current = match ($kind) {
+            'function', 'method' => 'callable',
+            default => $kind,
+        };
+    }
+
+    public function value(int $definition, int|float $value, int $quality): void
+    {
+        if (!$this->measured || ($this->levels[$definition] ?? null) !== $this->current) {
+            throw new UnexpectedValueException('Metric outside its declared scope.');
+        }
+        if (!$this->quality($this->keys[$definition], $value, $quality)) {
+            throw new UnexpectedValueException('Invalid measurement quality.');
+        }
+    }
+
+    private function quality(string $key, int|float $value, int $quality): bool
+    {
+        return match ($key) {
+            'design.dit' => $this->current === 'class' && \in_array($quality, [0, 1, 2], true),
+            'complexity.npath' => $this->current === 'callable' && ($quality === 1 || [$quality, $value] === [3, 1_000_000_000]),
+            default => $quality === 0,
+        };
+    }
+
+    public function finish(): void
+    {
+        $this->subjects->finish();
+    }
+}

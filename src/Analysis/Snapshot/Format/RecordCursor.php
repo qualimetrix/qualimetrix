@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Snapshot\Format;
 
 use Closure;
 use Generator;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use UnexpectedValueException;
 
@@ -25,13 +26,15 @@ final readonly class RecordCursor
     private Generator $rows;
     /** @var (Closure(int): void)|null */
     public ?Closure $checkpoint;
+    private ?ImageSessionInterface $session;
 
     /**
      * @param iterable<string>|ImageSessionInterface $lines
      * @param array<string,string>|null $expected
      */
-    public function __construct(iterable|ImageSessionInterface $lines, ?array $expected = null)
+    public function __construct(iterable|ImageSessionInterface $lines, private ?array $expected = null)
     {
+        $this->session = $lines instanceof ImageSessionInterface ? $lines : null;
         $this->checkpoint = $lines instanceof ImageSessionInterface ? $lines->checkpoint(...) : null;
         $this->rows = $lines instanceof ImageSessionInterface ? self::image($lines, $expected) : Document::records($lines);
     }
@@ -46,11 +49,6 @@ final readonly class RecordCursor
         foreach (['sources', 'scope', 'schedule'] as $name) {
             yield ['section', $name];
             yield from self::tuples($session, $name, $expected);
-        }
-        foreach (['summary', 'measurement'] as $name) {
-            foreach ($session->records($name) as $unused) {
-                throw new UnexpectedValueException('Unexpected data in a reserved snapshot section.');
-            }
         }
         foreach (['roster', 'install', 'graph', 'views'] as $name) {
             yield ['section', $name];
@@ -169,5 +167,17 @@ final readonly class RecordCursor
         }
 
         return $this->rows->getReturn();
+    }
+
+    /** @param list<ClassLikeDeclaration> $declarations */
+    public function verifyMeasurements(LoadedSnapshot $loaded, array $declarations): void
+    {
+        if ($this->session === null) {
+            return;
+        }
+        SnapshotSummary::verify($loaded, self::tuples($this->session, 'summary', $this->expected));
+        $reader = new MeasurementReader($this->session);
+        $reader->verify($loaded, self::tuples($this->session, 'measurement', $this->expected), $declarations);
+        $this->checkMemory();
     }
 }

@@ -15,10 +15,11 @@ use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureRefusal;
-use Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureScope;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallSessionInterface;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\MeasurementTransfer;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\ObservationAssemblerInterface;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording;
 use Qualimetrix\Infrastructure\Console\RunSetup\Observation\ObservedConfiguration;
 
 /**
@@ -29,6 +30,7 @@ use Qualimetrix\Infrastructure\Console\RunSetup\Observation\ObservedConfiguratio
 final class CaptureInvocation
 {
     private bool $started = false;
+    private ?MeasurementTransfer $transfer = null;
 
     private function __clone() {}
 
@@ -39,16 +41,17 @@ final class CaptureInvocation
         private readonly ExternalClassSpellingInterface $spelling,
         private readonly ObservationAssemblerInterface $assembler,
         private readonly InstallLimits $limits,
+        public readonly InvocationScope $scope,
     ) {}
 
     /**
      * A standalone refusal means no analysis started. Never analyze again after receiving a pair.
      *
-     * @param (Closure(list<SourceOutcome>): void)|null $onOutcomes
+     * @param Recording|(Closure(list<SourceOutcome>): void)|null $onOutcomes
      *
      * @return CaptureRefusal|array{AnalysisResult, AnalysisObservation|CaptureRefusal}
      */
-    public function analyze(RunConfiguration $run, MetricRequirement $requirement, ?Closure $onOutcomes = null): CaptureRefusal|array
+    public function analyze(RunConfiguration $run, MetricRequirement $requirement, Recording|Closure|null $onOutcomes = null): CaptureRefusal|array
     {
         if ($this->started || $this->configuration === null) {
             throw new LogicException('A capture invocation can run only once.');
@@ -69,10 +72,38 @@ final class CaptureInvocation
                 return CaptureRefusal::Binding;
             }
 
-            return $this->observe($run, $requirement, $identity, $this->configuration, $onOutcomes);
+            $pair = $this->observe($run, $requirement, $identity, $this->configuration, $onOutcomes instanceof Recording ? $onOutcomes->sources(...) : $onOutcomes);
+
+            return $onOutcomes instanceof Recording ? $this->paired($pair, $onOutcomes, $this->configuration) : $pair;
         } finally {
             $this->close();
         }
+    }
+
+    /**
+     * @param CaptureRefusal|array{AnalysisResult, AnalysisObservation|CaptureRefusal} $pair
+     *
+     * @return CaptureRefusal|array{AnalysisResult, AnalysisObservation|CaptureRefusal}
+     */
+    private function paired(CaptureRefusal|array $pair, Recording $recording, ObservedConfiguration $configuration): CaptureRefusal|array
+    {
+        if ($pair instanceof CaptureRefusal || $pair[1] instanceof CaptureRefusal) {
+            return $pair;
+        }
+        $records = $configuration->measurements();
+        if ($records === null) {
+            return [$pair[0], CaptureRefusal::Observation];
+        }
+        try {
+            $this->transfer = new MeasurementTransfer($pair[1], $records($pair[0]));
+            $recording->pair($this->transfer);
+        } catch (LogicException) {
+            $this->transfer = null;
+
+            return [$pair[0], CaptureRefusal::Binding];
+        }
+
+        return [$pair[0], $this->transfer->observation];
     }
 
     /**
@@ -97,7 +128,7 @@ final class CaptureInvocation
             if (!$configuration->matchesPolicy($evidence->policy)) {
                 return [$result, CaptureRefusal::Binding];
             }
-            $scope = $this->scope($run, $result, $identity);
+            $scope = $this->scope->measured($run, $result->measured, $identity);
             if ($scope === null) {
                 return [$result, CaptureRefusal::Observation];
             }
@@ -108,38 +139,12 @@ final class CaptureInvocation
         }
     }
 
-    public function requestedScope(RunConfiguration $run): ?CaptureScope
+    /** @param Closure(): void $cancel */
+    public function deliver(Recording $recording, Closure $cancel): void
     {
-        $identity = $this->configuration?->identity($run);
-
-        return $identity === null ? null : $this->scope($run, null, $identity);
-    }
-
-    /** @param array{string, array{paths: list<string>, namespaces: list<string>}} $identity */
-    private function scope(RunConfiguration $run, ?AnalysisResult $result, array $identity): ?CaptureScope
-    {
-        $budget = new ScopeBudget($this->limits->maxEntries, $this->limits->maxBytes);
-        if (!$budget->row($identity[0])) {
-            return null;
-        }
-        $exclusions = [];
-        foreach ($run->pathExcludes as $selector) {
-            $definition = $selector->definition;
-            if (!$budget->row($definition->kind->value, ':', $definition->value)) {
-                return null;
-            }
-            $exclusions[] = $definition->display();
-        }
-
-        return new CaptureScope(
-            $result === null ? $run->projectScope : ($result->measured->projectScope ?? throw new LogicException('Observed analysis requires measured scope.')),
-            $identity[0],
-            $exclusions,
-            $identity[1],
-            $run->generatedFilePolicy->name,
-            $run->autoloadDevPolicy->name,
-            $run->hasLiteralNamespaceSuppression,
-        );
+        $transfer = $this->transfer ?? throw new LogicException('Missing measurement transfer.');
+        $this->transfer = null;
+        $recording->measurements($transfer, $cancel);
     }
 
     /** Also required when preflight fails before analyze. */
@@ -147,6 +152,7 @@ final class CaptureInvocation
     {
         if ($this->configuration !== null) {
             $this->configuration = null;
+            $this->scope->close();
             $this->install->abort();
         }
     }

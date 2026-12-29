@@ -204,6 +204,7 @@ Console/
 │   ├── Export/                 # SnapshotExportCommand, ExportTarget and Document/{DotInput,ExportInput,ExportDocument,ExportJson}
 │   ├── Query/                  # QuestionCommand, QueryArguments, QueryAnswer, SnapshotDiffCommand and shared DiffText, PlainText, LinkText; Graph/, Reach/ and Views/ hold commands with their text
 │   ├── CaptureInvocation.php
+│   ├── InvocationScope.php
 │   ├── ScopeBudget.php
 │   ├── SnapshotAnalysis.php
 │   ├── SnapshotFailure.php
@@ -364,10 +365,17 @@ includes a mismatch between the manifest passed to namespace binding by
 `ProjectSourceConfigurator` and the one measured by the resolved run.
 `CaptureInvocation` then requires the issuer to recognize that exact object
 before requesting attempts. A foreign object yields `Binding`. Run owns
-measured scope admission. `ScopeBudget` charges the digest and each exclusion
+measured scope admission. `InvocationScope` derives requested and measured
+scope. `ScopeBudget` charges the digest and each exclusion
 before constructing its display string. The
 [session lifecycle](../README.md#composer-declaration-observations) permits
 ordinary fallback only after a standalone refusal before analysis.
+
+`ObservedConfiguration` keeps the projection factory pinned to the installed
+catalogs. A replaced formula installation prevents capture even if the same
+definitions are installed again. `CaptureInvocation::deliver()` consumes the
+accepted pair inside the caller's publication error handling. `AutomaticCheck`
+keeps the result for reporting; `SnapshotSession` releases it before sealing.
 
 `CheckScope` binds projection selectors and preflights the baseline before
 claiming targets. Its `ProjectScopePresenter` reads the pipeline's final measured
