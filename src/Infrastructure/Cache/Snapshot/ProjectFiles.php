@@ -5,20 +5,18 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Cache\Snapshot;
 
 use Closure;
-use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageFilesInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
-use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingFileInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingImageInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\FileTarget\NativeCall;
-use Qualimetrix\Core\FileTarget\Publication\StagedReplacement;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Cache\Root\DefaultCacheDirectory;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageBudget;
 use RuntimeException;
 
 /** @phpstan-import-type Descriptor from ProjectFilesInterface */
-final readonly class ProjectFiles implements ImageFilesInterface
+final readonly class ProjectFiles implements ProjectFilesInterface
 {
     // Allow 10,000 ordinary descriptors while bounding unvalidated last lines.
     private const int MAX_TERMINAL_BYTES = 16_777_216;
@@ -79,24 +77,14 @@ final readonly class ProjectFiles implements ImageFilesInterface
         }
     }
 
-    public function begin(): PendingFileInterface
+    public function beginImage(): PendingImageInterface
     {
         if ($this->existingKey !== null) {
             throw new RuntimeException('Cannot publish to a project selected for cache clearing.');
         }
         $this->directory->check(true);
 
-        return new PendingFile($this->directory, StagedReplacement::create($this->directory->path));
-    }
-
-    public function read(string $id): array
-    {
-        return $this->directory->locked(false, fn() => Catalog::scan($this->directory->path, $id)->open());
-    }
-
-    public function beginImage(): PendingImageInterface
-    {
-        return PendingImage::begin($this->begin(), $this->projectRoot->value(), $this->registerExhaustion);
+        return PendingImage::begin($this->directory, $this->projectRoot->value(), $this->registerExhaustion);
     }
 
     public function hold(string $id): Closure
@@ -109,14 +97,19 @@ final readonly class ProjectFiles implements ImageFilesInterface
         return $this->directory->locked(false, function () use ($left, $right): array {
             $entries = Catalog::entries($this->directory->path);
 
-            return [$this->held(Catalog::select($entries, $left), $left), $this->held(Catalog::select($entries, $right), $right)];
+            $ceiling = ImageBudget::ceiling();
+
+            return [
+                $this->held(Catalog::select($entries, $left), $left, $ceiling),
+                $this->held(Catalog::select($entries, $right), $right, $ceiling),
+            ];
         });
     }
 
     /** @return Closure(string): ImageSessionInterface */
-    private function held(Catalog $catalog, string $id): Closure
+    private function held(Catalog $catalog, string $id, ?int $ceiling = null): Closure
     {
-        $input = new HeldImage($catalog->openImage(), $this->projectRoot->value(), $id, $this->registerExhaustion);
+        $input = new HeldImage($catalog->openImage(), $this->projectRoot->value(), $id, $this->registerExhaustion, $ceiling);
 
         return $input->open(...);
     }
@@ -127,15 +120,14 @@ final readonly class ProjectFiles implements ImageFilesInterface
             return 'missing';
         }
 
-        return $this->directory->locked(false, fn() => Catalog::latest($this->directory->path, $scope, $build));
-    }
+        return $this->directory->locked(false, function () use ($scope, $build): array|string {
+            $selection = Catalog::latest($this->directory->path, $scope, $build);
+            if (\is_string($selection)) {
+                return $selection;
+            }
+            [$id, $catalog] = $selection;
 
-    public function readPair(string $left, string $right): array
-    {
-        return $this->directory->locked(false, function () use ($left, $right): array {
-            $entries = Catalog::entries($this->directory->path);
-
-            return [Catalog::select($entries, $left)->open(), Catalog::select($entries, $right)->open()];
+            return [$id, $this->held($catalog, $id)];
         });
     }
 

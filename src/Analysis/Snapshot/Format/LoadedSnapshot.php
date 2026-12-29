@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Format;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
+
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
 use Qualimetrix\Analysis\Run\Contract\Observation\RosterRecords;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallEvidence;
 
@@ -28,6 +29,6 @@ final readonly class LoadedSnapshot
         public array $schedule,
         public InstallEvidence $install,
         public GraphObservation $graph,
-        public AssignmentEvidence $assignments,
+        public AssignmentRead $assignments,
     ) {}
 }

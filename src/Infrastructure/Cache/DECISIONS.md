@@ -38,6 +38,18 @@ of them holds a cache directory in place, the command reports a failure, since
 
 ## Snapshots
 
+**Only confirmed damage can authorize a live refresh.** On read, invalid stored
+bytes, malformed rows and SQLite primary codes CORRUPT and NOTADB raise
+`UnexpectedValueException`. Unknown engine errors, resource limits and
+I/O failures stay operational: another analysis could fail the same way.
+During transfer even a corrupt private candidate is a write failure.
+Classify native operations alone so producer exceptions retain their meaning.
+
+**One traversal owns one statement.** A decoder can fail while another
+iterator still needs the same private copy. Closing the connection would
+invalidate both. A bound generator closure can retain the session after
+unwinding, so expose a method generator to the decoder.
+
 **Keep the SQLite catalog on one page.** PHP SQLite3 exposes no per-connection
 parser limits. Check the packed catalog cells against the exact table and index
 definitions before opening the image. Schema changes must still fit this page.

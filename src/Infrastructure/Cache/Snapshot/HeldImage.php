@@ -24,7 +24,15 @@ final class HeldImage
         private readonly string $root,
         private readonly string $id,
         private readonly ?Closure $registerExhaustion,
+        private readonly ?int $ceiling = null,
     ) {}
+
+    public function __destruct()
+    {
+        if ($this->input !== null) {
+            fclose($this->input[1]);
+        }
+    }
 
     public function open(string $build): ImageSessionInterface
     {
@@ -32,7 +40,7 @@ final class HeldImage
         $this->input = null;
         $workspace = null;
         try {
-            $workspace = ImageWorkspace::create($this->root, $this->registerExhaustion);
+            $workspace = ImageWorkspace::create($this->root, $this->registerExhaustion, $this->ceiling);
             $terminal = ImageEnvelope::extract($suffix, hash('sha256', $this->root), $this->id, $build, self::chunks($handle), $workspace->write(...));
 
             return ImageSession::extracted($workspace, $terminal);

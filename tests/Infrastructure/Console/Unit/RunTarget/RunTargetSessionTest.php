@@ -606,6 +606,59 @@ PHP;
         }
     }
 
+    #[Test]
+    public function itRestoresHandlersWhenTheFirstSignalInterruptsEntryToCleanup(): void
+    {
+        if (!\function_exists('pcntl_signal') || !\function_exists('posix_kill')) {
+            self::markTestSkipped('Requires asynchronous signals.');
+        }
+        $script = <<<'PHP'
+use Qualimetrix\Infrastructure\Console\RunTarget\RunTargets;
+use Qualimetrix\Infrastructure\Console\RunTarget\RunTargetSession;
+use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
+use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
+use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
+use Qualimetrix\Infrastructure\Logging\LoggerFactory;
+use Symfony\Component\Console\Output\ConsoleOutput;
+
+$loader = require $argv[1];
+// The transition has no external calls before deferral. Inject only in this child.
+$source = file_get_contents($loader->findFile(RunTargets::class));
+$entry = '$this->claims->beginCleanup($operation);';
+$source = str_replace($entry, 'if ($operation === null) { posix_kill(getmypid(), $GLOBALS["signal"]); } ' . $entry, $source, $count);
+if ($count !== 1) {
+    throw new LogicException('Missing cleanup transition');
+}
+file_put_contents('RunTargets.php', $source);
+require 'RunTargets.php';
+$targets = new RunTargets(new LoggerFactory(), OutOfMemoryHint::register());
+$session = new RunTargetSession($targets, new RefusalPresenter(new ErrorStream()));
+$runs = 0;
+foreach ([SIGINT, SIGTERM] as $signal) {
+    $status = $session->run(new ConsoleOutput(), 'json', static function () use ($targets, &$runs): int {
+        ++$runs;
+        $targets->judge('--output', 'answer');
+        $targets->claim(static fn(): null => null);
+        $targets->writeChunks('--output', ['new']);
+        return 0;
+    });
+    echo json_encode([$status, $runs, file_get_contents('answer'), pcntl_signal_get_handler(SIGINT) === SIG_DFL, pcntl_signal_get_handler(SIGTERM) === SIG_DFL]), "\n";
+}
+PHP;
+        $directory = sys_get_temp_dir() . '/qmx-session-transition-' . bin2hex(random_bytes(6));
+        mkdir($directory, 0o700);
+        try {
+            $run = ChildProcess::run([\PHP_BINARY, '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php'], $directory);
+            self::assertSame(0, $run['exitCode'], $run['stderr']);
+            self::assertSame("[130,1,\"new\",true,true]\n[143,2,\"new\",true,true]\n", $run['stdout']);
+        } finally {
+            foreach (array_diff((array) scandir($directory), ['.', '..']) as $entry) {
+                unlink($directory . '/' . $entry);
+            }
+            rmdir($directory);
+        }
+    }
+
     /** @return iterable<string, array{int, bool}> */
     public static function interruptionSignals(): iterable
     {

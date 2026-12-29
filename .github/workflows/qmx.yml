@@ -566,6 +566,44 @@ jobs:
           cat hook.txt
           grep -q 'Analysis complete' hook.txt
 
+      # Exercise both production autoloaders with the optional extension absent.
+      # Keep the required extensions: php -n would disable those too.
+      - name: Disable SQLite for the remaining CLI smoke test
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: ':sqlite3'
+          coverage: none
+          tools: composer:v2
+
+      - name: Composer and PHAR work without SQLite and refuse snapshot operations
+        run: |
+          composer check-platform-reqs --no-dev
+          python3 - <<'PY'
+          import json, pathlib, shutil, subprocess, tempfile
+
+          modules = subprocess.check_output(['php', '-m'], text=True).splitlines()
+          assert 'sqlite3' not in modules, 'sqlite3 is still enabled'
+          with tempfile.TemporaryDirectory() as tmp:
+              project = pathlib.Path(tmp, 'project')
+              project.mkdir()
+              shutil.copy('src/Core/Version.php', project)
+              (project / 'qmx.yaml').write_text('paths: [Version.php]\n')
+              for entry in ('bin/qmx', 'build/qmx.phar'):
+                  cli = ['php', str(pathlib.Path(entry).resolve())]
+                  subprocess.run([*cli, 'snapshot:validate', '--help'], cwd=project, check=True)
+                  for args in ([], ['--no-snapshot', '--clear-cache']):
+                      report = subprocess.check_output([
+                          *cli, 'check', '--workers=0', '--format=json', '--fail-on=none',
+                          '--no-progress', '-v', f'--cache-dir={tmp}/cache', *args
+                      ], cwd=project)
+                      assert json.loads(report)['summary']['filesAnalyzed'] == 1
+                  for args in (['check', '--snapshot'], ['snapshot:create'], ['snapshot:list'], ['snapshot:export']):
+                      result = subprocess.run([*cli, *args], cwd=project, capture_output=True, text=True)
+                      output = result.stdout + result.stderr
+                      assert result.returncode == 3 and 'sqlite3' in output.lower(), (entry, args, output)
+          PY
+
       - name: Keep the comparison's evidence when it fails
         if: failure()
         uses: actions/upload-artifact@v6

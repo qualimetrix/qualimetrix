@@ -398,8 +398,9 @@ Git reports are excluded. `CaptureInvocation`
 returns a standalone refusal before analysis or a final result paired with
 an observation or refusal. Only the standalone case allows a caller to run
 ordinary analysis after closing the session. The integration test exercises
-that fallback. A configured full `check` enables observation unless the
-caller selects paths, a Git report, a baseline or `--no-snapshot`.
+that fallback. Only `check --snapshot` requests observation during a check.
+It requires the configured scope and refuses positional paths, Git reports,
+a baseline or `--no-snapshot`.
 `snapshot:create` uses the observed path explicitly. `snapshot:show` selects
 the current configured scope and checks discovery and the
 [Composer installation](Composer/README.md). With an ID it reads only the

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Query\Graph;
 
 use InvalidArgumentException;
-use Qualimetrix\Core\Symbol\ClassNameSpelling;
 
 /** Keep only the best few spellings, including when every distance ties. */
 final class NameHints
@@ -41,10 +40,12 @@ final class NameHints
     {
         $short = $subject === 'class' && !str_contains($written, '\\');
         $lookup = $subject === 'class' ? ltrim($written, '\\') : $written;
-        $needle = ClassNameSpelling::fold(substr($lookup, -self::MAX_BYTES));
+        // Rank bounded text fragments for both class and view hints. Only
+        // QuestionNames resolves an actual class identity or accepts a match.
+        $needle = strtolower(substr($lookup, -self::MAX_BYTES));
         foreach ($candidates as $name) {
             $candidate = $short ? self::shortName($name) : $name;
-            $distance = levenshtein($needle, ClassNameSpelling::fold(substr($candidate, -self::MAX_BYTES)));
+            $distance = levenshtein($needle, strtolower(substr($candidate, -self::MAX_BYTES)));
             $this->add($name, $distance);
         }
         $this->refuse('Unknown ' . $subject . ' ' . self::display($lookup), 'Closest names');

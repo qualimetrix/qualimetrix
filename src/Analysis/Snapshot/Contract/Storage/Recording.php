@@ -12,7 +12,7 @@ use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\MeasurementTransfer;
 use Qualimetrix\Analysis\Snapshot\Format\ImageCandidate;
-use Qualimetrix\Analysis\Snapshot\Format\ObservationWriter;
+use Qualimetrix\Analysis\Snapshot\Format\ObservationReader;
 use Qualimetrix\Analysis\Snapshot\Format\Publication;
 use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
 use RuntimeException;
@@ -23,8 +23,7 @@ use WeakReference;
  */
 final class Recording
 {
-    private readonly PendingFileInterface|ImageCandidate $pending;
-    private readonly ObservationWriter $writer;
+    private readonly ImageCandidate $pending;
     private ?RuntimeException $error = null;
     /** @var list<SourceOutcome>|null Shared with the accepted roster until the handoff. */
     private ?array $sources = null;
@@ -43,14 +42,9 @@ final class Recording
         private readonly ProjectFilesInterface $files,
         private readonly string $build,
         AssignmentRecordsInterface $assignments,
-        ?InstallLimits $imageLimits = null,
+        InstallLimits $imageLimits,
     ) {
-        $this->writer = new ObservationWriter($assignments);
-        if ($imageLimits === null) {
-            $this->pending = $files->begin();
-        } else {
-            $this->pending = new ImageCandidate($files, $this->writer->verifier($imageLimits, $build));
-        }
+        $this->pending = new ImageCandidate($files, $assignments, new ObservationReader($imageLimits, $build, $assignments));
     }
 
     /** @param list<SourceOutcome> $outcomes */
@@ -60,17 +54,7 @@ final class Recording
             throw new LogicException('Duplicate source transfer.');
         }
         $this->sources = $outcomes;
-        if ($this->pending instanceof ImageCandidate) {
-            $this->error = $this->pending->sources($this->writer->sourceRows($outcomes));
-
-            return;
-        }
-        try {
-            $this->pending->append($this->writer->sources($outcomes));
-        } catch (RuntimeException $error) {
-            // Preserve the ordinary check result. The failed document cannot be published.
-            $this->error = $error;
-        }
+        $this->error = $this->pending->sources($outcomes);
     }
 
     public function pair(MeasurementTransfer $transfer): void
@@ -93,11 +77,7 @@ final class Recording
             throw new LogicException('Expected measurements from the accepted attempt.');
         }
         $this->started = true;
-        if ($this->pending instanceof ImageCandidate) {
-            $this->pending->measurements($transfer, $cancel);
-        } else {
-            $transfer->take();
-        }
+        $this->pending->measurements($transfer, $cancel);
         $this->transferred = true;
     }
 
@@ -168,7 +148,7 @@ final class Recording
         }
         $this->checkTransfer($observation);
         $this->sources = null;
-        $publication = $this->writer->publication(
+        $publication = $this->pending->publication(
             $observation,
             $this->files->projectKey(),
             $this->build,
@@ -177,19 +157,14 @@ final class Recording
             time(),
         );
         $this->candidate = $publication->id;
-        if ($this->pending instanceof PendingFileInterface) {
-            $this->pending->publish($this->writer->finish($observation, $publication), $publication->suffix(), $checkCancellation);
-        } else {
-            $this->pending->publish($this->writer->sections($observation, $publication), $observation, $publication, $checkCancellation);
-        }
+        $this->pending->publish($observation, $publication, $checkCancellation);
 
         return $publication;
     }
 
     private function checkTransfer(AnalysisObservation $observation): void
     {
-        if (($this->pending instanceof ImageCandidate || $this->paired !== null)
-            && (!$this->transferred || $this->paired?->get() !== $observation)) {
+        if (!$this->transferred || $this->paired?->get() !== $observation) {
             throw new LogicException('Missing measurements for this observation.');
         }
     }

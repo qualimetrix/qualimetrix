@@ -16,7 +16,7 @@ final class ExportDocument
 {
     public static function coverage(SnapshotSelection $selection): string
     {
-        $coverage = $selection->export()['coverage'];
+        $coverage = $selection->graphExport()['coverage'];
         $failed = \count($selection->summary['failures']);
         $generated = \count($coverage['generatedExcludedFiles']);
         $files = $selection->summary['files'];
@@ -82,7 +82,7 @@ final class ExportDocument
 
     private static function preview(SnapshotSelection $selection, int $limit): string
     {
-        $facts = $selection->export();
+        $facts = $selection->graphExport();
         $text = '';
         $remaining = $limit;
         foreach ($facts['nodes'] as $node) {

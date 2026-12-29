@@ -24,26 +24,23 @@ final class ImageWorkspace
     private function __clone() {}
 
     /** @param (Closure(Closure(): void): (Closure(): void))|null $registerExhaustion */
-    public static function create(string $projectRoot, ?Closure $registerExhaustion = null): self
+    public static function create(string $projectRoot, ?Closure $registerExhaustion = null, ?int $ceiling = null): self
     {
-        $ceiling = ImageBudget::ceiling();
+        $ceiling ??= ImageBudget::ceiling();
         ImageBudget::check($ceiling);
-        $directory = WorkspaceDirectory::create($projectRoot);
+        $workspace = null;
         try {
-            $image = WorkspaceFile::database($directory);
-        } catch (Throwable $failure) {
-            $directory->remove();
-            throw $failure;
-        }
-        $cleanup = new WorkspaceCleanup($directory, $image);
-        $workspace = new self($cleanup, $ceiling);
-        try {
+            // Assign the owner before delivery resumes: a queued signal can throw on restore.
+            WorkspaceCleanup::protect(static function () use (&$workspace, $projectRoot, $ceiling): void {
+                $workspace = new self(new WorkspaceCleanup($projectRoot), $ceiling);
+            });
+            \assert($workspace instanceof self);
             $workspace->checkSize(0);
-            $workspace->unregister = $registerExhaustion?->__invoke($cleanup->release(...));
+            $workspace->unregister = $registerExhaustion?->__invoke($workspace->cleanup->release(...));
 
             return $workspace;
         } catch (Throwable $failure) {
-            $workspace->release();
+            $workspace?->release();
             throw $failure;
         }
     }

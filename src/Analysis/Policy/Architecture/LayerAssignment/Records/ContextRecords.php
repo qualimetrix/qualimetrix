@@ -8,8 +8,10 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry;
 
-final class ContextRecords
+final readonly class ContextRecords
 {
+    public function __construct(public ClassContext $context) {}
+
     /** @return array{array<string,ClassContext|null>,array<string,true>,list<ClassContext>} */
     public static function observed(AssignmentInput $input, int $names, int $views, int $points): array
     {
@@ -91,5 +93,18 @@ final class ContextRecords
         foreach ($lists as $list) {
             AssignmentInput::same($list, array_unique($list));
         }
+    }
+
+    /** @return list<string> */
+    public function chainStops(AssignmentInput $input): array
+    {
+        $cuts = $this->context->ancestryCuts;
+        $input->work->checkMemory(144 * (\count($cuts['parentChain']) + \count($cuts['interfaces'])));
+        $types = $this->context->chainStopsAt();
+        foreach ($types as $type) {
+            $input->expect(['chainStopsAt', $type]);
+        }
+
+        return $types;
     }
 }

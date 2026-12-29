@@ -9,7 +9,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObse
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachIndex;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachTree;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachWork;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\EntryReach;
 
 final readonly class ReachQuery
@@ -19,12 +19,12 @@ final readonly class ReachQuery
 
     public function __construct(
         private GraphObservation $graph,
-        private AssignmentEvidence $facts,
+        private AssignmentRead $facts,
         private int $limit,
         private bool $complete,
         ?int $maxReachWork,
     ) {
-        $this->names = new QuestionNames($graph, $limit);
+        $this->names = new QuestionNames($graph->input->canonicalByFold, $graph->statusByFold, $limit);
         $this->work = new ReachWork($maxReachWork ?? $facts->maxReachWork());
     }
 

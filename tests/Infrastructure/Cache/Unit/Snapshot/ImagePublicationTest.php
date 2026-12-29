@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot;
 
 use Closure;
+use Generator;
+use IteratorAggregate;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
@@ -13,18 +15,25 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageEnvelope;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageWriteFailure;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingImageInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotHistory;
 use Qualimetrix\Analysis\Snapshot\Format\Publication;
 use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Infrastructure\Cache\Contract\SnapshotLocation;
 use Qualimetrix\Infrastructure\Cache\Snapshot\HeldImage;
 use Qualimetrix\Infrastructure\Cache\Snapshot\ImageSession;
 use Qualimetrix\Infrastructure\Cache\Snapshot\PendingImage;
 use Qualimetrix\Infrastructure\Cache\Snapshot\ProjectFiles;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\DatabaseFailure;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageDatabase;
 use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
 use Qualimetrix\Subprocess\ChildProcess;
+use ReflectionProperty;
 use RuntimeException;
+use SQLite3;
+use SQLite3Exception;
 use UnexpectedValueException;
 use WeakReference;
 
@@ -47,6 +56,190 @@ final class ImagePublicationTest extends TestCase
         mkdir($this->base . '/project', 0700, true);
         $this->files = self::storage($this->base);
         $this->directory = $this->base . '/cache/snapshots/' . $this->files->projectKey();
+    }
+
+    #[Test]
+    #[RequiresPhpExtension('pcntl')]
+    #[RequiresPhpExtension('posix')]
+    public function itDiscardsAnInterruptedStageBeforeTheDatabaseIsOpened(): void
+    {
+        $script = <<<'PHP'
+            namespace Qualimetrix\Core\FileTarget;
+            use Qualimetrix\Core\Path\AbsolutePath;
+            use Qualimetrix\Infrastructure\Cache\Snapshot\ProjectFiles;
+            function fopen($path, $mode, ...$args) {
+                $handle = \fopen($path, $mode, ...$args);
+                if ($handle && str_contains($path, '/snapshots/') && TemporarySibling::ownsName(basename($path))) {
+                    echo 'opened;';
+                    posix_kill(getmypid(), SIGTERM);
+                }
+                return $handle;
+            }
+            require $argv[1];
+            $files = new ProjectFiles(AbsolutePath::fromString($argv[2] . '/project'), AbsolutePath::fromString($argv[2] . '/cache'));
+            pcntl_signal(SIGTERM, static fn() => throw new \RuntimeException('interrupted'));
+            pcntl_async_signals(true);
+            try {
+                $files->beginImage();
+            } catch (\RuntimeException $error) {
+                echo $error->getMessage();
+            }
+            echo ';', count(glob($argv[2] . '/cache/snapshots/*/.qmx-*'));
+            PHP;
+        $result = ChildProcess::run([
+            \PHP_BINARY, '-d', 'zend.exception_ignore_args=0', '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', $this->base,
+        ]);
+        self::assertSame(0, $result['exitCode'], $result['stderr']);
+        self::assertSame('opened;interrupted;0', $result['stdout']);
+    }
+
+    #[Test]
+    #[TestWith([11, 1])]
+    #[TestWith([523, 2])]
+    #[TestWith([26, 2])]
+    public function itReportsDamageDuringInsertionAsAWriteFailure(int $code, int $row): void
+    {
+        $candidate = $this->files->beginImage();
+        try {
+            $writer = new ReflectionProperty(PendingImage::class, 'writer')->getValue($candidate);
+            self::assertInstanceOf(ImageDatabase::class, $writer);
+            $db = new ReflectionProperty(ImageDatabase::class, 'db')->getValue($writer);
+            self::assertInstanceOf(SQLite3::class, $db);
+            $db->createFunction('fail_insert', static fn() => throw new SQLite3Exception('private text', $code), 0);
+            $db->exec('CREATE TEMP TRIGGER fault BEFORE INSERT ON records WHEN NEW.id = ' . $row . ' BEGIN SELECT fail_insert(); END');
+            $candidate->append('sources', ['first', 'last']);
+            self::fail('Accepted a failed insert.');
+        } catch (ImageWriteFailure $failure) {
+            self::assertInstanceOf(DatabaseFailure::class, $failure->getPrevious());
+            self::assertSame($code & 0xff, $failure->getPrevious()->getCode());
+            self::assertStringNotContainsString('private text', $failure->getMessage());
+        } finally {
+            $candidate->discard();
+        }
+        self::assertSame([], $this->files->inventory());
+    }
+
+    #[Test]
+    public function itPreservesProducerRefusalsDuringSourceTransfer(): void
+    {
+        $failure = new UnexpectedValueException('producer');
+        $records = static function () use ($failure): Generator {
+            yield 'first';
+            throw $failure;
+        };
+        $candidate = $this->files->beginImage();
+        try {
+            $candidate->append('sources', $records());
+            self::fail('Ignored a producer failure.');
+        } catch (RuntimeException $error) {
+            self::assertSame($failure, $error);
+        } finally {
+            $candidate->discard();
+        }
+    }
+
+    #[Test]
+    public function itHoldsOnlyTheLatestCompatibleImageUntilConsumption(): void
+    {
+        SnapshotLocation::requireSQLite();
+        $older = $this->publish('1');
+        $latest = $this->publish('2', 'pinned');
+        self::assertSame('missing', $this->files->latest('other', $latest->build));
+        self::assertSame('incompatible', $this->files->latest($latest->scope, 'other'));
+        $selected = $this->files->latest($older->scope, $older->build);
+        self::assertIsArray($selected);
+        self::assertSame($latest->id, $selected[0]);
+        unlink($this->directory . '/2-' . $latest->suffix());
+        self::assertSame(['2'], iterator_to_array($selected[1]($latest->build)->records('measurement')));
+    }
+
+    #[Test]
+    public function itRefusesARechecksummedBadHeaderWithoutSelectingAnOlderImage(): void
+    {
+        $this->publish('1');
+        $latest = $this->publish('2');
+        $bytes = str_repeat("\0", 8192);
+        $receipt = ImageEnvelope::seal($latest->suffix(), \strlen($bytes), [$bytes], $latest->terminal(...));
+        file_put_contents($this->directory . '/2-' . $latest->suffix(), implode('', iterator_to_array($receipt->publish([$bytes]))));
+        $selected = $this->files->latest($latest->scope, $latest->build);
+        self::assertIsArray($selected);
+        self::assertSame($latest->id, $selected[0]);
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('image header');
+        $selected[1]($latest->build);
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function itFixesBothReadCeilingsBeforeEitherExtraction(bool $same): void
+    {
+        $left = $this->publish('1');
+        $right = $same ? $left : $this->publish('2');
+        $limit = ini_set('memory_limit', (string) (memory_get_usage(true) + 32 * 1024 * 1024));
+        self::assertIsString($limit);
+        try {
+            $pair = $this->files->holdPair($left->id, $right->id);
+            ini_set('memory_limit', '-1');
+            $sessions = [$pair[0]($left->build), $pair[1]($right->build)];
+            foreach ($sessions as $session) {
+                $session->checkpoint(1);
+                try {
+                    $session->checkpoint(25 * 1024 * 1024);
+                    self::fail('Recomputed the original read ceiling.');
+                } catch (RuntimeException $error) {
+                    self::assertNotInstanceOf(UnexpectedValueException::class, $error);
+                    self::assertStringContainsString('memory_limit', $error->getMessage());
+                }
+            }
+        } finally {
+            ini_set('memory_limit', $limit);
+        }
+    }
+
+    #[Test]
+    #[TestWith(['0'])]
+    #[TestWith(['1'])]
+    public function itUnwindsOnlyTheFailedTraversalEvenWithRetainedTraceArguments(string $ignore): void
+    {
+        $publication = $this->publish('1');
+        $session = $this->files->hold($publication->id)($publication->build);
+        $lease = WeakReference::create($session);
+        $records = $session->records('sources');
+        self::assertInstanceOf(IteratorAggregate::class, $records);
+        $failed = $records->getIterator();
+        $other = $records->getIterator();
+        self::assertInstanceOf(Generator::class, $failed);
+        self::assertInstanceOf(Generator::class, $other);
+        self::assertSame('first-source', $other->current());
+        self::assertSame('first-source', $failed->current());
+        $previous = ini_set('zend.exception_ignore_args', $ignore);
+        self::assertIsString($previous);
+        try {
+            $error = self::decoderFailure($failed);
+            try {
+                $failed->throw($error);
+                self::fail('Decoder failure was swallowed.');
+            } catch (RuntimeException $caught) {
+                self::assertSame($error, $caught);
+            }
+        } finally {
+            ini_set('zend.exception_ignore_args', $previous);
+        }
+        self::assertFalse($failed->valid());
+        self::assertSame(self::sources(), iterator_to_array($records));
+        unset($records, $session);
+        self::assertSame(self::sources(), iterator_to_array($other));
+        self::assertNull($lease->get());
+        self::assertSame('decoder failed', $error->getMessage());
+    }
+
+    /** @param Generator<int, string> $cursor */
+    private static function decoderFailure(Generator $cursor): RuntimeException
+    {
+        $cursor->next();
+
+        return new RuntimeException('decoder failed');
     }
 
     #[Test]

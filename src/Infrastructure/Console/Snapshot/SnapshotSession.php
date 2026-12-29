@@ -13,11 +13,9 @@ use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureRefusal;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\CurrentSnapshot;
-use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
 use Qualimetrix\Core\Version;
-use Qualimetrix\Infrastructure\Console\Publication\StagedSignalGuard;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
 use RuntimeException;
 use Symfony\Component\Console\Input\InputInterface;
@@ -25,6 +23,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
 
 /**
+ * @phpstan-import-type Summary from SnapshotSelection
+ *
  * @qmx-threshold coupling.cbo 23 -- One session chooses between the held offline read and live preflight without a second analysis.
  */
 final readonly class SnapshotSession
@@ -43,20 +43,32 @@ final readonly class SnapshotSession
     }
 
     /**
-     * @param Closure(Closure): void $protectInputs
-     * @param (Closure(): (Closure(): ?int))|null $claim Returns the claim owner's signal reader.
+     * @param (Closure(): void)|null $claim
      */
-    public function create(ProjectFilesInterface $files, InputInterface $input, OutputInterface $output, Closure $protectInputs, ?string $pin, ?RosterFreshness $mode = null, ?Closure $claim = null): SnapshotSelection
+    public function create(SnapshotRuntime $runtime, InputInterface $input, OutputInterface $output, ?string $pin, ?RosterFreshness $mode = null, ?Closure $claim = null): SnapshotSelection
     {
+        return SnapshotFailure::acquiring(fn() => $this->live($runtime, $input, $output, $pin, $mode, $claim));
+    }
+
+    /** @param (Closure(): void)|null $claim */
+    private function live(SnapshotRuntime $runtime, InputInterface $input, OutputInterface $output, ?string $pin, ?RosterFreshness $mode, ?Closure $claim): SnapshotSelection
+    {
+        try {
+            $runtime->requireStorage();
+        } catch (SnapshotFailure $failure) {
+            // Preserve live input refusals and protect implicit inputs without opening capture.
+            $this->preflight->resolve($input, $output, protectInputs: $runtime->protectInputs);
+            throw $failure;
+        }
         $invocation = $this->analysis->open($input, self::limits()) ?? throw new RuntimeException('Cannot start snapshot capture.');
         try {
-            $prepared = $this->preflight->resolve($input, $output, protectInputs: $protectInputs);
-            $signal = $claim?->__invoke();
+            $prepared = $this->preflight->resolve($input, $output, protectInputs: $runtime->protectInputs);
+            $claim?->__invoke();
             $reason = null;
             if ($mode !== null) {
                 $run = $prepared->runConfiguration;
                 $scope = $invocation->scope->requested($run) ?? throw new RuntimeException('Cannot determine the requested snapshot scope.');
-                $latest = $this->current->select($files, self::build(), self::limits(), $run, $scope, $mode, $this->analysis->protectInstallation());
+                $latest = $this->current->select($runtime->files, self::build(), self::limits(), $run, $scope, $mode, $this->analysis->protectInstallation());
                 if ($latest instanceof SnapshotSelection) {
                     return $latest;
                 }
@@ -65,7 +77,7 @@ final readonly class SnapshotSession
                 }
                 $reason = $latest;
             }
-            return $this->record($files, static function (Recording $recording, Closure $checkCancellation) use ($invocation, $prepared, $pin, $reason): SnapshotSelection {
+            return $this->record(static function (Recording $recording, Closure $checkCancellation) use ($invocation, $prepared, $pin, $reason): SnapshotSelection {
                 try {
                     $pair = $invocation->analyze($prepared->runConfiguration, MetricRequirement::Required, $recording);
                 } catch (RuntimeException $error) {
@@ -85,7 +97,7 @@ final readonly class SnapshotSession
 
                 return $reason === null ? $recording->publish($observation, $pin, $checkCancellation)
                     : $recording->refresh($observation, $reason, $checkCancellation);
-            }, $signal);
+            }, $runtime);
         } finally {
             $invocation->close();
         }
@@ -93,58 +105,108 @@ final readonly class SnapshotSession
 
     /**
      * @param Closure(Recording, Closure(): void): SnapshotSelection $capture
-     * @param (Closure(): ?int)|null $signal
      */
-    private function record(ProjectFilesInterface $files, Closure $capture, ?Closure $signal): SnapshotSelection
+    private function record(Closure $capture, SnapshotRuntime $runtime): SnapshotSelection
     {
-        $recording = $cleanup = null;
-        $guard = $signal === null ? StagedSignalGuard::start() : null;
-        $signal ??= static fn(): ?int => $guard?->interruptedSignal();
+        $recording = null;
+        $signal = $runtime->signal;
+        $checkCancellation = static fn() => SnapshotFailure::checkCancellation($signal());
+        return self::settle($runtime->beginCleanup, $signal, function () use (&$recording, $checkCancellation, $runtime, $capture): SnapshotSelection {
+            // Stale selection cleanup may have consumed the first asynchronous exception.
+            $checkCancellation();
+            $recording = new Recording($runtime->files, self::build(), $this->assignments, self::limits());
+            $checkCancellation();
+
+            return $capture($recording, $checkCancellation);
+        }, static function (SnapshotSelection|Throwable $result) use (&$recording, $signal): void {
+            self::finishRecording($recording, $result, $signal);
+        });
+    }
+
+    /** @param Closure(): ?int $signal */
+    private static function finishRecording(?Recording $recording, SnapshotSelection|Throwable $result, Closure $signal): void
+    {
+        $cleanup = null;
         try {
-            $recording = new Recording($files, self::build(), $this->assignments);
-
-            $result = $capture($recording, static fn() => SnapshotFailure::checkCancellation($signal()));
+            $recording?->discard();
         } catch (Throwable $failure) {
-            $result = $failure;
-        } finally {
-            try {
-                $guard?->beginCleanup();
-                $recording?->discard();
-            } catch (Throwable $failure) {
-                $cleanup = $failure;
-            } finally {
-                $guard?->close();
-            }
+            $cleanup = $failure;
         }
-
-        return SnapshotFailure::finish($recording, $result, $cleanup, $signal());
+        SnapshotFailure::finish($recording, $result, $cleanup, $signal());
     }
 
     /**
-     * @param Closure(Closure): void $protectInputs
-     * @param (Closure(): (Closure(): ?int))|null $claim
+     * The first signal can interrupt entry to deferral. Once latched it cannot
+     * throw again. Never repeat a discard or diagnostic that already started.
+     *
+     * @template T
+     *
+     * @param (Closure(Closure(): void): void)|null $defer
+     * @param Closure(): ?int $signal
+     * @param Closure(): T $action
+     * @param Closure(T|Throwable): void $finish
+     *
+     * @return T
      */
-    public function resolve(ProjectFilesInterface $files, InputInterface $input, OutputInterface $output, Closure $protectInputs, ?string $id, ?Closure $claim = null): SnapshotSelection
+    public static function settle(?Closure $defer, Closure $signal, Closure $action, Closure $finish): mixed
+    {
+        $started = false;
+        try {
+            try {
+                $result = $action();
+            } catch (Throwable $error) {
+                $result = $error;
+            }
+            $once = static function () use (&$started, $finish, $result): void {
+                $started = true;
+                $finish($result);
+            };
+            if ($defer === null) {
+                $once();
+            } else {
+                $defer($once);
+            }
+        } catch (Throwable $failure) {
+            if (!$started && $signal() !== null) {
+                $finish($result ?? $failure);
+            }
+            throw $failure;
+        }
+
+        return $result instanceof Throwable ? throw $result : $result;
+    }
+
+    /**
+     * @param (Closure(): void)|null $claim
+     */
+    public function resolve(SnapshotRuntime $runtime, InputInterface $input, OutputInterface $output, ?string $id, ?Closure $claim = null): SnapshotSelection
     {
         if ($id === null) {
             $mode = $input->getOption('verify') === true ? RosterFreshness::Verify : RosterFreshness::Fast;
 
-            return $this->create($files, $input, $output, $protectInputs, null, $mode, $claim);
+            return $this->create($runtime, $input, $output, null, $mode, $claim);
         }
-        try {
-            $selection = $this->current->fixed($files, $id, self::build(), self::limits());
-        } catch (RuntimeException $failure) {
-            throw new SnapshotFailure($failure->getMessage(), previous: $failure);
-        }
+        $runtime->requireStorage($id);
         $claim?->__invoke();
 
-        return $selection;
+        return SnapshotFailure::acquiring(fn() => $this->current->fixed($runtime->files, $id, self::build(), self::limits()));
+    }
+
+    /** @return Summary */
+    public function validate(SnapshotRuntime $runtime, string $id): array
+    {
+        $runtime->requireStorage($id);
+        $result = SnapshotFailure::acquiring(fn() => $this->current->validate($runtime->files, $id, self::build(), self::limits()));
+
+        return $result->summary + ['build' => $result->build, 'compatible' => $result->compatible, 'valid' => $result->valid];
     }
 
     /** @return array<string,mixed> */
-    public function compare(ProjectFilesInterface $files, string $left, string $right, int $limit): array
+    public function compare(SnapshotRuntime $runtime, string $left, string $right, int $limit): array
     {
-        return $this->current->compare($files, $left, $right, self::build(), self::limits(), $limit);
+        $runtime->requireStorage($left, $right);
+
+        return SnapshotFailure::acquiring(fn() => $this->current->compare($runtime->files, $left, $right, self::build(), self::limits(), $limit));
     }
 
     public static function limits(): InstallLimits
@@ -154,7 +216,7 @@ final readonly class SnapshotSession
 
     public static function build(): string
     {
-        $parts = ['snapshot-v3', Version::get(), \PHP_VERSION, \PCRE_VERSION, (string) \ini_get('short_open_tag')];
+        $parts = ['snapshot-v4', Version::get(), \PHP_VERSION, \PCRE_VERSION, (string) \ini_get('short_open_tag')];
         $limits = self::limits();
         $parts[] = [$limits->maxEntries, $limits->maxBytes, $limits->maxFileBytes];
         foreach (['qualimetrix/qualimetrix', 'nikic/php-parser'] as $package) {

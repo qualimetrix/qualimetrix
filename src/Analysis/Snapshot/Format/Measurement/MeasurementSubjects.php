@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Snapshot\Format\Measurement;
 use Closure;
 use InvalidArgumentException;
 use Qualimetrix\Core\Path\RelativePath;
+use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\MetricSubjectCodec;
@@ -36,7 +37,7 @@ final class MeasurementSubjects
     }
 
     /** @param list<mixed> $metadata */
-    public function accept(int $id, string $canonical, string $kind, ?int $logical, array $metadata): void
+    public function accept(int $id, string $canonical, string $kind, ?int $logical, array $metadata, ?MeasurementAggregates $aggregates = null): void
     {
         if (\count($metadata) !== 9 || ($kind === 'class') !== ($logical !== null)) {
             throw new UnexpectedValueException('Invalid metric subject shape.');
@@ -54,6 +55,7 @@ final class MeasurementSubjects
             $this->site($kind, $canonical, $line);
             $this->callables->check($kind, $canonical, $metadata);
             $this->link($kind, $id, $logical, $canonical, $path);
+            $aggregates?->accept($kind, ClassNameSpelling::fold($path->namespace ?? ''));
         } catch (TypeError|InvalidArgumentException) {
             throw new UnexpectedValueException('Invalid metric subject.');
         }

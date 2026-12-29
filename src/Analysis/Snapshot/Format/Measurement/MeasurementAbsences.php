@@ -108,7 +108,7 @@ final class MeasurementAbsences
             throw new UnexpectedValueException('Unmatched computed absence.');
         }
         foreach ($this->totals as $definition => [$level, $missing, $empty]) {
-            // Subtract from the verified population; the two untrusted counts may overflow when added.
+            // Only recorded subjects are countable offline. Adding the two untrusted counts may overflow.
             $available = ($this->population[$level] ?? 0) - $this->present[$definition];
             if ($missing > $available || $empty !== $available - $missing) {
                 throw new UnexpectedValueException('Impossible computed absence count.');

@@ -6,9 +6,7 @@ namespace Qualimetrix\Infrastructure\Console\Application\CommandLoading;
 
 use Closure;
 
-use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;
-use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use Qualimetrix\Infrastructure\Console\Baseline\ChannelRename\BaselineRenameChannelsCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Explanation\BaselineExplainCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
@@ -28,6 +26,7 @@ use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCreateCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotListCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPruneCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotShowCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotValidateCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Graph\SnapshotCyclesCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Graph\SnapshotDependentsCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Graph\SnapshotDepsCommand;
@@ -69,6 +68,7 @@ final class ProductCommandLoader implements CommandLoaderInterface
         'snapshot:list' => SnapshotListCommand::class,
         'snapshot:prune' => SnapshotPruneCommand::class,
         'snapshot:show' => SnapshotShowCommand::class,
+        'snapshot:validate' => SnapshotValidateCommand::class,
         'snapshot:diff' => SnapshotDiffCommand::class,
         'snapshot:export' => SnapshotExportCommand::class,
         'snapshot:graph:deps' => SnapshotDepsCommand::class,
@@ -107,10 +107,7 @@ final class ProductCommandLoader implements CommandLoaderInterface
         try {
             $command = $this->container()->get(self::NAMES[$name]);
         } catch (DependencyInjectionException $failure) {
-            if ($failure instanceof RefusalInterface || $failure instanceof EnvironmentFailureInterface) {
-                throw $failure;
-            }
-            throw new ContainerBuildFailure($failure->getMessage(), 0, $failure);
+            throw ContainerBuildFailure::resolving($failure);
         }
 
         if (!$command instanceof Command) {

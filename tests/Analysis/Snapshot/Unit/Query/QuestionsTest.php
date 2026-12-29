@@ -74,7 +74,8 @@ final class QuestionsTest extends TestCase
         ]]];
         $this->facts = $this->assignments($section);
         $policy = (new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file($section))->views->get('design')->policy();
-        $marked = Grouping::resolve($this->facts, new QuestionNames($this->graph, 1), 'view:design')->returnMarks();
+        $names = new QuestionNames($this->graph->input->canonicalByFold, $this->graph->statusByFold, 1);
+        $marked = Grouping::resolve($this->facts, $names, 'view:design')->returnMarks();
         foreach (DependencyType::cases() as $type) {
             self::assertSame($policy->allowsReturn('web', 'core', $type), $marked('web', 'core', $type->value));
             self::assertFalse($marked('core', 'web', $type->value));

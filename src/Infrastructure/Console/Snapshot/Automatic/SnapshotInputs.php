@@ -11,6 +11,7 @@ use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Infrastructure\Cache\Contract\SnapshotLocation;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Publication\InvocationChannels;
+use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotFailure;
 use RuntimeException;
 use Symfony\Component\Console\Input\InputInterface;
 
@@ -21,6 +22,9 @@ final class SnapshotInputs
     private array $history = [];
     public readonly ?ProjectFilesInterface $files;
     private readonly ?string $storageDirectory;
+    private readonly ?SnapshotFailure $unavailable;
+    public readonly ?string $conflict;
+    public readonly bool $requested;
 
     /** @param Closure(Closure(): void): (Closure(): void) $registerExhaustion */
     public function __construct(InputInterface $input, private readonly InvocationChannels $channels, Closure $registerExhaustion)
@@ -51,6 +55,44 @@ final class SnapshotInputs
             $this->files = null;
         }
         $this->storageDirectory = $storage;
+        // Export also inspects history, but has no check publication flag.
+        $this->requested = $input->hasOption('snapshot') && $input->getOption('snapshot') === true;
+        $this->conflict = $this->conflict($input);
+        $this->unavailable = $this->driverFailure();
+    }
+
+    /** Installed hooks pass their staged paths explicitly. */
+    private function conflict(InputInterface $input): ?string
+    {
+        return match (true) {
+            !$this->requested => null,
+            $input->getOption('no-snapshot') === true => '--no-snapshot',
+            $input->getArgument('paths') !== [] => 'positional paths',
+            $input->getOption('report') !== null => '--report',
+            $input->getOption('report-strict') === true => '--report-strict',
+            $input->getOption('baseline') !== null => '--baseline',
+            default => null,
+        };
+    }
+
+    private function driverFailure(): ?SnapshotFailure
+    {
+        if (!$this->requested || $this->conflict !== null) {
+            return null;
+        }
+        try {
+            SnapshotLocation::requireSQLite();
+        } catch (RuntimeException $error) {
+            // Skip observation, but let input and report validation take precedence.
+            return new SnapshotFailure($error->getMessage(), previous: $error);
+        }
+
+        return null;
+    }
+
+    public function canObserve(): bool
+    {
+        return $this->requested && $this->conflict === null && $this->unavailable === null && $this->files !== null;
     }
 
     /**
@@ -62,6 +104,9 @@ final class SnapshotInputs
     public function beforeClaim(Closure $reserve, Closure $lookup): Closure
     {
         $reserve($this->storageDirectory);
+        if ($this->unavailable !== null) {
+            throw $this->unavailable;
+        }
 
         return $this->including($lookup);
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Snapshot\Query\Views;
 
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
 use UnexpectedValueException;
 
 /**
@@ -20,7 +20,7 @@ use UnexpectedValueException;
 final class ViewQuery
 {
     /** @return array{hasViews:bool,assignments:array{items:list<Assignment>,omitted:int}} */
-    public function assignment(AssignmentEvidence $facts, ?string $class, ?string $view, int $limit): array
+    public function assignment(AssignmentRead $facts, ?string $class, ?string $view, int $limit): array
     {
         $summary = new AssignmentSummary(new EvidenceLimit($limit));
         $views = $facts->viewNames();
@@ -43,7 +43,7 @@ final class ViewQuery
     }
 
     /** @return array{assignment:Assignment,emptyTemplates:Names,absorbedBindings:Absorbed,layers:array{items:list<Layer>,omitted:int}} */
-    public function explain(AssignmentEvidence $facts, string $class, string $view, int $limit): array
+    public function explain(AssignmentRead $facts, string $class, string $view, int $limit): array
     {
         $preview = new EvidenceLimit($limit);
         $assignment = $this->assignment($facts, $class, $view, $limit);
@@ -66,7 +66,7 @@ final class ViewQuery
      *
      * @return iterable<string,array{groups:list<string>,uncertain:bool,provisional:bool}>
      */
-    public function groupings(AssignmentEvidence $facts, string $view): iterable
+    public function groupings(AssignmentRead $facts, string $view): iterable
     {
         $provisional = $facts->metadata($view)['provisional'];
         foreach (self::selected($facts, null, $view) as $row) {
@@ -81,7 +81,7 @@ final class ViewQuery
     }
 
     /** @return iterable<array<string,mixed>> */
-    private static function selected(AssignmentEvidence $facts, ?string $class, ?string $view): iterable
+    private static function selected(AssignmentRead $facts, ?string $class, ?string $view): iterable
     {
         foreach ($facts->assignments() as $row) {
             if (($class === null || $row['observedName'] === $class) && ($view === null || $row['viewName'] === $view)) {

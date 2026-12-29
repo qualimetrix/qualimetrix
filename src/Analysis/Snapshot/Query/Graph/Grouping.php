@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Query\Graph;
 
 use InvalidArgumentException;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
 use Qualimetrix\Analysis\Snapshot\Query\Views\ViewQuery;
 
 /** @phpstan-type Membership array{groups:list<string>,uncertain:bool,provisional:bool} */
@@ -17,13 +17,13 @@ final class Grouping
     private bool $provisional = false;
 
     private function __construct(
-        private readonly AssignmentEvidence $facts,
+        private readonly AssignmentRead $facts,
         private readonly QuestionNames $questions,
         private readonly ?string $view,
         private readonly int $depth,
     ) {}
 
-    public static function resolve(AssignmentEvidence $facts, QuestionNames $names, string $selector): self
+    public static function resolve(AssignmentRead $facts, QuestionNames $names, string $selector): self
     {
         if (str_starts_with($selector, 'view:')) {
             return new self($facts, $names, $names->view($facts, substr($selector, 5)), 0);

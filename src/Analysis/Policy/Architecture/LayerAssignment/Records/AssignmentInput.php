@@ -8,33 +8,28 @@ use Closure;
 use Generator;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
+use Throwable;
 use UnexpectedValueException;
 
 /** One forward pass; counts never drive allocation ahead of the actual rows. */
 final class AssignmentInput
 {
+    public private(set) int $position = 0;
     /** @var Generator<mixed,mixed> */
     private Generator $rows;
+    private bool $started = false;
     private readonly MembershipWork $membership;
 
     /**
      * @param iterable<mixed> $records
      * @param (Closure(list<mixed>):void)|null $candidate
      */
-    public function __construct(iterable $records, public readonly AssignmentWork $work, private readonly ?Closure $candidate = null)
+    public function __construct(iterable $records, public readonly AssignmentWork $work, private readonly ?Closure $candidate = null, public readonly bool $stored = false)
     {
-        $this->rows = self::sequence($records);
+        $this->rows = $records instanceof Generator ? $records : (static function () use ($records): Generator {
+            yield from $records;
+        })();
         $this->membership = new MembershipWork($work);
-    }
-
-    /**
-     * @param iterable<mixed> $records
-     *
-     * @return Generator<mixed,mixed>
-     */
-    private static function sequence(iterable $records): Generator
-    {
-        yield from $records;
     }
 
     public static function same(mixed $actual, mixed $expected): void
@@ -53,6 +48,44 @@ final class AssignmentInput
     public function finish(): void
     {
         self::same($this->rows->valid(), false);
+    }
+
+    /** A retained exception trace can otherwise keep the inner cursor suspended. */
+    public function abort(Throwable $failure): never
+    {
+        if ($this->started && $this->rows->valid()) {
+            try {
+                $this->rows->throw($failure);
+            } catch (Throwable) {
+                // Cleanup must preserve the original decoding failure.
+                throw $failure;
+            }
+        }
+        throw $failure;
+    }
+
+    public function skip(int $prefix): void
+    {
+        while ($this->position < $prefix) {
+            $this->started = true;
+            $row = $this->rows->current();
+            if (!\is_array($row) || !array_is_list($row)) {
+                throw new UnexpectedValueException('Missing assignment metadata.');
+            }
+            $this->consume($row);
+        }
+    }
+
+    public function at(string $tag): bool
+    {
+        $row = $this->rows->current();
+
+        return \is_array($row) && ($row[0] ?? null) === $tag;
+    }
+
+    public function atCriterion(string $kind): bool
+    {
+        return $this->at('criterion') && ($this->rows->current()[1] ?? null) === $kind;
     }
 
     /** After metadata, only flat assignment tuples of at most four fields remain. */
@@ -76,6 +109,7 @@ final class AssignmentInput
     /** @return list<mixed> */
     public function read(string $tag, int $fields): array
     {
+        $this->started = true;
         $row = $this->rows->current();
         if (!\is_array($row) || \count($row) !== $fields + 1 || !array_is_list($row) || $row[0] !== $tag) {
             throw new UnexpectedValueException('Invalid assignment record.');
@@ -90,6 +124,7 @@ final class AssignmentInput
     {
         $this->work->record($row);
         $this->candidate?->__invoke($row);
+        ++$this->position;
         $this->rows->next();
     }
 

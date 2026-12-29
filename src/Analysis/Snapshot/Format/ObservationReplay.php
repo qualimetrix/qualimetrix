@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Snapshot\Format;
 
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphRecords;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
@@ -11,46 +12,30 @@ use Qualimetrix\Analysis\Run\Contract\Observation\RosterRecords;
 use Qualimetrix\Analysis\Run\Contract\Observation\SourceRecord;
 use Qualimetrix\Analysis\Snapshot\Capture\ClosedInstall;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallEvidence;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Analysis\Snapshot\Format\Installation\InstallRecords;
 use UnexpectedValueException;
 
+/** @phpstan-import-type Projection from RosterRecords as Roster */
 final readonly class ObservationReplay
 {
     public function __construct(private InstallLimits $limits, private string $build, private AssignmentRecordsInterface $assignments) {}
 
     public function restore(RecordCursor $cursor, string $projectKey, string $id, string $suffix, ?AnalysisObservation $accepted): LoadedSnapshot
     {
-        $cursor->enterHeader('sources');
-        $sources = $this->sources($cursor);
-        $cursor->enterHeader('scope');
-        $scope = ScopeRecord::read($cursor, $this->limits->maxEntries);
-        $key = ScopeRecord::key($scope);
-        $cursor->enterHeader('schedule');
-        $schedule = $this->schedule($cursor);
+        [$scope, $roster, $schedule, $install, $closed, $graph] = $this->prefix($cursor, $projectKey);
         $entries = $this->limits->maxEntries;
         $bytes = $this->limits->maxBytes;
-        // Roster reconciliation indexes the earlier outcomes by terminal and source.
-        $cursor->checkMemory(2 * 80 * \count($sources));
-        $roster = RosterRecords::decode($cursor->section('roster'), $sources, $entries, $bytes);
-        $install = InstallRecords::decode($cursor->section('install'), $entries, $bytes);
-        [$project, $paths] = $install->metadata['project'][0];
-        $cursor->checkMemory(32 * \count($roster['roots']));
-        if ([$scope[1], $scope[5]] !== [array_column($roster['roots'], 0), $roster['selection']['policy']]
-            || $scope[1] !== $paths || !str_starts_with($project, '/') || hash('sha256', $project) !== $projectKey
-        ) {
-            throw new UnexpectedValueException('Snapshot scope contradicts the measured selection.');
-        }
         $checkpoint = $cursor->checkpoint;
-        $closed = new ClosedInstall($install, $checkpoint);
-        $graph = GraphRecords::decode($cursor->section('graph'), $closed, $entries, $bytes, $checkpoint);
         $records = $cursor->section('views');
         $views = $accepted === null
             ? $this->assignments->decode($records, $entries, $bytes, $checkpoint)
             : $this->assignments->verifyCandidate($records, $accepted->assignments, $schedule, $entries, $bytes, $checkpoint);
         $publication = $cursor->publication();
         if ([$publication->id, $publication->suffix(), $publication->scope, $publication->project, $publication->build]
-            !== [$id, $suffix, $key, $projectKey, $this->build]
+            !== [$id, $suffix, ScopeRecord::key($scope), $projectKey, $this->build]
         ) {
             throw new UnexpectedValueException('Incompatible or misplaced snapshot.');
         }
@@ -65,9 +50,90 @@ final readonly class ObservationReplay
         if (!$closed->exhausted()) {
             throw new UnexpectedValueException('Unconsumed installation evidence.');
         }
-        $cursor->verifyMeasurements($loaded, $declarations);
+        // Keep DependencyModel's verified endpoint spelling, including mixed-case declarations.
+        $cursor->checkMemory(96 * \count($declarations));
+        $names = [];
+        foreach ($declarations as $class) {
+            $cursor->checkMemory();
+            $names[$class->declaration->toCanonical()] = $class->logical->symbolPath->toString();
+        }
+        unset($declarations);
+        $cursor->verifyMeasurements($loaded, $names);
 
         return $loaded;
+    }
+
+    /** @param list<string> $names */
+    public function graph(ImageSessionInterface $session, Publication $publication, array $names): LoadedSnapshot
+    {
+        [$scope, $roster, $schedule, $install, , $graph] = $this->prefix(new RecordCursor($session), $publication->project);
+        if ($publication->scope !== ScopeRecord::key($scope)) {
+            throw new UnexpectedValueException('Snapshot scope contradicts its terminal.');
+        }
+        $checkpoint = $session->checkpoint(...);
+        $views = new StoredViews($session, $names, fn() => $this->assignments->hydrate(
+            static fn() => RecordCursor::tuples($session, 'views'),
+            $graph->facts($checkpoint),
+            $schedule,
+            $this->limits->maxEntries,
+            $this->limits->maxBytes,
+            $checkpoint,
+        ), static fn() => self::observedNames($graph, $session));
+        $loaded = new LoadedSnapshot($publication, $scope, $roster, $schedule, $install, $graph, $views);
+        self::checkDeclarations($loaded);
+
+        return $loaded;
+    }
+
+    /** @return list<string> */
+    private static function observedNames(GraphObservation $graph, ImageSessionInterface $session): array
+    {
+        // Ordinary classes already include declarations. Declaration-only relations
+        // add endpoints such as built-in interfaces, but not a type-hint-only Closure.
+        $facts = $graph->facts($session->checkpoint(...));
+        $names = [];
+        foreach ($facts->getOrdinaryClasses() as $class) {
+            $session->checkpoint(80 * \count($names));
+            $names[$class->toString()] = true;
+        }
+        foreach ($facts->getDeclarationDependencies() as $edge) {
+            $session->checkpoint(80 * (\count($names) + 2));
+            $names[$edge->sourceLogical()->toString()] = true;
+            $names[$edge->targetLogical()->toString()] = true;
+        }
+        $session->checkpoint(32 * \count($names));
+
+        return array_keys($names);
+    }
+
+    /**
+     * @return array{list<mixed>,Roster,array{bool,bool,list<string>|null},InstallEvidence,ClosedInstall,GraphObservation}
+     */
+    private function prefix(RecordCursor $cursor, string $projectKey): array
+    {
+        $cursor->enter('sources');
+        $sources = $this->sources($cursor);
+        $cursor->enter('scope');
+        $scope = ScopeRecord::read($cursor, $this->limits->maxEntries);
+        $cursor->enter('schedule');
+        $schedule = $this->schedule($cursor);
+        $entries = $this->limits->maxEntries;
+        $bytes = $this->limits->maxBytes;
+        // Roster reconciliation indexes the earlier outcomes by terminal and source.
+        $cursor->checkMemory(2 * 80 * \count($sources));
+        $roster = RosterRecords::decode($cursor->section('roster'), $sources, $entries, $bytes);
+        $install = InstallRecords::decode($cursor->section('install'), $entries, $bytes);
+        [$project, $paths] = $install->metadata['project'][0];
+        $cursor->checkMemory(32 * \count($roster['roots']));
+        if ([$scope[1], $scope[5]] !== [array_column($roster['roots'], 0), $roster['selection']['policy']]
+            || $scope[1] !== $paths || !str_starts_with($project, '/') || hash('sha256', $project) !== $projectKey
+        ) {
+            throw new UnexpectedValueException('Snapshot scope contradicts the measured selection.');
+        }
+        $closed = new ClosedInstall($install, $cursor->checkpoint);
+        $graph = GraphRecords::decode($cursor->section('graph'), $closed, $entries, $bytes, $cursor->checkpoint);
+
+        return [$scope, $roster, $schedule, $install, $closed, $graph];
     }
 
     /** @return list<SourceOutcome> */

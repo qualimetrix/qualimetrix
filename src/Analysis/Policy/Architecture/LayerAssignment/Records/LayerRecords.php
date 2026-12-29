@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records;
 
-use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Encapsulation;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerLifecycle;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\MatchMode;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use UnexpectedValueException;
@@ -28,7 +26,7 @@ final class LayerRecords
             AssignmentInput::same($lifecycle, null);
             $input->compilation($name);
             $input->work->checkpoint?->__invoke(self::templateBytes($name, $membership, $exposes));
-            self::templateCriteria($membership);
+            MembershipRecords::templateCriteria($membership);
 
             return [$name, new TemplateLayerDefinition($name, $membership, $exposes, $encapsulation)];
         }
@@ -36,6 +34,32 @@ final class LayerRecords
         $state = $states[$input->text($lifecycle)] ?? throw new UnexpectedValueException('Invalid layer lifecycle.');
 
         return [$name, new LayerDefinition($name, $membership, $state, exposedPatterns: $exposes, encapsulation: $encapsulation)];
+    }
+
+    public static function instance(AssignmentInput $input, TemplateLayerDefinition $entry): LayerDefinition
+    {
+        $name = $input->text($input->read('instance', 1)[1]);
+        $exposures = $entry->exposedPatterns === null ? null : \count($entry->exposedPatterns);
+
+        return LayerDefinition::expanded(
+            $name,
+            MembershipRecords::instance($input, $entry->membership),
+            $entry->nameTemplate,
+            self::exposure($input, $exposures),
+            $entry->encapsulation,
+        );
+    }
+
+    public static function checkInstance(AssignmentInput $input, LayerDefinition $layer): void
+    {
+        $input->expect(['instance', $layer->name]);
+        foreach ([$layer->patterns(), $layer->membership->exclude->patterns ?? [], $layer->exposes() ?? []] as $patterns) {
+            foreach ($patterns as $pattern) {
+                $value = \is_string($pattern) ? $pattern : $pattern->rawPattern;
+                $input->compilation($value);
+                $input->expect(['value', $value]);
+            }
+        }
     }
 
     /** @return list<string>|null */
@@ -73,15 +97,5 @@ final class LayerRecords
         }
 
         return $bytes;
-    }
-
-    private static function templateCriteria(MembershipSpec $spec): void
-    {
-        if ($spec->mode === MatchMode::Any) {
-            AssignmentInput::same(array_all($spec->patterns, CapturePattern::isCaptureProducing(...)), true);
-            foreach ([$spec->suffix, $spec->attributes, $spec->memberAttributes, $spec->implements, $spec->extends] as $values) {
-                AssignmentInput::same($values, []);
-            }
-        }
     }
 }

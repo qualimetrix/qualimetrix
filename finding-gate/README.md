@@ -196,7 +196,8 @@ Each command has a separate cold XDG cache directory. The gate also removes
 the case's legacy `.qmx-cache` before and after invocations and verifies the
 baseline cache behaviour it isolates. This prevents the second binary from
 reading the first binary's AST as its own measurement.
-The positional paths in `check` also keep automatic snapshots ineligible.
+The gate runs `check` without `--snapshot`. Positional paths also prevent
+implicit capture in older reference builds.
 Each assignment or export gets a private `--cache-dir` below its own XDG directory,
 removed with that directory on success or failure.
 

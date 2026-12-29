@@ -7,6 +7,7 @@ namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
 use Closure;
 use SQLite3;
 use Throwable;
+use UnexpectedValueException;
 
 final class DatabaseSchema
 {
@@ -32,7 +33,7 @@ final class DatabaseSchema
      */
     private static function connect(string $path, int $flags, Closure $accept): mixed
     {
-        $db = DatabaseFailure::checked(static fn() => new SQLite3($path, $flags));
+        $db = DatabaseFailure::checked(static fn() => new SQLite3($path, $flags), isWriting: $flags === \SQLITE3_OPEN_READWRITE);
         try {
             self::configure($db, $flags);
             if ($flags === \SQLITE3_OPEN_READONLY) {
@@ -70,7 +71,7 @@ final class DatabaseSchema
 
             return $db->querySingle('PRAGMA foreign_keys') === 1
                 && $db->querySingle('PRAGMA query_only') === (int) $readOnly;
-        });
+        }, isWriting: $flags === \SQLITE3_OPEN_READWRITE);
     }
 
     /**
@@ -99,7 +100,7 @@ final class DatabaseSchema
             }
 
             return $db->exec('BEGIN IMMEDIATE; PRAGMA user_version=2; ' . implode('; ', array_column(self::SCHEMA, 3)));
-        });
+        }, isWriting: true);
     }
 
     /**
@@ -119,32 +120,42 @@ final class DatabaseSchema
     private static function inspect(SQLite3 $db): void
     {
         $version = DatabaseFailure::checked(static fn() => $db->querySingle('PRAGMA user_version'));
-        $matches = DatabaseFailure::checked(static function () use ($db): bool {
-            $rows = $db->query('SELECT type, name, tbl_name, sql, rootpage FROM sqlite_master ORDER BY rowid');
-            if ($rows === false) {
-                return false;
-            }
+        if ($version !== 2) {
+            throw new UnexpectedValueException('Unsupported snapshot SQLite schema or version.');
+        }
+        $rows = DatabaseFailure::checked(static fn() => $db->query('SELECT type, name, tbl_name, sql, rootpage FROM sqlite_master ORDER BY rowid'));
+        if ($rows === false) {
+            throw new DatabaseFailure('Cannot read snapshot schema.');
+        }
+        try {
+            $next = DatabaseFailure::fetcher($rows);
             foreach (self::SCHEMA as $index => $expected) {
-                if ($rows->fetchArray(\SQLITE3_NUM) !== [...$expected, $index + 2]) {
-                    return false;
+                if (DatabaseFailure::checked($next) !== [...$expected, $index + 2]) {
+                    throw new UnexpectedValueException('Invalid snapshot schema entry.');
                 }
             }
 
-            return $rows->fetchArray(\SQLITE3_NUM) === false;
-        });
-        if ($version !== 2 || !$matches) {
-            throw new DatabaseFailure('Unsupported snapshot SQLite schema or version.');
+            if (DatabaseFailure::checked($next) !== null) {
+                throw new UnexpectedValueException('Unexpected snapshot schema entry.');
+            }
+        } finally {
+            DatabaseFailure::checked($rows->finalize(...));
         }
     }
 
-    private static function fileSize(string $path): int
+    public static function requireSQLite(): void
     {
         if (!\extension_loaded('sqlite3') || !class_exists(SQLite3::class, false)) {
             throw new DatabaseFailure('Enable ext-sqlite3 in PHP CLI for snapshots.');
         }
         if (SQLite3::version()['versionNumber'] < 3_031_000) {
-            throw new DatabaseFailure('Snapshot storage requires SQLite 3.31.0 or later.');
+            throw new DatabaseFailure('Enable ext-sqlite3 with SQLite 3.31.0 or later in PHP CLI for snapshots.');
         }
+    }
+
+    private static function fileSize(string $path): int
+    {
+        self::requireSQLite();
         clearstatcache(true, $path);
         $stat = DatabaseFailure::checked(static fn() => lstat($path));
         if ($stat === false || ($stat['mode'] & 0170000) !== 0100000) {
@@ -157,14 +168,16 @@ final class DatabaseSchema
     private static function checkHeader(string $path, int $size): void
     {
         if ($size < 8192 || $size > self::MAX_PAGES * 4096 || $size % 4096 !== 0) {
-            throw new DatabaseFailure('Invalid snapshot image size.');
+            throw new UnexpectedValueException('Invalid snapshot image size.');
         }
         $page = DatabaseFailure::checked(static fn() => file_get_contents($path, false, null, 0, 4096));
-        if ($page === false || \strlen($page) !== 4096
-            || !str_starts_with($page, "SQLite format 3\0\x10\0\x01\x01\0")
+        if ($page === false || \strlen($page) !== 4096) {
+            throw new DatabaseFailure('Cannot read snapshot image header.');
+        }
+        if (!str_starts_with($page, "SQLite format 3\0\x10\0\x01\x01\0")
             || substr($page, 28, 4) !== pack('N', intdiv($size, 4096))
             || substr($page, 56, 4) !== pack('N', 1)) {
-            throw new DatabaseFailure('Invalid snapshot image header.');
+            throw new UnexpectedValueException('Invalid snapshot image header.');
         }
         self::checkSchemaPage($page);
     }
@@ -180,11 +193,11 @@ final class DatabaseSchema
             $end -= \strlen($cell);
             if (substr($page, 108 + 2 * $index, 2) !== pack('n', $end)
                 || substr($page, $end, \strlen($cell)) !== $cell) {
-                throw new DatabaseFailure('Invalid snapshot schema cell.');
+                throw new UnexpectedValueException('Invalid snapshot schema cell.');
             }
         }
         if (substr($page, 100, 8) !== pack('CnnnC', 13, 0, $count, $end, 0)) {
-            throw new DatabaseFailure('Unsupported snapshot schema page.');
+            throw new UnexpectedValueException('Unsupported snapshot schema page.');
         }
     }
 

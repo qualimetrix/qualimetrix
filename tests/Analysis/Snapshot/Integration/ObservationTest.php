@@ -49,14 +49,14 @@ use Qualimetrix\Analysis\Snapshot\Contract\Capture\MeasurementTransfer;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\ObservationAssemblerInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\CurrentSnapshot;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageEnvelope;
-use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageFilesInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageWriteFailure;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingImageInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording;
-use Qualimetrix\Analysis\Snapshot\Format\Document;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotReadFailure;
 use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementDigest;
+use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementValue;
 use Qualimetrix\Analysis\Snapshot\Format\ObservationReader;
 use Qualimetrix\Analysis\Snapshot\Format\Publication;
 use Qualimetrix\Analysis\Snapshot\Format\RecordCursor;
@@ -82,6 +82,7 @@ use ReflectionProperty;
 use RuntimeException;
 use SplFileInfo;
 use SQLite3;
+use SQLite3Exception;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
@@ -183,6 +184,7 @@ final class ObservationTest extends TestCase
         self::assertEquals($live->install, $saved->install);
         self::assertEquals($live->graph->input, $saved->graph->input);
         self::assertSame($live->graph->statusByFold, $saved->graph->statusByFold);
+        self::assertInstanceOf(AssignmentEvidence::class, $saved->assignments);
         self::assertTrue($live->assignments->equivalentTo($saved->assignments));
         self::assertSame($live->assignments->explain('A', 'default', 0), $saved->assignments->explain('A', 'default', 0));
     }
@@ -259,7 +261,7 @@ final class ObservationTest extends TestCase
         $failure = new RuntimeException('Producer failed.');
         $pending = self::createStub(PendingImageInterface::class);
         $pending->method('append')->willThrowException($failure);
-        $files = self::createStub(ImageFilesInterface::class);
+        $files = self::createStub(ProjectFilesInterface::class);
         $files->method('beginImage')->willReturn($pending);
         $recording = new Recording($files, hash('sha256', 'build'), new AssignmentStream(), new InstallLimits(100_000, 10_000_000, 1_000_000));
         try {
@@ -567,7 +569,7 @@ final class ObservationTest extends TestCase
 
     private function recording(ProjectFiles $files, PendingImageInterface $pending): Recording
     {
-        $storage = self::createMock(ImageFilesInterface::class);
+        $storage = self::createMock(ProjectFilesInterface::class);
         $storage->expects(self::once())->method('beginImage')->willReturn($pending);
         $storage->method('projectKey')->willReturn($files->projectKey());
 
@@ -895,6 +897,7 @@ final class ObservationTest extends TestCase
         self::assertEquals($live->roster->evidence['outcomes'], $saved->roster['outcomes']);
         self::assertEquals($live->install, $saved->install);
         self::assertEquals($live->graph->input, $saved->graph->input);
+        self::assertInstanceOf(AssignmentEvidence::class, $saved->assignments);
         self::assertTrue($live->assignments->equivalentTo($saved->assignments));
         self::assertSame($live->assignments->explain('A', 'default', 0), $saved->assignments->explain('A', 'default', 0));
     }
@@ -987,18 +990,222 @@ final class ObservationTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['namespace', 'Missing measured namespace population.'])]
+    #[TestWith(['project', 'Expected one measured project.'])]
+    public function itChecksAggregatePresenceBeyondConsistentPopulationDigests(string $drop, string $reason): void
+    {
+        file_put_contents($this->root . '/src/A.php', '<?php namespace Demo; echo 1;');
+        [, $files, $id] = $this->recordSnapshot();
+        $build = hash('sha256', 'test-build');
+        $source = ($files->hold($id))($build);
+        $subjects = $values = $ids = [];
+        $population = new MeasurementDigest();
+        $numbers = new MeasurementDigest();
+        foreach ($source->measurements('subjects') as [$old, $key, $kind, $link, $metadata]) {
+            self::assertNull($link);
+            if ($kind === $drop) {
+                continue;
+            }
+            $next = $ids[$old] = \count($subjects) + 1;
+            $subjects[] = [$next, $key, $kind, null, $metadata];
+            $population->add([$next, $key, $kind, null, RecordLine::decode($metadata)]);
+        }
+        foreach ($source->measurements('values') as $row) {
+            if (isset($ids[$row[0]])) {
+                $row[0] = $ids[$row[0]];
+                $numbers->number(MeasurementValue::decode($row));
+                $values[] = $row;
+            }
+        }
+        $rows = iterator_to_array($source->records('measurement'), false);
+        $header = RecordLine::decode($rows[0]);
+        $header[4] = $population->finish();
+        $header[5] = $numbers->finish();
+        $rows[0] = RecordLine::encode(array_values($header));
+        $copy = $this->repack($source, Publication::read($source->terminal(), null), 'measurement', $rows, compact('subjects', 'values'));
+        $current = $this->current();
+        self::assertTrue($current->fixed($copy, $id, $build, self::limits())->summary['complete']);
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage($reason);
+        $current->validate($copy, $id, $build, self::limits());
+    }
+
+    #[Test]
+    public function itKeepsIndependentAssignmentCursorsAliveAfterSelectionRelease(): void
+    {
+        [, $files, $id, $live] = $this->recordSnapshot();
+        $current = $this->current();
+        $build = hash('sha256', 'test-build');
+        $selection = $current->fixed($files, $id, $build, self::limits());
+        self::assertSame($selection->summary, $current->validate($files, $id, $build, self::limits())->summary);
+        $expected = iterator_to_array($live->assignments->assignments(), false);
+        self::assertNotEmpty($expected);
+        $first = $selection->export()['assignments'];
+        $second = $selection->export()['assignments'];
+        $answer = $selection->ask('assignment', ['class' => 'A'], 1);
+        self::assertSame($answer, $selection->ask('assignment', ['class' => 'A'], 1));
+        self::assertSame([], $current->compare($files, $id, $id, $build, self::limits(), 1)['membership']['added']);
+        unset($selection);
+        foreach ($first as $row) {
+            self::assertSame($expected[0], $row);
+            break;
+        }
+        self::assertSame($expected, iterator_to_array($second, false));
+        self::assertSame($expected, iterator_to_array($first, false));
+    }
+
+    #[Test]
+    #[TestWith(['views'])]
+    #[TestWith(['graph'])]
+    public function itRefusesTheFirstUseOfAnIncompleteSectionWithoutRetry(string $section): void
+    {
+        [, $files, $id] = $this->recordSnapshot();
+        $current = $this->current();
+        $build = hash('sha256', 'test-build');
+        $source = ($files->hold($id))($build);
+        $rows = iterator_to_array($source->records($section), false);
+        self::assertNotEmpty(array_pop($rows));
+        $copy = $this->repack($source, Publication::read($source->terminal(), null), $section, $rows);
+        $selection = $current->fixed($copy, $id, $build, self::limits());
+        self::assertSame($id, $selection->summary['id']);
+        if ($section === 'views') {
+            self::assertNotEmpty(iterator_to_array($selection->graphExport()['nodes'], false));
+            self::assertEquals($selection->graph(), $selection->graph());
+        }
+        for ($i = 0; $i < 2; ++$i) {
+            try {
+                $selection->export();
+                self::fail('Returned an incomplete export.');
+            } catch (SnapshotReadFailure $failure) {
+                self::assertNotSame('', $failure->getMessage());
+            }
+        }
+        $this->expectException(UnexpectedValueException::class);
+        $current->validate($copy, $id, $build, self::limits());
+    }
+
+    private function current(): CurrentSnapshot
+    {
+        return new CurrentSnapshot(self::createStub(Discovery::class), self::createStub(InstallObservationInterface::class), new AssignmentStream());
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itKeepsNamespaceFiltersAvailableAfterViewAdmissionFails(bool $queryFirst): void
+    {
+        [, $files, $id] = $this->recordSnapshot();
+        $build = hash('sha256', 'test-build');
+        $source = ($files->hold($id))($build);
+        $rows = iterator_to_array($source->records('views'), false);
+        self::assertNotEmpty(array_pop($rows));
+        $copy = $this->repack($source, Publication::read($source->terminal(), null), 'views', $rows);
+        $current = $this->current();
+        $args = ['groupBy' => 'namespace:1', 'from' => '(global)', 'to' => '(global)'];
+        $expected = $current->fixed($files, $id, $build, self::limits())->ask('edges', $args, 1);
+        $selection = $current->fixed($copy, $id, $build, self::limits());
+        if ($queryFirst) {
+            self::assertSame($expected, $selection->ask('edges', $args, 1));
+        }
+        try {
+            // Resolving a class filter would warm the graph names in both cases.
+            $selection->ask('assignment', [], 1);
+            self::fail('Accepted incomplete views.');
+        } catch (SnapshotReadFailure $failure) {
+            self::assertStringContainsString('views', $failure->getMessage());
+        }
+        self::assertSame($expected, $selection->ask('edges', $args, 1));
+        $this->expectExceptionMessage('Snapshot view loading already failed.');
+        $selection->ask('assignment', [], 1);
+    }
+
+    #[Test]
+    public function itDropsEachInstallationBeforeAdmittingItsOwnViewAnswers(): void
+    {
+        [, $files, $id] = $this->recordSnapshot();
+        $build = hash('sha256', 'test-build');
+        $opened = 0;
+        $open = function (string $version) use ($files, $id, &$opened): ImageSessionInterface {
+            $source = ($files->hold($id))($version);
+            $session = self::createStub(ImageSessionInterface::class);
+            $session->method('terminal')->willReturn($source->terminal());
+            $session->method('release')->willReturnCallback($source->release(...));
+            $proof = null;
+            $session->method('checkpoint')->willReturnCallback(static function () use (&$proof): void {
+                if ($proof !== null) {
+                    return;
+                }
+                foreach (debug_backtrace(0) as $frame) {
+                    if (($frame['class'] ?? null) === ClosedInstall::class && $frame['function'] === '__construct') {
+                        $installation = $frame['args'][0] ?? null;
+                        self::assertInstanceOf(InstallEvidence::class, $installation);
+                        $proof = WeakReference::create($installation);
+                        break;
+                    }
+                }
+            });
+            $session->method('records')->willReturnCallback(static function (string $name) use ($source, &$proof, &$opened): iterable {
+                if ($name === 'views') {
+                    self::assertNotNull($proof);
+                    self::assertNull($proof->get(), 'The current operand retained its private installation through view hydration.');
+                    ++$opened;
+                }
+
+                return $source->records($name);
+            });
+
+            return $session;
+        };
+        $storage = self::createStub(ProjectFilesInterface::class);
+        $storage->method('projectKey')->willReturn($files->projectKey());
+        $storage->method('holdPair')->willReturn([$open, $open]);
+        $this->current()->compare($storage, $id, $id, $build, self::limits(), 1);
+        self::assertGreaterThanOrEqual(2, $opened);
+    }
+
+    #[Test]
+    #[TestWith(['graph'])]
+    #[TestWith(['views'])]
+    #[TestWith(['graph', true])]
+    #[TestWith(['views', true])]
+    public function itKeepsMemoryAdviceWithoutPublishingInternalDiagnostics(string $section, bool $sqlite = false): void
+    {
+        [, $files, $id] = $this->recordSnapshot();
+        $build = hash('sha256', 'test-build');
+        $source = ($files->hold($id))($build);
+        $session = self::createStub(ImageSessionInterface::class);
+        $session->method('terminal')->willReturn($source->terminal());
+        $session->method('release')->willReturnCallback($source->release(...));
+        $session->method('records')->willReturnCallback(static function (string $name) use ($source, $section, $sqlite): iterable {
+            if ($section === $name) {
+                if ($sqlite) {
+                    DatabaseFailure::checked(static fn() => throw new SQLite3Exception('private-image-name', 7));
+                }
+                throw new DatabaseFailure('private-image-name: Check PHP memory_limit.');
+            }
+
+            return $source->records($name);
+        });
+        $storage = self::createStub(ProjectFilesInterface::class);
+        $storage->method('projectKey')->willReturn($files->projectKey());
+        $storage->method('hold')->willReturn(static fn(): ImageSessionInterface => $session);
+        $selection = $this->current()->fixed($storage, $id, $build, self::limits());
+        try {
+            $selection->export();
+            self::fail('Expected a deferred storage refusal.');
+        } catch (SnapshotReadFailure $failure) {
+            self::assertStringContainsString($sqlite ? 'memory for SQLite' : 'memory_limit', $failure->getMessage());
+            self::assertStringNotContainsString('private-image-name', $failure->getMessage());
+        }
+    }
+
+    #[Test]
     public function itNeverAuthorizesRefreshOnContextMemoryRefusal(): void
     {
         [, $files, , $live] = $this->recordSnapshot();
         $before = $files->inventory();
         $codec = self::createMock(AssignmentRecordsInterface::class);
-        $codec->expects(self::once())->method('decode')->willReturnCallback(static function (iterable $records, int $entries, int $bytes): AssignmentEvidence {
-            $views = (new AssignmentStream())->decode($records, $entries, $bytes);
-            // Narrow the budget only after reading an intact document.
-            self::assertNotFalse(ini_set('memory_limit', (string) (memory_get_usage(true) + 4_194_304)));
-
-            return $views;
-        });
+        $codec->expects(self::once())->method('hydrate')->willThrowException(new RuntimeException('Insufficient memory. Check PHP memory_limit.'));
         $current = new CurrentSnapshot(self::createStub(Discovery::class), self::createStub(InstallObservationInterface::class), $codec);
         $limit = (string) \ini_get('memory_limit');
         try {
@@ -1024,12 +1231,9 @@ final class ObservationTest extends TestCase
     public function itRefusesAnotherBuildsSnapshotBeforeReadingItsBody(): void
     {
         [, $files, $id] = $this->recordSnapshot();
-        [$suffix] = $files->read($id);
-        $copy = self::createStub(ProjectFilesInterface::class);
-        $copy->method('read')->willReturn([$suffix, ["[\"other rules\"]\n"]]);
         $reader = new ObservationReader(new InstallLimits(100_000, 10_000_000, 1_000_000), hash('sha256', 'later-build'), new AssignmentStream());
         $this->expectExceptionObject(new UnexpectedValueException('Incompatible snapshot: another QMX build or PHP runtime created it. Create a new snapshot, or read this one with that build.'));
-        $reader->fixed($copy, $id);
+        $reader->fixed($files, $id);
     }
 
     #[Test]
@@ -1053,7 +1257,11 @@ final class ObservationTest extends TestCase
         [$reader, $files, $id] = $this->recordSnapshot();
         $saved = $reader->fixed($files, $id);
         $publication = $saved->publication;
-        [, $lines] = $files->read($id);
+        $section = match ($before) {
+            'root', 'scope' => 'scope',
+            'installation', 'project' => 'install',
+            default => str_contains($before, 'schedule') || str_contains($before, 'question') ? 'schedule' : 'views',
+        };
         $scope = $saved->scope;
         if ($before === 'scope' || $before === 'root') {
             array_splice($scope, $before === 'scope' ? 5 : 1, 1, [$before === 'scope' ? $after : [$this->root . '/' . $after]]);
@@ -1071,52 +1279,66 @@ final class ObservationTest extends TestCase
             $after = RecordLine::encode(iterator_to_array(ScopeRecord::rows($scope), false)[$index]);
             $this->expectExceptionMessage('Snapshot scope contradicts the measured selection.');
         }
-        if ($before === 'installation' || $before === 'project') {
+        $source = ($files->hold($id))($publication->build);
+        $lines = $source->records($section);
+        if ($section === 'install') {
             $tags = [$before === 'project' ? 'project' : 'path', 'discovery'];
             $original = $before === 'project' ? $saved->install->metadata['project'][0][0] : $scope[1][0];
-            $body = '';
-            $changed = [];
+            $changed = $replacement = [];
             foreach ($lines as $line) {
-                if (str_starts_with($line, '["end",')) {
-                    break;
+                $row = RecordLine::decode($line);
+                if (\in_array($row[0], $tags, true) && $row[1] === $original) {
+                    $changed[] = $row[0];
+                    $row[1] = $this->root . '/' . $after;
                 }
-                if (str_starts_with($line, '["install",')) {
-                    $row = RecordLine::decode($line);
-                    if (\in_array($row[1][0], $tags, true) && $row[1][1] === $original) {
-                        $changed[] = $row[1][0];
-                        $row[1][1] = $this->root . '/' . $after;
-                        $line = RecordLine::encode(array_values($row));
-                    }
-                }
-                $body .= $line;
+                $replacement[] = RecordLine::encode($row);
             }
             self::assertEqualsCanonicalizing($tags, $changed);
             $this->expectExceptionMessage('Snapshot scope contradicts the measured selection.');
         } else {
-            $body = self::mutateBody($lines, $before, $after);
+            $replacement = self::mutateBody($lines, $before, $after);
         }
-        $body .= $publication->terminal(hash('sha256', $body));
-        $forged = explode("\n", rtrim($body, "\n"));
-        $forged = array_map(static fn(string $line): string => $line . "\n", $forged);
-        $records = Document::records($forged);
-        iterator_to_array($records);
-        self::assertEquals($publication, $records->getReturn());
-        $copy = self::createStub(ProjectFilesInterface::class);
-        $copy->method('read')->willReturn([$publication->suffix(), $forged]);
-        $copy->method('projectKey')->willReturn($files->projectKey());
+        $copy = $this->repack($source, $publication, $section, $replacement);
         $this->expectException(UnexpectedValueException::class);
         $reader->fixed($copy, $id);
+    }
+
+    /**
+     * @param list<string> $replacement
+     * @param array{subjects?:list<array{int,string,string,?int,string}>,values?:list<array{int,int,int,int|float|null,?string,int}>} $relations
+     */
+    private function repack(ImageSessionInterface $source, Publication $publication, string $section, array $replacement, array $relations = []): ProjectFiles
+    {
+        $files = new ProjectFiles(AbsolutePath::fromString($this->root), AbsolutePath::fromString($this->root . '-cache/copy'));
+        $image = $files->beginImage();
+        $noop = static function (): void {};
+        try {
+            foreach (['sources', 'scope', 'schedule', 'roster', 'install', 'graph', 'views', 'measurement', 'summary'] as $name) {
+                $image->append($name, $name === $section ? $replacement : $source->records($name));
+            }
+            foreach (['definitions', 'subjects', 'values'] as $relation) {
+                $image->appendMeasurements($relation, $relations[$relation] ?? $source->measurements($relation));
+            }
+            $receipt = $image->seal($publication->suffix(), $publication->terminal(...), $noop, $noop);
+            $image->publish($receipt, $noop);
+        } finally {
+            $image->discard();
+            $source->release();
+        }
+
+        return $files;
     }
 
     #[Test]
     public function itTrimsOnlyAfterTheSixthAutomaticPublicationSucceeds(): void
     {
-        [$reader, $files, $pin, $live] = $this->recordSnapshot();
+        [$reader, $files, $pin] = $this->recordSnapshot();
+        // All six automatic publications must have the same configuration locator.
+        file_put_contents($this->root . '/qmx.yaml', "only_rules: [architecture.layer-violation]\n");
         $build = hash('sha256', 'test-build');
-        $publish = static function (string $version, ?RuntimeException $cancel = null) use ($live, $files): string {
-            $recording = new Recording($files, $version, new AssignmentStream());
+        $publish = function (string $version, ?RuntimeException $cancel = null) use ($files): string {
+            [$recording, $live] = $this->automatic($files, $version);
             try {
-                $recording->sources($live->roster->evidence['outcomes']);
                 $id = $recording->publishAutomatic($live, static function () use ($cancel): void {
                     if ($cancel !== null) {
                         throw $cancel;
@@ -1148,18 +1370,17 @@ final class ObservationTest extends TestCase
         self::assertSame('before', $reader->fixed($files, $pin)->publication->pin);
         self::assertSame('Automatic', $reader->fixed($files, $last)->publication->category->name);
         $this->expectException(RuntimeException::class);
-        $files->read($first);
+        $files->hold($first);
     }
 
     #[Test]
     public function itReturnsTheCommittedIdWithASeparateMaintenanceWarning(): void
     {
-        [$reader, $files, , $live] = $this->recordSnapshot();
+        [$reader, $files] = $this->recordSnapshot();
         $old = $this->root . '-cache/snapshots/' . $files->projectKey() . '/1-' . $files->inventory()[1]['suffix'];
         file_put_contents($old, "damaged\n");
-        $recording = new Recording($files, hash('sha256', 'test-build'), new AssignmentStream());
+        [$recording, $live] = $this->automatic($files, hash('sha256', 'test-build'));
         try {
-            $recording->sources($live->roster->evidence['outcomes']);
             $id = $recording->publishAutomatic($live, static function (): void {});
         } finally {
             $recording->discard();
@@ -1169,6 +1390,21 @@ final class ObservationTest extends TestCase
         self::assertSame("damaged\n", file_get_contents($old));
     }
 
+    /** @return array{Recording, AnalysisObservation} */
+    private function automatic(ProjectFiles $files, string $build): array
+    {
+        $this->invocation->close();
+        $this->fixture->close();
+        $this->prepare();
+        $recording = new Recording($files, $build, new AssignmentStream(), self::limits());
+        $pair = $this->invocation->analyze($this->fixture->prepared()->runConfiguration, MetricRequirement::Required, $recording);
+        self::assertIsArray($pair);
+        self::assertInstanceOf(AnalysisObservation::class, $pair[1]);
+        $this->invocation->deliver($recording, static function (): void {});
+
+        return [$recording, $pair[1]];
+    }
+
     /** @return array{ObservationReader, ProjectFiles, string, AnalysisObservation} */
     private function recordSnapshot(?InstallLimits $imageLimits = null): array
     {
@@ -1176,7 +1412,7 @@ final class ObservationTest extends TestCase
         $run = $this->fixture->prepared()->runConfiguration;
         $files = new ProjectFiles($run->projectRoot, AbsolutePath::fromString($this->root . '-cache'));
         $build = hash('sha256', 'test-build');
-        $recording = new Recording($files, $build, new AssignmentStream(), $imageLimits);
+        $recording = new Recording($files, $build, new AssignmentStream(), $imageLimits ?? self::limits());
         try {
             $pair = $this->invocation->analyze($run, MetricRequirement::Required, $recording);
             self::assertIsArray($pair);
@@ -1196,19 +1432,18 @@ final class ObservationTest extends TestCase
         return [$reader, $files, $id, $live];
     }
 
-    /** @param iterable<string> $lines */
-    private static function mutateBody(iterable $lines, string $before, string $after): string
+    /**
+     * @param iterable<string> $lines
+     *
+     * @return list<string>
+     */
+    private static function mutateBody(iterable $lines, string $before, string $after): array
     {
-        $body = '';
-        $changed = false;
-        $skip = false;
+        $result = [];
+        $changed = $skip = false;
         foreach ($lines as $line) {
-            if (str_starts_with($line, '["end",')) {
-                continue;
-            }
-            if ($before === '["assignments",4,1,0,100000000]' && str_starts_with($line, '["views",')) {
-                $tag = RecordLine::decode($line)[1][0];
-                $skip = match ($tag) {
+            if ($before === '["assignments",4,1,0,100000000]') {
+                $skip = match (RecordLine::decode($line)[0]) {
                     'observed', 'assignment' => true,
                     'view' => false,
                     default => $skip,
@@ -1217,21 +1452,21 @@ final class ObservationTest extends TestCase
                     continue;
                 }
             }
-            if ($line === $before || str_starts_with($line, '["views",') || str_starts_with($line, '["schedule",') || str_starts_with($line, '["question",')) {
-                $changed = $changed || str_contains($line, $before);
-                $line = str_replace($before, $after, $line);
-                if ($before === '["observed","B",false]') {
-                    $line = str_replace('["assignment","B","default",false]', '["assignment","B","default",true]', $line);
-                }
-                if (str_starts_with($line, '["views",["context","B",true,true,1')) {
-                    $line .= "[\"views\",[\"value\",\"GhostAttribute\"]]\n";
-                }
+            $changed = $changed || str_contains($line, $before);
+            $line = str_replace($before, $after, $line);
+            if ($before === '["observed","B",false]') {
+                $line = str_replace('["assignment","B","default",false]', '["assignment","B","default",true]', $line);
             }
-            $body .= $line;
+            if ($line !== '') {
+                $result[] = $line;
+            }
+            if (str_starts_with($line, '["context","B",true,true,1')) {
+                $result[] = RecordLine::encode(['value', 'GhostAttribute']);
+            }
         }
         self::assertTrue($changed, 'Expected mutation target in the encoded snapshot.');
 
-        return $body;
+        return $result;
     }
 
     #[Test]
@@ -1586,7 +1821,7 @@ final class ObservationTest extends TestCase
                 self::assertNotNull($invocation);
                 $this->invocation = $invocation;
             },
-            $workers === null ? [] : ['--workers' => '2', '--no-cache' => false, '--cache-dir' => $this->root . '-cache'],
+            $workers === null ? (is_file($this->root . '/qmx.yaml') ? ['--config' => $this->root . '/qmx.yaml'] : []) : ['--workers' => '2', '--no-cache' => false, '--cache-dir' => $this->root . '-cache'],
         );
     }
 }

@@ -33,19 +33,10 @@ final readonly class AutomaticSnapshot
     public function open(InputInterface $input, AnalysisPipelineInterface $pipeline): AutomaticCheck
     {
         $inputs = new SnapshotInputs($input, $this->diagnostics->channels(), $this->analysis->registerExhaustion);
-        $eligible = $this->analysis->observes($pipeline) && self::configured($input);
-        $capture = $eligible && $inputs->files !== null ? $this->analysis->open($input, SnapshotSession::limits()) : null;
+        $capture = $inputs->canObserve() && $this->analysis->observes($pipeline)
+            ? $this->analysis->open($input, SnapshotSession::limits())
+            : null;
 
-        return new AutomaticCheck($inputs, $capture, $this->assignments, $this->diagnostics, $eligible);
-    }
-
-    /** Installed hooks always pass their staged paths explicitly. */
-    private static function configured(InputInterface $input): bool
-    {
-        return $input->getArgument('paths') === []
-            && $input->getOption('no-snapshot') === false
-            && $input->getOption('report') === null
-            && $input->getOption('report-strict') === false
-            && $input->getOption('baseline') === null;
+        return new AutomaticCheck($inputs, $capture, $this->assignments, $this->diagnostics);
     }
 }

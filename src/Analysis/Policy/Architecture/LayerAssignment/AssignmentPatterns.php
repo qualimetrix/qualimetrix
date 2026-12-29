@@ -11,8 +11,14 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\PatternEvaluationFail
 /** PCRE also emits a warning containing private pattern text before the owner reports failure. */
 final class AssignmentPatterns
 {
-    /** @param Closure():?DetachedAssignments $operation */
-    public static function evaluate(Closure $operation): ?DetachedAssignments
+    /**
+     * @template T
+     *
+     * @param Closure():T $operation
+     *
+     * @return T|null
+     */
+    public static function evaluate(Closure $operation): mixed
     {
         $previous = null;
         $previous = set_error_handler(static function (int $level, string $message, string $file, int $line) use (&$previous): bool {

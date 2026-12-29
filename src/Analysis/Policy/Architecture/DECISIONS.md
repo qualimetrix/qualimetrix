@@ -110,16 +110,15 @@ describing it as a `Stringable` class can change its layer.
 
 ## Saved assignments
 
-**Recalculate assignments independently.** Replay cannot reproduce live lookup
-order. Reject disagreement. Only creation can reuse the closed pass: stored
-records cannot prove admission succeeded.
+**Only creation may reuse closed admission.** Independent validation repeats
+expansion and matching. Ordinary reads check recorded answers locally:
+rebuilding template witnesses repeats the earlier-layer walk. Instance names
+can omit variables needed by exclusions and exposure.
 
-**Type queries capture their binding.** Reading the factory later could mix
-graphs and installations.
+**Bind type queries immediately.** Later reads risk mixing graphs and installations.
 
-**Private records require the layer mode and signature flag per occurrence.**
-Exact reconstruction cannot infer visibility from relation kinds. Public graph
-queries expose active modes with layers and do not replay findings.
+**Record layer modes and occurrence signature flags.** Relation kinds cannot
+recover visibility. Graph queries expose modes without replaying findings.
 
 ## What is reported, and how
 

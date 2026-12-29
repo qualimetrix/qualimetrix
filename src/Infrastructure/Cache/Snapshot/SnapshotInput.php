@@ -7,19 +7,11 @@ namespace Qualimetrix\Infrastructure\Cache\Snapshot;
 use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
-use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageBudget;
 use RuntimeException;
 use Throwable;
-use UnexpectedValueException;
 
 final class SnapshotInput
 {
-    /** @return iterable<string> */
-    public static function open(string $path, FileIdentity $selected): iterable
-    {
-        return self::lines(self::hold($path, $selected));
-    }
-
     /** @return resource */
     public static function hold(string $path, FileIdentity $selected): mixed
     {
@@ -131,36 +123,4 @@ final class SnapshotInput
             throw new RuntimeException('Snapshot name changed.');
         }
     }
-
-    /**
-     * @param resource $handle
-     *
-     * @return iterable<string>
-     */
-    private static function lines(mixed $handle): iterable
-    {
-        try {
-            $ceiling = ImageBudget::ceiling();
-            $read = static fn() => fgets($handle, 65_537);
-            while (true) {
-                if (memory_get_usage(true) >= $ceiling) {
-                    throw new RuntimeException('Insufficient snapshot read memory. Check PHP memory_limit and the 512 MiB read limit.');
-                }
-                [$line, $warning] = NativeCall::attempt($read);
-                if ($warning !== null || ($line === false && !feof($handle))) {
-                    throw new RuntimeException('Cannot read snapshot file.');
-                }
-                if ($line === false) {
-                    return;
-                }
-                if (!str_ends_with($line, "\n")) {
-                    throw new UnexpectedValueException('Oversized or unterminated snapshot line.');
-                }
-                yield $line;
-            }
-        } finally {
-            fclose($handle);
-        }
-    }
-
 }

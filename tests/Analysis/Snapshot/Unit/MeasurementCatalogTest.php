@@ -10,11 +10,13 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\Complexity\Npath\NpathArithmetic;
 use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementCatalog;
+use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementDefinition;
 use RuntimeException;
 use stdClass;
 use UnexpectedValueException;
 
 #[CoversClass(MeasurementCatalog::class)]
+#[CoversClass(MeasurementDefinition::class)]
 final class MeasurementCatalogTest extends TestCase
 {
     private const string OWNER = 'declaration:class:App\Widget@Widget.php';
@@ -31,8 +33,8 @@ final class MeasurementCatalogTest extends TestCase
         $catalog->summary(['scope', 'covered']);
         $catalog->mode('full', null);
         $catalog->define(1, 'project', 'computed.cost', ['aggregate', $origin, 'namespace', '42']);
-        $catalog->subject(1, 'project:', 'project', null, ['(project)', null, null, null, null, null, null, null, false]);
         if ($value) {
+            $catalog->subject(1, 'project:', 'project', null, ['(project)', null, null, null, null, null, null, null, false]);
             $this->expectException(UnexpectedValueException::class);
             $this->expectExceptionMessage('Metric outside its declared scope.');
             $catalog->value(1, 42.0, 0);
@@ -157,6 +159,7 @@ final class MeasurementCatalogTest extends TestCase
             $catalog->value(1, 42.0, 0);
         }
         self::fileSubject($catalog, 3);
+        self::aggregates($catalog, 4);
         $catalog->finish();
         $this->addToAssertionCount(1);
     }
@@ -179,6 +182,8 @@ final class MeasurementCatalogTest extends TestCase
         self::methodSubject($catalog);
         $catalog->value(3, $paths, $paths === NpathArithmetic::LIMIT ? 3 : 1);
         self::fileSubject($catalog);
+        self::aggregates($catalog, 5);
+        $catalog->value(5, 42, 0);
         $catalog->finish();
         $this->addToAssertionCount(1);
     }
@@ -364,5 +369,11 @@ final class MeasurementCatalogTest extends TestCase
     private static function fileSubject(MeasurementCatalog $catalog, int $id = 4): void
     {
         $catalog->subject($id, 'file:Widget.php', 'file', null, [null, null, null, 'Widget.php', null, null, null, null, false]);
+    }
+
+    private static function aggregates(MeasurementCatalog $catalog, int $id): void
+    {
+        $catalog->subject($id, 'ns:App', 'namespace', null, ['App', null, null, null, null, null, null, null, false]);
+        $catalog->subject($id + 1, 'project:', 'project', null, ['(project)', null, null, null, null, null, null, null, false]);
     }
 }

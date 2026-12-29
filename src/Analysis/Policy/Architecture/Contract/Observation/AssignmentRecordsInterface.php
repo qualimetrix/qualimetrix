@@ -5,11 +5,29 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\Contract\Observation;
 
 use Closure;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use UnexpectedValueException;
 
 /** Positional owner records. Framing and byte encoding belong to the caller. */
 interface AssignmentRecordsInterface
 {
+    /**
+     * Each call opens a fresh cursor over the same immutable records.
+     * The graph and schedule are borrowed only during admission.
+     *
+     * @param Closure():iterable<list<mixed>> $records
+     * @param array{bool,bool,list<string>|null} $schedule
+     * @param Closure(int):void $checkpoint
+     */
+    public function hydrate(
+        Closure $records,
+        DependencyFactsInterface $graph,
+        array $schedule,
+        int $maxEntries,
+        int $maxBytes,
+        Closure $checkpoint,
+    ): AssignmentRead;
+
     /** @return iterable<list<mixed>> */
     public function encode(AssignmentEvidence $facts): iterable;
 

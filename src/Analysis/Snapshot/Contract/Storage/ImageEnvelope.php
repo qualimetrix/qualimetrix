@@ -50,7 +50,7 @@ final readonly class ImageEnvelope
     public static function extract(string $suffix, string $project, string $id, string $build, iterable $chunks, Closure $copy): string
     {
         if (Publication::buildOf($suffix) !== $build) {
-            throw new UnexpectedValueException('Incompatible snapshot build.');
+            throw new UnexpectedValueException('Incompatible snapshot: another QMX build or PHP runtime created it. Create a new snapshot, or read this one with that build.');
         }
         $image = ImageFrame::extract($chunks);
         $copy($image);

@@ -7,6 +7,7 @@ namespace Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot;
 use Closure;
 use Generator;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -28,6 +29,208 @@ require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 #[CoversClass(WorkspaceFile::class)]
 final class ImageWorkspaceTest extends TestCase
 {
+    #[Test]
+    #[RequiresPhpExtension('pcntl')]
+    #[RequiresPhpExtension('posix')]
+    #[TestWith(['directory'])]
+    #[TestWith(['image'])]
+    #[TestWith(['journal'])]
+    #[TestWith(['remove'])]
+    public function itDefersInterruptsUntilScratchOwnershipIsSettledWithOrWithoutSignalMasks(string $point): void
+    {
+        $script = <<<'PHP'
+            namespace Qualimetrix\Core\FileTarget {
+                function fopen($path, $mode, ...$args) {
+                    $handle = \fopen($path, $mode, ...$args);
+                    if ($handle && str_starts_with($mode, 'x') && str_starts_with($path, sys_get_temp_dir() . '/qmx-')) {
+                        \interrupt('image');
+                    }
+                    return $handle;
+                }
+            }
+            namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite {
+                function mkdir($path, $mode) {
+                    $ok = \mkdir($path, $mode);
+                    if ($ok) {
+                        \interrupt('directory');
+                    }
+                    return $ok;
+                }
+                function fopen($path, $mode) {
+                    $handle = \fopen($path, $mode);
+                    if ($handle && str_ends_with($path, '-journal')) {
+                        \interrupt('journal');
+                    }
+                    return $handle;
+                }
+                function unlink($path) {
+                    if (!str_ends_with($path, '-journal')) {
+                        \interrupt('remove');
+                    }
+                    return \unlink($path);
+                }
+            }
+            namespace {
+                use Qualimetrix\Infrastructure\Cache\Snapshot\SQLite\ImageWorkspace;
+                require $argv[1];
+                function interrupt($point) {
+                    if ($point === $GLOBALS['argv'][3]) {
+                        posix_kill(getmypid(), SIGTERM);
+                    }
+                }
+                $handler = static function (int $signal): void {
+                    throw new RuntimeException('interrupted', $signal);
+                };
+                pcntl_signal(SIGTERM, $handler);
+                pcntl_async_signals(true);
+                $workspace = null;
+                try {
+                    $workspace = ImageWorkspace::create($argv[2]);
+                    $workspace->path();
+                    $workspace->close();
+                } catch (RuntimeException $error) {
+                    echo $error->getMessage(), ':', $error->getCode();
+                } finally {
+                    $workspace?->release();
+                }
+                if (!pcntl_async_signals() || pcntl_signal_get_handler(SIGTERM) !== $handler) {
+                    exit(2);
+                }
+                pcntl_async_signals(false);
+                $GLOBALS['argv'][3] = 'none';
+                posix_kill(getmypid(), SIGTERM);
+                $next = ImageWorkspace::create($argv[2]);
+                $next->path();
+                $next->close();
+                if (pcntl_async_signals()) {
+                    exit(3);
+                }
+            }
+            PHP;
+        foreach (['', 'pcntl_sigprocmask'] as $disabled) {
+            $scratch = \constant('QMX_TEST_PROCESS_ROOT') . '/signals-' . bin2hex(random_bytes(6));
+            mkdir($scratch, 0700);
+            $result = ChildProcess::run([
+                \PHP_BINARY, '-d', 'sys_temp_dir=' . $scratch, '-d', 'disable_functions=' . $disabled,
+                '-d', 'zend.exception_ignore_args=0', '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', __DIR__, $point,
+            ]);
+            self::assertSame(0, $result['exitCode'], $result['stderr']);
+            self::assertSame('', $result['stderr']);
+            self::assertSame('interrupted:' . \SIGTERM, $result['stdout']);
+            self::assertSame(['.', '..'], scandir($scratch));
+        }
+    }
+
+    #[Test]
+    #[RequiresPhpExtension('pcntl')]
+    #[RequiresPhpExtension('posix')]
+    public function itDoesNotQueueAnInterruptWhenDispatchIsDisabled(): void
+    {
+        $script = <<<'PHP'
+            namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
+            function mkdir($path, $mode) {
+                $ok = \mkdir($path, $mode);
+                if ($ok && posix_kill(getmypid(), SIGTERM)) {
+                    echo 'sent;';
+                }
+                return $ok;
+            }
+            require $argv[1];
+            pcntl_signal(SIGTERM, static function () { echo 'received;'; });
+            pcntl_async_signals(true);
+            $workspace = ImageWorkspace::create($argv[2]);
+            $workspace->close();
+            echo pcntl_async_signals() ? 'async' : 'sync';
+            PHP;
+        $result = ChildProcess::run([
+            \PHP_BINARY, '-d', 'disable_functions=pcntl_sigprocmask,pcntl_signal_dispatch',
+            '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', __DIR__,
+        ]);
+        self::assertSame(0, $result['exitCode'], $result['stderr']);
+        self::assertSame('received;sent;async', $result['stdout']);
+    }
+
+    #[Test]
+    #[RequiresPhpExtension('pcntl')]
+    public function itRestoresTheMaskIfAHandlerThrowsAsBlockingStarts(): void
+    {
+        $script = <<<'PHP'
+            namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
+            function pcntl_sigprocmask($how, $signals, &$old = null) {
+                $ok = \pcntl_sigprocmask($how, $signals, $old);
+                if ($how === SIG_BLOCK && in_array(SIGTERM, $signals, true)) {
+                    throw new \RuntimeException('interrupted');
+                }
+                return $ok;
+            }
+            require $argv[1];
+            \pcntl_sigprocmask(SIG_SETMASK, [SIGUSR1]);
+            try {
+                ImageWorkspace::create($argv[2]);
+            } catch (\RuntimeException $error) {
+                echo $error->getMessage();
+            }
+            \pcntl_sigprocmask(SIG_BLOCK, [SIGUSR1], $after);
+            if ($after !== [SIGUSR1]) {
+                exit(2);
+            }
+            PHP;
+        $result = ChildProcess::run([\PHP_BINARY, '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', __DIR__]);
+        self::assertSame(0, $result['exitCode'], $result['stderr']);
+        self::assertSame('interrupted', $result['stdout']);
+    }
+
+    #[Test]
+    #[RequiresPhpExtension('pcntl')]
+    public function itMasksInterruptsOnlyDuringRemovalAndRestoresTheCallerStateEvenOnFailure(): void
+    {
+        $script = <<<'PHP'
+            namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite;
+            function unlink($path) {
+                pcntl_sigprocmask(SIG_BLOCK, [SIGUSR1], $mask);
+                $GLOBALS['masks'][] = $mask;
+                return \unlink($path);
+            }
+            require $argv[1];
+            $handler = static function (): void {};
+            pcntl_signal(SIGTERM, $handler);
+            pcntl_sigprocmask(SIG_SETMASK, [SIGUSR1, SIGINT]);
+            pcntl_sigprocmask(SIG_BLOCK, [SIGUSR1], $original);
+            foreach ([false, true] as $fail) {
+                $workspace = ImageWorkspace::create($argv[2]);
+                $directory = dirname($workspace->path());
+                if ($fail) {
+                    touch($directory . '/foreign');
+                }
+                try {
+                    $workspace->close();
+                    if ($fail) {
+                        exit(1);
+                    }
+                } catch (\RuntimeException $error) {
+                    if (!$fail) {
+                        throw $error;
+                    }
+                    \unlink($directory . '/foreign');
+                    rmdir($directory);
+                }
+                pcntl_sigprocmask(SIG_BLOCK, [SIGUSR1], $after);
+                if ($original !== $after || pcntl_signal_get_handler(SIGTERM) !== $handler) {
+                    exit(2);
+                }
+            }
+            echo json_encode($GLOBALS['masks'], JSON_THROW_ON_ERROR);
+            PHP;
+        $result = ChildProcess::run([\PHP_BINARY, '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', __DIR__]);
+        self::assertSame(0, $result['exitCode'], $result['stderr']);
+        self::assertSame('', $result['stderr']);
+        $masks = json_decode($result['stdout'], true, flags: \JSON_THROW_ON_ERROR);
+        self::assertCount(4, $masks);
+        foreach ($masks as $mask) {
+            self::assertEqualsCanonicalizing([\SIGINT, \SIGTERM, \SIGUSR1], $mask);
+        }
+    }
+
     #[Test]
     public function itHoldsTwoIndependentPrivateImagesAndStreamsBinaryBytes(): void
     {

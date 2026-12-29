@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Format;
 
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureScope;
+
 use UnexpectedValueException;
 
 /** Effective configuration and ordered selection inputs, independent of delivery. */

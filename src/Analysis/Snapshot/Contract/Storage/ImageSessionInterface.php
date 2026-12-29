@@ -9,7 +9,12 @@ interface ImageSessionInterface
 {
     public function terminal(): string;
 
-    /** @return iterable<string> */
+    /**
+     * Each traversal has its own generator. On decoder failure, throw into the suspended
+     * generator before propagating the failure: trace arguments can keep it alive.
+     *
+     * @return iterable<string>
+     */
     public function records(string $section): iterable;
 
     /**
@@ -26,6 +31,6 @@ interface ImageSessionInterface
     /** Check retained heap and the next allocation against the original read allowance. */
     public function checkpoint(int $bytes): void;
 
-    /** A failed consumer invalidates its cursors. Best effort, including repeated calls. */
+    /** Invalidate all cursors only on failed admission or session-wide failure. Best effort, including repeated calls. */
     public function release(): void;
 }

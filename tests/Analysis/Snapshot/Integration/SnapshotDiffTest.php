@@ -8,15 +8,16 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentStream;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording;
-use Qualimetrix\Analysis\Snapshot\Format\LoadedSnapshot;
 use Qualimetrix\Analysis\Snapshot\Format\ObservationReader;
-use Qualimetrix\Analysis\Snapshot\Query\Diff\GraphDiff;
+use Qualimetrix\Analysis\Snapshot\Query\Diff\ChangePreview;
+use Qualimetrix\Analysis\Snapshot\Query\Diff\DiffOperand;
+use Qualimetrix\Analysis\Snapshot\Query\Diff\EntryDiff;
 use Qualimetrix\Analysis\Snapshot\Query\Diff\RowDiff;
 use Qualimetrix\Analysis\Snapshot\Query\Diff\SnapshotDiff;
 use Qualimetrix\Analysis\Snapshot\Query\Diff\ViewMembership;
@@ -26,6 +27,7 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\ProjectFiles;
 use Qualimetrix\Infrastructure\Console\Snapshot\CaptureInvocation;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotAnalysis;
 use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
+use RuntimeException;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\Filesystem\Filesystem;
@@ -33,7 +35,9 @@ use Symfony\Component\Yaml\Yaml;
 use WeakReference;
 
 #[CoversClass(SnapshotDiff::class)]
-#[CoversClass(GraphDiff::class)]
+#[CoversClass(ChangePreview::class)]
+#[CoversClass(EntryDiff::class)]
+#[CoversClass(DiffOperand::class)]
 #[CoversClass(RowDiff::class)]
 #[CoversClass(ViewMembership::class)]
 #[CoversClass(ViewPolicy::class)]
@@ -46,6 +50,9 @@ final class SnapshotDiffTest extends TestCase
 
     protected function setUp(): void
     {
+        if (!\extension_loaded('sqlite3')) {
+            self::markTestSkipped('Requires ext-sqlite3.');
+        }
         $this->root = realpath(sys_get_temp_dir()) . '/qmx-diff-' . bin2hex(random_bytes(10));
         mkdir($this->root . '/src', 0o700, true);
         mkdir($this->root . '/lib');
@@ -55,39 +62,83 @@ final class SnapshotDiffTest extends TestCase
 
     protected function tearDown(): void
     {
-        (new Filesystem())->remove([$this->root, $this->root . '-cache']);
+        if (isset($this->root)) {
+            (new Filesystem())->remove([$this->root, $this->root . '-cache']);
+        }
     }
 
     #[Test]
     public function itReleasesBothGraphsBeforeComparingViewEvidence(): void
     {
         $graphs = [];
-        $views = $this->createMock(AssignmentEvidence::class);
-        $views->expects(self::once())->method('equivalentTo')->willReturnCallback(static function () use (&$graphs): bool {
+        $views = $this->createMock(AssignmentRead::class);
+        $views->expects(self::atLeastOnce())->method('viewNames')->willReturnCallback(static function () use (&$graphs): array {
             self::assertCount(2, $graphs);
             foreach ($graphs as $graph) {
                 self::assertNull($graph->get());
             }
 
-            return true;
+            return [];
         });
-        $operand = function (string $source) use (&$graphs, $views): LoadedSnapshot {
+        $operand = function (string $source) use (&$graphs, $views): DiffOperand {
             $snapshot = $this->load($source);
-            $graphs[] = WeakReference::create($snapshot->graph);
+            $graphs[] = WeakReference::create($snapshot->input);
 
-            return new LoadedSnapshot(
+            return new DiffOperand(
                 $snapshot->publication,
                 $snapshot->scope,
                 $snapshot->roster,
-                $snapshot->schedule,
-                $snapshot->install,
-                $snapshot->graph,
+                $snapshot->input,
+                $snapshot->statusByFold,
                 $views,
             );
         };
         $result = SnapshotDiff::compare($operand('<?php class A {}'), $operand('<?php class B {}'), 1);
         self::assertSame('A', $result['declarations']['removed'][0]['name']);
         self::assertSame('B', $result['declarations']['added'][0]['name']);
+    }
+
+    #[Test]
+    public function itPropagatesTheSameBudgetRefusalThroughoutComparison(): void
+    {
+        $before = $this->load('<?php class A extends Missing {}', [
+            'entry_points' => [['suffix' => ['A']]],
+            'layers' => [
+                ['name' => 'parents', 'extends' => ['Lib\Base']],
+                ['name' => 'fallback', 'patterns' => ['**']],
+            ],
+        ]);
+        $after = $this->load('<?php class B {}');
+        foreach ([
+            [DiffOperand::class, 'dependencies'],
+            [DiffOperand::class, 'declarations'],
+            [DiffOperand::class, 'nodes'],
+            [SnapshotDiff::class, 'coverage'],
+            [ViewPolicy::class, 'declared'],
+            [ViewPolicy::class, 'expansion'],
+            [ViewMembership::class, 'surfaces'],
+            [ViewMembership::class, 'rows'],
+            [ChangePreview::class, 'merge'],
+            [EntryDiff::class, 'criteria'],
+            [EntryDiff::class, 'changed'],
+        ] as [$owner, $method]) {
+            $failure = new RuntimeException($owner . '::' . $method);
+            $checkpoint = static function (int $bytes) use ($failure, $owner, $method): void {
+                if ($bytes > 0) {
+                    foreach (debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS) as $frame) {
+                        if (($frame['class'] ?? null) === $owner && $frame['function'] === $method) {
+                            throw $failure;
+                        }
+                    }
+                }
+            };
+            try {
+                SnapshotDiff::compare($before, $after, 1, $checkpoint);
+                self::fail('Missing allocation check in ' . $failure->getMessage());
+            } catch (RuntimeException $error) {
+                self::assertSame($failure, $error);
+            }
+        }
     }
 
     #[Test]
@@ -330,7 +381,7 @@ final class SnapshotDiffTest extends TestCase
         self::assertContains(['view' => 'default', 'layer' => null, 'field' => 'absorbedBindings[0].takenBy[0]', 'value' => 'shared'], $added);
     }
 
-    private function assertBounded(LoadedSnapshot $before, LoadedSnapshot $after): void
+    private function assertBounded(DiffOperand $before, DiffOperand $after): void
     {
         $full = SnapshotDiff::compare($before, $after, 100);
         $small = SnapshotDiff::compare($before, $after, 1);
@@ -343,7 +394,7 @@ final class SnapshotDiffTest extends TestCase
     }
 
     /** @param array<string, mixed> $architecture */
-    private function load(string $source, array $architecture = [], string $path = '/src'): LoadedSnapshot
+    private function load(string $source, array $architecture = [], string $path = '/src'): DiffOperand
     {
         file_put_contents($this->root . '/src/A.php', $source);
         // The configuration fingerprint includes its source locator.
@@ -369,17 +420,20 @@ final class SnapshotDiffTest extends TestCase
         $files = new ProjectFiles($run->projectRoot, AbsolutePath::fromString($this->root . '-cache'));
         $build = hash('sha256', 'diff');
         $assignments = new AssignmentStream();
-        $recording = new Recording($files, $build, $assignments);
+        $recording = new Recording($files, $build, $assignments, $this->limits);
         try {
-            $pair = $this->invocation->analyze($run, MetricRequirement::Required, $recording->sources(...));
+            $pair = $this->invocation->analyze($run, MetricRequirement::Required, $recording);
             self::assertIsArray($pair);
             self::assertInstanceOf(AnalysisObservation::class, $pair[1]);
-            $id = $recording->publish($pair[1], null, static function (): void {})->summary['id'];
+            $live = $pair[1];
+            $this->invocation->deliver($recording, static function (): void {});
+            unset($pair);
+            $id = $recording->publish($live, null, static function (): void {})->summary['id'];
         } finally {
             $recording->discard();
             $fixture->close();
         }
 
-        return (new ObservationReader($this->limits, $build, $assignments))->fixed($files, $id);
+        return DiffOperand::from((new ObservationReader($this->limits, $build, $assignments))->fixed($files, $id));
     }
 }

@@ -16,9 +16,20 @@ final readonly class ObservationReader
 {
     private ObservationReplay $replay;
 
-    public function __construct(InstallLimits $limits, private string $build, AssignmentRecordsInterface $assignments)
+    public function __construct(private InstallLimits $limits, private string $build, AssignmentRecordsInterface $assignments)
     {
         $this->replay = new ObservationReplay($limits, $build, $assignments);
+    }
+
+    public function stored(ImageSessionInterface $session, string $project, string $id): StoredSnapshot
+    {
+        $publication = Publication::read($session->terminal(), null);
+        if ([$publication->project, $publication->id, $publication->build] !== [$project, $id, $this->build]) {
+            throw new UnexpectedValueException('Incompatible or misplaced snapshot.');
+        }
+        $summary = SnapshotSummary::read($session, $publication, $this->limits);
+
+        return new StoredSnapshot($summary, $session, fn() => $this->replay->graph($session, $publication, $summary['views']));
     }
 
     public function fixed(ProjectFilesInterface $files, string $id): LoadedSnapshot
@@ -26,19 +37,14 @@ final readonly class ObservationReader
         if (!Publication::validId($id)) {
             throw new UnexpectedValueException('Invalid snapshot ID.');
         }
-        return $this->held($files, $id, $files->read($id));
-    }
+        $session = ($files->hold($id))($this->build);
+        try {
+            $session->verify();
 
-    /** @param array{string, iterable<string>} $input */
-    public function held(ProjectFilesInterface $files, string $id, array $input): LoadedSnapshot
-    {
-        [$suffix, $lines] = $input;
-        // A body written under another build's rules can fail anywhere. Say what is wrong with the file first.
-        if (Publication::buildOf($suffix) !== $this->build) {
-            throw new UnexpectedValueException('Incompatible snapshot: another QMX build or PHP runtime created it. Create a new snapshot, or read this one with that build.');
+            return $this->image($session, $files->projectKey(), $id);
+        } finally {
+            $session->release();
         }
-
-        return $this->replay->restore(new RecordCursor($lines), $files->projectKey(), $id, $suffix, null);
     }
 
     /** @param array<string,string>|null $expected */

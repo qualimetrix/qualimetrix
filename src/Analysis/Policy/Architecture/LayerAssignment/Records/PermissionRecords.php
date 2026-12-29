@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records;
 
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
+use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowAliasExpander;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowListEntry;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowTarget;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelector;
@@ -160,7 +160,9 @@ final class PermissionRecords
         $target = LayerSelectorParser::parse($input->text($name));
         self::checkBindings($shapes, $target->captureVariableShapes());
 
-        return new AllowTarget($target, $size === null ? null : self::relations($input, $size), $input->flag($cross), $input->flag($cycle));
+        $relations = $size === null ? null : AllowAliasExpander::directValues(self::relations($input, $size));
+
+        return new AllowTarget($target, $relations, $input->flag($cross), $input->flag($cycle));
     }
 
     /**
@@ -174,14 +176,14 @@ final class PermissionRecords
         }
     }
 
-    /** @return list<DependencyType> */
+    /** @return list<string> */
     private static function relations(AssignmentInput $input, mixed $count): array
     {
         $names = $input->strings($input->positive($count));
         $input->work->checkMemory(112 * \count($names));
         AssignmentInput::same($names, array_unique($names));
 
-        return array_map(DependencyType::from(...), $names);
+        return $names;
     }
 
     /**

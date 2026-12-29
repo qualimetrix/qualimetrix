@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\Publication;
 
 use Amp\CancelledException;
+use Closure;
 use Revolt\EventLoop;
 use Revolt\EventLoop\CallbackType;
 use Throwable;
@@ -16,7 +17,7 @@ final class StagedSignalGuard
     private array $previousHandlers = [];
 
     private bool $previousAsync = false;
-    private bool $closing = false;
+    private bool $deferred = true;
     private ?int $interrupted = null;
 
     private function __construct(private readonly int $ownerPid) {}
@@ -36,7 +37,9 @@ final class StagedSignalGuard
             }
         }
         $guard = new self($ownerPid);
-        return $guard->register() ? $guard : null;
+        // A handler may already have run before registration finished. Its
+        // latch must reach the caller even if the partial registration closed.
+        return $guard->register() || $guard->interrupted !== null ? $guard : null;
     }
 
     public static function isInterruptionExitCode(int $exitCode): bool
@@ -94,6 +97,13 @@ final class StagedSignalGuard
         return $this->interrupted;
     }
 
+    /** Enable asynchronous throws only once the owner can release this guard in finally. */
+    public function activate(): void
+    {
+        $this->deferred = false;
+        $this->assertNotInterrupted();
+    }
+
     public function assertNotInterrupted(): void
     {
         if ($this->interrupted !== null) {
@@ -122,7 +132,7 @@ final class StagedSignalGuard
             return;
         }
         $this->interrupted = $signal;
-        if (!$this->closing) {
+        if (!$this->deferred) {
             $this->assertNotInterrupted();
         }
     }
@@ -139,8 +149,23 @@ final class StagedSignalGuard
         }
     }
 
-    public function beginCleanup(): void
+    /**
+     * Without a callback, cleanup lasts until close. A temporary cleanup must
+     * leave the rest of the command interruptible without clearing the latch.
+     *
+     * @param (Closure(): void)|null $operation
+     */
+    public function beginCleanup(?Closure $operation = null): void
     {
-        $this->closing = true;
+        $previous = $this->deferred;
+        $this->deferred = true;
+        if ($operation === null) {
+            return;
+        }
+        try {
+            $operation();
+        } finally {
+            $this->deferred = $previous;
+        }
     }
 }

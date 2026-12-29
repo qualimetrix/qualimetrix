@@ -4,20 +4,18 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Snapshot\Export;
 
-use Closure;
-use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
-use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
+use Qualimetrix\Infrastructure\Cache\Contract\SnapshotLocation;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\RunTarget\RunTargetSession;
 use Qualimetrix\Infrastructure\Console\Snapshot\Automatic\SnapshotInputs;
 use Qualimetrix\Infrastructure\Console\Snapshot\Export\Document\ExportDocument;
 use Qualimetrix\Infrastructure\Console\Snapshot\Export\Document\ExportInput;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotFailure;
+use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotRuntime;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotSession;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Reporting\GraphProjection\Contract\DependencyGraphProjectionInterface;
-use RuntimeException;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Formatter\OutputFormatter;
@@ -50,7 +48,12 @@ final class SnapshotExportCommand extends Command
     {
         $format = $input->getOption('format');
 
-        return $this->publication->run($output, \is_string($format) ? $format : null, fn(): int => $this->export($input, $output), $input);
+        return $this->publication->run(
+            $output,
+            \is_string($format) ? $format : null,
+            fn(): int => SnapshotRuntime::read(fn(): int => $this->export($input, $output)),
+            $input,
+        );
     }
 
     private function export(InputInterface $input, OutputInterface $output): int
@@ -71,16 +74,22 @@ final class SnapshotExportCommand extends Command
 
             return $failure->getCode();
         }
-        $this->diagnostics->stopProgress();
-        if (!$selection->summary['complete']) {
-            return $this->refusals->resourceExhausted($output, $request->format, ExportDocument::incomplete($selection, $request->limit));
-        }
-        if ($request->dot !== null) {
-            $this->dotDiagnostics($output, $selection);
-        }
-        $target->publish($output, ExportDocument::render($selection, $request, $this->projection, SnapshotSession::limits()->maxBytes));
+        try {
+            $this->diagnostics->stopProgress();
+            if (!$selection->summary['complete']) {
+                return $this->refusals->resourceExhausted($output, $request->format, ExportDocument::incomplete($selection, $request->limit));
+            }
+            if ($request->dot !== null) {
+                $this->dotDiagnostics($output, $selection);
+            }
+            $chunks = ExportDocument::render($selection, $request, $this->projection, SnapshotSession::limits()->maxBytes);
+            $target->publish($output, $chunks);
 
-        return self::SUCCESS;
+            return self::SUCCESS;
+        } finally {
+            $targets->beginCleanup();
+            unset($chunks, $selection);
+        }
     }
 
     private function dotDiagnostics(OutputInterface $output, SnapshotSelection $selection): void
@@ -101,19 +110,22 @@ final class SnapshotExportCommand extends Command
             $input = clone $input;
             $input->setOption('format', 'text');
         }
-        try {
-            return $this->session->resolve($files, $input, $output, $target->protect(...), $request->id, function () use ($output, $target): Closure {
-                foreach ($this->publication->targets()->exposureWarnings() as $warning) {
-                    $this->diagnostics->write($output, '<comment>Warning: ' . OutputFormatter::escape($warning) . '</comment>');
-                }
-                $target->claim();
+        $claim = function () use ($output, $target): void {
+            foreach ($this->publication->targets()->exposureWarnings() as $warning) {
+                $this->diagnostics->write($output, '<comment>Warning: ' . OutputFormatter::escape($warning) . '</comment>');
+            }
+            $target->claim();
+        };
 
-                return $this->publication->targets()->interruptedSignal(...);
-            });
-        } catch (RefusalInterface|EnvironmentFailureInterface $failure) {
-            throw $failure;
-        } catch (RuntimeException $failure) {
-            throw new SnapshotFailure($failure->getMessage(), previous: $failure);
-        }
+        $targets = $this->publication->targets();
+        $runtime = new SnapshotRuntime(
+            $files,
+            $target->protect(...),
+            SnapshotLocation::requireSQLite(...),
+            $targets->interruptedSignal(...),
+            $targets->beginCleanup(...),
+        );
+
+        return $this->session->resolve($runtime, $input, $output, $request->id, $claim);
     }
 }

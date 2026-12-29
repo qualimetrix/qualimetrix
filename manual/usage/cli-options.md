@@ -526,17 +526,22 @@ as [`--namespace`](#--namespace) is.
 
 Qualimetrix caches parsed ASTs to speed up repeated runs. The default is the platform user cache directory under `qmx`, shared across this user's projects and worktrees; old checkout `.qmx-cache` entries are not read. `XDG_CACHE_HOME` takes precedence when it is a supported POSIX absolute path; otherwise Linux/BSD use `$HOME/.cache`, macOS uses `$HOME/Library/Caches`, and the Windows branch reads `LOCALAPPDATA`. Windows drive and UNC paths are not supported by the current path grammar. An unusable default disables caching with one warning.
 
+### `--snapshot`
+
+Save a [snapshot](snapshots.md) from the same `check` run. This flag takes
+no ID. Use the configured scope without positional paths, Git reports, hooks
+or a baseline. Combining it with `--no-snapshot` exits 3. Capture needs
+[SQLite](../getting-started/installation.md) and extra memory.
+
 ### `--no-snapshot`
 
-Skip automatic publication by `check`. A full configured run without positional
-paths, a Git report or a baseline normally saves a [snapshot](snapshots.md).
-`--cache-dir` selects its storage too; YAML `cache.dir` affects only ASTs.
-`--clear-cache` removes unpinned snapshots across projects before analysis.
-Add `--no-snapshot` to avoid saving another snapshot immediately.
+Keep the default: `check` saves nothing. `--cache-dir` also selects snapshot
+storage; YAML `cache.dir` affects only ASTs. Even without SQLite,
+`--clear-cache` removes eligible unpinned snapshots across projects before analysis.
 
 ### `--no-cache`
 
-Disable AST caching. Automatic snapshot publication is independent:
+Disable AST caching. Snapshot publication is independent:
 
 ```bash
 bin/qmx check src/ --no-cache
@@ -1315,29 +1320,31 @@ On error, `--format=json` prints `{"error": "...", "exit_code": N, "position": .
 <!-- man: command snapshot:views:assignment -->
 <!-- man: command snapshot:views:explain -->
 
-All commands below accept `--cache-dir=DIR`, `--format=text|json` (default
+All snapshot commands require [SQLite](../getting-started/installation.md).
+They accept `--cache-dir=DIR`, `--format=text|json` (default
 `text`) and `--limit=N` (positive, default 50 per list, including nested
 lists). Previews mark omissions. See [Snapshots and queries](snapshots.md)
 for freshness, offline reads, retention and examples. Among snapshot commands,
 only `snapshot:export` accepts `-f` for `--format`.
 
-| Command                                                   | Result                                                                                                                                                |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `snapshot:create [paths...] [--pin=NAME]`                 | Save a new snapshot for the requested or configured scope.                                                                                            |
-| `snapshot:list`                                           | Show newest publications first.                                                                                                                       |
-| `snapshot:prune`                                          | Keep pins and the latest five unpinned snapshots per scope.                                                                                           |
-| `snapshot:show [id]`                                      | Inspect scope, counts, views and failures.                                                                                                            |
-| `snapshot:diff <a> <b>`                                   | Compare two fixed IDs, from a to b.                                                                                                                   |
-| `snapshot:export [id]`                                    | Preview as text or export complete JSON or DOT.                                                                                                       |
-| `snapshot:graph:deps <class>`                             | Outgoing dependencies.                                                                                                                                |
-| `snapshot:graph:dependents <class>`                       | Incoming references.                                                                                                                                  |
-| `snapshot:graph:path <from> <to>`                         | Shortest directed paths with sites; `--max-paths=1` by default.                                                                                       |
-| `snapshot:graph:edges [--from=A --to=B]`                  | Links between two groups, or the [matrix of all groups](snapshots.md#group-matrix); select `--view=NAME` or `--group-by=namespace:N`.                 |
-| `snapshot:graph:cycles`                                   | Choose `--level=class`, `--level=view:NAME` or `--level=namespace:N`.                                                                                 |
-| `snapshot:graph:consumers <class>`                        | Direct consumers; add `--transitive` for indirect ones, including through interfaces. `--by=entry-point` (default), `--by=class` or `--by=view:NAME`. |
-| `snapshot:graph:unreached`                                | Declarations outside static entry paths, which include implementations of referenced types. Group with `--view=NAME`.                                 |
-| `snapshot:views:assignment [class] [paths] [--view=NAME]` | List assignments; omit filters for all observed names and views.                                                                                      |
-| `snapshot:views:explain <class> [paths] --view=NAME`      | Inspect criteria for one class in one required view.                                                                                                  |
+| Command                                                   | Result                                                                                                                                                              |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `snapshot:create [paths...] [--pin=NAME]`                 | Save a new snapshot for the requested or configured scope.                                                                                                          |
+| `snapshot:list`                                           | Show newest publications first.                                                                                                                                     |
+| `snapshot:prune`                                          | Keep pins and the latest five unpinned snapshots per scope.                                                                                                         |
+| `snapshot:show [id]`                                      | Inspect scope, counts, views and failures.                                                                                                                          |
+| `snapshot:validate ID`                                    | [Check saved evidence in depth](snapshots.md#validation) offline. The limit shortens the lists of views and failures. Validation always covers the entire snapshot. |
+| `snapshot:diff <a> <b>`                                   | Compare two fixed IDs, from a to b.                                                                                                                                 |
+| `snapshot:export [id]`                                    | Preview as text or export complete JSON or DOT.                                                                                                                     |
+| `snapshot:graph:deps <class>`                             | Outgoing dependencies.                                                                                                                                              |
+| `snapshot:graph:dependents <class>`                       | Incoming references.                                                                                                                                                |
+| `snapshot:graph:path <from> <to>`                         | Shortest directed paths with sites; `--max-paths=1` by default.                                                                                                     |
+| `snapshot:graph:edges [--from=A --to=B]`                  | Links between two groups, or the [matrix of all groups](snapshots.md#group-matrix); select `--view=NAME` or `--group-by=namespace:N`.                               |
+| `snapshot:graph:cycles`                                   | Choose `--level=class`, `--level=view:NAME` or `--level=namespace:N`.                                                                                               |
+| `snapshot:graph:consumers <class>`                        | Direct consumers; add `--transitive` for indirect ones, including through interfaces. `--by=entry-point` (default), `--by=class` or `--by=view:NAME`.               |
+| `snapshot:graph:unreached`                                | Declarations outside static entry paths, which include implementations of referenced types. Group with `--view=NAME`.                                               |
+| `snapshot:views:assignment [class] [paths] [--view=NAME]` | List assignments; omit filters for all observed names and views.                                                                                                    |
+| `snapshot:views:explain <class> [paths] --view=NAME`      | Inspect criteria for one class in one required view.                                                                                                                |
 
 For `consumers` and `unreached`, `--max-reach-work=N` (positive integer) overrides the saved work limit for the answer, including `--snapshot=ID`. Refresh still uses YAML. See [entry points and limits](snapshots.md#static-reach).
 

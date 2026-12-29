@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 
 use Closure;
-use OutOfBoundsException;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
@@ -21,6 +20,8 @@ use UnexpectedValueException;
 
 final readonly class DetachedAssignments extends AssignmentEvidence
 {
+    use AssignmentProjection;
+
     /**
      * @param array<string,ClassContext|null> $contexts
      * @param array<string,true> $edgeEnds
@@ -50,6 +51,44 @@ final readonly class DetachedAssignments extends AssignmentEvidence
         return ($schedule['paths'] === null) === ($views === 0);
     }
 
+    /**
+     * @param array{bool,bool,list<string>|null} $schedule
+     * @param list<string> $observed
+     * @param array<string,true> $ends
+     *
+     * @return array{ClassContextFactory,list<SymbolPath>,list<SymbolPath>}
+     */
+    public static function bindUniverse(
+        DependencyFactsInterface $graph,
+        array $schedule,
+        int $views,
+        array $observed,
+        array $ends,
+        AssignmentWork $work,
+        ?ExternalSupertypeSourceInterface $closed = null,
+    ): array {
+        [$prepared, $queried, $paths] = $schedule;
+        if (!self::acceptsSchedule(compact('prepared', 'queried', 'paths'), $views)) {
+            throw new UnexpectedValueException('Inconsistent assignment schedule.');
+        }
+        $checkpoint = $work->checkpoint;
+        $universe = $work->universe($graph);
+        $questions = self::questions($paths, $universe, $work->path(...), $checkpoint);
+        $factory = new ClassContextFactory($work);
+        $factory->bindExternalSupertypeSource($closed);
+        self::checkAnalysedIndex($universe, $checkpoint);
+        $factory->bindGraph($graph, $universe);
+        $names = $factory->observedNames();
+        if ($names !== $observed) {
+            throw new UnexpectedValueException('Inconsistent graph spellings.');
+        }
+        if (array_any($names, static fn(string $name): bool => isset($ends[$name]) === $factory->analysed->contains($name))) {
+            throw new UnexpectedValueException('Inconsistent declaration origin.');
+        }
+
+        return [$factory, $universe, $questions];
+    }
+
     public function verifyGraph(
         DependencyFactsInterface $graph,
         ExternalSupertypeSourceInterface $closed,
@@ -58,31 +97,23 @@ final readonly class DetachedAssignments extends AssignmentEvidence
         int $maxBytes,
         ?Closure $checkpoint = null,
     ): void {
-        [$prepared, $queried, $paths] = $schedule;
-        if (!self::acceptsSchedule(compact('prepared', 'queried', 'paths'), \count($this->views))) {
-            throw new UnexpectedValueException('Inconsistent assignment schedule.');
-        }
         try {
             $work = AssignmentWork::forGraphVerification($maxEntries, $maxBytes, $checkpoint);
-            $universe = $work->universe($graph);
-            $questions = self::questions($paths, $universe, $work->path(...), $checkpoint);
-            $factory = new ClassContextFactory($work);
-            $factory->bindExternalSupertypeSource($closed);
-            self::checkAnalysedIndex($universe, $checkpoint);
-            $factory->bindGraph($graph, $universe);
-            $names = $factory->observedNames();
             $work->checkMemory(32 * \count($this->contexts));
-            if ($names !== $this->observedNames()) {
-                throw new UnexpectedValueException('Inconsistent graph spellings.');
-            }
-            if (array_any($names, fn(string $name): bool => isset($this->edgeEnds[$name]) === $factory->analysed->contains($name))) {
-                throw new UnexpectedValueException('Inconsistent declaration origin.');
-            }
+            [$factory, $universe, $questions] = self::bindUniverse(
+                $graph,
+                $schedule,
+                \count($this->views),
+                $this->observedNames(),
+                $this->edgeEnds,
+                $work,
+                $closed,
+            );
             if ($this->views === [] && $this->entryCriteria() === []) {
                 $work->checkMemory();
                 return;
             }
-            $this->replayContexts($factory, $universe, ['queried' => $queried, 'paths' => $questions]);
+            $this->replayContexts($factory, $universe, ['queried' => $schedule[1], 'paths' => $questions]);
             foreach ($this->contexts as $name => $context) {
                 $work->checkMemory();
                 if ((array) $factory->cachedObserved($name) !== (array) $context) {
@@ -127,31 +158,6 @@ final readonly class DetachedAssignments extends AssignmentEvidence
         $factory->completeObserved($schedule['paths']);
     }
 
-    public function observedNames(): array
-    {
-        return array_keys($this->contexts);
-    }
-
-    public function viewNames(): array
-    {
-        return array_keys($this->views);
-    }
-
-    public function entryCriteria(): array
-    {
-        return $this->entries->criteria;
-    }
-
-    public function entryOutcomes(): array
-    {
-        return $this->entries->outcomes;
-    }
-
-    public function maxReachWork(): int
-    {
-        return $this->entries->maxReachWork;
-    }
-
     /** @param (Closure(int):void)|null $checkpoint */
     public function equivalentTo(AssignmentEvidence $other, ?Closure $checkpoint = null): bool
     {
@@ -166,36 +172,6 @@ final readonly class DetachedAssignments extends AssignmentEvidence
 
         return array_all($this->views, static fn(AssignmentView $view, string $name): bool => $view->equivalentTo($other->views[$name], $checkpoint))
             && array_all($this->contexts, static fn(?ClassContext $context, string $name): bool => (array) $context === (array) $other->contexts[$name]);
-    }
-
-    private function view(string $name): AssignmentView
-    {
-        return $this->views[$name] ?? throw new OutOfBoundsException('Unknown view.');
-    }
-
-    public function metadata(string $viewName): array
-    {
-        return $this->view($viewName)->metadata;
-    }
-
-    public function policy(string $viewName): array
-    {
-        return $this->view($viewName)->policy;
-    }
-
-    public function definitions(string $viewName): array
-    {
-        return $this->view($viewName)->definitions();
-    }
-
-    public function context(string $observedName): ?array
-    {
-        if (!\array_key_exists($observedName, $this->contexts)) {
-            throw new OutOfBoundsException('Unknown observed spelling.');
-        }
-        $context = $this->contexts[$observedName];
-
-        return $context === null ? null : ['edgeEndOnly' => isset($this->edgeEnds[$observedName])] + get_object_vars($context);
     }
 
     /**
@@ -237,13 +213,5 @@ final readonly class DetachedAssignments extends AssignmentEvidence
                 (new LayerExplanation($layer, $context))->verify();
             }
         }
-    }
-
-    public function explain(string $observedName, string $viewName, int $layerIndex): array
-    {
-        $layer = $this->view($viewName)->layers[$layerIndex] ?? throw new OutOfBoundsException('Unknown layer.');
-        $context = $this->contexts[$observedName] ?? throw new OutOfBoundsException('Unknown observed spelling.');
-
-        return AssignmentAnswers::explanation(new LayerExplanation($layer, $context));
     }
 }

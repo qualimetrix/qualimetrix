@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Snapshot\Query\Diff;
 
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
 use UnexpectedValueException;
 
 /**
@@ -12,47 +12,92 @@ use UnexpectedValueException;
  *
  * @phpstan-type Member array{view:string, name:string, layer:?string, edgeEndOnly:bool, uncertain:bool}
  * @phpstan-type Membership array{view:string, name:string, layer:?string, edgeEndOnly:bool, uncertain:bool, contender:?string}
- * @phpstan-type Surface array{membership:list<Membership>, exposes:list<Member>}
+ * @phpstan-type Surface array{Member,list<string>,bool}
  */
 final class ViewMembership
 {
     /** @return array{membership:Changes, exposes:Changes} */
-    public static function compare(AssignmentEvidence $before, AssignmentEvidence $after, int $limit): array
+    public static function compare(AssignmentRead $before, AssignmentRead $after, RowDiff $diff): array
     {
-        $old = self::collect($before);
-        $new = self::collect($after);
+        $membership = new ChangePreview($diff);
+        $exposes = new ChangePreview($diff);
+        // Names follow encounter order. Index only the first side and consume
+        // each unique (view, spelling) pair as the second cursor reaches it.
+        $old = [];
+        foreach (self::surfaces($before, $diff) as $surface) {
+            $member = $surface[0];
+            $view = $member['view'];
+            $diff->check(80 * (\count($old) + \count($old[$view] ?? []) + 1));
+            $old[$view][$member['name']] = $surface;
+        }
+        foreach (self::surfaces($after, $diff) as $surface) {
+            $view = $surface[0]['view'];
+            $name = $surface[0]['name'];
+            self::changes($old[$view][$name] ?? null, $surface, $diff, $membership, $exposes);
+            unset($old[$view][$name]);
+        }
+        foreach ($old as $remaining) {
+            foreach ($remaining as $surface) {
+                self::changes($surface, null, $diff, $membership, $exposes);
+            }
+        }
 
-        return [
-            'membership' => RowDiff::rows($old['membership'], $new['membership'], $limit),
-            'exposes' => RowDiff::rows($old['exposes'], $new['exposes'], $limit),
-        ];
+        return ['membership' => $membership->result(), 'exposes' => $exposes->result()];
     }
 
-    /** @return Surface */
-    private static function collect(AssignmentEvidence $views): array
+    /**
+     * @param Surface|null $old
+     * @param Surface|null $new
+     */
+    private static function changes(?array $old, ?array $new, RowDiff $diff, ChangePreview $membership, ChangePreview $exposes): void
+    {
+        if ($old === $new) {
+            return;
+        }
+        $membership->merge($diff->rows(self::rows($old, $diff), self::rows($new, $diff)));
+        $exposes->merge($diff->rows(($old[2] ?? false) ? [$old[0]] : [], ($new[2] ?? false) ? [$new[0]] : []));
+    }
+
+    /**
+     * @param Surface|null $surface
+     *
+     * @return list<Membership>
+     */
+    private static function rows(?array $surface, RowDiff $diff): array
+    {
+        if ($surface === null) {
+            return [];
+        }
+        $diff->check(1024);
+        $rows = [$surface[0] + ['contender' => null]];
+        foreach ($surface[1] as $contender) {
+            $diff->appending(\count($rows));
+            $rows[] = $surface[0] + ['contender' => $contender];
+        }
+
+        return $rows;
+    }
+
+    /** @return iterable<Surface> */
+    private static function surfaces(AssignmentRead $views, RowDiff $diff): iterable
     {
         $layers = [];
         foreach ($views->viewNames() as $view) {
-            $layers[$view] = array_flip($views->metadata($view)['layers']);
+            $names = $views->metadata($view)['layers'];
+            $diff->check(80 * (\count($names) + \count($layers)));
+            $layers[$view] = array_flip($names);
         }
-        $membership = $exposes = [];
         foreach ($views->assignments() as $row) {
+            $diff->check(1024);
             $name = $row['observedName'];
             $view = $row['viewName'];
             $member = self::member($row);
             $layer = $member['layer'];
-            $membership[] = $member + ['contender' => null];
             $contenders = $row['contenders'] ?? throw new UnexpectedValueException('Missing membership contenders.');
-            foreach ($contenders as $contender) {
-                $membership[] = $member + ['contender' => $contender];
-            }
             // Exposure is meaningful for the owning layer of a declared class only.
-            if ($layer !== null && !$row['edgeEndOnly'] && $views->explain($name, $view, $layers[$view][$layer])['exposed'] === true) {
-                $exposes[] = $member;
-            }
+            $exposed = $layer !== null && !$row['edgeEndOnly'] && $views->exposed($name, $view, $layers[$view][$layer]);
+            yield [$member, $contenders, $exposed];
         }
-
-        return compact('membership', 'exposes');
     }
 
     /**

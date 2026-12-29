@@ -6,20 +6,74 @@ namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records;
 
 use Closure;
 use InvalidArgumentException;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentAnswers;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentDigest;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentPatterns;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentRows;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentView;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\DetachedAssignments;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\EntryAssignments;
+use Throwable;
 use UnexpectedValueException;
 use ValueError;
 
 final class AssignmentStream implements AssignmentRecordsInterface
 {
+    public function hydrate(
+        Closure $records,
+        DependencyFactsInterface $graph,
+        array $schedule,
+        int $maxEntries,
+        int $maxBytes,
+        Closure $checkpoint,
+    ): AssignmentRead {
+        try {
+            $work = new AssignmentWork($maxEntries, $maxBytes, $checkpoint);
+            $input = new AssignmentInput($records(), $work, stored: true);
+            [$contexts, $ends, $views, $entries] = $this->metadata($input);
+            $checkpoint(32 * \count($contexts));
+            DetachedAssignments::bindUniverse(
+                $graph,
+                $schedule,
+                \count($views),
+                array_keys($contexts),
+                $ends,
+                AssignmentWork::forGraphVerification($maxEntries, $maxBytes, $checkpoint),
+            );
+            $cursor = static fn(): AssignmentInput => new AssignmentInput($records(), new AssignmentWork($maxEntries, $maxBytes, $checkpoint), stored: true);
+            $stored = new StoredAssignments($contexts, $ends, $views, $entries, $cursor, $input->position, $checkpoint);
+            iterator_count($stored->rows($input));
+
+            return $stored;
+        } catch (Throwable $failure) {
+            if ($failure instanceof AssignmentLimit) {
+                $failure = new UnexpectedValueException('Assignment limits exceeded.');
+            }
+            if (isset($input)) {
+                $input->abort($failure);
+            }
+            throw $failure;
+        }
+    }
+
+    /** @return array{array<string,ClassContext|null>,array<string,true>,array<string,AssignmentView>,EntryAssignments} */
+    private function metadata(AssignmentInput $input): array
+    {
+        try {
+            return AssignmentPatterns::evaluate(fn(): array => $this->restore($input))
+                ?? throw new UnexpectedValueException('Invalid assignment metadata.');
+        } catch (InvalidArgumentException|ValueError) {
+            throw new UnexpectedValueException('Invalid assignment metadata.');
+        }
+    }
+
     /** @return iterable<list<mixed>> */
     public function encode(AssignmentEvidence $facts): iterable
     {
@@ -42,7 +96,7 @@ final class AssignmentStream implements AssignmentRecordsInterface
      */
     public function decode(iterable $records, int $maxEntries, int $maxBytes, ?Closure $checkpoint = null): DetachedAssignments
     {
-        return self::read($records, $maxEntries, $maxBytes, null, $checkpoint);
+        return $this->read($records, $maxEntries, $maxBytes, null, $checkpoint);
     }
 
     public function verifyCandidate(
@@ -54,7 +108,7 @@ final class AssignmentStream implements AssignmentRecordsInterface
         ?Closure $checkpoint = null,
     ): AssignmentEvidence {
         $candidate = new AssignmentDigest();
-        $restored = self::read($records, $maxEntries, $maxBytes, $candidate, $checkpoint);
+        $restored = $this->read($records, $maxEntries, $maxBytes, $candidate, $checkpoint);
         if (!$acceptedProof instanceof DetachedAssignments || !$restored->equivalentTo($acceptedProof, $checkpoint)) {
             throw new UnexpectedValueException('Assignment evidence differs from admission.');
         }
@@ -70,7 +124,7 @@ final class AssignmentStream implements AssignmentRecordsInterface
      * @param iterable<mixed> $records
      * @param (Closure(int):void)|null $checkpoint
      */
-    private static function read(
+    private function read(
         iterable $records,
         int $maxEntries,
         int $maxBytes,
@@ -78,10 +132,10 @@ final class AssignmentStream implements AssignmentRecordsInterface
         ?Closure $checkpoint,
     ): DetachedAssignments {
         try {
-            return AssignmentPatterns::evaluate(static function () use ($records, $maxEntries, $maxBytes, $candidate, $checkpoint): DetachedAssignments {
+            return AssignmentPatterns::evaluate(function () use ($records, $maxEntries, $maxBytes, $candidate, $checkpoint): DetachedAssignments {
                 $work = new AssignmentWork($maxEntries, $maxBytes, $checkpoint);
                 $input = new AssignmentInput($records, $work, $candidate === null ? null : $candidate->record(...));
-                $facts = self::restore($input);
+                $facts = new DetachedAssignments(...$this->restore($input));
                 self::answers($input, $facts, $candidate);
                 $input->finish();
                 $work->checkMemory();
@@ -107,7 +161,8 @@ final class AssignmentStream implements AssignmentRecordsInterface
         }, $input->work->checkpoint);
     }
 
-    private static function restore(AssignmentInput $input): DetachedAssignments
+    /** @return array{array<string,ClassContext|null>,array<string,true>,array<string,AssignmentView>,EntryAssignments} */
+    private function restore(AssignmentInput $input): array
     {
         [, $names, $count, $points, $limit] = $input->read('assignments', 4);
         $names = $input->number($names);
@@ -115,17 +170,31 @@ final class AssignmentStream implements AssignmentRecordsInterface
         $points = $input->number($points);
         $clauses = MembershipRecords::entryPoints($input, $points);
         [$contexts, $ends, $declarations] = ContextRecords::observed($input, $names, $count, $points);
-        $entries = AssignmentView::entryPoints($clauses, $contexts, $ends, $input->positive($limit), $input->work);
-        foreach (AssignmentRows::outcomes($entries->outcomes) as $expected) {
-            $input->expect($expected);
-        }
+        $entries = AssignmentView::entryPoints($clauses, $contexts, $ends, $input->positive($limit), $input->work, self::storedOutcomes($input));
+        self::verifyOutcomes($input, $entries);
         $views = ViewRecords::all($input, $declarations, $names, $count);
         // Parent links, completed names and the longest possible active path.
         $input->work->checkMemory(240 * \count($views));
         $parents = array_map(static fn($view): ?string => $view->policy['refines'], $views);
         self::refinements($parents);
 
-        return new DetachedAssignments($contexts, $ends, $views, $entries);
+        return [$contexts, $ends, $views, $entries];
+    }
+
+    /** @return (Closure(string,int):string)|null */
+    private static function storedOutcomes(AssignmentInput $input): ?Closure
+    {
+        return $input->stored ? static fn(string $name, int $width): string => StoredAssignments::outcomes($input, $name, $width) : null;
+    }
+
+    private static function verifyOutcomes(AssignmentInput $input, EntryAssignments $entries): void
+    {
+        if ($input->stored) {
+            return;
+        }
+        foreach (EntryAssignments::records($entries->outcomes) as $expected) {
+            $input->expect($expected);
+        }
     }
 
     /** @param array<string,string|null> $parents */

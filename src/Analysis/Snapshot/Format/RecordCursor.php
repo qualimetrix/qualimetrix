@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Format;
 
 use Closure;
+
 use Generator;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
+
+use IteratorAggregate;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageSessionInterface;
+use Throwable;
 use UnexpectedValueException;
 
 /** Owner codecs borrow a contiguous section; no section is buffered or revisited. */
@@ -24,19 +27,14 @@ final readonly class RecordCursor
 
     /** @var Generator<int, list<mixed>, void, Publication> */
     private Generator $rows;
-    /** @var (Closure(int): void)|null */
-    public ?Closure $checkpoint;
-    private ?ImageSessionInterface $session;
+    /** @var Closure(int): void */
+    public Closure $checkpoint;
 
-    /**
-     * @param iterable<string>|ImageSessionInterface $lines
-     * @param array<string,string>|null $expected
-     */
-    public function __construct(iterable|ImageSessionInterface $lines, private ?array $expected = null)
+    /** @param array<string,string>|null $expected */
+    public function __construct(private ImageSessionInterface $session, private ?array $expected = null)
     {
-        $this->session = $lines instanceof ImageSessionInterface ? $lines : null;
-        $this->checkpoint = $lines instanceof ImageSessionInterface ? $lines->checkpoint(...) : null;
-        $this->rows = $lines instanceof ImageSessionInterface ? self::image($lines, $expected) : Document::records($lines);
+        $this->checkpoint = $session->checkpoint(...);
+        $this->rows = self::image($session, $expected);
     }
 
     /**
@@ -65,23 +63,47 @@ final readonly class RecordCursor
      *
      * @return iterable<list<mixed>>
      */
-    private static function tuples(ImageSessionInterface $session, string $name, ?array $expected): iterable
+    public static function tuples(ImageSessionInterface $session, string $name, ?array $expected = null): iterable
     {
         $digest = $expected === null ? null : hash_init('sha256');
-        $rows = $session->records($name);
-        if (isset(self::TABLE_BYTES[$name])) {
-            $rows = self::boundedRows($session, $rows, self::TABLE_BYTES[$name]);
-        }
+        $rows = self::cursor($session, $name);
         foreach ($rows as $row) {
-            $tuple = RecordLine::decode($row);
-            if ($digest !== null) {
-                hash_update($digest, serialize($tuple));
+            try {
+                $tuple = RecordLine::decode($row);
+                if ($digest !== null) {
+                    hash_update($digest, serialize($tuple));
+                }
+                yield $tuple;
+            } catch (Throwable $failure) {
+                self::abort($rows, $failure);
             }
-            yield $tuple;
         }
         if ($digest !== null && hash_final($digest, true) !== ($expected[$name] ?? null)) {
             throw new UnexpectedValueException('Snapshot image differs from the accepted transfer.');
         }
+    }
+
+    /** @return iterable<string> */
+    private static function cursor(ImageSessionInterface $session, string $name): iterable
+    {
+        $section = $session->records($name);
+        $rows = $section instanceof IteratorAggregate ? $section->getIterator() : $section;
+
+        return isset(self::TABLE_BYTES[$name]) ? self::boundedRows($session, $rows, self::TABLE_BYTES[$name]) : $rows;
+    }
+
+    /** @param iterable<string> $rows */
+    private static function abort(iterable $rows, Throwable $failure): never
+    {
+        // A retained decoder trace can keep the physical cursor suspended.
+        if ($rows instanceof Generator) {
+            try {
+                $rows->throw($failure);
+            } catch (Throwable) {
+                throw $failure;
+            }
+        }
+        throw $failure;
     }
 
     /**
@@ -110,7 +132,7 @@ final readonly class RecordCursor
     /** Decoded records stay live after the iterator reaches its terminal. */
     public function checkMemory(int $bytes = 0): void
     {
-        $this->checkpoint?->__invoke($bytes);
+        ($this->checkpoint)($bytes);
     }
 
     /** @return list<mixed> */
@@ -136,15 +158,7 @@ final readonly class RecordCursor
         return $tuple;
     }
 
-    /** The line format has no physical boundaries before the roster. */
-    public function enterHeader(string $tag): void
-    {
-        if ($this->checkpoint !== null) {
-            $this->enter($tag);
-        }
-    }
-
-    private function enter(string $tag): void
+    public function enter(string $tag): void
     {
         if ($this->take('section', 2)[1] !== $tag) {
             throw new UnexpectedValueException('Unexpected snapshot section.');
@@ -169,15 +183,12 @@ final readonly class RecordCursor
         return $this->rows->getReturn();
     }
 
-    /** @param list<ClassLikeDeclaration> $declarations */
-    public function verifyMeasurements(LoadedSnapshot $loaded, array $declarations): void
+    /** @param array<string,string> $names */
+    public function verifyMeasurements(LoadedSnapshot $loaded, array $names): void
     {
-        if ($this->session === null) {
-            return;
-        }
         SnapshotSummary::verify($loaded, self::tuples($this->session, 'summary', $this->expected));
         $reader = new MeasurementReader($this->session);
-        $reader->verify($loaded, self::tuples($this->session, 'measurement', $this->expected), $declarations);
+        $reader->verify($loaded, self::tuples($this->session, 'measurement', $this->expected), $names);
         $this->checkMemory();
     }
 }

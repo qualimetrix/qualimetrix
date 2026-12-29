@@ -4,26 +4,29 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Snapshot\Query\Graph;
 
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
 
 /** Class identity comes from the verified graph; view and group labels retain their exact spelling. */
 final readonly class QuestionNames
 {
-    public function __construct(private GraphObservation $graph, private int $limit) {}
+    /**
+     * @param array<string,string> $canonicalByFold
+     * @param array<string,string> $statusByFold
+     */
+    public function __construct(private array $canonicalByFold, private array $statusByFold, private int $limit) {}
 
     public function subject(string $name): string
     {
-        return $this->resolve($name, $this->graph->input->canonicalByFold);
+        return $this->resolve($name, $this->canonicalByFold);
     }
 
     public function isDeclared(string $class): bool
     {
-        return ($this->graph->statusByFold[ClassNameSpelling::fold($class)] ?? null) === 'declared';
+        return ($this->statusByFold[ClassNameSpelling::fold($class)] ?? null) === 'declared';
     }
 
-    public function observed(AssignmentEvidence $facts, string $name): string
+    public function observed(AssignmentRead $facts, string $name): string
     {
         $nodes = [];
         foreach ($facts->observedNames() as $canonical) {
@@ -66,7 +69,7 @@ final readonly class QuestionNames
         }
     }
 
-    public function view(AssignmentEvidence $facts, string $view): string
+    public function view(AssignmentRead $facts, string $view): string
     {
         $names = $facts->viewNames();
         if (!\in_array($view, $names, true)) {

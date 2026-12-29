@@ -183,16 +183,21 @@ path behind any trusted links. Links inside `snapshots/` refuse. `ProjectDirecto
 `.lock` there. Reads never create directories or a lock. A project without
 published names can have an interrupted first stage and no lock.
 
-`PendingFile` batches small chunks up to 64 KiB within each append or final
-write. Core seals the private sibling before lock acquisition. Under the
+`PendingFile` batches small chunks up to 64 KiB during publication.
+Core seals the private sibling before lock acquisition. Under the
 project lock, `Catalog` checks recognized names for regular files, distinct
 positive orders and an exact ID match. Publication allocates the maximum
 order plus one and links exclusively. Callers discard the stage in `finally`;
 even a failure after linking leaves the final name alone. The caller retains
 the candidate ID for diagnostics.
 
-The internal image path uses `PendingImage` over the same publication
-stage. `SQLite/ImageDatabase` requires PHP SQLite3 with SQLite 3.31 or newer
+`beginImage()` returns a `PendingImage` backed by that stage. When signal
+masking or asynchronous delivery with explicit dispatch is available,
+`WorkspaceCleanup::protect` defers interrupts through stage and scratch
+acquisition and scratch removal. The lock wait stays interruptible. The
+first lock creation can leave a temporary sibling for the age sweep.
+`SnapshotLocation::requireSQLite()` delegates to the same runtime check as
+`SQLite/ImageDatabase`. Opening images requires PHP SQLite3 with SQLite 3.31 or newer
 and `trusted_schema` disabled. It writes ordered sections in one transaction.
 In that same transaction `DatabaseRecords` streams definitions, subjects and
 numeric values through prepared statements. `SQLite/Measurements` defines
@@ -209,31 +214,31 @@ can authorize streaming the same bytes to the stage.
 Calling the returned factory once consumes a `HeldImage` after unlocking.
 It copies the payload into private scratch while Snapshot checks the envelope.
 Each `ImageSession` cursor retains the workspace through its final row.
-Failed decoding explicitly releases the session, even when a retained
-exception holds a cursor. An extracted session removes its private copy.
+Failed admission explicitly releases the session. After handoff, unwind
+only the failed traversal: throw into the suspended generator returned by
+`getIterator()` if exception arguments can retain it. `ImageDatabase` closes
+that result and statement in `finally`. An extracted session removes its private copy.
 A validation session borrows the candidate; `PendingImage` keeps it for
 publication or discard.
 The exhaustion handler retains only `WorkspaceCleanup`, which owns the
 files independently of the session. `ImageBudget` measures headroom at the
 start of source transfer, after analysis and when validation starts.
-The ordinary CLI still selects the line format.
 
-For fixed reads, `SnapshotInput` checks the selected inode against the
+`SnapshotInput` checks the selected inode against the
 resolved name and opened handle, then rechecks the name and parent identities.
-The lock is released before consuming the single-pass stream of LF-terminated
-lines (at most 65,536 bytes including LF). Between reads the reader checks
-PHP heap growth against 512 MiB and reserves at least 8 MiB and a quarter
+The reader checks PHP heap growth against 512 MiB and reserves at least 8 MiB and a quarter
 of initial headroom under a finite PHP limit. This limits accumulation of
 compact records; one allocation can still exceed available memory.
-Snapshot validates the returned
-filename suffix against the document. Unknown names are ignored. Core's
+`holdPair()` fixes one absolute ceiling before either extraction. Both
+sessions check that same ceiling throughout the comparison.
+Snapshot validates the filename suffix against the envelope. Unknown names are ignored. Core's
 same-user filesystem race limitations apply; cooperating writers never
 remove the lock or modify published files in place.
 
 `latest()` selects the highest order in the exact scope and build, including
-pins. It distinguishes missing and incompatible histories. `readPair()` opens
+pins. It distinguishes missing and incompatible histories. `holdPair()` opens
 both names under one lock, even for equal IDs. Both operations return held
-inputs for full verification after release. There is no fallback to older data.
+inputs for envelope and schema checks after unlocking. There is no fallback to older data.
 Output protection inspects all names in the active directory, including
 foreign files. Missing directories require proof of absence through a
 searchable parent. An inaccessible ancestor or an inconclusive listing

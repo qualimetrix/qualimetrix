@@ -30,6 +30,8 @@ It reads source code and never runs or edits it. It does not check types, track 
 | Enforce module and layer boundaries | `architecture` in `qmx.yaml` | [Architecture checks](#architecture-checks) |
 | Match one type without its namespace subtree | `class(App\Billing\Invoice)` in layer and entry point patterns, their exclusions and layer `exposes` | [Layers](https://qualimetrix.dev/rules/architecture/layers.md) |
 | Keep internal types out of a module's public contract | `encapsulation` on a layer with `exposes` | [Contract leaks](https://qualimetrix.dev/rules/architecture/dependencies.md#contract-leak) |
+| Save the same run as a configured check | `check --snapshot` | [Snapshots](https://qualimetrix.dev/usage/snapshots.md) |
+| Revalidate saved evidence offline, independently of collection completeness | `snapshot:validate ID` | [Snapshots](https://qualimetrix.dev/usage/snapshots.md) |
 | Ask who uses a class, what it depends on, by what path | `snapshot:graph:*` | [Snapshots](https://qualimetrix.dev/usage/snapshots.md) |
 | Find a set of links that breaks all unmarked cycles in one group component | `snapshot:graph:cycles --level=view:NAME --propose-cut=GROUP` | [Snapshots](https://qualimetrix.dev/usage/snapshots.md) |
 | Compare dependencies before and after a refactoring | `snapshot:create` on each version, then `snapshot:diff` | [Snapshots](https://qualimetrix.dev/usage/snapshots.md) |
@@ -71,6 +73,7 @@ vendor/bin/qmx man [words]  # this documentation offline: man complexity.ccn, ma
 vendor/bin/qmx architecture:test-policy <files>...  # check what the architecture configuration allows and refuses, on classes that need not exist
 vendor/bin/qmx snapshot:create [paths] [--pin=name]  # save an immutable analysis and print its ID
 vendor/bin/qmx snapshot:show [id] [--format=json]  # current by default; exact ID reads offline
+vendor/bin/qmx snapshot:validate <id> [--format=json]  # deep semantic check; never refreshes
 vendor/bin/qmx snapshot:list [--limit=50]  # newest publications in this project
 vendor/bin/qmx snapshot:prune  # retain pins and five unpinned snapshots per scope
 vendor/bin/qmx snapshot:diff <before> <after>  # compare fixed IDs, including policy and membership
@@ -98,7 +101,7 @@ vendor/bin/qmx hook:status  # show git pre-commit hook status
 
 Snapshots:
 
-- A snapshot is a saved dependency analysis. `check` saves one when run without paths (as `vendor/bin/qmx check`), `--report` and `--baseline`; `--no-snapshot` opts out.
+- `check` and `check --no-snapshot` save no snapshot. `check --snapshot` and `snapshot:*` require CLI `ext-sqlite3` (SQLite 3.31.0+). Saving a check needs extra memory and excludes positional paths, Git reports and baselines. Keep the full `Snapshot:` ID.
 - A query without an ID analyzes again when files changed. `--verify` hashes every file, `--no-refresh` refuses instead (exit 3). `--snapshot=ID` reads a saved result as is.
 - Every list is cut to `--limit=50`. Check completeness and omitted counts before concluding that something is absent. JSON and DOT exports are never cut; they refuse incomplete evidence (exit 4).
 - History belongs to the project root and `--cache-dir`: use the same ones each time.

@@ -1,6 +1,10 @@
 # Snapshots and queries
 <!-- man: guide snapshots -->
 
+Enable [SQLite in PHP CLI](../getting-started/installation.md) for `check --snapshot`
+and every `snapshot:*` command, including history. Without it these operations
+exit 3 before analysis or publication. Plain checks, help and cache clearing still work.
+
 Save a dependency analysis before a refactoring. Keep the ID printed by
 `snapshot:create` to inspect that exact result later.
 
@@ -44,25 +48,70 @@ is an immutable label. Use the complete ID for lookup.
 `snapshot:show` reports the scope fingerprint, completeness, file, declaration
 and dependency counts, view names and failures. Repeated sites count separately.
 
-## Automatic capture
+## Save the same run as a check { #automatic-capture }
 
-`check` saves a snapshot when you run it over the configured scope without
-positional paths, a Git report or a baseline. Use `--no-snapshot` to opt
-out. Hooks and narrower runs leave history alone. Each check judges the code
-independently of history. A snapshot write error leaves the verdict intact.
+Plain `check` and `check --no-snapshot` leave no new snapshot. To keep the
+evidence behind a report, run `vendor/bin/qmx check --snapshot` over the
+configured scope without positional paths, Git reports, hooks or a baseline.
+On publication, look for `Snapshot: FULL_ID` on the separate diagnostic stream.
+QMX omits it in quiet mode or when diagnostics could overwrite inputs or mix
+with the report. Never infer the ID from the newest file: another process
+may have published since. `snapshot:create` runs a separate analysis.
+
+History never determines a check verdict. A handled capture failure warns
+and preserves the verdict. Capture needs extra memory from the start of the
+run; exhausting PHP memory can stop the check with exit 4 before a report
+is available. QMX never retries a completed analysis to save a snapshot.
 
 Refreshes triggered by live queries, `snapshot:show` or `snapshot:export`
-count toward the same limit as automatic `check` snapshots. Each automatic
+count toward the same automatic retention limit as `check --snapshot`. Each automatic
 publication keeps the latest five automatic snapshots per scope. Successful
 publication also removes unpinned snapshots older than 30 days in this
-project. `check --clear-cache` clears unpinned history across projects in
+project. Plain checks no longer trigger this maintenance.
+`check --clear-cache` clears eligible unpinned history across projects in
 the selected snapshot cache.
+
+## Validate saved evidence { #validation }
+<!-- man: command snapshot:validate -->
+
+```bash
+vendor/bin/qmx snapshot:validate "$id" --format=json --limit=10
+```
+
+Run this from the same project root, repeating `--cache-dir=DIR` if used.
+The default is text; `--format=json` selects JSON. The command checks one
+full ID offline, without repairing, replacing or refreshing it. Read the ID, build
+compatibility, validation result and collection completeness separately.
+A consistent partial snapshot passes (exit 0) with a warning and failure
+details. `--limit` (positive, default 50) shortens the preview only. Missing, incompatible, damaged
+or inconsistent snapshots fail with exit 3. `--verify` checks live source
+freshness and is unavailable here.
+
+QMX checks each candidate in depth before publication, including live
+refreshes. Ordinary reads check identity, build, checksum, schema and the
+records needed for the answer. A contradiction with a recomputed checksum
+can pass an ordinary read. `snapshot:validate` independently checks database
+integrity, recorded inputs, graph, summaries and numeric relationships,
+recomputes layer assignments and entry point matches and checks alternatives.
+A checksum cannot establish who produced the evidence.
+
+Offline checks are limited to recorded facts. For a standard full analysis
+with measured files, QMX requires a project, at least one namespace and the
+namespaces of recorded classes and callables with their named ancestors.
+It cannot always identify a missing namespace without surviving declarations,
+recover a missing callable, reproduce arbitrary formulas or identify every
+subject behind a count with only sample cases.
 
 ## Freshness
 
 Without an ID, `snapshot:show` checks the latest compatible snapshot of the
-configured scope. A missing, damaged or stale result triggers a new analysis.
-`--no-refresh` returns exit 3 with a bounded explanation instead. A changed configuration selects another
+configured scope. Missing, incompatible, damaged or stale data detected
+during selection can trigger one new analysis. `--no-refresh` returns exit 3
+with a bounded explanation instead. QMX never searches backwards for an
+older answer. Memory, temporary storage and I/O errors stop
+the query. A read failure after selection also stops it, without a retry.
+Discard any partial output if streaming already started.
+A changed configuration selects another
 scope. The fast check compares file bindings, sizes and modification times,
 then hashes changed files. A touch alone keeps a snapshot fresh. An edit
 that preserves size and modification time can go unnoticed; use `--verify`
@@ -267,9 +316,8 @@ When `path` finds nothing between a class and an implementation, use
 
 ### Work and preview limits
 
-Reading a fixed snapshot verifies the stored entry answers against the
-recorded class facts. This work grows with the number of classes and entry
-criteria. A diff verifies both snapshots before comparing them.
+Fixed queries and diffs use stored entry point matches. Use
+[deep validation](#validation) to recompute them from recorded class facts.
 
 `--max-reach-work` changes only the answer budget. Reducing `--limit` trims
 previews; the search still covers the graph. A reach preview allows 64 MiB
@@ -282,15 +330,13 @@ during required analysis stops `check`, `directives`, measuring baseline command
 and `snapshot:create` before publication (exit 4). A live refresh reports
 exit 3 instead, even for export. Raise the named setting for refresh.
 Snapshot verification has separate limits even with the rule off. If only
-capture exceeds them, automatic `check` warns and keeps its verdict;
-explicit capture or refresh exits 3.
+capture exceeds them, `check --snapshot` warns and keeps its verdict;
+`snapshot:create` or refresh exits 3.
 
 ## Check membership and compare revisions
 
-Snapshot v2 adds per-view bans, ordered entry criteria, their outcomes and
-the work limit to export and diff. Fixed reads refuse v1. Keep a compatible
-reader for old pins or run `snapshot:create` with the original inputs for
-a new ID. Live reads refresh unless `--no-refresh` prevents it.
+Export and diff include per-view bans, ordered entry criteria, their outcomes
+and the work limit.
 
 ```bash
 vendor/bin/qmx snapshot:views:assignment --view=default --limit=10
@@ -309,8 +355,8 @@ the mode and each reference's signature flag for exact reconstruction. Graph que
 row. A named `contender` identifies a possible owner when the assignment is
 uncertain. Both kinds of rows count toward `--limit`.
 
-`--limit` bounds the output. The command still verifies both snapshots in
-memory and releases their graphs before comparing views. For larger inputs,
+`--limit` bounds the output. The command still reads both snapshots under
+one memory budget and releases their graphs before comparing views. For larger inputs,
 set PHP's `memory_limit` on the process running `snapshot:diff`.
 
 Text marks a removed fact with `-` and an added one with `+`:
@@ -392,6 +438,12 @@ all pins and the latest five unpinned publications per scope across builds.
 Both inspect the publication metadata only. A listed file can still fail
 full validation. Entries with unverifiable metadata are skipped.
 
+The SQLite layout is private. QMX keeps the history metadata and pins of
+older JSONL snapshots without converting their contents. For an incompatible
+ID, use the creating build or rerun `snapshot:create` on the original inputs
+for a new ID. Allow temporary disk space for a private copy of each open
+database, including both sides of a diff.
+
 Run commands from the same project root: history is keyed by its canonical path. Fixed reads need no PHP inputs,
 project YAML or installed project dependencies. They do not check freshness.
 An unknown ID, incompatible build or damaged snapshot produces an error
@@ -443,6 +495,18 @@ The returned `SnapshotSelection` exposes `summary` and `graph()`. Read
 scope, freshness mode and a separate `Closure(int, int): void` to register
 each Composer input's device and inode. It returns a selection or a string
 explaining why a refresh is needed.
+
+`fixed()` loads the summary first. Graph and view reads can fail later;
+handle errors through the last iteration. QMX never substitutes another ID
+or retries a failed deferred load. A selection, a lazy iterable and its active
+iterator can each keep the private copy open. Release all references when
+done; no explicit close is required. For independent validation, call
+`CurrentSnapshot::validate($files, $id, $build, $limits)` for a `ValidationSummary`.
+
+Storage adapters implement `ProjectFilesInterface` directly. `beginImage()`
+returns a `PendingImageInterface`. `hold()` and `holdPair()` supply one
+opener per input. On a hit `latest()` returns the ID and an opener. Invoke
+each opener once with the expected build after releasing the catalog lock.
 
 **See also:**
 

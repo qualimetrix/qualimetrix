@@ -52,11 +52,10 @@ snapshots. `Expectation/` runs the same policy over the invented classes of
 | Entry points and unreached classes               | `EntryCriteria`, `Contract/Observation/EntryReach`                                          | the snapshot queries read `EntryReach` too                                                                                                                                                                                                                                   | `EntryReachTest`, `EntryCriteriaTest`                                                                               |
 | `architecture:test-policy`                       | `EntryReader`, `CaseBuilder`, `HypotheticalPolicy`, `CaseComparison`                        | `Run/ArchitectureJudgement`, `PolicyTestCommand` in Console                                                                                                                                                                                                                  | `EntryReaderTest`, `PolicyTestAgainstCheckTest`                                                                     |
 
-**Saved form** of policy data: `AssignmentView` (value), `AssignmentRows`
-(writing), the class for that data in `LayerAssignment/Records` (reading), and
-`Snapshot/Query/Diff/ViewPolicy` (comparison). Add a case to `AssignmentCaptureTest` and
-`SnapshotDiffTest`. A new configuration key also needs
-`composer configuration:schema`.
+**Saved form**: update `AssignmentView`, `AssignmentRows`, both `AssignmentStream`
+paths (`hydrate` reads stored answers; `decode` recomputes them), and
+`Snapshot/Query/Diff/ViewPolicy`. Cover both in `AssignmentCaptureTest` and
+`SnapshotDiffTest`. For new configuration keys run `composer configuration:schema`.
 
 ## Traps
 

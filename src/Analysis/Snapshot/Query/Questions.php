@@ -8,7 +8,7 @@ use InvalidArgumentException;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyRelationTokens;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphQueries;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRead;
 use Qualimetrix\Analysis\Snapshot\Query\Graph\Grouping;
 use Qualimetrix\Analysis\Snapshot\Query\Graph\QuestionNames;
 use Qualimetrix\Analysis\Snapshot\Query\Graph\ReachQuery;
@@ -20,10 +20,10 @@ final readonly class Questions
     private GraphQueries $queries;
     private QuestionNames $names;
 
-    private function __construct(GraphObservation $graph, private AssignmentEvidence $facts, private int $limit)
+    private function __construct(GraphObservation $graph, private AssignmentRead $facts, private int $limit)
     {
         $this->queries = new GraphQueries($graph);
-        $this->names = new QuestionNames($graph, $limit);
+        $this->names = new QuestionNames($graph->input->canonicalByFold, $graph->statusByFold, $limit);
     }
 
     /**
@@ -34,7 +34,7 @@ final readonly class Questions
      */
     public static function ask(
         GraphObservation $graph,
-        AssignmentEvidence $facts,
+        AssignmentRead $facts,
         string $question,
         array $arguments,
         int $limit,

@@ -10,11 +10,12 @@ use UnexpectedValueException;
 /** The terminal remains separately readable by history, even without the SQLite extension. */
 final class ImageFrame
 {
+    public const int MAX_BYTES = 536_870_912;
     private const string MAGIC = "QMX-SQLITE\x03";
 
     public static function header(int $length): string
     {
-        if ($length < 1 || $length > Document::MAX_BYTES - \strlen(self::MAGIC) - 5) {
+        if ($length < 1 || $length > self::MAX_BYTES - \strlen(self::MAGIC) - 5) {
             throw new UnexpectedValueException('Invalid snapshot image length.');
         }
 
@@ -23,7 +24,7 @@ final class ImageFrame
 
     public static function checkSize(int $length, string $terminal): void
     {
-        if ($length + \strlen(self::header($length)) + 1 + \strlen($terminal) > Document::MAX_BYTES) {
+        if ($length + \strlen(self::header($length)) + 1 + \strlen($terminal) > self::MAX_BYTES) {
             throw new UnexpectedValueException('Snapshot exceeds the byte limit.');
         }
     }
@@ -96,7 +97,7 @@ final class ImageFrame
         $bytes = 0;
         foreach ($chunks as $chunk) {
             $bytes += \strlen($chunk);
-            if ($bytes > Document::MAX_BYTES || \strlen($chunk) > RecordLine::MAX_BYTES || $chunk === '') {
+            if ($bytes > self::MAX_BYTES || \strlen($chunk) > RecordLine::MAX_BYTES || $chunk === '') {
                 throw new UnexpectedValueException('Invalid snapshot image chunk.');
             }
             yield $chunk;
