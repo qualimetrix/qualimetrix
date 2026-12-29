@@ -11,7 +11,7 @@ use UnexpectedValueException;
 
 final class MeasurementCatalog
 {
-    /** @var array<int, string> */
+    /** @var array<int, ?string> Null when a definition cannot have values in this run. */
     private array $levels = [];
     /** @var array<int, string> */
     private array $keys = [];
@@ -53,7 +53,9 @@ final class MeasurementCatalog
     public function define(int $id, string $level, string $key, array $metadata): void
     {
         $target = self::definitionTarget($level, $key, $metadata);
-        if ($metadata[1] === 'configured' && $this->measured && $this->hasFiles) {
+        if (!$this->hasFiles && \in_array($metadata[1], ['configured', 'builtin'], true)) {
+            $target = null;
+        } elseif ($metadata[1] === 'configured' && $this->measured) {
             $this->absences->configured($id, $level, $key);
         }
         if (($id & ($id - 1)) === 0) {
@@ -105,8 +107,16 @@ final class MeasurementCatalog
             return $key === $source . '.' . $detail;
         }
 
-        return \in_array($origin, ['builtin', 'configured'], true)
-            && ($source === $level || ($level === 'project' && $source === 'namespace'));
+        return \in_array($origin, ['builtin', 'configured'], true) && self::formulaSource($level, $source);
+    }
+
+    private static function formulaSource(string $level, string $source): bool
+    {
+        return match ($level) {
+            'class', 'namespace' => $source === $level,
+            'project' => \in_array($source, ['project', 'namespace'], true),
+            default => false,
+        };
     }
 
     /** @param list<mixed> $metadata */

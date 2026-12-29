@@ -21,6 +21,27 @@ final class MeasurementCatalogTest extends TestCase
     private const array DECLARATION = ['declaration', 'measured', null, null];
 
     #[Test]
+    #[TestWith(['configured', false])]
+    #[TestWith(['configured', true])]
+    #[TestWith(['builtin', false])]
+    #[TestWith(['builtin', true])]
+    public function itKeepsFormulaDefinitionsWithoutEvaluatingThemWhenNoFileSucceeded(string $origin, bool $value): void
+    {
+        $catalog = new MeasurementCatalog(static function (int $bytes): void {}, ['declarationLines' => [], 'measuredFiles' => []], []);
+        $catalog->summary(['scope', 'covered']);
+        $catalog->mode('full', null);
+        $catalog->define(1, 'project', 'computed.cost', ['aggregate', $origin, 'namespace', '42']);
+        $catalog->subject(1, 'project:', 'project', null, ['(project)', null, null, null, null, null, null, null, false]);
+        if ($value) {
+            $this->expectException(UnexpectedValueException::class);
+            $this->expectExceptionMessage('Metric outside its declared scope.');
+            $catalog->value(1, 42.0, 0);
+        }
+        $catalog->finish();
+        $this->addToAssertionCount(1);
+    }
+
+    #[Test]
     #[TestWith(['group'])]
     #[TestWith(['sample'])]
     #[TestWith(['definition'])]
@@ -257,6 +278,8 @@ final class MeasurementCatalogTest extends TestCase
     /** @param list<mixed> $metadata */
     #[Test]
     #[TestWith(['unknown', 'cost', self::DECLARATION])]
+    #[TestWith(['file', 'computed.cost', ['aggregate', 'configured', 'file', '42']])]
+    #[TestWith(['callable', 'computed.cost', ['declaration', 'builtin', 'callable', '42']])]
     #[TestWith(['class', '', self::DECLARATION])]
     #[TestWith(['class', 'internal:key', self::DECLARATION])]
     #[TestWith(['class', 'cost', ['declaration', 'measured', null]])]

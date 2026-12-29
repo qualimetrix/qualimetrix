@@ -97,6 +97,8 @@ For full runs with collected files, every configured formula yields one
 value or absence per subject at its level. Reconcile both absence counts
 with the population after subtracting recorded values, even when only three
 examples survive or a group is missing.
+With no successfully collected files, the evaluator skips all formulas.
+Keep their definitions and reject both built-in and configured formula values.
 `SnapshotSummary` checks the summary section against the decoded publication.
 Require the producer's return value after each relation: a consumer that stops
 early cannot certify a prefix. Check depth against the unresolved flag within
