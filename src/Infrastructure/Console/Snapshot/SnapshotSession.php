@@ -121,8 +121,11 @@ final readonly class SnapshotSession
             $result = $failure;
         } finally {
             try {
-                $runtime->beginCleanup?->__invoke();
-                $recording?->discard();
+                if ($runtime->beginCleanup === null) {
+                    $recording?->discard();
+                } else {
+                    ($runtime->beginCleanup)(static fn() => $recording?->discard());
+                }
             } catch (Throwable $failure) {
                 $cleanup = $failure;
             }

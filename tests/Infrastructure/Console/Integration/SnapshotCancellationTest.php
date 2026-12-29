@@ -119,6 +119,24 @@ final class SnapshotCancellationTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['query', 130])]
+    #[TestWith(['render', 143])]
+    public function itInterruptsTheAnswerImmediatelyAfterLiveRefresh(string $point, int $exit): void
+    {
+        if (!\function_exists('pcntl_signal') || !\function_exists('posix_kill')) {
+            self::markTestSkipped('Requires asynchronous signals.');
+        }
+        $this->invoke($point, $exit, 'snapshot:graph:deps', 'Example', 'src', '--format=json');
+        $id = file_get_contents($this->root . '/injected');
+        self::assertIsString($id);
+        self::assertFileDoesNotExist($this->root . '/continued');
+        $this->assertPublishedId($id, 'Automatic');
+        self::assertSame([], glob($this->root . '/cache/snapshots/*/.qmx-*'));
+        $summary = $this->invoke('fixed-show', 0, 'snapshot:show', $id, '--format=json');
+        self::assertSame($id, json_decode($summary, true, flags: \JSON_THROW_ON_ERROR)['id']);
+    }
+
+    #[Test]
     public function itRemovesThePrivateDatabaseWhenInterruptedAtFixedReadUnlink(): void
     {
         if (!\function_exists('pcntl_signal') || !\function_exists('posix_kill')) {
@@ -265,6 +283,25 @@ final class SnapshotCancellationTest extends TestCase
     private function invoke(string $point, int $exit, string ...$arguments): string
     {
         $script = <<<'PHP'
+            namespace Qualimetrix\Infrastructure\Console\Snapshot\Query {
+                function interruptAnswer($point, $signal) {
+                    if ($GLOBALS['point'] !== $point) {
+                        return;
+                    }
+                    $file = glob('../cache/snapshots/*/*-Automatic-*.qmx')[0];
+                    file_put_contents('../injected', explode('-Automatic-', basename($file, '.qmx'))[1]);
+                    posix_kill(getmypid(), $signal);
+                    file_put_contents('../continued', $point);
+                }
+                function time() {
+                    interruptAnswer('query', SIGINT);
+                    return \time();
+                }
+                function gmdate(...$args) {
+                    interruptAnswer('render', SIGTERM);
+                    return \gmdate(...$args);
+                }
+            }
             namespace Qualimetrix\Analysis\Run\Pipeline {
                 function hrtime($numeric = false) {
                     $caller = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 2)[1];
@@ -384,12 +421,12 @@ final class SnapshotCancellationTest extends TestCase
                 require $argv[0];
             }
             PHP;
-        $fixed = $point === 'fixed-unlink';
+        $fixed = \in_array($point, ['fixed-unlink', 'fixed-show'], true);
         $run = ChildProcess::run([
             \PHP_BINARY, '-r', $script, $point, \dirname(__DIR__, 4) . '/bin/qmx',
             ...($arguments === [] ? ['snapshot:create', 'src'] : array_values($arguments)),
             '--cache-dir=../cache', ...($fixed ? [] : ['--workers=0', '--no-cache', '--no-progress']),
-        ], $this->root . '/project', environment: $fixed ? ['TMPDIR' => $this->root . '/scratch'] + getenv() : null);
+        ], $this->root . '/project', environment: $point === 'fixed-unlink' ? ['TMPDIR' => $this->root . '/scratch'] + getenv() : null);
         self::assertSame($exit, $run['exitCode'], $run['stdout'] . $run['stderr']);
         self::assertStringNotContainsString('Signal guard leaked', $run['stderr']);
         if ($exit === 0) {

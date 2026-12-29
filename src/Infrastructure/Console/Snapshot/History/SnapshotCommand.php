@@ -101,7 +101,7 @@ abstract class SnapshotCommand extends Command
                     $protect,
                     SnapshotLocation::requireSQLite(...),
                     static fn(): ?int => $guard?->interruptedSignal(),
-                    static fn() => $guard?->beginCleanup(),
+                    $guard === null ? null : $guard->beginCleanup(...),
                 );
                 $summary = SnapshotRuntime::read(fn() => $this->summary($input, $output, $runtime));
             } catch (Throwable $failure) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\Publication;
 
 use Amp\CancelledException;
+use Closure;
 use Revolt\EventLoop;
 use Revolt\EventLoop\CallbackType;
 use Throwable;
@@ -139,8 +140,23 @@ final class StagedSignalGuard
         }
     }
 
-    public function beginCleanup(): void
+    /**
+     * Without a callback, cleanup lasts until close. A temporary cleanup must
+     * leave the rest of the command interruptible without clearing the latch.
+     *
+     * @param (Closure(): void)|null $operation
+     */
+    public function beginCleanup(?Closure $operation = null): void
     {
+        $previous = $this->closing;
         $this->closing = true;
+        if ($operation === null) {
+            return;
+        }
+        try {
+            $operation();
+        } finally {
+            $this->closing = $previous;
+        }
     }
 }

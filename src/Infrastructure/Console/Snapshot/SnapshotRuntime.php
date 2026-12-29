@@ -18,7 +18,7 @@ final readonly class SnapshotRuntime
      * @param Closure(Closure): void $protectInputs
      * @param Closure(): void $requireSQLite
      * @param Closure(): ?int $signal
-     * @param (Closure(): void)|null $beginCleanup
+     * @param (Closure(Closure(): void): void)|null $beginCleanup
      */
     public function __construct(
         public ProjectFilesInterface $files,
