@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Snapshot\Unit;
 
+use Closure;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -13,6 +14,8 @@ use Qualimetrix\Analysis\Snapshot\Format\Measurement\MeasurementSubjects;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\MetricSubjectCodec;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use RuntimeException;
+use stdClass;
 use UnexpectedValueException;
 
 #[CoversClass(MeasurementSubjects::class)]
@@ -25,14 +28,15 @@ final class MeasurementSubjectsTest extends TestCase
     private const string OTHER_CLASS = 'declaration:class:Two@a.php';
     private const string ALIAS = 'declaration:class:one@a.php';
 
-    private static function subjects(): MeasurementSubjects
+    /** @param (Closure(int):void)|null $checkpoint */
+    private static function subjects(?Closure $checkpoint = null): MeasurementSubjects
     {
         $names = [
             self::FIRST => 'One', self::SECOND => 'One', self::OTHER_FILE => 'One',
             self::OTHER_CLASS => 'Two', self::ALIAS => 'One',
         ];
 
-        return new MeasurementSubjects(static function (int $bytes): void {}, [
+        return new MeasurementSubjects($checkpoint ?? static function (int $bytes): void {}, [
             'analyzedFiles' => ['a.php'],
             'inspectionFailures' => ['b.php', 'parse.php'],
             'measuredFiles' => ['a.php' => true, 'b.php' => true],
@@ -187,6 +191,40 @@ final class MeasurementSubjectsTest extends TestCase
         $subjects->accept(4, SymbolPath::forFile($file)->toCanonical(), 'file', null, [null, null, null, $file->value(), 1, null, null, null, false]);
         $subjects->finish();
         $this->addToAssertionCount(1);
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itChecksMemoryBeforeGrowingTheDeclarationOrFileIndex(bool $file): void
+    {
+        $deny = new stdClass();
+        $deny->active = false;
+        $failure = new RuntimeException('No headroom.');
+        $subjects = self::subjects(static function (int $bytes) use ($deny, $failure): void {
+            if ($deny->active && $bytes > 0) {
+                throw $failure;
+            }
+        });
+        $subjects->accept(1, 'class:One', 'logical', null, ['', 'One', null, null, null, null, null, null, false]);
+        $subjects->accept(2, self::FIRST, 'class', 1, ['', 'One', null, 'a.php', 1, 0, null, null, false]);
+        $deny->active = true;
+        $this->expectExceptionObject($failure);
+        if ($file) {
+            self::file($subjects, 3, 'a.php');
+        } else {
+            $subjects->accept(3, self::SECOND, 'class', 1, ['', 'One', null, 'a.php', 1, 1, null, null, false]);
+        }
+    }
+
+    #[Test]
+    #[TestWith(['file:b.php', null, 'Inconsistent metric identity.'])]
+    #[TestWith(['file:a.php', 'foreign', 'Inconsistent identity components.'])]
+    public function itChecksCanonicalIdentityAndComponents(string $canonical, ?string $member, string $reason): void
+    {
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage($reason);
+        self::subjects()->accept(1, $canonical, 'file', null, [null, null, $member, 'a.php', 1, null, null, null, false]);
     }
 
     #[Test]
