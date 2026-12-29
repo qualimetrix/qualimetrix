@@ -66,15 +66,7 @@ final class SnapshotCancellationTest extends TestCase
         if ($point === 'reach-interrupt' && (!\function_exists('pcntl_signal') || !\function_exists('posix_kill'))) {
             self::markTestSkipped('Requires asynchronous signals.');
         }
-        $summary = $this->invoke('seed', 0, 'snapshot:create', 'src', '--pin=before', '--format=json');
-        $id = json_decode($summary, true, flags: \JSON_THROW_ON_ERROR)['id'];
-        $pattern = $this->root . '/cache/snapshots/*/*.qmx';
-        $history = glob($pattern);
-        self::assertIsArray($history);
-        self::assertCount(1, $history);
-        self::assertStringContainsString($id, $history[0]);
-        $digest = hash_file('sha256', $history[0]);
-        self::assertIsString($digest);
+        [, $file, $digest] = $this->seedHistory();
 
         file_put_contents($this->root . '/project/qmx.yaml', <<<'YAML'
             rules:
@@ -84,6 +76,11 @@ final class SnapshotCancellationTest extends TestCase
               max_reach_work: 1
             YAML);
         $diagnostic = $this->invoke($point, $exit);
+        $staged = glob(\dirname($file) . '/.qmx-*');
+        self::assertIsArray($staged);
+        self::assertCount(1, $staged);
+        self::assertSame(realpath($staged[0]), file_get_contents($this->root . '/injected'));
+        self::assertSame(0, filesize($staged[0]));
         self::assertStringContainsString('Reach work limit exceeded (1)', $diagnostic);
         self::assertStringContainsString('cannot remove the temporary file', $diagnostic);
         if ($exit === 4) {
@@ -91,8 +88,46 @@ final class SnapshotCancellationTest extends TestCase
         }
         self::assertStringNotContainsString('was published', $diagnostic);
         self::assertStringNotContainsString('Could not confirm snapshot', $diagnostic);
-        self::assertSame($history, glob($pattern));
-        self::assertSame($digest, hash_file('sha256', $history[0]));
+        $this->assertUnchangedHistory($file, $digest);
+    }
+
+    #[Test]
+    public function itRemovesThePrivateDatabaseWhenInterruptedAtFixedReadUnlink(): void
+    {
+        if (!\function_exists('pcntl_signal') || !\function_exists('posix_kill')) {
+            self::markTestSkipped('Requires asynchronous signals.');
+        }
+        [$id, $file, $digest] = $this->seedHistory();
+        $scratch = $this->root . '/scratch';
+        mkdir($scratch, 0700);
+        $this->invoke('fixed-unlink', 143, 'snapshot:show', $id, '--format=json');
+        $injected = file_get_contents($this->root . '/injected');
+        self::assertIsString($injected);
+        self::assertSame(realpath($scratch), \dirname($injected, 2));
+        $this->assertUnchangedHistory($file, $digest);
+        self::assertFileDoesNotExist($injected);
+        self::assertSame(['.', '..'], scandir($scratch));
+    }
+
+    /** @return array{string, string, string} */
+    private function seedHistory(): array
+    {
+        $summary = $this->invoke('seed', 0, 'snapshot:create', 'src', '--pin=before', '--format=json');
+        $id = json_decode($summary, true, flags: \JSON_THROW_ON_ERROR)['id'];
+        $history = glob($this->root . '/cache/snapshots/*/*.qmx');
+        self::assertIsArray($history);
+        self::assertCount(1, $history);
+        self::assertStringContainsString($id, $history[0]);
+        $digest = hash_file('sha256', $history[0]);
+        self::assertIsString($digest);
+
+        return [$id, $history[0], $digest];
+    }
+
+    private function assertUnchangedHistory(string $file, string $digest): void
+    {
+        self::assertSame([$file], glob($this->root . '/cache/snapshots/*/*.qmx'));
+        self::assertSame($digest, hash_file('sha256', $file));
     }
 
     #[Test]
@@ -242,6 +277,13 @@ final class SnapshotCancellationTest extends TestCase
             }
             namespace Qualimetrix\Core\FileTarget {
                 function unlink($path) {
+                    // Reach fails before the first write. The seeded project already owns its lock.
+                    if (in_array($GLOBALS['point'], ['reach-cleanup', 'reach-interrupt'], true)
+                        && str_contains($path, '/snapshots/') && TemporarySibling::ownsName(basename($path))
+                        && fileinode($path) !== fileinode(dirname($path) . '/.lock')) {
+                        file_put_contents('../injected', $path, FILE_APPEND);
+                        $GLOBALS['stage'] = $path;
+                    }
                     if ($path === ($GLOBALS['stage'] ?? null)) {
                         if ($GLOBALS['point'] === 'committed') {
                             $GLOBALS['point'] = 'recovered';
@@ -253,6 +295,16 @@ final class SnapshotCancellationTest extends TestCase
                         if (in_array($GLOBALS['point'], ['combined', 'cleanup', 'link-cleanup', 'reach-cleanup', 'reach-interrupt'], true)) {
                             return false;
                         }
+                    }
+                    return \unlink($path);
+                }
+            }
+            namespace Qualimetrix\Infrastructure\Cache\Snapshot\SQLite {
+                function unlink($path) {
+                    if ($GLOBALS['point'] === 'fixed-unlink' && file_get_contents($path, false, null, 0, 16) === "SQLite format 3\0") {
+                        $GLOBALS['point'] = 'recovered';
+                        file_put_contents('../injected', $path, FILE_APPEND);
+                        posix_kill(getmypid(), SIGTERM);
                     }
                     return \unlink($path);
                 }
@@ -275,11 +327,12 @@ final class SnapshotCancellationTest extends TestCase
                 require $argv[0];
             }
             PHP;
+        $fixed = $point === 'fixed-unlink';
         $run = ChildProcess::run([
             \PHP_BINARY, '-r', $script, $point, \dirname(__DIR__, 4) . '/bin/qmx',
             ...($arguments === [] ? ['snapshot:create', 'src'] : array_values($arguments)),
-            '--cache-dir=../cache', '--workers=0', '--no-cache', '--no-progress',
-        ], $this->root . '/project');
+            '--cache-dir=../cache', ...($fixed ? [] : ['--workers=0', '--no-cache', '--no-progress']),
+        ], $this->root . '/project', environment: $fixed ? ['TMPDIR' => $this->root . '/scratch'] + getenv() : null);
         self::assertSame($exit, $run['exitCode'], $run['stdout'] . $run['stderr']);
         self::assertStringNotContainsString('Signal guard leaked', $run['stderr']);
         if ($exit === 0) {
