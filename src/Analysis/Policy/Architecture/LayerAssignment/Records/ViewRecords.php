@@ -33,7 +33,7 @@ final class ViewRecords
         for ($i = 0; $i < $count; ++$i) {
             [$name, $view] = self::decode($input, $declarations, $names);
             AssignmentInput::fresh($views, $name);
-            $input->work->growing($i);
+            $input->work->growing(\count($views));
             $views[$name] = $view;
         }
 
@@ -53,7 +53,7 @@ final class ViewRecords
         AssignmentInput::same($provisional, $uncertain);
         $policy = PermissionRecords::decode($input, $input->number($permissions), $entries, $named, $input->number($bans));
         AssignmentInput::same($policy->provenAcyclic, $proven);
-        $input->work->checkMemory(72 * \count($layers) + 32 * \count($entries));
+        $input->work->checkMemory(80 * \count($layers) + 32 * \count($entries));
         $view = new ViewDefinition(
             new LayerRegistry($layers),
             $policy,
@@ -87,10 +87,10 @@ final class ViewRecords
         for ($i = 0; $i < $count; ++$i) {
             [$key, $entry] = LayerRecords::decode($input);
             AssignmentInput::fresh($entries, $key);
-            $input->work->growing($i);
+            $input->work->growing(\count($entries));
             $entries[$key] = $entry;
             if ($entry instanceof LayerDefinition) {
-                $input->work->growing(\count($layers), 32);
+                $input->work->appending(\count($layers));
                 $layers[] = $entry;
 
                 continue;
@@ -98,7 +98,7 @@ final class ViewRecords
             [$instances, $uncertain, $templates] = InstanceRecords::decode($input, $entry, $declarations, $layers, $templates);
             $provisional = $provisional || $uncertain;
             foreach ($instances as $instance) {
-                $input->work->growing(\count($layers), 32);
+                $input->work->appending(\count($layers));
                 $layers[] = $instance;
             }
         }

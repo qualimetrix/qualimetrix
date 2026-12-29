@@ -28,7 +28,7 @@ final class PermissionRecords
             $entry = self::entry($input, $entries);
             $name = $entry->source->originalString();
             AssignmentInput::fresh($allow, $name);
-            $input->work->growing($i);
+            $input->work->growing(\count($allow));
             $allow[$name] = $entry;
             [$targets, $exact, $marked] = self::directions($entry, $input);
             $marks += $marked;
@@ -66,7 +66,7 @@ final class PermissionRecords
             if (!$entry->source->isExact() || !$target->target->isExact()) {
                 $exact = false;
             } elseif (!$target->allowCycle || $to === $entry->source->originalString()) {
-                $input->work->growing(\count($targets), 32);
+                $input->work->appending(\count($targets));
                 $targets[] = $to;
             }
         }
@@ -97,7 +97,7 @@ final class PermissionRecords
                 self::checkName($input, $selector, $entries);
             }
             self::checkBindings($from->captureVariableShapes(), $to->captureVariableShapes());
-            $input->work->growing($i);
+            $input->work->growing(\count($bans));
             $bans[$name] = compact('name', 'from', 'to', 'via');
         }
 
@@ -117,7 +117,7 @@ final class PermissionRecords
         $size = $input->number($size);
         for ($i = 0; $i < $size; ++$i) {
             $target = self::target($input, $shapes);
-            $input->work->growing($i, 32);
+            $input->work->appending(\count($targets));
             $targets[] = $target;
             self::checkName($input, $target->target, $entries);
             AssignmentInput::same($target->allowCycle && !($source->isExact() && $target->target->isExact()), false);
@@ -178,7 +178,7 @@ final class PermissionRecords
     private static function relations(AssignmentInput $input, mixed $count): array
     {
         $names = $input->strings($input->positive($count));
-        $input->work->checkMemory(104 * \count($names));
+        $input->work->checkMemory(112 * \count($names));
         AssignmentInput::same($names, array_unique($names));
 
         return array_map(DependencyType::from(...), $names);
@@ -191,7 +191,7 @@ final class PermissionRecords
      */
     private static function incoming(array $edges, AssignmentInput $input): array
     {
-        $input->work->checkMemory(104 * \count($edges));
+        $input->work->checkMemory(112 * \count($edges));
         $degrees = array_fill_keys(array_keys($edges), 0);
         foreach ($edges as $targets) {
             foreach ($targets as $target) {
@@ -214,7 +214,7 @@ final class PermissionRecords
             unset($degrees[$source]);
             foreach ($edges[$source] ?? [] as $target) {
                 if (--$degrees[$target] === 0) {
-                    $input->work->growing(\count($ready), 32);
+                    $input->work->appending(\count($ready));
                     $ready[] = $target;
                 }
             }

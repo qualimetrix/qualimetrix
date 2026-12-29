@@ -89,7 +89,7 @@ final readonly class AssignmentView
         $work->reserve(\count($view->policy()->forbidReach), 3);
         $bans = [];
         foreach ($view->policy()->forbidReach as $ban) {
-            $work->growing(\count($bans), 32);
+            $work->appending(\count($bans));
             $from = $ban['from']->originalString();
             $to = $ban['to']->originalString();
             $work->bytes(\strlen($ban['name']) + \strlen($from) + \strlen($to) + \strlen($ban['via']), 3);
@@ -106,15 +106,16 @@ final readonly class AssignmentView
         $work->reserve(\count($view->entries), 3);
         $entries = [];
         foreach ($view->entries as $entry) {
-            $work->growing(\count($entries), 32);
             $template = $entry instanceof TemplateLayerDefinition;
             $name = $template ? $entry->nameTemplate : $entry->name;
             $work->bytes(\strlen($name), 3);
+            $rules = self::rules($entry, $work);
+            $work->appending(\count($entries));
             $entries[] = [
                 'name' => $name,
                 'template' => $template,
                 'lifecycle' => $template ? null : $entry->lifecycle->name,
-            ] + self::rules($entry, $work);
+            ] + $rules;
         }
 
         return $entries;
@@ -125,12 +126,11 @@ final readonly class AssignmentView
     {
         $allow = [];
         foreach ($view->policy()->entries() as $entry) {
-            $work->growing(\count($allow), 32);
             $work->reserve(1 + \count($entry->targets));
             $work->bytes(\strlen($entry->source->originalString()));
             $targets = [];
             foreach ($entry->targets as $target) {
-                $work->growing(\count($targets), 32);
+                $work->appending(\count($targets));
                 $work->reserve(\count($target->relations ?? []));
                 $work->bytes(\strlen($target->target->originalString()));
                 $targets[] = [
@@ -140,6 +140,7 @@ final readonly class AssignmentView
                     'allowCycle' => $target->allowCycle,
                 ];
             }
+            $work->appending(\count($allow));
             $allow[] = ['source' => $entry->source->originalString(), 'targets' => $targets];
         }
 
@@ -154,10 +155,10 @@ final readonly class AssignmentView
      */
     public static function fallibleLayers(array $views, ?Closure $checkpoint): array
     {
-        $checkpoint?->__invoke(72 * \count($views));
+        $checkpoint?->__invoke(80 * \count($views));
         $fallible = [];
         foreach ($views as $name => $view) {
-            $checkpoint?->__invoke(72 * \count($view->layers));
+            $checkpoint?->__invoke(80 * \count($view->layers));
             $fallible[$name] = array_filter($view->layers, static fn(LayerDefinition $layer): bool => $layer->evaluatesRegex());
         }
 
@@ -221,12 +222,12 @@ final readonly class AssignmentView
         $membership = new MembershipWork($work);
         $criteria = [];
         foreach ($clauses as $clause) {
-            $work->growing(\count($criteria), 32);
             $membership->criteria($clause, $names);
+            $work->appending(\count($criteria));
             $criteria[] = self::membership($clause, $work);
         }
 
-        $work->checkMemory(72 * \count($contexts));
+        $work->checkMemory(80 * \count($contexts));
 
         return new EntryAssignments($criteria, $clauses, array_diff_key($contexts, $ends), $limit, $work->checkpoint);
     }

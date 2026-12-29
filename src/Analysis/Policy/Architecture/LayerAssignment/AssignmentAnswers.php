@@ -23,12 +23,12 @@ final class AssignmentAnswers
     public static function row(AssignmentView $view, ClassContext $context, ?Closure $checkpoint = null): array
     {
         // One result, answer pair and possible match per layer, plus the merged ancestry cuts.
-        $checkpoint?->__invoke(1024 * \count($view->layers) + 136 * (\count($context->ancestryCuts['parentChain']) + \count($context->ancestryCuts['interfaces'])));
+        $checkpoint?->__invoke(1024 * \count($view->layers) + 144 * (\count($context->ancestryCuts['parentChain']) + \count($context->ancestryCuts['interfaces'])));
         $row = LayerRegistry::evaluate($view->layers, $context);
         $checkpoint?->__invoke(192 * \count($row['established']));
         $shadows = [];
         foreach (LayerShadowing::verdicts($row['established']) as $verdict) {
-            $checkpoint?->__invoke(0);
+            $checkpoint?->__invoke(32 * \count($shadows));
             $shadows[] = [
                 'earlier' => $verdict->earlier->layerName,
                 'later' => $verdict->later->layerName,
@@ -51,10 +51,9 @@ final class AssignmentAnswers
      */
     private static function matches(array $matches, ?Closure $checkpoint): array
     {
-        $checkpoint?->__invoke(32 * \count($matches));
         $result = [];
         foreach ($matches as $match) {
-            $checkpoint?->__invoke(0);
+            $checkpoint?->__invoke(32 * \count($result));
             $result[] = self::match($match);
         }
 

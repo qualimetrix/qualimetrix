@@ -18,13 +18,12 @@ final class ContextRecords
             [$name, $edge] = self::identity($input, $seen);
             $context = $views > 0 || ($points > 0 && !$edge) ? self::decode($input, $name, $views) : null;
             if ($edge) {
+                $input->work->growing(\count($ends));
                 $ends[$name] = true;
             } elseif ($context !== null) {
-                // Builtin edge ends have declaration facts but never witness a template.
-                AssignmentInput::same($context->declarationAnalysed, true);
-                $input->work->reserve(1);
-                $declarations[] = $context;
+                self::declaration($input, $declarations, $context);
             }
+            $input->work->growing(\count($contexts));
             $contexts[$name] = $context;
         }
 
@@ -45,11 +44,20 @@ final class ContextRecords
         AssignmentInput::fresh($seen, $identity);
         AssignmentInput::same($name, trim($name, '\\'));
         AssignmentInput::same(is_numeric($name), false);
-        // The same item also grows contexts and either declarations or edge ends.
-        $input->work->growing(\count($seen), 216);
+        $input->work->growing(\count($seen));
         $seen[$identity] = true;
 
         return [$name, $input->flag($edge)];
+    }
+
+    /** @param list<ClassContext> $declarations */
+    private static function declaration(AssignmentInput $input, array &$declarations, ClassContext $context): void
+    {
+        // Builtin edge ends have declaration facts but never witness a template.
+        AssignmentInput::same($context->declarationAnalysed, true);
+        $input->work->reserve(1);
+        $input->work->appending(\count($declarations));
+        $declarations[] = $context;
     }
 
     private static function decode(AssignmentInput $input, string $name, int $views): ClassContext

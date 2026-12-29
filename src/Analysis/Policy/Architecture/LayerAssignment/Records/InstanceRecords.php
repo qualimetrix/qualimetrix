@@ -59,7 +59,7 @@ final class InstanceRecords
             foreach ($layer->patterns() as $pattern) {
                 $input->expect(['value', $pattern]);
             }
-            $input->work->growing(\count($layers), 32);
+            $input->work->appending(\count($layers));
             $layers[] = $layer;
         }
 

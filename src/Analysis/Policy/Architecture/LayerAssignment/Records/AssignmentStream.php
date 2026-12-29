@@ -121,7 +121,7 @@ final class AssignmentStream implements AssignmentRecordsInterface
         }
         $views = ViewRecords::all($input, $declarations, $names, $count);
         // Parent links, completed names and the longest possible active path.
-        $input->work->checkMemory(216 * \count($views));
+        $input->work->checkMemory(240 * \count($views));
         $parents = array_map(static fn($view): ?string => $view->policy['refines'], $views);
         self::refinements($parents);
 

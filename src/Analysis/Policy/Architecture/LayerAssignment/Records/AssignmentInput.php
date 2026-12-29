@@ -129,8 +129,9 @@ final class AssignmentInput
         $size = $this->number($count);
         $values = [];
         for ($i = 0; $i < $size; ++$i) {
-            $this->work->growing($i, 32);
-            $values[] = $this->text($this->read('value', 1)[1]);
+            $value = $this->text($this->read('value', 1)[1]);
+            $this->work->appending(\count($values));
+            $values[] = $value;
         }
 
         return $values;

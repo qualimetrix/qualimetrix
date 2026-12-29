@@ -22,7 +22,7 @@ final class MembershipRecords
             [, $index, $exclude] = $input->read('entryPoint', 2);
             AssignmentInput::same($index, $i);
             $clause = self::decode($input, $exclude);
-            $input->work->growing($i, 32);
+            $input->work->appending(\count($clauses));
             $clauses[] = $clause;
         }
 

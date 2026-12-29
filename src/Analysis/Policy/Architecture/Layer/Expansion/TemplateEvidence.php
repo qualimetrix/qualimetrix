@@ -47,12 +47,14 @@ final readonly class TemplateEvidence
             return CapturePattern::applySubstitution($template, $tuple);
         };
         // Bindings may differ only in a variable the name does not carry.
-        $checkpoint?->__invoke(104 * \count($tuples));
-        $created = array_flip(array_map($nameOf, $tuples));
+        $checkpoint?->__invoke(32 * \count($tuples));
+        $created = array_map($nameOf, $tuples);
+        $checkpoint?->__invoke(80 * \count($created));
+        $created = array_flip($created);
         $names = self::absorbedNames($absorbed, $created, $nameOf, $checkpoint);
         $checkpoint?->__invoke(32 * \count($observation['excluded']));
         $excluded = array_map($nameOf, $observation['excluded']);
-        $checkpoint?->__invoke(72 * (\count($excluded) + \count($this->excluded) + \count($this->absorbed) + \count($this->excludeOutcomes)) + 32 * \count($this->emptyTemplates));
+        $checkpoint?->__invoke(80 * (\count($excluded) + \count($this->excluded) + \count($this->absorbed) + \count($this->excludeOutcomes)) + 32 * \count($this->emptyTemplates));
 
         return new self(
             $tuples === [] ? [...$this->emptyTemplates, $template] : $this->emptyTemplates,
@@ -78,7 +80,10 @@ final readonly class TemplateEvidence
             if (!isset($created[$name])) {
                 foreach ($tuple['takenBy'] as $layer => $classes) {
                     $existing = $names[$name][$layer] ?? [];
-                    $checkpoint?->__invoke(32 * (\count($existing) + \count($classes)));
+                    $checkpoint?->__invoke(
+                        80 * (\count($names) + \count($names[$name] ?? []))
+                        + 32 * (\count($existing) + \count($classes)),
+                    );
                     $names[$name][$layer] = [...$existing, ...$classes];
                 }
             }
@@ -97,7 +102,7 @@ final readonly class TemplateEvidence
         $bindings = [];
         foreach ($this->absorbed as $template => $names) {
             foreach ($names as $name => $owners) {
-                $checkpoint?->__invoke(64 * \count($owners));
+                $checkpoint?->__invoke(64 * \count($owners) + 32 * \count($bindings));
                 $bindings[] = ['name' => (string) $name, 'template' => $template, 'takenBy' => array_map(strval(...), array_keys($owners))];
             }
         }

@@ -53,7 +53,10 @@ use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentDigest;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentView;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\DetachedAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\EntryAssignments;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentInput;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentStream;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\ContextRecords;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\LayerRecords;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
@@ -407,6 +410,88 @@ final class AssignmentCaptureTest extends TestCase
         }
 
         return $restored;
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function itChecksTheActualSubsetAtItsOwnDoublingBoundary(bool $edge): void
+    {
+        $rows = [];
+        for ($i = 0; $i < 34; ++$i) {
+            $name = 'Item' . $i;
+            $end = $i === 0 ? !$edge : $edge;
+            $rows[] = ['observed', $name, $end];
+            if (!$end) {
+                $rows[] = ['context', $name, true, true, 0, 0, 0, 0, 0, 0];
+            }
+        }
+        $records = new ArrayIterator($rows);
+        $refusal = new RuntimeException('Subset growth denied.');
+        $work = new AssignmentWork(10000, 100000, static function (int $bytes) use ($records, $edge, $refusal): void {
+            if (!$records->valid() && $bytes >= 32 * ($edge ? 80 : 32)) {
+                throw $refusal;
+            }
+        });
+        try {
+            ContextRecords::observed(new AssignmentInput($records, $work), 34, 0, 1);
+            self::fail('The last subset insertion was not checked.');
+        } catch (RuntimeException $error) {
+            self::assertSame($refusal, $error);
+        }
+        [$contexts, $ends, $declarations] = ContextRecords::observed(new AssignmentInput($rows, new AssignmentWork(10000, 100000)), 34, 0, 1);
+        self::assertCount(34, $contexts);
+        self::assertCount(33, $edge ? $ends : $declarations);
+    }
+
+    #[Test]
+    public function itAdmitsAllTemplateVariablesBeforeConstructingAnUninstantiatedDefinition(): void
+    {
+        $rows = [
+            ['entry', 'module-{v0}', true, null, false, null, 'default'],
+            ['criteria', 'all', 256, 0, 0, 0, 0, 0],
+        ];
+        for ($i = 0; $i < 256; ++$i) {
+            $rows[] = ['value', 'App\{v' . $i . '}\**'];
+        }
+        $refusal = new RuntimeException('Template index denied.');
+        $work = new AssignmentWork(10000, 1000000, static function (int $bytes) use ($refusal): void {
+            if ($bytes >= 256 * 160) {
+                throw $refusal;
+            }
+        });
+        try {
+            LayerRecords::decode(new AssignmentInput($rows, $work));
+            self::fail('The constructor ran without checking its combined variable index.');
+        } catch (RuntimeException $error) {
+            self::assertSame($refusal, $error);
+        }
+        [, $template] = LayerRecords::decode(new AssignmentInput($rows, new AssignmentWork(10000, 1000000)));
+        self::assertInstanceOf(TemplateLayerDefinition::class, $template);
+        self::assertCount(256, $template->variables);
+
+        $source = self::source();
+        $policy = self::policy($source, [[
+            'name' => $template->nameTemplate, 'patterns' => $template->membership->patterns, 'match' => 'all',
+        ]]);
+        $facts = $policy->captureAssignments($policy->reset(), self::graph([]), $source, new ProjectScopeJudgement(), self::DISABLED, 100000, 10000000);
+        self::assertNotNull($facts);
+        $codec = new AssignmentStream();
+        $records = iterator_to_array($codec->encode($facts), false);
+        foreach ([false, true] as $candidate) {
+            $failure = null;
+            try {
+                if ($candidate) {
+                    $codec->verifyCandidate($records, $facts, [false, false, null], 100000, 10000000, $work->checkpoint);
+                } else {
+                    $codec->decode($records, 100000, 10000000, $work->checkpoint);
+                }
+            } catch (RuntimeException $error) {
+                $failure = $error;
+            }
+            self::assertSame($refusal, $failure);
+        }
+        self::assertTrue($facts->equivalentTo($codec->decode($records, 100000, 10000000)));
     }
 
     #[Test]

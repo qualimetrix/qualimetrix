@@ -121,18 +121,18 @@ final class Ancestry
             $this->work?->reserve(1, upcoming: 32 * $cursor);
             $result[] = $next;
             $neighbours = $this->supertypesOf($next, $unresolved, $phpAbove, $alsoAbove);
-            $this->work?->reserve(\count($neighbours), 3, 208 * \count($neighbours));
+            $this->work?->reserve(\count($neighbours), 3, 224 * \count($neighbours));
             $fresh = array_values(array_unique(array_filter(
                 $neighbours,
                 static fn(string $neighbour): bool => !isset($discovered[$neighbour]),
             )));
             if ($depth >= self::MAX_DEPTH) {
-                $this->work?->reserve(\count($fresh), upcoming: 72 * (\count($unresolved) + 2 * \count($fresh)));
+                $this->work?->reserve(\count($fresh), upcoming: 80 * (\count($unresolved) + 2 * \count($fresh)));
                 $unresolved += array_fill_keys($fresh, true);
 
                 continue;
             }
-            $this->work?->reserve(\count($fresh), 2, 104 * \count($queue) + 400 * \count($fresh));
+            $this->work?->reserve(\count($fresh), 2, 80 * \count($discovered) + 32 * \count($queue) + 416 * \count($fresh));
             $discovered += array_fill_keys($fresh, true);
             foreach ($fresh as $neighbour) {
                 $queue[] = [$neighbour, $depth + 1];
@@ -177,7 +177,7 @@ final class Ancestry
             return [...$above, ...$also];
         }
         if ($also === [] && !$this->hasReadableDeclaration($fqn)) {
-            $this->work?->reserve(1, upcoming: 72 * \count($unresolved));
+            $this->work?->reserve(1, upcoming: 80 * \count($unresolved));
             $unresolved[$fqn] = true;
         }
 

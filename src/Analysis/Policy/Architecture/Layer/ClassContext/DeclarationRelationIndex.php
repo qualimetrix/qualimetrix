@@ -85,6 +85,7 @@ final class DeclarationRelationIndex
     public function recordDeclarationKind(string $fqn, ClassType $type): void
     {
         if ($type === ClassType::Interface_) {
+            $this->work?->growing(\count($this->interfaceSources));
             $this->interfaceSources[$fqn] = true;
         }
     }
@@ -92,14 +93,14 @@ final class DeclarationRelationIndex
     public function addExternal(string $fqn, ExternalSupertypes $facts): void
     {
         if ($facts->classType === ClassType::Interface_) {
-            $this->interfaceSources[$fqn] = true;
+            $this->recordDeclarationKind($fqn, ClassType::Interface_);
             foreach ($facts->interfaces as $interface) {
                 $this->append($this->extends, $fqn, $interface);
             }
         } else {
             // Interface closure can still own the previous map while a lookup adds facts.
             if ($facts->interfaces !== []) {
-                $this->work?->reserve(\count($this->implements), upcoming: 72 * \count($this->implements));
+                $this->work?->reserve(\count($this->implements), upcoming: 80 * \count($this->implements));
             }
             foreach ($facts->interfaces as $interface) {
                 $this->append($this->implements, $fqn, $interface);
@@ -156,7 +157,7 @@ final class DeclarationRelationIndex
             $this->append($this->traitUses, $source, $target);
         }
         if ($dependency->interfaceExtends) {
-            $this->interfaceSources[$source] = true;
+            $this->recordDeclarationKind($source, ClassType::Interface_);
         }
     }
 
@@ -172,8 +173,10 @@ final class DeclarationRelationIndex
     /** @param array<string, list<string>> $map */
     private function append(array &$map, string $source, string $target): void
     {
-        $this->work?->reserve(1 + \count($map[$source] ?? []), upcoming: 72 * \count($map));
-        if (!\in_array($target, $map[$source] ?? [], true)) {
+        $targets = $map[$source] ?? [];
+        $this->work?->reserve(1 + \count($targets), upcoming: 80 * \count($map) + 32 * \count($targets));
+        if (!\in_array($target, $targets, true)) {
+            unset($targets);
             $map[$source][] = $target;
         }
     }

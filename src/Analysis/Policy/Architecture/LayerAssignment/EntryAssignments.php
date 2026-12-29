@@ -27,11 +27,10 @@ final readonly class EntryAssignments
     public function __construct(public array $criteria, array $clauses, array $declarations, public int $maxReachWork, ?Closure $checkpoint = null)
     {
         $outcomes = [];
-        $checkpoint?->__invoke(72 * \count($declarations));
+        $checkpoint?->__invoke(80 * \count($declarations));
         ksort($declarations, \SORT_STRING);
         foreach ($declarations as $name => $context) {
-            $size = \count($outcomes);
-            $checkpoint?->__invoke(\count($clauses) + (($size & ($size - 1)) === 0 ? 72 * $size : 0));
+            $checkpoint?->__invoke(\count($clauses) + 80 * \count($outcomes));
             $outcomes[$name] = LayerCriteriaMatcher::entryOutcomes($context ?? throw new UnexpectedValueException('Missing entry context.'), $clauses);
         }
         $this->outcomes = $outcomes;

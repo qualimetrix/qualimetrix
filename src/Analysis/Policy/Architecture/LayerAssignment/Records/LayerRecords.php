@@ -27,6 +27,7 @@ final class LayerRecords
         if ($inputTemplate === true) {
             AssignmentInput::same($lifecycle, null);
             $input->compilation($name);
+            $input->work->checkpoint?->__invoke(self::templateBytes($name, $membership, $exposes));
             self::templateCriteria($membership);
 
             return [$name, new TemplateLayerDefinition($name, $membership, $exposes, $encapsulation)];
@@ -52,6 +53,26 @@ final class LayerRecords
         $input->work->checkMemory($bytes);
 
         return $patterns;
+    }
+
+    /** @param list<string>|null $exposes */
+    private static function templateBytes(string $name, MembershipSpec $spec, ?array $exposes): int
+    {
+        // Even an empty expansion collects variables across every pattern. Allow
+        // two keyed sets, four packed lists and string headers per occurrence.
+        return self::variableBytes([$name]) + self::variableBytes($spec->patterns)
+            + self::variableBytes($spec->exclude->patterns ?? []) + self::variableBytes($exposes ?? []);
+    }
+
+    /** @param list<string> $patterns */
+    private static function variableBytes(array $patterns): int
+    {
+        $bytes = 0;
+        foreach ($patterns as $pattern) {
+            $bytes += 320 * substr_count($pattern, '{') + 2 * \strlen($pattern);
+        }
+
+        return $bytes;
     }
 
     private static function templateCriteria(MembershipSpec $spec): void

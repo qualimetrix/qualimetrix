@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion;
 
 use Closure;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CriterionOutcome;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
@@ -59,8 +60,9 @@ final class WitnessTally
         if ($outcome !== CriterionOutcome::Matches) {
             return false;
         }
-        $this->growth(\count($this->excluded));
-        $this->excluded[self::tupleKey($tuple)] = $tuple;
+        $key = self::tupleKey($tuple);
+        $this->checkpoint?->__invoke(AssignmentWork::growth(\count($this->excluded)));
+        $this->excluded[$key] = $tuple;
 
         return true;
     }
@@ -68,16 +70,19 @@ final class WitnessTally
     /** @param array<string, string> $tuple */
     public function absorbs(array $tuple, ClassContext $context): bool
     {
-        $this->checkpoint?->__invoke(1024 * \count($this->earlier) + 136 * (\count($context->ancestryCuts['parentChain']) + \count($context->ancestryCuts['interfaces'])));
+        $this->checkpoint?->__invoke(1024 * \count($this->earlier) + 144 * (\count($context->ancestryCuts['parentChain']) + \count($context->ancestryCuts['interfaces'])));
         $owner = LayerRegistry::evaluate($this->earlier, $context)['established'][0] ?? null;
         if ($owner === null) {
             return false;
         }
         $key = self::tupleKey($tuple);
-        $this->growth(\count($this->absorbed));
+        $this->checkpoint?->__invoke(AssignmentWork::growth(\count($this->absorbed)));
         $this->absorbed[$key] = $tuple;
-        $this->growth(\count($this->takers));
-        $this->growth(\count($this->takers[$key][$owner->layerName] ?? []));
+        $this->checkpoint?->__invoke(
+            AssignmentWork::growth(\count($this->takers))
+            + AssignmentWork::growth(\count($this->takers[$key] ?? []))
+            + AssignmentWork::growth(\count($this->takers[$key][$owner->layerName] ?? []), 16),
+        );
         $this->takers[$key][$owner->layerName][] = $context->fqn;
 
         return true;
@@ -92,19 +97,14 @@ final class WitnessTally
         $key = self::tupleKey($tuple);
         if (!isset($this->observed[$key])) {
             $reserveOne(\count($this->observed) + 1);
-            $this->growth(\count($this->observed));
+            $this->checkpoint?->__invoke(AssignmentWork::growth(\count($this->observed)));
             $this->observed[$key] = $tuple;
         }
         // Any certain witness establishes this binding within this template.
         if ($membership === CriterionOutcome::Matches) {
-            $this->growth(\count($this->certain));
+            $this->checkpoint?->__invoke(AssignmentWork::growth(\count($this->certain)));
             $this->certain[$key] = true;
         }
-    }
-
-    private function growth(int $size): void
-    {
-        $this->checkpoint?->__invoke(($size & ($size - 1)) === 0 ? 72 * $size : 0);
     }
 
     /**
@@ -117,20 +117,21 @@ final class WitnessTally
     public function observation(array $variables): array
     {
         // Sorting separates the map; the provisional index keeps its original keys.
-        $this->checkpoint?->__invoke(248 * \count($this->observed));
+        $this->checkpoint?->__invoke(272 * \count($this->observed));
         $tuples = self::sortTuplesLexicographically($this->observed, $variables);
         $provisional = array_map(static fn(): true => true, array_filter(
             array_keys($tuples),
             fn(string|int $key): bool => !isset($this->certain[$key]),
         ));
         $absorbed = [];
-        $this->checkpoint?->__invoke(144 * \count($this->absorbed));
+        $this->checkpoint?->__invoke(160 * \count($this->absorbed));
         foreach (self::sortTuplesLexicographically(array_diff_key($this->absorbed, $this->observed), $variables) as $key => $tuple) {
-            $this->growth(\count($absorbed));
-            $absorbed[] = ['bindings' => $tuple, 'takenBy' => $this->takenBy($key)];
+            $owners = $this->takenBy($key);
+            $this->checkpoint?->__invoke(AssignmentWork::growth(\count($absorbed), 16));
+            $absorbed[] = ['bindings' => $tuple, 'takenBy' => $owners];
         }
 
-        $this->checkpoint?->__invoke(32 * \count($tuples) + 104 * \count($this->excluded));
+        $this->checkpoint?->__invoke(32 * \count($tuples) + 112 * \count($this->excluded));
 
         return [
             'tuples' => array_values($tuples),
@@ -149,7 +150,7 @@ final class WitnessTally
         foreach ($this->earlier as $layer) {
             $classes = $this->takers[$key][$layer->name()] ?? [];
             if ($classes !== []) {
-                $this->checkpoint?->__invoke(32 * \count($classes));
+                $this->checkpoint?->__invoke(32 * \count($classes) + AssignmentWork::growth(\count($takenBy)));
                 sort($classes, \SORT_STRING);
                 $takenBy[$layer->name()] = $classes;
             }

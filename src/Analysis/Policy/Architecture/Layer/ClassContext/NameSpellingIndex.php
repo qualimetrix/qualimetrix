@@ -85,7 +85,7 @@ final readonly class NameSpellingIndex
     {
         $spellings = [];
         foreach ($formsByIdentity as $identity => $forms) {
-            $this->work?->checkMemory(72 * \count($spellings) + 64 * \count($forms));
+            $this->work?->checkMemory(80 * \count($spellings) + 64 * \count($forms));
             $spellings[$identity] = ClassNameSpelling::canonical(array_keys($forms));
         }
 
@@ -95,6 +95,8 @@ final readonly class NameSpellingIndex
     /** @return list<string> Winning spellings in first identity encounter order. */
     public function observedNames(): array
     {
+        $this->work?->checkMemory(32 * \count($this->spellings));
+
         return array_values($this->spellings);
     }
 
@@ -112,7 +114,7 @@ final readonly class NameSpellingIndex
         foreach ($graph->getAllDependencies() as $dependency) {
             foreach ([$dependency->sourceLogical(), $dependency->targetLogical()] as $path) {
                 if (!isset($seen[$path->namespace][$path->type])) {
-                    $seen[$path->namespace][$path->type] = true;
+                    $this->remember($seen, $path);
                     yield $path;
                 }
             }
@@ -120,7 +122,7 @@ final readonly class NameSpellingIndex
         foreach ($metricClasses as $path) {
             $this->requireMetricClass($path, $analysed);
             if (!isset($seen[$path->namespace][$path->type])) {
-                $seen[$path->namespace][$path->type] = true;
+                $this->remember($seen, $path);
                 yield $path;
             }
         }
@@ -131,6 +133,13 @@ final readonly class NameSpellingIndex
                 yield $path;
             }
         }
+    }
+
+    /** @param array<array-key,array<array-key,true>> $seen */
+    private function remember(array &$seen, SymbolPath $path): void
+    {
+        $this->work?->nestedIndex($seen, $path->namespace);
+        $seen[$path->namespace][$path->type] = true;
     }
 
     /** @return iterable<string> */
@@ -147,7 +156,7 @@ final readonly class NameSpellingIndex
         $name = self::fqn($path);
         if ($name !== null && $this->spellingOf($name) === $name && $analysed->explicitlyContains($name)) {
             $expected = SymbolPath::fromClassFqn($name);
-            if ($path->getType() === $expected->getType() && $path->namespace === $expected->namespace && $path->type === $expected->type) {
+            if ([$path->getType(), $path->namespace, $path->type] === [$expected->getType(), $expected->namespace, $expected->type]) {
                 return;
             }
         }
@@ -182,11 +191,11 @@ final readonly class NameSpellingIndex
 
     private static function fqn(SymbolPath $path): ?string
     {
-        if ($path->type === null || $path->type === '') {
+        if ((string) $path->type === '') {
             return null;
         }
 
-        return $path->namespace === null || $path->namespace === ''
+        return (string) $path->namespace === ''
             ? $path->type
             : $path->namespace . '\\' . $path->type;
     }

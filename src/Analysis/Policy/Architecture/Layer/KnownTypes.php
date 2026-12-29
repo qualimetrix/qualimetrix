@@ -91,12 +91,12 @@ final readonly class KnownTypes
         }
 
         $onEdges = $this->onEdges($pending);
-        $this->work?->checkMemory(72 * (\count($known) + \count($onEdges)));
+        $this->work?->checkMemory(80 * (\count($known) + \count($onEdges)));
         $known += $onEdges;
         unset($onEdges);
-        $this->work?->checkMemory(144 * \count($pending));
+        $this->work?->checkMemory(160 * \count($pending));
         $installed = $this->inInstall(array_diff_key($pending, $known));
-        $this->work?->checkMemory(144 * (\count($known) + \count($installed)));
+        $this->work?->checkMemory(160 * (\count($known) + \count($installed)));
 
         return $known + $installed;
     }

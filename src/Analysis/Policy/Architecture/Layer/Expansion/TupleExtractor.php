@@ -164,7 +164,7 @@ final class TupleExtractor
             }
 
             $work?->witness($template, $context->fqn);
-            $tuple = self::extractTuple($captureProducing, $context->fqn, $membership->mode);
+            $tuple = self::extractTuple($captureProducing, $context->fqn, $membership->mode, $work);
             if ($tuple === null) {
                 continue;
             }
@@ -195,13 +195,14 @@ final class TupleExtractor
         $capture = [];
         $nonCapture = [];
         $checkpoint = $work?->checkpoint();
-        $checkpoint?->__invoke(32 * \count($patterns));
         foreach ($patterns as $pattern) {
-            $checkpoint?->__invoke(12 * \strlen($pattern));
+            $checkpoint?->__invoke(12 * \strlen($pattern) + 192 * substr_count($pattern, '{'));
             $compiled = CapturePattern::compile($pattern);
             if ($compiled->variableNames !== []) {
+                $checkpoint?->__invoke(32 * \count($capture));
                 $capture[] = $compiled;
             } else {
+                $checkpoint?->__invoke(32 * \count($nonCapture));
                 $nonCapture[] = $pattern;
             }
         }
@@ -310,17 +311,10 @@ final class TupleExtractor
      *
      * @return array<string, string>|null
      */
-    private static function extractTuple(array $patterns, string $fqn, MatchMode $mode): ?array
+    private static function extractTuple(array $patterns, string $fqn, MatchMode $mode, ?ExpansionWork $work): ?array
     {
         if ($mode === MatchMode::Any) {
-            foreach ($patterns as $pattern) {
-                $bindings = $pattern->match($fqn);
-                if ($bindings !== null) {
-                    return $bindings;
-                }
-            }
-
-            return null;
+            return self::firstBinding($patterns, $fqn);
         }
 
         // MatchMode::All
@@ -336,10 +330,28 @@ final class TupleExtractor
                     // Conflicting bindings — pattern set is inconsistent for this FQN.
                     return null;
                 }
+                $work?->binding(\count($union));
                 $union[$name] = $value;
             }
         }
 
         return $union;
+    }
+
+    /**
+     * @param list<CapturePattern> $patterns
+     *
+     * @return array<string,string>|null
+     */
+    private static function firstBinding(array $patterns, string $fqn): ?array
+    {
+        foreach ($patterns as $pattern) {
+            $bindings = $pattern->match($fqn);
+            if ($bindings !== null) {
+                return $bindings;
+            }
+        }
+
+        return null;
     }
 }

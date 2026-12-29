@@ -54,7 +54,7 @@ abstract readonly class AssignmentEvidence
             throw new UnexpectedValueException('Incomplete assignment walk.');
         }
         $remaining = [];
-        $checkpoint?->__invoke(72 * \count($universe));
+        $checkpoint?->__invoke(80 * \count($universe));
         foreach ($universe as $path) {
             $charge($path);
             $remaining[$path->toCanonical()] = $path;
@@ -80,7 +80,7 @@ abstract readonly class AssignmentEvidence
         if ($checkpoint === null) {
             return;
         }
-        $bytes = 72 * \count($universe);
+        $bytes = 80 * \count($universe);
         foreach ($universe as $path) {
             $bytes += 40 + \strlen($path->namespace ?? '') + \strlen($path->type ?? '');
         }

@@ -7,7 +7,6 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission;
 use Closure;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
-use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use RuntimeException;
 
@@ -63,21 +62,26 @@ final class AssignmentWork
         }
     }
 
-    /** A growing PHP table doubles at powers of two: 32 bytes per pair of packed slots, 72 for keyed slots. */
-    public function growing(int $size, int $bytes = 72): void
+    /** A doubled table may coexist with the original: 16 bytes per packed value, 40 per indexed bucket. */
+    public static function growth(int $size, int $width = 40): int
     {
-        $this->checkpoint?->__invoke(self::growth($size, $bytes));
+        return $size >= 8 && ($size & ($size - 1)) === 0 ? 2 * $width * $size + 64 : 0;
     }
 
-    private static function growth(int $size, int $bytes): int
+    public function growing(int $size): void
     {
-        return ($size & ($size - 1)) === 0 ? $size * $bytes : 0;
+        $this->checkpoint?->__invoke(self::growth($size));
+    }
+
+    public function appending(int $size): void
+    {
+        $this->checkpoint?->__invoke(self::growth($size, 16));
     }
 
     /** @param array<array-key,array<array-key,true>> $index */
     public function nestedIndex(array $index, ?string $key): void
     {
-        $this->checkMemory(self::growth(\count($index), 72) + self::growth(\count($index[$key] ?? []), 72));
+        $this->checkMemory(self::growth(\count($index)) + self::growth(\count($index[$key] ?? [])));
     }
 
     /** @param list<mixed> $row */
@@ -117,7 +121,8 @@ final class AssignmentWork
         $this->reserve(\count($declarations), 5);
         $paths = [];
         foreach ($declarations as $declaration) {
-            $path = $this->admitClass($declaration->logical);
+            $path = $declaration->logical->symbolPath;
+            $this->path($path);
             $this->growing(\count($paths));
             $paths[$path->toCanonical()] = $path;
         }
@@ -135,13 +140,6 @@ final class AssignmentWork
         $this->checkMemory(32 * \count($paths));
 
         return array_values($paths);
-    }
-
-    private function admitClass(LogicalClassPath $class): SymbolPath
-    {
-        $this->path($class->symbolPath);
-
-        return $class->symbolPath;
     }
 
     public function path(SymbolPath $path): void
@@ -198,6 +196,6 @@ final class AssignmentWork
         $this->reserve($attributes, 2);
         $this->bytes(\strlen($name), 2);
         // Four lookup sets, plus packed copies for cuts and the Stringable walk.
-        $this->checkMemory(136 * ($ancestors + $cuts) + 72 * $attributes + self::growth($cached, 72));
+        $this->checkMemory(144 * ($ancestors + $cuts) + 80 * $attributes + self::growth($cached));
     }
 }

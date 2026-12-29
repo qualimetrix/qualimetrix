@@ -58,6 +58,11 @@ final readonly class ExpansionWork
         $this->work->checkMemory($size);
     }
 
+    public function binding(int $count): void
+    {
+        $this->work->growing($count);
+    }
+
     /** @param list<LayerDefinition> $earlier Every earlier layer is asked about each witness. */
     public function precedence(array $earlier): void
     {
@@ -76,10 +81,15 @@ final readonly class ExpansionWork
         // Instantiation validates the copied non-pattern lists and named types too.
         (new MembershipWork($this->work))->criteria($template->membership, 1);
         $longest = 0;
+        $keyBytes = 0;
         foreach ($tuple as $name => $value) {
             $longest = max($longest, \strlen($value));
-            $this->work->bytes(\strlen($name) + \strlen($value) + 2, 2);
+            $part = \strlen($name) + \strlen($value) + 2;
+            $this->work->bytes($part, 2);
+            $keyBytes += $part;
         }
+        // Deduplication sorts a copy, then joins one list of key fragments.
+        $this->work->checkMemory(152 * \count($tuple) + 2 * $keyBytes);
         $this->substitution($template->nameTemplate, $longest);
         // LayerDefinition validates before the private binding can discard its error.
         // Its message includes one expanded name, the fixed grammar and wording.
