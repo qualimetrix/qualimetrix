@@ -9,7 +9,12 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\NamespaceLimitOptionsInterface;
 /** Named-limit discovery and unmatched audits follow the same resolved namespace switch. */
 abstract readonly class LimitedCoupling implements NamespaceLimitOptionsInterface
 {
-    public function __construct(private NamespaceObligations $obligations) {}
+    public function __construct(private NamespaceObligations $obligations, public LimitMetric $metric) {}
+
+    public function auditLimits(): NamespaceLimits
+    {
+        return $this->namespaceOptions()->limits;
+    }
 
     public function policyObligations(): array
     {

@@ -29,7 +29,7 @@ use Qualimetrix\Core\Symbol\SymbolType;
  */
 final class EfferentRule extends AbstractRule implements HierarchicalRuleInterface
 {
-    public const string NAME = 'coupling.ce';
+    public const string NAME = EfferentOptions::PRODUCER;
     public const string UNMATCHED = EfferentOptions::AUDIT;
 
     public const string DESCRIPTION = 'Limits outgoing dependencies (Ce) of classes and namespaces on request';
