@@ -22,6 +22,41 @@ use SplFileInfo;
 final class CollectionObservationTest extends TestCase
 {
     #[Test]
+    public function itRejectsLateRepliesAfterReindexingAndKeepsIndependentVerifiedReplies(): void
+    {
+        $root = AbsolutePath::fromString(__DIR__);
+        $files = [new SplFileInfo('removed.php'), new SplFileInfo('other.php'), new SplFileInfo(__FILE__)];
+        $requested = ['removed.php' => true, __FILE__ => true];
+        $first = (new CollectionObservation(false, $requested))->begin($files, $root);
+        self::assertNotNull($first);
+        self::assertSame(array_keys($requested), array_keys($first));
+        $old = $first[__FILE__];
+        self::assertSame(2, $old->ordinal);
+        array_shift($files);
+        foreach (['late', 'foreign', 'valid'] as $case) {
+            $capture = new CollectionObservation(true, $requested);
+            $slots = $capture->begin($files, $root);
+            self::assertNotNull($slots);
+            $current = $slots[__FILE__];
+            self::assertSame(1, $current->ordinal);
+            self::assertNotSame($old->correlation, $current->correlation);
+            $reply = match ($case) {
+                'late' => $old,
+                'foreign' => new SourceSlot($old->correlation, 1, $current->lexicalPath, $current->publishedPath, $current->binding),
+                default => $current,
+            };
+            (new SourceReader())->read($files[1], $reply, $proof);
+            self::assertNotNull($proof);
+            $capture->finish([
+                FileProcessingResult::failure($slots['other.php']->publishedPath, 'missing observation'),
+                FileProcessingResult::failure($reply->publishedPath, 'parse', FileProcessingFailureKind::Parse, new SourceRequest(slot: $reply), $proof),
+            ]);
+            self::assertNull($capture->outcomes);
+            self::assertSame($case === 'valid' ? [__FILE__] : [], array_keys($capture->requestedOutcomes));
+        }
+    }
+
+    #[Test]
     public function itRechecksWorkerProofAfterDeserialization(): void
     {
         $file = new SplFileInfo(__FILE__);

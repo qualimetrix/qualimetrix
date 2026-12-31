@@ -26,6 +26,7 @@ interface CollectionOrchestratorInterface
      * @param MetricRepositoryInterface $repository Repository to store metrics
      * @param AbsolutePath $projectRoot Project root used to relativize result file paths
      * @param array<string, SourceVersionInterface> $sourceVersions
+     * @param array<string, true> $requestedSources Pre-admitted original SplFileInfo::getPathname() keys, independent of roster observation
      *
      * @return CollectionPhaseOutput Result summary + dependencies (separated by lifecycle)
      */
@@ -36,5 +37,6 @@ interface CollectionOrchestratorInterface
         CollectionMode $mode = CollectionMode::Full,
         array $sourceVersions = [],
         bool $shouldObserveSources = false,
+        array $requestedSources = [],
     ): CollectionPhaseOutput;
 }

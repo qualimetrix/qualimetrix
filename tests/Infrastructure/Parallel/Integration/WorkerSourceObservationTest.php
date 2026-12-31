@@ -8,6 +8,7 @@ use FilesystemIterator;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Qualimetrix\Analysis\Evidence\Cohesion\LcomCollector;
@@ -16,6 +17,7 @@ use Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcCollector;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyVisitor;
 use Qualimetrix\Analysis\Evidence\Size\LocCollector;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionDocumentForms;
+use Qualimetrix\Analysis\Run\Collection\CollectionObservation;
 use Qualimetrix\Analysis\Run\Collection\SequentialProcessor;
 use Qualimetrix\Analysis\Run\Collection\SourceReader;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
@@ -180,10 +182,18 @@ final class WorkerSourceObservationTest extends TestCase
     }
 
     #[Test]
-    public function itRecoversOnlyHolesAndTheUnsubmittedTailOfAnObservedBatch(): void
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itRecoversOnlyHolesAndTheUnsubmittedTailOfAnObservedBatch(bool $sparse): void
     {
         $files = $this->files(501);
-        $slots = $this->slots($files);
+        $requested = [];
+        foreach ([17, 498, 500] as $index) {
+            $requested[$files[$index]->getPathname()] = true;
+        }
+        $capture = new CollectionObservation(!$sparse, $requested);
+        $slots = $capture->begin($files, $this->root);
+        self::assertNotNull($slots);
         $sequential = $this->sequential($slots);
         $notes = new WorkerNotes(new ErrorStream());
         $logger = new NullLogger();
@@ -213,11 +223,23 @@ final class WorkerSourceObservationTest extends TestCase
         $retried = [];
         $fallback = static function (SplFileInfo $file) use ($sequential, &$retried): FileProcessingResult {
             $result = $sequential($file);
-            $retried[] = $result->observation?->slot->ordinal;
+            $retried[] = $file->getFilename();
             return $result;
         };
         $results = (new ReflectionMethod($this->parallel, 'finishSequentially'))->invoke($this->parallel, $files, $collected, $fallback, $failure);
-        self::assertSame([1, 498, 500], $retried);
+        self::assertSame(['1.php', '498.php', '500.php'], $retried);
+        $capture->finish($results);
+        self::assertSame(array_keys($requested), array_keys($capture->requestedOutcomes));
+        foreach ([17, 498, 500] as $index) {
+            $reply = $capture->requestedOutcomes[$files[$index]->getPathname()];
+            self::assertSame($index, $reply->slot->ordinal);
+            self::assertSame(hash('sha256', self::SOURCE), $reply->proof?->sha256);
+        }
+        if ($sparse) {
+            self::assertNull($capture->outcomes);
+            self::assertNull($results[1]->observation);
+            return;
+        }
         self::assertEquals(array_values($slots), array_column(array_column($results, 'observation'), 'slot'));
         foreach ($results as $result) {
             self::assertNotNull($result->observation?->proof);

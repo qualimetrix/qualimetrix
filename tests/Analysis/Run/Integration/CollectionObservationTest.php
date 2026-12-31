@@ -59,7 +59,18 @@ final class CollectionObservationTest extends TestCase
             self::assertInstanceOf(RunMeasurement::class, $measurement);
             $parallel->replace(new ParallelConfiguration(2));
             foreach ([true, false] as $observe) {
-                $result = $orchestrator->collect($files, $measurement->startRepository(), $root, sourceVersions: $versions, shouldObserveSources: $observe);
+                $result = $orchestrator->collect(
+                    $files,
+                    $measurement->startRepository(),
+                    $root,
+                    sourceVersions: $versions,
+                    shouldObserveSources: $observe,
+                    requestedSources: ['./3.php' => true],
+                );
+                self::assertSame(['./3.php'], array_keys($result->requestedObservations));
+                $requested = $result->requestedObservations['./3.php'];
+                self::assertSame(96, $requested->slot->ordinal);
+                self::assertSame(hash('sha256', '<?php class Example3 {}'), $requested->proof?->sha256);
                 self::assertSame(100, $result->filesAnalyzed);
                 self::assertSame([], $result->failures);
                 self::assertSame(array_keys($versions), array_keys($result->versionMatches));
@@ -69,6 +80,7 @@ final class CollectionObservationTest extends TestCase
                 }
                 self::assertNotNull($result->observations);
                 self::assertCount(100, $result->observations);
+                self::assertSame($requested, $result->observations[96]);
                 foreach ($result->observations as $ordinal => $row) {
                     self::assertSame($ordinal, $row->slot->ordinal);
                     self::assertSame($root->value() . '/' . $files[$ordinal]->getFilename(), $row->slot->lexicalPath->value());
@@ -113,6 +125,19 @@ final class CollectionObservationTest extends TestCase
                 $versions = ['Z.php' => $version];
                 $result = $orchestrator->collect($files, $measurement->startRepository(), $root, $mode, $versions, shouldObserveSources: true);
                 $plain = $orchestrator->collect($files, $measurement->startRepository(), $root, $mode, $versions);
+                self::assertSame([], $plain->requestedObservations);
+                $sparse = $orchestrator->collect(
+                    $files,
+                    $measurement->startRepository(),
+                    $root,
+                    $mode,
+                    requestedSources: ['./Z.php' => true, './A.php' => true],
+                );
+                self::assertNull($sparse->observations);
+                self::assertSame(['./Z.php', './A.php'], array_keys($sparse->requestedObservations));
+                self::assertSame(hash('sha256', $valid), $sparse->requestedObservations['./Z.php']->proof?->sha256);
+                self::assertSame(2, $sparse->requestedObservations['./A.php']->slot->ordinal);
+                self::assertSame(FileProcessingFailureKind::Parse, $sparse->requestedObservations['./A.php']->failure);
                 self::assertSame(1, $result->filesAnalyzed);
                 self::assertSame(2, $result->filesSkipped);
                 self::assertNull($result->failures[1]->observation);

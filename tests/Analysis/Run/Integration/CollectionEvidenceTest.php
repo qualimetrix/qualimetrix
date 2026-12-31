@@ -798,13 +798,20 @@ final class AttemptProbe implements CollectionOrchestratorInterface
     public ?Closure $before = null;
     public ?Closure $after = null;
 
-    public function collect(array $files, MetricRepositoryInterface $repository, AbsolutePath $projectRoot, CollectionMode $mode = CollectionMode::Full, array $sourceVersions = [], bool $shouldObserveSources = false): CollectionPhaseOutput
-    {
+    public function collect(
+        array $files,
+        MetricRepositoryInterface $repository,
+        AbsolutePath $projectRoot,
+        CollectionMode $mode = CollectionMode::Full,
+        array $sourceVersions = [],
+        bool $shouldObserveSources = false,
+        array $requestedSources = [],
+    ): CollectionPhaseOutput {
         $this->observing[] = $shouldObserveSources;
         if ($this->before !== null) {
             ($this->before)(\count($files));
         }
-        $output = $this->inner->collect($files, $repository, $projectRoot, $mode, $sourceVersions, $shouldObserveSources);
+        $output = $this->inner->collect($files, $repository, $projectRoot, $mode, $sourceVersions, $shouldObserveSources, $requestedSources);
 
         return $this->after === null ? $output : ($this->after)($output);
     }
