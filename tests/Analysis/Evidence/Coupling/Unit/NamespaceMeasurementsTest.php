@@ -42,6 +42,7 @@ final class NamespaceMeasurementsTest extends TestCase
     #[TestWith(['complete', 1])]
     #[TestWith(['missing aggregate', 0])]
     #[TestWith(['duplicate instead of second', 0])]
+    #[TestWith(['duplicate alongside second', 0])]
     #[TestWith(['missing count', 0])]
     #[TestWith(['missing measurement', 0])]
     #[TestWith(['missing graph fact', 0])]
@@ -65,6 +66,7 @@ final class NamespaceMeasurementsTest extends TestCase
         $metrics->method('all')->willReturn(match ($scenario) {
             'missing aggregate' => [$rows[0]],
             'duplicate instead of second' => [$rows[0], $rows[0]],
+            'duplicate alongside second' => [$rows[0], $rows[1], $rows[0]],
             default => $rows,
         });
         $values = ['size.class-count' => 1, 'coupling.cbo-own' => 0, 'coupling.ca-own' => 0, 'coupling.ce-own' => 0];
@@ -86,5 +88,8 @@ final class NamespaceMeasurementsTest extends TestCase
         $policy = $session->freeze()->policy;
         self::assertSame($evaluated, $policy?->evaluated);
         self::assertSame(1 - $evaluated, $policy->unjudged);
+        if ($scenario === 'duplicate alongside second') {
+            self::assertSame(['App\A: Expected exactly one aggregate observation.'], $policy->answers[0]['reasons']);
+        }
     }
 }

@@ -43,7 +43,7 @@ final readonly class LimitMiss
         $definition = $this->limit->pattern->definition;
         $scope = $context->projectScope;
         // An added source can change which spelling wins the case-folded namespace.
-        if ($scope->projectSourcesChanged() && array_any($roster->spellings, $this->limit->pattern->matches(...))) {
+        if ($scope->projectSourcesChanged() && $roster->canonicalMatch($this->limit) !== null) {
             return false;
         }
         return $this->limit->pattern->isExact()
@@ -56,16 +56,20 @@ final readonly class LimitMiss
         return PopulationIdentity::namespaceLimit($this->limit->pattern->definition->display(), $this->option, $this->occurrence->value);
     }
 
-    public function finding(string $code): Finding
+    public function finding(string $code, NamespaceRoster $roster): Finding
     {
         $path = SymbolPath::forProject();
+        $canonical = $roster->canonicalMatch($this->limit);
+        $reason = $canonical === null
+            ? 'matched no namespace declaring a type of its own.'
+            : \sprintf('does not match the canonical spelling "%s". Namespace selectors are case-sensitive.', $canonical);
         return new Finding(
             location: Location::none(),
             subject: MetricSubject::aggregate($path),
             symbolPath: $path,
             ruleName: $code,
             code: $code,
-            message: \sprintf('The selector "%s" in %s matched no namespace declaring a type of its own. %s', $this->limit->pattern->definition->display(), $this->option, $this->limit->writers->sentence()),
+            message: \sprintf('The selector "%s" in %s %s %s', $this->limit->pattern->definition->display(), $this->option, $reason, $this->limit->writers->sentence()),
             severity: Severity::Error,
             metricValue: 1,
             occurrenceKey: $this->occurrence,

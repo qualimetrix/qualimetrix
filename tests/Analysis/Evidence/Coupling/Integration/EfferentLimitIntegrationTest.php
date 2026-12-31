@@ -183,6 +183,50 @@ final class EfferentLimitIntegrationTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['excluded', 'exclude'])]
+    #[TestWith(['generated', 'include_generated: true'])]
+    #[TestWith(['classmap', 'PSR-4'])]
+    #[TestWith(['outside', 'paths'])]
+    #[TestWith(['broken', 'parse'])]
+    public function itExplainsHowToRecoverNamespaceMeasurementEvidence(string $scenario, string $hint): void
+    {
+        $config = "paths: [src]\nrules:\n";
+        foreach (['ce', 'cbo'] as $metric) {
+            $config .= "  coupling.$metric:\n    namespace:\n      selection: named\n      limits:\n        'exact:App\\Lib': {warning: 7, error: 9}\n";
+        }
+        $php = '<?php namespace Fix; class Fixture {}';
+        switch ($scenario) {
+            case 'excluded':
+                $this->write('src/Fix.php', $php);
+                $config .= "exclude: [{exact: src/Fix.php}]\n";
+                break;
+            case 'generated':
+                $this->write('src/Fix.php', "<?php\n// @generated\nnamespace Fix; class Fixture {}");
+                break;
+            case 'classmap':
+                $this->write('composer.json', '{"autoload":{"classmap":["src/"]}}');
+                break;
+            case 'outside':
+                $this->write('extra/Fix.php', $php);
+                $this->write('composer.json', '{"autoload":{"psr-4":{"App\\\\":"src/"},"files":["extra/Fix.php"]}}');
+                break;
+            case 'broken':
+                $this->write('src/Fix.php', '<?php class');
+                break;
+        }
+        $this->write('qmx.yaml', $config);
+        $options = ['--strict-policy' => true, '--fail-on' => 'none'];
+        $report = $this->qmx(CheckCommand::class, ['--format' => 'json'] + $options, 4);
+        $measurements = array_filter($report['policy']['obligations'], static fn(array $item): bool => $item['key'] === 'measurement');
+        self::assertCount(2, $measurements);
+        foreach ($measurements as $item) {
+            self::assertSame('unjudged', $item['state']);
+            self::assertStringContainsString($hint, implode(' ', $item['reasons']));
+        }
+        self::assertStringContainsString($hint, $this->qmx(CheckCommand::class, ['--format' => 'text'] + $options, 4)['display']);
+    }
+
+    #[Test]
     #[TestWith(['coupling.ce'])]
     #[TestWith(['coupling.cbo'])]
     public function itSeparatesProjectObligationsFromLocalMeasurements(string $rule): void
@@ -441,9 +485,29 @@ final class EfferentLimitIntegrationTest extends TestCase
         $rows = $this->findings(2, $options + ['--fail-on' => 'warning']);
         self::assertCount(1, $rows);
         self::assertStringContainsString('exact:App\billing', (string) array_values($rows)[0]['message']);
+        self::assertStringContainsString('canonical spelling "App\Billing"', (string) array_values($rows)[0]['message']);
         self::assertSame($rows, $this->findings(2, $options + ['--fail-on' => 'none']));
         self::assertSame([], $this->findings(0, ['--only-rule' => ['coupling.cbo:namespace']]));
         $this->qmx(CheckCommand::class, $options + ['paths' => ['src'], '--format' => 'json', '--rule-opt' => ['coupling.cbo:namespace.enabled=false']], 3);
+    }
+
+    #[Test]
+    public function itNamesTheCanonicalChildForAMixedCaseSubtreeWithoutChangingATrueMiss(): void
+    {
+        $this->write('src/A.php', '<?php namespace App\Billing\Leaf; class A {}');
+        $this->write('src/B.php', '<?php namespace APP\billing\Leaf; class B {}');
+        $this->limits(['subtree:App\Billing', 'exact:App\Missing']);
+        $report = $this->qmx(CheckCommand::class, ['--format' => 'json', '--fail-on' => 'none'], 2);
+        $messages = array_column($report['violations'], 'message');
+        self::assertCount(2, $messages);
+        $case = array_find($messages, static fn(string $message): bool => str_contains($message, 'subtree:App\Billing'));
+        self::assertNotNull($case);
+        self::assertStringContainsString('canonical spelling "APP\billing\Leaf"', $case);
+        self::assertStringContainsString('qmx.yaml', $case);
+        $missing = array_find($messages, static fn(string $message): bool => str_contains($message, 'exact:App\Missing'));
+        self::assertNotNull($missing);
+        self::assertStringContainsString('matched no namespace declaring a type of its own', $missing);
+        self::assertStringNotContainsString('canonical spelling', $missing);
     }
 
     #[Test]

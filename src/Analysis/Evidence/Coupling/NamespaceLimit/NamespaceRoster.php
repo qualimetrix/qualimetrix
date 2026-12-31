@@ -12,8 +12,8 @@ final readonly class NamespaceRoster
 {
     /** @var array<string, array{types: int, classes: int}> */
     public array $counts;
-    /** @var list<string> */
-    public array $spellings;
+    /** @var array<string, string> Observed spelling to canonical namespace with own types. */
+    private array $spellings;
     public bool $complete;
 
     public function __construct(MetricRepositoryInterface $metrics, ?DependencyGraphInterface $graph)
@@ -34,8 +34,19 @@ final readonly class NamespaceRoster
             $counts[$name]['classes'] += (int) $fact;
         }
         $this->counts = $counts;
-        $this->spellings = array_keys(array_filter($canonical, static fn(string $name): bool => isset($counts[$name])));
+        $this->spellings = array_filter($canonical, static fn(string $name): bool => isset($counts[$name]));
         $this->complete = $complete && $facts === [];
+    }
+
+    public function canonicalMatch(NamespaceLimit $limit): ?string
+    {
+        foreach ($this->spellings as $spelling => $canonical) {
+            if ($limit->pattern->matches($spelling)) {
+                return $canonical;
+            }
+        }
+
+        return null;
     }
 
     /** @return array<string, string> */

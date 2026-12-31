@@ -646,8 +646,10 @@ before deepest subtree. A resolved pair opts the namespace level in, unless
 disabled. `LimitAudit` tests every selector against `NamespaceRoster`, which
 joins exact declarations to graph facts independently of aggregate rows.
 `NamespaceMeasurements` reconciles each selected namespace with a real
-comparison or a verified size exclusion. `LimitMiss` keeps occurrence identity stable across
-writer changes. `CboLimitValidator` and `EfferentLimitValidator` declare the
+comparison or a verified size exclusion and reports source gaps from the
+measured scope. `LimitMiss` names the canonical spelling when a selector
+matches only a variant and keeps occurrence identity stable across writer
+changes. `CboLimitValidator` and `EfferentLimitValidator` declare the
 project audit channels. A proven miss is a configuration error, including for
 installed limits. An observed witness stands even with incomplete scope. Active
 selectors request scope evidence via `NamespaceLimitOptionsInterface`.

@@ -51,7 +51,7 @@ final readonly class LimitAudit
         foreach ($limits->entries as $limit) {
             $miss = new LimitMiss($this->producer, $limit, $names);
             $admitted = $this->admit($context, $miss, $declaration, $roster);
-            $breaches = $admitted && !$miss->bound ? [$miss->finding($this->channel->code)] : [];
+            $breaches = $admitted && !$miss->bound ? [$miss->finding($this->channel->code, $roster)] : [];
             $key = 'selector:' . $limit->pattern->definition->display();
             if ($context->expectsPolicy($this->producer, $key)) {
                 $context->recordPolicy($this->producer, $key, $admitted ? [] : ['The project scope cannot prove the selector absent.'], $breaches);

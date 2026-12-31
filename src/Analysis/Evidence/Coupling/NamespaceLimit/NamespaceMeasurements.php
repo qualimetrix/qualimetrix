@@ -81,13 +81,33 @@ final class NamespaceMeasurements
     private static function gaps(AnalysisContext $context, NamespaceRoster $roster): array
     {
         $reasons = [];
-        if (!$context->collectionComplete || !$context->projectScope->judgesProjectMeasurement()) {
-            $reasons[] = 'Source coverage is incomplete for namespace measurements.';
+        if (!$context->collectionComplete) {
+            $reasons[] = 'Collection was incomplete. Fix the reported parse or file access errors and rerun.';
+        }
+        if (!$context->projectScope->judgesProjectMeasurement()) {
+            array_push($reasons, ...self::sourceGaps($context));
         }
         if ($context->namespaceTree === null || !$roster->complete) {
             $reasons[] = 'The declaration and dependency inventories could not be reconciled.';
         }
         return $reasons;
+    }
+
+    /** @return non-empty-list<string> */
+    private static function sourceGaps(AnalysisContext $context): array
+    {
+        $scope = $context->projectScope;
+        $reasons = array_map(static fn($door): string => $door->measurementGap(), $scope->withheldBy());
+        if (($scope->namespaceHeads['declared'] ?? null) === false) {
+            $reasons[] = 'No PSR-4 map was found. Declare the project namespace roots in composer.json.';
+        }
+        if ($reasons !== []) {
+            return $reasons;
+        }
+
+        return [$scope->judgesProjectAbsence()
+            ? 'Removed PHP may affect dependencies. Check exclude for sources outside Composer roots.'
+            : 'Verify that paths reach every Composer root and that the selected PSR-4 map includes a readable directory.'];
     }
 
     /** @param array{types: int, classes: int} $counts */

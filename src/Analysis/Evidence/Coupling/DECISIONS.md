@@ -45,6 +45,12 @@ incoming consumer and cannot certify the measurement. Count declarations
 independently of aggregate rows. When extra roots change canonical casing,
 withhold a miss if an original spelling could have matched.
 
+**Require complete source coverage for both Ce and CBO.** An unread file may
+declare more types in the measured namespace, adding outgoing dependencies.
+Even when the removal survey locates only other namespaces, it cannot rule out
+dependencies introduced through a trait. CBO also needs every incoming consumer.
+The survey can settle a selector miss independently of either measurement.
+
 **Keep the winning writer on each threshold.** The two fallback axes can
 come from different files or CLI options. Even for a named pair, the map's
 contributors can include an earlier import replaced locally. Read the
