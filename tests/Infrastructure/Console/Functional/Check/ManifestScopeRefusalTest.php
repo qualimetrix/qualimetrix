@@ -23,7 +23,6 @@ final class ManifestScopeRefusalTest extends TestCase
         $lower = $root . '/packages/hidden/lib';
         mkdir($root . '/src', 0o700, true);
         mkdir($root . '/packages/ok/lib', 0o700, true);
-        mkdir($root . '/packages/empty', 0o700, true);
         mkdir($upper, 0o700, true);
         try {
             $same = is_dir($lower);
