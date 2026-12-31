@@ -646,6 +646,12 @@ Contract leaks require an active encapsulation mode on a configured layer
 or template before expansion. An active Git comparison also requires preparation,
 even when all head producers are disabled.
 
+## Policy evidence
+
+`RunPublication` passes the head rule execution to `AnalysisResult::fromRun`.
+Its policy coverage stays authoritative through merges. Late audits and the
+right side of a merge contribute population partitions only.
+
 ## Population transport
 
 `PreparedRun` carries an `ExcludeAuditResult` with the invocation's

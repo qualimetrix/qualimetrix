@@ -127,6 +127,7 @@ vendor/bin/qmx check src/ --only-rule=coupling.cbo     # run specific rule
 vendor/bin/qmx check src/ --only-rule='architecture.*' --format=json  # architecture alone skips metrics and rankings; add --top=10 to keep them
 vendor/bin/qmx check src/ --baseline=baseline.json     # compare against accepted levels
 vendor/bin/qmx check src/ --preset=strict              # built-in preset (also: legacy, ci; composable: --preset=strict,ci)
+vendor/bin/qmx check --strict-policy --format=json   # direct CI: paths/overrides or zero requirements exit 3; unresolved policy exits 4; inspect policy.obligations
 vendor/bin/qmx check src/ --fail-on=warning            # exit code threshold for CI (none|warning|error, default: error); replaces the whole fail_on policy
 ```
 

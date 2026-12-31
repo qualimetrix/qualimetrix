@@ -52,7 +52,9 @@ final readonly class AnalysisResult
         return new self($measured, $directives, $ruleExecution, $latePublished, [[
             'publishedCount' => \count($ruleExecution->published ?? []),
             'lateCount' => \count($latePublished),
-        ]], $computedMetricEvaluation, ($population ?? JudgedPopulation::empty())->merge($ruleExecution->population ?? JudgedPopulation::empty()), $populationPublication);
+        ]], $computedMetricEvaluation, ($population ?? JudgedPopulation::empty())
+            ->merge($ruleExecution->population ?? JudgedPopulation::empty())
+            ->withPolicy($ruleExecution?->population->policy), $populationPublication);
     }
 
     /** @return list<Finding> */

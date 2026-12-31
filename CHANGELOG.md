@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `check --strict-policy` requires configured project obligations, refuses scope and rule overrides (3) and fails on missing evidence (4). Text and JSON include policy coverage and known breaches (#417).
 - `baseline:explain` now shows own Ce, CBO and distance, selection, applied limits and their sources for a namespace, including quiet results. Use `--format=json` for any subject. Incomplete runs return partial evidence with exit 4 (#418).
 - Inspect and rank saved measurements with `snapshot:metrics:show` and `snapshot:metrics:rank`. For class declarations, count direct consumer layers or list sites on marked layer directions from the same snapshot.
 - Architecture patterns now accept `class(App\Billing\Invoice)` to match one type without including names below it in layers, exclusions, `exposes` and `entry_points`.

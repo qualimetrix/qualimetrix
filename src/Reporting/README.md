@@ -653,6 +653,12 @@ on logger diagnostics. Checkstyle and GitLab have no metadata seam for this
 projection and retain only their ordinary finding entries. Raw metrics retain
 the existing `design.dit` and `design.dit-unresolved` evidence.
 
+## Project policy coverage
+
+`RuleAbstentionNarrator` and `JsonFormatter` read the same frozen policy answers.
+JSON adds `policy` only for declared obligations. Its `obligations` list retains
+reasons and breach references outside the finding limit and drill-down selection.
+
 ## JsonFormatter
 
 **Name:** `json`

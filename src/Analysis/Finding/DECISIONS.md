@@ -58,6 +58,13 @@ wording a refusal and building the document schema stay in private classes.
 Methods on the form itself were rejected: the public type would import its own
 implementation and close a dependency cycle.
 
+## Policy coverage
+
+Only an explicit producer declaration creates obligations. A selected validator
+may find nothing even when it lacked evidence. The session therefore starts
+with unanswered checks and freezes known breaches alongside unresolved reasons.
+A local check can explain a violation without satisfying a project obligation.
+
 ## Execution and publication
 
 **A finding assembled after rule execution obeys channel selection, but not its

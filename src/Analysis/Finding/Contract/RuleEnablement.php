@@ -118,6 +118,16 @@ final readonly class RuleEnablement
         return $records;
     }
 
+    /** Policy identities must name their own declared cell, even when another producer runs. */
+    public function policyOmission(string $owner, FindingChannel $channel, SymbolLevel $level): ?string
+    {
+        $cells = $this->index->channelCells($channel, $level);
+        if (!array_any($cells, static fn(EnablementDecision $cell): bool => $cell->producer === $owner)) {
+            throw new LogicException("No declared policy cell for $owner / {$channel->code}:{$level->value}.");
+        }
+        return $this->selectionFor($channel, $level)['cause'];
+    }
+
     public function selectionSuppressor(FindingChannel $channel, ?SymbolLevel $level, ?string $addressedProducer = null): string
     {
         return $this->selectionFor($channel, $level, $addressedProducer)['cause']

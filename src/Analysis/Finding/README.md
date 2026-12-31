@@ -628,6 +628,19 @@ an options boundary.
 declaration subject when needed. Namespace suppression retains this declared
 view and never imports file-to-namespace attribution from reporting selection.
 
+## Project obligations
+
+Resolved producer options opt in through `Contract/Configuration/PolicyOptionsInterface`.
+Return `PolicyObligation` values using authored enablement before selection. Each
+owner/key pair identifies one required channel and level. Mark effective-only
+controls `local` and supply `overrideReason` for displaced project controls.
+`ResolvedRuleOptions::policySeed` applies the same selection to preflight and
+execution. `PopulationSession` creates a `PolicyLedger` for a full execution.
+Check `AnalysisContext::expectsPolicy` before recording one final `recordPolicy`
+answer. Return proven breaches through the validator and pass those findings
+with the answer, including any unresolved reasons. The immutable `PolicyCoverage`
+on `JudgedPopulation` survives even when no population members were admitted.
+
 ## Selected rule populations
 
 `NamespaceLimitOptionsInterface` adds the project audit switch and requested

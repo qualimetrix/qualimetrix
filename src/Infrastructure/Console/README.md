@@ -905,6 +905,13 @@ rather than lose it. `RunningBinaryLocator` resolves a relative
 `SCRIPT_FILENAME`/`argv[0]` through the entry script PHP opened at startup,
 not against the working directory `--working-dir` has since changed.
 
+## Strict policy
+
+`RunSetup/Finding/StrictPolicy` checks the bound command including hidden aliases,
+then the resolved obligations before any target claim or cache clearing.
+`CheckReportRenderer` passes a proof callback from the full report population to
+`ExitCodeResolver`. Incomplete proof takes precedence over validator failures.
+
 ## CLI Options (main)
 
 ### Configuration and Formatting

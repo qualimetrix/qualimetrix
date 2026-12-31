@@ -21,6 +21,8 @@ final class PopulationSession
     /** @var array<string, bool> */
     private array $published = [];
 
+    public private(set) ?PolicyLedger $policy = null;
+
     public private(set) ?LimitWatch $limitWatch = null;
 
     /** @param Closure(string, FindingChannel, SymbolLevel, ?string): bool $publishes */
@@ -29,6 +31,13 @@ final class PopulationSession
         private readonly ?string $addressedProducer = null,
     ) {
         $this->trace = new PopulationTrace();
+    }
+
+    public function trackPolicy(?\Qualimetrix\Analysis\Finding\Contract\Population\PolicyCoverage $seed): void
+    {
+        if ($seed !== null && $this->addressedProducer === null) {
+            $this->policy = new PolicyLedger($seed);
+        }
     }
 
     /** Set before the first rule runs; without it this execution reports no limits. */
@@ -83,6 +92,7 @@ final class PopulationSession
 
     public function freeze(): JudgedPopulation
     {
-        return $this->trace->freeze();
+        $population = $this->trace->freeze();
+        return $this->policy === null ? $population : $population->withPolicy($this->policy->freeze());
     }
 }

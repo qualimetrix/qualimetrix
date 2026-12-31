@@ -13,7 +13,12 @@ use stdClass;
 final readonly class JudgedPopulation
 {
     /** @param list<array{token: object, judged: array<string, array{producer: string, channel: FindingChannel, level: SymbolLevel, unit: string, count: int}>, abstentions: list<RuleAbstention>, withheld:list<WithheldValue>}> $partitions */
-    private function __construct(private array $partitions) {}
+    private function __construct(private array $partitions, public ?PolicyCoverage $policy = null) {}
+
+    public function withPolicy(?PolicyCoverage $policy): self
+    {
+        return new self($this->partitions, $policy);
+    }
 
     public static function empty(): self
     {
@@ -68,7 +73,8 @@ final readonly class JudgedPopulation
             }
             $partitions[] = $incoming;
         }
-        return new self($partitions);
+        // Hosted audits and historical runs contribute population partitions only.
+        return new self($partitions, $this->policy);
     }
 
     /**

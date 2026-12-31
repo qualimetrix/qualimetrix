@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\RuntimePolicy;
 
+use Closure;
 use LogicException;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclarationRegistryInterface;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
@@ -43,10 +44,11 @@ final class ExitCodeResolver
      * the findings, so neither can name something the other did not count.
      *
      * @param list<Finding> $findings
+     * @param ?Closure(): bool $requiredPolicy Proof from the frozen head population, only on strict requests.
      */
-    public function resolve(array $findings, ?ReportCoverage $coverage = null, ?ExitPolicy $policy = null): RunVerdict
+    public function resolve(array $findings, ?ReportCoverage $coverage = null, ?ExitPolicy $policy = null, ?Closure $requiredPolicy = null): RunVerdict
     {
-        if ($coverage !== null && !$coverage->executionComplete) {
+        if (($coverage !== null && !$coverage->executionComplete) || ($requiredPolicy !== null && !$requiredPolicy())) {
             return new RunVerdict(4);
         }
 
@@ -58,7 +60,7 @@ final class ExitCodeResolver
         )));
 
         return new RunVerdict(
-            $configurationErrors === [] ? self::highestExitCode($failing) : Severity::Error->getExitCode(),
+            $configurationErrors === [] ? self::highestExitCode($failing) : 2,
             $policy->namesChannels()
                 ? [...FailingFindingList::configurationErrors($configurationErrors), ...FailingFindingList::underPolicy($failing)]
                 : [],
@@ -93,7 +95,7 @@ final class ExitCodeResolver
             return false;
         }
 
-        if ($finding->severity === Severity::Info) {
+        if (!$finding->severity->gatesRun()) {
             throw new LogicException(\sprintf(
                 'Channel "%s" declares a configuration error but emitted a finding at severity "info".'
                 . ' A configuration error fails the run unconditionally, so reporting it below "warning"'

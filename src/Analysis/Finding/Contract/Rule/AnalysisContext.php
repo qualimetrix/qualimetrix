@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Finding\Contract\Rule;
 
+use LogicException;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceTree;
@@ -59,6 +60,21 @@ final readonly class AnalysisContext
     public function withPopulationTrace(PopulationSession $session, ?RuleExecutionIdentity $identity = null): self
     {
         return new self($this->metrics, $this->dependencyGraph, $this->namespaceTree, $this->thresholdOverrides, $this->projectScope, $session, $identity, $this->collectionComplete);
+    }
+
+    public function expectsPolicy(string $owner, string $key): bool
+    {
+        return $this->populationSession?->policy?->expects($owner, $key) ?? false;
+    }
+
+    /**
+     * @param list<string> $reasons Every unresolved reason, even alongside proven breaches.
+     * @param list<\Qualimetrix\Analysis\Finding\Contract\Finding> $breaches The validator findings returned for this obligation.
+     */
+    public function recordPolicy(string $owner, string $key, array $reasons = [], array $breaches = [], ?string $skipped = null): void
+    {
+        $ledger = $this->populationSession->policy ?? throw new LogicException('No policy obligations in this execution.');
+        $ledger->record($owner, $key, $reasons, $breaches, $skipped);
     }
 
     public function requiresEvidence(string $producer, FindingChannel $channel, SymbolLevel $level): bool

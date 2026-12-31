@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Infrastructure\Console\Unit;
 
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -17,6 +18,20 @@ use Symfony\Component\Console\Command\Command;
 #[CoversClass(CheckCommandDefinition::class)]
 final class CheckCommandDefinitionTest extends TestCase
 {
+    #[Test]
+    public function itRequiresClassificationOfEveryOptionAndRefusesAnExplicitDefault(): void
+    {
+        $command = new Command('check');
+        CheckCommandDefinition::addOptions(new RuleOptionDocumentForms(), $command, new RuleRegistry([]));
+        $definition = $command->getDefinition();
+        $input = new \Symfony\Component\Console\Input\ArrayInput(['--strict-policy' => true, '--include-generated' => false], $definition);
+        self::assertSame('Cannot combine --strict-policy with --include-generated.', \Qualimetrix\Infrastructure\Console\RunSetup\Finding\StrictPolicy::conflict($input, $definition, []));
+        $command->addOption('unclassified');
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('unclassified');
+        \Qualimetrix\Infrastructure\Console\RunSetup\Finding\StrictPolicy::conflict($input, $definition, []);
+    }
+
     #[Test]
     public function itRegistersABooleanAliasAsValueNone(): void
     {
