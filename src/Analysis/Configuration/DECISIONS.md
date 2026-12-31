@@ -6,6 +6,9 @@ spelling or merge policy to remove these cycles risks inconsistent reads.
 
 ## Merging layers
 
+**Keep project policy by origin.** CLI presets precede project imports.
+Taking the document just before CLI options would still include their changes.
+
 **Each node declares how it merges, and one engine applies it.** Independent
 section readers gave `~`, `{}` and lists different meanings. Add new policies
 to the engine. Owners fold only values the engine cannot type, such as

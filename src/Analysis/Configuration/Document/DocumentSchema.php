@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Configuration\Document;
 
 use LogicException;
+use Qualimetrix\Analysis\Configuration\ConfigSchema;
+use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\DocumentSectionSchemaInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeSchema;
 use Qualimetrix\Analysis\Configuration\RetiredSuppressionOptions;
@@ -36,5 +38,18 @@ final readonly class DocumentSchema
     public function root(): NodeSchema
     {
         return $this->root;
+    }
+
+    /**
+     * @param array<string, ResolvedValueInterface> $entries
+     *
+     * @return array<string, ResolvedValueInterface>
+     */
+    public static function policyEntries(array $entries): array
+    {
+        return array_intersect_key($entries, array_flip([
+            ConfigSchema::RULES, ConfigSchema::PATHS, ConfigSchema::EXCLUDE, ConfigSchema::COUPLING,
+            ConfigSchema::INCLUDE_GENERATED, ConfigSchema::INCLUDE_AUTOLOAD_DEV, ConfigSchema::ARCHITECTURE,
+        ]));
     }
 }

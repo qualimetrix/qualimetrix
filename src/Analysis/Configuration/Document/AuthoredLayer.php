@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Configuration\Document;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
 use Qualimetrix\Core\FileTarget\FileIdentity;
 
 /**
@@ -25,4 +26,10 @@ final readonly class AuthoredLayer
         public bool $positioned = true,
         public ?FileIdentity $file = null,
     ) {}
+
+    public function isInvocationOverride(): bool
+    {
+        return $this->origin->source() === ConfigurationSource::CommandLine
+            || ($this->origin->source() === ConfigurationSource::Preset && $this->origin->importer() === null);
+    }
 }

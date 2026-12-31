@@ -28,7 +28,14 @@ final readonly class ResolvedDocument
         private array $diagnostics = [],
         public array $removals = [],
         public array $retiredWriters = [],
+        private ?self $projectInputs = null,
     ) {}
+
+    /** Only for deciding project obligations and scope before local overrides. */
+    public function projectPolicy(): self
+    {
+        return $this->projectInputs ?? $this;
+    }
 
     public static function empty(): self
     {

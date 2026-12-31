@@ -11,7 +11,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeSchema;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
-use Qualimetrix\Analysis\Configuration\Document\Merge\LayerMerge;
+use Qualimetrix\Analysis\Configuration\Document\Merge\SectionMerge;
 
 /**
  * Composes the ordered layers into one resolved document, in a fixed order of
@@ -34,43 +34,33 @@ final class DocumentComposer
     public static function compose(DocumentSchema $schema, array $layers): ResolvedDocument
     {
         [$read, $pending] = LayerReading::readEach($schema->root(), $layers);
-        $document = self::merge($schema->root(), $read);
+        $document = self::merge($schema->root(), $read, $layers);
         NameRecognition::judge($document, $pending);
 
         return $document;
     }
 
     /**
-     * Phase 2.
-     *
      * @param list<?ResolvedValueInterface> $read one value per layer, lowest precedence first
+     * @param list<AuthoredLayer> $layers
      */
-    private static function merge(NodeSchema $root, array $read): ResolvedDocument
+    private static function merge(NodeSchema $root, array $read, array $layers): ResolvedDocument
     {
-        $merge = new LayerMerge();
-        // The synthetic root has no writers. A delivery-only sibling must not
-        // decide which analysis sections leave removal history.
-        $merged = [];
-        foreach ($read as $value) {
-            if (!$value instanceof ResolvedMapInterface) {
-                continue;
+        $merge = new SectionMerge($root);
+        $project = null;
+        foreach ($read as $index => $value) {
+            $entries = $value instanceof ResolvedMapInterface ? $value->entries() : [];
+            $policy = DocumentSchema::policyEntries($entries);
+            if ($policy !== [] && $layers[$index]->isInvocationOverride()) {
+                // A preset can precede imports. Preserve the shared immutable prefix,
+                // then fold later project contributions with independent history.
+                $project ??= $merge->projectPrefix(DocumentSchema::policyEntries(...));
+            } elseif ($project !== null) {
+                $project->append($policy);
             }
-            foreach ($value->entries() as $key => $entry) {
-                $section = $merge->merge($root->fields[$key], $merged[$key] ?? null, $entry);
-                if ($section === null) {
-                    unset($merged[$key]);
-                } else {
-                    $merged[$key] = $section;
-                }
-            }
+            $merge->append($entries);
         }
 
-        return new ResolvedDocument(
-            $root,
-            $merged,
-            $merge->diagnostics(),
-            $merge->maps->removals,
-            $merge->maps->retiredWriters,
-        );
+        return $merge->document($project?->document());
     }
 }

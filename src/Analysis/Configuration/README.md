@@ -68,7 +68,8 @@ Configuration/
 │   │   ├── EmptyListOverrides.php
 │   │   ├── EntryRemoval.php
 │   │   ├── LayerMerge.php
-│   │   └── MapMerge.php
+│   │   ├── MapMerge.php
+│   │   └── SectionMerge.php
 │   ├── Resolved/
 │   │   ├── FingerprintStream.php
 │   │   ├── ObservationFingerprint.php
@@ -412,6 +413,14 @@ compilation of the root selector sets by Run and Reporting.
   the canonical path, writer, whether a record was present and its contributors.
   An ineffective removal emits the notice. A later record starts with fresh
   writers; the removal remains in the history and the observation fingerprint.
+- `ResolvedDocument::projectPolicy()` supplies the project inputs to policy
+  and scope checks: `rules`, `architecture`, `coupling`, `paths`, `exclude`,
+  `include_generated` and `include_autoload_dev`. The first local write to
+  one of those sections forks the fold in `SectionMerge`. Later project
+  contributions use the same typed nodes, including imported presets.
+  The projection excludes explicit CLI presets and command-line writes.
+  Only the effective document is checked for sibling names and publishes
+  diagnostics. Do not use the projection for general option resolution.
 - A value outside a word set is refused at a closed position: `written` is the
   value and `accepted` the declared words, in declaration order.
 - A node may carry a description (`NodeSchema::withWording(description:)`). The engine

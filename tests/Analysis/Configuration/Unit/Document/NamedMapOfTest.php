@@ -15,7 +15,10 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NameVocabulary;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeSchema;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\ScalarForm;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\SectionDeclaration;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
+use Qualimetrix\Analysis\Configuration\Document\AuthoredLayer;
 use Qualimetrix\Analysis\Configuration\Document\DocumentComposer;
 use Qualimetrix\Analysis\Configuration\Document\DocumentSchema;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -25,6 +28,41 @@ use Qualimetrix\Tests\Analysis\Configuration\Fixtures\Document\SampleDocument;
 #[CoversClass(DocumentComposer::class)]
 final class NamedMapOfTest extends TestCase
 {
+    #[Test]
+    public function itSeparatesInvocationPresetsFromImportedPresetsBeforeRemoval(): void
+    {
+        $schema = self::schema(NameVocabulary::fixed(['controls']));
+        $local = SampleDocument::preset(['rules' => ['controls' => ['A' => ['warning' => 3]]]]);
+        $imported = SampleDocument::preset(['rules' => ['controls' => ['B' => ['warning' => 4]]]]);
+        $importer = ConfigurationOrigin::of(ConfigurationSource::ConfigFile, 'qmx.yaml');
+        $project = new AuthoredLayer($imported->origin->importedThrough($importer), $imported->root);
+        $drop = SampleDocument::file(['rules' => ['controls' => ['A' => false]]]);
+        $cli = SampleDocument::cli(['rules' => ['controls' => ['B' => ['warning' => 9]]]], ['rules' => '--rule-opt']);
+        $document = DocumentComposer::compose($schema, [$local, $project, $drop, $cli]);
+        self::assertSame(['B' => ['warning' => 9]], $document->get('rules', 'controls')?->plain());
+        self::assertSame(['B' => ['warning' => 4]], $document->projectPolicy()->get('rules', 'controls')?->plain());
+        self::assertTrue($document->removals[0]['effective']);
+        self::assertFalse($document->projectPolicy()->removals[0]['effective']);
+        self::assertSame([], $document->diagnostics());
+        self::assertSame($importer, $document->projectPolicy()->get('rules', 'controls', 'B')?->contributors()[0]->origin->importer());
+    }
+
+    #[Test]
+    public function itReusesTheProjectPrefixAndPreservesEarlierDeletions(): void
+    {
+        $schema = self::schema(NameVocabulary::fixed(['controls']));
+        $add = SampleDocument::file(['rules' => ['controls' => ['A' => ['warning' => 2]]]]);
+        $drop = SampleDocument::file(['rules' => ['controls' => ['A' => false]]]);
+        $format = SampleDocument::cli(['format' => 'json'], ['format' => '--format']);
+        $document = DocumentComposer::compose($schema, [$add, $drop, $format]);
+        self::assertSame($document, $document->projectPolicy());
+        $override = SampleDocument::cli(['rules' => ['controls' => ['A' => ['warning' => 9]]]], ['rules' => '--rule-opt']);
+        $document = DocumentComposer::compose($schema, [$add, $drop, $override]);
+        self::assertNull($document->projectPolicy()->get('rules'));
+        self::assertSame($document->removals, $document->projectPolicy()->removals);
+        self::assertTrue($document->projectPolicy()->removals[0]['effective']);
+    }
+
     #[Test]
     public function itKeepsTheRemovalFingerprintIndependentOfDeliverySettings(): void
     {
