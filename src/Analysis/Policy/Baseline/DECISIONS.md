@@ -53,8 +53,8 @@ value did get worse.
 **Only complete, comparable absence establishes staleness.** Rules, paths,
 exclusions and unreadable files can hide findings. Full configuration fingerprints
 invalidate unrelated entries; partial ones mislead. Ask publication about stored
-namespaces, even vanished ones. Roster absence cannot prove repair outside
-selection or justify cleanup.
+namespaces, even vanished ones. Outside selection, absence cannot prove repair
+and filtering cannot justify cleanup.
 
 **Keep unjudged settings by channel and occurrence.** Moving to an installed
 package cannot establish staleness. Withholding the producer hides unrelated

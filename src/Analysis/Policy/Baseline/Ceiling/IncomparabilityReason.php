@@ -21,10 +21,7 @@ enum IncomparabilityReason: string
 
     public static function measurementGap(?string $reason, RunCoverage $coverage): ?self
     {
-        // Selection is independent of evidence, even when analysis is incomplete.
-        if ($reason !== self::OutsideSelection->value && !$coverage->analysis->isComplete()) {
-            return self::AnalysisIncomplete;
-        }
-        return $reason === null ? null : self::from($reason);
+        $gap = $coverage->measurementGap($reason);
+        return $gap === null ? null : self::from($gap);
     }
 }

@@ -55,7 +55,7 @@ final readonly class EntryAbsenceProof
             && $this->coverage->subjectCoverage->withheldValue($identity->channel->code, $identity->occurrenceKey)) {
             return Absence::notCompared(IncomparabilityReason::ConfiguredValueUnjudged);
         }
-        $gap = IncomparabilityReason::measurementGap($this->ruleGaps[$identity->key()]->value ?? null, $this->coverage);
+        $gap = IncomparabilityReason::measurementGap(($this->ruleGaps[$identity->key()] ?? null)?->reason(), $this->coverage);
         if ($gap !== null) {
             return Absence::unmeasured($gap);
         }

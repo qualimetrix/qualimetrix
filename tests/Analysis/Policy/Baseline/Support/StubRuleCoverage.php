@@ -65,7 +65,7 @@ final class StubRuleCoverage
      * @param list<string> $notSelected
      * @param list<string> $disabledEverywhere
      */
-    public static function enablement(array $notSelected = [], array $disabledEverywhere = []): RuleEnablement
+    public static function enablement(array $notSelected = [], array $disabledEverywhere = [], ?SymbolLevel $onlyLevel = null): RuleEnablement
     {
         $decisions = [];
         $universe = self::universe();
@@ -79,7 +79,8 @@ final class StubRuleCoverage
                     new SelectionCellAddress($producer, $channel, $level, ChannelSelectionRole::Selectable),
                     new AuthoredCellDecision(
                         CellSwitch::On,
-                        \in_array($producer, $notSelected, true) ? CellAdmission::Filtered : CellAdmission::Direct,
+                        \in_array($producer, $notSelected, true) || ($onlyLevel !== null && $level !== $onlyLevel)
+                            ? CellAdmission::Filtered : CellAdmission::Direct,
                     ),
                     new OptionActivity(!\in_array($producer, $disabledEverywhere, true)),
                 );

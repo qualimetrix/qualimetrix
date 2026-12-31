@@ -203,15 +203,13 @@ final readonly class CurrentBoundaryMeasurement
         ChannelDeclarationRegistryInterface $declarations,
         RunCoverage $coverage,
     ): array {
-        if (!$coverage->analysis->isComplete()) {
-            return [$group === [] ? CurrentMeasurement::NOT_MEASURED : CurrentMeasurement::NOT_COMPARED, 'analysis-incomplete'];
+        $gap = $this->ruleCoverage->classify([$identity])[$identity->key()] ?? null;
+        $reason = $coverage->measurementGap($gap?->reason());
+        if ($reason !== null) {
+            return [$group === [] || $reason === 'producer-not-measured' ? CurrentMeasurement::NOT_MEASURED : CurrentMeasurement::NOT_COMPARED, $reason];
         }
         if ($declaration === null) {
             return [$group === [] ? CurrentMeasurement::NOT_MEASURED : CurrentMeasurement::REPORTED, 'channel-not-declared'];
-        }
-        $gap = $this->ruleCoverage->classify([$identity])[$identity->key()] ?? null;
-        if ($gap !== null) {
-            return [CurrentMeasurement::NOT_MEASURED, $gap->value];
         }
         if ($group !== []) {
             return [CurrentMeasurement::REPORTED, null];

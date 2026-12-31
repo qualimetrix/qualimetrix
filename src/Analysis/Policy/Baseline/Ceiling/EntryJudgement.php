@@ -55,7 +55,7 @@ final readonly class EntryJudgement
     /** @param list<\Qualimetrix\Core\Symbol\SymbolLevel> $levels */
     private function measurementGap(BaselineIdentity $identity, array $levels): ?IncomparabilityReason
     {
-        $gap = IncomparabilityReason::measurementGap($this->ruleGaps[$identity->key()]->value ?? null, $this->coverage);
+        $gap = IncomparabilityReason::measurementGap(($this->ruleGaps[$identity->key()] ?? null)?->reason(), $this->coverage);
         if ($gap !== null) {
             return $gap;
         }
