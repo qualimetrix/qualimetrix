@@ -127,7 +127,7 @@ final readonly class AnalysisResult
     private function mergedRuleExecution(self $other): ?RuleExecutionResult
     {
         return match (true) {
-            $this->ruleExecution === null => $other->ruleExecution,
+            $this->ruleExecution === null => $other->ruleExecution?->withoutPolicy(),
             $other->ruleExecution === null => $this->ruleExecution,
             default => $this->ruleExecution->merge($other->ruleExecution),
         };

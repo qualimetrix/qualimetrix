@@ -65,6 +65,12 @@ may find nothing even when it lacked evidence. The session therefore starts
 with unanswered checks and freezes known breaches alongside unresolved reasons.
 A local check can explain a violation without satisfying a project obligation.
 
+The executing slot grants permission to answer. Its validator returns the
+findings that decide the exit code. Compare their object identities and
+multiplicities with the recorded breaches before publication: a fingerprint
+alone can match a different diagnostic or lose repeated occurrences. Only
+selected policy coordinates participate in this check.
+
 ## Execution and publication
 
 **A finding assembled after rule execution obeys channel selection, but not its

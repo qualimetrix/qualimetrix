@@ -80,8 +80,10 @@ final class JsonFormatterTest extends TestCase
         $item = new \Qualimetrix\Analysis\Finding\Contract\Population\PolicyObligation('fixture', 'audit', $first->channel(), $first->level(), 'Audit');
         $ledger = new \Qualimetrix\Analysis\Finding\Population\PolicyLedger(new \Qualimetrix\Analysis\Finding\Contract\Population\PolicyCoverage(['project.yaml'], [[
             'obligation' => $item, 'state' => 'unjudged', 'reasons' => ['No answer'], 'breaches' => [],
-        ]]));
+        ]]), static fn(): bool => true);
+        $ledger->enterValidator('fixture', [$first->code]);
         $ledger->record('fixture', 'audit', ['Missing A', 'Missing B'], [$first, $second], null);
+        $ledger->verifyValidator([$second, $first]);
         $population = \Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation::empty()->withPolicy($ledger->freeze());
         $report = ReportBuilder::create()->population($population)->addFindings([$first, $second])->build();
         $data = json_decode($this->formatter->format($report, new FormatterContext(options: ['violations' => '1']))->body, true, flags: \JSON_THROW_ON_ERROR);

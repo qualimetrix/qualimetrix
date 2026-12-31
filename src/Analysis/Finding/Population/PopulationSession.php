@@ -33,10 +33,11 @@ final class PopulationSession
         $this->trace = new PopulationTrace();
     }
 
-    public function trackPolicy(?\Qualimetrix\Analysis\Finding\Contract\Population\PolicyCoverage $seed): void
+    /** @param Closure(FindingChannel): bool $validatorChannel */
+    public function trackPolicy(\Qualimetrix\Analysis\Finding\Contract\Population\PolicyCoverage $seed, Closure $validatorChannel): void
     {
-        if ($seed !== null && $this->addressedProducer === null) {
-            $this->policy = new PolicyLedger($seed);
+        if ($this->addressedProducer === null) {
+            $this->policy = new PolicyLedger($seed, $validatorChannel);
         }
     }
 

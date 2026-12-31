@@ -536,11 +536,6 @@ final class AnalysisResultTest extends TestCase
         self::assertCount(1, $merged->directives->thresholdOverrides['only2.php']);
     }
 
-    /**
-     * A silent "take the first side" would leave `$findings` as the union of
-     * both runs while `$ruleExecution` answered for only one of them —
-     * internally inconsistent in a way nothing downstream could detect.
-     */
     #[Test]
     public function itKeepsOnlyHeadPolicyThroughHostedAuditsAndHistoricalMerges(): void
     {
@@ -557,7 +552,7 @@ final class AnalysisResultTest extends TestCase
         $run = static fn($policy): AnalysisResult => AnalysisResult::fromRun(
             $fixture->measured,
             $fixture->directives,
-            new RuleExecutionResult([], [], new RuleExclusionStats(), LevelActivity::empty(), population: $empty->withPolicy($policy)),
+            new RuleExecutionResult([$finding], [$finding], new RuleExclusionStats(), LevelActivity::empty(), population: $empty->withPolicy($policy)),
             [],
             population: $empty->withPolicy($other),
         );
@@ -565,9 +560,19 @@ final class AnalysisResultTest extends TestCase
         self::assertNull($run(null)->population->policy);
         $history = $this->createResult([], coveragePrefix: 'history');
         self::assertSame($head, $run($head)->merge($history)->population->policy);
-        self::assertNull($history->merge($run($other))->population->policy);
+        $merged = $history->merge($run($other));
+        self::assertNull($merged->population->policy);
+        self::assertNotNull($merged->ruleExecution);
+        self::assertSame([$finding], $merged->ruleExecution->published);
+        self::assertNull($merged->ruleExecution->population->policy);
+        self::assertNull(AnalysisResult::fromRun($merged->measured, $merged->directives, $merged->ruleExecution, [])->population->policy);
     }
 
+    /**
+     * A silent "take the first side" would leave `$findings` as the union of
+     * both runs while `$ruleExecution` answered for only one of them —
+     * internally inconsistent in a way nothing downstream could detect.
+     */
     #[Test]
     public function itMergesBothSidesOfRuleExecutionRatherThanKeepingOnlyOne(): void
     {

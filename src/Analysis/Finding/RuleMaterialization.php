@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Finding;
 
 use Closure;
+use LogicException;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ProducerDeclaration;
 use Qualimetrix\Analysis\Finding\Contract\ConfigurationValidatorInterface;
 use Qualimetrix\Analysis\Finding\Contract\ResolvedRuleOptions;
@@ -104,11 +105,27 @@ final class RuleMaterialization
             $name = $lookup['metadata']->name;
             $ownEnabled = $enablement->runs($name) && ($restrictToProducer === null || $name === $restrictToProducer);
             if ($ownEnabled || $this->hostsAnEnabledProducer($name, $enablement, $restrictToProducer)) {
-                $active[] = $this->ruleInstances[$index] ??= ($lookup['create'])();
+                $rule = $this->ruleInstances[$index] ??= ($lookup['create'])();
+                if ($rule->getName() !== $name) {
+                    throw new LogicException("Materialized rule does not match registered producer $name.");
+                }
+                $active[] = $rule;
             }
         }
 
         return $active;
+    }
+
+    /** @return list<string> Only registered hosts may answer on behalf of classless producers. */
+    public function policyOwners(string $rule): array
+    {
+        $owners = [$rule];
+        foreach ($this->classlessProducers as $producer) {
+            if ($producer->hostRuleName === $rule) {
+                $owners[] = $producer->name;
+            }
+        }
+        return $owners;
     }
 
     /** @return list<ConfigurationValidatorInterface> */
@@ -117,7 +134,11 @@ final class RuleMaterialization
         if (!isset($this->validatorInstances[$producer])) {
             $this->validatorInstances[$producer] = [];
             foreach ($this->validatorsByProducer[$producer] ?? [] as $create) {
-                $this->validatorInstances[$producer][] = $create();
+                $validator = $create();
+                if ($validator::producerRuleName() !== $producer) {
+                    throw new LogicException("Validator does not belong to registered producer $producer.");
+                }
+                $this->validatorInstances[$producer][] = $validator;
             }
         }
 

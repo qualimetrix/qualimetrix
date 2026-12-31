@@ -637,8 +637,12 @@ controls `local` and supply `overrideReason` for displaced project controls.
 `ResolvedRuleOptions::policySeed` applies the same selection to preflight and
 execution. `PopulationSession` creates a `PolicyLedger` for a full execution.
 Check `AnalysisContext::expectsPolicy` before recording one final `recordPolicy`
-answer. Return proven breaches through the validator and pass those findings
-with the answer, including any unresolved reasons. The immutable `PolicyCoverage`
+answer. A rule can answer for itself and its explicitly hosted producers. A
+validator can answer only for its producer on its own declared audit channels.
+For each selected audit coordinate, pass the same `Finding` instances to
+`recordPolicy` and return them from `validate()`, including each occurrence
+exactly once. Order may differ. Supply unresolved reasons alongside known
+breaches. Ordinary measured excess stays in the rule's findings. The immutable `PolicyCoverage`
 on `JudgedPopulation` survives even when no population members were admitted.
 
 ## Selected rule populations

@@ -38,7 +38,10 @@ final readonly class FindingPublication implements RulePublicationInterface
     public function populationSession(RuleEnablement $enablement, ?string $restrictToProducer): PopulationSession
     {
         $session = new PopulationSession((new ChannelPublication($enablement))->publishes(...), $restrictToProducer);
-        $session->trackPolicy($this->ruleConfiguration->resolvedOptions()->policySeed($enablement->policyOmission(...)));
+        $seed = $this->ruleConfiguration->resolvedOptions()->policySeed($enablement->policyOmission(...));
+        if ($seed !== null) {
+            $session->trackPolicy($seed, fn($channel): bool => $this->ruleConfiguration->channelUniverse()->declarationFor($channel)?->isConfigurationError() === true);
+        }
         return $session;
     }
 

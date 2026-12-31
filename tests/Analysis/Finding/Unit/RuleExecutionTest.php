@@ -71,6 +71,33 @@ final class RuleExecutionTest extends TestCase
     }
 
     #[Test]
+    public function itAllowsOnlyTheRegisteredHostToAnswerForAClasslessProducer(): void
+    {
+        $hosted = new ProducerDeclaration('fixture.policy', 'fixture.host', PolicyFixtureOptions::class, 'Hosted measurement');
+        $host = $this->createRule('fixture.host', [], observe: static function (AnalysisContext $context): void {
+            if ($context->executionIdentity !== null) {
+                self::assertTrue($context->expectsPolicy('fixture.policy', 'measurement'));
+                $context->recordPolicy('fixture.policy', 'measurement');
+            }
+        });
+        $other = $this->createRule('fixture.other', [], observe: static function (AnalysisContext $context): void {
+            self::assertFalse($context->expectsPolicy('fixture.policy', 'measurement'));
+        });
+        foreach ([[$host, $other], [$other, $host]] as $rules) {
+            $execution = $this->createExecution($rules, classlessProducers: [$hosted]);
+            self::assertTrue($execution->execute($this->createMinimalContext())->population->policy?->complete);
+        }
+        $intruder = $this->createRule('fixture.intruder', [], observe: static function (AnalysisContext $context): void {
+            if ($context->executionIdentity !== null) {
+                $context->recordPolicy('fixture.policy', 'measurement');
+            }
+        });
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('fixture.policy / measurement');
+        $this->createExecution([$intruder, $host], classlessProducers: [$hosted])->execute($this->createMinimalContext());
+    }
+
+    #[Test]
     public function itJudgesExplicitPolicyOncePerHeadEvenWithNoPopulationMembers(): void
     {
         $rule = new class implements RuleInterface {
@@ -1705,11 +1732,12 @@ final class RuleExecutionTest extends TestCase
 
     /**
      * @param list<Finding> $findings
+     * @param ?Closure(AnalysisContext): void $observe
      * @param array<string, array<string, bool>> $levelActivity what the rule says its configuration lets run
      */
-    private function createRule(string $name, array $findings, array $levelActivity = []): RuleInterface
+    private function createRule(string $name, array $findings, array $levelActivity = [], ?Closure $observe = null): RuleInterface
     {
-        return new class ($name, $findings, $levelActivity) implements RuleInterface {
+        return new class ($name, $findings, $levelActivity, $observe) implements RuleInterface {
             /**
              * @param list<Finding> $findings
              * @param array<string, array<string, bool>> $activity
@@ -1718,6 +1746,7 @@ final class RuleExecutionTest extends TestCase
                 private readonly string $name,
                 private readonly array $findings,
                 private readonly array $activity,
+                private readonly ?Closure $observe,
             ) {}
 
             public function getName(): string
@@ -1745,6 +1774,9 @@ final class RuleExecutionTest extends TestCase
 
             public function analyze(AnalysisContext $context): array
             {
+                if ($this->observe !== null) {
+                    ($this->observe)($context);
+                }
                 return $this->findings;
             }
             public static function getOptionsClass(): string

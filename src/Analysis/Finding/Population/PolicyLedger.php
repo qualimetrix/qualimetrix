@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Finding\Population;
 
+use Closure;
 use LogicException;
+use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Population\PolicyCoverage;
 use Qualimetrix\Analysis\Finding\Contract\Population\PolicyObligation;
@@ -19,7 +21,17 @@ final class PolicyLedger
 
     private ?PolicyCoverage $frozen = null;
 
-    public function __construct(private readonly PolicyCoverage $seed)
+    /** @var array<string, array<string, true>> Selected validator coordinates only. */
+    private array $audits = [];
+    /** @var list<string> */
+    private array $owners = [];
+    /** @var list<string>|null Null in a rule slot. */
+    private ?array $validatorChannels = null;
+    /** @var list<Finding> Retain object identity until the validator returns. */
+    private array $recorded = [];
+
+    /** @param Closure(FindingChannel): bool $validatorChannel */
+    public function __construct(private readonly PolicyCoverage $seed, Closure $validatorChannel)
     {
         foreach ($seed->answers as $answer) {
             $item = $answer['obligation'];
@@ -27,13 +39,55 @@ final class PolicyLedger
                 $this->answers[] = $answer;
             } else {
                 $this->pending[$item->owner][$item->key] = $item;
+                if ($validatorChannel($item->channel)) {
+                    $this->audits[$item->channel->code][$item->level->value] = true;
+                }
             }
         }
     }
 
+    /** @param list<string> $owners */
+    public function enterRule(array $owners): void
+    {
+        $this->owners = $owners;
+    }
+
+    public function leaveRule(): void
+    {
+        $this->owners = [];
+    }
+
+    /** @param list<string> $channels */
+    public function enterValidator(string $owner, array $channels): void
+    {
+        $this->owners = [$owner];
+        $this->validatorChannels = $channels;
+    }
+
+    /** @param list<Finding> $findings */
+    public function verifyValidator(array $findings): void
+    {
+        $returned = array_filter($findings, fn(Finding $finding): bool => isset($this->audits[$finding->code][$finding->level()->value]));
+        $expected = array_map(spl_object_id(...), $this->recorded);
+        $actual = array_map(spl_object_id(...), $returned);
+        sort($expected);
+        sort($actual);
+        if ($expected !== $actual) {
+            throw new LogicException('Recorded policy breaches must match returned validator findings for ' . $this->owners[0] . '.');
+        }
+        $this->recorded = [];
+        $this->owners = [];
+        $this->validatorChannels = null;
+    }
+
     public function expects(string $owner, string $key): bool
     {
-        return $this->frozen === null && isset($this->pending[$owner][$key]);
+        $item = $this->pending[$owner][$key] ?? null;
+        if ($this->frozen !== null || $item === null || !\in_array($owner, $this->owners, true)) {
+            return false;
+        }
+        $audit = isset($this->audits[$item->channel->code][$item->level->value]);
+        return $this->validatorChannels === null ? !$audit : $audit && \in_array($item->channel->code, $this->validatorChannels, true);
     }
 
     /**
@@ -45,9 +99,13 @@ final class PolicyLedger
         if ($this->frozen !== null) {
             throw new LogicException('Policy coverage has already been published.');
         }
-        $item = $this->pending[$owner][$key] ?? throw new LogicException("Unexpected or duplicate policy answer: $owner / $key.");
+        if (!$this->expects($owner, $key) || ($breaches !== [] && $this->validatorChannels === null)) {
+            throw new LogicException("Unauthorized, unexpected or duplicate policy answer: $owner / $key.");
+        }
+        $item = $this->pending[$owner][$key];
         self::validateReasons($reasons, $skipped, $breaches);
         $details = self::details($item, $breaches);
+        array_push($this->recorded, ...$breaches);
         unset($this->pending[$owner][$key]);
         $this->answers[] = [
             'obligation' => $item,
@@ -90,13 +148,16 @@ final class PolicyLedger
 
     public function freeze(): PolicyCoverage
     {
+        if ($this->owners !== []) {
+            throw new LogicException('Cannot freeze policy coverage before the executing slot finishes.');
+        }
         if ($this->frozen !== null) {
             return $this->frozen;
         }
         $answers = $this->answers;
         foreach ($this->seed->answers as $answer) {
             $item = $answer['obligation'];
-            if ($this->expects($item->owner, $item->key)) {
+            if (isset($this->pending[$item->owner][$item->key])) {
                 $answers[] = $answer;
             }
         }
