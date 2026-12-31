@@ -53,10 +53,12 @@ final class RuleExecution implements RuleExecutionInterface
             // was while the diagnostics lived in the rule class.
             $spanName = 'rule.' . $ruleName;
             $profiler->start($spanName, 'rules');
+            $population->policy?->enterRule($this->materialization->policyOwners($ruleName));
             $ruleFindings = $rule->analyze($context);
+            $population->policy?->verifyRule($ruleFindings);
             $this->publication->prepareSnapshot();
             foreach ($this->materialization->validatorsFor($ruleName) as $validator) {
-                $ruleFindings = [...$ruleFindings, ...$this->validate($validator, $context)];
+                $ruleFindings = [...$ruleFindings, ...$this->validate($validator, $context, $population->policy)];
             }
             $profiler->stop($spanName);
 
@@ -91,9 +93,10 @@ final class RuleExecution implements RuleExecutionInterface
      *
      * @return list<Finding>
      */
-    private function validate(ConfigurationValidatorInterface $validator, AnalysisContext $context): array
+    private function validate(ConfigurationValidatorInterface $validator, AnalysisContext $context, ?Population\PolicyLedger $policy): array
     {
         $declared = $validator::channelDeclarations();
+        $policy?->enterValidator($validator::producerRuleName(), array_keys($declared));
         $findings = $validator->validate($context);
 
         foreach ($findings as $finding) {
@@ -112,6 +115,7 @@ final class RuleExecution implements RuleExecutionInterface
             ));
         }
 
+        $policy?->verifyValidator($findings);
         return $findings;
     }
 

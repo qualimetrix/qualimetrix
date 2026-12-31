@@ -21,7 +21,7 @@ final class PopulationTrace
 
     private ?JudgedPopulation $frozen = null;
 
-    /** @var list<array{channel:string, option:string, pattern:string, occurrence:string, installed:list<string>}> */
+    /** @var list<array{channel:string, option:string, pattern:string, occurrence:string}> */
     private array $withheld = [];
 
     public function record(string $producer, FindingChannel $channel, SymbolLevel $level, PopulationIdentity $identity, ?string $gate, ?string $reason, bool $dataGap = true): void

@@ -116,7 +116,8 @@ implements the contract; when dependency evidence already carries that type,
 findings preserve the same object identity.
 
 `DependencyGraphBuilderInterface` accepts dependency occurrences together with
-named `ClassLikeDeclaration` facts. The facts retain degree-zero declarations,
+named `ClassLikeDeclaration` facts. `isClass()` distinguishes PHP classes from
+interfaces, traits and enums. The facts retain degree-zero declarations,
 their exact `DeclarationPath`, declaration kind, direct `__toString()` state and
 trait-alias state. Each fact also has an independent logical projection for
 graph canonicalization. Rewriting that projection never rewrites the exact

@@ -22,6 +22,7 @@ state.
 Coupling/
 ├── Cbo/
 │   ├── CboFindingText.php
+│   ├── CboLimitValidator.php
 │   ├── CboOptions.php
 │   ├── CboRule.php
 │   ├── ClassCboOptions.php
@@ -33,7 +34,6 @@ Coupling/
 ├── Configuration/
 │   ├── CouplingSection.php
 │   ├── FrameworkNamespaceSelectorParser.php
-│   ├── NamespaceThresholds.php
 │   └── ThresholdSources.php
 ├── Contract/
 │   └── Configuration/
@@ -47,6 +47,7 @@ Coupling/
 ├── Efferent/
 │   ├── ClassEfferentOptions.php
 │   ├── EfferentLimit.php
+│   ├── EfferentLimitValidator.php
 │   ├── EfferentOptions.php
 │   ├── EfferentRule.php
 │   └── NamespaceEfferentOptions.php
@@ -58,10 +59,16 @@ Coupling/
 ├── NamespaceLimit/
 │   ├── LimitAudit.php
 │   ├── LimitedCoupling.php
+│   ├── LimitMetric.php
 │   ├── LimitMiss.php
+│   ├── LimitValidator.php
 │   ├── NamespaceBand.php
 │   ├── NamespaceLimit.php
 │   ├── NamespaceLimits.php
+│   ├── NamespaceMeasurements.php
+│   ├── NamespaceObligations.php
+│   ├── NamespaceRoster.php
+│   ├── NamespaceSelection.php
 │   └── ReadsNamespaceLimits.php
 ├── Rfc/
 │   ├── RfcBodyResponses.php
@@ -617,17 +624,37 @@ selection and overrides. An unjudged subject can show configured options;
 only an observed comparison establishes that the rule applied them.
 
 `Configuration/ThresholdSources` keeps each winning scalar origin through selection and overrides.
-`NamespaceThresholds` freezes the comparison for Finding. Distance
+Finding's `NamespaceThresholds` freezes the comparison. Distance
 keeps its inclusion list in `DistanceOptions`; `DistanceNamespaces` owns
 selector validation. For Ce and CBO, `ReadsNamespaceLimits` reads each concrete
 class's fallback, `NamespaceBand` selects the pair and
-`LimitedCoupling` supplies the shared audit switch and scope heads.
+`LimitedCoupling` supplies the shared audit switch, scope heads and limits.
+`LimitMetric` pairs each producer with its audit channel. `LimitValidator`
+checks that the injected options belong to that producer before using them.
+`NamespaceLimits` validates selector spelling even on removals. Configuration
+consumes `false` at the exact key and retains the removal writer.
+`NamespaceSelection` checks the mode after activation, independently for the
+project and invocation. A null result of `NamespaceBand::forNamespace()` skips
+the subject before admission and comparison. Both rules record the selected
+options (or the ignored fallback on a miss) for the watched subject before
+this return. The selection retains the mode writer and effective removal
+origins across named pair selection and threshold overrides.
+`NamespaceObligations` reconciles selector witnesses and measurement coverage
+before rule filtering. Local measurements never certify a changed project band.
 `NamespaceLimits` validates complete pairs in every layer and picks exact
 before deepest subtree. A resolved pair opts the namespace level in, unless
-disabled. `LimitAudit` tests every selector against the canonical aggregates
-owning named declarations. `LimitMiss` keeps occurrence identity stable across
-writer changes. Each producer declares its own project warning; the active
+disabled. `LimitAudit` tests every selector against `NamespaceRoster`, which
+joins exact declarations to graph facts independently of aggregate rows.
+`NamespaceMeasurements` reconciles each selected namespace with a real
+comparison or a verified size exclusion and reports source gaps from the
+measured scope. `LimitMiss` names the canonical spelling when a selector
+matches only a variant and keeps occurrence identity stable across writer
+changes. `CboLimitValidator` and `EfferentLimitValidator` declare the
+project audit channels. A proven miss is a configuration error, including for
+installed limits. An observed witness stands even with incomplete scope. Active
 selectors request scope evidence via `NamespaceLimitOptionsInterface`.
+The validator records `selector:` followed by the displayed selector on its
+producer when the execution requests that answer.
 
 Class CBO is active by default. `NamespaceCboOptions` defaults to inactive
 without changing either namespace measurement in a full run. An explicit

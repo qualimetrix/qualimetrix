@@ -39,6 +39,18 @@ the types of nested namespaces more than once.
 
 ## Which limits exist
 
+**Keep selector witnesses separate from measurement coverage.** A named type
+below the size gate can prove that a selector binds. The same run may omit an
+incoming consumer and cannot certify the measurement. Count declarations
+independently of aggregate rows. When extra roots change canonical casing,
+withhold a miss if an original spelling could have matched.
+
+**Require complete source coverage for both Ce and CBO.** An unread file may
+declare more types in the measured namespace, adding outgoing dependencies.
+Even when the removal survey locates only other namespaces, it cannot rule out
+dependencies introduced through a trait. CBO also needs every incoming consumer.
+The survey can settle a selector miss independently of either measurement.
+
 **Keep the winning writer on each threshold.** The two fallback axes can
 come from different files or CLI options. Even for a named pair, the map's
 contributors can include an earlier import replaced locally. Read the
@@ -50,6 +62,12 @@ matching prefix wins, so moving a key between files cannot change specificity.
 The selector addresses each own namespace separately. A smaller package still
 binds a selector even when its size prevents a finding. Counting synthetic
 parents would silently accept an exact key that can never affect a type.
+
+**A proven missing selector is a configuration error.** Accepting the miss as
+code debt would let a rename silently disable a budget. A project can replace
+or remove an installed pair, so its writer explains where to edit the policy
+without changing the verdict. Missing source evidence withholds only the
+negative answer. Measured excess stays eligible for a baseline ceiling.
 
 **The namespace level of `coupling.cbo` is off until the project configures it.**
 Moving a class next to its dependency lowers this number without removing a

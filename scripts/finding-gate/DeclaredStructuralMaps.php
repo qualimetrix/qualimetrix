@@ -35,7 +35,7 @@ final class DeclaredStructuralMaps
 
     // Pin the entire candidate document, including the clauses with no legacy representation.
     private const array PROJECTIONS = [
-        'namespace-limits' => ['rules', 'rules', '27e9fcc4280a2da8ecf948917bc1e302dbe2887029eeff8995191b6a8e2e6b0e'],
+        'namespace-limits' => ['rules', 'rules', 'eb58b0c1483e841bfe5cddaf819824793e8e94c7e83ea41197064432a992b922'],
         'contract-leak' => ['architecture.layers', 'architecture.layers', '312a72c0d162955094206501f14347fc23bd2e2b442776582a6abb76b4b4c221'],
         'efferent' => ['rules', 'rules', 'e903a7e05741c342c26fb2bfb8b20acb4ddb2103b7e96754ec5c1bd50c46e3d7'],
         'forbidden-reach' => ['architecture.views.domains', 'architecture.views.domains', '9e6284e666643ceec1e9746dfb35d200c865e88ae3b28ba1eaf3ed2ffc9f7d03'],
@@ -195,7 +195,7 @@ final class DeclaredStructuralMaps
             } elseif ($row['shape'] === 'forbidden-reach') {
                 unset($item['forbid_reach']);
             } elseif ($row['shape'] === 'namespace-limits') {
-                unset($item['coupling.cbo']['namespace']['limits'], $item['coupling.ce']['namespace']['limits']);
+                unset($item['coupling.cbo']['namespace']['selection'], $item['coupling.ce']['namespace']['selection']);
             } elseif ($row['shape'] === 'efferent') {
                 unset($item['coupling.ce']);
             } elseif ($row['shape'] === 'unreached-declaration') {

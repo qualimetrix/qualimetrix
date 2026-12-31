@@ -14,8 +14,8 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
 use Qualimetrix\Analysis\Configuration\Document\DocumentComposer;
-use Qualimetrix\Analysis\Configuration\Document\EmptyListOverrides;
-use Qualimetrix\Analysis\Configuration\Document\LayerMerge;
+use Qualimetrix\Analysis\Configuration\Document\Merge\EmptyListOverrides;
+use Qualimetrix\Analysis\Configuration\Document\Merge\LayerMerge;
 use Qualimetrix\Analysis\Configuration\Document\Resolved\ResolvedScalar;
 use Qualimetrix\Tests\Analysis\Configuration\Fixtures\Document\SampleDocument;
 

@@ -44,6 +44,14 @@ final class RunCoverage
         public readonly SubjectCoverageFacts $subjectCoverage,
     ) {}
 
+    /** Selection is independent of evidence, even when analysis is incomplete. */
+    public function measurementGap(?string $ruleReason): ?string
+    {
+        return $ruleReason !== 'outside-selection' && !$this->analysis->isComplete()
+            ? 'analysis-incomplete'
+            : $ruleReason;
+    }
+
     public function hasFile(RelativePath $file): ProjectEntryPresence
     {
         $key = $file->value();

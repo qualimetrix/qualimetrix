@@ -269,6 +269,10 @@ final class FromArrayKeyReader
 
         foreach ($this->finder->find($body, static fn(Node $node): bool => true) as $node) {
             $guarded = $callSiteGuarded || isset($this->guarded[spl_object_id($node)]);
+            if ($node instanceof Assign && $node->var instanceof Variable && \is_string($node->var->name)
+                && $node->expr instanceof MethodCall && $this->isConfig($node->expr, $configVariable)) {
+                $this->walkMethod($method, $node->var->name, $guarded);
+            }
             $this->inspect($node, $configVariable, $guarded);
         }
     }
@@ -313,7 +317,10 @@ final class FromArrayKeyReader
                 $this->reading->blind('nested-delegation', 'atLevel line ' . $node->getStartLine());
                 return;
             }
-            if (!\in_array($method, ['boolean', 'integer', 'number', 'text', 'list', 'map', 'strings', 'node', 'writtenBy'], true)) {
+            if ($method === 'authored' || $method === 'projectPolicy') {
+                return;
+            }
+            if (!\in_array($method, ['boolean', 'integer', 'number', 'text', 'list', 'map', 'strings', 'node', 'writtenBy', 'removedEntries'], true)) {
                 $this->reading->blind('opaque-sink', 'carrier method line ' . $node->getStartLine());
                 return;
             }
@@ -592,6 +599,9 @@ final class FromArrayKeyReader
 
     private function isConfig(Node $node, string $configVariable): bool
     {
+        if ($node instanceof MethodCall && $node->name instanceof Identifier && \in_array($node->name->toString(), ['authored', 'projectPolicy'], true)) {
+            return $this->isConfig($node->var, $configVariable);
+        }
         return $node instanceof Variable && $node->name === $configVariable;
     }
 

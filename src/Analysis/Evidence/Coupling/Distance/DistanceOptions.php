@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\Coupling\Distance;
 
-use Qualimetrix\Analysis\Evidence\Coupling\Configuration\NamespaceThresholds;
 use Qualimetrix\Analysis\Evidence\Coupling\Configuration\ThresholdSources;
+use Qualimetrix\Analysis\Finding\Contract\Rule\NamespaceThresholds;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\BandDirection;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
 
@@ -94,7 +94,7 @@ final readonly class DistanceOptions extends NamespaceThresholds implements Rule
         return [
             'warning' => $this->maxDistanceWarning,
             'error' => $this->maxDistanceError,
-            'sources' => $this->sources,
+            'sources' => $this->sources->axes(),
             'minTypeCount' => $this->minTypeCount,
             'includeNamespaces' => array_map(static fn(NamespacePattern $pattern): string => $pattern->definition->display(), $this->includeNamespaces ?? []),
         ];

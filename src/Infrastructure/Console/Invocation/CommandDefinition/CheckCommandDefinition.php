@@ -146,6 +146,12 @@ final class CheckCommandDefinition
                 'Write output to file instead of stdout; an existing file is written in place',
             )
             ->addOption(
+                'strict-policy',
+                null,
+                InputOption::VALUE_NONE,
+                'Require proof of all configured project obligations. No paths or policy overrides. Missing or filtered requirements: exit 3; unresolved evidence: exit 4.',
+            )
+            ->addOption(
                 'fail-on',
                 null,
                 InputOption::VALUE_REQUIRED,

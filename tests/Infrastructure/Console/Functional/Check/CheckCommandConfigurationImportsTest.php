@@ -41,6 +41,65 @@ final class CheckCommandConfigurationImportsTest extends TestCase
     }
 
     #[Test]
+    public function itRefusesStrictWithoutObligationsBeforeClaimingTargets(): void
+    {
+        $targets = ['report.json', 'profile.json', 'run.log'];
+        foreach ($targets as $target) {
+            file_put_contents($this->directory . '/' . $target, 'original');
+        }
+        try {
+            $process = $this->qmx('--strict-policy', '--format=json', '--fail-on=none', '--profile=profile.json', '--log-file=run.log', '--output=report.json');
+            self::assertSame(3, $process->getExitCode());
+            $diagnostic = $process->getOutput() . $process->getErrorOutput();
+            self::assertStringContainsString('source: defaults, sub/base.yaml, sub/qmx.yaml, required: 0', $diagnostic);
+            foreach ($targets as $target) {
+                self::assertSame('original', file_get_contents($this->directory . '/' . $target));
+            }
+        } finally {
+            foreach ($targets as $target) {
+                unlink($this->directory . '/' . $target);
+            }
+        }
+        $ordinary = $this->qmx('--format=json');
+        self::assertSame(0, $ordinary->getExitCode());
+        self::assertArrayNotHasKey('policy', json_decode($ordinary->getOutput(), true, flags: \JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function itReportsProjectImportsWithoutInvocationOverridesAsPolicySources(): void
+    {
+        file_put_contents($this->directory . '/sub/team.yaml', "fail_on: none\n");
+        file_put_contents($this->directory . '/sub/base.yaml', <<<'YAML'
+            imports: [strict]
+            paths: [src]
+            rules:
+              coupling.ce:
+                namespace:
+                  enabled: true
+                  selection: all
+                  limits:
+                    'exact:Demo': {warning: 3, error: 5}
+            YAML);
+
+        $process = $this->qmx('--format=json', '--preset=./sub/team.yaml');
+        self::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
+        $report = json_decode($process->getOutput(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame(['defaults', 'strict', 'sub/base.yaml', 'sub/qmx.yaml'], $report['policy']['sources']);
+    }
+
+    #[Test]
+    public function itRefusesAuthoredNarrowingIncludingHiddenAliasesAndEquivalentPaths(): void
+    {
+        foreach (['src', '--cyclomatic-warning=10', '--circular-deps', '--report-strict', '--only-rule=complexity.*', '--preset=strict', '--include-generated', '--no-suppression-annotations'] as $option) {
+            $process = $this->qmx('--strict-policy', '--format=json', $option);
+            self::assertSame(3, $process->getExitCode(), $option);
+            $error = json_decode($process->getOutput(), true, flags: \JSON_THROW_ON_ERROR)['error'];
+            self::assertStringContainsString('--strict-policy', $error);
+            self::assertStringContainsString($option === 'src' ? 'positional paths' : explode('=', $option)[0], $error);
+        }
+    }
+
+    #[Test]
     public function itReadsTheImportBesideTheConfigFileAndItsPathsFromTheWorkingDirectory(): void
     {
         $json = $this->qmx('--format=json');

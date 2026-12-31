@@ -216,9 +216,9 @@ final class RunConfigurationResolverTest extends TestCase
         yield 'rule channel regex only' => [$rule(['suppress_namespace_channels' => ['coupling.cbo.class' => [['regex' => '/x/']]]]), false];
         yield 'rule paths only' => [$rule(['suppress_paths' => [['subtree' => 'src']]]), false];
         yield 'rule thresholds only' => [$rule(['class' => ['warning' => 10, 'error' => 20]]), false];
-        yield 'named namespace pair' => [$rule(['namespace' => ['limits' => ['exact:App' => ['warning' => 0, 'error' => 0]]]]), true];
-        yield 'bare namespace key' => [$rule(['namespace' => ['limits' => ['subtree:App' => null]]]), false];
-        yield 'empty namespace limits' => [$rule(['namespace' => ['limits' => []]]), false];
+        yield 'named namespace pair' => [$rule(['namespace' => ['selection' => 'all', 'limits' => ['exact:App' => ['warning' => 0, 'error' => 0]]]]), true];
+        yield 'bare namespace key' => [$rule(['namespace' => ['selection' => 'all', 'limits' => ['subtree:App' => null]]]), false];
+        yield 'empty namespace limits' => [$rule(['namespace' => ['selection' => 'all', 'limits' => []]]), false];
     }
 
     /** @param array<string, mixed> $values */

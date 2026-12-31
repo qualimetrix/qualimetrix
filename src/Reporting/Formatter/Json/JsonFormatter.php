@@ -58,6 +58,7 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
             'projectScope' => $report->projectScope?->toArray(),
             'configurationDiagnostics' => $report->configurationDiagnostics,
             'baseline' => $report->selection->baselineDocument(),
+            ...$this->policyFields($report),
             'abstentions' => $this->populationDocument($report),
             ...$this->metricSections($report, $context, $topN),
             'violations' => $this->formatViolations($outputFindings, $context, $report),
@@ -124,6 +125,29 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
             ),
             'topIssues' => $this->formatTopIssues($report, $context),
         ];
+    }
+
+    /** @return array<string, mixed> */
+    private function policyFields(Report $report): array
+    {
+        $policy = $report->population->policy;
+        if ($policy === null) {
+            return [];
+        }
+        $rows = [];
+        foreach ($policy->answers as $answer) {
+            $item = $answer['obligation'];
+            $rows[] = [
+                'owner' => $item->owner, 'key' => $item->key, 'label' => $item->label,
+                'channel' => $item->channel->code, 'level' => $item->level->value, 'local' => $item->local,
+                'state' => $answer['state'], 'reasons' => $answer['reasons'], 'breaches' => $answer['breaches'],
+                'outside' => $answer['outside'] ?? 0,
+            ];
+        }
+        return ['policy' => [
+            'sources' => $policy->sources, 'required' => $policy->required, 'evaluated' => $policy->evaluated,
+            'skipped' => $policy->skipped, 'unjudged' => $policy->unjudged, 'obligations' => $rows,
+        ]];
     }
 
     /** @return list<array{producer: string, channel: string, level: string, gate: string, reason: string, unit: string, count: int, examples: list<string>, dataGap: bool}> */

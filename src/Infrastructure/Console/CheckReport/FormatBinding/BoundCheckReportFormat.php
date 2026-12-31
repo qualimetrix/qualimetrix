@@ -10,4 +10,9 @@ use Qualimetrix\Reporting\Contract\Formatting\FormatterInterface;
 final readonly class BoundCheckReportFormat
 {
     public function __construct(public FormatterInterface $formatter, public FormatterContext $context) {}
+
+    public function includesPolicy(): bool
+    {
+        return \in_array($this->formatter->getName(), ['text', 'summary', 'health', 'json'], true);
+    }
 }

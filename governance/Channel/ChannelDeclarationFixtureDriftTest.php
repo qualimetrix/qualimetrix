@@ -178,19 +178,17 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
     /**
      * The reclassification itself, pinned as a closed list.
      *
-     * Only the layer-policy and the inline-directive diagnostics listed below
+     * The layer, inline directive and namespace limit diagnostics listed below
      * report a configuration mistake rather than code debt. The list is
      * load-bearing in both directions: one more would mean something acquired
      * an unacceptable-as-debt status without the argument for it, and a
      * missing one would mean a diagnostic drifted back to being ratchetable.
      *
-     * The two negative assertions name the sibling channels of the very same
-     * two rules, because those are the ones a future edit is most likely to
-     * sweep along by analogy: a forbidden dependency edge is real code debt,
-     * and a suppression that stopped firing is ordinary cleanup.
+     * The negative assertions keep ordinary code debt and cleanup distinct
+     * from configuration errors, even within the same producer.
      */
     #[Test]
-    public function itDeclaresConfigurationErrorForExactlyTheLayerPolicyAndDirectiveDiagnostics(): void
+    public function itDeclaresConfigurationErrorsOnlyForExplicitValidatorChannels(): void
     {
         $configurationErrors = [];
 
@@ -213,6 +211,8 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
                 'architecture.potential-shadow',
                 'architecture.unreachable-layer',
                 'architecture.view-refinement',
+                'coupling.unmatched-cbo-limit',
+                'coupling.unmatched-ce-limit',
             ],
             $configurationErrors,
         );
@@ -231,6 +231,9 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
             . ' mistake. Classifying it as a configuration error would fail every project that fixed a violation'
             . ' and left the annotation behind.',
         );
+        foreach (['coupling.cbo', 'coupling.ce', 'coupling.unmatched-framework-namespace'] as $ordinary) {
+            self::assertNotContains($ordinary, $configurationErrors);
+        }
     }
 
     /**

@@ -173,6 +173,13 @@ least one service. The refusal names the empty tag and its required minimum.
 Tags outside that table have no implicit floor; a partial fixture container
 running an individual pass does not inherit the product table.
 
+`EvidenceRegistration::ruleOptions` resolves the producer-specific service
+reference through `RuleOptionsCompilerPass::optionsServiceIdForRule`. Coupling
+injects it into each namespace limit validator. Architecture wraps the same
+reference in a deferred lookup for layer evidence.
+The validator tag supplies the unmatched channel to both execution and the
+static channel registry. The framework namespace audit remains a rule.
+
 `RuleCompilerPass` and `RuleRegistryCompilerPass` order executable producers by
 lexicographic `NAME` before publishing materialization and metadata catalogs.
 This defines execution order and keeps catalog order stable across registration

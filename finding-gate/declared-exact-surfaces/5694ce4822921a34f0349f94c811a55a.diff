@@ -1,0 +1,20 @@
+--- candidate
++++ reference (mapped)
+@@ -1,7 +1,7 @@
+-visible 416
+-::error title=coupling.unmatched-cbo-limit::The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-::error title=coupling.unmatched-ce-limit::The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-
+-invocation-format:github 416
+-::error title=coupling.unmatched-cbo-limit::The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-::error title=coupling.unmatched-ce-limit::The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
++visible 420
++::warning title=coupling.unmatched-cbo-limit::The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
++::warning title=coupling.unmatched-ce-limit::The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
++
++invocation-format:github 420
++::warning title=coupling.unmatched-cbo-limit::The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
++::warning title=coupling.unmatched-ce-limit::The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+@@ -12,1 +12,1 @@
+-2
++0

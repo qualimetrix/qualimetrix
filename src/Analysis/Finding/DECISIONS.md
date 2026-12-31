@@ -58,6 +58,19 @@ wording a refusal and building the document schema stay in private classes.
 Methods on the form itself were rejected: the public type would import its own
 implementation and close a dependency cycle.
 
+## Policy coverage
+
+Only an explicit producer declaration creates obligations. A selected validator
+may find nothing even when it lacked evidence. The session therefore starts
+with unanswered checks and freezes known breaches alongside unresolved reasons.
+A local check can explain a violation without satisfying a project obligation.
+
+The executing slot grants permission to answer. Its validator returns the
+findings that decide the exit code. Compare their object identities and
+multiplicities with the recorded breaches before publication: a fingerprint
+alone can match a different diagnostic or lose repeated occurrences. Only
+selected policy coordinates participate in this check.
+
 ## Execution and publication
 
 **A finding assembled after rule execution obeys channel selection, but not its
@@ -102,7 +115,8 @@ project cannot remove it.** A finding would only push the project to disable the
 channel. Rejected: skipping every imported value, which loses typo
 detection in a split configuration; a lower severity, equally unactionable.
 Accepted limit: a shared configuration delivered other than through
-Composer is judged as the project's own.
+Composer is judged as the project's own. Namespace limits are removable by
+the project, so their validators judge package and project values alike.
 
 **Subjects a rule could not judge are reported apart from findings.** An empty list of
 findings can mean healthy code, a missing metric or a population left out by a

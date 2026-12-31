@@ -9,7 +9,7 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
-use Qualimetrix\Analysis\Finding\Contract\Population\ContextGuard;
+use Qualimetrix\Analysis\Finding\Contract\Population\DeclaresPopulationGates;
 use Qualimetrix\Analysis\Finding\Contract\Population\GateInput;
 
 use Qualimetrix\Analysis\Finding\Contract\Population\PopulationGate;
@@ -24,6 +24,8 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 /** Reports authored method exclusions absent from a whole-project method universe. */
 final class LcomExcludedMethods
 {
+    use DeclaresPopulationGates;
+
     /**
      * @return list<Finding>
      */
@@ -65,12 +67,11 @@ final class LcomExcludedMethods
     /** @return list<PopulationGate> */
     public static function populationGates(): array
     {
-        return [new PopulationGate(
+        return [self::projectContextGate(
             'method-universe',
-            new FindingChannel('cohesion.unmatched-exclude-method'),
-            SymbolLevel::Project,
+            'cohesion.unmatched-exclude-method',
             'configured-method-selector',
-            new ContextGuard('namespaceClaimsJudged'),
+            'namespaceClaimsJudged',
             'The project method universe is not judged.',
         )];
     }

@@ -24,6 +24,7 @@ final class NamespaceExplanationTest extends TestCase
         rules:
           coupling.ce:
             namespace:
+              selection: all
               limits:
                 'subtree:App': {warning: 1, error: 1}
                 'exact:App\Billing': {warning: 2, error: 3}
@@ -65,6 +66,8 @@ final class NamespaceExplanationTest extends TestCase
         self::assertSame('own-types', $distance['gate']);
         self::assertSame([1, 2, 3, 'below'], [$ce['value'], $ce['band']['warning'], $ce['band']['error'], $ce['evaluation']]);
         self::assertSame('exact:App\Billing', $ce['band']['selector']);
+        self::assertSame('all', $ce['mode']);
+        self::assertSame('default', $cbo['modeSource']['kind']);
         self::assertStringContainsString('policy.yaml', $ce['next']['source']['name']);
         self::assertSame('file', $ce['next']['source']['kind']);
         self::assertSame('qmx.yaml', $ce['next']['source']['imported_by']['name']);
@@ -86,9 +89,118 @@ final class NamespaceExplanationTest extends TestCase
     }
 
     #[Test]
+    public function itExplainsOutsideBeforeAdmissionAndPreservesPublicationFilters(): void
+    {
+        file_put_contents('policy.yaml', <<<'YAML'
+            rules:
+              coupling.ce:
+                namespace: &policy
+                  selection: named
+                  threshold: 1
+                  limits:
+                    'exact:App': {warning: 2, error: 3}
+                    'exact:App\Billing': {warning: 4, error: 5}
+              coupling.cbo:
+                namespace: *policy
+            YAML);
+        file_put_contents('qmx.yaml', <<<'YAML'
+            imports: [policy.yaml]
+            rules:
+              coupling.ce:
+                namespace: &remove
+                  limits:
+                    'exact:App\Billing': false
+              coupling.cbo:
+                namespace: *remove
+            YAML);
+        [$cbo, $ce, $distance] = $this->explain()['decisions'];
+        self::assertArrayNotHasKey('mode', $distance);
+        foreach ([$ce, $cbo] as $row) {
+            self::assertSame('outside', $row['selection']);
+            self::assertSame('no-matching-limit', $row['cause']);
+            self::assertSame('not-judged', $row['eligibility']);
+            self::assertSame('named', $row['mode']);
+            self::assertSame('qmx.yaml', $row['modeSource']['imported_by']['name']);
+            self::assertSame('exact:App\Billing', $row['removed'][0]['selector']);
+            self::assertSame('qmx.yaml', $row['removed'][0]['source']['name']);
+            self::assertTrue($row['fallbackIgnored']);
+            self::assertSame(1, $row['band']['warning']);
+            self::assertFalse($row['applied']);
+            foreach (['reason', 'gate', 'evaluation', 'next', 'disposition'] as $field) {
+                self::assertNull($row[$field]);
+            }
+        }
+        $args = ['subject' => self::SUBJECT, '--channel' => 'coupling.ce'];
+        $text = $this->command(BaselineExplainCommand::class, $args);
+        foreach (['outside — no-matching-limit', 'named (', 'policy.yaml', 'exact:App\Billing', 'ignored:       fallback warning=1'] as $fragment) {
+            self::assertStringContainsString($fragment, $text);
+        }
+        $all = $this->explain([...$args, '--rule-opt' => ['coupling.ce:namespace.selection=all']])['decisions'][0];
+        self::assertSame('all', $all['mode']);
+        self::assertStringContainsString('--rule-opt', $all['modeSource']['name']);
+        self::assertFalse($all['fallbackIgnored']);
+        self::assertSame('error', $all['evaluation']);
+        $filtered = $this->explain([...$args, '--only-rule' => ['coupling.cbo']])['decisions'][0];
+        self::assertSame('filtered', $filtered['selection']);
+        self::assertNotSame('no-matching-limit', $filtered['cause']);
+        file_put_contents('qmx.yaml', "\n    enabled: false\n", \FILE_APPEND);
+        self::assertSame('disabled', $this->explain(['--channel' => 'coupling.cbo'])['decisions'][0]['selection']);
+    }
+
+    #[Test]
+    public function itKeepsImportedSourcesOnOneTextLineAndPreservesTheirJsonNames(): void
+    {
+        if (\PHP_OS_FAMILY === 'Windows') {
+            self::markTestSkipped('Windows forbids line feeds in file names.');
+        }
+        $name = "remove\nsecond.yaml";
+        file_put_contents('policy.yaml', str_replace('selection: all', 'selection: named', self::POLICY));
+        file_put_contents($name, "imports: [policy.yaml]\nrules:\n  coupling.ce:\n    namespace:\n      limits:\n        'exact:App\\Billing': false\n");
+        file_put_contents('qmx.yaml', 'imports: ["remove\nsecond.yaml"]');
+        $args = ['subject' => self::SUBJECT, '--channel' => 'coupling.ce'];
+        $row = $this->explain($args)['decisions'][0];
+        self::assertSame($name, $row['modeSource']['imported_by']['name']);
+        self::assertSame($name, $row['removed'][0]['source']['name']);
+
+        $text = $this->command(BaselineExplainCommand::class, $args);
+        self::assertStringNotContainsString($name, $text);
+        foreach (['mode:', 'removed:', 'applied:'] as $label) {
+            self::assertMatchesRegularExpression('/' . $label . '.*' . preg_quote('remove\nsecond.yaml', '/') . '/', $text);
+        }
+        file_put_contents($name, "imports: [policy.yaml]\nrules:\n  coupling.ce:\n    namespace: {enabled: false}\n");
+        $disabled = $this->command(BaselineExplainCommand::class, $args);
+        self::assertStringNotContainsString($name, $disabled);
+        self::assertMatchesRegularExpression('/selection:.*disabled.*' . preg_quote('remove\nsecond.yaml', '/') . '/', $disabled);
+    }
+
+    #[Test]
+    public function itUsesTheSurvivingSubtreeThenTheRestoredNamedPairBeforeTheSizeGate(): void
+    {
+        file_put_contents('policy.yaml', strtr(self::POLICY, [
+            'coupling.ce' => 'coupling.cbo',
+            'coupling.cbo' => 'coupling.ce',
+            'selection: all' => 'selection: named',
+        ]));
+        file_put_contents('remove.yaml', "imports: [policy.yaml]\nrules:\n  coupling.cbo:\n    namespace:\n      limits:\n        'exact:App\\Billing': false\n");
+        file_put_contents('qmx.yaml', "imports: [remove.yaml]\n");
+        $args = ['--channel' => 'coupling.cbo', 'paths' => ['src/Invoice.php']];
+        $row = $this->explain($args)['decisions'][0];
+        self::assertSame('selected', $row['selection']);
+        self::assertSame('subtree:App', $row['band']['selector']);
+        self::assertSame('own-classes', $row['gate']);
+        self::assertSame('qmx.yaml', $row['removed'][0]['source']['imported_by']['name']);
+        file_put_contents('qmx.yaml', "rules:\n  coupling.cbo:\n    namespace:\n      limits:\n        'exact:App\\Billing': {warning: 6, error: 7}\n", \FILE_APPEND);
+        $restored = $this->explain($args)['decisions'][0];
+        self::assertSame([], $restored['removed']);
+        self::assertSame('exact:App\Billing', $restored['band']['selector']);
+        self::assertSame(6, $restored['band']['warning']);
+        self::assertSame('own-classes', $restored['gate']);
+    }
+
+    #[Test]
     public function itTracksReplacementAxesShorthandAndDisabledLevels(): void
     {
-        file_put_contents('qmx.yaml', "imports: [policy.yaml]\nrules:\n  coupling.ce:\n    namespace:\n      limits:\n        'exact:App\\Billing': {warning: 1, error: 4}\n");
+        file_put_contents('qmx.yaml', "imports: [policy.yaml]\nrules:\n  coupling.ce:\n    namespace:\n      selection: all\n      limits:\n        'exact:App\\Billing': {warning: 1, error: 4}\n");
         $ce = $this->explain(['--channel' => 'coupling.ce'])['decisions'][0];
         self::assertSame('warning', $ce['evaluation']);
         self::assertSame(4, $ce['next']['value']);

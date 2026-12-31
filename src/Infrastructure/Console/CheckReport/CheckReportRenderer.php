@@ -59,7 +59,13 @@ final readonly class CheckReportRenderer
             $context = $this->formatter->context($input, $output, $configuration->projectRoot, $format, $scope->scope->request !== null, $namespace);
             $report = $this->assembler->assemble($result, $projection, $context->context, $projectScope, $configurationDiagnostics, $suppressionOptions);
             $formatted = $this->formatter->format($report, $context, $output);
-            $verdict = $this->exitCodeResolver->resolve($projection->findings, $report->coverage, $exitPolicy);
+            $proof = $input->hasOption('strict-policy') && $input->getOption('strict-policy') === true
+                ? static fn(): bool => $report->population->policy->complete ?? false
+                : null;
+            $verdict = $this->exitCodeResolver->resolve($projection->findings, $report->coverage, $exitPolicy, $proof);
+            if ($proof !== null && !$proof()) {
+                $this->formatter->explainIncompletePolicy($report, $context, $output);
+            }
             return new RenderedCheckReport(
                 $formatted,
                 $format->value,

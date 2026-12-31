@@ -43,6 +43,15 @@ final class CouplingConfigurator implements ContainerConfiguratorInterface
             );
         }
 
+        foreach (['Cbo\\Cbo', 'Efferent\\Efferent'] as $prefix) {
+            $rule = self::ROOT_NAMESPACE . $prefix . 'Rule';
+            $container->register(self::ROOT_NAMESPACE . $prefix . 'LimitValidator')
+                ->setArguments([EvidenceRegistration::ruleOptions($rule)])
+                ->setAutoconfigured(true)
+                ->setAutowired(false)
+                ->setLazy(true);
+        }
+
         $container->register(self::ANALYSIS, self::ANALYSIS);
         $container->setAlias(CouplingConfiguratorInterface::class, self::ANALYSIS)
             ->setPublic(true);

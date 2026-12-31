@@ -45,4 +45,9 @@ final readonly class ClassLikeDeclaration
             $this->aliasesTraitMethodAsToString,
         );
     }
+
+    public function isClass(): bool
+    {
+        return $this->type === ClassType::Class_;
+    }
 }

@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
+- `coupling.unmatched-ce-limit` and `coupling.unmatched-cbo-limit` now report proven misses as validator errors instead of suppressible warnings, including imported packages. Correct the selector or remove its pair. Drop any inert old entry with `baseline:cleanup baseline.json --remove=<selector-from-report>`; ordinary threshold excesses still support baseline ceilings (#473).
+- Active `coupling.ce` and `coupling.cbo` namespace limits now require `namespace.selection` to make fallback coverage explicit. Add `selection: all` beside `limits` to preserve the previous behaviour, or `selection: named` to check only matched namespaces (#472).
+- PHP integrations: replace `DecisionBand`'s `selector` constructor argument with `selection` containing `mode`, `source`, `removed` and `selector`, or omit it for controls without selection. Implement `selectsNamespace()` and `policyObligations()` on `NamespaceLimitOptionsInterface` for historical subjects and coverage. Remove the `installed` argument to `PopulationIdentity::namespaceLimit()`; installed limits follow the same policy.
 - `baseline:explain` now prints `recorded` instead of `accepted` for incomparable entries and stale suppressions on any subject. Invalid subjects, unknown channels and baseline load errors now return 3 even on empty input (previously 0) or partial input (previously 4). Only an exact inert entry can be inspected under a malformed key. Correct manually edited keys using the subject from the metrics report. Read `boundaries[].baseline.verdict` in JSON instead of parsing text (#418).
 - PHP adapters: add the optional fourth argument `?string $explainSubject = null` to `AnalysisPipelineInterface::analyze()` and forward it to observe one subject. Implement `BaselineRunInterface::explain(input, output, subject)` for partial reads; keep `measure()` complete-only for writers.
 - PHP callers constructing `RuleExecutionResult`: replace `executionIdentity: $id` with `execution: ['identity' => $id, 'decisions' => []]`. This keeps observed decisions tied to the execution that produced them. Omit the argument for a combined result.
@@ -22,12 +25,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `check --strict-policy` requires configured project obligations, refuses scope and rule overrides (3) and fails on missing evidence (4). Text and JSON include policy coverage and known breaches (#417).
+- Set a selector to `false` to remove its inherited pair. `baseline:explain` shows the mode, ignored fallback and removed selectors. Entries outside `named` selection survive stale cleanup.
 - `baseline:explain` now shows own Ce, CBO and distance, selection, applied limits and their sources for a namespace, including quiet results. Use `--format=json` for any subject. Incomplete runs return partial evidence with exit 4 (#418).
 - Inspect and rank saved measurements with `snapshot:metrics:show` and `snapshot:metrics:rank`. For class declarations, count direct consumer layers or list sites on marked layer directions from the same snapshot.
 - Architecture patterns now accept `class(App\Billing\Invoice)` to match one type without including names below it in layers, exclusions, `exposes` and `entry_points`.
 
 ### Fixed
 
+- Composer PSR and `files` paths with backslashes now identify the same sources as the generated loader, preventing missing consumers and incorrect namespace coverage.
+- Partial Composer `classmap` directory matches no longer count as proof of full source coverage.
 - Interrupting parallel worker startup now returns 130 for SIGINT or 143 for SIGTERM when QMX owns the signal handlers, including in the PHAR.
 - Parallel checks retain less dependency data in memory, leaving more room for large `--format=metrics` reports.
 - Unix workers now use a short private socket path and reject overlong addresses before the system can truncate them and leave stale sockets.

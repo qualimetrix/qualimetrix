@@ -653,6 +653,12 @@ on logger diagnostics. Checkstyle and GitLab have no metadata seam for this
 projection and retain only their ordinary finding entries. Raw metrics retain
 the existing `design.dit` and `design.dit-unresolved` evidence.
 
+## Project policy coverage
+
+`RuleAbstentionNarrator` and `JsonFormatter` read the same frozen policy answers.
+JSON adds `policy` only for declared obligations. Its `obligations` list retains
+reasons and breach references outside the finding limit and drill-down selection.
+
 ## JsonFormatter
 
 **Name:** `json`
@@ -709,7 +715,7 @@ final measured judgement, rather than this enum alone, answers declaration
 absence and selector/path completeness separately. Missing observed PHP, authored
 PHP removal, generated removal and uncertain denominator are named causes.
 `ReportProjectScope::measured` also projects the main rule population's
-withheld namespace limits and their installed sources. Their channels
+withheld namespace limits. Installed origin never withholds a limit. Their channels
 appear only if at least one selector was withheld and none was judged.
 
 Each published skipped value has `{channel, option, pattern}`.

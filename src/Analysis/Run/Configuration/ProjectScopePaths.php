@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Run\Configuration;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeReason;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeReasonKind;
+use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeUniverse;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\PathFactory;
 use RuntimeException;
@@ -103,6 +104,38 @@ final class ProjectScopePaths
         }
 
         return $denominator;
+    }
+
+    /** @param array<string, true> $mapped */
+    public static function supportsProjectProof(ProjectScopeUniverse $universe, array $mapped): bool
+    {
+        foreach ($universe->reasons as $reason) {
+            if ($reason->kind !== ProjectScopeReasonKind::MissingTarget) {
+                continue;
+            }
+            $target = $reason->data['target'];
+            if (!\is_string($target) || !self::confirmedMissing(PathFactory::fromCliArgument($target, $universe->manifestFacts->root))) {
+                return false;
+            }
+        }
+
+        foreach ($universe->denominator as $row) {
+            if (isset($mapped[$row['target']]) && $row['path']->isDirectory()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** realpath() fails for inaccessible ancestors as well as absent entries. */
+    public static function confirmedMissing(AbsolutePath $path): bool
+    {
+        if ((string) \ini_get('open_basedir') !== '' || !\function_exists('posix_access') || !\function_exists('posix_get_last_error')) {
+            return false;
+        }
+        // ENOENT is the only result that proves absence without listing the parent.
+        return !posix_access($path->value()) && posix_get_last_error() === 2;
     }
 
     public static function canonicalRoot(AbsolutePath $projectRoot): AbsolutePath

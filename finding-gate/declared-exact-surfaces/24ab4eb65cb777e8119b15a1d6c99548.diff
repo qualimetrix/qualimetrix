@@ -1,0 +1,46 @@
+--- candidate
++++ reference (mapped)
+@@ -1,23 +1,17 @@
+-visible 1469
+-[project]: error[coupling.unmatched-cbo-limit]: The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-[project]: error[coupling.unmatched-ce-limit]: The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-
+-Qualimetrix dev-main: 2 error(s), 0 warning(s) in 1 file(s)
+-Analysis complete: 1 analyzed, 0 generated file(s) excluded.
+-Technical debt: 1h 30min
+-Policy (source: defaults, composer.json, qmx.yaml): required: 4, evaluated: 4, skipped: 0, unjudged: 0
+-  coupling.cbo / selector:exact:App\Billing (Witness for exact:App\Billing) requires coupling.unmatched-cbo-limit:project — coupling.unmatched-cbo-limit:project::ef80fdb97f17a6e4: The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-  coupling.ce / selector:subtree:App\Missing (Witness for subtree:App\Missing) requires coupling.unmatched-ce-limit:project — coupling.unmatched-ce-limit:project::77fe35df1aec5ca0: The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-Explain a rule: qmx man rule coupling.unmatched-cbo-limit
+-Manual: qmx man · https://qualimetrix.dev
+-
+-invocation-show-suppressed 1469
+-[project]: error[coupling.unmatched-cbo-limit]: The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-[project]: error[coupling.unmatched-ce-limit]: The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-
+-Qualimetrix dev-main: 2 error(s), 0 warning(s) in 1 file(s)
+-Analysis complete: 1 analyzed, 0 generated file(s) excluded.
+-Technical debt: 1h 30min
+-Policy (source: defaults, composer.json, qmx.yaml): required: 4, evaluated: 4, skipped: 0, unjudged: 0
+-  coupling.cbo / selector:exact:App\Billing (Witness for exact:App\Billing) requires coupling.unmatched-cbo-limit:project — coupling.unmatched-cbo-limit:project::ef80fdb97f17a6e4: The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-  coupling.ce / selector:subtree:App\Missing (Witness for subtree:App\Missing) requires coupling.unmatched-ce-limit:project — coupling.unmatched-ce-limit:project::77fe35df1aec5ca0: The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
++visible 676
++[project]: warning[coupling.unmatched-cbo-limit]: The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
++[project]: warning[coupling.unmatched-ce-limit]: The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
++
++Qualimetrix dev-main: 0 error(s), 2 warning(s) in 1 file(s)
++Analysis complete: 1 analyzed, 0 generated file(s) excluded.
++Technical debt: 1h 30min
++Explain a rule: qmx man rule coupling.unmatched-cbo-limit
++Manual: qmx man · https://qualimetrix.dev
++
++invocation-show-suppressed 676
++[project]: warning[coupling.unmatched-cbo-limit]: The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
++[project]: warning[coupling.unmatched-ce-limit]: The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
++
++Qualimetrix dev-main: 0 error(s), 2 warning(s) in 1 file(s)
++Analysis complete: 1 analyzed, 0 generated file(s) excluded.
++Technical debt: 1h 30min
+@@ -30,1 +24,1 @@
+-2
++0

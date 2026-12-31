@@ -9,11 +9,115 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
 
 #[CoversClass(CheckCommand::class)]
 final class ManifestScopeRefusalTest extends TestCase
 {
+    #[Test]
+    public function itChecksTheDirectoryIdentityOfACaseVariantClassmapSuffix(): void
+    {
+        $root = sys_get_temp_dir() . '/qmx-classmap-case-' . bin2hex(random_bytes(6));
+        $upper = $root . '/packages/hidden/Lib';
+        $lower = $root . '/packages/hidden/lib';
+        mkdir($root . '/src', 0o700, true);
+        mkdir($root . '/packages/ok/lib', 0o700, true);
+        mkdir($upper, 0o700, true);
+        try {
+            $same = is_dir($lower);
+            if (!$same) {
+                mkdir($lower);
+                file_put_contents($lower . '/Z.php', '<?php namespace Z; class Z {}');
+            }
+            file_put_contents($root . '/src/A.php', '<?php namespace App; class A {}');
+            file_put_contents($root . '/packages/ok/lib/B.php', '<?php namespace Other; class B {}');
+            file_put_contents($upper . '/Y.php', '<?php namespace App\Y; class Y { public \App\A $a; }');
+            foreach (['packages/*/*', 'packages/*/lib'] as $mask) {
+                file_put_contents($root . '/composer.json', json_encode([
+                    'autoload' => ['psr-4' => ['App\\' => 'src/'], 'classmap' => [$mask]],
+                ], \JSON_THROW_ON_ERROR));
+                $full = $this->checkClassmap($root, 0, paths: 'src, packages', band: 'warning: 5, error: 10');
+                self::assertSame(2, $full['policy']['evaluated']);
+            }
+            $explicit = $this->checkClassmap($root, $same ? 2 : 4, paths: 'src, packages/ok/lib, packages/hidden/Lib');
+            self::assertSame($same ? 'covered' : 'narrowed', $explicit['projectScope']['state']);
+            self::assertSame($same ? 2 : 1, $explicit['policy']['evaluated']);
+        } finally {
+            (new Filesystem())->remove($root);
+        }
+    }
+
+    #[Test]
+    public function itCannotCertifyClassmapCoverageWhenOnlyTheReadableSiblingMatches(): void
+    {
+        $root = sys_get_temp_dir() . '/qmx-classmap-' . bin2hex(random_bytes(6));
+        $hidden = $root . '/packages/hidden';
+        mkdir($root . '/src', 0o700, true);
+        mkdir($root . '/packages/ok/lib', 0o700, true);
+        mkdir($hidden . '/lib', 0o700, true);
+        try {
+            file_put_contents($root . '/src/A.php', '<?php namespace App; class A {}');
+            file_put_contents($root . '/packages/ok/lib/B.php', '<?php namespace Other; class B {}');
+            file_put_contents($hidden . '/lib/Y.php', '<?php namespace App\Y; class Y { public \App\A $a; }');
+            $manifest = ['autoload' => ['psr-4' => ['App\\' => 'src/'], 'classmap' => ['packages/*/lib']]];
+            file_put_contents($root . '/composer.json', json_encode($manifest, \JSON_THROW_ON_ERROR));
+            $this->checkClassmap($root, 4);
+            chmod($hidden, 0o000);
+            clearstatcache(true);
+            if (is_dir($hidden . '/lib')) {
+                self::markTestSkipped('This process can traverse a non-searchable directory.');
+            }
+            $partial = $this->checkClassmap($root, 4);
+            self::assertSame(1, $partial['policy']['evaluated']);
+            self::assertSame(1, $partial['policy']['unjudged']);
+            $miss = $this->checkClassmap($root, 4, 'App\Y');
+            self::assertSame(2, $miss['policy']['unjudged']);
+            self::assertSame([], $miss['violations']);
+            chmod($hidden, 0o700);
+            $this->checkClassmap($root, 4);
+            $full = $this->checkClassmap($root, 2, full: true);
+            self::assertSame(2, $full['policy']['evaluated']);
+            self::assertSame(['coupling.cbo'], array_column($full['violations'], 'channel'));
+            self::assertSame(1, $full['violations'][0]['metricValue']);
+
+            chmod($hidden, 0o000);
+            $manifest['autoload-dev']['classmap'] = $manifest['autoload']['classmap'];
+            unset($manifest['autoload']['classmap']);
+            file_put_contents($root . '/composer.json', json_encode($manifest, \JSON_THROW_ON_ERROR));
+            self::assertSame(2, $this->checkClassmap($root, 0)['policy']['evaluated']);
+            $this->checkClassmap($root, 4, includeDev: true);
+            chmod($hidden, 0o700);
+            $this->checkClassmap($root, 2, includeDev: true, full: true);
+        } finally {
+            chmod($hidden, 0o700);
+            (new Filesystem())->remove($root);
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function checkClassmap(string $root, int $exit, string $selector = 'App', bool $includeDev = false, bool $full = false, string $paths = 'src, packages/ok/lib', string $band = 'warning: 1, error: 1'): array
+    {
+        $additional = $full ? ', packages/hidden/lib' : '';
+        $options = $includeDev ? 'include_autoload_dev: true' : '';
+        file_put_contents($root . '/qmx.yaml', <<<YAML
+            paths: [$paths$additional]
+            $options
+            rules:
+              coupling.cbo:
+                namespace:
+                  selection: named
+                  min_class_count: 1
+                  limits:
+                    'exact:$selector': { $band }
+            YAML);
+        $process = new Process([\PHP_BINARY, \dirname(__DIR__, 5) . '/bin/qmx', 'check', '--working-dir=' . $root, '--strict-policy', '--no-cache', '--workers=1', '--format=json']);
+        $process->run();
+        self::assertSame($exit, $process->getExitCode(), $process->getOutput() . $process->getErrorOutput());
+
+        return json_decode($process->getOutput(), true, flags: \JSON_THROW_ON_ERROR);
+    }
+
     /** @return iterable<string, array{string, list<string>, int, ?string}> */
     public static function provideSourceScopes(): iterable
     {

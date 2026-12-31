@@ -91,12 +91,8 @@ final readonly class ReportProjectScope
      */
     public static function measured(ProjectScopeMeasurement $measurement, array $unjudgedValues, array $judgedValueChannels, ?JudgedPopulation $population = null): self
     {
-        $sources = [];
         foreach ($population?->withheldValues() ?? [] as $value) {
             $unjudgedValues[] = ['channel' => $value['channel'], 'option' => $value['option'], 'pattern' => $value['pattern']];
-            foreach ($value['installed'] as $source) {
-                $sources[$source] = ProjectScopeReason::installedConfiguration($source);
-            }
         }
         array_push($judgedValueChannels, ...($population?->judgedLimitChannels() ?? []));
         $judgement = $measurement->judgement();
@@ -115,8 +111,7 @@ final readonly class ReportProjectScope
             $measurement->uncoveredRoots,
             $withheld,
             $unjudgedValues,
-            $measurement->reasons(),
-        ))->withReasons(array_values($sources));
+        ))->withReasons($measurement->reasons());
     }
 
     /**

@@ -1,0 +1,41 @@
+--- candidate
++++ reference (mapped)
+@@ -1,10 +1,7 @@
+-visible 3126
+-Health Report (Qualimetrix dev-main) — 1 file analyzed
+-
+-Findings: 2 error(s), 0 warning(s), 0 info
+-
+-Analysis complete: 1 analyzed, 0 generated file(s) excluded.
+-
+-Policy (source: defaults, composer.json, qmx.yaml): required: 4, evaluated: 4, skipped: 0, unjudged: 0
+-  coupling.cbo / selector:exact:App\Billing (Witness for exact:App\Billing) requires coupling.unmatched-cbo-limit:project — coupling.unmatched-cbo-limit:project::ef80fdb97f17a6e4: The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-  coupling.ce / selector:subtree:App\Missing (Witness for subtree:App\Missing) requires coupling.unmatched-ce-limit:project — coupling.unmatched-ce-limit:project::77fe35df1aec5ca0: The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
++visible 2329
++Health Report (Qualimetrix dev-main) — 1 file analyzed
++
++Findings: 0 error(s), 2 warning(s), 0 info
++
++Analysis complete: 1 analyzed, 0 generated file(s) excluded.
++
+@@ -48,10 +45,7 @@
+-invocation-format:health 3126
+-Health Report (Qualimetrix dev-main) — 1 file analyzed
+-
+-Findings: 2 error(s), 0 warning(s), 0 info
+-
+-Analysis complete: 1 analyzed, 0 generated file(s) excluded.
+-
+-Policy (source: defaults, composer.json, qmx.yaml): required: 4, evaluated: 4, skipped: 0, unjudged: 0
+-  coupling.cbo / selector:exact:App\Billing (Witness for exact:App\Billing) requires coupling.unmatched-cbo-limit:project — coupling.unmatched-cbo-limit:project::ef80fdb97f17a6e4: The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-  coupling.ce / selector:subtree:App\Missing (Witness for subtree:App\Missing) requires coupling.unmatched-ce-limit:project — coupling.unmatched-ce-limit:project::77fe35df1aec5ca0: The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
++invocation-format:health 2329
++Health Report (Qualimetrix dev-main) — 1 file analyzed
++
++Findings: 0 error(s), 2 warning(s), 0 info
++
++Analysis complete: 1 analyzed, 0 generated file(s) excluded.
++
+@@ -98,1 +92,1 @@
+-2
++0

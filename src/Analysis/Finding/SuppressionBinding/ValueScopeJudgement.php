@@ -145,16 +145,18 @@ final readonly class ValueScopeJudgement
 
     /**
      * @param list<string> $heads
-     * @param array<string, list<string>> $psr4Roots
-     * @param list<string> $analyzedPaths
+     * @param list<string>|null $unavailablePrefixes Unvisited PSR-4 locations without confirmed absence; null when route evidence is unavailable.
      *
      * @return array<string, bool>
      */
-    public static function availableHeads(array $heads, string $projectRoot, array $psr4Roots, array $analyzedPaths): array
+    public static function availableHeads(array $heads, ?array $unavailablePrefixes): array
     {
         $heads = array_unique($heads);
         return array_combine($heads, array_map(
-            static fn(string $head): bool => !self::hasUnanalysedNamespaceRoot($head, $projectRoot, $psr4Roots, $analyzedPaths),
+            static fn(string $head): bool => $unavailablePrefixes !== null && !array_any(
+                $unavailablePrefixes,
+                static fn(string $prefix): bool => self::compatible($head, trim($prefix, '\\')),
+            ),
             $heads,
         ));
     }

@@ -107,6 +107,7 @@ Finding/
 │       └── NonNegativeOverrideThresholds.php # shared numeric judgement and spelling
 ├── RuleConfiguration/    # private rule configuration language and resolution
 │   ├── ProducerOptionsBuild.php # immutable options for one producer
+│   ├── NamespaceLimitWrites.php # last surviving pair or effective removal
 │   ├── OptionActivityResolution.php # per-cell mode and level activity
 │   ├── ThresholdBandRefusal.php # winning authored and default halves
 │   ├── Selection/        # authored selection interpretation
@@ -164,7 +165,7 @@ effective threshold: equality reaches it and a strictly greater value exceeds
 it, regardless of display rounding. A value below that boundary is not a
 crossing. Rule-specific lower-is-worse messages keep their own wording.
 `AbstractRule::thresholdFinding()` assembles the selected severity, band,
-threshold wording, and exact declaration finding once. Rules retain their
+threshold wording, optional recommendation and exact subject once. Rules retain their
 population admission, effective override selection, and subject-specific text;
 regular and value-object constructor bands remain separate.
 `AnalysisContext` indexes complete threshold-override winners by exact subject
@@ -219,6 +220,16 @@ configured values and the run's universes are both in hand.
 Every value is an explicit `exact`, `subtree`, or `regex` selector mapping;
 the application and audit carry the same bound Core pattern, while reports use
 its authored `kind:value` identity rather than the rendered PCRE.
+
+For configured project obligations, `ProjectScopeJudgement::projectSourcesChanged()`
+identifies an override that skips measurement. A wider run can still satisfy
+`judgesProjectAbsence()` when it proves coverage of every project root.
+Without an override, an incomplete source
+proof leaves measurement unjudged. `judgesProjectMeasurement()` requires the
+whole source set, including potential incoming consumers. Collection and
+dependency completeness remain separate checks. For a missing selector require
+`judgesProjectAbsence()` alongside the captured head and exact or subtree
+checks. A positive witness needs no absence proof.
 
 The audit consumes the pipeline's single measured `ProjectScopeJudgement`.
 Namespace/declaration absence asks `judgesNamespaceClaims()`; path values ask
@@ -304,6 +315,10 @@ the distinction between a level not declared and a declared level switched off.
 completed enablement for Baseline cleanup/explain and other identity-only readers.
 Channel/level selection, option activity and declared diagnostic roles therefore
 do not drift between execution and those readers.
+After checking publication at namespace level, Baseline asks
+`ChannelPublication::selectsNamespace()` about each historical namespace.
+The query uses the captured producer options implementing
+`NamespaceLimitOptionsInterface`, even for namespaces absent from this run.
 
 `RuleExecutionInterface` exposes immutable `RuleMetadata`, not concrete instances.
 `AbstractRule` reads each concrete rule's `NAME` and `DESCRIPTION` constants;
@@ -392,6 +407,9 @@ for interpreting each slot's form.
 `RuleOptionShape` holds immutable recursive declaration data and preserves the
 authoring DSL. Governance and tests use the private `RuleOptionShapeMatcher`
 to check declarations independently of document reading.
+`RuleOptionShape::removableMapOf()` admits literal `false` beside a named
+record. Configuration consumes the removal after judging each layer. CLI
+addresses the map as a whole; individual entries remain file-only.
 `RuleOptionSurface::shapeAt()` returns the declared root, level or framework
 shape. CLI and Inline receive `RuleOptionDocumentFormsInterface` for
 `schema(surface)` and `schemaAt(surface, address)`; its private implementation
@@ -562,8 +580,8 @@ yield `false`, and `asConfigurationError()` is applied in one place — the
 channel-registry assembly in `ChannelDeclarationCompilerPass`, where the
 declaring type is still known. `ConfigurationErrorClassificationTopologyTest`
 counts that place, and pins that no other production file even names the wither, so
-an indirect call cannot hide from the count. Today the six layer-declaration verdicts and the three
-inline-directive errors carry it. Layer-policy findings preserve their nullable
+an indirect call cannot hide from the count. The six layer-declaration verdicts, three
+inline-directive errors and two unmatched namespace limit audits carry it. Layer-policy findings preserve their nullable
 `view` attribution across copies. `OccurrenceKey::semantic()` retains string
 evidence named `view` alongside its digest. `Finding` derives the published
 name from that key so it cannot contradict the accepted occurrence.
@@ -627,6 +645,25 @@ an options boundary.
 `FindingNamespace::declared()` reads the symbol namespace and then the exact
 declaration subject when needed. Namespace suppression retains this declared
 view and never imports file-to-namespace attribution from reporting selection.
+
+## Project obligations
+
+Resolved producer options opt in through `Contract/Configuration/PolicyOptionsInterface`.
+Return `PolicyObligation` values using authored enablement before selection. Each
+owner/key pair identifies one required channel and level. Mark effective-only
+controls `local` and supply `overrideReason` for displaced project controls.
+`ResolvedRuleOptions::policySeed` applies the same selection to preflight and
+execution. `PopulationSession` creates a `PolicyLedger` for a full execution.
+Check `AnalysisContext::expectsPolicy` before recording one final `recordPolicy`
+answer. A rule can answer for itself and its explicitly hosted producers. A
+validator can answer only for its producer on its own declared audit channels.
+Return selected policy audit findings exclusively from `validate()`. Returning
+one from `analyze()` fails execution before the two lists are combined.
+For each selected audit coordinate, pass the same `Finding` instances to
+`recordPolicy` and return them from `validate()`, including each occurrence
+exactly once. Order may differ. Supply unresolved reasons alongside known
+breaches. Ordinary measured excess stays in the rule's findings. The immutable `PolicyCoverage`
+on `JudgedPopulation` survives even when no population members were admitted.
 
 ## Selected rule populations
 
@@ -768,16 +805,24 @@ publication order.
 ## Rule declaration and execution boundaries
 
 `RulePopulationDeclarations::judgingNamespaceControl` names a judged own metric.
+`Contract/Rule/NamespaceThresholds` converts the rule's comparison inputs
+to `DecisionBand` for the same observation contract across controls.
 `LimitWatch` keeps directive boundaries separate from the optional `ObservedLimits`
 for one namespace. The latter records positive admission, the first failure,
 the effective band and the typed comparison. `NamespaceDecisions` joins those
-facts to exact measurements and resolved options. A selected admission without
+facts to exact measurements and resolved options. Ce and CBO record the band
+before admission; an effective override replaces that observation. Only an
+unvisited subject needs selection from resolved options. Disabled and filtered
+cells keep their causes; `DecisionBand::$outside` excludes a remaining cell
+before any population failure or comparison. A selected admission without
 a comparison is an execution error, even when collection was incomplete.
 `RuleEnablement::selectionFor` describes the publication
 cell even when its producer never runs. `RuleExecutionResult::decisions`
 holds immutable `NamespaceDecision` rows for that execution; merging results
 drops these rows because their comparison belongs to one measured population.
 
+`Contract/Population/DeclaresPopulationGates` supplies the same protected gate
+constructor to rule declarations and namespace limit audits.
 `Rule/RulePopulationDeclarations` supplies the protected eligibility-declaration
 vocabulary used by executable rules through `Rule/AbstractRule`.
 `Rule/RulePopulationAdmission` supplies the protected runtime methods that

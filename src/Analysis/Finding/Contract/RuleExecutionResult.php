@@ -83,6 +83,23 @@ final readonly class RuleExecutionResult
         $this->population = $population ?? JudgedPopulation::empty();
     }
 
+    /** A right-only execution must not supply evidence for the head. */
+    public function withoutPolicy(): self
+    {
+        if ($this->population->policy === null) {
+            return $this;
+        }
+        return new self(
+            $this->produced,
+            $this->published,
+            $this->exclusions,
+            $this->levelActivity,
+            $this->selection,
+            $this->population->withPolicy(null),
+            $this->executionIdentity === null ? null : ['identity' => $this->executionIdentity, 'decisions' => $this->decisions],
+        );
+    }
+
     /**
      * Combines two runs' results honestly rather than picking one side:
      * `$produced` and `$published` concatenate like {@see \Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult::merge()}

@@ -108,7 +108,12 @@ final readonly class AnswerDelivery
 
     public static function sourceText(ConfigurationOrigin|string $source): string
     {
-        return $source instanceof ConfigurationOrigin ? $source->describe() : $source;
+        $text = $source instanceof ConfigurationOrigin ? $source->describe() : $source;
+        return strtr(addcslashes($text, "\000..\037\177"), [
+            mb_chr(0x0085, 'UTF-8') => '\u0085',
+            mb_chr(0x2028, 'UTF-8') => '\u2028',
+            mb_chr(0x2029, 'UTF-8') => '\u2029',
+        ]);
     }
 
     /** @param array<string, mixed> $document */

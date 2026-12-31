@@ -38,6 +38,19 @@ final class ExitCodeResolverConfigurationErrorTest extends TestCase
     private const string CHANNEL = 'architecture.coverage-gap';
 
     #[Test]
+    public function itGivesStrictEvidencePrecedenceOverKnownValidatorBreaches(): void
+    {
+        $error = self::finding(Severity::Error);
+        $resolver = self::resolver();
+        $none = new ExitPolicy(false);
+        self::assertSame(4, $resolver->resolve([$error], null, $none, static fn(): bool => false)->exitCode);
+        self::assertSame(4, $resolver->resolve([], null, $none, static fn(): bool => false)->exitCode);
+        self::assertSame(2, $resolver->resolve([$error], null, $none)->exitCode);
+        self::assertSame(0, $resolver->resolve([], null, $none)->exitCode);
+        self::assertSame(Severity::Error->getExitCode(), $resolver->resolve([$error], null, $none, static fn(): bool => true)->exitCode);
+    }
+
+    #[Test]
     public function itFailsTheRunOnAConfigurationErrorWhateverFailOnSays(): void
     {
         $resolver = self::resolver();

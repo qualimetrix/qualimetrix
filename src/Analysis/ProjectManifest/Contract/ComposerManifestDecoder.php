@@ -138,7 +138,7 @@ final class ComposerManifestDecoder
     private function prefixPaths(mixed $value, string $source, array $location, array &$issues): array
     {
         if (\is_string($value)) {
-            return [self::normalize($value)];
+            return [self::loaderPath($value)];
         }
 
         return $this->listPaths($value, $source, $location, $issues, 'a string or a list of strings');
@@ -161,13 +161,24 @@ final class ComposerManifestDecoder
         $accepted = [];
         foreach ($value as $index => $path) {
             if (\is_string($path)) {
-                $accepted[] = self::normalize($path);
+                // Composer scans classmap inputs literally before generating portable loader paths.
+                $accepted[] = $location[1] === 'classmap' ? self::normalize($path) : self::loaderPath($path);
             } else {
                 $issues[] = new ManifestIssue(ManifestIssueKind::DroppedRecord, $source, [...$location, (string) $index], 'Expected a string; received ' . get_debug_type($path) . '.');
             }
         }
 
         return array_values(array_unique($accepted));
+    }
+
+    private static function loaderPath(string $path): string
+    {
+        // Composer decides whether to prepend the project directory before converting separators.
+        if (str_starts_with($path, '\\') && !str_starts_with($path, '\\\\')) {
+            $path = ltrim($path, '\\/');
+        }
+
+        return self::normalize(str_replace('\\', '/', $path));
     }
 
     private static function normalize(string $path): string

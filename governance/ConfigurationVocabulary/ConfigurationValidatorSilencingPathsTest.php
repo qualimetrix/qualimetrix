@@ -47,6 +47,11 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
 
     private const string DIRECTIVE_PRODUCER = InlineDirectivePolicyInterface::PRODUCER_RULE_NAME;
 
+    private const array LIMIT_DIAGNOSTICS = [
+        'coupling.cbo' => 'coupling.unmatched-cbo-limit',
+        'coupling.ce' => 'coupling.unmatched-ce-limit',
+    ];
+
     private string $tempDir;
 
     protected function setUp(): void
@@ -115,6 +120,11 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
             PHP);
 
         file_put_contents($this->tempDir . '/qmx.yaml', <<<'YAML'
+            rules:
+              coupling.cbo:
+                namespace: {selection: all, limits: {'exact:Silencing\Missing': {warning: 2, error: 3}}}
+              coupling.ce:
+                namespace: {selection: named, limits: {'subtree:Silencing\Missing': {warning: 2, error: 3}}}
             architecture:
               views:
                 roles:
@@ -278,7 +288,7 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
     public function itLeavesExactlyTheDiagnosticsAProducerOwnsWhenSelectingTheProducerOn(string $producer, array $owned): void
     {
         self::assertSame(
-            $producer === self::LAYER_PRODUCER ? $owned : self::allDiagnostics(),
+            $producer === self::LAYER_PRODUCER ? $owned : [...self::LAYER_DIAGNOSTICS, ...$owned],
             $this->diagnosticsFrom(['--only-rule' => [$producer]]),
             'Positive selection by producer name must reach every diagnostic that producer owns, and no'
             . ' diagnostic of the other producer.',
@@ -347,6 +357,9 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
     {
         yield self::LAYER_PRODUCER => [self::LAYER_PRODUCER, self::LAYER_DIAGNOSTICS];
         yield self::DIRECTIVE_PRODUCER => [self::DIRECTIVE_PRODUCER, self::DIRECTIVE_DIAGNOSTICS];
+        foreach (self::LIMIT_DIAGNOSTICS as $producer => $channel) {
+            yield $producer => [$producer, [$channel]];
+        }
     }
 
     /**
@@ -354,7 +367,7 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
      */
     private static function allDiagnostics(): array
     {
-        return [...self::LAYER_DIAGNOSTICS, ...self::DIRECTIVE_DIAGNOSTICS];
+        return [...self::LAYER_DIAGNOSTICS, ...self::DIRECTIVE_DIAGNOSTICS, ...array_values(self::LIMIT_DIAGNOSTICS)];
     }
 
     /**
@@ -419,7 +432,6 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
 
         try {
             $tester->execute([
-                'paths' => [$this->tempDir . '/src'],
                 '--config' => $this->tempDir . '/qmx.yaml',
                 '--format' => 'json',
                 '--workers' => 0,

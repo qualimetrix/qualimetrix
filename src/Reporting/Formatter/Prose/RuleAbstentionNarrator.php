@@ -20,16 +20,48 @@ final readonly class RuleAbstentionNarrator
     public static function lines(Report $report): array
     {
         $abstentions = self::dataGaps($report->population);
-        if ($abstentions === []) {
-            return [];
-        }
-        return [self::counts($report)];
+        $policy = self::policyLines($report);
+        return $abstentions === [] ? $policy : [...$policy, self::counts($report)];
     }
 
     /** @return list<string> */
     public static function verboseLines(Report $report): array
     {
         return [...self::lines($report), ...array_map(self::group(...), $report->population->abstentions())];
+    }
+
+    /** @return list<string> */
+    private static function policyLines(Report $report): array
+    {
+        $policy = $report->population->policy;
+        if ($policy === null) {
+            return [];
+        }
+        $lines = [\sprintf('Policy (source: %s): required: %d, evaluated: %d, skipped: %d, unjudged: %d', implode(', ', $policy->sources), $policy->required, $policy->evaluated, $policy->skipped, $policy->unjudged)];
+        foreach ($policy->answers as $answer) {
+            $item = $answer['obligation'];
+            $prefix = ($item->local ? 'Local ' : '') . $item->describe();
+            if (($answer['outside'] ?? 0) > 0) {
+                $lines[] = "  $prefix — outside selection: {$answer['outside']}";
+            }
+            foreach ($answer['reasons'] as $reason) {
+                $lines[] = "  $prefix — {$answer['state']}: $reason";
+            }
+            foreach ($answer['breaches'] as $breach) {
+                $place = self::place($breach['path'], $breach['line']);
+                $lines[] = "  $prefix — {$breach['reference']}$place: {$breach['message']}";
+            }
+        }
+        return array_map(static fn(string $line): string => preg_replace_callback(
+            '/[\x00-\x1f\x7f]/',
+            static fn(array $match): string => rawurlencode($match[0]),
+            $line,
+        ) ?? $line, $lines);
+    }
+
+    private static function place(string $path, ?int $line): string
+    {
+        return ($path === '' ? '' : ' ' . $path) . ($line === null ? '' : ':' . $line);
     }
 
     private static function counts(Report $report): string

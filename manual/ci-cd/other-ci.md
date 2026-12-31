@@ -175,14 +175,14 @@ Process workers require `proc_open` and, outside Windows, `ext-posix`. On an eli
 
 Qualimetrix uses standard exit codes:
 
-| Exit Code | Meaning                                     |
-| --------- | ------------------------------------------- |
-| `0`       | No violations                               |
-| `1`       | Warnings found (but no errors)              |
-| `2`       | Errors found                                |
-| `3`       | Configuration, input or environment refusal |
-| `4`       | Analysis incomplete or coordinator OOM      |
-| `5`       | Internal tool error                         |
+| Exit Code | Meaning                                                                |
+| --------- | ---------------------------------------------------------------------- |
+| `0`       | No violations                                                          |
+| `1`       | Warnings found (but no errors)                                         |
+| `2`       | Errors found                                                           |
+| `3`       | Configuration, input or environment refusal                            |
+| `4`       | Incomplete analysis, missing strict policy evidence or coordinator OOM |
+| `5`       | Internal tool error                                                    |
 
 Most CI systems treat a non-zero exit code as a failure. By default, Qualimetrix uses `--fail-on=error`, so warnings are shown but don't cause failure. To also fail on warnings:
 

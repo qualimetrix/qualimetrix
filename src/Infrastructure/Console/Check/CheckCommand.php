@@ -208,6 +208,13 @@ final class CheckCommand extends Command
             $findingConfiguration->channels ?? throw new LogicException('A resolved finding configuration carries its channels.'),
         );
 
+        if ($input->getOption('strict-policy') === true) {
+            $refusal = $resolved->strictPolicyRefusal($input, parent::getDefinition(), $this->configurationInputAdapter->ruleAliases(), $document->projectPolicySources());
+            if ($refusal !== null) {
+                throw ConfigurationRefusal::aboutCommandLineInput('--strict-policy', $refusal);
+            }
+        }
+
         // Configure runtime using resolved config
         $this->runtimeConfigurator->configure(
             $document,

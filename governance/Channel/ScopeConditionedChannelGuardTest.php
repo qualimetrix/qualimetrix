@@ -166,10 +166,12 @@ final class ScopeConditionedChannelGuardTest extends TestCase
             rules:
               coupling.cbo:
                 namespace:
+                  selection: all
                   limits:
                     'exact:Sample\Absent': {warning: 2, error: 4}
               coupling.ce:
                 namespace:
+                  selection: all
                   limits:
                     'subtree:Sample\Absent': {warning: 2, error: 4}
               cohesion.lcom:
@@ -311,7 +313,12 @@ final class ScopeConditionedChannelGuardTest extends TestCase
     {
         $tester = $this->checkWithRawManifest($manifest, ['.']);
 
-        $unavailable = $namespaceMapUsable ? [] : self::UNLOCATED_WITHOUT_AUTOLOAD;
+        // A dev-only map locates suppression values, but provides no selected
+        // production root against which to prove an absent namespace limit.
+        $unjudged = $namespaceMapUsable
+            ? ['coupling.unmatched-cbo-limit', 'coupling.unmatched-ce-limit']
+            : self::UNLOCATED_WITHOUT_AUTOLOAD;
+        $unavailable = $unjudged;
         if ($manifest === null) {
             $unavailable[] = 'architecture.unmatched-type';
         }
@@ -328,7 +335,7 @@ final class ScopeConditionedChannelGuardTest extends TestCase
         self::assertIsArray($scope);
         self::assertSame('unknown', $scope['state'] ?? null);
         self::assertIsList($scope['unjudgedChannels'] ?? null);
-        self::assertSame($namespaceMapUsable ? [] : self::UNLOCATED_WITHOUT_AUTOLOAD, $scope['unjudgedChannels']);
+        self::assertSame($unjudged, $scope['unjudgedChannels']);
     }
 
     /** @return iterable<string, array{?string, bool}> */

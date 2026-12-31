@@ -73,6 +73,32 @@ final class JsonFormatterTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsAllPolicyBreachesAndReasonsOutsideTheViolationLimit(): void
+    {
+        $first = self::finding(Location::none(), SymbolPath::forNamespace('A'), 'architecture.coverage-gap', 'architecture.coverage-gap', 'First breach', Severity::Error);
+        $second = self::finding(Location::none(), SymbolPath::forNamespace('B'), 'architecture.coverage-gap', 'architecture.coverage-gap', 'Second breach', Severity::Error);
+        $item = new \Qualimetrix\Analysis\Finding\Contract\Population\PolicyObligation('fixture', 'audit', $first->channel(), $first->level(), 'Audit');
+        $ledger = new \Qualimetrix\Analysis\Finding\Population\PolicyLedger(new \Qualimetrix\Analysis\Finding\Contract\Population\PolicyCoverage(['project.yaml'], [[
+            'obligation' => $item, 'state' => 'unjudged', 'reasons' => ['No answer'], 'breaches' => [],
+        ]]), static fn(): bool => true);
+        $ledger->enterValidator('fixture', [$first->code]);
+        $ledger->record('fixture', 'audit', ['Missing A', 'Missing B'], [$first, $second], null);
+        $ledger->verifyValidator([$second, $first]);
+        $population = \Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation::empty()->withPolicy($ledger->freeze());
+        $report = ReportBuilder::create()->population($population)->addFindings([$first, $second])->build();
+        $data = json_decode($this->formatter->format($report, new FormatterContext(options: ['violations' => '1']))->body, true, flags: \JSON_THROW_ON_ERROR);
+        self::assertCount(1, $data['violations']);
+        self::assertSame(1, $data['policy']['unjudged']);
+        $row = $data['policy']['obligations'][0];
+        self::assertSame(['Missing A', 'Missing B'], $row['reasons']);
+        self::assertSame([$first->getFingerprint(), $second->getFingerprint()], array_column($row['breaches'], 'reference'));
+        $text = implode("\n", \Qualimetrix\Reporting\Formatter\Prose\RuleAbstentionNarrator::lines($report));
+        foreach (['project.yaml', 'unjudged: 1', 'Missing A', 'Missing B', 'First breach', 'Second breach'] as $detail) {
+            self::assertStringContainsString($detail, $text);
+        }
+    }
+
+    #[Test]
     public function itExpandsCycleAdviceOnlyForPublishedRecords(): void
     {
         $cycle = self::createStub(CycleExplanationInterface::class);

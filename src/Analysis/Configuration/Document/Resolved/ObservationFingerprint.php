@@ -31,12 +31,37 @@ final class ObservationFingerprint
         $input = new self(new FingerprintStream($maxEntries, $maxBytes));
         try {
             $input->nodes($document->roots(), 0, $delivery);
+            $input->removals($document, $delivery);
             $input->precedence();
         } catch (UnexpectedValueException) {
             return null;
         }
 
         return $input->stream->finish();
+    }
+
+    /** @param list<string> $delivery */
+    private function removals(ResolvedDocument $document, array $delivery): void
+    {
+        foreach ($document->retiredWriters as $writer) {
+            if (!\in_array($writer->path[0] ?? null, $delivery, true)) {
+                $this->stream->shape('D');
+                $this->writer($writer);
+            }
+        }
+        foreach ($document->removals as $removal) {
+            if (\in_array($removal['path'][0], $delivery, true)) {
+                continue;
+            }
+            $this->stream->shape('R');
+            $this->stream->raw($removal['path']);
+            $this->stream->scalar($removal['effective']);
+            $this->writer($removal['writer']);
+            $this->stream->scalar(\count($removal['previous']));
+            foreach ($removal['previous'] as $writer) {
+                $this->writer($writer);
+            }
+        }
     }
 
     /**

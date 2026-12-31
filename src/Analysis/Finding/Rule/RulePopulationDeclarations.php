@@ -5,16 +5,14 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Finding\Rule;
 
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
-use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Channel\JudgedMetrics;
 use Qualimetrix\Analysis\Finding\Contract\Population\ContextGuard;
+use Qualimetrix\Analysis\Finding\Contract\Population\DeclaresPopulationGates;
 use Qualimetrix\Analysis\Finding\Contract\Population\FlagExcludes;
-use Qualimetrix\Analysis\Finding\Contract\Population\GatePredicate;
 use Qualimetrix\Analysis\Finding\Contract\Population\KeyPresent;
 use Qualimetrix\Analysis\Finding\Contract\Population\KeyThreshold;
 use Qualimetrix\Analysis\Finding\Contract\Population\KindIn;
 use Qualimetrix\Analysis\Finding\Contract\Population\NameMatches;
-use Qualimetrix\Analysis\Finding\Contract\Population\PopulationGate;
 use Qualimetrix\Analysis\Finding\Contract\Population\RuleValueThreshold;
 use Qualimetrix\Core\Observation\WorseDirection;
 use Qualimetrix\Core\Symbol\ClassType;
@@ -24,24 +22,7 @@ use Qualimetrix\Core\Symbol\SymbolType;
 /** The protected vocabulary for declaring rule eligibility, separate from runtime admission. */
 trait RulePopulationDeclarations
 {
-    protected static function namespaceLimitAudit(string $code, string $producer): ChannelDeclaration
-    {
-        $unit = 'configured-namespace-limit';
-        $level = SymbolLevel::Project;
-        return ChannelDeclaration::magnitude(WorseDirection::Higher, $level)
-            ->withoutConfiguredWarningBoundary()
-            ->describedAs('Reports namespace limits of ' . $producer . ' matching no namespace with its own type declarations')
-            ->withGates(
-                self::populationGate('scope', $code, $level, $unit, self::contextGuard('namespaceLimitReachable'), 'The run cannot locate this namespace limit in fully analysed roots.'),
-                self::populationGate('removed-code', $code, $level, $unit, self::contextGuard('namespaceLimitObserved'), 'Removed code may declare a matching namespace.'),
-                self::populationGate('installed-writer', $code, $level, $unit, self::contextGuard('configuredValueWrittenHere'), 'Only installed configuration supplied this limit.'),
-            );
-    }
-
-    protected static function populationGate(string $id, FindingChannel|string $channel, SymbolLevel $level, string $unit, GatePredicate $predicate, string $reason, ?string $failureUnit = null): PopulationGate
-    {
-        return new PopulationGate($id, \is_string($channel) ? new FindingChannel($channel) : $channel, $level, $unit, $predicate, $reason, $failureUnit);
-    }
+    use DeclaresPopulationGates;
 
     /** @param non-empty-list<string> $keys */
     protected static function judgingHigher(array $keys, SymbolLevel $level, SymbolLevel ...$moreLevels): ChannelDeclaration

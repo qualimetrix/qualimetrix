@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Run\Contract\Configuration;
 
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeDoor;
+use Qualimetrix\Core\Path\AbsolutePath;
 
 /** Only covered and a whole-root unknown run may judge whole-project channels. */
 enum ProjectScopeState: string
@@ -17,6 +18,19 @@ enum ProjectScopeState: string
     public function coversProjectScope(): bool
     {
         return $this === self::Covered || $this === self::Unknown;
+    }
+
+    /**
+     * @param list<AbsolutePath> $paths
+     * @param list<string> $uncovered
+     */
+    public function narrowed(ProjectScopeUniverse $universe, array $paths, array $uncovered): self
+    {
+        return match (true) {
+            $this === self::Covered && $uncovered !== [] => self::Narrowed,
+            $this === self::Unknown && !$universe->containsProjectRoot($paths) => self::Unmeasured,
+            default => $this,
+        };
     }
 
     /**

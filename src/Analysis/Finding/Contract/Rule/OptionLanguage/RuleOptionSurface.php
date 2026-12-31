@@ -197,7 +197,7 @@ final readonly class RuleOptionSurface
         while (($dot = strrpos($option, '.')) !== false) {
             $option = substr($option, 0, $dot);
             $address = $this->locate($option);
-            if ($address !== null && $this->shapeAt($address)->kind === RuleOptionShape::MAP) {
+            if ($address !== null && \in_array($this->shapeAt($address)->kind, [RuleOptionShape::MAP, RuleOptionShape::REMOVABLE_MAP], true)) {
                 return $address;
             }
         }

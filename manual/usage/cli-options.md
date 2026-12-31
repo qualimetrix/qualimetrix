@@ -371,6 +371,38 @@ Offender selection uses the complete captured population before ranking and `top
 bin/qmx check src/ --format=html --format-opt=project-name="My Project" -o report.html
 ```
 
+### `--strict-policy` { #strict-policy }
+
+```bash
+bin/qmx check --working-dir=. --config=qmx.yaml --strict-policy --format=json
+```
+
+Require evidence for every obligation declared by the project and its imports.
+Pin the working directory and config in CI and review changes to both the policy
+and the job. Run the CLI directly: the bundled GitHub Action does not forward
+this flag. `--preset=strict` changes rule settings; `--report-strict` narrows a
+Git report. Neither proves coverage.
+
+- **3**: no obligations (`required: 0`), a project filter disables a required
+  check, or the invocation supplies paths, Git scope, drill-down, presets,
+  rule settings or selection, exclusions, inclusion or suppression switches.
+  Enable this flag only after adopting project controls.
+- **4**: execution is incomplete or a required answer is unavailable. Known
+  breaches remain visible. Ordinary checks report gaps and apply normal finding
+  policy when execution completed.
+  For Ce and CBO, excluded or skipped generated PHP files can leave measurements
+  unverified even when every selector matched. Check the `policy` reasons and
+  `projectScope` in JSON. Include the missing sources in the project configuration.
+- **2**: a proven validator breach on a complete check, even with
+  `--fail-on=none`, suppressions or a baseline. Otherwise normal finding and
+  baseline rules apply. Output, workers, cache, profiling and snapshots retain
+  their usual restrictions.
+
+With controls configured, text and JSON (`policy`) show sources and counts:
+`required`, `evaluated`, `skipped`, `unjudged`. Inspect `obligations` for reasons
+and breach references even if the violations list is capped. Local controls do
+not count towards the project total. A scoped ordinary report cannot certify it.
+
 ### `--fail-on` { #fail-on }
 
 Set the minimum severity that causes a non-zero exit code. Default: `error`.
@@ -1627,7 +1659,7 @@ CSV or a scalar is not that sequence. Null does not become text. Writing the sam
 canonical option twice through aliases or `--rule-opt` in one invocation refuses.
 A dotted option address traverses only a declared level slot, never arbitrary
 channel-keyed dictionaries. Put `suppress_namespace_channels` maps in YAML.
-Use YAML for `namespace.limits` on `coupling.cbo` and `coupling.ce` too. `--rule-opt` can adjust the shared thresholds only.
+Use YAML for `namespace.limits` on `coupling.cbo` and `coupling.ce`. `--rule-opt` can adjust shared thresholds and override an existing mode (`--rule-opt=coupling.ce:namespace.selection=named`). The project must be valid on its own.
 
 A bare name selects an exact producer or channel; `X.*` selects strict descendants.
 A pair `channel-name:level` requires that declared channel code to report at the

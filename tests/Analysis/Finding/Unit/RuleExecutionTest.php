@@ -71,6 +71,106 @@ final class RuleExecutionTest extends TestCase
     }
 
     #[Test]
+    public function itAllowsOnlyTheRegisteredHostToAnswerForAClasslessProducer(): void
+    {
+        $hosted = new ProducerDeclaration('fixture.policy', 'fixture.host', PolicyFixtureOptions::class, 'Hosted measurement');
+        $host = $this->createRule('fixture.host', [], observe: static function (AnalysisContext $context): void {
+            if ($context->executionIdentity !== null) {
+                self::assertTrue($context->expectsPolicy('fixture.policy', 'measurement'));
+                $context->recordPolicy('fixture.policy', 'measurement');
+            }
+        });
+        $other = $this->createRule('fixture.other', [], observe: static function (AnalysisContext $context): void {
+            self::assertFalse($context->expectsPolicy('fixture.policy', 'measurement'));
+        });
+        foreach ([[$host, $other], [$other, $host]] as $rules) {
+            $execution = $this->createExecution($rules, classlessProducers: [$hosted]);
+            self::assertTrue($execution->execute($this->createMinimalContext())->population->policy?->complete);
+        }
+        $intruder = $this->createRule('fixture.intruder', [], observe: static function (AnalysisContext $context): void {
+            if ($context->executionIdentity !== null) {
+                $context->recordPolicy('fixture.policy', 'measurement');
+            }
+        });
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('fixture.policy / measurement');
+        $this->createExecution([$intruder, $host], classlessProducers: [$hosted])->execute($this->createMinimalContext());
+    }
+
+    #[Test]
+    public function itJudgesExplicitPolicyOncePerHeadEvenWithNoPopulationMembers(): void
+    {
+        $rule = new class implements RuleInterface {
+            public ?Closure $during = null;
+
+            public function getName(): string
+            {
+                return 'fixture.policy';
+            }
+
+            public static function getDescription(): string
+            {
+                return 'Explicit policy test';
+            }
+
+            public static function shape(): ChannelShape
+            {
+                return ChannelShape::Occurrence;
+            }
+
+            public static function getOptionsClass(): string
+            {
+                return PolicyFixtureOptions::class;
+            }
+
+            public function analyze(AnalysisContext $context): array
+            {
+                if ($this->during !== null && $context->expectsPolicy('fixture.policy', 'measurement')) {
+                    ($this->during)($context);
+                }
+                return [];
+            }
+        };
+        $context = $this->createMinimalContext();
+        $execution = $this->createExecution([$rule]);
+        $missing = $execution->execute($context);
+        self::assertTrue($missing->population->isEmpty());
+        self::assertSame(1, $missing->population->policy?->unjudged);
+        self::assertNull($execution->execute($context, 'fixture.policy')->population->policy);
+        $rule->during = static function (AnalysisContext $outer) use ($rule, $execution): void {
+            $rule->during = static fn(AnalysisContext $inner) => $inner->recordPolicy('fixture.policy', 'measurement', ['Gap']);
+            $nested = $execution->execute($outer);
+            self::assertSame(1, $nested->population->policy?->unjudged);
+            $outer->recordPolicy('fixture.policy', 'measurement');
+        };
+        $complete = $execution->execute($context);
+        self::assertTrue($complete->population->policy?->complete);
+        self::assertSame($missing->population->policy, $missing->merge($complete)->population->policy);
+        self::assertSame($complete->population->policy, $complete->merge($missing)->population->policy);
+        self::assertSame(1, $execution->execute($context)->population->policy?->unjudged);
+
+        $control = $this->createRule('fixture.control', []);
+        $filtered = $this->createExecution([$rule, $control], $this->createConfiguredProvider(['only' => ['fixture.control']]));
+        $policy = $filtered->execute($context)->population->policy;
+        self::assertNotNull($policy);
+        self::assertSame(1, $policy->skipped);
+        self::assertStringContainsString('fixture.policy:namespace', $policy->conflicts()[0]);
+        self::assertStringContainsString('fixture.control', $policy->conflicts()[0]);
+        foreach (['unknown', 'measurement'] as $key) {
+            $rule->during = static function (AnalysisContext $context) use ($key): void {
+                $context->recordPolicy('fixture.policy', 'measurement');
+                $context->recordPolicy('fixture.policy', $key);
+            };
+            try {
+                $execution->execute($context);
+                self::fail('Unexpected or duplicate answer accepted.');
+            } catch (LogicException $exception) {
+                self::assertStringContainsString('fixture.policy / ' . $key, $exception->getMessage());
+            }
+        }
+    }
+
+    #[Test]
     public function itCountsRegisteredUngatedWritersFromEntriesAndCopiesIncludingShortCopies(): void
     {
         $provider = new \Qualimetrix\Analysis\Evidence\Duplication\DuplicationResultProvider();
@@ -1632,11 +1732,12 @@ final class RuleExecutionTest extends TestCase
 
     /**
      * @param list<Finding> $findings
+     * @param ?Closure(AnalysisContext): void $observe
      * @param array<string, array<string, bool>> $levelActivity what the rule says its configuration lets run
      */
-    private function createRule(string $name, array $findings, array $levelActivity = []): RuleInterface
+    private function createRule(string $name, array $findings, array $levelActivity = [], ?Closure $observe = null): RuleInterface
     {
-        return new class ($name, $findings, $levelActivity) implements RuleInterface {
+        return new class ($name, $findings, $levelActivity, $observe) implements RuleInterface {
             /**
              * @param list<Finding> $findings
              * @param array<string, array<string, bool>> $activity
@@ -1645,6 +1746,7 @@ final class RuleExecutionTest extends TestCase
                 private readonly string $name,
                 private readonly array $findings,
                 private readonly array $activity,
+                private readonly ?Closure $observe,
             ) {}
 
             public function getName(): string
@@ -1672,6 +1774,9 @@ final class RuleExecutionTest extends TestCase
 
             public function analyze(AnalysisContext $context): array
             {
+                if ($this->observe !== null) {
+                    ($this->observe)($context);
+                }
                 return $this->findings;
             }
             public static function getOptionsClass(): string
@@ -2032,4 +2137,29 @@ final readonly class RuleMetadataFixtureRule implements RuleInterface
         return RuleExecutionFixtureOptions::class;
     }
 
+}
+
+final readonly class PolicyFixtureOptions implements RuleOptionsInterface, \Qualimetrix\Analysis\Finding\Contract\Configuration\PolicyOptionsInterface
+{
+    public static function fromResolved(ResolvedRuleOptionValues $config): self
+    {
+        return new self();
+    }
+    public function isEnabled(): bool
+    {
+        return true;
+    }
+    public function getSeverity(int|float $value): ?Severity
+    {
+        return null;
+    }
+    public static function acceptedOptionKeys(): RuleOptionKeySet
+    {
+        return RuleOptionKeySet::of([]);
+    }
+
+    public function policyObligations(): array
+    {
+        return [new \Qualimetrix\Analysis\Finding\Contract\Population\PolicyObligation('fixture.policy', 'measurement', new FindingChannel('fixture.policy'), SymbolLevel::Namespace_, 'Project measurement')];
+    }
 }

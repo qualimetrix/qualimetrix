@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit;
 
-use Qualimetrix\Analysis\Evidence\Coupling\Configuration\NamespaceThresholds;
+use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface;
+use Qualimetrix\Analysis\Finding\Contract\Rule\NamespaceThresholds;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
+use Qualimetrix\Core\Symbol\MetricSubject;
 
 abstract readonly class NamespaceBand extends NamespaceThresholds implements LevelOptionsInterface
 {
@@ -30,12 +32,18 @@ abstract readonly class NamespaceBand extends NamespaceThresholds implements Lev
 
     protected function comparison(?string $namespace): array
     {
-        $band = $namespace === null ? $this : $this->forNamespace($namespace);
+        $band = $namespace === null ? $this : ($this->forNamespace($namespace) ?? $this);
+        $selection = $band->limits->selection;
         return [
             'warning' => $band->warning,
             'error' => $band->error,
-            'sources' => $band->limits->sources,
-            'selector' => $band->limits->selector,
+            'sources' => $band->limits->sources->axes(),
+            'selection' => [
+                'mode' => $selection->mode,
+                'source' => $selection->source,
+                'removed' => $selection->removed,
+                'selector' => $band->limits->selector,
+            ],
             ...$band->minimum(),
         ];
     }
@@ -45,19 +53,36 @@ abstract readonly class NamespaceBand extends NamespaceThresholds implements Lev
         return $this->isEnabled() && $this->limits->entries !== [];
     }
 
+    public function validateSelection(ResolvedRuleOptionValues $config): void
+    {
+        if ($this->isEnabled() && $config->boolean('enabled', true)) {
+            $this->limits->selection->validate($config);
+        }
+    }
+
     /** @return list<string> */
     public function limitHeads(): array
     {
         return $this->limits->heads();
     }
 
-    public function forNamespace(string $name): static
+    public function forSubject(AnalysisContext $context, string $owner, MetricSubject $subject): ?static
+    {
+        $selected = $this->forNamespace($subject->toSymbolPath()->namespace ?? '');
+        $context->limitWatch()?->observation?->recordBand($owner, $subject, $selected ?? $this);
+        return $selected;
+    }
+
+    public function forNamespace(string $name): ?static
     {
         $limit = $this->limits->winner($name);
-        return $limit === null ? $this : $this->selected(
+        if ($limit === null) {
+            return $this->limits->selection->mode === 'named' ? null : $this;
+        }
+        return $this->selected(
             $limit->warning,
             $limit->error,
-            new NamespaceLimits([], $limit->sources, $limit->pattern->definition->display()),
+            new NamespaceLimits([], $limit->sources, $limit->pattern->definition->display(), $this->limits->selection),
         );
     }
 

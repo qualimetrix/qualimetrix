@@ -71,6 +71,45 @@ final readonly class ExcludeSelectorVerdict
         return self::coveringVerdict($pattern, $sources, $hiddenDirectories);
     }
 
+    public function coveredByOtherSource(): bool
+    {
+        return $this->outcome === ExcludeSelectorOutcome::CoveredByOtherSource;
+    }
+
+    public function withheldForInstalledWriter(): bool
+    {
+        return $this->outcome === ExcludeSelectorOutcome::InstalledWriter;
+    }
+
+    /** @param list<ProjectScopeDoor> $selectorsWithheldBy */
+    public function assertConsistentWith(array $selectorsWithheldBy): void
+    {
+        $sourceKeys = array_map(serialize(...), $this->sources);
+        if (\count($sourceKeys) !== \count(array_unique($sourceKeys))) {
+            throw new LogicException('Selector sources must be distinct');
+        }
+        if ($this->outcome === ExcludeSelectorOutcome::NotJudged) {
+            $this->assertUnjudged($selectorsWithheldBy);
+        }
+        if ($selectorsWithheldBy !== [] && \in_array($this->outcome, [ExcludeSelectorOutcome::Unmatched, ExcludeSelectorOutcome::CoveredBySameSource, ExcludeSelectorOutcome::CoveredByOtherSource], true)) {
+            throw new LogicException('A closed selector question cannot conclude an unsettled selector is unmatched');
+        }
+        if ($this->phpEvidence !== null && $this->outcome !== ExcludeSelectorOutcome::Removed) {
+            throw new LogicException('PHP evidence belongs to a removed run entry');
+        }
+    }
+
+    /** @param list<ProjectScopeDoor> $selectorsWithheldBy */
+    private function assertUnjudged(array $selectorsWithheldBy): void
+    {
+        if ($selectorsWithheldBy === []) {
+            throw new LogicException('An open selector question cannot contain NotJudged');
+        }
+        if ($this->removedEntries !== []) {
+            throw new LogicException('A bound selector remains Removed on a partial run');
+        }
+    }
+
     /** @param non-empty-list<ConfigurationOrigin> $sources */
     private static function assertSources(array $sources, string $subject): void
     {

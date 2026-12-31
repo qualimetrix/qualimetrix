@@ -19,11 +19,16 @@ final readonly class RuleOptionShapeMatcher
             return false;
         }
 
+        return $this->matchesForm($shape, $value);
+    }
+
+    private function matchesForm(RuleOptionShape $shape, mixed $value): bool
+    {
         return match ($shape->kind) {
             RuleOptionShape::PLAIN => $this->matchesPlain($shape, $value),
             RuleOptionShape::WORDS => $this->matchesWord($shape, $value),
             RuleOptionShape::RECORD => $this->record($shape, $value),
-            RuleOptionShape::LIST, RuleOptionShape::MAP => $this->container($shape, $value),
+            RuleOptionShape::LIST, RuleOptionShape::MAP, RuleOptionShape::REMOVABLE_MAP => $this->container($shape, $value),
             RuleOptionShape::UNION => $this->union($shape, $value),
             default => throw new LogicException('Unknown rule option shape.'),
         };
@@ -54,6 +59,9 @@ final readonly class RuleOptionShapeMatcher
 
         $element = $shape->item();
         foreach ($value as $item) {
+            if ($shape->kind === RuleOptionShape::REMOVABLE_MAP && ($item === false || $item === null)) {
+                continue;
+            }
             if (!$this->matches($element, $item)) {
                 return false;
             }

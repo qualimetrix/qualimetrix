@@ -155,6 +155,9 @@ final class BaselineExplanationRenderer
     private static function verdict(array $source, string $level, string $status): string
     {
         $mode = $source['mode'] === 'suppress' ? ' (mode: suppress)' : '';
+        if ($source['reason'] === 'outside-selection') {
+            return 'recorded ' . $level . $mode . ' (not compared: outside-selection)';
+        }
         if ($status === 'incomplete') {
             return 'recorded ' . $level . $mode . ' (not compared: analysis incomplete)';
         }

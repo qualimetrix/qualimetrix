@@ -37,7 +37,12 @@ final readonly class FindingPublication implements RulePublicationInterface
 
     public function populationSession(RuleEnablement $enablement, ?string $restrictToProducer): PopulationSession
     {
-        return new PopulationSession((new ChannelPublication($enablement))->publishes(...), $restrictToProducer);
+        $session = new PopulationSession((new ChannelPublication($enablement))->publishes(...), $restrictToProducer);
+        $seed = $this->ruleConfiguration->resolvedOptions()->policySeed($enablement->policyOmission(...));
+        if ($seed !== null) {
+            $session->trackPolicy($seed, fn($channel): bool => $this->ruleConfiguration->channelUniverse()->declarationFor($channel)?->isConfigurationError() === true);
+        }
+        return $session;
     }
 
     public function begin(): void
@@ -121,7 +126,7 @@ final readonly class FindingPublication implements RulePublicationInterface
 
     public function publication(): ChannelPublication
     {
-        return new ChannelPublication($this->readyEnablement());
+        return new ChannelPublication($this->readyEnablement(), $this->ruleConfiguration->resolvedOptions()->selectsNamespace(...));
     }
 
     public function namespaceLimitHeads(): array

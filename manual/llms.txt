@@ -45,7 +45,7 @@ It reads source code and never runs or edits it. It does not check types, track 
 
 ## Rules
 
-For `coupling.cbo` and `coupling.ce`, set `namespace.limits` by `'exact:App\Billing'` or `'subtree:App'` with both `warning` and `error`. Exact wins, then deepest subtree. Each namespace is measured separately; others use the shared limits. Check `coupling.unmatched-cbo-limit`, `coupling.unmatched-ce-limit` and `projectScope.unjudgedValues`.
+For `coupling.cbo` and `coupling.ce`, set `namespace.limits` by `'exact:App\Billing'` or `'subtree:App'` with both `warning` and `error`. Write `false` at the same key to remove an inherited pair; `null` keeps it. Exact wins, then deepest subtree. Set `namespace.selection` to `all` for shared fallback limits or `named` to check only matching namespaces. Proven misses (`coupling.unmatched-cbo-limit`, `coupling.unmatched-ce-limit`) are validator errors, including imports. Inspect `projectScope.unjudgedValues`. Strict policy requires each selector and separate measurement coverage per active rule. Baseline cleanup retains debt outside selection.
 
 Rules run by default unless marked *off*. Your own rules are limited to computed metrics; there is no plugin API for them. Thresholds are in [Default Thresholds](https://qualimetrix.dev/reference/default-thresholds.md). `qmx rules` prints the options of each rule.
 
@@ -127,6 +127,7 @@ vendor/bin/qmx check src/ --only-rule=coupling.cbo     # run specific rule
 vendor/bin/qmx check src/ --only-rule='architecture.*' --format=json  # architecture alone skips metrics and rankings; add --top=10 to keep them
 vendor/bin/qmx check src/ --baseline=baseline.json     # compare against accepted levels
 vendor/bin/qmx check src/ --preset=strict              # built-in preset (also: legacy, ci; composable: --preset=strict,ci)
+vendor/bin/qmx check --strict-policy --format=json   # direct CI: paths/overrides or zero requirements exit 3; unresolved policy exits 4; inspect policy.obligations
 vendor/bin/qmx check src/ --fail-on=warning            # exit code threshold for CI (none|warning|error, default: error); replaces the whole fail_on policy
 ```
 

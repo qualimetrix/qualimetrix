@@ -26,7 +26,7 @@ final readonly class ConfigurationDocument
     /**
      * `file` is the identity of the file a source was read from, `name` its description.
      *
-     * @param list<array{source: string, values: array<string, mixed>, file?: ?FileIdentity, name?: string}> $sources
+     * @param list<array{source: string, values: array<string, mixed>, file?: ?FileIdentity, name?: string, invocationOverride?: bool}> $sources
      */
     public function __construct(
         private array $sources,
@@ -74,6 +74,14 @@ final readonly class ConfigurationDocument
     public function appliedSources(): array
     {
         return array_values(array_unique(array_column($this->sources, 'source')));
+    }
+
+    /** @return list<string> */
+    public function projectPolicySources(): array
+    {
+        $project = array_filter($this->sources, static fn(array $source): bool => !($source['invocationOverride'] ?? false));
+
+        return array_values(array_unique(array_column($project, 'source')));
     }
 
     /**

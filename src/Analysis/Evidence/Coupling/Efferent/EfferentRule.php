@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Coupling\Efferent;
 
 use LogicException;
+use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\NamespaceMeasurements;
 use Qualimetrix\Analysis\Evidence\Coupling\TopDependencies;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
@@ -28,8 +29,8 @@ use Qualimetrix\Core\Symbol\SymbolType;
  */
 final class EfferentRule extends AbstractRule implements HierarchicalRuleInterface
 {
-    public const string NAME = 'coupling.ce';
-    public const string UNMATCHED = 'coupling.unmatched-ce-limit';
+    public const string NAME = EfferentOptions::PRODUCER;
+    public const string UNMATCHED = EfferentOptions::AUDIT;
 
     public const string DESCRIPTION = 'Limits outgoing dependencies (Ce) of classes and namespaces on request';
     public const string DOCS_PAGE = 'rules/coupling.md';
@@ -67,11 +68,11 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
                 $findings[] = $this->classFinding($info, $context, $this->options->class, $declaration);
             }
         } else {
+            $coverage = NamespaceMeasurements::start($context, self::NAME);
             foreach ($context->metrics->all(SymbolLevel::Namespace_) as $info) {
-                $findings[] = $this->namespaceFinding($info, $context, $this->options->namespace, $declaration);
+                $findings[] = $this->namespaceFinding($info, $context, $this->options->namespace, $declaration, $coverage);
             }
-            $audit = EfferentOptions::audit(self::NAME, self::UNMATCHED);
-            array_push($findings, ...$audit->findings($context, $this->options->namespace->limits, self::channelDeclarations()[self::UNMATCHED]));
+            $coverage?->finish($context, $this->options->namespace);
         }
 
         return array_values(array_filter($findings));
@@ -98,7 +99,6 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
                 self::populationGate('own-types', self::NAME, SymbolLevel::Namespace_, 'namespace', self::keyThreshold('own-types', [MetricName::SIZE_CLASS_COUNT, MetricName::SIZE_TRAIT_COUNT, MetricName::SIZE_INTERFACE_COUNT, MetricName::SIZE_ENUM_COUNT], '>', 0, 'zero', true), 'The namespace declares no type of its own.'),
                 self::populationGate('own-ce', self::NAME, SymbolLevel::Namespace_, 'namespace', self::keyPresent('own-ce', [MetricName::COUPLING_CE_OWN]), 'Own Ce was not published.'),
             ),
-            self::UNMATCHED => self::namespaceLimitAudit(self::UNMATCHED, self::NAME),
         ];
     }
 
@@ -126,22 +126,29 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
         });
     }
 
-    private function namespaceFinding(SymbolInfo $info, AnalysisContext $context, NamespaceEfferentOptions $options, ChannelDeclaration $declaration): ?Finding
+    private function namespaceFinding(SymbolInfo $info, AnalysisContext $context, NamespaceEfferentOptions $options, ChannelDeclaration $declaration, ?NamespaceMeasurements $coverage): ?Finding
     {
         $subject = $info->subject ?? MetricSubject::aggregate($info->symbolPath);
+        $options = $options->forSubject($context, self::NAME, $subject);
+        if ($options === null) {
+            $coverage?->outside($info->symbolPath);
+            return null;
+        }
         $metrics = $context->metrics->get($info->symbolPath);
         if (!$this->admitSubject($context, $subject, $declaration, (static function () use ($metrics): iterable {
             yield GateInput::metrics('own-types', $metrics);
             yield GateInput::metrics('own-ce', $metrics);
         })(), SymbolLevel::Namespace_, 'namespace')) {
+            $coverage?->gated($info->symbolPath);
             return null;
         }
 
         $ce = (int) $metrics->require(MetricName::COUPLING_CE_OWN);
-        $options = $this->getEffectiveOptions($context, $options->forNamespace($info->symbolPath->namespace ?? ''), $subject);
+        $options = $this->getEffectiveOptions($context, $options, $subject);
 
         $severity = $options->getSeverity($ce);
         $context->compared(self::NAME, $subject, $severity);
+        $coverage?->compared($info->symbolPath);
 
         return $this->thresholdFinding(new SymbolInfo($subject, $info->file, $info->line), $ce, $severity, ['warning' => $options->warning, 'error' => $options->error], static fn(int|float $threshold): array => [
             \sprintf('Namespace depends on %s outside it (Ce: %d, threshold: %d)', self::classes($ce), $ce, $threshold) . $options->suffix(),

@@ -34,6 +34,7 @@ use Qualimetrix\Analysis\Run\Discovery\GeneratedFileFilter;
 use Qualimetrix\Analysis\Run\Discovery\ProjectFiles;
 use Qualimetrix\Analysis\Run\Discovery\ProjectWalk;
 use Qualimetrix\Analysis\Run\Discovery\RemovedNamespaceSurvey;
+use Qualimetrix\Analysis\Run\Discovery\Scope\DirectoryCaseCoverage;
 use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
 use Qualimetrix\Analysis\Run\Discovery\Selection\FileAliases;
 use Qualimetrix\Analysis\Run\Discovery\Selection\RootAddresses;
@@ -59,6 +60,7 @@ use SplFileInfo;
 #[CoversClass(FileAliases::class)]
 #[CoversClass(RootCapture::class)]
 #[CoversClass(SelectedSources::class)]
+#[CoversClass(DirectoryCaseCoverage::class)]
 final class ProjectWalkTest extends TestCase
 {
     private string $root;
@@ -81,6 +83,50 @@ final class ProjectWalkTest extends TestCase
             $entry->isDir() && !$entry->isLink() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
         }
         rmdir($this->root);
+    }
+
+    #[Test]
+    public function itRequiresStableDirectoryIdentityAndAnAdmittedRunRouteForCaseVariants(): void
+    {
+        $parent = realpath($this->root . '/src');
+        self::assertIsString($parent);
+        $actual = $parent . '/Legacy';
+        $declared = $parent . '/legacy';
+        $visits = new DirectoryCaseCoverage([$declared], static fn(): bool => true);
+        self::assertSame([], $visits->before('outside', $actual));
+        self::assertSame([], $visits->before('project', $actual));
+        self::assertSame([], $visits->before('run', $declared));
+        $excluded = new DirectoryCaseCoverage([$declared], static fn(): bool => false);
+        self::assertSame([], $excluded->before('run', $actual));
+        if (!is_dir($declared)) {
+            mkdir($declared);
+            self::assertSame([], $visits->before('run', $actual), 'Different directories on a case-sensitive volume');
+            rmdir($declared);
+            symlink($actual, $declared);
+            self::assertSame([], $visits->before('run', $actual), 'A link must not become a case alias');
+
+            return;
+        }
+        if (realpath($declared) === realpath($actual)) {
+            self::assertSame([], $visits->before('run', $actual), 'The canonical route already agrees');
+
+            return;
+        }
+        $matches = $visits->before('run', $actual);
+        self::assertFalse($visits->confirms($declared));
+        $visits->completed($actual, $actual, $matches);
+        self::assertTrue($visits->confirms($declared));
+        $unchanged = new DirectoryCaseCoverage([$declared], static fn(): bool => true);
+        $unchanged->completed($actual, $actual, $matches);
+        rename($actual, $parent . '/moved');
+        mkdir($actual);
+        self::assertFalse($visits->confirms($declared), 'Both spellings now reach the same replacement');
+        rmdir($actual);
+        symlink($parent . '/moved', $actual);
+        self::assertFalse($unchanged->confirms($declared), 'A new link to the original inode changes the route');
+        unlink($actual);
+        rename($parent . '/moved', $actual);
+        self::assertFalse($visits->confirms($declared), 'Restoring the original directory cannot erase a failed identity check');
     }
 
     #[Test]

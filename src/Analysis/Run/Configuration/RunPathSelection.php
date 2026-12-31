@@ -14,15 +14,75 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
 use Qualimetrix\Analysis\Run\Contract\Configuration\AutoloadDevPolicy;
 use Qualimetrix\Analysis\Run\Contract\Configuration\PathsAuthorship;
+use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectSourceSelection;
 use Qualimetrix\Core\Path\AbsolutePath;
 
 /** Authored or inferred analysis paths, resolved against the captured invocation. */
 final class RunPathSelection
 {
-    /** @return array{list<AbsolutePath>, PathsAuthorship} */
+    /** @return array{ProjectSourceSelection, PathsAuthorship} */
     public static function select(ConfigurationDocument $document, AutoloadDevPolicy $autoloadDev): array
     {
         $writtenPaths = $document->resolved()->get(ConfigSchema::PATHS);
+
+        [$paths, $authorship] = self::paths($document, $autoloadDev, $writtenPaths);
+
+        return [self::compareProject($document, $autoloadDev, $paths), $authorship];
+    }
+
+    /** @param list<AbsolutePath> $paths */
+    private static function compareProject(ConfigurationDocument $document, AutoloadDevPolicy $autoloadDev, array $paths): ProjectSourceSelection
+    {
+        $effective = $document->resolved();
+        $project = $effective->projectPolicy();
+        if ($effective === $project) {
+            return new ProjectSourceSelection($paths, coversProject: true);
+        }
+        if (!self::sameFilters($document)) {
+            return new ProjectSourceSelection($paths, changed: true);
+        }
+        $projectDev = $project->get(ConfigSchema::INCLUDE_AUTOLOAD_DEV)?->plain() === true ? AutoloadDevPolicy::Include : AutoloadDevPolicy::Exclude;
+        $written = $project->get(ConfigSchema::PATHS);
+        if ($projectDev === $autoloadDev && $written === $effective->get(ConfigSchema::PATHS)) {
+            return new ProjectSourceSelection($paths, coversProject: true);
+        }
+        try {
+            [$expected, $authorship] = self::paths($document, $projectDev, $written);
+        } catch (ConfigurationRefusal) {
+            // An overridden project input may be unavailable to this invocation.
+            return new ProjectSourceSelection($paths, changed: true);
+        }
+
+        return ProjectSourceSelection::compared($paths, $expected, $autoloadDev, $projectDev, $authorship);
+    }
+
+    private static function sameFilters(ConfigurationDocument $document): bool
+    {
+        $effective = $document->resolved();
+        $project = $effective->projectPolicy();
+        if (($project->get(ConfigSchema::INCLUDE_GENERATED)?->plain() === true) !== ($effective->get(ConfigSchema::INCLUDE_GENERATED)?->plain() === true)) {
+            return false;
+        }
+
+        return self::exclusions($project->get(ConfigSchema::EXCLUDE)?->plain()) === self::exclusions($effective->get(ConfigSchema::EXCLUDE)?->plain());
+    }
+
+    /**
+     * @param list<mixed>|null $values
+     *
+     * @return list<string>
+     */
+    private static function exclusions(?array $values): array
+    {
+        $keys = array_map(serialize(...), $values ?? []);
+        sort($keys);
+
+        return array_values(array_unique($keys));
+    }
+
+    /** @return array{list<AbsolutePath>, PathsAuthorship} */
+    private static function paths(ConfigurationDocument $document, AutoloadDevPolicy $autoloadDev, mixed $writtenPaths): array
+    {
         if ($writtenPaths === null) {
             return [self::defaultPathList($document, $autoloadDev), PathsAuthorship::Inferred];
         }

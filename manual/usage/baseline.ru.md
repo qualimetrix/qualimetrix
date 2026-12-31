@@ -178,6 +178,11 @@ Configuration errors включают шесть диагностик layer-poli
 `annotation.unresolved-directive`, `annotation.unsupported-threshold`,
 `annotation.invalid-threshold`).
 
+Если для [именного порога](../rules/coupling.ru.md#namespace-limits) доказано отсутствие
+совпадений, это тоже ошибка конфигурации (`coupling.unmatched-cbo-limit`,
+`coupling.unmatched-ce-limit`). Исправьте селектор и удалите старую неактивную
+запись командой `baseline:cleanup baseline.json --remove=<селектор-из-отчёта>`.
+
 Сравнение требует полного анализа и совместимых свидетельств для всей группы.
 Baseline владеет RunCoverage: текущие/записанные пути и исключения, AnalysisCoverage,
 метаданные и область субъекта. Точный файл можно сравнить без полного списка Composer;
@@ -423,7 +428,8 @@ Ce, CBO и расстояние учитывают собственные объ
 Каждая строка `decisions` описывает одну проверку:
 
 - `channel`, `level` (`namespace`) и `metric` задают сравнение. `value` — собственное значение метрики или `null`; `complete` показывает, завершился ли анализ.
-- `selection`: `selected` — проверка выбрана, `disabled` — отключена настройками, `filtered` — отсеяна фильтром. `cause` указывает решающую настройку, если она известна.
+- `selection`: `selected` — проверка выбрана, `disabled` — отключена настройками, `filtered` — отсеяна фильтром правил, `outside` — в режиме `named` для пространства имён нет подходящего лимита. `disabled` и `filtered` имеют приоритет. `cause` указывает решающую настройку, если она известна. При `outside` команда возвращает `cause: no-matching-limit`, `eligibility: not-judged` и `null` в полях `gate` и `evaluation`.
+- Только для Ce и CBO доступны режим `mode` (`all` или `named`), его источник `modeSource`, список `removed` и признак `fallbackIgnored`. Каждый элемент `removed` содержит удалённый селектор `selector` и источник удаления `source`. После восстановления пары запись исчезает из списка. Оба поля источников имеют ту же структуру, что и `warningSource`. Если подходящего лимита нет, `all` выбирает общие пороги, а `named` выставляет `fallbackIgnored: true`. Сами пороги остаются видны в `band`.
 - `eligibility`: `not-judged` — проверка не выбрана, `partial` — неполные данные, `ineligible` — не выполнено условие, `missing` — не хватает данных, `evaluated` — сравнение выполнено. `gate` и `reason` называют первое невыполненное условие и причину. Если условия нет, `subject-absent` означает, что субъект остался только в baseline (`baseline-only`), а `evidence-missing` — что субъект есть, но наблюдение отсутствует.
 - `band.warning` и `band.error` — числовые пороги. В `warningSource` и `errorSource` указаны `kind`, `name` и цепочка `imported_by` до `null`. Для файла вид источника — `file`, для параметра командной строки — `cli`; у `default`, `override` и `unknown` имя может отсутствовать. `selector` — выбранный лимит или `null` для общего порога. `minClassCount` (CBO), `minTypeCount` и `includeNamespaces` (distance) задают условия проверки. Пустой список означает пространства имён проекта.
 - `applied` показывает, можно ли сообщить результат сравнения. `evaluation` — `below`, `warning` или `error` **до применения потолка baseline**. Поэтому при ухудшении `check` может повысить предупреждение до ошибки. `next` указывает следующую границу (`axis`, `value`, `source` в том же формате) или `null`, если она неизвестна. Пересечение границы не гарантирует публикации.

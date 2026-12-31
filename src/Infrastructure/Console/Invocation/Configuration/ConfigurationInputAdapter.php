@@ -48,6 +48,16 @@ final class ConfigurationInputAdapter
         private readonly CliSelectorDecoder $selectorDecoder = new CliSelectorDecoder(),
     ) {}
 
+    /** @return list<string> */
+    public function ruleAliases(): array
+    {
+        $aliases = [];
+        foreach ($this->ruleExecution->allRules() as $producer) {
+            array_push($aliases, ...array_keys($producer->aliases));
+        }
+        return $aliases;
+    }
+
     /** @param ?list<array{optionName: string, text: string, ordinal: int}> $authoredRuleRecords */
     public function resolve(InputInterface $input, ?array $authoredRuleRecords = null): ConfigurationDocument
     {

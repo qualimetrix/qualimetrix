@@ -82,13 +82,15 @@ final readonly class NodeSchema
      *                            the map whole, and the entries of the layers below do not survive it.
      *                            A written map still merges with them entry by entry.
      */
-    public static function namedMap(self $entry, ?NameVocabulary $names = null, ?string $wholeEntry = null): self
+    public static function namedMap(self $entry, ?NameVocabulary $names = null, ?string $wholeEntry = null, ?string $removalNotice = null): self
     {
         if ($wholeEntry !== null && $entry->policy !== MergePolicy::LastWriterWins) {
             throw new LogicException('Only a map of named scalars can be stated whole by one of its entries.');
         }
 
-        return new self(MergePolicy::ByName, new NodeMapFacts(KeyDictionary::none(), names: $names, wholeEntry: $wholeEntry), namedEntry: $entry);
+        $entry->map->assertRemovalAllowed($entry->policy, $removalNotice);
+
+        return new self(MergePolicy::ByName, new NodeMapFacts(KeyDictionary::none(), names: $names, wholeEntry: $wholeEntry, removalNotice: $removalNotice), namedEntry: $entry);
     }
 
     /** @param Closure(string): ?self $entryForName */

@@ -536,6 +536,38 @@ final class AnalysisResultTest extends TestCase
         self::assertCount(1, $merged->directives->thresholdOverrides['only2.php']);
     }
 
+    #[Test]
+    public function itKeepsOnlyHeadPolicyThroughHostedAuditsAndHistoricalMerges(): void
+    {
+        $fixture = $this->createResult([]);
+        $finding = $this->createFinding(Severity::Error);
+        $item = new \Qualimetrix\Analysis\Finding\Contract\Population\PolicyObligation('test-rule', 'key', $finding->channel(), $finding->level(), 'Test');
+        $head = new \Qualimetrix\Analysis\Finding\Contract\Population\PolicyCoverage(['head'], [[
+            'obligation' => $item, 'state' => 'unjudged', 'reasons' => ['Gap'], 'breaches' => [],
+        ]]);
+        $other = new \Qualimetrix\Analysis\Finding\Contract\Population\PolicyCoverage(['other'], [[
+            'obligation' => $item, 'state' => 'evaluated', 'reasons' => [], 'breaches' => [],
+        ]]);
+        $empty = \Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation::empty();
+        $run = static fn($policy): AnalysisResult => AnalysisResult::fromRun(
+            $fixture->measured,
+            $fixture->directives,
+            new RuleExecutionResult([$finding], [$finding], new RuleExclusionStats(), LevelActivity::empty(), population: $empty->withPolicy($policy)),
+            [],
+            population: $empty->withPolicy($other),
+        );
+        self::assertSame($head, $run($head)->population->policy);
+        self::assertNull($run(null)->population->policy);
+        $history = $this->createResult([], coveragePrefix: 'history');
+        self::assertSame($head, $run($head)->merge($history)->population->policy);
+        $merged = $history->merge($run($other));
+        self::assertNull($merged->population->policy);
+        self::assertNotNull($merged->ruleExecution);
+        self::assertSame([$finding], $merged->ruleExecution->published);
+        self::assertNull($merged->ruleExecution->population->policy);
+        self::assertNull(AnalysisResult::fromRun($merged->measured, $merged->directives, $merged->ruleExecution, [])->population->policy);
+    }
+
     /**
      * A silent "take the first side" would leave `$findings` as the union of
      * both runs while `$ruleExecution` answered for only one of them —

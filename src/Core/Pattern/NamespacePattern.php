@@ -15,6 +15,21 @@ final readonly class NamespacePattern
 
     private CompiledSelector $compiled;
 
+    public static function fromKindAndValue(string $kind, string $value): self
+    {
+        return new self(SelectorDefinition::fromKindAndValue($kind, $value));
+    }
+
+    public static function writtenForms(): string
+    {
+        return SelectorKind::writtenForms();
+    }
+
+    public function isExact(): bool
+    {
+        return $this->definition->kind === SelectorKind::Exact;
+    }
+
     /**
      * @throws InvalidArgumentException when the definition cannot address namespaces
      */

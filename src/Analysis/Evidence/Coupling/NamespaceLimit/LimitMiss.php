@@ -10,7 +10,6 @@ use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
 use Qualimetrix\Analysis\Finding\Contract\Population\PopulationIdentity;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
-use Qualimetrix\Core\Pattern\SelectorKind;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
@@ -31,55 +30,70 @@ final readonly class LimitMiss
 
     public function reachable(AnalysisContext $context): bool
     {
-        $head = $this->limit->pattern->definition->value;
-        $scope = $context->projectScope;
         return $context->collectionComplete && $context->namespaceTree !== null
-            && ($scope->namespaceHeads['declared'] ?? false)
-            && ($scope->namespaceHeads['available'][$head] ?? false)
-            && $scope->judgesBesideRemovedCode();
+            && $this->hasRootEvidence($context)
+            && $context->projectScope->judgesBesideRemovedCode();
     }
 
-    public function judged(AnalysisContext $context): bool
+    private function hasRootEvidence(AnalysisContext $context): bool
+    {
+        $head = $this->limit->pattern->definition->value;
+        $heads = $context->projectScope->namespaceHeads;
+
+        return ($heads['declared'] ?? false) && ($heads['available'][$head] ?? false);
+    }
+
+    public function judged(AnalysisContext $context, NamespaceRoster $roster): bool
     {
         $definition = $this->limit->pattern->definition;
         $scope = $context->projectScope;
-        return $definition->kind === SelectorKind::Exact
+        // An added source can change which spelling wins the case-folded namespace.
+        if ($scope->projectSourcesChanged() && $roster->canonicalMatch($this->limit) !== null) {
+            return false;
+        }
+        return $this->limit->pattern->isExact()
             ? $scope->judgesExactNamespace($definition->value)
             : $scope->judgesNamespaceSubtree($definition->value);
     }
 
-    public function installed(AnalysisContext $context): bool
+    public function gap(AnalysisContext $context, NamespaceRoster $roster): string
     {
-        return $this->limit->writers->writtenOnlyBy($context->projectScope->installedConfigurationSources());
-    }
-
-    /** @param list<string> $installed */
-    public function identity(array $installed): PopulationIdentity
-    {
-        return PopulationIdentity::namespaceLimit($this->limit->pattern->definition->display(), $this->option, $this->occurrence->value, $installed);
-    }
-
-    /** @return list<string> */
-    public function sources(): array
-    {
-        $sources = [];
-        foreach ($this->limit->writers->origins as $origin) {
-            $sources[] = $origin->describe();
+        $scope = $context->projectScope;
+        if (!$context->collectionComplete || !$roster->complete || $context->namespaceTree === null) {
+            return 'The declaration inventory is incomplete. Check parse and file access errors.';
         }
-        return $sources;
+        if ($scope->projectSourcesChanged()) {
+            return 'Rerun without CLI overrides for paths, exclusions, generated files, autoload-dev or presets.';
+        }
+        if (!$this->hasRootEvidence($context)) {
+            return 'Check the PSR-4 mappings for this selector and access to their directories, including autoload-dev.';
+        }
+        if ($scope->withheldBy() !== []) {
+            return implode(' ', array_map(static fn($door): string => $door->measurementGap(), $scope->withheldBy()));
+        }
+        return 'Check paths, exclude and include_generated for omitted sources that could match this selector.';
     }
 
-    public function finding(string $code): Finding
+    public function identity(): PopulationIdentity
+    {
+        return PopulationIdentity::namespaceLimit($this->limit->pattern->definition->display(), $this->option, $this->occurrence->value);
+    }
+
+    public function finding(string $code, NamespaceRoster $roster): Finding
     {
         $path = SymbolPath::forProject();
+        $canonical = $roster->canonicalMatch($this->limit);
+        $reason = $canonical === null
+            ? 'matched no namespace declaring a type of its own.'
+            : \sprintf('does not match the canonical spelling "%s". Namespace selectors are case-sensitive.', $canonical);
         return new Finding(
             location: Location::none(),
             subject: MetricSubject::aggregate($path),
             symbolPath: $path,
             ruleName: $code,
             code: $code,
-            message: \sprintf('The selector "%s" in %s matched no namespace declaring a type of its own. %s', $this->limit->pattern->definition->display(), $this->option, $this->limit->writers->sentence()),
-            severity: Severity::Warning,
+            message: \sprintf('The selector "%s" in %s %s %s', $this->limit->pattern->definition->display(), $this->option, $reason, $this->limit->writers->sentence()),
+            severity: Severity::Error,
             metricValue: 1,
             occurrenceKey: $this->occurrence,
         );

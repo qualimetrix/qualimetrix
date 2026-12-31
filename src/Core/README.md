@@ -881,6 +881,10 @@ pattern list or reconstruct provenance from rendered PCRE.
 
 **Fields:** `definition: SelectorDefinition`
 
+`NamespacePattern::fromKindAndValue()` binds an authored pair directly.
+`writtenForms()` describes the supported forms; `isExact()` distinguishes a
+single namespace from broader matches.
+
 ### PathMatcher
 
 Matches project-relative paths against already-bound path patterns.

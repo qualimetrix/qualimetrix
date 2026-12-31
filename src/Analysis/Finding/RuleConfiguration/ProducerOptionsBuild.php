@@ -98,6 +98,9 @@ final readonly class ProducerOptionsBuild
 
     private static function refuseValue(FindingConfiguration $configuration, string $ruleName, RuleOptionRefusal $refusal): never
     {
+        if ($refusal->projectPolicy) {
+            $configuration = new FindingConfiguration($configuration->document->projectPolicy());
+        }
         if ($refusal->bandValues !== []) {
             ThresholdBandRefusal::refuse($configuration, $ruleName, $refusal);
         }

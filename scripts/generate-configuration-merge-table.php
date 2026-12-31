@@ -425,11 +425,18 @@ function table(array $rows, string $language): string
 {
     $lines = [HEADERS[$language === 'ru' ? 'ru' : 'en']['columns']];
 
+    $removable = [];
     foreach ($rows as $row) {
+        if ($row['node']->map->removalNotice !== null) {
+            $removable[$row['path']] = true;
+        }
+        $canRemove = $row['kind'] === ENTRY && isset($removable[$row['parent']]);
         $lines[] = [
             '`' . $row['path'] . '`',
-            valueCell($row, $language),
-            acrossCell($row, $language),
+            valueCell($row, $language) . ($canRemove ? ($language === 'ru' ? ' или `false`' : ' or `false`') : ''),
+            $canRemove
+                ? ($language === 'ru' ? '`false` удаляет запись с этим ключом. Пустая карта сохраняет её.' : '`false` removes this exact entry. An empty map preserves it.')
+                : acrossCell($row, $language),
             tildeCell($row, $language),
             emptyCell($row, $language),
         ];

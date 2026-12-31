@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Run\Contract\Configuration;
 
 use LogicException;
-use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorOutcome;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorVerdict;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeDoor;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
@@ -21,9 +20,13 @@ use Qualimetrix\Core\Path\AbsolutePath;
 final readonly class ProjectScopeMeasurement
 {
     private ?ValueScopeJudgement $valueScopeJudgement;
+    private ProjectSourceSelection $selection;
+
+    /** @var list<AbsolutePath> */
+    public array $paths;
 
     /**
-     * @param list<AbsolutePath> $paths
+     * @param list<AbsolutePath>|ProjectSourceSelection $paths
      * @param list<string> $uncoveredRoots
      * @param list<ProjectScopeReason> $measuredReasons
      * @param list<string> $installedConfigurationSources `describe()` of each configuration source
@@ -31,18 +34,20 @@ final readonly class ProjectScopeMeasurement
      */
     public function __construct(
         public ProjectScopeUniverse $universe,
-        public array $paths,
+        array|ProjectSourceSelection $paths,
         private ProjectScopeState $scopeState,
         public array $uncoveredRoots,
         private ?ProjectScopeJudgement $judgement = null,
         private array $measuredReasons = [],
         public array $installedConfigurationSources = [],
     ) {
+        $this->selection = \is_array($paths) ? new ProjectSourceSelection($paths) : $paths;
+        $this->paths = $this->selection->paths;
         $this->valueScopeJudgement = $judgement !== null
             ? new ValueScopeJudgement(
                 $universe->projectRoot->value(),
                 $universe->manifestFacts->psr4Roots(),
-                array_map(static fn(AbsolutePath $path): string => $path->value(), $paths),
+                array_map(static fn(AbsolutePath $path): string => $path->value(), $this->paths),
                 $universe->namespaceMapUsable,
                 $judgement,
             )
@@ -100,10 +105,18 @@ final readonly class ProjectScopeMeasurement
 
         return new self(
             $this->universe,
-            $this->paths,
+            $this->selection,
             $state,
             $codeMissing ? $this->universe->uncoveredBy($this->paths) : [],
-            new ProjectScopeJudgement(self::uniqueDoors($namespaceDoors), self::uniqueDoors($selectorDoors), $selectors, $facts->removedCode, $this->installedConfigurationSources, $this->captureHeads($namespaceHeads)),
+            new ProjectScopeJudgement(
+                self::uniqueDoors($namespaceDoors),
+                self::uniqueDoors($selectorDoors),
+                $selectors,
+                $facts->removedCode,
+                $this->installedConfigurationSources,
+                $this->captureHeads($namespaceHeads, $files),
+                $this->selection->proof($state, $this->universe, $files),
+            ),
             $reasons,
             $this->installedConfigurationSources,
         );
@@ -114,19 +127,14 @@ final readonly class ProjectScopeMeasurement
      *
      * @return array{declared: bool, available: array<string, bool>}|null
      */
-    private function captureHeads(array $heads): ?array
+    private function captureHeads(array $heads, DiscoveredProjectFiles $files): ?array
     {
         if ($heads === []) {
             return null;
         }
         return [
             'declared' => $this->universe->namespaceMapUsable,
-            'available' => ValueScopeJudgement::availableHeads(
-                $heads,
-                $this->universe->projectRoot->value(),
-                $this->universe->manifestFacts->psr4Roots(),
-                array_map(static fn(AbsolutePath $path): string => $path->value(), $this->paths),
-            ),
+            'available' => ValueScopeJudgement::availableHeads($heads, $files->candidates->sources?->roots->declared->unavailablePrefixes),
         ];
     }
 
@@ -184,7 +192,7 @@ final readonly class ProjectScopeMeasurement
             if ($selector->writers()->writtenOnlyBy($installedSources)) {
                 $selector = $selector->withInstalledWriter();
             }
-            if ($selector->outcome === ExcludeSelectorOutcome::CoveredByOtherSource) {
+            if ($selector->coveredByOtherSource()) {
                 $reasons[] = self::otherSourceReason($selector);
             }
             $selectors[] = $selector;
@@ -204,7 +212,7 @@ final readonly class ProjectScopeMeasurement
     {
         $sources = [];
         foreach ($selectors as $selector) {
-            if ($selector->outcome === ExcludeSelectorOutcome::InstalledWriter) {
+            if ($selector->withheldForInstalledWriter()) {
                 $sources = [...$sources, ...array_map(static fn($origin): string => $origin->describe(), $selector->writers()->origins)];
             }
         }
@@ -264,15 +272,12 @@ final readonly class ProjectScopeMeasurement
     public function narrowTo(array $finalPaths): self
     {
         $uncovered = $this->universe->uncoveredBy($finalPaths);
-        $state = $this->scopeState;
-        if ($state->coversProjectScope()) {
-            if ($state === ProjectScopeState::Covered && $uncovered !== []) {
-                $state = ProjectScopeState::Narrowed;
-            } elseif ($state === ProjectScopeState::Unknown && !$this->universe->containsProjectRoot($finalPaths)) {
-                $state = ProjectScopeState::Unmeasured;
-            }
-        }
-
-        return new self($this->universe, $finalPaths, $state, $uncovered, installedConfigurationSources: $this->installedConfigurationSources);
+        return new self(
+            $this->universe,
+            $this->selection->narrowTo($finalPaths),
+            $this->scopeState->narrowed($this->universe, $finalPaths, $uncovered),
+            $uncovered,
+            installedConfigurationSources: $this->installedConfigurationSources,
+        );
     }
 }

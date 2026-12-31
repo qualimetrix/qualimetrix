@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Configuration;
 
+use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestFacts;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestReadState;
 use Qualimetrix\Analysis\Run\Contract\Configuration\AutoloadDevPolicy;
@@ -12,12 +13,19 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeReason;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeReasonKind;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeState;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeUniverse;
+use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectSourceSelection;
 use Qualimetrix\Core\Path\AbsolutePath;
 
-/** Interprets the captured Composer universe under the selected autoload policy, without IO. */
+/** Interprets the captured Composer universe under the selected autoload policy. */
 final readonly class ManifestScopeEvidence
 {
     public function __construct(public ComposerManifestFacts $facts, private AutoloadDevPolicy $autoloadDev) {}
+
+    /** @return list<string> */
+    public function installedSources(?ConfigurationDocument $document): array
+    {
+        return $document === null ? [] : InstalledConfigurationSources::of($document, $this->facts);
+    }
 
     /** @return list<string> */
     public function targets(): array
@@ -66,6 +74,29 @@ final readonly class ManifestScopeEvidence
     public function hasDeclaredNamespaces(): bool
     {
         return $this->facts->state === ManifestReadState::Read && $this->facts->psr4Roots() !== [];
+    }
+
+    /** Preserve the historical declaration flag for other audits. */
+    public function projectSelection(ProjectScopeUniverse $universe, ProjectSourceSelection $selection): ProjectSourceSelection
+    {
+        if (!$selection->coversProject || ProjectScopePaths::supportsProjectProof($universe, $this->mappedDirectories())) {
+            return $selection;
+        }
+
+        return new ProjectSourceSelection($selection->paths, $selection->changed);
+    }
+
+    /** @return array<string, true> Selected PSR-4 locations, independent of other autoload mechanisms. */
+    private function mappedDirectories(): array
+    {
+        $roots = $this->autoloadDev === AutoloadDevPolicy::Include ? $this->facts->psr4Roots() : $this->facts->production->psr4Roots();
+        $mapped = [];
+        foreach ($roots as $locations) {
+            foreach ($locations as $location) {
+                $mapped[$location] = true;
+            }
+        }
+        return $mapped;
     }
 
     /**

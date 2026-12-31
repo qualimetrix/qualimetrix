@@ -11,7 +11,6 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionRefusal;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape;
 use Qualimetrix\Core\Pattern\NamespaceMatcher;
 use Qualimetrix\Core\Pattern\NamespacePattern;
-use Qualimetrix\Core\Pattern\SelectorDefinition;
 use Throwable;
 
 final class DistanceNamespaces
@@ -80,7 +79,7 @@ final class DistanceNamespaces
         }
 
         try {
-            return new NamespacePattern(SelectorDefinition::fromKindAndValue($kind, $pattern));
+            return NamespacePattern::fromKindAndValue($kind, $pattern);
         } catch (InvalidArgumentException $e) {
             throw self::selectorRefusal(\sprintf('entry %s is invalid: %s', $index, $e->getMessage()), $e);
         }

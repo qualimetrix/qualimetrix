@@ -12,9 +12,9 @@ use Qualimetrix\Analysis\Evidence\Coupling\Configuration\FrameworkNamespaceSelec
 use Qualimetrix\Analysis\Evidence\Coupling\Configuration\ThresholdSources;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape;
+use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionWordSet;
 use Qualimetrix\Core\Pattern\NamespaceMatcher;
 use Qualimetrix\Core\Pattern\NamespacePattern;
-use Qualimetrix\Core\Pattern\SelectorKind;
 
 /** Complete bands merge by selector. A bare name never supplies a band. */
 final readonly class NamespaceLimits
@@ -24,6 +24,7 @@ final readonly class NamespaceLimits
         public array $entries = [],
         public ThresholdSources $sources = new ThresholdSources(),
         public ?string $selector = null,
+        public NamespaceSelection $selection = new NamespaceSelection(),
     ) {}
 
     public function overridden(int|float|null $warning, int|float|null $error): self
@@ -31,7 +32,7 @@ final readonly class NamespaceLimits
         if ($warning === null && $error === null) {
             return $this;
         }
-        return new self($this->entries, $this->sources->overridden($warning, $error), $this->selector);
+        return new self($this->entries, $this->sources->overridden($warning, $error), $this->selector, $this->selection);
     }
 
     /** @param array<string, RuleOptionShape> $extra */
@@ -42,6 +43,7 @@ final readonly class NamespaceLimits
             'error' => RuleOptionShape::integer()->orNull(),
             'limits' => self::shape(),
             ...$extra,
+            'selection' => RuleOptionShape::words(RuleOptionWordSet::of('all', 'named'))->orNull(),
             'threshold' => RuleOptionShape::integer()->orNull(),
             'warning' => RuleOptionShape::integer()->orNull(),
         ])->band('threshold', 'warning', 'error');
@@ -49,7 +51,7 @@ final readonly class NamespaceLimits
 
     private static function shape(): RuleOptionShape
     {
-        return RuleOptionShape::mapOf(RuleOptionShape::record([
+        return RuleOptionShape::removableMapOf(RuleOptionShape::record([
             'warning' => RuleOptionShape::integer()->orNull(),
             'error' => RuleOptionShape::integer()->orNull(),
         ]))->orNull()->judgedInEachLayer(static function (ResolvedValueInterface $value): void {
@@ -59,11 +61,11 @@ final readonly class NamespaceLimits
         });
     }
 
-    public static function read(?ResolvedMapInterface $map, ?ResolvedValueInterface $warning = null, ?ResolvedValueInterface $error = null): self
+    public static function read(?ResolvedMapInterface $map, ?ResolvedValueInterface $warning = null, ?ResolvedValueInterface $error = null, NamespaceSelection $selection = new NamespaceSelection()): self
     {
         $sources = ThresholdSources::resolved($warning, $error);
         if ($map === null) {
-            return new self([], $sources);
+            return new self([], $sources, selection: $selection);
         }
         $patterns = [];
         $entries = [];
@@ -79,7 +81,7 @@ final readonly class NamespaceLimits
         } catch (InvalidArgumentException $exception) {
             $map->refuse(self::location($map) . ': ' . $exception->getMessage());
         }
-        return new self($entries, $sources);
+        return new self($entries, $sources, selection: $selection);
     }
 
     private static function location(ResolvedValueInterface $value): string
@@ -137,7 +139,7 @@ final readonly class NamespaceLimits
             if (!$limit->pattern->matches($namespace)) {
                 continue;
             }
-            if ($limit->pattern->definition->kind === SelectorKind::Exact) {
+            if ($limit->pattern->isExact()) {
                 return $limit;
             }
             if ($best === null || \strlen($limit->pattern->definition->value) > \strlen($best->pattern->definition->value)) {
@@ -145,5 +147,10 @@ final readonly class NamespaceLimits
             }
         }
         return $best;
+    }
+
+    public function selects(string $namespace): bool
+    {
+        return $this->selection->mode !== 'named' || $this->winner($namespace) !== null;
     }
 }

@@ -104,6 +104,29 @@ findings; private counts preserve each original run's publication order through
 merge, including null execution. The old upper fields and count aliases are
 removed.
 
+`RunPathSelection::compareProject()` compares normalized root sets, dev and
+generated policies and exclusion sets against `ResolvedDocument::projectPolicy()`.
+Resolve inferred roots under each side's own dev policy. Explicit paths can
+reproduce inferred or authored roots. Adding roots while keeping every project
+root and the same exclusion and generated filters can still prove absence.
+Changing the source set or dev policy skips project measurement. Later Git
+narrowing cannot restore a missing proof.
+Discovery adds evidence from the existing walk: a configured directory outside
+Composer can contribute dependencies even if omitting it leaves Composer covered.
+The comparison travels separately from the published Composer scope state.
+It requires a PSR-4 directory in the selected production or development
+roots. A failed resolution withholds proof unless the OS confirms absence
+(`ENOENT`); without POSIX access checks or under `open_basedir` an unresolved
+target stays unknown. `DeclaredRoots` checks physical directories against
+actual run and outside visits, and PHP files against the published candidates
+and confirmed aliases before generated filtering. A selected prefix alone
+cannot prove traversal. For alternate ASCII case in the last directory name,
+`DirectoryCaseCoverage` requires the same parent, an admitted run visit and
+matching device and inode before and after the walk. It never credits a file,
+an outside probe or a project-only selector search. Authored removals go through the namespace survey;
+generated candidates count as reached but can still hide declarations or
+dependencies. Measure before `withoutReplay()` releases the candidate index.
+
 Private `ManifestScopeEvidence` interprets the already captured Composer facts
 and autoload-development policy. `ProjectScopeCoverage` retains the one reader,
 path IO and universe construction; defaults retain their refusal contract.
@@ -296,8 +319,11 @@ consult those namespaces even when no door is open (removal outside the measured
 universe). Every other door, an unknown `RemovedCodeNamespaces` and `regex` values
 withhold as under the first question.
 
-`ProjectScopeMeasurement::withDiscoveredFiles` captures PSR-4 availability for
-each distinct namespace head requested by published audits. `ScopeAdmission`
+`NamespaceRootCoverage` checks both PSR-4 maps against the physical directories
+visited in the run. A compatible directory needs a recorded visit or confirmed
+absence. An unselected dev root can withhold an answer for its prefix without
+changing project measurement. `ProjectScopeMeasurement::withDiscoveredFiles`
+freezes each distinct namespace head requested by published audits. `ScopeAdmission`
 charges one entry and the bytes of the head and answer. The judgement stays
 with the live roster and replay; no new snapshot field is needed.
 
@@ -645,6 +671,12 @@ and zero inspection for an inactive producer. Architecture preparation consults
 Contract leaks require an active encapsulation mode on a configured layer
 or template before expansion. An active Git comparison also requires preparation,
 even when all head producers are disabled.
+
+## Policy evidence
+
+`RunPublication` passes the head rule execution to `AnalysisResult::fromRun`.
+Its policy coverage stays authoritative through merges. Late audits and the
+right side of a merge contribute population partitions only.
 
 ## Population transport
 

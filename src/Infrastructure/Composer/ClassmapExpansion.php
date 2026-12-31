@@ -17,9 +17,11 @@ final class ClassmapExpansion
         }
 
         $expanded = [];
+        $complete = $section->complete;
         foreach ($section->mappings['classmap'] as $path) {
             $inputs?->reserve(\strlen($path));
-            $matches = self::matches($path, $root, $inputs);
+            [$matches, $confirmed] = self::matches($path, $root, $inputs);
+            $complete = $complete && $confirmed;
             if ($matches === []) {
                 $expanded[] = $path;
                 continue;
@@ -31,31 +33,31 @@ final class ClassmapExpansion
         $mappings = $section->mappings;
         $mappings['classmap'] = array_values(array_unique($expanded));
 
-        return new ComposerAutoloadSection($mappings, $section->complete);
+        return new ComposerAutoloadSection($mappings, $complete);
     }
 
-    /** @return list<string> */
+    /** @return array{list<string>, bool} */
     private static function matches(string $path, string $root, ?InstallInputs $inputs): array
     {
         if (!str_contains($path, '*')) {
-            return [];
+            return [[], true];
         }
         if ($inputs?->additional === true) {
             $inputs->uncertain();
         }
         $absolute = str_starts_with($path, '/') ? $path : $root . '/' . $path;
-        $matches = glob($absolute, \GLOB_ONLYDIR);
+        [$matches, $complete] = ClassmapGlobCoverage::inspect($absolute);
         if ($inputs !== null) {
             // glob() can quietly omit inaccessible directories.
             $inputs->proof->complete = false;
             $inputs->record('globs', [$absolute, $matches]);
         }
         if ($matches === false) {
-            return [];
+            return [[], false];
         }
         sort($matches);
 
-        return $matches;
+        return [$matches, $complete];
     }
 
     private static function relativeMatch(string $match, string $root): string

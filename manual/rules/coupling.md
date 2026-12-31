@@ -368,6 +368,7 @@ Use `namespace.limits` in `coupling.cbo` or `coupling.ce` to change the two thre
 rules:
   coupling.ce:
     namespace:
+      selection: all
       limits:
         'subtree:App\Billing': {warning: 50, error: 70}
         'exact:App\Billing\Api': {warning: 10, error: 15}
@@ -375,9 +376,17 @@ rules:
 
 `exact:` wins over the deepest matching `subtree:`. A subtree includes its root and descendants on `\` boundaries. Each namespace is measured separately. Match the case of the reported namespace, including when several spellings collapse to one. Use single quotes in YAML: double quotes interpret backslashes as escapes. Write a PHP namespace without a leading backslash, spaces, control characters, Unicode format characters or empty segments. Each rule accepts up to 256 names of up to 4,096 bytes each.
 
-Give both nonnegative integer edges together, `warning` ≤ `error`. Equal edges give an error immediately. Later layers replace a pair at the same key; other keys survive. An empty map or null keeps the lower value. One pair enables the namespace check for **all** namespaces unless disabled explicitly. Others use the configured fallback (by default CBO 14/20, Ce 40/60). The CBO minimum class count still applies. Findings show the winning selector and threshold.
+To remove one inherited pair, write `limits: {'exact:App\Billing': false}` under `namespace` in a later file. Use the same key, including the selector kind. Removing a missing pair emits a warning. A later file can add the pair again by supplying both thresholds.
 
-`coupling.unmatched-cbo-limit` and `coupling.unmatched-ce-limit` warn once per selector matching no namespace with its own named type. A match counts even below the size minimum or behind a more specific limit. The producer selects its audit; `:namespace` alone selects only the measurement. Check `projectScope.unjudgedValues` for limits left undecided, including on partial runs, without usable PSR-4 data, beside possibly relevant excluded or generated code, or for misses written only by installed packages. A compatible unanalysed development root can withhold a check; include it to check the selector. The limits still apply to measured namespaces.
+Give both nonnegative integer edges together, `warning` ≤ `error`. Equal edges give an error immediately. Later layers replace a pair at the same key; other keys survive. An empty map or null keeps the lower value.
+
+An enabled level with pairs requires `selection`. Use `all` to check every namespace with the shared fallback (CBO 14/20, Ce 40/60 by default) wherever no pair matches. Use `named` to check only matching namespaces, ignoring the fallback. `selection` alone never enables a level. An active `named` level needs at least one pair. The CBO minimum class count still applies. Findings show the winning selector and threshold.
+
+`coupling.unmatched-cbo-limit` and `coupling.unmatched-ce-limit` report an error for each selector proven to match no namespace with its own named type. This includes selectors from installed packages. A match counts even below the size minimum or behind a more specific limit. Selecting the producer includes its audit; `:namespace` alone selects only the measurement.
+
+Check `projectScope.unjudgedValues` for undecided selectors. A partial run, an unusable PSR-4 map or potentially relevant omitted code can prevent proof of absence. A witness still counts in a partial run. For each enabled rule with named pairs, [`check --strict-policy`](../usage/cli-options.md#strict-policy) requires a witness check per pair and one separate coverage check for the measurements. An omitted consumer can affect CBO even outside the selected namespaces. `policy.obligations[].outside` counts namespaces with their own named types intentionally left out of the measurement.
+
+With `selection: named`, baseline entries outside the selection remain `outside-selection` even when their namespaces disappear. `baseline:update --remove-stale` retains them. To judge them again, restore `all` or add matching selectors.
 
 ---
 

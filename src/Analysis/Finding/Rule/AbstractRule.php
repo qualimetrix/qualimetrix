@@ -149,7 +149,7 @@ abstract class AbstractRule implements RuleInterface
 
     /**
      * @param array{warning: int|float, error: int|float} $band
-     * @param Closure(int|float, ThresholdCrossing): array{string, string} $wording
+     * @param Closure(int|float, ThresholdCrossing): array{string, ?string} $wording
      */
     protected function thresholdFinding(SymbolInfo $info, int|float $value, ?Severity $severity, array $band, Closure $wording): ?Finding
     {

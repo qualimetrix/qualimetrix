@@ -1,1 +1,4 @@
 surface	file	reason
+case:namespace-limits|check:output:file	declared-delta/case-namespace-limits-check-output-file.diff	Count both proven namespace selector misses as errors instead of warnings. Publish coverage and breaches for the four namespace policy obligations.
+case:namespace-limits|format:json	declared-delta/case-namespace-limits-format-json.diff	Count both proven namespace selector misses as errors instead of warnings. Publish coverage and breaches for the four namespace policy obligations.
+case:namespace-limits|format:metrics	declared-delta/case-namespace-limits-format-metrics.diff	Count both proven namespace selector misses as errors instead of warnings.

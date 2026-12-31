@@ -10,6 +10,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedListInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedMapInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
 
 /** Typed reads of one producer's already judged canonical document paths. */
 final readonly class ResolvedRuleOptionValues
@@ -17,10 +18,39 @@ final readonly class ResolvedRuleOptionValues
     /** @param list<string> $prefix */
     public function __construct(
         private ResolvedDocument $document,
-        private string $producer,
+        public string $producer,
         private array $prefix = [],
         private ?bool $decidedEnabled = null,
     ) {}
+
+    /** Authored switches before rule filters, including local option writes. */
+    public function authored(): self
+    {
+        return $this->decidedEnabled === null ? $this : new self($this->document, $this->producer, $this->prefix);
+    }
+
+    public function projectPolicy(): self
+    {
+        $project = $this->document->projectPolicy();
+        return $project === $this->document ? $this->authored() : new self($project, $this->producer, $this->prefix);
+    }
+
+    /** @return array<string, ConfigurationOrigin> Effective removals by key, with the last source that removed each record. */
+    public function removedEntries(string $key): array
+    {
+        $prefix = ['rules', $this->producer, ...$this->prefix, $key];
+        $removed = [];
+        $map = $this->map($key);
+        foreach ($this->document->removals as $event) {
+            $path = $event['path'];
+            $name = array_pop($path);
+            if ($path === $prefix && $name !== null && $event['effective'] && !$map?->get($name) instanceof ResolvedMapInterface) {
+                unset($removed[$name]);
+                $removed[$name] = $event['writer']->origin;
+            }
+        }
+        return $removed;
+    }
 
     /** @qmx-ignore code-smell.boolean-argument -- The boolean is copied into an immutable resolved value snapshot. */
     public function withEnabled(bool $enabled): self
