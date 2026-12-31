@@ -7,7 +7,6 @@ namespace Qualimetrix\Analysis\Evidence\DependencyModel;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
-use Qualimetrix\Core\Symbol\ClassType;
 
 /**
  * Exact named declaration facts and the dependencies declarations state about themselves.
@@ -31,7 +30,7 @@ final readonly class DeclarationEvidence
     {
         $namedClasses = [];
         foreach ($declarations as $declaration) {
-            if ($declaration->type === ClassType::Class_) {
+            if ($declaration->isClass()) {
                 $growth?->index(\count($namedClasses));
                 $namedClasses[$declaration->declaration->toCanonical()] = true;
             }

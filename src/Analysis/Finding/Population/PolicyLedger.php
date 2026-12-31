@@ -109,7 +109,7 @@ final class PolicyLedger
      * @param list<string> $reasons
      * @param list<Finding> $breaches
      */
-    public function record(string $owner, string $key, array $reasons, array $breaches, ?string $skipped): void
+    public function record(string $owner, string $key, array $reasons, array $breaches, ?string $skipped, int $outside = 0): void
     {
         if ($this->frozen !== null) {
             throw new LogicException('Policy coverage has already been published.');
@@ -127,6 +127,7 @@ final class PolicyLedger
             'state' => $skipped !== null ? 'skipped' : ($reasons === [] ? 'evaluated' : 'unjudged'),
             'reasons' => $skipped === null ? $reasons : [$skipped],
             'breaches' => $details,
+            'outside' => $outside,
         ];
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Coupling\Efferent;
 
 use LogicException;
+use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\NamespaceMeasurements;
 use Qualimetrix\Analysis\Evidence\Coupling\TopDependencies;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
@@ -67,9 +68,11 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
                 $findings[] = $this->classFinding($info, $context, $this->options->class, $declaration);
             }
         } else {
+            $coverage = NamespaceMeasurements::start($context, self::NAME);
             foreach ($context->metrics->all(SymbolLevel::Namespace_) as $info) {
-                $findings[] = $this->namespaceFinding($info, $context, $this->options->namespace, $declaration);
+                $findings[] = $this->namespaceFinding($info, $context, $this->options->namespace, $declaration, $coverage);
             }
+            $coverage?->finish($context, $this->options->namespace);
         }
 
         return array_values(array_filter($findings));
@@ -123,13 +126,12 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
         });
     }
 
-    private function namespaceFinding(SymbolInfo $info, AnalysisContext $context, NamespaceEfferentOptions $options, ChannelDeclaration $declaration): ?Finding
+    private function namespaceFinding(SymbolInfo $info, AnalysisContext $context, NamespaceEfferentOptions $options, ChannelDeclaration $declaration, ?NamespaceMeasurements $coverage): ?Finding
     {
         $subject = $info->subject ?? MetricSubject::aggregate($info->symbolPath);
-        $configured = $options;
-        $options = $configured->forNamespace($info->symbolPath->namespace ?? '');
-        $context->limitWatch()?->observation?->recordBand(self::NAME, $subject, $options ?? $configured);
+        $options = $options->forSubject($context, self::NAME, $subject);
         if ($options === null) {
+            $coverage?->outside($info->symbolPath);
             return null;
         }
         $metrics = $context->metrics->get($info->symbolPath);
@@ -137,6 +139,7 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
             yield GateInput::metrics('own-types', $metrics);
             yield GateInput::metrics('own-ce', $metrics);
         })(), SymbolLevel::Namespace_, 'namespace')) {
+            $coverage?->gated($info->symbolPath);
             return null;
         }
 
@@ -145,6 +148,7 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
 
         $severity = $options->getSeverity($ce);
         $context->compared(self::NAME, $subject, $severity);
+        $coverage?->compared($info->symbolPath);
 
         return $this->thresholdFinding(new SymbolInfo($subject, $info->file, $info->line), $ce, $severity, ['warning' => $options->warning, 'error' => $options->error], static fn(int|float $threshold): array => [
             \sprintf('Namespace depends on %s outside it (Ce: %d, threshold: %d)', self::classes($ce), $ce, $threshold) . $options->suffix(),

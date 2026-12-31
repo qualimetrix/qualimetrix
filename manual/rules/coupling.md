@@ -382,7 +382,11 @@ Give both nonnegative integer edges together, `warning` ≤ `error`. Equal edges
 
 An enabled level with pairs requires `selection`. Use `all` to check every namespace with the shared fallback (CBO 14/20, Ce 40/60 by default) wherever no pair matches. Use `named` to check only matching namespaces, ignoring the fallback. `selection` alone never enables a level. An active `named` level needs at least one pair. The CBO minimum class count still applies. Findings show the winning selector and threshold.
 
-`coupling.unmatched-cbo-limit` and `coupling.unmatched-ce-limit` warn once per selector matching no namespace with its own named type. A match counts even below the size minimum or behind a more specific limit. The producer selects its audit; `:namespace` alone selects only the measurement. Check `projectScope.unjudgedValues` for limits left undecided, including on partial runs, without usable PSR-4 data, beside possibly relevant excluded or generated code, or for misses written only by installed packages. A compatible unanalysed development root can withhold a check; include it to check the selector. The limits still apply to measured namespaces.
+`coupling.unmatched-cbo-limit` and `coupling.unmatched-ce-limit` report an error for each selector proven to match no namespace with its own named type. This includes selectors from installed packages. A match counts even below the size minimum or behind a more specific limit. Selecting the producer includes its audit; `:namespace` alone selects only the measurement.
+
+Check `projectScope.unjudgedValues` for undecided selectors. A partial run, an unusable PSR-4 map or potentially relevant omitted code can prevent proof of absence. A witness still counts in a partial run. For each enabled rule with named pairs, [`check --strict-policy`](../usage/cli-options.md#strict-policy) requires a witness check per pair and one separate coverage check for the measurements. An omitted consumer can affect CBO even outside the selected namespaces. `policy.obligations[].outside` counts namespaces with their own named types intentionally left out of the measurement.
+
+With `selection: named`, baseline entries outside the selection remain `outside-selection` even when their namespaces disappear. `baseline:update --remove-stale` retains them. To judge them again, restore `all` or add matching selectors.
 
 ---
 

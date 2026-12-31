@@ -67,6 +67,35 @@ final class EfferentLimitIntegrationTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['ce', 'named'])]
+    #[TestWith(['ce', 'all'])]
+    #[TestWith(['cbo', 'named'])]
+    #[TestWith(['cbo', 'all'])]
+    public function itJudgesWitnessesAndMeasurementsIndependently(string $metric, string $mode): void
+    {
+        $this->write('src/Small.php', '<?php namespace App\Small; interface I {} trait T {} enum E {}');
+        $config = "rules:\n  coupling.$metric:\n    namespace:\n      selection: $mode\n      limits:\n        'exact:App\\Small': {warning: 3, error: 5}\n";
+        $this->write('qmx.yaml', $config);
+        $input = ['--format' => 'json', '--strict-policy' => true, '--fail-on' => 'none'];
+        $policy = $this->qmx(CheckCommand::class, $input, 0)['policy'];
+        self::assertSame(2, $policy['required']);
+        self::assertSame(2, $policy['evaluated']);
+        $rows = array_column($policy['obligations'], null, 'key');
+        self::assertSame($mode === 'named' ? 1 : 0, $rows['measurement']['outside']);
+        $this->write('qmx.yaml', str_replace('Small', 'Missing', $config));
+        $report = $this->qmx(CheckCommand::class, $input, 2);
+        self::assertSame(2, $report['policy']['evaluated']);
+        self::assertContains("coupling.unmatched-$metric-limit", array_column($report['violations'], 'channel'));
+        $this->write('src/Broken.php', '<?php class');
+        $report = $this->qmx(CheckCommand::class, $input, 4);
+        self::assertSame(2, $report['policy']['unjudged']);
+        $this->write('qmx.yaml', $config);
+        $report = $this->qmx(CheckCommand::class, $input, 4);
+        self::assertSame(1, $report['policy']['evaluated']);
+        self::assertSame(1, $report['policy']['unjudged']);
+    }
+
+    #[Test]
     #[TestWith(['coupling.ce'])]
     #[TestWith(['coupling.cbo'])]
     public function itSeparatesProjectObligationsFromLocalMeasurements(string $rule): void
@@ -588,6 +617,22 @@ final class EfferentLimitIntegrationTest extends TestCase
         $this->write('qmx.yaml', str_replace('selection: named', 'selection: all', $config));
         $this->qmx(BaselineUpdateCommand::class, $input + ['--remove-stale' => true], 0);
         self::assertSame([], $this->entries());
+    }
+
+    #[Test]
+    public function itWithholdsOnlyTheMissThatAnAddedRootCanCauseByChangingCase(): void
+    {
+        $this->write('src/B.php', '<?php namespace Other; class B {}');
+        $this->write('extra/C.php', '<?php namespace OTHER; class C {}');
+        $this->limits(['exact:Other', 'subtree:Other', 'exact:Typo']);
+        $this->write('qmx.yaml', "paths: [src]\n" . file_get_contents($this->root . '/qmx.yaml'));
+        $options = ['--format' => 'json', '--workers' => '0'];
+        foreach ([['src'], ['src', 'extra'], ['extra', 'src']] as $paths) {
+            $result = $this->qmx(CheckCommand::class, ['paths' => $paths] + $options, 2);
+            self::assertSame(['coupling.unmatched-ce-limit'], array_column($result['violations'], 'channel'));
+            self::assertStringContainsString('exact:Typo', $result['violations'][0]['message']);
+            self::assertSame(\count($paths) === 1 ? 0 : 2, $result['policy']['unjudged']);
+        }
     }
 
     #[Test]

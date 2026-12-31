@@ -70,8 +70,8 @@
 | Distance                           | `coupling.distance`                      | 0.3                        | 0.5   | Пространство имен |
 | ClassRank                          | `coupling.class-rank`                    | 5                          | 10    | Класс             |
 | Непривязанный неймспейс фреймворка | `coupling.unmatched-framework-namespace` | — (warning, фиксированная) | —     | Проект            |
-| Порог CBO без совпадений           | `coupling.unmatched-cbo-limit`           | — (warning, фиксированная) | —     | Проект            |
-| Порог Ce без совпадений            | `coupling.unmatched-ce-limit`            | — (warning, фиксированная) | —     | Проект            |
+| Порог CBO без совпадений           | `coupling.unmatched-cbo-limit`           | —                          | фикс. | Проект            |
+| Порог Ce без совпадений            | `coupling.unmatched-ce-limit`            | —                          | фикс. | Проект            |
 
 Из [именных порогов](../rules/coupling.ru.md#namespace-limits) применяется самая точная пара. Для остальных пространств имён в режиме `selection: all` действует общая пара (по умолчанию 14/20 для CBO и 40/60 для Ce). Режим `selection: named` их пропускает.
 

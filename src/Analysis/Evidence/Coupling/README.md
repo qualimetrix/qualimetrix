@@ -64,7 +64,9 @@ Coupling/
 │   ├── NamespaceBand.php
 │   ├── NamespaceLimit.php
 │   ├── NamespaceLimits.php
+│   ├── NamespaceMeasurements.php
 │   ├── NamespaceObligations.php
+│   ├── NamespaceRoster.php
 │   ├── NamespaceSelection.php
 │   └── ReadsNamespaceLimits.php
 ├── Rfc/
@@ -638,8 +640,10 @@ origins across named pair selection and threshold overrides.
 before rule filtering. Local measurements never certify a changed project band.
 `NamespaceLimits` validates complete pairs in every layer and picks exact
 before deepest subtree. A resolved pair opts the namespace level in, unless
-disabled. `LimitAudit` tests every selector against the canonical aggregates
-owning named declarations. `LimitMiss` keeps occurrence identity stable across
+disabled. `LimitAudit` tests every selector against `NamespaceRoster`, which
+joins exact declarations to graph facts independently of aggregate rows.
+`NamespaceMeasurements` reconciles each selected namespace with a real
+comparison or a verified size exclusion. `LimitMiss` keeps occurrence identity stable across
 writer changes. `CboLimitValidator` and `EfferentLimitValidator` declare the
 project audit channels. A proven miss is a configuration error, including for
 installed limits. An observed witness stands even with incomplete scope. Active

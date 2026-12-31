@@ -165,7 +165,7 @@ effective threshold: equality reaches it and a strictly greater value exceeds
 it, regardless of display rounding. A value below that boundary is not a
 crossing. Rule-specific lower-is-worse messages keep their own wording.
 `AbstractRule::thresholdFinding()` assembles the selected severity, band,
-threshold wording, and exact declaration finding once. Rules retain their
+threshold wording, optional recommendation and exact subject once. Rules retain their
 population admission, effective override selection, and subject-specific text;
 regular and value-object constructor bands remain separate.
 `AnalysisContext` indexes complete threshold-override winners by exact subject

@@ -5,19 +5,19 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Coupling\Cbo;
 
 use LogicException;
+
+use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\NamespaceMeasurements;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape;
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
-use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\Population\GateInput;
 
 use Qualimetrix\Analysis\Finding\Contract\Population\PopulationIdentity;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Rule\Attribute\CliAlias;
 use Qualimetrix\Analysis\Finding\Contract\Rule\HierarchicalRuleInterface;
-use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Finding\Rule\AbstractRule;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolInfo;
@@ -206,23 +206,24 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
         $findings = [];
         $declaration = self::channelDeclarations()[self::NAME];
 
+        $coverage = NamespaceMeasurements::start($context, self::NAME);
         foreach ($context->metrics->all(SymbolLevel::Namespace_) as $nsInfo) {
-            $finding = $this->namespaceFinding($nsInfo, $context, $this->options->namespace, $declaration);
+            $finding = $this->namespaceFinding($nsInfo, $context, $this->options->namespace, $declaration, $coverage);
             if ($finding !== null) {
                 $findings[] = $finding;
             }
         }
 
+        $coverage?->finish($context, $this->options->namespace);
         return $findings;
     }
 
-    private function namespaceFinding(SymbolInfo $info, AnalysisContext $context, NamespaceCboOptions $options, ChannelDeclaration $declaration): ?Finding
+    private function namespaceFinding(SymbolInfo $info, AnalysisContext $context, NamespaceCboOptions $options, ChannelDeclaration $declaration, ?NamespaceMeasurements $coverage): ?Finding
     {
         $subject = $info->subject ?? MetricSubject::aggregate($info->symbolPath);
-        $configured = $options;
-        $options = $configured->forNamespace($info->symbolPath->namespace ?? '');
-        $context->limitWatch()?->observation?->recordBand(self::NAME, $subject, $options ?? $configured);
+        $options = $options->forSubject($context, self::NAME, $subject);
         if ($options === null) {
+            $coverage?->outside($info->symbolPath);
             return null;
         }
         $metrics = $context->metrics->get($info->symbolPath);
@@ -232,10 +233,11 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
             yield GateInput::metrics('own-classes', $metrics, $options->minClassCount);
             yield GateInput::metrics('own-cbo', $metrics);
         })())) {
+            $coverage?->gated($info->symbolPath);
             return null;
         }
 
-        return $this->checkCbo(
+        $finding = $this->checkCbo(
             (int) $cbo,
             $info,
             $subject,
@@ -243,6 +245,8 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
             $context,
             ['applicationScope' => false, 'frameworkCe' => null, 'namespaceLevel' => true],
         );
+        $coverage?->compared($info->symbolPath);
+        return $finding;
     }
 
     /**
@@ -267,24 +271,16 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
 
         $severity = $options->getSeverity($cbo);
         $context->compared(self::NAME, $subject, $severity);
-        if ($severity === null) {
-            return null;
-        }
-
-        $threshold = $severity === Severity::Error ? $options->error : $options->warning;
-
-        return new Finding(
-            location: new Location($symbolInfo->file, $symbolInfo->line),
-            subject: $subject,
-            symbolPath: $symbolInfo->symbolPath,
-            ruleName: $this->getName(),
-            code: self::NAME,
-            message: CboFindingText::message($cbo, $ca, $ce, $threshold, $presentation)
-                . ($options instanceof NamespaceCboOptions ? $options->suffix() : ''),
-            severity: $severity,
-            metricValue: (float) $cbo,
-            recommendation: CboFindingText::recommendation($symbolInfo->symbolPath, $context, $presentation),
-            threshold: $threshold,
+        return $this->thresholdFinding(
+            new SymbolInfo($subject, $symbolInfo->file, $symbolInfo->line),
+            (float) $cbo,
+            $severity,
+            ['warning' => $options->warning, 'error' => $options->error],
+            static fn(int|float $threshold): array => [
+                CboFindingText::message($cbo, $ca, $ce, (int) $threshold, $presentation)
+                    . ($options instanceof NamespaceCboOptions ? $options->suffix() : ''),
+                CboFindingText::recommendation($symbolInfo->symbolPath, $context, $presentation),
+            ],
         );
     }
 

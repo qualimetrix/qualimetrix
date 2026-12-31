@@ -39,10 +39,14 @@ final readonly class LimitMiss
             && $scope->judgesBesideRemovedCode();
     }
 
-    public function judged(AnalysisContext $context): bool
+    public function judged(AnalysisContext $context, NamespaceRoster $roster): bool
     {
         $definition = $this->limit->pattern->definition;
         $scope = $context->projectScope;
+        // An added source can change which spelling wins the case-folded namespace.
+        if ($scope->projectSourcesChanged() && array_any($roster->spellings, $this->limit->pattern->matches(...))) {
+            return false;
+        }
         return $definition->kind === SelectorKind::Exact
             ? $scope->judgesExactNamespace($definition->value)
             : $scope->judgesNamespaceSubtree($definition->value);

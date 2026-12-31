@@ -39,6 +39,12 @@ the types of nested namespaces more than once.
 
 ## Which limits exist
 
+**Keep selector witnesses separate from measurement coverage.** A named type
+below the size gate can prove that a selector binds. The same run may omit an
+incoming consumer and cannot certify the measurement. Count declarations
+independently of aggregate rows. When extra roots change canonical casing,
+withhold a miss if an original spelling could have matched.
+
 **Keep the winning writer on each threshold.** The two fallback axes can
 come from different files or CLI options. Even for a named pair, the map's
 contributors can include an earlier import replaced locally. Read the

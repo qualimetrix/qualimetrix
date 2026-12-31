@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
+- `coupling.unmatched-ce-limit` and `coupling.unmatched-cbo-limit` now report proven misses as validator errors instead of suppressible warnings, including imported packages. Correct the selector or remove its pair. Drop any inert old entry with `baseline:cleanup baseline.json --remove=<selector-from-report>`; ordinary threshold excesses still support baseline ceilings (#473).
+
 - Active `coupling.ce` and `coupling.cbo` namespace limits now require `namespace.selection` to make fallback coverage explicit. Add `selection: all` beside `limits` to preserve the previous behaviour, or `selection: named` to check only matched namespaces (#472).
 
 - `baseline:explain` now prints `recorded` instead of `accepted` for incomparable entries and stale suppressions on any subject. Invalid subjects, unknown channels and baseline load errors now return 3 even on empty input (previously 0) or partial input (previously 4). Only an exact inert entry can be inspected under a malformed key. Correct manually edited keys using the subject from the metrics report. Read `boundaries[].baseline.verdict` in JSON instead of parsing text (#418).
@@ -47,7 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Metric findings now explain branch contributions, method weights, dependency direction, cohesion and type coverage. Health reports distinguish ranking from rule decisions, label contributor totals and clarify which targets apply.
-- `coupling.cbo` and `coupling.ce` accept `namespace.limits` for individual namespaces and subtrees and warn about unmatched selectors. Set a selector to `false` to remove its inherited pair. Findings show the applied limit; `baseline:explain` reports an unresolved configured warning when it varies by namespace.
+- `coupling.cbo` and `coupling.ce` accept `namespace.limits` for individual namespaces and subtrees. Set a selector to `false` to remove its inherited pair. `baseline:explain` shows the mode, ignored fallback and removed selectors. Entries outside `named` selection survive stale cleanup.
 - `snapshot:graph:cycles --propose-cut=GROUP` suggests links to remove to break unmarked cycles in a view or namespace component. It reports the cost and whether the minimum was proven. Only references covered by `allow_cycle` are excluded.
 
 ### Breaking

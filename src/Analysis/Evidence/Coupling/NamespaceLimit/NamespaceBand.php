@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit;
 
 use Qualimetrix\Analysis\Evidence\Coupling\Configuration\NamespaceThresholds;
+use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
+use Qualimetrix\Core\Symbol\MetricSubject;
 
 abstract readonly class NamespaceBand extends NamespaceThresholds implements LevelOptionsInterface
 {
@@ -62,6 +64,13 @@ abstract readonly class NamespaceBand extends NamespaceThresholds implements Lev
     public function limitHeads(): array
     {
         return $this->limits->heads();
+    }
+
+    public function forSubject(AnalysisContext $context, string $owner, MetricSubject $subject): ?static
+    {
+        $selected = $this->forNamespace($subject->toSymbolPath()->namespace ?? '');
+        $context->limitWatch()?->observation?->recordBand($owner, $subject, $selected ?? $this);
+        return $selected;
     }
 
     public function forNamespace(string $name): ?static

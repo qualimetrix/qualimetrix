@@ -43,12 +43,13 @@ final readonly class LimitAudit
         if ($limits->entries === [] || !$context->requiresEvidence($this->producer, $this->channel, SymbolLevel::Project)) {
             return [];
         }
-        $names = self::declaringNames($context);
+        $roster = new NamespaceRoster($context->metrics, $context->namespaceTree, $context->dependencyGraph);
+        $names = array_keys($roster->counts);
         $declaration = $this->declaration();
         $findings = [];
         foreach ($limits->entries as $limit) {
             $miss = new LimitMiss($this->producer, $limit, $names);
-            $admitted = $this->admit($context, $miss, $declaration);
+            $admitted = $this->admit($context, $miss, $declaration, $roster);
             $breaches = $admitted && !$miss->bound ? [$miss->finding($this->channel->code)] : [];
             $key = 'selector:' . $limit->pattern->definition->display();
             if ($context->expectsPolicy($this->producer, $key)) {
@@ -59,28 +60,12 @@ final readonly class LimitAudit
         return $findings;
     }
 
-    private function admit(AnalysisContext $context, LimitMiss $miss, ChannelDeclaration $declaration): bool
+    private function admit(AnalysisContext $context, LimitMiss $miss, ChannelDeclaration $declaration, NamespaceRoster $roster): bool
     {
         return $context->admit($this->producer, $this->channel, SymbolLevel::Project, $miss->identity(), $declaration, [
-            GateInput::context('namespaceLimitReachable', $miss->bound || $miss->reachable($context)),
-            GateInput::context('namespaceLimitObserved', $miss->bound || $miss->judged($context)),
+            GateInput::context('namespaceLimitReachable', $miss->bound || ($roster->complete && $context->projectScope->judgesProjectAbsence() && $miss->reachable($context))),
+            GateInput::context('namespaceLimitObserved', $miss->bound || $miss->judged($context, $roster)),
         ]);
     }
 
-    /** @return list<string> */
-    private static function declaringNames(AnalysisContext $context): array
-    {
-        $own = [];
-        foreach ($context->metrics->allClassDeclarations() as $info) {
-            $own[strtolower($info->symbolPath->namespace ?? '')] = true;
-        }
-        $names = [];
-        foreach ($context->metrics->all(SymbolLevel::Namespace_) as $info) {
-            $name = $info->symbolPath->namespace ?? '';
-            if (isset($own[strtolower($name)])) {
-                $names[] = $name;
-            }
-        }
-        return $names;
-    }
 }

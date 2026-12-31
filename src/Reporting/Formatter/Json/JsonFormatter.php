@@ -141,6 +141,7 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
                 'owner' => $item->owner, 'key' => $item->key, 'label' => $item->label,
                 'channel' => $item->channel->code, 'level' => $item->level->value, 'local' => $item->local,
                 'state' => $answer['state'], 'reasons' => $answer['reasons'], 'breaches' => $answer['breaches'],
+                'outside' => $answer['outside'] ?? 0,
             ];
         }
         return ['policy' => [

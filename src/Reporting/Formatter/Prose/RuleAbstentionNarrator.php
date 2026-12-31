@@ -41,14 +41,14 @@ final readonly class RuleAbstentionNarrator
         foreach ($policy->answers as $answer) {
             $item = $answer['obligation'];
             $prefix = ($item->local ? 'Local ' : '') . $item->describe();
+            if (($answer['outside'] ?? 0) > 0) {
+                $lines[] = "  $prefix — outside selection: {$answer['outside']}";
+            }
             foreach ($answer['reasons'] as $reason) {
                 $lines[] = "  $prefix — {$answer['state']}: $reason";
             }
             foreach ($answer['breaches'] as $breach) {
-                $place = $breach['path'] === '' ? '' : ' ' . $breach['path'];
-                if ($breach['line'] !== null) {
-                    $place .= ':' . $breach['line'];
-                }
+                $place = self::place($breach['path'], $breach['line']);
                 $lines[] = "  $prefix — {$breach['reference']}$place: {$breach['message']}";
             }
         }
@@ -57,6 +57,11 @@ final readonly class RuleAbstentionNarrator
             static fn(array $match): string => rawurlencode($match[0]),
             $line,
         ) ?? $line, $lines);
+    }
+
+    private static function place(string $path, ?int $line): string
+    {
+        return ($path === '' ? '' : ' ' . $path) . ($line === null ? '' : ':' . $line);
     }
 
     private static function counts(Report $report): string

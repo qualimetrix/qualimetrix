@@ -71,10 +71,10 @@ final readonly class AnalysisContext
      * @param list<string> $reasons Every unresolved reason, even alongside proven breaches.
      * @param list<\Qualimetrix\Analysis\Finding\Contract\Finding> $breaches The validator findings returned for this obligation.
      */
-    public function recordPolicy(string $owner, string $key, array $reasons = [], array $breaches = [], ?string $skipped = null): void
+    public function recordPolicy(string $owner, string $key, array $reasons = [], array $breaches = [], ?string $skipped = null, int $outside = 0): void
     {
         $ledger = $this->populationSession->policy ?? throw new LogicException('No policy obligations in this execution.');
-        $ledger->record($owner, $key, $reasons, $breaches, $skipped);
+        $ledger->record($owner, $key, $reasons, $breaches, $skipped, $outside);
     }
 
     public function requiresEvidence(string $producer, FindingChannel $channel, SymbolLevel $level): bool
