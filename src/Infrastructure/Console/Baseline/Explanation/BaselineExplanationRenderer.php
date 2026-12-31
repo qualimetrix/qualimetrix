@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Baseline\Explanation;
 
-use Qualimetrix\Infrastructure\Console\Baseline\BaselineRunContext;
+use LogicException;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 
-/** Text uses the same measured rows as JSON. */
+/**
+ * @phpstan-import-type Answer from ExplanationAnswer
+ * @phpstan-import-type BoundaryRow from ExplanationAnswer
+ * @phpstan-import-type CeilingRow from ExplanationAnswer
+ * @phpstan-import-type AnnotationRow from ExplanationAnswer
+ */
 final class BaselineExplanationRenderer
 {
     private const array VERDICTS = [
@@ -22,36 +27,37 @@ final class BaselineExplanationRenderer
 
     private function __construct() {}
 
-    /** @param array<string, mixed> $document */
-    public static function render(array $document, OutputInterface $output, string $missing, BaselineRunContext $context): string
+    /** @param Answer $document */
+    public static function render(array $document, OutputInterface $output, string $missing): string
     {
         $buffer = new BufferedOutput(OutputInterface::VERBOSITY_NORMAL, $output->isDecorated(), $output->getFormatter());
-        if ($context->incompleteReason !== null) {
-            $buffer->writeln($context->incompleteReason);
+        if ($document['incompleteReason'] !== null) {
+            $buffer->writeln($document['incompleteReason']);
             foreach ($document['reasons'] as $failure) {
                 $buffer->writeln($failure['path'] . ': ' . $failure['message'], OutputInterface::OUTPUT_RAW);
             }
         }
         if ($document['status'] === 'empty') {
             $buffer->writeln('Empty selection.');
+            self::unidentified($document, $buffer);
         } else {
-            self::subject($document, $buffer, $context);
+            self::subject($document, $buffer);
             $decisions = array_column($document['decisions'], null, 'channel');
             foreach ($document['boundaries'] as $row) {
                 $decision = $row['configuredThreshold']['state'] === 'decision' ? $decisions[$row['channel']] : null;
                 self::boundary($row, $buffer, $decision, $missing, $document['status']);
             }
         }
-        $buffer->writeln(\sprintf('<comment>%s</comment>', $document['manual']));
+        $buffer->writeln(\sprintf('<comment>%s</comment>', \Qualimetrix\Core\ProductIdentity::pointerText()));
 
         return $buffer->fetch();
     }
 
-    /** @param array<string, mixed> $document */
-    private static function subject(array $document, OutputInterface $output, BaselineRunContext $context): void
+    /** @param Answer $document */
+    private static function subject(array $document, OutputInterface $output): void
     {
         $output->writeln(\sprintf('Subject: <info>%s</info>', $document['subject']));
-        if (($context->result()->ruleExecution->decisions ?? []) !== [] || $document['complete'] === false) {
+        if ($document['decisions'] !== [] || $document['complete'] === false) {
             $output->writeln('Scope: ' . implode(', ', $document['scope']) . ' (' . ($document['projectScope'] ?? 'unknown') . ')', OutputInterface::OUTPUT_RAW);
         }
         if ($document['status'] === 'baseline-only') {
@@ -66,7 +72,7 @@ final class BaselineExplanationRenderer
         }
     }
 
-    /** @param array<string, mixed> $document */
+    /** @param Answer $document */
     private static function unidentified(array $document, OutputInterface $output): void
     {
         foreach ($document['unidentifiedEntries'] as $entry) {
@@ -81,7 +87,7 @@ final class BaselineExplanationRenderer
         }
     }
 
-    /** @param array<string, mixed> $row */
+    /** @param BoundaryRow $row */
     private static function boundary(array $row, OutputInterface $output, ?ControlExplanation $decision, string $missing, string $status): void
     {
         $output->writeln('');
@@ -101,13 +107,13 @@ final class BaselineExplanationRenderer
             $output->writeln('    coverage:      ' . $now->state . ($now->reason === null ? '' : ' — ' . CurrentReading::describeReason($now->reason)));
             return;
         }
-        $configured = $row['configuredThreshold']['value'];
+        $configured = $row['configuredThreshold']['value'] ?? null;
         $output->writeln(\sprintf('    now:           %s', CurrentReading::describeCurrent($now, $row['channel'])));
         $output->writeln(\sprintf('    qmx.yaml:      %s', $configured === null ? '(not resolvable from configuration)' : CurrentReading::formatNumber($configured)));
         $output->writeln(\sprintf('    annotation:    %s', self::describeAnnotation($row['annotation'])));
     }
 
-    /** @param array<string, mixed> $row */
+    /** @param BoundaryRow $row */
     private static function renderOccurrence(array $row, OutputInterface $output): void
     {
         if ($row['occurrence'] === null) {
@@ -122,7 +128,7 @@ final class BaselineExplanationRenderer
         }
     }
 
-    /** @param array<string, mixed>|null $source */
+    /** @param ?CeilingRow $source */
     private static function describeBaseline(?array $source, string $missing, string $status, ?ControlExplanation $decision): string
     {
         if ($source === null) {
@@ -138,23 +144,33 @@ final class BaselineExplanationRenderer
                 $inert['selector'],
             );
         }
-        $accepted = $source['ceiling'];
+        $accepted = $source['ceiling'] ?? throw new LogicException('Applicable baseline requires a ceiling.');
         $level = $decision !== null && $accepted->magnitudes !== null
             ? implode(', ', array_map(ControlExplanation::number(...), $accepted->magnitudes))
             : $accepted->describe();
+        return self::verdict($source, $level, $status);
+    }
+
+    /** @param CeilingRow $source */
+    private static function verdict(array $source, string $level, string $status): string
+    {
+        $mode = $source['mode'] === 'suppress' ? ' (mode: suppress)' : '';
         if ($status === 'incomplete') {
-            return 'recorded ' . $level . ' (not compared: analysis incomplete)';
+            return 'recorded ' . $level . $mode . ' (not compared: analysis incomplete)';
+        }
+        if ($source['verdict'] !== 'accepted' && ($mode !== '' || !\in_array($source['verdict'], ['stale', 'worsened'], true))) {
+            return 'recorded ' . $level . $mode . (self::VERDICTS[(string) $source['verdict']] ?? ' (not compared)');
         }
 
         return \sprintf(
             'accepted %s%s%s',
             $level,
             $source['mode'] === 'suppress' ? ' (mode: suppress, accepted whatever is reported)' : '',
-            self::VERDICTS[(string) $source['verdict']] ?? '',
+            self::VERDICTS[$source['verdict']],
         );
     }
 
-    /** @param array<string, mixed>|null $annotation */
+    /** @param ?AnnotationRow $annotation */
     private static function describeAnnotation(?array $annotation): string
     {
         if ($annotation === null) {

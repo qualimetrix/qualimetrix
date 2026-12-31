@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Finding\Contract\Threshold;
+namespace Qualimetrix\Analysis\Finding\Contract\Control;
 
 /** No name asks for the already selected options used by a comparison. */
 interface NamespaceControl

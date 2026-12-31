@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Baseline\Explanation;
 
+use InvalidArgumentException;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclarationRegistryInterface;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelIdentityInterface;
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
-use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\Baseline;
 
+use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\Baseline;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineEntry;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineIdentity;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\InertBaselineEntry;
@@ -46,6 +47,27 @@ final readonly class BoundaryExplanationService
         private RunRuleCoverage $ruleCoverage,
         private ChannelDeclarationRegistryInterface $declarations,
     ) {}
+
+    /** Impossible subjects can still address stored rows, but never a synthetic boundary. */
+    public function inertOnly(string $key, ?FindingChannel $channel, ?Baseline $baseline): ?BoundaryExplanation
+    {
+        // A declaration file escapes its literal hashes; leave the ordinal separator alone.
+        $canonical = str_starts_with($key, 'declaration:')
+            ? implode('#', array_map(static fn(string $part): string => SourceBytes::escape(rawurldecode($part), '#'), explode('#', $key)))
+            : SourceBytes::escape(rawurldecode($key));
+        if ($canonical === $key && ExplainedSubject::possible($key)) {
+            return null;
+        }
+        $entries = array_values(array_filter($baseline->inertEntries ?? [], static fn(InertBaselineEntry $entry): bool =>
+            $entry->subjectKey === $key && ($channel === null || $entry->channelKey === $channel->code)));
+        if ($entries === [] && $canonical !== $key) {
+            throw new InvalidArgumentException(\sprintf('Unknown subject "%s". Canonical spelling: %s.', $key, $canonical));
+        }
+        if ($entries === []) {
+            throw new InvalidArgumentException(\sprintf('"%s" is not a canonical metric subject.', $key));
+        }
+        return new BoundaryExplanation($key, [], BoundaryExplanationStatus::BaselineOnly, $entries);
+    }
 
     public function explain(
         string $subjectKey,

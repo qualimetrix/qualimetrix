@@ -58,11 +58,11 @@ final class EfferentOptionsTest extends TestCase
         self::assertSame([5, 20], [$options->class->warning, $options->class->error]);
         self::assertSame([40, 80], [$options->namespace->warning, $options->namespace->error]);
         $band = $options->namespace->decisionBand();
-        self::assertSame('default', $band->warningSource);
-        self::assertStringContainsString('Written by', $band->errorSource);
+        self::assertSame('default', $band->sources['warning']);
+        self::assertInstanceOf(\Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin::class, $band->sources['error']);
         $changed = $options->namespace->withOverride(20, null)->decisionBand();
-        self::assertSame('override', $changed->warningSource);
-        self::assertSame($band->errorSource, $changed->errorSource);
+        self::assertSame('override', $changed->sources['warning']);
+        self::assertSame($band->sources['error'], $changed->sources['error']);
     }
 
     #[Test]
@@ -85,6 +85,7 @@ final class EfferentOptionsTest extends TestCase
     public function itKeepsTheSwitchWhenALimitIsOverridden(): void
     {
         self::assertEquals(new ClassEfferentOptions(true, 6, 20), (new ClassEfferentOptions(true))->withOverride(6, null));
-        self::assertEquals(new NamespaceEfferentOptions(false, 40, 7, sources: ['warning' => 'default', 'error' => 'override']), (new NamespaceEfferentOptions())->withOverride(null, 7));
+        $changed = (new NamespaceEfferentOptions())->withOverride(null, 7);
+        self::assertSame([false, 40, 7, 'override'], [$changed->enabled, $changed->warning, $changed->error, $changed->limits->sources->error]);
     }
 }

@@ -275,7 +275,7 @@ a baseline skips that step.
 
 `BaselineRun::explain` shares measurement with `measure` and requests one
 subject's decisions and exclusion evidence. `ExplanationAnswer` assembles
-one document for JSON and text. `CurrentReading` describes the current
+one typed document for JSON and text. `AnswerDelivery` normalizes nested values and backed enums before `PublishedUtf8` repairs any invalid bytes. `CurrentReading` describes the current
 measurement in text. `ControlExplanation` joins each observed namespace
 control to the matching identity, including quiet controls. The baseline
 service owns the ceiling and the reasons it cannot compare an entry.

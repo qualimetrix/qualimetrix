@@ -262,7 +262,7 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
         $ce = (int) $metrics->require($presentation['namespaceLevel'] ? MetricName::COUPLING_CE_OWN : MetricName::COUPLING_CE);
 
         $severity = $options->getSeverity($cbo);
-        $context->limitWatch()?->compared(self::NAME, $subject, $severity->value ?? 'below');
+        $context->compared(self::NAME, $subject, $severity);
         if ($severity === null) {
             return null;
         }

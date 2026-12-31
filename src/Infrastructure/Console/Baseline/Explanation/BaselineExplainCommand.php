@@ -123,10 +123,12 @@ final class BaselineExplainCommand extends BaselineCommand
         $this->validateChannel($channel, $baseline);
         $missing = $baseline === null ? '(none)' : 'not in the baseline';
         $answer = new ExplanationAnswer($subjectKey, $context, $this->declarations);
-        if ($coverage->isIntentionallyEmpty()) {
-            $answer->publish(null, $output, $format, $delivery, $missing);
+        $inert = $this->explanationService->inertOnly($subjectKey, $channel, $baseline);
+        $exit = $coverage->isComplete() ? self::SUCCESS : self::INCOMPLETE;
+        if ($inert !== null || $coverage->isIntentionallyEmpty()) {
+            $answer->publish($inert, $output, $format, $delivery, $missing);
 
-            return self::SUCCESS;
+            return $exit;
         }
         $explanation = $this->explanationService->explain(
             $subjectKey,
@@ -145,13 +147,18 @@ final class BaselineExplainCommand extends BaselineCommand
                 \sprintf(
                     'Unknown subject "%s": it is absent from both the current analysis and the baseline.',
                     $subjectKey,
-                ) . ($explanation->canonicalSpelling === null ? '' : ' Canonical spelling: ' . $explanation->canonicalSpelling . '.'),
+                ) . self::spellingHint($explanation->canonicalSpelling),
             );
         }
 
         $answer->publish($explanation, $output, $format, $delivery, $missing);
 
-        return $coverage->isComplete() ? self::SUCCESS : 4;
+        return $exit;
+    }
+
+    private static function spellingHint(?string $canonical): string
+    {
+        return $canonical === null ? '' : ' Canonical spelling: ' . $canonical . '.';
     }
 
     private function validateChannel(?FindingChannel $channel, ?Baseline $baseline): void
@@ -224,7 +231,7 @@ final class BaselineExplainCommand extends BaselineCommand
         }
 
         foreach ($baseline->inertEntries as $entry) {
-            if ($entry->identity?->channel->code === $channel->code) {
+            if ($entry->channelKey === $channel->code) {
                 return true;
             }
         }

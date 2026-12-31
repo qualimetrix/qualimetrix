@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Answer;
 
+use BackedEnum;
 use Closure;
 use Exception;
 use InvalidArgumentException;
+use JsonSerializable;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
@@ -94,6 +97,38 @@ final readonly class AnswerDelivery
     public function inputProtection(OutputInterface $output, string $format): Closure
     {
         return OutputHelper::inputProtection($output, $this->refusalPresenter->channels(), $format);
+    }
+
+    /** @return array{kind: string, name: ?string, imported_by: ?array<string, mixed>} */
+    public static function sourceDocument(ConfigurationOrigin|string $source): array
+    {
+        return $source instanceof ConfigurationOrigin ? \Qualimetrix\Infrastructure\Console\Refusal\RefusalEnvelope::sourceDocument($source)
+            : ['kind' => $source, 'name' => null, 'imported_by' => null];
+    }
+
+    public static function sourceText(ConfigurationOrigin|string $source): string
+    {
+        return $source instanceof ConfigurationOrigin ? $source->describe() : $source;
+    }
+
+    /** @param array<string, mixed> $document */
+    public static function encode(array $document): string
+    {
+        return \Qualimetrix\Reporting\Publication\PublishedUtf8::encodeJsonObject(array_map(self::scalarTree(...), $document), \JSON_UNESCAPED_SLASHES | \JSON_PRESERVE_ZERO_FRACTION);
+    }
+
+    private static function scalarTree(mixed $value): mixed
+    {
+        if ($value instanceof BackedEnum) {
+            return $value->value;
+        }
+        if ($value instanceof JsonSerializable) {
+            $value = $value->jsonSerialize();
+        }
+        if (\is_object($value)) {
+            $value = get_object_vars($value);
+        }
+        return \is_array($value) ? array_map(self::scalarTree(...), $value) : $value;
     }
 
     public function publish(OutputInterface $output, string $format, string $content): void

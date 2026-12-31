@@ -16,6 +16,13 @@ use Qualimetrix\Infrastructure\Console\Baseline\BaselineRunContext;
 use RuntimeException;
 use Symfony\Component\Console\Output\OutputInterface;
 
+/**
+ * @phpstan-type InertRow array{selector: string, channel: ?string, reason: \Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\InertEntryReason, detail: string}
+ * @phpstan-type CeilingRow array{verdict: ?string, reason: ?string, mode: ?string, ceiling: ?\Qualimetrix\Analysis\Finding\Contract\Channel\AcceptedLevel, inert: ?InertRow}
+ * @phpstan-type AnnotationRow array{rule: string, line: int, warning: int|float|null, error: int|float|null}
+ * @phpstan-type BoundaryRow array{channel: string, level: string, occurrence: ?string, edge: ?array{target: string, type: ?string}, view: ?string, locations: list<string>, current: \Qualimetrix\Analysis\Policy\Baseline\Contract\CurrentMeasurement, baseline: ?CeilingRow, configuredThreshold: array{state: string, value?: int|float|null, channel?: string, level?: string}, annotation: ?AnnotationRow}
+ * @phpstan-type Answer array{meta: array<string, mixed>, subject: string, status: string, complete: bool, scope: list<string>, projectScope: ?string, analyzedFiles: int, reasons: list<array{path: string, kind: string, message: string}>, boundaries: list<BoundaryRow>, unidentifiedEntries: list<InertRow>, decisions: list<ControlExplanation>, manual: string, incompleteReason: ?string}
+ */
 final readonly class ExplanationAnswer
 {
     public function __construct(
@@ -43,10 +50,10 @@ final readonly class ExplanationAnswer
         try {
             $document = $this->document($explanation);
             if ($format === 'json') {
-                $payload = json_encode($document, \JSON_THROW_ON_ERROR | \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_UNESCAPED_SLASHES | \JSON_PRESERVE_ZERO_FRACTION);
+                $payload = AnswerDelivery::encode($document);
                 $delivery->publish($output, $format, $payload . "\n");
             } else {
-                $delivery->publish($output, $format, BaselineExplanationRenderer::render($document, $output, $missing, $this->context));
+                $delivery->publish($output, $format, BaselineExplanationRenderer::render($document, $output, $missing));
             }
         } finally {
             if ($previous !== false) {
@@ -55,18 +62,14 @@ final readonly class ExplanationAnswer
         }
     }
 
-    /** @return array<string, mixed> */
+    /** @return Answer */
     private function document(?BoundaryExplanation $explanation): array
     {
         $coverage = $this->context->coverage->analysis;
-        $reasons = [];
-        foreach ($coverage->failures as $failure) {
-            $reasons[] = ['path' => $failure->path->value(), 'kind' => $failure->kind->value, 'message' => $failure->message];
-        }
         $boundaries = [];
         $decisions = [];
         foreach ($explanation->boundaries ?? [] as $boundary) {
-            $decision = $this->control($boundary);
+            $decision = $this->control($boundary, $this->status($explanation));
             if ($decision !== null) {
                 $decisions[$decision->channel] = $decision;
             }
@@ -83,11 +86,12 @@ final readonly class ExplanationAnswer
             'scope' => $this->context->scope->paths(),
             'projectScope' => $this->context->result()->measured->projectScope?->state()->value,
             'analyzedFiles' => $coverage->analyzedFilesCount(),
-            'reasons' => $reasons,
+            'reasons' => $this->context->failureReasons,
             'boundaries' => $boundaries,
             'unidentifiedEntries' => array_map(self::inert(...), $explanation->unidentifiedEntries ?? []),
             'decisions' => array_values($decisions),
-            'manual' => ProductIdentity::pointerText(),
+            'manual' => 'qmx man',
+            'incompleteReason' => $this->context->incompleteReason,
         ];
     }
 
@@ -95,13 +99,13 @@ final readonly class ExplanationAnswer
     {
         return match (true) {
             !$this->context->coverage->analysis->isComplete() => 'incomplete',
-            $explanation === null => 'empty',
+            $explanation === null, $this->context->coverage->analysis->isIntentionallyEmpty() => 'empty',
             $explanation->status === BoundaryExplanationStatus::BaselineOnly => 'baseline-only',
             default => 'current',
         };
     }
 
-    private function control(EffectiveBoundary $boundary): ?ControlExplanation
+    private function control(EffectiveBoundary $boundary, string $status): ?ControlExplanation
     {
         $id = $boundary->identity;
         $decision = $this->context->result()->ruleExecution->decisions[$id->channel->code] ?? null;
@@ -112,14 +116,14 @@ final readonly class ExplanationAnswer
         return new ControlExplanation(
             $decision,
             $this->context,
-            $boundary->level()->value,
+            $status,
             $boundary->baseline?->comparison(),
             $boundary->baseline?->reason,
             $boundary->now->count,
         );
     }
 
-    /** @return array<string, mixed> */
+    /** @return BoundaryRow */
     private function boundary(EffectiveBoundary $boundary, ?ControlExplanation $decision): array
     {
         $identity = $boundary->identity;
@@ -148,7 +152,7 @@ final readonly class ExplanationAnswer
         ];
     }
 
-    /** @return array<string, mixed>|null */
+    /** @return ?CeilingRow */
     private static function baseline(EffectiveBoundary $boundary): ?array
     {
         $source = $boundary->baseline;
@@ -172,7 +176,7 @@ final readonly class ExplanationAnswer
         };
     }
 
-    /** @return array<string, mixed> */
+    /** @return InertRow */
     private static function inert(InertBaselineEntry $entry): array
     {
         return ['selector' => $entry->selector->value, 'channel' => $entry->channelKey, 'reason' => $entry->reason, 'detail' => $entry->detail];

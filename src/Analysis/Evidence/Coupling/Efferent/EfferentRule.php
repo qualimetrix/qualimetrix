@@ -141,7 +141,7 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
         $options = $this->getEffectiveOptions($context, $options->forNamespace($info->symbolPath->namespace ?? ''), $subject);
 
         $severity = $options->getSeverity($ce);
-        $context->limitWatch()?->compared(self::NAME, $subject, $severity->value ?? 'below');
+        $context->compared(self::NAME, $subject, $severity);
 
         return $this->thresholdFinding(new SymbolInfo($subject, $info->file, $info->line), $ce, $severity, ['warning' => $options->warning, 'error' => $options->error], static fn(int|float $threshold): array => [
             \sprintf('Namespace depends on %s outside it (Ce: %d, threshold: %d)', self::classes($ce), $ce, $threshold) . $options->suffix(),

@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Reporting\FindingProjection;
 
-use Qualimetrix\Analysis\Finding\Contract\Filter\ChannelFileScope;
+use Closure;
 
+use Qualimetrix\Analysis\Finding\Contract\Filter\ChannelFileScope;
 use Qualimetrix\Analysis\Finding\Contract\Filter\FindingFilterStage;
 use Qualimetrix\Analysis\Finding\Contract\Filter\NamespaceExclusionFilter;
 use Qualimetrix\Analysis\Finding\Contract\Filter\PathExclusionFilter;
@@ -19,8 +20,12 @@ final class ConfiguredExclusionProjection
 {
     private function __construct() {}
 
-    /** @return list<PredicateFilterStage> */
-    public static function stages(FindingProjectionOptions $options, ChannelFileScope $fileScope): array
+    /**
+     * @param ?Closure(\Qualimetrix\Analysis\Finding\Contract\Finding, string): void $observeNamespace
+     *
+     * @return list<PredicateFilterStage>
+     */
+    public static function stages(FindingProjectionOptions $options, ChannelFileScope $fileScope, ?Closure $observeNamespace = null): array
     {
         $stages = [];
         if ($options->exclusions->suppressPaths !== []) {
@@ -33,7 +38,7 @@ final class ConfiguredExclusionProjection
         if (!$matcher->isEmpty()) {
             $stages[] = new PredicateFilterStage(
                 FindingFilterStage::NamespaceExclusion,
-                new NamespaceExclusionFilter($matcher, $fileScope),
+                new NamespaceExclusionFilter($matcher, $fileScope, $observeNamespace),
             );
         }
         return $stages;

@@ -156,7 +156,7 @@ final class DistanceRule extends AbstractRule
         /** @var DistanceOptions $effectiveOptions */
         $effectiveOptions = $this->getEffectiveOptions($context, $this->options, $subject);
         $severity = $effectiveOptions->getSeverity($distanceValue);
-        $context->limitWatch()?->compared(self::NAME, $subject, $severity->value ?? 'below');
+        $context->compared(self::NAME, $subject, $severity);
         if ($severity === null) {
             return null;
         }

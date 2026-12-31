@@ -115,14 +115,14 @@ final readonly class BaselineRun implements BaselineRunInterface
         if ($subject === null && $failure !== null) {
             throw $failure;
         }
-        $empty = $this->baselineCoverage->emptyScopeMessage($run->result->measured);
+        $empty = $this->baselineCoverage->emptyScopeMessage($run->result->measured, $configuration);
         if ($empty !== null) {
             $this->errorStream->write($output, $empty);
         }
 
         $runCoverage = $this->baselineCoverage->forRun($run->result->measured, $configuration);
 
-        return new BaselineRunContext($run, $runCoverage->scope, $configuration->projectRoot, $configuration, $runCoverage, $failure?->getMessage());
+        return new BaselineRunContext($run, $runCoverage->scope, $configuration->projectRoot, $configuration, $runCoverage, $failure?->getMessage(), $this->baselineCoverage->failureReasons($run->result->measured, $configuration));
     }
 
     private static function validateAcceptNew(InputInterface $input, FindingConfiguration $findingConfiguration): void

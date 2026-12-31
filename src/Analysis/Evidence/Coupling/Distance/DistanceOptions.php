@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\Coupling\Distance;
 
-use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\NamespaceThresholds;
+use Qualimetrix\Analysis\Evidence\Coupling\Configuration\NamespaceThresholds;
+use Qualimetrix\Analysis\Evidence\Coupling\Configuration\ThresholdSources;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\BandDirection;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
+
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionSurface;
@@ -38,7 +40,6 @@ final readonly class DistanceOptions extends NamespaceThresholds implements Rule
      * @param float $maxDistanceWarning Warning threshold for distance
      * @param float $maxDistanceError Error threshold for distance
      * @param list<NamespacePattern>|null $includeNamespaces Override auto-detected project namespaces (null = auto-detect from composer.json)
-     * @param array{warning: string, error: string} $sources
      * @param int $minTypeCount Minimum number of own types in namespace for analysis (0 = disabled)
      */
     public function __construct(
@@ -47,10 +48,8 @@ final readonly class DistanceOptions extends NamespaceThresholds implements Rule
         public float $maxDistanceError = 0.5,
         public ?array $includeNamespaces = null,
         public int $minTypeCount = 3,
-        array $sources = ['warning' => 'default', 'error' => 'default'],
-    ) {
-        parent::__construct($sources);
-    }
+        public ThresholdSources $sources = new ThresholdSources(),
+    ) {}
 
     public static function fromResolved(ResolvedRuleOptionValues $config): self
     {
@@ -61,7 +60,7 @@ final readonly class DistanceOptions extends NamespaceThresholds implements Rule
             maxDistanceError: $thresholds->error,
             includeNamespaces: DistanceNamespaces::read($config->list('include-namespaces')),
             minTypeCount: $config->integer('min-type-count', 3),
-            sources: ['warning' => $config->writtenBy('max-distance-warning') ?? 'default', 'error' => $config->writtenBy('max-distance-error') ?? 'default'],
+            sources: ThresholdSources::resolved($config->node('max-distance-warning'), $config->node('max-distance-error')),
         );
     }
 
@@ -86,15 +85,16 @@ final readonly class DistanceOptions extends NamespaceThresholds implements Rule
             maxDistanceError: $error !== null ? (float) $error : $this->maxDistanceError,
             includeNamespaces: $this->includeNamespaces,
             minTypeCount: $this->minTypeCount,
-            sources: $this->overrideSources($warning, $error),
+            sources: $this->sources->overridden($warning, $error),
         );
     }
 
-    protected function comparison(): array
+    protected function comparison(?string $namespace): array
     {
         return [
             'warning' => $this->maxDistanceWarning,
             'error' => $this->maxDistanceError,
+            'sources' => $this->sources,
             'minTypeCount' => $this->minTypeCount,
             'includeNamespaces' => array_map(static fn(NamespacePattern $pattern): string => $pattern->definition->display(), $this->includeNamespaces ?? []),
         ];

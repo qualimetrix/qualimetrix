@@ -5,22 +5,14 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Finding;
 
 use LogicException;
-use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\ConfigurationValidatorInterface;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
-use Qualimetrix\Analysis\Finding\Contract\Rule\HierarchicalRuleOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleExecutionIdentity;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult;
 use Qualimetrix\Analysis\Finding\Contract\Threshold\LimitWatch;
-use Qualimetrix\Analysis\Finding\Contract\Threshold\NamespaceControl;
-use Qualimetrix\Analysis\Finding\Contract\Threshold\NamespaceDecision;
-use Qualimetrix\Analysis\Finding\Contract\Threshold\ObservedLimits;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
-use Qualimetrix\Core\Symbol\SymbolLevel;
-use Qualimetrix\Core\Symbol\SymbolPath;
-use Qualimetrix\Core\Symbol\SymbolType;
 
 /**
  * Default implementation of RuleExecutionInterface.
@@ -72,91 +64,17 @@ final class RuleExecution implements RuleExecutionInterface
             $published = [...$published, ...$this->publication->published($ruleName, $ruleFindings, $enablement, $restrictToProducer, $removed)];
         }
 
-        $levelActivity = $this->publication->levelActivity();
-
-        $result = $this->publication->complete($produced, $published, $levelActivity, $removed, $enablement, $this->decisions($context, $watch));
         return new RuleExecutionResult(
-            $result->produced,
-            $result->published,
-            $result->exclusions,
-            $result->levelActivity,
-            $result->selection,
+            $produced,
+            $published,
+            $this->publication->exclusions(),
+            $this->publication->levelActivity(),
+            new Contract\Selection\SelectionTrace($removed, $enablement->notRun()),
             $population->freeze(),
-            $identity,
-        );
-    }
-
-    /** @return array<string, NamespaceDecision> */
-    private function decisions(AnalysisContext $context, ?LimitWatch $watch): array
-    {
-        $subject = $watch?->subject;
-        if ($subject === null || ($namespace = self::namespaceName($subject)) === null) {
-            return [];
-        }
-        $path = self::measuredNamespace($context, $subject);
-        $metrics = $path === null ? null : $context->metrics->get($path);
-
-        $rows = [];
-        foreach ($this->publication->ruleConfiguration->channelUniverse()->staticDeclarations() as $code => $declaration) {
-            $metric = $declaration->judges?->namespaceControl;
-            if ($metric !== null) {
-                $rows[$code] = $this->decision($watch, $subject, $namespace, $code, [$metric, $metrics?->get($metric)]);
-            }
-        }
-        ksort($rows);
-
-        return $rows;
-    }
-
-    /** Repository lookups can fold spelling; a baseline identity must match exactly. */
-    private static function measuredNamespace(AnalysisContext $context, string $subject): ?SymbolPath
-    {
-        foreach ($context->metrics->all(SymbolLevel::Namespace_) as $info) {
-            if ($info->symbolPath->toCanonical() === $subject) {
-                return $info->symbolPath;
-            }
-        }
-
-        return null;
-    }
-
-    private static function namespaceName(string $subject): ?string
-    {
-        $prefix = SymbolType::Namespace_->canonicalPrefix();
-        if (!str_starts_with($subject, $prefix)) {
-            return null;
-        }
-        $namespace = rawurldecode(substr($subject, \strlen($prefix)));
-        if (SymbolPath::forNamespace($namespace)->toCanonical() !== $subject) {
-            return null;
-        }
-
-        return $namespace;
-    }
-
-    /** @param array{string, int|float|null} $measurement */
-    private function decision(ObservedLimits $watch, string $subject, string $namespace, string $code, array $measurement): NamespaceDecision
-    {
-        $configuration = $this->publication->ruleConfiguration;
-        $producer = $configuration->channelUniverse()->producerOf($code) ?? throw new LogicException('Missing namespace control producer.');
-        $options = $configuration->resolvedOptions()->for($producer);
-        $level = SymbolLevel::Namespace_;
-        $target = $options instanceof HierarchicalRuleOptionsInterface ? $options->forLevel($level) : $options;
-        if (!$target instanceof NamespaceControl) {
-            throw new LogicException('Missing namespace control options.');
-        }
-        $channel = new FindingChannel($code);
-        $selection = $this->publication->readyEnablement()->selectionFor($channel, $level);
-        $selected = $selection['state'] === 'selected';
-
-        return new NamespaceDecision(
-            $subject,
-            $channel,
-            $selection,
-            $measurement,
-            $watch->bandFor($producer) ?? $target->decisionBand($namespace),
-            $selected ? $watch->failureFor($code) : null,
-            $selected ? $watch->evaluationFor($code) : null,
+            [
+                'identity' => $identity,
+                'decisions' => $watch?->observation === null ? [] : $this->publication->namespaceDecisions()->collect($watch->observation),
+            ],
         );
     }
 

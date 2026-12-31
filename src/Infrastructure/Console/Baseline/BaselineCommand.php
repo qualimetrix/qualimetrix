@@ -82,7 +82,7 @@ abstract class BaselineCommand extends Command
                 return $this->refusalPresenter->resourceExhausted($output, $format, $e->getMessage());
             }
 
-            return $this->fail($output, $e->getMessage(), $e, ConsoleExitCode::AnalysisIncomplete->value);
+            return $this->fail($output, $e->getMessage(), $e, self::INCOMPLETE);
         } catch (InvalidArgumentException $e) {
             // The named secondary signal for code 3: an `InvalidArgumentException`
             // that never became a carrier. No trace even under -v — a refusal
@@ -97,6 +97,8 @@ abstract class BaselineCommand extends Command
     {
         return $format !== 'json' && !$this->publishesAnswer() && !StagedSignalGuard::isInterruptionExitCode($exitCode);
     }
+
+    protected const int INCOMPLETE = ConsoleExitCode::AnalysisIncomplete->value;
 
     protected function publishesAnswer(): bool
     {

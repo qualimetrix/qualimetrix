@@ -11,9 +11,7 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\LevelActivity;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleEnablement;
-use Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult;
 use Qualimetrix\Analysis\Finding\Contract\RulePublicationInterface;
-use Qualimetrix\Analysis\Finding\Contract\Selection\SelectionTrace;
 use Qualimetrix\Analysis\Finding\Population\PopulationSession;
 
 /**
@@ -26,10 +24,15 @@ final readonly class FindingPublication implements RulePublicationInterface
     private FindingExclusionLedger $exclusions;
 
     public function __construct(
-        public RuleConfigurationInterface $ruleConfiguration,
+        private RuleConfigurationInterface $ruleConfiguration,
         private RuleMaterialization $materialization,
     ) {
         $this->exclusions = new FindingExclusionLedger($ruleConfiguration);
+    }
+
+    public function namespaceDecisions(): NamespaceDecisions
+    {
+        return new NamespaceDecisions($this->ruleConfiguration, $this->readyEnablement()->selectionFor(...));
     }
 
     public function populationSession(RuleEnablement $enablement, ?string $restrictToProducer): PopulationSession
@@ -47,27 +50,9 @@ final readonly class FindingPublication implements RulePublicationInterface
         $this->materialization->begin($this->ruleConfiguration->resolvedOptions());
     }
 
-    /**
-     * @param list<Finding> $produced
-     * @param list<Finding> $published
-     * @param list<array{finding: Finding, suppressor: string}> $removed
-     * @param array<string, Contract\Threshold\NamespaceDecision> $decisions
-     */
-    public function complete(
-        array $produced,
-        array $published,
-        LevelActivity $levelActivity,
-        array $removed,
-        RuleEnablement $enablement,
-        array $decisions = [],
-    ): RuleExecutionResult {
-        return new RuleExecutionResult(
-            $produced,
-            $published,
-            $this->exclusions->stats(),
-            $levelActivity,
-            new SelectionTrace($removed, $enablement->notRun(), $decisions),
-        );
+    public function exclusions(): Contract\RuleExclusionStats
+    {
+        return $this->exclusions->stats();
     }
 
     /**

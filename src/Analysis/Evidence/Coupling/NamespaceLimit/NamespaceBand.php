@@ -4,24 +4,21 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit;
 
+use Qualimetrix\Analysis\Evidence\Coupling\Configuration\NamespaceThresholds;
 use Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
 
 abstract readonly class NamespaceBand extends NamespaceThresholds implements LevelOptionsInterface
 {
-    /** @param array{warning: string, error: string} $sources */
-    abstract protected function selected(int $warning, int $error, string $selector, array $sources): static;
+    abstract protected static function configured(ResolvedRuleOptionValues $config, int $warning, int $error, NamespaceLimits $limits): static;
 
-    /** @param array{warning: string, error: string} $sources */
+    abstract protected function selected(int $warning, int $error, NamespaceLimits $limits): static;
+
     public function __construct(
         public int $warning,
         public int $error,
         public NamespaceLimits $limits,
-        protected ?string $selector,
-        array $sources,
-    ) {
-        parent::__construct($sources);
-    }
+    ) {}
 
     protected static function limited(ResolvedRuleOptionValues $config, NamespaceLimits $limits): bool
     {
@@ -31,9 +28,16 @@ abstract readonly class NamespaceBand extends NamespaceThresholds implements Lev
     /** @return array{minClassCount?: int} */
     abstract protected function minimum(): array;
 
-    protected function comparison(): array
+    protected function comparison(?string $namespace): array
     {
-        return ['warning' => $this->warning, 'error' => $this->error, 'selector' => $this->selector, ...$this->minimum()];
+        $band = $namespace === null ? $this : $this->forNamespace($namespace);
+        return [
+            'warning' => $band->warning,
+            'error' => $band->error,
+            'sources' => $band->limits->sources,
+            'selector' => $band->limits->selector,
+            ...$band->minimum(),
+        ];
     }
 
     public function hasEnabledLimits(): bool
@@ -53,18 +57,12 @@ abstract readonly class NamespaceBand extends NamespaceThresholds implements Lev
         return $limit === null ? $this : $this->selected(
             $limit->warning,
             $limit->error,
-            $limit->pattern->definition->display(),
-            ['warning' => $limit->warningSource, 'error' => $limit->errorSource],
+            new NamespaceLimits([], $limit->sources, $limit->pattern->definition->display()),
         );
-    }
-
-    protected function selectedFor(string $namespace): self
-    {
-        return $this->forNamespace($namespace);
     }
 
     public function suffix(): string
     {
-        return $this->selector === null ? '' : ' (limit: ' . $this->selector . ')';
+        return $this->limits->selector === null ? '' : ' (limit: ' . $this->limits->selector . ')';
     }
 }

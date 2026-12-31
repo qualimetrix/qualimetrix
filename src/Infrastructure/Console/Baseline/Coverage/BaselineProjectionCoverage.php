@@ -12,7 +12,6 @@ use Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestReaderInterfac
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectTreeQueryInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult;
-use Qualimetrix\Reporting\Coverage\ReportCoverage;
 use Qualimetrix\Reporting\FindingProjection\Contract\FindingProjectionOptions;
 use Qualimetrix\Reporting\Formatter\Text\CoverageNarrator;
 
@@ -50,19 +49,23 @@ final readonly class BaselineProjectionCoverage
         );
     }
 
-    public function emptyScopeMessage(MeasuredRunResult $result): ?string
+    /** @return list<array{path: string, kind: string, message: string}> */
+    public function failureReasons(MeasuredRunResult $result, RunConfiguration $configuration): array
+    {
+        $reasons = [];
+        foreach ($result->coverage->failures as $failure) {
+            $reasons[] = ['path' => $failure->path->value(), 'kind' => $failure->kind->value, 'message' => \Qualimetrix\Infrastructure\Console\CheckReport\Assembly\ReportCoverageProjection::failureMessage($failure->message, $configuration->projectRoot)];
+        }
+        return $reasons;
+    }
+
+    public function emptyScopeMessage(MeasuredRunResult $result, RunConfiguration $configuration): ?string
     {
         $coverage = $result->coverage;
         if (!$coverage->isIntentionallyEmpty()) {
             return null;
         }
 
-        return CoverageNarrator::describe(new ReportCoverage(
-            $coverage->discoveredFiles(),
-            $coverage->analyzedFilesCount(),
-            $coverage->generatedExcludedFilesCount(),
-            $coverage->failedFilesCount(),
-            excluded: $coverage->excludedCount(),
-        ));
+        return CoverageNarrator::describe(\Qualimetrix\Infrastructure\Console\CheckReport\Assembly\ReportCoverageProjection::of($result, $configuration->projectRoot));
     }
 }

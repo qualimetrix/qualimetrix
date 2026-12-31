@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Finding\Contract\Threshold;
 
-use LogicException;
-use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
+use Closure;
+use Qualimetrix\Analysis\Finding\Contract\Control\ObservedLimits;
 use Qualimetrix\Analysis\Finding\Contract\Population\PopulationIdentity;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdBoundary;
 use Qualimetrix\Core\Symbol\MetricSubject;
-use Qualimetrix\Core\Symbol\SymbolLevel;
 
 /**
  * The boundaries one rule execution judged a chosen set of subjects against.
@@ -19,7 +18,7 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
  * because one class can be retuned for several rules and one rule object can
  * run several producers.
  */
-final class LimitWatch implements ObservedLimits
+final class LimitWatch
 {
     /** @var array<string, array<string, true>> */
     private readonly array $watched;
@@ -30,17 +29,8 @@ final class LimitWatch implements ObservedLimits
     /** @var array<string, array<string, true>> */
     private array $notAdmitted = [];
 
-    /** @var array<string, array{gate: string, reason: string, dataGap: bool}> */
-    private array $failures = [];
-
-    /** @var array<string, DecisionBand> */
-    private array $bands = [];
-
-    /** @var array<string, 'below'|'warning'|'error'> */
-    private array $evaluations = [];
-
     /** @param array<string, list<MetricSubject>> $subjectsByProducer */
-    public function __construct(array $subjectsByProducer, public readonly ?string $subject = null)
+    public function __construct(array $subjectsByProducer, public readonly ?ObservedLimits $observation = null)
     {
         $watched = [];
         foreach ($subjectsByProducer as $producer => $subjects) {
@@ -52,48 +42,18 @@ final class LimitWatch implements ObservedLimits
     }
 
     /** @param list<ThresholdBoundary> $boundaries */
-    public function recordLimit(string $producer, MetricSubject $subject, array $boundaries, ?object $options = null): void
+    public function recordLimit(string $producer, MetricSubject $subject, array $boundaries): void
     {
         $key = $subject->toCanonical();
         if (isset($this->watched[$producer][$key])) {
             $this->limits[$producer][$key] = $boundaries;
         }
-        if ($key === $this->subject && $options instanceof NamespaceControl) {
-            $this->bands[$producer] = $options->decisionBand();
-        }
     }
 
-    /** @param array{gate: string, reason: string, dataGap: bool}|null $failure */
-    public function admission(FindingChannel $channel, SymbolLevel $level, PopulationIdentity $identity, ?array $failure): void
+    /** @param Closure(string): (int|float|null) $measurement */
+    public static function forSubject(string $subject, Closure $measurement): self
     {
-        if ($identity->canonical === $this->subject && $level === SymbolLevel::Namespace_ && $failure !== null) {
-            $this->failures[$channel->code] ??= $failure;
-        }
-    }
-
-    public function compared(string $channel, MetricSubject $subject, string $evaluation): void
-    {
-        if ($this->subject === $subject->toCanonical()) {
-            if (!\in_array($evaluation, ['below', 'warning', 'error'], true)) {
-                throw new LogicException('Unexpected namespace control severity.');
-            }
-            $this->evaluations[$channel] = $evaluation;
-        }
-    }
-
-    public function bandFor(string $producer): ?DecisionBand
-    {
-        return $this->bands[$producer] ?? null;
-    }
-
-    public function failureFor(string $channel): ?array
-    {
-        return $this->failures[$channel] ?? null;
-    }
-
-    public function evaluationFor(string $channel): ?string
-    {
-        return $this->evaluations[$channel] ?? null;
+        return new self([], new ObservedLimits($subject, $measurement));
     }
 
     public function recordNotAdmitted(string $producer, PopulationIdentity $identity): void

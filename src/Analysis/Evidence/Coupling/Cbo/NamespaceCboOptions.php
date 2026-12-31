@@ -28,17 +28,14 @@ final readonly class NamespaceCboOptions extends NamespaceBand
     public const int WARNING = 14;
     public const int ERROR = 20;
 
-    /** @param array{warning: string, error: string} $sources */
     public function __construct(
         public bool $enabled = false,
         int $warning = self::WARNING,
         int $error = self::ERROR,
         public int $minClassCount = 3,
         NamespaceLimits $limits = new NamespaceLimits(),
-        ?string $selector = null,
-        array $sources = ['warning' => 'default', 'error' => 'default'],
     ) {
-        parent::__construct($warning, $error, $limits, $selector, $sources);
+        parent::__construct($warning, $error, $limits);
     }
 
     protected static function configured(ResolvedRuleOptionValues $config, int $warning, int $error, NamespaceLimits $limits): static
@@ -50,7 +47,6 @@ final readonly class NamespaceCboOptions extends NamespaceBand
             error: $error,
             minClassCount: $config->integer('min-class-count', 3),
             limits: $limits,
-            sources: ['warning' => $config->writtenBy('warning') ?? 'default', 'error' => $config->writtenBy('error') ?? 'default'],
         );
     }
 
@@ -66,16 +62,13 @@ final readonly class NamespaceCboOptions extends NamespaceBand
             warning: $warning !== null ? (int) $warning : $this->warning,
             error: $error !== null ? (int) $error : $this->error,
             minClassCount: $this->minClassCount,
-            limits: $this->limits,
-            selector: $this->selector,
-            sources: $this->overrideSources($warning, $error),
+            limits: $this->limits->overridden($warning, $error),
         );
     }
 
-    /** @param array{warning: string, error: string} $sources */
-    protected function selected(int $warning, int $error, string $selector, array $sources): static
+    protected function selected(int $warning, int $error, NamespaceLimits $limits): static
     {
-        return new static($this->enabled, $warning, $error, $this->minClassCount, selector: $selector, sources: $sources);
+        return new static($this->enabled, $warning, $error, $this->minClassCount, limits: $limits);
     }
 
 }

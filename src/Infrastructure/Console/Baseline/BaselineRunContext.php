@@ -35,6 +35,7 @@ use Qualimetrix\Core\Path\AbsolutePath;
 final readonly class BaselineRunContext
 {
     /**
+     * @param list<array{path: string, kind: string, message: string}> $failureReasons
      * @param RunScope $scope the analysed paths in the portable form a baseline file
      *                        records, and the coverage predicate the scope guard reads
      */
@@ -45,6 +46,7 @@ final readonly class BaselineRunContext
         public RunConfiguration $configuration,
         public RunCoverage $coverage,
         public ?string $incompleteReason = null,
+        public array $failureReasons = [],
     ) {}
 
     /**

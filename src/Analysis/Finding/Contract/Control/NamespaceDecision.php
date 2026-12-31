@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Finding\Contract\Threshold;
+namespace Qualimetrix\Analysis\Finding\Contract\Control;
 
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 

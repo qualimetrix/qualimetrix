@@ -352,7 +352,7 @@ final class RuleOptionKeyDeclarationCoverageTest extends TestCase
             $ast = (new NodeTraverser(new NameResolver()))->traverse($ast);
 
             foreach ($finder->findInstanceOf($ast, Class_::class) as $node) {
-                if (!self::implementsTheContract($node)) {
+                if ($node->isAbstract() || !self::implementsTheContract($node)) {
                     continue;
                 }
 
@@ -454,7 +454,7 @@ final class RuleOptionKeyDeclarationCoverageTest extends TestCase
         $unparseable = [];
 
         foreach (self::candidateFiles() as $file => $code) {
-            if (self::parse($code) === null) {
+            if (str_contains($code, 'OptionsInterface') && self::parse($code) === null) {
                 $unparseable[] = $file;
             }
         }
@@ -463,10 +463,8 @@ final class RuleOptionKeyDeclarationCoverageTest extends TestCase
     }
 
     /**
-     * Every file whose text mentions the contract at all — a class cannot
-     * implement an interface without naming it or its alias in the same file,
-     * so this prefilter cannot hide an implementation, and it keeps the sweep
-     * to under a second.
+     * A concrete owner can inherit its option contract without naming the
+     * interface. Resolve the parent after imports and aliases are expanded.
      *
      * @return array<string, string> path relative to the project root => source
      */
@@ -493,7 +491,7 @@ final class RuleOptionKeyDeclarationCoverageTest extends TestCase
 
                 $code = file_get_contents($file->getPathname());
 
-                if ($code === false || !str_contains($code, 'OptionsInterface')) {
+                if ($code === false || (!str_contains($code, 'OptionsInterface') && stripos($code, 'extends') === false)) {
                     continue;
                 }
 
@@ -522,6 +520,12 @@ final class RuleOptionKeyDeclarationCoverageTest extends TestCase
 
     private static function implementsTheContract(Class_ $node): bool
     {
+        if ($node->extends !== null) {
+            $parent = $node->extends->toString();
+            if (is_a($parent, RuleOptionsInterface::class, true) || is_a($parent, LevelOptionsInterface::class, true)) {
+                return true;
+            }
+        }
         foreach ($node->implements as $interface) {
             $name = $interface->toString();
 

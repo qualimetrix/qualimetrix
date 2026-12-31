@@ -11,14 +11,12 @@ final readonly class SelectionTrace
 {
     /**
      * @param list<array{finding: Finding, suppressor: string}> $removed
-     * @param array<string, \Qualimetrix\Analysis\Finding\Contract\Threshold\NamespaceDecision> $decisions
      * @param list<SelectionRecord> $notRun
      */
-    public function __construct(public array $removed = [], public array $notRun = [], public array $decisions = []) {}
+    public function __construct(public array $removed = [], public array $notRun = []) {}
 
     public function merge(self $other): self
     {
-        // A combined population has no single execution's comparison or selected band.
         return new self([...$this->removed, ...$other->removed], [...$this->notRun, ...$other->notRun]);
     }
 }

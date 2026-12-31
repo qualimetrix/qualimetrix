@@ -35,6 +35,30 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
  */
 final readonly class ExplainedSubject
 {
+    public static function possible(string $key): bool
+    {
+        try {
+            MetricSubject::levelOfCanonical($key);
+        } catch (InvalidArgumentException) {
+            return false;
+        }
+        if (str_starts_with($key, 'declaration:')) {
+            $parts = explode('@', substr($key, \strlen('declaration:')), 2);
+            if (preg_match('/^[^#]+(?:#[1-9][0-9]*)?$/D', $parts[1] ?? '') !== 1) {
+                return false;
+            }
+            $key = $parts[0];
+        }
+        [$kind, $body] = explode(':', $key, 2);
+        return match ($kind) {
+            'project' => $body === '',
+            'ns' => true,
+            'func' => preg_match('/^(?::[^:]|.+::.).*$/sD', $body) === 1,
+            'callable' => preg_match('/^.+::.+$/sD', $body) === 1,
+            default => $body !== '',
+        };
+    }
+
     /**
      * Every identity worth reporting on: every baseline entry for this
      * symbol — including one the loader could read the identity of but not

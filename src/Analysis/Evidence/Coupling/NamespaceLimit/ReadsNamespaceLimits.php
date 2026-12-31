@@ -10,7 +10,11 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionSurface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdPair;
 use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdOptionQueries;
 
-/** Resolve the declared class's fallback before choosing any named pair. */
+/**
+ * Resolve the declared class's fallback before choosing any named pair.
+ *
+ * @phpstan-require-extends NamespaceBand
+ */
 trait ReadsNamespaceLimits
 {
     use ThresholdOptionQueries;
@@ -24,7 +28,7 @@ trait ReadsNamespaceLimits
     public static function fromResolved(ResolvedRuleOptionValues $config): static
     {
         $band = ThresholdPair::fromResolved($config, RuleOptionSurface::bandFor(self::class, 'threshold'), self::WARNING, self::ERROR);
-        $limits = NamespaceLimits::read($config->map('limits'));
+        $limits = NamespaceLimits::read($config->map('limits'), $config->node('warning'), $config->node('error'));
         return static::configured($config, $band->integerWarning(), $band->integerError(), $limits);
     }
 

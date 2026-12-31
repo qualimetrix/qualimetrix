@@ -73,14 +73,33 @@ final readonly class AnalysisContext
         if ($failed !== null) {
             $this->limitWatch()?->recordNotAdmitted($producer, $identity);
         }
-        $this->limitWatch()?->admission($channel, $level, $identity, $failed);
+        $this->limitWatch()?->observation?->admission($channel, $level, $identity, $failed);
         $this->populationSession?->record($producer, $channel, $level, $identity, $declaration, $failed['gate'] ?? null, $failed['reason'] ?? null, $failed['dataGap'] ?? true);
         return $failed === null;
     }
 
+    public function compared(string $producer, MetricSubject $subject, ?\Qualimetrix\Analysis\Finding\Contract\Severity $severity): void
+    {
+        $this->limitWatch()?->observation?->compared(
+            $producer,
+            $subject,
+            \Qualimetrix\Analysis\Finding\Contract\Control\ComparisonOutcome::from($severity->value ?? 'below'),
+        );
+    }
+
+    /** Resolve exact spelling once: a repository lookup alone can fold the name. */
     public function watchSubject(?string $subject): ?LimitWatch
     {
-        return $subject === null ? null : new LimitWatch([], $subject);
+        if ($subject === null || !str_starts_with($subject, 'ns:')) {
+            return null;
+        }
+        foreach ($this->metrics->all(SymbolLevel::Namespace_) as $info) {
+            if ($info->symbolPath->toCanonical() === $subject) {
+                $metrics = $this->metrics->get($info->symbolPath);
+                return LimitWatch::forSubject($subject, static fn(string $key): int|float|null => $metrics->get($key));
+            }
+        }
+        return LimitWatch::forSubject($subject, static fn(string $key): null => null);
     }
 
     /**
