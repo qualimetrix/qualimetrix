@@ -78,7 +78,7 @@ final class RunPreparation
      *
      * @return array{PreparedRun, \Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement}
      */
-    public function prepare(RunConfiguration $configuration, CollectionMode $mode = CollectionMode::Full, ?MovementRequest $movement = null, bool $shouldObserveSources = false): array
+    public function prepare(RunConfiguration $configuration, CollectionMode $mode = CollectionMode::Full, ?MovementRequest $movement = null, bool $shouldObserveSources = false, ?string $explainSubject = null): array
     {
         return $this->run(
             $configuration,
@@ -86,6 +86,7 @@ final class RunPreparation
             $movement,
             $shouldObserveSources ? new SelectionReconciliation($configuration) : null,
             null,
+            $explainSubject,
         );
     }
 
@@ -127,7 +128,7 @@ final class RunPreparation
     }
 
     /** @return array{PreparedRun, \Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement} */
-    private function run(RunConfiguration $configuration, CollectionMode $mode, ?MovementRequest $movement, ?SelectionReconciliation $selection, ?ObservedPreparation $observation): array
+    private function run(RunConfiguration $configuration, CollectionMode $mode, ?MovementRequest $movement, ?SelectionReconciliation $selection, ?ObservedPreparation $observation, ?string $explainSubject = null): array
     {
         $profiler = $this->profiler;
         $comparison = $this->requestedComparison($movement);
@@ -194,7 +195,7 @@ final class RunPreparation
                 $populationPublication,
                 $observation,
             );
-            [$ruleExecution, $assignment] = $this->executeRules($context, $unmatchedTypeWarning, $observation);
+            [$ruleExecution, $assignment] = $this->executeRules($context, $unmatchedTypeWarning, $observation, $explainSubject);
         } catch (Throwable $failure) {
             $this->ruleProducerPreparation->discardArchitecture($observation);
 
@@ -377,12 +378,12 @@ final class RunPreparation
     }
 
     /** @return array{\Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult, AssignmentFacts|null} */
-    private function executeRules(AnalysisContext $context, ?string $unmatchedTypeWarning, ?ObservedPreparation $observation): array
+    private function executeRules(AnalysisContext $context, ?string $unmatchedTypeWarning, ?ObservedPreparation $observation, ?string $explainSubject): array
     {
         $phaseStartTime = hrtime(true);
         $this->logger->debug('Starting analysis phase');
         $this->profiler->start('rules', 'pipeline');
-        $execution = $this->ruleExecutor->execute($context);
+        $execution = $this->ruleExecutor->execute($context, watch: $context->watchSubject($explainSubject));
         $assignment = $observation?->finish($context->projectScope, $execution->executionIdentity);
         if ($unmatchedTypeWarning !== null) {
             $this->logger->warning($unmatchedTypeWarning);

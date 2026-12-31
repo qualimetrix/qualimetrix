@@ -12,6 +12,7 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape;
 use Qualimetrix\Analysis\Finding\Contract\Rule\Override\StandardOverrideValidatorTrait;
 use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface;
+use Qualimetrix\Analysis\Finding\Contract\Threshold\NamespaceControl;
 
 /**
  * Options for namespace-level CBO (Coupling Between Objects) checks.
@@ -20,11 +21,16 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface;
  *
   * @qmx-threshold coupling.instability 0.833335 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
  */
-final readonly class NamespaceCboOptions implements LevelOptionsInterface, ThresholdAwareOptionsInterface
+final readonly class NamespaceCboOptions implements LevelOptionsInterface, ThresholdAwareOptionsInterface, NamespaceControl
 {
     use NamespaceBand;
 
     use StandardOverrideValidatorTrait;
+
+    private function minimumClasses(): int
+    {
+        return $this->minClassCount;
+    }
 
     public const int WARNING = 14;
     public const int ERROR = 20;
@@ -36,6 +42,8 @@ final readonly class NamespaceCboOptions implements LevelOptionsInterface, Thres
         public int $minClassCount = 3,
         public NamespaceLimits $limits = new NamespaceLimits(),
         private ?string $selector = null,
+        public string $warningSource = 'unknown',
+        public string $errorSource = 'unknown',
     ) {}
 
     private static function configured(ResolvedRuleOptionValues $config, int $warning, int $error, NamespaceLimits $limits): self
@@ -47,6 +55,8 @@ final readonly class NamespaceCboOptions implements LevelOptionsInterface, Thres
             error: $error,
             minClassCount: $config->integer('min-class-count', 3),
             limits: $limits,
+            warningSource: $config->writtenBy('warning') ?? 'default',
+            errorSource: $config->writtenBy('error') ?? 'default',
         );
     }
 
@@ -64,12 +74,14 @@ final readonly class NamespaceCboOptions implements LevelOptionsInterface, Thres
             minClassCount: $this->minClassCount,
             limits: $this->limits,
             selector: $this->selector,
+            warningSource: $warning === null ? $this->warningSource : 'override',
+            errorSource: $error === null ? $this->errorSource : 'override',
         );
     }
 
-    private function selected(int $warning, int $error, string $selector): self
+    private function selected(int $warning, int $error, string $selector, string $warningSource, string $errorSource): self
     {
-        return new self($this->enabled, $warning, $error, $this->minClassCount, selector: $selector);
+        return new self($this->enabled, $warning, $error, $this->minClassCount, selector: $selector, warningSource: $warningSource, errorSource: $errorSource);
     }
 
 }

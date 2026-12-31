@@ -121,7 +121,7 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
                     MetricName::COUPLING_CBO_OWN,],
                 SymbolLevel::Class_,
                 SymbolLevel::Namespace_,
-            )->withGates(
+            )->explainingNamespace(MetricName::COUPLING_CBO_OWN)->withGates(
                 self::populationGate('class-coordinate', new FindingChannel(self::NAME), SymbolLevel::Class_, 'declaration', self::kindIn('class-coordinate', [SymbolType::Class_]), 'The subject is outside the class coordinate.'),
                 self::populationGate('class-cbo', new FindingChannel(self::NAME), SymbolLevel::Class_, 'declaration', self::keyPresent('class-cbo', ['all' => MetricName::COUPLING_CBO, 'application' => MetricName::COUPLING_CBO_APP]), 'The selected CBO publication is unavailable.'),
                 self::populationGate('own-classes', new FindingChannel(self::NAME), SymbolLevel::Namespace_, 'namespace', self::keyThreshold('own-classes', [MetricName::SIZE_CLASS_COUNT], '>=', 'own-classes', 'zero', true), 'Own classes are below the configured minimum.'),
@@ -261,6 +261,9 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
         $ce = (int) $metrics->require($presentation['namespaceLevel'] ? MetricName::COUPLING_CE_OWN : MetricName::COUPLING_CE);
 
         $severity = $options->getSeverity($cbo);
+        if ($options instanceof NamespaceCboOptions) {
+            $context->limitWatch()?->compared(self::NAME, $subject, $severity);
+        }
         if ($severity === null) {
             return null;
         }

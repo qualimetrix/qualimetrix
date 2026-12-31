@@ -96,7 +96,19 @@ final readonly class NamespaceLimits
         if (!\is_int($warning) || !\is_int($error) || $warning > $error) {
             $body->refuse(self::location($body) . ': Supply both warning and error in each namespace limit, with warning less than or equal to error.');
         }
-        return new NamespaceLimit($pattern, $warning, $error, ConfiguredValueWriters::fromProvenance($body->contributors()));
+        return new NamespaceLimit(
+            $pattern,
+            $warning,
+            $error,
+            ConfiguredValueWriters::fromProvenance($body->contributors()),
+            self::writer($body->get('warning')),
+            self::writer($body->get('error')),
+        );
+    }
+
+    private static function writer(?ResolvedValueInterface $value): string
+    {
+        return $value === null ? 'unknown' : ConfiguredValueWriters::fromProvenance($value->contributors())->sentence();
     }
 
     public function hasDifferentWarning(int $warning): bool

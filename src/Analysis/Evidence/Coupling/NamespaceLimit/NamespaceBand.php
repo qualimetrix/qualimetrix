@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOption
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionSurface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdPair;
 use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdOptionQueries;
+use Qualimetrix\Analysis\Finding\Contract\Threshold\DecisionBand;
 
 trait NamespaceBand
 {
@@ -40,7 +41,27 @@ trait NamespaceBand
     public function forNamespace(string $name): self
     {
         $limit = $this->limits->winner($name);
-        return $limit === null ? $this : $this->selected($limit->warning, $limit->error, $limit->pattern->definition->display());
+        return $limit === null ? $this : $this->selected(
+            $limit->warning,
+            $limit->error,
+            $limit->pattern->definition->display(),
+            $limit->warningSource,
+            $limit->errorSource,
+        );
+    }
+
+    public function decisionBand(?string $namespace = null): DecisionBand
+    {
+        $options = $namespace === null ? $this : $this->forNamespace($namespace);
+
+        return new DecisionBand(
+            $options->warning,
+            $options->error,
+            $options->warningSource,
+            $options->errorSource,
+            $options->selector,
+            $options->minimumClasses(),
+        );
     }
 
     public function suffix(): string

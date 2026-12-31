@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Coupling\Distance;
 
 use InvalidArgumentException;
-
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedListInterface;
+
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\BandDirection;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
@@ -19,6 +19,8 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\Override\StandardOverrideValidato
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdOptionQueries;
+use Qualimetrix\Analysis\Finding\Contract\Threshold\DecisionBand;
+use Qualimetrix\Analysis\Finding\Contract\Threshold\NamespaceControl;
 use Qualimetrix\Core\Pattern\NamespaceMatcher;
 use Qualimetrix\Core\Pattern\NamespacePattern;
 use Qualimetrix\Core\Pattern\SelectorDefinition;
@@ -38,7 +40,7 @@ use Throwable;
  * - Use `suppress_namespaces` (universal per-rule option) to exclude specific namespaces
  * - External dependencies (not matching project namespaces) are always excluded
  */
-final readonly class DistanceOptions implements RuleOptionsInterface, ThresholdAwareOptionsInterface
+final readonly class DistanceOptions implements RuleOptionsInterface, ThresholdAwareOptionsInterface, NamespaceControl
 {
     use ThresholdOptionQueries;
 
@@ -59,6 +61,8 @@ final readonly class DistanceOptions implements RuleOptionsInterface, ThresholdA
         public float $maxDistanceError = 0.5,
         public ?array $includeNamespaces = null,
         public int $minTypeCount = 3,
+        private string $warningSource = 'unknown',
+        private string $errorSource = 'unknown',
     ) {}
 
     public static function fromResolved(ResolvedRuleOptionValues $config): self
@@ -70,6 +74,8 @@ final readonly class DistanceOptions implements RuleOptionsInterface, ThresholdA
             maxDistanceError: $thresholds->error,
             includeNamespaces: self::includeNamespaces($config->list('include-namespaces')),
             minTypeCount: $config->integer('min-type-count', 3),
+            warningSource: $config->writtenBy('max-distance-warning') ?? 'default',
+            errorSource: $config->writtenBy('max-distance-error') ?? 'default',
         );
     }
 
@@ -119,6 +125,8 @@ final readonly class DistanceOptions implements RuleOptionsInterface, ThresholdA
             maxDistanceError: $error !== null ? (float) $error : $this->maxDistanceError,
             includeNamespaces: $this->includeNamespaces,
             minTypeCount: $this->minTypeCount,
+            warningSource: $warning === null ? $this->warningSource : 'override',
+            errorSource: $error === null ? $this->errorSource : 'override',
         );
     }
 
@@ -170,6 +178,18 @@ final readonly class DistanceOptions implements RuleOptionsInterface, ThresholdA
             $problem,
         ));
     }
+    public function decisionBand(?string $namespace = null): DecisionBand
+    {
+        return new DecisionBand(
+            $this->maxDistanceWarning,
+            $this->maxDistanceError,
+            $this->warningSource,
+            $this->errorSource,
+            minTypeCount: $this->minTypeCount,
+            includeNamespaces: array_map(static fn(NamespacePattern $pattern): string => $pattern->definition->display(), $this->includeNamespaces ?? []),
+        );
+    }
+
     protected function thresholdPair(): ThresholdPair
     {
         return new ThresholdPair($this->maxDistanceWarning, $this->maxDistanceError);

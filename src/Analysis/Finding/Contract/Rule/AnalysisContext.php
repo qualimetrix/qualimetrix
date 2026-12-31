@@ -73,6 +73,7 @@ final readonly class AnalysisContext
         if ($failed !== null) {
             $this->limitWatch()?->recordNotAdmitted($producer, $identity);
         }
+        $this->limitWatch()?->admission($channel, $level, $identity, $failed);
         $this->populationSession?->record($producer, $channel, $level, $identity, $declaration, $failed['gate'] ?? null, $failed['reason'] ?? null, $failed['dataGap'] ?? true);
         return $failed === null;
     }
@@ -82,6 +83,11 @@ final readonly class AnalysisContext
      * when this execution is not watched. Call it with `?->`, so that an
      * ordinary run does not build the boundaries at all.
      */
+    public function watchSubject(?string $subject): ?LimitWatch
+    {
+        return $subject === null ? null : new LimitWatch([], $subject);
+    }
+
     public function limitWatch(): ?LimitWatch
     {
         return $this->populationSession?->limitWatch;

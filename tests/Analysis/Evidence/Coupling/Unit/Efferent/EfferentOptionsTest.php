@@ -57,6 +57,12 @@ final class EfferentOptionsTest extends TestCase
 
         self::assertSame([5, 20], [$options->class->warning, $options->class->error]);
         self::assertSame([40, 80], [$options->namespace->warning, $options->namespace->error]);
+        $band = $options->namespace->decisionBand();
+        self::assertSame('default', $band->warningSource);
+        self::assertStringContainsString('Written by', $band->errorSource);
+        $changed = $options->namespace->withOverride(20, null)->decisionBand();
+        self::assertSame('override', $changed->warningSource);
+        self::assertSame($band->errorSource, $changed->errorSource);
     }
 
     #[Test]

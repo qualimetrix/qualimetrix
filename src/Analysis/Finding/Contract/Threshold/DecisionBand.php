@@ -1,0 +1,21 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Analysis\Finding\Contract\Threshold;
+
+/** Numeric axes and their individual writers travel together through selection. */
+final readonly class DecisionBand
+{
+    /** @param list<string> $includeNamespaces */
+    public function __construct(
+        public int|float $warning,
+        public int|float $error,
+        public string $warningSource,
+        public string $errorSource,
+        public ?string $selector = null,
+        public ?int $minClassCount = null,
+        public ?int $minTypeCount = null,
+        public array $includeNamespaces = [],
+    ) {}
+}

@@ -67,7 +67,16 @@ final class RuleExecution implements RuleExecutionInterface
         $levelActivity = $this->publication->levelActivity();
 
         $result = $this->publication->complete($produced, $published, $levelActivity, $removed, $enablement);
-        return new RuleExecutionResult($result->produced, $result->published, $result->exclusions, $result->levelActivity, $result->selection, $population->freeze(), $identity);
+        return new RuleExecutionResult(
+            $result->produced,
+            $result->published,
+            $result->exclusions,
+            $result->levelActivity,
+            $result->selection,
+            $population->freeze(),
+            $identity,
+            $watch?->decisions($context, $this->publication->ruleConfiguration, $enablement) ?? [],
+        );
     }
 
     /**

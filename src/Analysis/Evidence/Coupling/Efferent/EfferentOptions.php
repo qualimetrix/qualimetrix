@@ -58,7 +58,7 @@ final readonly class EfferentOptions implements NamespaceLimitOptionsInterface
 
         return new self(
             new ClassEfferentOptions(self::isLevelOn($config, 'class', $class), $class->warning, $class->error),
-            new NamespaceEfferentOptions(self::isLevelOn($config, 'namespace', $namespace), $namespace->warning, $namespace->error, $namespace->limits),
+            new NamespaceEfferentOptions(self::isLevelOn($config, 'namespace', $namespace), $namespace->warning, $namespace->error, $namespace->limits, warningSource: $namespace->warningSource, errorSource: $namespace->errorSource),
         );
     }
 

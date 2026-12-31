@@ -51,10 +51,10 @@ final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAudi
         $this->publication = new RunPublication($inlineDirectiveRun, $rulePublication);
     }
 
-    public function analyze(RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required, ?MovementRequest $movement = null): AnalysisResult
+    public function analyze(RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required, ?MovementRequest $movement = null, ?string $explainSubject = null): AnalysisResult
     {
         $startTime = hrtime(true);
-        [$prepared, $measuredScope] = $this->preparation->prepare($configuration, $this->demand->mode($requirement), $movement);
+        [$prepared, $measuredScope] = $this->preparation->prepare($configuration, $this->demand->mode($requirement), $movement, explainSubject: $explainSubject);
 
         return $this->publication->finish($prepared, $measuredScope, $startTime, $this->logger);
     }

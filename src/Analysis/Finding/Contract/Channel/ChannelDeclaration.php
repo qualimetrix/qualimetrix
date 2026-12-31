@@ -368,6 +368,21 @@ final readonly class ChannelDeclaration
         );
     }
 
+    public function explainingNamespace(string $metric): self
+    {
+        return new self(
+            $this->direction,
+            $this->purpose,
+            $this->judges?->explainingNamespace($metric) ?? throw new LogicException('A namespace control requires a judged metric.'),
+            $this->levels,
+            description: $this->description,
+            usesProducerWarningBoundary: $this->usesProducerWarningBoundary,
+            selectionRole: $this->selectionRole,
+            readsRunEvidence: $this->readsRunEvidence,
+            populationGates: $this->populationGates,
+        );
+    }
+
     public function withGates(PopulationGate ...$gates): self
     {
         $seen = [];

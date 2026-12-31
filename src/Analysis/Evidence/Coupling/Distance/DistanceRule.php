@@ -156,6 +156,7 @@ final class DistanceRule extends AbstractRule
         /** @var DistanceOptions $effectiveOptions */
         $effectiveOptions = $this->getEffectiveOptions($context, $this->options, $subject);
         $severity = $effectiveOptions->getSeverity($distanceValue);
+        $context->limitWatch()?->compared(self::NAME, $subject, $severity);
         if ($severity === null) {
             return null;
         }
@@ -231,7 +232,7 @@ final class DistanceRule extends AbstractRule
             self::NAME => self::judgingHigher(
                 [MetricName::COUPLING_DISTANCE_OWN],
                 SymbolLevel::Namespace_,
-            )->withGates(
+            )->explainingNamespace(MetricName::COUPLING_DISTANCE_OWN)->withGates(
                 self::populationGate('namespace-known', new FindingChannel(self::NAME), SymbolLevel::Namespace_, 'namespace', self::contextGuard('namespaceCoordinateKnown'), 'The namespace coordinate is unknown.'),
                 self::populationGate('namespace-selected', new FindingChannel(self::NAME), SymbolLevel::Namespace_, 'namespace', self::nameMatches('namespace-selected'), 'The namespace is outside the configured project selection.'),
                 self::populationGate('own-types', new FindingChannel(self::NAME), SymbolLevel::Namespace_, 'namespace', self::keyThreshold('own-types', [MetricName::SIZE_CLASS_COUNT, MetricName::SIZE_TRAIT_COUNT, MetricName::SIZE_INTERFACE_COUNT, MetricName::SIZE_IMPLEMENTING_ENUM_COUNT], '>=', 'own-types', 'zero', true), 'The own type population is below its minimum.'),

@@ -120,7 +120,7 @@ abstract class AbstractRule implements RuleInterface
         if ($override !== null) {
             $options = $options->withOverride($override->warning, $override->error);
         }
-        $context->limitWatch()?->recordLimit($this->getName(), $subject, $options->boundaries());
+        $context->limitWatch()?->recordLimit($this->getName(), $subject, $options->boundaries(), $options);
 
         return $options;
     }

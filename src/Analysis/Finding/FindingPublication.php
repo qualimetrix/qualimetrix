@@ -26,7 +26,7 @@ final readonly class FindingPublication implements RulePublicationInterface
     private FindingExclusionLedger $exclusions;
 
     public function __construct(
-        private RuleConfigurationInterface $ruleConfiguration,
+        public RuleConfigurationInterface $ruleConfiguration,
         private RuleMaterialization $materialization,
     ) {
         $this->exclusions = new FindingExclusionLedger($ruleConfiguration);

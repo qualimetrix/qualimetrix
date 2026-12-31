@@ -59,7 +59,7 @@ final readonly class CboOptions implements NamespaceLimitOptionsInterface
         }
         if (!$config->boolean('enabled', true)) {
             $class = new ClassCboOptions(enabled: false, warning: $class->warning, error: $class->error, scope: $class->scope);
-            $namespace = new NamespaceCboOptions(enabled: false, warning: $namespace->warning, error: $namespace->error, minClassCount: $namespace->minClassCount, limits: $namespace->limits);
+            $namespace = new NamespaceCboOptions(enabled: false, warning: $namespace->warning, error: $namespace->error, minClassCount: $namespace->minClassCount, limits: $namespace->limits, warningSource: $namespace->warningSource, errorSource: $namespace->errorSource);
         }
         return new self(class: $class, namespace: $namespace);
     }

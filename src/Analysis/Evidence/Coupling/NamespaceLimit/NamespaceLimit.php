@@ -14,5 +14,7 @@ final readonly class NamespaceLimit
         public int $warning,
         public int $error,
         public ConfiguredValueWriters $writers,
+        public string $warningSource = 'unknown',
+        public string $errorSource = 'unknown',
     ) {}
 }

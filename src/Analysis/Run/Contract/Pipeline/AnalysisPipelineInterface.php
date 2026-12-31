@@ -25,5 +25,5 @@ interface AnalysisPipelineInterface
      * Optional metrics permit declaration collection only when the selected
      * rules and formulas can run without numeric measurements.
      */
-    public function analyze(RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required, ?MovementRequest $movement = null): AnalysisResult;
+    public function analyze(RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required, ?MovementRequest $movement = null, ?string $explainSubject = null): AnalysisResult;
 }
