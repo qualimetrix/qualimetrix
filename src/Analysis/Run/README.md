@@ -111,6 +111,12 @@ proof of equivalence, including later Git narrowing, withholds project credit.
 Discovery adds evidence from the existing walk: a configured directory outside
 Composer can contribute dependencies even if omitting it leaves Composer covered.
 The comparison travels separately from the published Composer scope state.
+It requires a PSR-4 directory in the selected production or development
+roots. A failed resolution withholds proof unless the OS confirms absence
+(`ENOENT`); without POSIX access checks or under `open_basedir` an unresolved
+target stays unknown. For a PHP link whose physical name loses the PHP
+extension, compare the eligible input's captured route with the declared
+target before `withoutReplay()` releases the candidate index.
 
 Private `ManifestScopeEvidence` interprets the already captured Composer facts
 and autoload-development policy. `ProjectScopeCoverage` retains the one reader,

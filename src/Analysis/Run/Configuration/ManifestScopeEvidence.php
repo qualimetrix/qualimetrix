@@ -13,9 +13,10 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeReason;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeReasonKind;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeState;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeUniverse;
+use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectSourceSelection;
 use Qualimetrix\Core\Path\AbsolutePath;
 
-/** Interprets the captured Composer universe under the selected autoload policy, without IO. */
+/** Interprets the captured Composer universe under the selected autoload policy. */
 final readonly class ManifestScopeEvidence
 {
     public function __construct(public ComposerManifestFacts $facts, private AutoloadDevPolicy $autoloadDev) {}
@@ -73,6 +74,29 @@ final readonly class ManifestScopeEvidence
     public function hasDeclaredNamespaces(): bool
     {
         return $this->facts->state === ManifestReadState::Read && $this->facts->psr4Roots() !== [];
+    }
+
+    /** Preserve the historical declaration flag for other audits. */
+    public function projectSelection(ProjectScopeUniverse $universe, ProjectSourceSelection $selection): ProjectSourceSelection
+    {
+        if ($selection->matchesProject !== true || ProjectScopePaths::supportsProjectProof($universe, $this->mappedDirectories())) {
+            return $selection;
+        }
+
+        return new ProjectSourceSelection($selection->paths);
+    }
+
+    /** @return array<string, true> Selected PSR-4 locations, independent of other autoload mechanisms. */
+    private function mappedDirectories(): array
+    {
+        $roots = $this->autoloadDev === AutoloadDevPolicy::Include ? $this->facts->psr4Roots() : $this->facts->production->psr4Roots();
+        $mapped = [];
+        foreach ($roots as $locations) {
+            foreach ($locations as $location) {
+                $mapped[$location] = true;
+            }
+        }
+        return $mapped;
     }
 
     /**

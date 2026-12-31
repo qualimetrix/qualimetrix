@@ -252,10 +252,10 @@ final class RunPreparation
     {
         $this->profiler->start('discovery', 'pipeline');
         $discoveredFiles = $selection === null ? $this->projectFiles->discover($configuration) : $selection->discover($this->projectFiles);
+        $measuredScope = $configuration->projectScope->withDiscoveredFiles($discoveredFiles, $this->rulePublication->namespaceLimitHeads());
         if (($movement->changes ?? []) === []) {
             $discoveredFiles = $discoveredFiles->withoutReplay();
         }
-        $measuredScope = $configuration->projectScope->withDiscoveredFiles($discoveredFiles, $this->rulePublication->namespaceLimitHeads());
         $eligiblePaths = [];
         $publishedByInput = [];
         foreach ($discoveredFiles->eligibleFiles as $file) {

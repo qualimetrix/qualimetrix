@@ -37,7 +37,7 @@ final readonly class ProjectScopeCoverage
 
         return new ProjectScopeMeasurement(
             $universe,
-            $analyzedPaths,
+            \is_array($analyzedPaths) ? $paths : $evidence->projectSelection($universe, $analyzedPaths),
             $evidence->initialState($universe, $paths),
             $uncovered,
             installedConfigurationSources: $evidence->installedSources($document),
