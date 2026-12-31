@@ -3,10 +3,12 @@ rules:
   coupling.cbo:
     namespace:
       enabled: true
+      selection: all
       limits:
         'exact:App\Billing': {warning: 3, error: 5}
   coupling.ce:
     namespace:
       enabled: true
+      selection: all
       limits:
         'subtree:App\Missing': {warning: 4, error: 8}

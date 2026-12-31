@@ -511,9 +511,9 @@ retaining the direct allow policy. `unreached-declaration` removes the entry
 criteria and the explicit enablement of `architecture.unreached-declaration`.
 `efferent` addresses the whole `rules` map, because a rule name contains dots,
 and removes its `coupling.ce` key.
-`namespace-limits` removes only the `namespace.limits` maps on CBO and Ce
-and keeps both namespace switches. Use this row only against a reference
-that predates the maps.
+`namespace-limits` removes only `selection: all` from the CBO and Ce
+namespace options, preserving both switches, selectors and threshold pairs.
+Use this row only against a reference that applies limits with implicit `all`.
 All retained values come from the case. Product tests judge the new clauses;
 the reference cannot evaluate them. Retire these rows when the reference
 supports the new grammar.
