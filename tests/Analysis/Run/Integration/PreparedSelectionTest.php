@@ -38,6 +38,7 @@ use Qualimetrix\Analysis\Run\Discovery\Observation\SelectedCandidate;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionChecks;
 use Qualimetrix\Analysis\Run\Discovery\ProjectFiles;
 use Qualimetrix\Analysis\Run\Discovery\ProjectWalk;
+use Qualimetrix\Analysis\Run\Discovery\RemovedNamespaceSurvey;
 use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
 use Qualimetrix\Analysis\Run\Observation\Roster\RosterCapture;
 use Qualimetrix\Analysis\Run\Observation\SelectionScope;
@@ -106,16 +107,18 @@ final class PreparedSelectionTest extends TestCase
      * @param array<string, mixed> $config
      */
     #[Test]
-    #[TestWith([[], [], [], false, true])]
-    #[TestWith([['src'], [], [], true, false])]
-    #[TestWith([['src', 'extra'], [], [], false, true])]
-    #[TestWith([['extra', 'src'], [], [], false, true])]
-    #[TestWith([[], ['--include-generated' => true], [], true, false])]
-    #[TestWith([[], ['--include-autoload-dev' => true], [], true, false])]
-    #[TestWith([[], ['--exclude' => ['exact:extra/Client.php']], [], true, false])]
-    #[TestWith([[], [], ['exclude' => [['exact' => 'extra/Client.php']]], false, false])]
-    #[TestWith([[], [], ['include_autoload_dev' => true], false, false])]
-    public function itComparesConfiguredSourcesBeyondComposer(array $paths, array $options, array $config, bool $changed, bool $complete): void
+    #[TestWith([[], [], [], false, true, true])]
+    #[TestWith([['src'], [], [], true, false, false])]
+    #[TestWith([['src', 'extra'], [], [], false, true, true])]
+    #[TestWith([['extra', 'src'], [], [], false, true, true])]
+    #[TestWith([['src', 'extra', 'tests'], [], [], true, false, true])]
+    #[TestWith([['src', 'tests'], [], [], true, false, false])]
+    #[TestWith([[], ['--include-generated' => true], [], true, false, false])]
+    #[TestWith([[], ['--include-autoload-dev' => true], [], true, false, false])]
+    #[TestWith([[], ['--exclude' => ['exact:extra/Client.php']], [], true, false, false])]
+    #[TestWith([[], [], ['exclude' => [['exact' => 'extra/Client.php']]], false, false, true])]
+    #[TestWith([[], [], ['include_autoload_dev' => true], false, false, false])]
+    public function itComparesConfiguredSourcesBeyondComposer(array $paths, array $options, array $config, bool $changed, bool $complete, bool $absence): void
     {
         mkdir($this->dir . '/extra');
         mkdir($this->dir . '/tests');
@@ -140,7 +143,7 @@ final class PreparedSelectionTest extends TestCase
         self::assertSame($measurement->judgement(), $scope);
         self::assertSame($changed, $scope->projectSourcesChanged());
         self::assertSame($complete, $scope->judgesProjectMeasurement());
-        self::assertSame($complete || isset($config['exclude']), $scope->judgesProjectAbsence() && $scope->judgesExactNamespace('Typo'));
+        self::assertSame($absence, $scope->judgesProjectAbsence() && $scope->judgesExactNamespace('Typo'));
         if (isset($config['exclude'])) {
             self::assertTrue($scope->judgesNamespaceClaims());
             self::assertFalse($scope->judgesExactNamespace('Other'));
@@ -200,6 +203,101 @@ final class PreparedSelectionTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['vendor/pkg', 'files', 'autoload'])]
+    #[TestWith(['src/vendor/pkg', 'files', 'autoload'])]
+    #[TestWith(['node_modules/pkg', 'files', 'autoload-dev'])]
+    #[TestWith(['vendor/pkg', 'classmap', 'autoload'])]
+    #[TestWith(['src/.git/pkg', 'classmap', 'autoload'])]
+    #[TestWith(['lib/pkg', 'classmap', 'autoload'])]
+    public function itRequiresAnObservedRouteForDeclaredRoots(string $directory, string $kind, string $section): void
+    {
+        mkdir($this->dir . '/' . $directory, 0o700, true);
+        file_put_contents($this->dir . '/' . $directory . '/Consumer.php', '<?php namespace Other; class Consumer { public \App\A $a; }');
+        $link = $kind === 'files' ? 'linked.php' : 'shared';
+        symlink($directory . ($kind === 'files' ? '/Consumer.php' : ''), $this->dir . '/' . $link);
+        $manifest = ['autoload' => ['psr-4' => ['App\\' => 'src']]];
+        $manifest[$section][$kind] = [$link];
+        $config = ['include_autoload_dev' => $section === 'autoload-dev'];
+        $state = $this->assertSourceProof($manifest, ['paths' => ['src'], ...$config], 1, false);
+        self::assertSame($directory === 'lib/pkg' ? ProjectScopeState::Narrowed : ProjectScopeState::Covered, $state);
+        $this->assertSourceProof($manifest, ['paths' => ['src', $link], ...$config], 2, true);
+        $this->assertSourceProof($manifest, $config, 2, true);
+        $this->assertSourceProof($manifest, ['paths' => ['src', $directory], ...$config], 2, true);
+    }
+
+    #[Test]
+    public function itRequiresThePhysicalSourceRegardlessOfAliasOrPublishedBasename(): void
+    {
+        mkdir($this->dir . '/vendor/lib', 0o700, true);
+        file_put_contents($this->dir . '/vendor/lib/Consumer.php', '<?php namespace Other; class Consumer {}');
+        file_put_contents($this->dir . '/src/Consumer.php', '<?php namespace App; class Consumer {}');
+        symlink('vendor/lib/Consumer.php', $this->dir . '/linked.php');
+        symlink('src/Consumer.php', $this->dir . '/different.php');
+        $manifest = ['autoload' => ['psr-4' => ['App\\' => 'src'], 'files' => ['linked.php']]];
+        $this->assertSourceProof($manifest, ['paths' => ['src', 'different.php']], 2, false);
+        $this->assertSourceProof($manifest, ['paths' => ['src', 'linked.php', 'vendor/lib']], 3, true);
+        $this->assertSourceProof($manifest, ['paths' => ['src', 'vendor/lib']], 3, true);
+    }
+
+    #[Test]
+    public function itKeepsTheSurveyOfAnExcludedRegularFileRootSeparateFromRouteGaps(): void
+    {
+        file_put_contents($this->dir . '/src/C.php', '<?php namespace Other; class C {}');
+        file_put_contents($this->dir . '/composer.json', json_encode([
+            'autoload' => ['psr-4' => ['App\\' => 'src'], 'files' => ['src/C.php']],
+        ], \JSON_THROW_ON_ERROR));
+        $this->fixture = PreparedAnalysis::start(AbsolutePath::fromString($this->dir), [], [
+            'paths' => ['src'],
+            'exclude' => [['exact' => 'src/C.php']],
+            'suppress_namespaces' => [['exact' => 'Other']],
+        ]);
+        $run = $this->fixture->prepared()->runConfiguration;
+        $scope = $run->projectScope->withDiscoveredFiles($this->files->discover($run))->judgement();
+        self::assertTrue($scope->judgesProjectAbsence());
+        self::assertTrue($scope->judgesExactNamespace('Typo'));
+        self::assertFalse($scope->judgesExactNamespace('Other'));
+        self::assertFalse($scope->judgesProjectMeasurement());
+    }
+
+    #[Test]
+    #[TestWith(['Consumer.data', false])]
+    #[TestWith(['Consumer.data', true])]
+    #[TestWith(['Consumer.php', false])]
+    #[TestWith(['Consumer.php', true])]
+    public function itUsesPreFilterIdentityForSurveyedGeneratedLinks(string $payload, bool $explicit): void
+    {
+        mkdir($this->dir . '/lib');
+        file_put_contents($this->dir . '/lib/' . $payload, "<?php\n// @generated\nnamespace Other; class Consumer {}");
+        symlink('lib/' . $payload, $this->dir . '/linked.php');
+        file_put_contents($this->dir . '/composer.json', json_encode([
+            'autoload' => ['psr-4' => ['App\\' => 'src'], 'files' => ['linked.php']],
+        ], \JSON_THROW_ON_ERROR));
+        $this->fixture = PreparedAnalysis::start(AbsolutePath::fromString($this->dir), [], [
+            'suppress_namespaces' => [['exact' => 'Other'], ['exact' => 'Typo']],
+            ...($explicit ? ['paths' => ['src', 'linked.php']] : []),
+        ]);
+        $run = $this->fixture->prepared()->runConfiguration;
+        $preparation = $this->fixture->container()->get(RunPreparation::class);
+        self::assertInstanceOf(RunPreparation::class, $preparation);
+        [$prepared] = $preparation->prepare($run);
+        self::assertSame(1, $prepared->coverage->generatedExcludedFilesCount());
+        $scope = $prepared->context->projectScope;
+        self::assertTrue($scope->judgesProjectAbsence());
+        self::assertTrue($scope->removedCodeIsKnown());
+        self::assertFalse($scope->judgesExactNamespace('Other'));
+        self::assertTrue($scope->judgesExactNamespace('Typo'));
+        self::assertTrue($scope->judgesNamespaceSubtree('Typo'));
+        self::assertFalse($scope->judgesProjectMeasurement());
+
+        $files = $this->files->discover($run, new RemovedNamespaceSurvey(reads: 0));
+        $unknown = $run->projectScope->withDiscoveredFiles($files)->judgement();
+        self::assertFalse($unknown->removedCodeIsKnown());
+        self::assertFalse($unknown->judgesExactNamespace('Typo'));
+        self::assertFalse($unknown->judgesNamespaceSubtree('Typo'));
+        self::assertFalse($unknown->judgesProjectMeasurement());
+    }
+
+    #[Test]
     #[TestWith([false])]
     #[TestWith([true])]
     public function itChecksOnlySelectedDevFileLinksAgainstEligibleAliases(bool $dev): void
@@ -252,6 +350,58 @@ final class PreparedSelectionTest extends TestCase
         } finally {
             $fixture->close();
         }
+    }
+
+    /**
+     * @param list<string> $paths
+     * @param array<string, mixed> $options
+     */
+    #[Test]
+    #[TestWith([[], [], false, false])]
+    #[TestWith([[], ['--include-autoload-dev' => true], true, true])]
+    #[TestWith([['src', 'tests'], ['--include-autoload-dev' => true], true, true])]
+    #[TestWith([['src'], ['--include-autoload-dev' => true], true, false])]
+    #[TestWith([['src', 'tests'], [], true, false])]
+    #[TestWith([[], ['--include-autoload-dev' => true, '--exclude' => ['exact:src/A.php']], true, false])]
+    #[TestWith([[], ['--include-autoload-dev' => true, '--include-generated' => true], true, false])]
+    public function itJudgesAbsenceAcrossAnExpandedDevSelectionWithoutCreditingMeasurement(array $paths, array $options, bool $changed, bool $absence): void
+    {
+        mkdir($this->dir . '/tests');
+        file_put_contents($this->dir . '/tests/T.php', '<?php namespace App\Tests; class T {}');
+        file_put_contents($this->dir . '/composer.json', json_encode([
+            'autoload' => ['classmap' => ['src/']],
+            'autoload-dev' => ['psr-4' => ['App\\Tests\\' => 'tests/']],
+        ], \JSON_THROW_ON_ERROR));
+        $root = AbsolutePath::fromString($this->dir);
+        $inputs = array_map(fn(string $path): AbsolutePath => AbsolutePath::fromString($this->dir . '/' . $path), $paths);
+        $this->fixture = PreparedAnalysis::start($root, $inputs, ['include_generated' => false], options: $options);
+        $run = $this->fixture->prepared()->runConfiguration;
+        $head = 'App\Tests\Gone';
+        $scope = $run->projectScope->withDiscoveredFiles($this->files->discover($run), [$head])->judgement();
+        self::assertSame($changed, $scope->projectSourcesChanged());
+        self::assertSame($absence, $scope->judgesProjectAbsence());
+        self::assertFalse($scope->judgesProjectMeasurement());
+        if ($absence) {
+            self::assertNotNull($scope->namespaceHeads);
+            self::assertTrue($scope->namespaceHeads['available'][$head]);
+            self::assertTrue($scope->judgesExactNamespace($head));
+        }
+    }
+
+    #[Test]
+    public function itDoesNotMistakeDevOnlyDefaultsForAnExpansionOfTheProjectRoot(): void
+    {
+        mkdir($this->dir . '/tests');
+        file_put_contents($this->dir . '/tests/T.php', '<?php namespace App\Tests; class T {}');
+        file_put_contents($this->dir . '/composer.json', json_encode([
+            'autoload-dev' => ['psr-4' => ['App\\Tests\\' => 'tests/']],
+        ], \JSON_THROW_ON_ERROR));
+        $this->fixture = PreparedAnalysis::start(AbsolutePath::fromString($this->dir), [], ['include_generated' => false], options: ['--include-autoload-dev' => true]);
+        $run = $this->fixture->prepared()->runConfiguration;
+        $scope = $run->projectScope->withDiscoveredFiles($this->files->discover($run))->judgement();
+        self::assertTrue($scope->projectSourcesChanged());
+        self::assertFalse($scope->judgesProjectAbsence());
+        self::assertFalse($scope->judgesProjectMeasurement());
     }
 
     #[Test]

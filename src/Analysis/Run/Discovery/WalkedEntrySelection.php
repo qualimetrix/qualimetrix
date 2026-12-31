@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Run\Discovery;
 
 use Closure;
 use LogicException;
+use Qualimetrix\Analysis\Run\Discovery\Selection\DeclaredRoots;
 use Qualimetrix\Analysis\Run\Discovery\Selection\RootCapture;
 use Qualimetrix\Analysis\Run\Discovery\Selection\SelectionRoots;
 use Qualimetrix\Analysis\Run\ExcludeBinding\ExcludeSelectorLedger;
@@ -53,7 +54,10 @@ final class WalkedEntrySelection
     /** @param list<array{AbsolutePath, EntryKind, ?RelativePath}> $roots */
     public function roots(array $roots): ?SelectionRoots
     {
-        return $this->capture->finish($roots, $this->ledger);
+        $universe = $this->request->run->projectScope->universe;
+        $declared = DeclaredRoots::observed($universe->projectRoot, $universe->denominator, $this->visited);
+
+        return $this->capture->finish($roots, $this->ledger, $declared);
     }
 
     public function reservedDirectory(EntryKind $kind, RelativePath $base): bool
@@ -120,6 +124,10 @@ final class WalkedEntrySelection
     /** @param non-empty-list<string> $matching */
     private function recordRemovedRunEntry(AbsolutePath $path, EntryKind $kind, EntryKind $admittedKind, RelativePath $relative, array $matching): void
     {
+        if ($admittedKind === EntryKind::Directory || $kind === EntryKind::RegularFile) {
+            $removed = $this->request->run->projectScope->universe->projectRoot->joinRelative($relative);
+            $this->visited['removed:' . $removed->value()] = true;
+        }
         if ($kind !== $admittedKind && $admittedKind === EntryKind::RegularFile) {
             // A named file link would have been analysed, but its target is not read for namespaces.
             $this->survey->close();

@@ -13,6 +13,7 @@ final readonly class SelectedSources
     private function __construct(
         public SelectionRoots $roots,
         public array $files,
+        public bool $coversDeclaredRoots,
     ) {}
 
     /**
@@ -21,6 +22,6 @@ final readonly class SelectedSources
      */
     public static function capture(?SelectionRoots $roots, array $files, array $aliases): ?self
     {
-        return $roots !== null && $roots->confirmedBy($aliases) ? new self($roots, $files) : null;
+        return $roots !== null && $roots->confirmedBy($aliases) ? new self($roots, $files, $roots->declared->coveredBy($files, $aliases)) : null;
     }
 }

@@ -27,42 +27,41 @@ final class RunPathSelection
 
         [$paths, $authorship] = self::paths($document, $autoloadDev, $writtenPaths);
 
-        return [new ProjectSourceSelection($paths, self::matchesProject($document, $autoloadDev, $paths)), $authorship];
+        return [self::compareProject($document, $autoloadDev, $paths), $authorship];
     }
 
     /** @param list<AbsolutePath> $paths */
-    private static function matchesProject(ConfigurationDocument $document, AutoloadDevPolicy $autoloadDev, array $paths): bool
+    private static function compareProject(ConfigurationDocument $document, AutoloadDevPolicy $autoloadDev, array $paths): ProjectSourceSelection
     {
         $effective = $document->resolved();
         $project = $effective->projectPolicy();
         if ($effective === $project) {
-            return true;
+            return new ProjectSourceSelection($paths, coversProject: true);
         }
         if (!self::sameFilters($document)) {
-            return false;
+            return new ProjectSourceSelection($paths, changed: true);
         }
+        $projectDev = $project->get(ConfigSchema::INCLUDE_AUTOLOAD_DEV)?->plain() === true ? AutoloadDevPolicy::Include : AutoloadDevPolicy::Exclude;
         $written = $project->get(ConfigSchema::PATHS);
-        if ($written === $effective->get(ConfigSchema::PATHS)) {
-            return true;
+        if ($projectDev === $autoloadDev && $written === $effective->get(ConfigSchema::PATHS)) {
+            return new ProjectSourceSelection($paths, coversProject: true);
         }
         try {
-            [$expected] = self::paths($document, $autoloadDev, $written);
+            [$expected] = self::paths($document, $projectDev, $written);
         } catch (ConfigurationRefusal) {
             // An overridden project input may be unavailable to this invocation.
-            return false;
+            return new ProjectSourceSelection($paths, changed: true);
         }
 
-        return (new ProjectSourceSelection($expected))->sameRoots($paths);
+        return ProjectSourceSelection::compared($paths, $expected, $autoloadDev, $projectDev);
     }
 
     private static function sameFilters(ConfigurationDocument $document): bool
     {
         $effective = $document->resolved();
         $project = $effective->projectPolicy();
-        foreach ([ConfigSchema::INCLUDE_AUTOLOAD_DEV, ConfigSchema::INCLUDE_GENERATED] as $key) {
-            if (($project->get($key)?->plain() === true) !== ($effective->get($key)?->plain() === true)) {
-                return false;
-            }
+        if (($project->get(ConfigSchema::INCLUDE_GENERATED)?->plain() === true) !== ($effective->get(ConfigSchema::INCLUDE_GENERATED)?->plain() === true)) {
+            return false;
         }
 
         return self::exclusions($project->get(ConfigSchema::EXCLUDE)?->plain()) === self::exclusions($effective->get(ConfigSchema::EXCLUDE)?->plain());
