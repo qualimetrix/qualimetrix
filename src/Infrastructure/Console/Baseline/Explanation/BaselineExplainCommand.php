@@ -123,7 +123,8 @@ final class BaselineExplainCommand extends BaselineCommand
         $this->validateChannel($channel, $baseline);
         $missing = $baseline === null ? '(none)' : 'not in the baseline';
         $answer = new ExplanationAnswer($subjectKey, $context, $this->declarations);
-        $inert = $this->explanationService->inertOnly($subjectKey, $channel, $baseline);
+        $facts = $answer->facts();
+        $inert = $this->explanationService->inertOnly($subjectKey, $channel, $baseline, $facts);
         $exit = $coverage->isComplete() ? self::SUCCESS : self::INCOMPLETE;
         if ($inert !== null || $coverage->isIntentionallyEmpty()) {
             $answer->publish($inert, $output, $format, $delivery, $missing);
@@ -138,7 +139,7 @@ final class BaselineExplainCommand extends BaselineCommand
                 $context->result()->directives->thresholdOverrides,
                 $this->configuredThresholds->resolve(),
             ),
-            $answer->facts(),
+            $facts,
         );
 
         if ($coverage->isComplete() && $explanation->status === BoundaryExplanationStatus::Unknown) {

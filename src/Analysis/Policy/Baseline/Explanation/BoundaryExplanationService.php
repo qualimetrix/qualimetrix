@@ -15,7 +15,6 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineEntry;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineIdentity;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\InertBaselineEntry;
 use Qualimetrix\Analysis\Policy\Baseline\RunCoverage\RunRuleCoverage;
-use Qualimetrix\Core\SourceText\SourceBytes;
 
 /**
  * Builds a {@see BoundaryExplanation} for `bin/qmx baseline:explain`:
@@ -49,22 +48,18 @@ final readonly class BoundaryExplanationService
     ) {}
 
     /** Impossible subjects can still address stored rows, but never a synthetic boundary. */
-    public function inertOnly(string $key, ?FindingChannel $channel, ?Baseline $baseline): ?BoundaryExplanation
+    public function inertOnly(string $key, ?FindingChannel $channel, ?Baseline $baseline, BoundaryRunFacts $run): ?BoundaryExplanation
     {
-        // A declaration file escapes its literal hashes; leave the ordinal separator alone.
-        $canonical = str_starts_with($key, 'declaration:')
-            ? implode('#', array_map(static fn(string $part): string => SourceBytes::escape(rawurldecode($part), '#'), explode('#', $key)))
-            : SourceBytes::escape(rawurldecode($key));
-        if ($canonical === $key && ExplainedSubject::possible($key)) {
+        if (SubjectSpelling::possible($key)) {
             return null;
         }
         $entries = array_values(array_filter($baseline->inertEntries ?? [], static fn(InertBaselineEntry $entry): bool =>
             $entry->subjectKey === $key && ($channel === null || $entry->channelKey === $channel->code)));
-        if ($entries === [] && $canonical !== $key) {
-            throw new InvalidArgumentException(\sprintf('Unknown subject "%s". Canonical spelling: %s.', $key, $canonical));
-        }
         if ($entries === []) {
-            throw new InvalidArgumentException(\sprintf('"%s" is not a canonical metric subject.', $key));
+            $candidate = self::knownSpelling($key, $baseline, $run);
+            throw new InvalidArgumentException($candidate === null
+                ? \sprintf('"%s" is not a canonical metric subject.', $key)
+                : \sprintf('Unknown subject "%s". Canonical spelling: %s.', $key, $candidate));
         }
         return new BoundaryExplanation($key, [], BoundaryExplanationStatus::BaselineOnly, $entries);
     }
@@ -99,27 +94,25 @@ final readonly class BoundaryExplanationService
         }
 
         $status = self::statusFor($subjectKey, $baseline, $measuredFindings, $repositoryRecord);
-        $canonicalSpelling = null;
-        $separator = strpos($subjectKey, ':');
-        if ($status === BoundaryExplanationStatus::Unknown && $separator !== false) {
-            $candidate = substr($subjectKey, 0, $separator + 1) . SourceBytes::escape(substr($subjectKey, $separator + 1));
-            if ($candidate !== $subjectKey && self::statusFor(
-                $candidate,
-                $baseline,
-                $measuredFindings,
-                ExplainedSubject::recordFor($candidate, $subjects),
-            ) !== BoundaryExplanationStatus::Unknown) {
-                $canonicalSpelling = $candidate;
-            }
-        }
-
         return new BoundaryExplanation(
             $subjectKey,
             $boundaries,
             $status,
             ExplainedSubject::unidentifiedEntries($subjectKey, $channelFilter, $baseline),
-            $canonicalSpelling,
+            $status === BoundaryExplanationStatus::Unknown ? self::knownSpelling($subjectKey, $baseline, $run, $subjects) : null,
         );
+    }
+
+    /** @param array<string, SubjectRecord>|null $subjects */
+    private static function knownSpelling(string $key, ?Baseline $baseline, BoundaryRunFacts $run, ?array $subjects = null): ?string
+    {
+        $candidate = SubjectSpelling::literal($key);
+        if ($candidate === null) {
+            return null;
+        }
+        $record = ExplainedSubject::recordFor($candidate, $subjects ?? ExplainedSubject::index($run->symbolLocations));
+        return self::statusFor($candidate, $baseline, $run->measuredFindings, $record) === BoundaryExplanationStatus::Unknown
+            ? null : $candidate;
     }
 
     /**

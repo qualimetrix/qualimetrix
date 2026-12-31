@@ -425,6 +425,16 @@ Ce, CBO and distance use the namespace's own declarations. `disabled` and `filte
 
 `--format=text` is the default. JSON returns one document with `meta`, `subject`, `status` (`current`, `baseline-only`, `empty` or `incomplete`), `complete`, `scope`, `projectScope`, `analyzedFiles`, `reasons`, `boundaries`, `unidentifiedEntries`, `decisions` and `manual`. Match a boundary's `configuredThreshold.state: decision` to its row by channel and level. Other states are `configured`, `not-applicable` and `unresolved`. Subjects without supported controls have an empty `decisions` list. `--channel` filters both lists by exact identity.
 
+Each `boundaries` row describes one identity:
+
+- `channel` and `level` identify the check and subject level. `occurrence` distinguishes repeated findings. `edge` identifies a dependency by `target` and optional reference `type`. `view` names the current policy view. These three fields can be `null`. `locations` lists current `file:line` sites in report order.
+- `current.state`: `reported` means findings exist, `nothing-reported` means none remain, `not-measured` means the run lacks a measurement, `outside-coverage` means the scope cannot establish absence, `not-compared` means comparison was unavailable, and `level-not-reported` means the channel does not cover `subjectLevel`. In the last case `declaredLevels` lists the supported levels. `reason` gives a reason code when available.
+- `current.shape` is `occurrence` (count), `magnitude` (numeric values) or `null` when unavailable. `count` counts current findings. `magnitudes` is a complete vector or `null`; `membersWithoutMagnitude` counts missing numeric values.
+- `baseline` is `null` without an entry. Otherwise `verdict` (also `decisions[].baselineVerdict`) is `accepted`, `worsened`, `stale`, `unmeasured`, `outside-coverage`, `not-compared` or `inert`. `reason` gives the comparison reason when known. `mode` is `ceiling` or `suppress`; `ceiling` holds the recorded `count` and nullable `magnitudes` (`currentCount` is `null` here). Inert rows have neither mode nor ceiling. Their `inert` object and rows in `unidentifiedEntries` give the stored `selector`, `channel` if readable, `reason` and `detail`.
+- `configuredThreshold` gives `state` and a numeric `value` for `configured`, or a null value for `not-applicable` and `unresolved`. A `decision` gives `channel` and `level` instead. `annotation` is `null` or names the matching `rule`, source `line`, `warning` and `error`; a null axis stays unchanged.
+
+`cause` and `exclusion` in `decisions` are descriptive strings. Do not split them on punctuation: a pattern can itself contain commas.
+
 Each `decisions` row describes one control:
 
 - `channel`, `level` (`namespace`) and `metric` identify the comparison. `value` is the own measurement or `null`; `complete` says whether analysis finished.
@@ -455,7 +465,7 @@ reported. Undeclared levels list admitted levels. Unknown channel shape stays
 unknown; nonfinite magnitude groups show total/missing counts without inventing a
 partial vector. Stored caps, suppress mode and inert reason stay visible.
 
-For example, if exclusions changed and no finding remains, `baseline: (not compared)`
+For example, if exclusions changed and no finding remains, `baseline: recorded 25 (not compared)`
 describes the comparison decision. `now: outside this run's coverage` explains why
 the current run cannot establish absence. Count this entry under `notCompared`.
 

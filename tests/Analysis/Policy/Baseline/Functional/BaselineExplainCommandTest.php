@@ -126,13 +126,6 @@ final class BaselineExplainCommandTest extends TestCase
         self::assertStringContainsString(ProductIdentity::pointerText(), $tester->getDisplay());
     }
 
-    /**
-     * All three sources on one line each: what the baseline accepted, what
-     * `qmx.yaml` configures, and the annotation that moved the boundary for
-     * this symbol alone. Any two of them agreeing is not the point — a user
-     * looking at a finding they thought was suppressed needs to see which one
-     * is deciding.
-     */
     #[Test]
     public function itReturnsNumericBoundariesAndAnnotationAxesInOneDocument(): void
     {
@@ -163,6 +156,13 @@ final class BaselineExplainCommandTest extends TestCase
         self::assertSame(3, json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR)['exit_code']);
     }
 
+    /**
+     * All three sources on one line each: what the baseline accepted, what
+     * `qmx.yaml` configures, and the annotation that moved the boundary for
+     * this symbol alone. Any two of them agreeing is not the point — a user
+     * looking at a finding they thought was suppressed needs to see which one
+     * is deciding.
+     */
     #[Test]
     public function itPrintsAllThreeSources(): void
     {

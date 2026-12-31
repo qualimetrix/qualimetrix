@@ -410,6 +410,16 @@ Ce, CBO и расстояние учитывают собственные объ
 
 По умолчанию действует `--format=text`. JSON содержит один документ с полями `meta`, `subject`, `status` (`current`, `baseline-only`, `empty` или `incomplete`), `complete`, `scope`, `projectScope`, `analyzedFiles`, `reasons`, `boundaries`, `unidentifiedEntries`, `decisions` и `manual`. Для границы с `configuredThreshold.state: decision` найди строку в `decisions` по каналу и уровню. Остальные состояния: `configured`, `not-applicable` и `unresolved`. Для субъектов без таких проверок список `decisions` пуст. `--channel` фильтрует оба списка по точному имени канала.
 
+Каждая строка `boundaries` описывает одну идентичность:
+
+- `channel` и `level` задают канал и уровень субъекта. `occurrence` различает повторяющиеся находки. `edge` указывает цель зависимости `target` и, если известен, тип ссылки `type`. `view` называет текущее представление политики. Эти три поля могут быть `null`. `locations` перечисляет текущие позиции `файл:строка` в порядке отчёта.
+- `current.state`: `reported` — есть находки, `nothing-reported` — находок не осталось, `not-measured` — нет измерения, `outside-coverage` — охват не позволяет подтвердить отсутствие, `not-compared` — сравнение недоступно, `level-not-reported` — канал не поддерживает уровень `subjectLevel`. В последнем случае `declaredLevels` перечисляет доступные уровни. В `reason` указан код причины, если он известен.
+- `current.shape`: `occurrence` — счётчик, `magnitude` — числовые величины, `null` — форма неизвестна. `count` — число текущих находок. `magnitudes` содержит полный вектор или `null`, `membersWithoutMagnitude` — число недостающих величин.
+- Без записи `baseline` равен `null`. Иначе `verdict` (также `decisions[].baselineVerdict`) принимает значения `accepted`, `worsened`, `stale`, `unmeasured`, `outside-coverage`, `not-compared` или `inert`. `reason` указывает причину решения, если она известна. `mode` — `ceiling` или `suppress`; `ceiling` содержит записанные `count` и `magnitudes` (возможен `null`), а `currentCount` здесь равен `null`. У неактивной записи режим и потолок отсутствуют. Объект `inert` и строки `unidentifiedEntries` содержат сохранённый `selector`, канал `channel`, если он читается, причину `reason` и пояснение `detail`.
+- `configuredThreshold` содержит `state` и числовое `value` для `configured`, а для `not-applicable` и `unresolved` значение равно `null`. При `decision` вместо величины указаны `channel` и `level`. В `annotation` — `null` либо совпавшее правило `rule`, строка исходника `line` и пороги `warning` и `error`; `null` оставляет порог без изменения.
+
+Поля `cause` и `exclusion` в `decisions` — описательные строки. Не разбирай их по знакам препинания: запятые могут входить в сам шаблон.
+
 Каждая строка `decisions` описывает одну проверку:
 
 - `channel`, `level` (`namespace`) и `metric` задают сравнение. `value` — собственное значение метрики или `null`; `complete` показывает, завершился ли анализ.

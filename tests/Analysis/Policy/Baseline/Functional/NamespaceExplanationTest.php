@@ -256,6 +256,80 @@ final class NamespaceExplanationTest extends TestCase
     }
 
     #[Test]
+    public function itSuggestsOnlyConfirmedLiteralSpellings(): void
+    {
+        $raw = 'declaration:class:App\A@src/A%20.php';
+        $canonical = 'declaration:class:App\A@src/A%2520.php';
+        file_put_contents('src/A%20.php', '<?php namespace App; class A {}');
+        self::assertSame('current', $this->explain(['subject' => $canonical])['status']);
+        self::assertStringContainsString('Canonical spelling: ' . $canonical, $this->explain(['subject' => $raw], 3)['error']);
+        unlink('src/A%20.php');
+        self::assertStringNotContainsString('Canonical spelling:', $this->explain(['subject' => $raw], 3)['error']);
+    }
+
+    #[Test]
+    public function itFindsDeclarationsWithLiteralPathSeparatorsAndSyntheticMembers(): void
+    {
+        file_put_contents('src/A@b#1%:c.php', '<?php namespace App; class A { function f() { return fn() => 1; } }');
+        foreach (['class:App\A', 'callable:App\A::f', 'func:App::A::f::{closure#1}'] as $logical) {
+            $subject = 'declaration:' . $logical . '@src/A@b%231%25:c.php';
+            self::assertSame('current', $this->explain(['subject' => $subject])['status']);
+        }
+    }
+
+    #[Test]
+    public function itRejectsImpossibleNamesAndPathsIndependentlyOfCoverage(): void
+    {
+        $invalid = ['ns:App::bad', 'file:/tmp/A.php', 'declaration:class:App\A@../A.php', 'file:src/../A.php',
+            'class:App\\\\A', 'func:App::bad::name', 'callable:App\A::', 'declaration:class:A@a.php#01'];
+        foreach ([4, 0] as $exit) {
+            file_put_contents('src/Broken.php', '<?php class Broken {');
+            if ($exit === 0) {
+                file_put_contents('qmx.yaml', "paths: [src]\nexclude: [{subtree: src}]\n");
+            }
+            foreach ($invalid as $key) {
+                $this->explain(['subject' => $key], 3);
+                $this->explain(['subject' => $key, '--channel' => 'coupling.ce'], 3);
+            }
+            foreach (['class:A%FF', 'file:a@b#c%25:d', 'ns:', 'func::foo', 'func:App::foo::{closure#1}',
+                'callable:App\A::x::get', 'declaration:callable:App\{anonymous#0}::run@a@b%23c%25:d.php#1',
+                'declaration:func::foo@src/@%FF:%23.php', 'declaration:func:App::A::f::{closure#1}@src/A.php'] as $key) {
+                $this->explain(['subject' => $key], $exit);
+            }
+        }
+    }
+
+    #[Test]
+    public function itRetainsOnlyTheMatchingInertRowForImpossiblePathsAndNames(): void
+    {
+        $this->command(BaselineGenerateCommand::class, ['baseline' => 'debt.json']);
+        $debt = json_decode((string) file_get_contents('debt.json'), true, flags: \JSON_THROW_ON_ERROR);
+        $keys = ['file:/tmp/A.php', 'declaration:class:App\A@../A.php', 'ns:App::bad'];
+        $debt['entries'] = array_fill_keys($keys, [['channel' => 'retired.rule', 'magnitudes' => [1]]]);
+        file_put_contents('debt.json', json_encode($debt, \JSON_THROW_ON_ERROR));
+        $selectors = [];
+        foreach (['baseline-only' => 0, 'incomplete' => 4, 'empty' => 0] as $status => $exit) {
+            if ($status === 'incomplete') {
+                file_put_contents('src/Broken.php', '<?php class Broken {');
+            } elseif ($status === 'empty') {
+                file_put_contents('qmx.yaml', "paths: [src]\nexclude: [{subtree: src}]\n");
+            }
+            foreach ($keys as $key) {
+                $args = ['subject' => $key, '--baseline' => 'debt.json'];
+                foreach ([$args, $args + ['--channel' => 'retired.rule']] as $query) {
+                    $answer = $this->explain($query, $exit);
+                    self::assertSame([$status, [], []], [$answer['status'], $answer['boundaries'], $answer['decisions']]);
+                    self::assertSame(['retired.rule'], array_column($answer['unidentifiedEntries'], 'channel'));
+                    $selector = $answer['unidentifiedEntries'][0]['selector'];
+                    $selectors[$key] ??= $selector;
+                    self::assertSame($selectors[$key], $selector);
+                }
+                $this->explain($args + ['--channel' => 'coupling.ce'], 3);
+            }
+        }
+    }
+
+    #[Test]
     public function itKeepsRawAndIdentifiedInertSelectorsEvenOnEmptyOrPartialRuns(): void
     {
         $this->command(BaselineGenerateCommand::class, ['baseline' => 'debt.json']);

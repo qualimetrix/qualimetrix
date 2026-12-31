@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
+- `baseline:explain` now prints `recorded` instead of `accepted` for incomparable entries and stale suppressions on any subject. Even on empty input, invalid subjects, unknown channels and baseline load errors now return 3 instead of 0. Check the exit code and read `boundaries[].baseline.verdict` in JSON instead of parsing text (#418).
 - PHP adapters: add the optional fourth argument `?string $explainSubject = null` to `AnalysisPipelineInterface::analyze()` and forward it to observe one subject. Implement `BaselineRunInterface::explain(input, output, subject)` for partial reads; keep `measure()` complete-only for writers.
 - PHP callers constructing `RuleExecutionResult`: replace `executionIdentity: $id` with `execution: ['identity' => $id, 'decisions' => []]`. This keeps observed decisions tied to the execution that produced them. Omit the argument for a combined result.
 - PHP snapshot readers: add `valuesForSubject` and `valuesForDefinition` to `ImageSessionInterface` to support indexed questions. Return the same value tuples as `measurements('values')`, ordered by definition for a subject and by descending numeric index then subject for a definition.
