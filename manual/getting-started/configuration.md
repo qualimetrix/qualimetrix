@@ -151,6 +151,10 @@ Equivalent CLI: `--include-generated`
 
 In Composer `psr-4`, `psr-0` and `files` paths, backslashes separate directories
 as in the generated autoloader. `classmap` uses the filesystem's scan paths.
+For a `classmap` directory pattern such as `packages/*/lib`, readable matches
+remain in scope. If a branch is inaccessible or the pattern cannot be verified,
+`--strict-policy` cannot certify namespace measurements for that autoload
+section. Use explicit directories when a mask cannot be verified.
 
 By default, the code `composer.json` declares under `autoload-dev` is not part of the project: a run with no `paths` analyses only the paths `autoload` declares (in any autoload form: `psr-4`, `psr-0`, `classmap`, `files`), and a run is judged against those alone when Qualimetrix asks whether it covered the whole project. To count test code as part of the project in both places:
 
