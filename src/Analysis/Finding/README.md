@@ -221,6 +221,14 @@ Every value is an explicit `exact`, `subtree`, or `regex` selector mapping;
 the application and audit carry the same bound Core pattern, while reports use
 its authored `kind:value` identity rather than the rendered PCRE.
 
+For configured project obligations, `ProjectScopeJudgement::projectSourcesChanged()`
+identifies an override that skips measurement. Otherwise an incomplete source
+proof leaves measurement unjudged. `judgesProjectMeasurement()` requires the
+whole source set, including potential incoming consumers. Collection and
+dependency completeness remain separate checks. For a missing selector require
+`judgesProjectAbsence()` alongside the captured head and exact or subtree
+checks. A positive witness needs no absence proof.
+
 The audit consumes the pipeline's single measured `ProjectScopeJudgement`.
 Namespace/declaration absence asks `judgesNamespaceClaims()`; path values ask
 `judgesExcludeSelectors()`, and rule-ledger namespace values also ask the former.

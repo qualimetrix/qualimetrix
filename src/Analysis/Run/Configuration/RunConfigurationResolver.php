@@ -6,7 +6,6 @@ namespace Qualimetrix\Analysis\Run\Configuration;
 
 use LogicException;
 use Qualimetrix\Analysis\Configuration\ConfigSchema;
-use Qualimetrix\Analysis\Configuration\ConfigurationRoot;
 use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedListInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
@@ -35,26 +34,26 @@ final class RunConfigurationResolver implements RunConfigurationResolverInterfac
     {
         $root = $document->workingDirectory();
         $resolved = $document->resolved();
-        $autoloadDev = self::flag($resolved->get(ConfigurationRoot::IncludeAutoloadDev->value))
+        $autoloadDev = self::flag($resolved->get(ConfigSchema::INCLUDE_AUTOLOAD_DEV))
             ? AutoloadDevPolicy::Include
             : AutoloadDevPolicy::Exclude;
-        [$pathList, $pathsAuthorship] = RunPathSelection::select($document, $autoloadDev);
+        [$selection, $pathsAuthorship] = RunPathSelection::select($document, $autoloadDev);
 
-        $excludes = self::list($resolved->get(ConfigurationRoot::Exclude->value));
+        $excludes = self::list($resolved->get(ConfigSchema::EXCLUDE));
         $authoredExcludes = $excludes === null ? [] : $this->pathPatterns($excludes);
 
-        $scope = $this->projectScopeCoverage->measure($root, $pathList, $autoloadDev, $pathsAuthorship, $document);
+        $scope = $this->projectScopeCoverage->measure($root, $selection, $autoloadDev, $pathsAuthorship, $document);
 
         return new RunConfiguration(
             projectScope: $scope,
             pathExcludes: [...self::builtInPatterns(), ...array_map(static fn(AuthoredExclude $selector): PathPattern => $selector->pattern, $authoredExcludes)],
             authoredPathExcludes: $authoredExcludes,
             projectRoot: $root,
-            generatedFilePolicy: self::flag($resolved->get(ConfigurationRoot::IncludeGenerated->value))
+            generatedFilePolicy: self::flag($resolved->get(ConfigSchema::INCLUDE_GENERATED))
                 ? GeneratedFilePolicy::Include
                 : GeneratedFilePolicy::Exclude,
             autoloadDevPolicy: $autoloadDev,
-            hasLiteralNamespaceSuppression: self::hasLiteralNamespaceSelector($resolved->get(ConfigurationRoot::SuppressNamespaces->value)?->plain())
+            hasLiteralNamespaceSuppression: self::hasLiteralNamespaceSelector($resolved->get(ConfigSchema::SUPPRESS_NAMESPACES)?->plain())
                 || self::hasLiteralNamespaceSelector($resolved->get(ConfigSchema::RULES)?->plain()),
         );
     }
@@ -74,7 +73,7 @@ final class RunConfigurationResolver implements RunConfigurationResolverInterfac
             return $this->selectorDecoder->decodePath(
                 $entry->plain(),
                 $writer->origin,
-                $writer->path ?? [ConfigurationRoot::Exclude->value, (string) $index],
+                $writer->path ?? [ConfigSchema::EXCLUDE, (string) $index],
             );
         });
         $patterns = [];
@@ -84,7 +83,7 @@ final class RunConfigurationResolver implements RunConfigurationResolverInterfac
 
         if (\count($patterns) > SelectorDefinition::MAX_SELECTOR_COUNT) {
             $excludes->refuse(
-                \sprintf('Option "%s" must not contain more than %d selectors.', ConfigurationRoot::Exclude->value, SelectorDefinition::MAX_SELECTOR_COUNT),
+                \sprintf('Option "%s" must not contain more than %d selectors.', ConfigSchema::EXCLUDE, SelectorDefinition::MAX_SELECTOR_COUNT),
             );
         }
 
@@ -117,7 +116,7 @@ final class RunConfigurationResolver implements RunConfigurationResolverInterfac
         foreach ($excludes->writes() as $write) {
             foreach ($write['value'] as $index => $raw) {
                 $origin = $write['provenance']->origin;
-                $path = $write['provenance']->path ?? [ConfigurationRoot::Exclude->value, (string) $index];
+                $path = $write['provenance']->path ?? [ConfigSchema::EXCLUDE, (string) $index];
                 $pattern = $this->selectorDecoder->decodePath($raw, $origin, $path);
                 $display = $pattern->definition->display();
                 if (!isset($patterns[$display])) {

@@ -12,6 +12,7 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\AutoloadDevPolicy;
 use Qualimetrix\Analysis\Run\Contract\Configuration\PathsAuthorship;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeUniverse;
+use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectSourceSelection;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -22,23 +23,24 @@ final readonly class ProjectScopeCoverage
     public function __construct(private ComposerManifestReaderInterface $composerReader) {}
 
     /**
-     * @param list<AbsolutePath> $analyzedPaths
+     * @param list<AbsolutePath>|ProjectSourceSelection $analyzedPaths
      * @param ConfigurationDocument|null $document the configuration the run resolved; without it no
      *                                             source is established as installed
      */
-    public function measure(AbsolutePath $projectRoot, array $analyzedPaths, AutoloadDevPolicy $autoloadDev, PathsAuthorship $authorship, ?ConfigurationDocument $document = null): ProjectScopeMeasurement
+    public function measure(AbsolutePath $projectRoot, array|ProjectSourceSelection $analyzedPaths, AutoloadDevPolicy $autoloadDev, PathsAuthorship $authorship, ?ConfigurationDocument $document = null): ProjectScopeMeasurement
     {
+        $paths = \is_array($analyzedPaths) ? $analyzedPaths : $analyzedPaths->paths;
         $manifestFacts = $this->composerReader->read($projectRoot);
         $evidence = new ManifestScopeEvidence($manifestFacts, $autoloadDev);
-        [$universe] = self::universe($projectRoot, $analyzedPaths, $authorship, $evidence);
-        $uncovered = $universe->uncoveredBy($analyzedPaths);
+        [$universe] = self::universe($projectRoot, $paths, $authorship, $evidence);
+        $uncovered = $universe->uncoveredBy($paths);
 
         return new ProjectScopeMeasurement(
             $universe,
-            $analyzedPaths,
-            $evidence->initialState($universe, $analyzedPaths),
+            \is_array($analyzedPaths) ? $paths : $evidence->projectSelection($universe, $analyzedPaths),
+            $evidence->initialState($universe, $paths),
             $uncovered,
-            installedConfigurationSources: $document === null ? [] : InstalledConfigurationSources::of($document, $manifestFacts),
+            installedConfigurationSources: $evidence->installedSources($document),
         );
     }
 
