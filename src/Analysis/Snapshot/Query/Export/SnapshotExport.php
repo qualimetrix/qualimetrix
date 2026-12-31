@@ -83,10 +83,11 @@ final class SnapshotExport
     private static function views(AssignmentRead $assignments): iterable
     {
         foreach ($assignments->viewNames() as $name) {
-            $policy = $assignments->policy($name);
-            if (($policy['forbidReach'] ?? []) === []) {
-                unset($policy['forbidReach']);
-            }
+            $policy = array_filter(
+                $assignments->policy($name),
+                static fn(mixed $value, string $field): bool => $value !== [] || !\in_array($field, ['forbidReach', 'requiredRoots', 'requiredRootExceptions'], true),
+                \ARRAY_FILTER_USE_BOTH,
+            );
             yield [
                 'name' => $name,
                 'metadata' => $assignments->metadata($name),

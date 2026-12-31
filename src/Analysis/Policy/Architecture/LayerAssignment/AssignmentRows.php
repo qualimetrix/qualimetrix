@@ -65,6 +65,7 @@ final readonly class AssignmentRows
         yield [
             'view', $name, $policy['coverage'], $policy['acyclic'], $policy['provenAcyclic'], $policy['refines'],
             $metadata['provisional'], \count($policy['entries']), \count($policy['allow']), \count($policy['forbidReach']),
+            \count($policy['requiredRoots']), \count($policy['requiredRootExceptions']),
         ];
         yield from $this->declarations($policy['entries'], $facts->definitions($name));
         yield from AssignmentAnswers::absorbed($metadata['absorbedBindings']);
@@ -74,6 +75,7 @@ final readonly class AssignmentRows
             $this->names($names, 2);
             yield ['forbidReach', $index, $ban['name'], $ban['from'], $ban['to'], $ban['via']];
         }
+        yield from AssignmentRoots::records($policy['requiredRoots'], $policy['requiredRootExceptions']);
     }
 
     /**
