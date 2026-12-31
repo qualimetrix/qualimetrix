@@ -1,0 +1,16 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 2547
++visible 2481
+@@ -15,1 +15,0 @@
+-    mode:          all (default)
+@@ -25,1 +24,0 @@
+-    mode:          all (default)
+@@ -77,1 +75,1 @@
+-invocation-explain 2547
++invocation-explain 2481
+@@ -91,1 +89,0 @@
+-    mode:          all (default)
+@@ -101,1 +98,0 @@
+-    mode:          all (default)

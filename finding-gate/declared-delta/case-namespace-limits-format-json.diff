@@ -1,0 +1,86 @@
+--- candidate
++++ reference (mapped)
+@@ -14,2 +14,2 @@
+-        "errorCount": 2,
+-        "warningCount": 0,
++        "errorCount": 0,
++        "warningCount": 2,
+@@ -39,78 +39,0 @@
+-    "policy": {
+-        "sources": [
+-            "defaults",
+-            "composer.json",
+-            "qmx.yaml",
+-            "cli"
+-        ],
+-        "required": 4,
+-        "evaluated": 4,
+-        "skipped": 0,
+-        "unjudged": 0,
+-        "obligations": [
+-            {
+-                "owner": "coupling.cbo",
+-                "key": "measurement",
+-                "label": "Complete namespace measurements",
+-                "channel": "coupling.cbo",
+-                "level": "namespace",
+-                "local": false,
+-                "state": "evaluated",
+-                "reasons": [],
+-                "breaches": [],
+-                "outside": 0
+-            },
+-            {
+-                "owner": "coupling.cbo",
+-                "key": "selector:exact:App\\Billing",
+-                "label": "Witness for exact:App\\Billing",
+-                "channel": "coupling.unmatched-cbo-limit",
+-                "level": "project",
+-                "local": false,
+-                "state": "evaluated",
+-                "reasons": [],
+-                "breaches": [
+-                    {
+-                        "reference": "coupling.unmatched-cbo-limit:project::ef80fdb97f17a6e4",
+-                        "channel": "coupling.unmatched-cbo-limit",
+-                        "message": "The selector \"exact:App\\Billing\" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file \"qmx.yaml\".",
+-                        "path": "",
+-                        "line": null
+-                    }
+-                ],
+-                "outside": 0
+-            },
+-            {
+-                "owner": "coupling.ce",
+-                "key": "measurement",
+-                "label": "Complete namespace measurements",
+-                "channel": "coupling.ce",
+-                "level": "namespace",
+-                "local": false,
+-                "state": "evaluated",
+-                "reasons": [],
+-                "breaches": [],
+-                "outside": 0
+-            },
+-            {
+-                "owner": "coupling.ce",
+-                "key": "selector:subtree:App\\Missing",
+-                "label": "Witness for subtree:App\\Missing",
+-                "channel": "coupling.unmatched-ce-limit",
+-                "level": "project",
+-                "local": false,
+-                "state": "evaluated",
+-                "reasons": [],
+-                "breaches": [
+-                    {
+-                        "reference": "coupling.unmatched-ce-limit:project::77fe35df1aec5ca0",
+-                        "channel": "coupling.unmatched-ce-limit",
+-                        "message": "The selector \"subtree:App\\Missing\" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file \"qmx.yaml\".",
+-                        "path": "",
+-                        "line": null
+-                    }
+-                ],
+-                "outside": 0
+-            }
+-        ]
+-    },

@@ -1,0 +1,9 @@
+kind	key	subject	from	to
+exit	check	case:namespace-limits|check:output	0	2
+exit	check	case:namespace-limits|format:json	0	2
+exit	check	case:namespace-limits|format:metrics	0	2
+exit	check	case:namespace-limits|format:suppressed	0	2
+field	ranking.impactScore	case:namespace-limits|format:json|record:{"channel":"coupling.unmatched-cbo-limit","subject":"project:","occurrence":"ef80fdb97f17a6e4","edge":null}	45	135
+field	ranking.impactScore	case:namespace-limits|format:json|record:{"channel":"coupling.unmatched-ce-limit","subject":"project:","occurrence":"77fe35df1aec5ca0","edge":null}	45	135
+field	severity	case:namespace-limits|format:json|record:{"channel":"coupling.unmatched-cbo-limit","subject":"project:","occurrence":"ef80fdb97f17a6e4","edge":null}	"warning"	"error"
+field	severity	case:namespace-limits|format:json|record:{"channel":"coupling.unmatched-ce-limit","subject":"project:","occurrence":"77fe35df1aec5ca0","edge":null}	"warning"	"error"

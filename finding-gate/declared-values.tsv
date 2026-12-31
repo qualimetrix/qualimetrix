@@ -1,1 +1,4 @@
 kind	key	level	reason
+field	severity	project	Proven namespace selector misses are configuration errors.
+field	ranking.impactScore	project	Rank the two unmatched namespace limits at error severity.
+exit	check	*	Proven namespace selector misses require exit 2.

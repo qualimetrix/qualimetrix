@@ -1,0 +1,41 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 3850
++visible 3052
+@@ -6,3 +6,0 @@
+-Policy (source: defaults, composer.json, qmx.yaml, cli): required: 4, evaluated: 4, skipped: 0, unjudged: 0
+-  coupling.cbo / selector:exact:App\Billing (Witness for exact:App\Billing) requires coupling.unmatched-cbo-limit:project — coupling.unmatched-cbo-limit:project::ef80fdb97f17a6e4: The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-  coupling.ce / selector:subtree:App\Missing (Witness for subtree:App\Missing) requires coupling.unmatched-ce-limit:project — coupling.unmatched-ce-limit:project::77fe35df1aec5ca0: The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+@@ -40,5 +37,5 @@
+-  1. [ERR] 135  [project]  [45min]
+-         coupling.unmatched-cbo-limit: The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-  2. [ERR] 135  [project]  [45min]
+-         coupling.unmatched-ce-limit: The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-2 violations (2 errors) | Tech debt: 1h 30min (12857.1 min/kLOC to fix)
++  1. [WRN] 45.0  [project]  [45min]
++         coupling.unmatched-cbo-limit: The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
++  2. [WRN] 45.0  [project]  [45min]
++         coupling.unmatched-ce-limit: The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
++2 violations (2 warnings) | Tech debt: 1h 30min (12857.1 min/kLOC to fix)
+@@ -50,1 +47,1 @@
+-invocation-format:summary 3850
++invocation-format:summary 3052
+@@ -55,3 +52,0 @@
+-Policy (source: defaults, composer.json, qmx.yaml, cli): required: 4, evaluated: 4, skipped: 0, unjudged: 0
+-  coupling.cbo / selector:exact:App\Billing (Witness for exact:App\Billing) requires coupling.unmatched-cbo-limit:project — coupling.unmatched-cbo-limit:project::ef80fdb97f17a6e4: The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-  coupling.ce / selector:subtree:App\Missing (Witness for subtree:App\Missing) requires coupling.unmatched-ce-limit:project — coupling.unmatched-ce-limit:project::77fe35df1aec5ca0: The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+@@ -89,5 +83,5 @@
+-  1. [ERR] 135  [project]  [45min]
+-         coupling.unmatched-cbo-limit: The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-  2. [ERR] 135  [project]  [45min]
+-         coupling.unmatched-ce-limit: The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
+-2 violations (2 errors) | Tech debt: 1h 30min (12857.1 min/kLOC to fix)
++  1. [WRN] 45.0  [project]  [45min]
++         coupling.unmatched-cbo-limit: The selector "exact:App\Billing" in rules.coupling.cbo.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
++  2. [WRN] 45.0  [project]  [45min]
++         coupling.unmatched-ce-limit: The selector "subtree:App\Missing" in rules.coupling.ce.namespace.limits matched no namespace declaring a type of its own. Written by configuration file "qmx.yaml".
++2 violations (2 warnings) | Tech debt: 1h 30min (12857.1 min/kLOC to fix)
+@@ -102,1 +96,1 @@
+-2
++0
