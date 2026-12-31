@@ -32,7 +32,7 @@ final class UnmatchedTypeDiagnostic
     public static function forEvidence(LayerEvidence $evidence, ProjectScopeJudgement $scope, AnalysisContext $context, ChannelDeclaration $declaration): array
     {
         $configuration = $evidence->architecture;
-        $types = $configuration->namedTypes();
+        $types = UnmatchedTypeOccurrence::declared($configuration->entries);
         $judgement = $configuration->registry()->knownTypes()->unmatched($types, $scope);
         foreach ($types as $type) {
             $context->admit(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, new FindingChannel(ArchitectureChannels::UNMATCHED_TYPE_DIAGNOSTIC_NAME), SymbolLevel::Project, PopulationIdentity::selector($configuration->name() . ':' . UnmatchedTypeOccurrence::identityOf($type), 'authored-type-occurrence'), $declaration, [GateInput::context('namedTypesJudged', $judgement->isJudged())]);

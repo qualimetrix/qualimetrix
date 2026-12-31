@@ -12,6 +12,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\UnmatchedTypeJudgement;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\UnmatchedTypeOccurrence;
 
 /**
  * Ordered partitions of the same declaration universe.
@@ -135,7 +136,7 @@ final class ViewSet
             return null;
         }
 
-        $types = array_merge(...array_map(static fn(ViewDefinition $view): array => $view->namedTypes(), $views));
+        $types = array_merge(...array_map(static fn(ViewDefinition $view): array => UnmatchedTypeOccurrence::declared($view->entries), $views));
 
         $registry = $views[0]->registry();
         $contexts = $registry->contextFactory;
