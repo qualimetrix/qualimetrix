@@ -54,7 +54,7 @@ final class NamedMapOfTest extends TestCase
         $add = SampleDocument::file(['other' => ['A' => ['warning' => 2]]]);
         $drop = SampleDocument::file(['other' => ['A' => false]]);
         $cli = SampleDocument::cli(['format' => 'json'], ['format' => '--format']);
-        foreach ([[$add, $drop, $cli], [$cli, $add, $drop]] as $layers) {
+        foreach ([[$add, $drop], [$add, $drop, $cli], [$cli, $add, $drop]] as $layers) {
             $document = DocumentComposer::compose($schema, $layers);
             self::assertTrue($document->removals[0]['effective']);
             self::assertSame([], $document->projectPolicy()->removals);

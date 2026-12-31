@@ -48,19 +48,26 @@ final class DocumentComposer
     {
         $merge = new SectionMerge($root);
         $project = null;
+        $hasOtherSections = false;
         foreach ($read as $index => $value) {
             $entries = $value instanceof ResolvedMapInterface ? $value->entries() : [];
             $policy = DocumentSchema::policyEntries($entries);
-            if ($entries !== [] && $layers[$index]->isInvocationOverride()) {
+            if ($policy !== $entries) {
+                $hasOtherSections = true;
+            }
+            if ($layers[$index]->isInvocationOverride()) {
                 // A preset can precede imports. Preserve the shared immutable prefix,
                 // then fold later project contributions with independent history.
                 $project ??= self::prefix($root, $merge, $read, $index);
-            } elseif ($project !== null) {
-                $project->append($policy);
+            } else {
+                $project?->append($policy);
             }
             $merge->append($entries);
         }
 
+        if ($hasOtherSections) {
+            $project ??= self::prefix($root, $merge, $read, \count($read));
+        }
         return $merge->document($project?->document());
     }
 
