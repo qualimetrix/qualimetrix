@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Configuration\Document;
 
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument;
+use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedMapInterface;
 
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeSchema;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
-use Qualimetrix\Analysis\Configuration\Document\Resolved\ResolvedMap;
+use Qualimetrix\Analysis\Configuration\Document\Merge\SectionMerge;
 
 /**
  * Composes the ordered layers into one resolved document, in a fixed order of
@@ -33,29 +34,50 @@ final class DocumentComposer
     public static function compose(DocumentSchema $schema, array $layers): ResolvedDocument
     {
         [$read, $pending] = LayerReading::readEach($schema->root(), $layers);
-        $document = self::merge($schema->root(), $read);
+        $document = self::merge($schema->root(), $read, $layers);
         NameRecognition::judge($document, $pending);
 
         return $document;
     }
 
     /**
-     * Phase 2.
-     *
      * @param list<?ResolvedValueInterface> $read one value per layer, lowest precedence first
+     * @param list<AuthoredLayer> $layers
      */
-    private static function merge(NodeSchema $root, array $read): ResolvedDocument
+    private static function merge(NodeSchema $root, array $read, array $layers): ResolvedDocument
     {
-        $merge = new LayerMerge();
-        $merged = null;
-        foreach ($read as $value) {
-            $merged = $merge->merge($root, $merged, $value);
+        $merge = new SectionMerge($root);
+        $project = null;
+        foreach ($read as $index => $value) {
+            $entries = $value instanceof ResolvedMapInterface ? $value->entries() : [];
+            $policy = DocumentSchema::policyEntries($entries);
+            if ($entries !== [] && $layers[$index]->isInvocationOverride()) {
+                // A preset can precede imports. Preserve the shared immutable prefix,
+                // then fold later project contributions with independent history.
+                $project ??= self::prefix($root, $merge, $read, $index);
+            } elseif ($project !== null) {
+                $project->append($policy);
+            }
+            $merge->append($entries);
         }
 
-        return new ResolvedDocument(
-            $root,
-            $merged instanceof ResolvedMap ? $merged->entries() : [],
-            $merge->diagnostics(),
-        );
+        return $merge->document($project?->document());
+    }
+
+    /** @param list<?ResolvedValueInterface> $read */
+    private static function prefix(NodeSchema $root, SectionMerge $merge, array $read, int $index): SectionMerge
+    {
+        $prefix = new SectionMerge($root);
+        $sections = $merge->reusableSections();
+        if ($sections !== null) {
+            $prefix->append(DocumentSchema::policyEntries($sections));
+            return $prefix;
+        }
+        foreach (\array_slice($read, 0, $index) as $value) {
+            if ($value instanceof ResolvedMapInterface) {
+                $prefix->append(DocumentSchema::policyEntries($value->entries()));
+            }
+        }
+        return $prefix;
     }
 }

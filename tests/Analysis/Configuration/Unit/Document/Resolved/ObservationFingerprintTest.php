@@ -27,6 +27,21 @@ use stdClass;
 final class ObservationFingerprintTest extends TestCase
 {
     #[Test]
+    public function itDistinguishesADeletedRecordFromAnUnwrittenOneWithinBudget(): void
+    {
+        $writer = new Provenance(ConfigurationOrigin::of(ConfigurationSource::ConfigFile, 'local.yaml'), ['rules', 'A'], 1);
+        $document = new ResolvedDocument(NodeSchema::map([]), [], removals: [
+            ['path' => ['rules', 'A'], 'writer' => $writer, 'effective' => true, 'previous' => []],
+        ]);
+        $empty = ObservationFingerprint::of(ResolvedDocument::empty(), [], 100, 1000);
+        $digest = ObservationFingerprint::of($document, [], 100, 1000);
+        self::assertNotNull($digest);
+        self::assertNotSame($empty, $digest);
+        self::assertSame($empty, ObservationFingerprint::of($document, ['rules'], 100, 1000));
+        self::assertNull(ObservationFingerprint::of($document, [], 1, 1000));
+    }
+
+    #[Test]
     public function itPreservesOpaqueTypesOrderAndImportChainForNewRoots(): void
     {
         $seen = [];

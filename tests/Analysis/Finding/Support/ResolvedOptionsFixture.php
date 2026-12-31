@@ -118,8 +118,9 @@ final class ResolvedOptionsFixture
         ?array $disabled = null,
     ): FindingConfiguration {
         $resolved = $configuration;
-        if ($configuration->document->roots() === [] || $cliPathWrites !== null || $only !== null || $disabled !== null) {
-            if ($configuration->document->roots() !== []) {
+        $empty = $configuration->document->roots() === [] && $configuration->document->removals === [];
+        if ($empty || $cliPathWrites !== null || $only !== null || $disabled !== null) {
+            if (!$empty) {
                 throw new LogicException('Additional writes must be composed with the original authored layers.');
             }
             $resolved = self::authoredConfiguration([], $metadata, $cliPathWrites, $only, $disabled);

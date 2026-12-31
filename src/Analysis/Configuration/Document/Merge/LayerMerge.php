@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Configuration\Document;
+namespace Qualimetrix\Analysis\Configuration\Document\Merge;
 
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ConfigurationDiagnostic;
@@ -24,43 +24,47 @@ use Qualimetrix\Analysis\Configuration\Document\Resolved\ResolvedScalar;
  */
 final class LayerMerge
 {
+    public readonly MapMerge $maps;
+
     private EmptyListOverrides $emptyOverrides;
 
     public function __construct()
     {
         $this->emptyOverrides = new EmptyListOverrides();
+        $this->maps = new MapMerge($this->emptyOverrides);
     }
 
     public function merge(NodeSchema $schema, ?ResolvedValueInterface $lower, ?ResolvedValueInterface $upper): ?ResolvedValueInterface
     {
-        if ($upper === null || $lower === null) {
-            return $upper ?? $lower;
+        if ($upper === null) {
+            return $lower;
         }
-
-        if ($upper instanceof ResolvedBareName || $lower instanceof ResolvedBareName) {
-            return self::besideBareName($lower, $upper);
+        if ($upper instanceof ResolvedBareName) {
+            return $lower instanceof ResolvedBareName ? $lower->writtenAgainBy($upper) : ($lower ?? $upper);
+        }
+        if ($lower === null || $lower instanceof ResolvedBareName) {
+            return $this->initial($schema, $upper) ?? $lower;
         }
 
         return $this->mergeBodies($schema, $lower, $upper);
     }
 
     /**
-     * What the merged document says about itself: only the folds whose
-     * result every layer above left standing.
+     * Report surviving list overrides and each ineffective removal.
      *
      * @return list<ConfigurationDiagnostic>
      */
     public function diagnostics(): array
     {
-        return $this->emptyOverrides->diagnostics();
+        return [...$this->emptyOverrides->diagnostics(), ...$this->maps->notices];
     }
 
     /** Two written bodies, folded by the node's policy. */
-    private function mergeBodies(NodeSchema $schema, ResolvedValueInterface $lower, ResolvedValueInterface $upper): ResolvedValueInterface
+    private function mergeBodies(NodeSchema $schema, ResolvedValueInterface $lower, ResolvedValueInterface $upper): ?ResolvedValueInterface
     {
         return match ($schema->policy) {
             MergePolicy::LastWriterWins => self::lastWriterWins($lower, $upper),
-            MergePolicy::DeepMerge, MergePolicy::ByName => $this->mergeMaps($schema, self::map($lower), self::map($upper)),
+            MergePolicy::DeepMerge, MergePolicy::ByName => $this->maps->combine($schema, self::map($lower), self::map($upper), $this->merge(...)),
             MergePolicy::Replace => $this->replace($schema, self::list($lower), self::list($upper)),
             MergePolicy::Accumulate => self::accumulate(self::list($lower), self::list($upper)),
             MergePolicy::PerLayer => new ResolvedOpaque([...self::opaque($lower)->contributions(), ...self::opaque($upper)->contributions()]),
@@ -76,36 +80,12 @@ final class LayerMerge
         return new ResolvedScalar($upper->value, $upper->provenance, [...$lower->writes(), ...$upper->writes()]);
     }
 
-    /** A body on either side stands; a name written bare by both keeps every writer. */
-    private static function besideBareName(ResolvedValueInterface $lower, ResolvedValueInterface $upper): ResolvedValueInterface
+    /** Even a first contribution can contain a removal several maps down. */
+    private function initial(NodeSchema $schema, ResolvedValueInterface $upper): ?ResolvedValueInterface
     {
-        if ($upper instanceof ResolvedBareName) {
-            return $lower instanceof ResolvedBareName ? $lower->writtenAgainBy($upper) : $lower;
-        }
-
-        return $upper;
-    }
-
-    private function mergeMaps(NodeSchema $schema, ResolvedMap $lower, ResolvedMap $upper): ResolvedMap
-    {
-        $entries = $upper->entriesKeptFrom($lower);
-
-        foreach ($upper->entries() as $key => $value) {
-            $entrySchema = self::childSchema($schema, $key);
-            if ($entrySchema === null && (!$value instanceof ResolvedBareName || (isset($entries[$key]) && !$entries[$key] instanceof ResolvedBareName))) {
-                throw new LogicException(\sprintf('No schema is declared for named entry "%s".', $key));
-            }
-            $entries[$key] = $this->merge($entrySchema ?? $schema, $entries[$key] ?? null, $value) ?? $value;
-        }
-
-        return new ResolvedMap($entries, $upper->writersOver($lower));
-    }
-
-    private static function childSchema(NodeSchema $schema, string $key): ?NodeSchema
-    {
-        return $schema->policy === MergePolicy::ByName
-            ? $schema->entryForName($key)
-            : ($schema->fields[$key] ?? NodeSchema::opaque());
+        return $upper instanceof ResolvedMap && MapMerge::containsRemoval($upper)
+            ? $this->maps->combine($schema, null, $upper, $this->merge(...))
+            : $upper;
     }
 
     private function replace(NodeSchema $schema, ResolvedList $lower, ResolvedList $upper): ResolvedList

@@ -49,7 +49,7 @@ final readonly class NamespaceLimits
 
     private static function shape(): RuleOptionShape
     {
-        return RuleOptionShape::mapOf(RuleOptionShape::record([
+        return RuleOptionShape::removableMapOf(RuleOptionShape::record([
             'warning' => RuleOptionShape::integer()->orNull(),
             'error' => RuleOptionShape::integer()->orNull(),
         ]))->orNull()->judgedInEachLayer(static function (ResolvedValueInterface $value): void {

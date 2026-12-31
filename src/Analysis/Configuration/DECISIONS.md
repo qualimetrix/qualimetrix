@@ -6,6 +6,9 @@ spelling or merge policy to remove these cycles risks inconsistent reads.
 
 ## Merging layers
 
+**Keep project policy by origin.** CLI presets precede project imports.
+Taking the document just before CLI options would still include their changes.
+
 **Each node declares how it merges, and one engine applies it.** Independent
 section readers gave `~`, `{}` and lists different meanings. Add new policies
 to the engine. Owners fold only values the engine cannot type, such as
@@ -16,9 +19,10 @@ Neither resets nor deletes: a second meaning would make an ordinary empty value
 unsafe to write. An empty list is different: it replaces a replaceable list and adds
 nothing to an accumulated one.
 
-**Accepted limits:** a layer can write another value, but it cannot remove a map
-key or an accumulated entry from below, nor ask for the built-in default back.
-Only `fail_on` differs: a single word replaces the whole map below.
+**Only opted-in named records accept `false` as removal.** This keeps an
+ordinary boolean unambiguous. Record the writer separately: deleting the
+last entry leaves no map to carry its history. A single `fail_on` word
+replaces its whole map; accumulated entries cannot be removed.
 
 **A shorthand is expanded in the layer that wrote it, before the merge.** A file's
 `warning` over a preset's `threshold` then keeps the preset's `error`. Dropping the

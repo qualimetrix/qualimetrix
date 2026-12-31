@@ -25,8 +25,8 @@ use Qualimetrix\Analysis\Configuration\Document\AuthoredLayer;
 use Qualimetrix\Analysis\Configuration\Document\AuthoredNode;
 use Qualimetrix\Analysis\Configuration\Document\DocumentComposer;
 use Qualimetrix\Analysis\Configuration\Document\DocumentSchema;
-use Qualimetrix\Analysis\Configuration\Document\LayerMerge;
 use Qualimetrix\Analysis\Configuration\Document\LayerReading;
+use Qualimetrix\Analysis\Configuration\Document\Merge\LayerMerge;
 use Qualimetrix\Analysis\Configuration\Document\NamedEntryReading;
 use Qualimetrix\Analysis\Configuration\Document\NameRecognition;
 

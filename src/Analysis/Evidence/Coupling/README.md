@@ -622,6 +622,8 @@ keeps its inclusion list in `DistanceOptions`; `DistanceNamespaces` owns
 selector validation. For Ce and CBO, `ReadsNamespaceLimits` reads each concrete
 class's fallback, `NamespaceBand` selects the pair and
 `LimitedCoupling` supplies the shared audit switch and scope heads.
+`NamespaceLimits` validates selector spelling even on removals. Configuration
+consumes `false` at the exact key and retains the removal writer.
 `NamespaceLimits` validates complete pairs in every layer and picks exact
 before deepest subtree. A resolved pair opts the namespace level in, unless
 disabled. `LimitAudit` tests every selector against the canonical aggregates

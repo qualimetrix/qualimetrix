@@ -15,6 +15,7 @@ final readonly class RuleOptionShape
     public const string WORDS = 'words';
     public const string LIST = 'list';
     public const string MAP = 'map';
+    public const string REMOVABLE_MAP = 'removable-map';
     public const string RECORD = 'record';
     public const string UNION = 'union';
 
@@ -75,6 +76,15 @@ final readonly class RuleOptionShape
     public static function mapOf(self $value): self
     {
         return new self(self::MAP, element: $value);
+    }
+
+    public static function removableMapOf(self $record): self
+    {
+        if ($record->kind !== self::RECORD) {
+            throw new LogicException('Only a map of records can opt into entry removal.');
+        }
+
+        return new self(self::REMOVABLE_MAP, element: $record);
     }
 
     /** @param non-empty-array<string, self> $fields */

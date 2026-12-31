@@ -89,6 +89,17 @@ final class NamedMapNodeTest extends TestCase
     }
 
     #[Test]
+    public function itAllowsOnlyLiteralFalseToRemoveAnOptedInRecord(): void
+    {
+        $entry = NodeSchema::map(['formula' => self::text()]);
+        $schema = self::documentWith(NodeSchema::namedMap($entry, removalNotice: 'No entry.'));
+        self::assertAccepted($schema, 'key: {one: false, two: ~, three: {formula: x}}');
+        self::assertRefusedAt($schema, 'key: {one: true}', '/key/one');
+        self::assertRefusedAt($schema, 'key: {one: "false"}', '/key/one');
+        self::assertRefusedAt(self::documentWith(NodeSchema::namedMap($entry)), 'key: {one: false}', '/key/one');
+    }
+
+    #[Test]
     public function itRecognisesAFixedNameInEveryAcceptedSpelling(): void
     {
         $schema = self::documentWith(NodeSchema::namedMap(self::text(), NameVocabulary::fixed(['first_name'])));

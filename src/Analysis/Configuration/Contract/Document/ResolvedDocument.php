@@ -19,12 +19,23 @@ final readonly class ResolvedDocument
     /**
      * @param array<string, ResolvedValueInterface> $roots canonical root key => value; a root no layer wrote is absent
      * @param list<ConfigurationDiagnostic> $diagnostics
+     * @param list<array{path: list<string>, writer: Provenance, effective: bool, previous: list<Provenance>}> $removals
+     * @param list<Provenance> $retiredWriters
      */
     public function __construct(
         private NodeSchema $schema,
         private array $roots,
         private array $diagnostics = [],
+        public array $removals = [],
+        public array $retiredWriters = [],
+        private ?self $projectInputs = null,
     ) {}
+
+    /** Only for deciding project obligations and scope before local overrides. */
+    public function projectPolicy(): self
+    {
+        return $this->projectInputs ?? $this;
+    }
 
     public static function empty(): self
     {
@@ -131,6 +142,14 @@ final readonly class ResolvedDocument
         $found = [];
         foreach ($this->roots as $root) {
             self::collectOrigins($root, $found);
+        }
+        foreach ($this->removals as $removal) {
+            foreach ([...$removal['previous'], $removal['writer']] as $writer) {
+                $found[serialize($writer->origin)] ??= $writer->origin;
+            }
+        }
+        foreach ($this->retiredWriters as $writer) {
+            $found[serialize($writer->origin)] ??= $writer->origin;
         }
 
         return array_values($found);

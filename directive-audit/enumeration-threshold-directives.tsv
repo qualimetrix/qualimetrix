@@ -61,7 +61,7 @@ src/Analysis/Evidence/Measurement/Contract/VisitorCallableScope.php	14	code-smel
 src/Analysis/Evidence/Measurement/Visitor/VisitorLexicalScope.php	139	code-smell.long-parameter-list	warning=9 error=9 -- Sole mutable traversal scope atomically validates and constructs callable identity from eight context inputs.
 src/Analysis/Finding/Contract/ProjectScope/ExcludeSelectorVerdict.php	22	code-smell.long-parameter-list	warning=9 error=12 -- These fields describe one
 src/Analysis/Finding/Contract/ProjectScope/ExcludeSelectorVerdict.php	42	code-smell.long-parameter-list	warning=9 error=12 -- Independent measured facts
-src/Analysis/Finding/Contract/Rule/OptionLanguage/RuleOptionShape.php	26	code-smell.long-parameter-list	warning=9 error=9 -- Named factories compose
+src/Analysis/Finding/Contract/Rule/OptionLanguage/RuleOptionShape.php	27	code-smell.long-parameter-list	warning=9 error=9 -- Named factories compose
 src/Analysis/Policy/Architecture/Observation/ClassWalkEvidence.php	29	code-smell.long-parameter-list	10 -- One class-universe walk produces assignment, uncertainty and precedence evidence together; splitting the result would lose that shared observation boundary.
 src/Analysis/Policy/Baseline/Contract/BaselineDocument.php	14	code-smell.long-parameter-list	9 -- Authored bytes, content identity and judged target must remain one snapshot so publication cannot compare a different baseline document.
 src/Analysis/Policy/Baseline/Contract/CeilingOutcome.php	47	code-smell.long-parameter-list	9 -- Accepted, stale, unmeasured and refused comparisons belong to one filtering result and its exact baseline identities.

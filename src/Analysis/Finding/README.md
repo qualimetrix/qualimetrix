@@ -107,6 +107,7 @@ Finding/
 │       └── NonNegativeOverrideThresholds.php # shared numeric judgement and spelling
 ├── RuleConfiguration/    # private rule configuration language and resolution
 │   ├── ProducerOptionsBuild.php # immutable options for one producer
+│   ├── NamespaceLimitWrites.php # last surviving pair or effective removal
 │   ├── OptionActivityResolution.php # per-cell mode and level activity
 │   ├── ThresholdBandRefusal.php # winning authored and default halves
 │   ├── Selection/        # authored selection interpretation
@@ -392,6 +393,9 @@ for interpreting each slot's form.
 `RuleOptionShape` holds immutable recursive declaration data and preserves the
 authoring DSL. Governance and tests use the private `RuleOptionShapeMatcher`
 to check declarations independently of document reading.
+`RuleOptionShape::removableMapOf()` admits literal `false` beside a named
+record. Configuration consumes the removal after judging each layer. CLI
+addresses the map as a whole; individual entries remain file-only.
 `RuleOptionSurface::shapeAt()` returns the declared root, level or framework
 shape. CLI and Inline receive `RuleOptionDocumentFormsInterface` for
 `schema(surface)` and `schemaAt(surface, address)`; its private implementation
