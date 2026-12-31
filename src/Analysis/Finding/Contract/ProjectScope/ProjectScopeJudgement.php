@@ -21,6 +21,7 @@ final readonly class ProjectScopeJudgement
      *                                                established, which counts as unknown: a caller that
      *                                                knows nothing was removed passes `none()`
      * @param array{declared: bool, available: array<string, bool>}|null $namespaceHeads Captured before rule execution.
+     * @param array{changed: bool, covered: bool} $projectSources An expanded selection can both change and cover the project.
      * @param list<string> $installedConfigurationSources the `describe()` words of each configuration
      *                                                    source established as installed by Composer
      */
@@ -31,7 +32,7 @@ final readonly class ProjectScopeJudgement
         private ?RemovedCodeNamespaces $removedCode = null,
         private array $installedConfigurationSources = [],
         public ?array $namespaceHeads = null,
-        private ?bool $matchesProjectSources = null,
+        private array $projectSources = ['changed' => false, 'covered' => false],
     ) {
         self::assertDistinctDoors($namespaceWithheldBy);
         self::assertDistinctDoors($selectorsWithheldBy);
@@ -62,19 +63,19 @@ final readonly class ProjectScopeJudgement
     /** A local selection changed project inputs without proof of equivalence. */
     public function projectSourcesChanged(): bool
     {
-        return $this->matchesProjectSources === false;
+        return $this->projectSources['changed'];
     }
 
     /** Also require the requested head and its exact or subtree removal proof. */
     public function judgesProjectAbsence(): bool
     {
-        return $this->matchesProjectSources === true && $this->judgesSelectedUniverse();
+        return $this->projectSources['covered'] && $this->judgesSelectedUniverse();
     }
 
     /** Even removed code outside Composer can supply an incoming edge. */
     public function judgesProjectMeasurement(): bool
     {
-        return $this->judgesProjectAbsence() && $this->judgesNamespaceClaims() && !$this->removedCode()->mayDeclareWithin('');
+        return !$this->projectSourcesChanged() && $this->judgesProjectAbsence() && $this->judgesNamespaceClaims() && !$this->removedCode()->mayDeclareWithin('');
     }
 
     public function judgesSelectedUniverse(): bool

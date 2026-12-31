@@ -104,10 +104,13 @@ findings; private counts preserve each original run's publication order through
 merge, including null execution. The old upper fields and count aliases are
 removed.
 
-`RunPathSelection::matchesProject()` compares normalized root sets, dev and
+`RunPathSelection::compareProject()` compares normalized root sets, dev and
 generated policies and exclusion sets against `ResolvedDocument::projectPolicy()`.
-Explicit paths can reproduce inferred or authored roots. A changed set without
-proof of equivalence, including later Git narrowing, withholds project credit.
+Resolve inferred roots under each side's own dev policy. Explicit paths can
+reproduce inferred or authored roots. Adding roots while keeping every project
+root and the same exclusion and generated filters can still prove absence.
+Changing the source set or dev policy skips project measurement. Later Git
+narrowing cannot restore a missing proof.
 Discovery adds evidence from the existing walk: a configured directory outside
 Composer can contribute dependencies even if omitting it leaves Composer covered.
 The comparison travels separately from the published Composer scope state.

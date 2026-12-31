@@ -79,11 +79,11 @@ final readonly class ManifestScopeEvidence
     /** Preserve the historical declaration flag for other audits. */
     public function projectSelection(ProjectScopeUniverse $universe, ProjectSourceSelection $selection): ProjectSourceSelection
     {
-        if ($selection->matchesProject !== true || ProjectScopePaths::supportsProjectProof($universe, $this->mappedDirectories())) {
+        if (!$selection->coversProject || ProjectScopePaths::supportsProjectProof($universe, $this->mappedDirectories())) {
             return $selection;
         }
 
-        return new ProjectSourceSelection($selection->paths);
+        return new ProjectSourceSelection($selection->paths, $selection->changed);
     }
 
     /** @return array<string, true> Selected PSR-4 locations, independent of other autoload mechanisms. */
