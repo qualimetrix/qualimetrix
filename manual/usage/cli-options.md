@@ -390,6 +390,9 @@ Git report. Neither proves coverage.
 - **4**: execution is incomplete or a required answer is unavailable. Known
   breaches remain visible. Ordinary checks report gaps and apply normal finding
   policy when execution completed.
+  For Ce and CBO, excluded or skipped generated PHP files can leave measurements
+  unverified even when every selector matched. Check the `policy` reasons and
+  `projectScope` in JSON. Include the missing sources in the project configuration.
 - **2**: a proven validator breach on a complete check, even with
   `--fail-on=none`, suppressions or a baseline. Otherwise normal finding and
   baseline rules apply. Output, workers, cache, profiling and snapshots retain
