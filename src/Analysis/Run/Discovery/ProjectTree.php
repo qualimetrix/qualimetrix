@@ -160,7 +160,7 @@ final readonly class ProjectTree implements ProjectTreeQueryInterface
     private function builtInFloor(RelativePath $path): bool
     {
         foreach ($path->segments() as $segment) {
-            if (\in_array($segment, ['vendor', 'node_modules', '.git'], true)) {
+            if (EntryInspector::reservedName($segment)) {
                 return true;
             }
         }

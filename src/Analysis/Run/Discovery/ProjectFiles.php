@@ -26,8 +26,13 @@ final readonly class ProjectFiles implements ProjectFilesInterface, ObservedProj
 {
     public function __construct(
         private ProjectWalk $walk,
-        private GeneratedFileFilterInterface $generatedFilter,
+        public GeneratedFileFilterInterface $generatedFilter,
     ) {}
+
+    public function withGeneratedFilter(GeneratedFileFilterInterface $filter): self
+    {
+        return new self($this->walk, $filter);
+    }
 
     /** @param RemovedNamespaceSurvey|null $removedNamespaces a fresh survey; by default funded only when the run consults it */
     public function discover(RunConfiguration $run, ?RemovedNamespaceSurvey $removedNamespaces = null): DiscoveredProjectFiles

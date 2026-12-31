@@ -1,0 +1,124 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Analysis\Run\Discovery\Observation;
+
+use Qualimetrix\Analysis\Run\Discovery\EntryInspector;
+use Qualimetrix\Analysis\Run\Discovery\EntryKind;
+use Qualimetrix\Analysis\Run\Source\SourceStat;
+use Qualimetrix\Core\FileTarget\FileIdentity;
+use Qualimetrix\Core\FileTarget\NativeCall;
+use Qualimetrix\Core\Path\AbsolutePath;
+
+/**
+ * Walk the union once, independently of authored exclusions and Composer.
+ *
+ * @phpstan-import-type Sample from SourceStat
+ */
+final class RootSurvey
+{
+    /** @var array<string, RootRoute> */
+    private array $routes = [];
+    /** @var array<string, FileIdentity> */
+    private array $directories = [];
+    /** @var array<string, Sample> */
+    private array $files = [];
+    /** @var array<string, string> */
+    private array $gaps = [];
+
+    private function __construct(private readonly EntryInspector $inspector, private readonly InventoryBudget $budget) {}
+
+    /** @param list<string> $roots Canonical directory names from the installed views. */
+    public static function capture(AbsolutePath $project, array $roots, InventoryBudget $budget = new InventoryBudget()): RootInventory
+    {
+        $survey = new self(new EntryInspector(), $budget);
+        foreach ($roots as $root) {
+            $survey->routes[$root] = RootRoute::Subtree;
+            while ($root !== '.') {
+                $root = \dirname($root);
+                if (isset($survey->routes[$root])) {
+                    break;
+                }
+                $survey->routes[$root] = RootRoute::Ancestor;
+            }
+        }
+        if ($roots !== []) {
+            $survey->directory($project->value(), '.', $survey->routes['.']);
+        }
+
+        return new RootInventory($survey->directories, $survey->files, $survey->gaps);
+    }
+
+    private function directory(string $path, string $relative, RootRoute $route): void
+    {
+        $identity = self::directoryIdentity($path);
+        if ($identity === null) {
+            $this->gaps[$relative] = 'Directory identity could not be established.';
+            return;
+        }
+        $names = $this->inspector->listBounded($path, fn(string $name): bool => $this->budget->admit($path, $name));
+        if ($names === null) {
+            $this->gaps[$relative] = 'Directory listing failed or exceeded the required root budget.';
+            return;
+        }
+        $this->directories[$relative] = $identity;
+        $this->children($path, $relative, $route, $names);
+        if (self::directoryIdentity($path)?->sameAs($identity) !== true) {
+            $this->gaps[$relative] = 'Directory changed during enumeration.';
+        }
+    }
+
+    /** @param list<string> $names */
+    private function children(string $path, string $relative, RootRoute $route, array $names): void
+    {
+        foreach ($names as $name) {
+            $child = $relative === '.' ? $name : $relative . '/' . $name;
+            $next = $route === RootRoute::Subtree ? $route : ($this->routes[$child] ?? null);
+            if ($next !== null && !EntryInspector::reservedName($name)) {
+                $this->visit(rtrim($path, '/') . '/' . $name, $child, $next);
+            }
+        }
+    }
+
+    private function visit(string $path, string $relative, RootRoute $route): void
+    {
+        $kind = $this->inspector->inspect($path);
+        if ($kind === EntryKind::Directory) {
+            $this->directory($path, $relative, $route);
+            return;
+        }
+        if ($kind === EntryKind::RegularFile) {
+            if ($route === RootRoute::Subtree && str_ends_with($relative, '.php')) {
+                $this->file($path, $relative);
+            }
+            return;
+        }
+        if (($kind === EntryKind::Special || $kind === EntryKind::FileLink) && !str_ends_with($relative, '.php')) {
+            return;
+        }
+        $this->gaps[$relative] = 'Cannot verify a link, special PHP entry or unreadable path.';
+    }
+
+    private function file(string $path, string $relative): void
+    {
+        $sample = SourceStat::capture($path);
+        if ($sample === null || $sample['canonicalPath'] !== $path || SourceStat::observedLink($path) !== false) {
+            $this->gaps[$relative] = 'PHP source identity could not be established.';
+            return;
+        }
+        $this->files[$relative] = $sample;
+    }
+
+    private static function directoryIdentity(string $path): ?FileIdentity
+    {
+        clearstatcache(true);
+        [[$physical, $stat], $warning] = NativeCall::attempt(static fn(): array => [realpath($path), lstat($path)]);
+        if ($warning !== null || $physical !== $path || $stat === false) {
+            return null;
+        }
+        $identity = FileIdentity::fromStat($stat);
+
+        return $identity->type === 0040000 && $identity->inode !== 0 ? $identity : null;
+    }
+}

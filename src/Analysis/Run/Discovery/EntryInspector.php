@@ -4,9 +4,16 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Discovery;
 
+use Closure;
+
 /** Filesystem metadata for discovery and on-demand project tree queries. */
 final class EntryInspector implements EntryInspectorInterface
 {
+    public static function reservedName(string $name): bool
+    {
+        return \in_array($name, ['vendor', 'node_modules', '.git'], true);
+    }
+
     public function inspect(string $path): EntryKind
     {
         // @qmx-ignore-next-line code-smell.error-suppression -- Missing entry metadata remains StatFailed; interpreter warnings must not enter reports.
@@ -44,6 +51,16 @@ final class EntryInspector implements EntryInspectorInterface
 
     public function list(string $directory): ?array
     {
+        return $this->listBounded($directory);
+    }
+
+    /**
+     * @param (Closure(string): bool)|null $admit
+     *
+     * @return list<string>|null
+     */
+    public function listBounded(string $directory, ?Closure $admit = null): ?array
+    {
         if (!$this->canList($directory)) {
             return null;
         }
@@ -54,7 +71,7 @@ final class EntryInspector implements EntryInspectorInterface
             return null;
         }
 
-        return $this->readNames($handle);
+        return $this->readNames($handle, $admit);
     }
 
     private function canList(string $directory): bool
@@ -67,10 +84,11 @@ final class EntryInspector implements EntryInspectorInterface
 
     /**
      * @param resource $handle
+     * @param (Closure(string): bool)|null $admit
      *
      * @return list<string>|null
      */
-    private function readNames($handle): ?array
+    private function readNames($handle, ?Closure $admit): ?array
     {
         $names = [];
         $readFailed = false;
@@ -82,6 +100,9 @@ final class EntryInspector implements EntryInspectorInterface
         try {
             while (($name = readdir($handle)) !== false) {
                 if ($name !== '.' && $name !== '..') {
+                    if ($admit !== null && !$admit($name)) {
+                        return null;
+                    }
                     $names[] = $name;
                 }
             }
