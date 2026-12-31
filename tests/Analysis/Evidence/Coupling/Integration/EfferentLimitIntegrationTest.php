@@ -562,6 +562,32 @@ final class EfferentLimitIntegrationTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['coupling.ce'])]
+    #[TestWith(['coupling.cbo'])]
+    public function itRetainsExcludedDebtEvenAfterTheNamespaceDisappears(string $rule): void
+    {
+        foreach (['Old', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'] as $name) {
+            $this->write("src/$name.php", "<?php namespace App\\$name; class A {} class B {} class C {}");
+        }
+        $this->write('qmx.yaml', "only_rules: [$rule]\nrules:\n  $rule:\n    namespace: {threshold: 0}\n");
+        $input = ['baseline' => 'baseline.json', 'paths' => ['src']];
+        $this->qmx(BaselineGenerateCommand::class, $input, 0);
+        self::assertCount(8, $this->entries());
+        unlink($this->root . '/src/Old.php');
+        $config = "only_rules: [$rule]\nrules:\n  $rule:\n    namespace:\n      selection: named\n      threshold: 1\n      limits:\n        'exact:App\\Lib': {warning: 1, error: 2}\n";
+        $this->write('qmx.yaml', $config);
+        $check = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'json', '--baseline' => 'baseline.json'], null);
+        self::assertSame(7, $check['baseline']['reasons']['outside-selection']);
+        $this->qmx(BaselineUpdateCommand::class, $input + ['--remove-stale' => true], 0);
+        self::assertCount(7, $this->entries());
+        $cleanup = $this->qmx(BaselineCleanupCommand::class, $input, 0);
+        self::assertStringContainsString('No entry is a removal candidate.', $cleanup['display']);
+        $this->write('qmx.yaml', str_replace('selection: named', 'selection: all', $config));
+        $this->qmx(BaselineUpdateCommand::class, $input + ['--remove-stale' => true], 0);
+        self::assertSame([], $this->entries());
+    }
+
+    #[Test]
     public function itWithholdsAMissWhenTheCollectionIsIncompleteOrNarrowed(): void
     {
         $this->limits(['exact:App\Gone']);

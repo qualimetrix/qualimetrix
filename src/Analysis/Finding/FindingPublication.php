@@ -126,7 +126,7 @@ final readonly class FindingPublication implements RulePublicationInterface
 
     public function publication(): ChannelPublication
     {
-        return new ChannelPublication($this->readyEnablement());
+        return new ChannelPublication($this->readyEnablement(), $this->ruleConfiguration->resolvedOptions()->selectsNamespace(...));
     }
 
     public function namespaceLimitHeads(): array

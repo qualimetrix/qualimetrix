@@ -55,11 +55,9 @@ final readonly class EntryAbsenceProof
             && $this->coverage->subjectCoverage->withheldValue($identity->channel->code, $identity->occurrenceKey)) {
             return Absence::notCompared(IncomparabilityReason::ConfiguredValueUnjudged);
         }
-        if (!$this->coverage->analysis->isComplete()) {
-            return Absence::unmeasured(IncomparabilityReason::AnalysisIncomplete);
-        }
-        if (isset($this->ruleGaps[$entry->identity->key()])) {
-            return Absence::unmeasured(IncomparabilityReason::ProducerNotMeasured);
+        $gap = IncomparabilityReason::measurementGap(($this->ruleGaps[$identity->key()] ?? null)?->reason(), $this->coverage);
+        if ($gap !== null) {
+            return Absence::unmeasured($gap);
         }
         $declaration = $this->declarations->declarationFor($entry->identity->channel);
         if ($declaration === null || $declaration->isConfigurationError()) {

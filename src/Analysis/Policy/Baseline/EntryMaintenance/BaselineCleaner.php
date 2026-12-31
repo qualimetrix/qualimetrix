@@ -47,7 +47,9 @@ final readonly class BaselineCleaner
      * selector. A valid entry is offered when absent from a measured run,
      * when its channel-level pair was not measured or is no longer declared,
      * when its channel is no longer declared, or when its channel reports a
-     * configuration error and may never be accepted. Every inert entry
+     * configuration error and may never be accepted. An invocation filter
+     * cannot make a namespace outside the configured selection a candidate.
+     * Every inert entry
      * is offered too, since it already has a selector and the user is
      * entitled to delete an unreadable line.
      *
@@ -77,13 +79,12 @@ final readonly class BaselineCleaner
 
         foreach ($baseline->entries as $entry) {
             $reason = self::candidateReason($entry, $baseline, $declarations, $judgement, $coverage);
+            if ($reason === BaselineCleanupReason::ProducerDidNotRun
+                && ($coverageGaps[$entry->identity->key()] ?? null)?->outsideSelection() === true) {
+                continue;
+            }
             if ($reason !== null) {
-                $candidates[] = new BaselineCleanupCandidate(
-                    $entry->selector(),
-                    $entry->identity->describe(),
-                    $reason instanceof InertEntryReason ? BaselineCleanupReason::Inert : $reason,
-                    $reason instanceof InertEntryReason ? $reason : null,
-                );
+                $candidates[] = self::candidate($entry, $reason);
             }
         }
 
@@ -97,6 +98,16 @@ final readonly class BaselineCleaner
         }
 
         return $candidates;
+    }
+
+    private static function candidate(BaselineEntry $entry, BaselineCleanupReason|InertEntryReason $reason): BaselineCleanupCandidate
+    {
+        return new BaselineCleanupCandidate(
+            $entry->selector(),
+            $entry->identity->describe(),
+            $reason instanceof InertEntryReason ? BaselineCleanupReason::Inert : $reason,
+            $reason instanceof InertEntryReason ? $reason : null,
+        );
     }
 
     private static function candidateReason(BaselineEntry $entry, Baseline $baseline, ChannelDeclarationRegistryInterface $declarations, CeilingOutcome $judgement, RunCoverage $coverage): BaselineCleanupReason|InertEntryReason|null

@@ -65,7 +65,7 @@ final class StubRuleCoverage
      * @param list<string> $notSelected
      * @param list<string> $disabledEverywhere
      */
-    private static function publicationFor(array $notSelected, array $disabledEverywhere): RulePublicationInterface
+    public static function enablement(array $notSelected = [], array $disabledEverywhere = [], ?SymbolLevel $onlyLevel = null): RuleEnablement
     {
         $decisions = [];
         $universe = self::universe();
@@ -79,13 +79,23 @@ final class StubRuleCoverage
                     new SelectionCellAddress($producer, $channel, $level, ChannelSelectionRole::Selectable),
                     new AuthoredCellDecision(
                         CellSwitch::On,
-                        \in_array($producer, $notSelected, true) ? CellAdmission::Filtered : CellAdmission::Direct,
+                        \in_array($producer, $notSelected, true) || ($onlyLevel !== null && $level !== $onlyLevel)
+                            ? CellAdmission::Filtered : CellAdmission::Direct,
                     ),
                     new OptionActivity(!\in_array($producer, $disabledEverywhere, true)),
                 );
             }
         }
-        $enablement = new RuleEnablement($decisions, null);
+        return new RuleEnablement($decisions, null);
+    }
+
+    /**
+     * @param list<string> $notSelected
+     * @param list<string> $disabledEverywhere
+     */
+    private static function publicationFor(array $notSelected, array $disabledEverywhere): RulePublicationInterface
+    {
+        $enablement = self::enablement($notSelected, $disabledEverywhere);
 
         return new readonly class ($disabledEverywhere, $enablement) implements RulePublicationInterface {
             public function namespaceLimitHeads(): array
@@ -113,7 +123,7 @@ final class StubRuleCoverage
         };
     }
 
-    private static function universe(): ChannelUniverseInterface
+    public static function universe(): ChannelUniverseInterface
     {
         static $universe = null;
         if ($universe === null) {
