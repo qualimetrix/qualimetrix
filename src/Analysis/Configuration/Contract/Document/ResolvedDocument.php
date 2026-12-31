@@ -43,7 +43,7 @@ final readonly class ResolvedDocument
     }
 
     /**
-     * The node at `$path` — canonical keys for schema maps, names as written
+     * The node at `$path` — canonical keys for schema maps, merge names
      * for named maps, decimal indices for list items — or null when no layer
      * wrote it. A path the schema does not declare is a programming error.
      */

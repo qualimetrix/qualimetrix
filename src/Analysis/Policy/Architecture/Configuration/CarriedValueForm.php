@@ -27,6 +27,18 @@ use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
  */
 final class CarriedValueForm
 {
+    public static function concreteLayer(SectionSpot $item, string $context = '', ?string $written = null): string
+    {
+        $name = (string) $item->value();
+        try {
+            LayerDefinition::assertValidDeclaredName($name);
+        } catch (InvalidLayerDefinitionException $error) {
+            throw $item->refusal($context . $error->getMessage(), written: $written);
+        }
+
+        return $name;
+    }
+
     /**
      * An exact name must be declared, or be one a declared template could
      * produce. Other selectors, malformed ones included, are not judged here.
@@ -118,13 +130,7 @@ final class CarriedValueForm
             return $value;
         }
 
-        try {
-            LayerDefinition::assertValidDeclaredName($value);
-        } catch (InvalidLayerDefinitionException $error) {
-            throw $name->refusal(\sprintf('%s ("%s"): %s', $entry->displayLayerEntry($index), $value, $error->getMessage()));
-        }
-
-        return $value;
+        return self::concreteLayer($name, \sprintf('%s ("%s"): ', $entry->displayLayerEntry($index), $value));
     }
 
     /**

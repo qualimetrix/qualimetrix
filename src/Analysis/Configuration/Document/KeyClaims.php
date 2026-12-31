@@ -43,6 +43,11 @@ final class KeyClaims
     {
         $canonical = KeyRecognition::recognise($written, $this->dictionary, $this->at->child($written, $written, $node), $this->retired);
 
+        return $this->claimAs($written, $canonical);
+    }
+
+    public function claimAs(string $written, string $canonical): string
+    {
         $first = $this->claimed[$canonical] ?? null;
         if ($first !== null) {
             throw $this->at->key($written, $canonical)->refusal(\sprintf(

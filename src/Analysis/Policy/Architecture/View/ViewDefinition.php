@@ -70,6 +70,7 @@ final readonly class ViewDefinition
         public TemplateEvidence $templates = new TemplateEvidence(),
         public ?ConfiguredValueWriters $layerWriters = null,
         private ?NamedView $named = null,
+        public RequiredRoots $requiredRoots = new RequiredRoots(),
     ) {
         $this->entries = $entries ?? $registry->definitions();
         $this->hasEncapsulation = array_any($this->entries, static fn($entry): bool => $entry->encapsulation->isActive());
@@ -253,6 +254,7 @@ final readonly class ViewDefinition
             templates: $templates,
             layerWriters: $this->layerWriters,
             named: $this->named,
+            requiredRoots: $this->requiredRoots,
         );
     }
 }

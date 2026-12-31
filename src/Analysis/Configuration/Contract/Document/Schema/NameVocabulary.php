@@ -12,7 +12,7 @@ use Closure;
  * A fixed vocabulary is a dictionary like any schema key's and is judged in
  * the layer that wrote the name, with the same spelling rule. A predicate is
  * an open grammar, judged in the layer that wrote the name, exactly as
- * written. A vocabulary drawn from a sibling node — `allow` keyed by the names
+ * written, before optional canonicalization. A vocabulary drawn from a sibling node — `allow` keyed by the names
  * `layers` declares — can only be judged once that sibling is merged across
  * every layer, so its names are judged after the merge, exactly as written.
  *
@@ -26,6 +26,7 @@ final readonly class NameVocabulary
      * @param ?Closure(mixed): list<string> $extract
      * @param ?Closure(string, list<string>): bool $admits
      * @param ?Closure(string): ?RefusedName $predicate
+     * @param ?Closure(string): string $canonicalize
      */
     private function __construct(
         private array $fixed,
@@ -33,6 +34,7 @@ final readonly class NameVocabulary
         private ?Closure $extract,
         private ?Closure $admits,
         private ?Closure $predicate,
+        private ?Closure $canonicalize = null,
     ) {}
 
     /** @param list<string> $names canonical names */
@@ -54,10 +56,18 @@ final readonly class NameVocabulary
         return new self([], $siblingKey, $extract, $admits, null);
     }
 
-    /** @param Closure(string $name): ?RefusedName $judge null admits the name */
-    public static function predicate(Closure $judge): self
+    /**
+     * @param Closure(string $name): ?RefusedName $judge null admits the name
+     * @param ?Closure(string): string $canonicalize merge key for an admitted spelling
+     */
+    public static function predicate(Closure $judge, ?Closure $canonicalize = null): self
     {
-        return new self([], null, null, null, $judge);
+        return new self([], null, null, null, $judge, $canonicalize);
+    }
+
+    public function canonicalName(string $written): string
+    {
+        return $this->canonicalize === null ? $written : ($this->canonicalize)($written);
     }
 
     /**

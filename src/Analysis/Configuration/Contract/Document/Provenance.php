@@ -27,14 +27,19 @@ final readonly class Provenance
         public ?int $line = null,
     ) {}
 
-    /** The refused spot for a value this provenance wrote; null without document positions. */
-    public function position(): ?RefusedPosition
+    /**
+     * The refused spot, optionally naming a refused value rather than its key or index.
+     *
+     * @param list<string>|null $accepted
+     */
+    public function position(?string $written = null, ?array $accepted = null): ?RefusedPosition
     {
         if ($this->path === null || $this->path === []) {
             return null;
         }
 
-        return RefusedPosition::open($this->path, $this->path[\count($this->path) - 1]);
+        $written ??= $this->path[\count($this->path) - 1];
+        return $accepted === null ? RefusedPosition::open($this->path, $written) : RefusedPosition::closed($this->path, $written, $accepted);
     }
 
     /** The authored path for a sentence: `architecture.layers[0].name`. */

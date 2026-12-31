@@ -102,8 +102,22 @@ final class ImportedConfigurationTest extends TestCase
         $effective = $this->resolve()->resolved();
         self::assertSame([['domain']], $effective->get('architecture', 'allow', 'app')?->plain());
         self::assertSame([], $effective->get('coupling', 'framework_namespaces')?->plain());
-        self::assertNull($effective->projectPolicy()->get('architecture'));
+        self::assertSame($effective->get('architecture')?->plain(), $effective->projectPolicy()->get('architecture')?->plain());
         self::assertNull($effective->projectPolicy()->get('coupling'));
+    }
+
+    #[Test]
+    public function itMergesRequiredRootsByDirectoryPreservingTheAuthoredSpelling(): void
+    {
+        $this->write('cfg/a.yaml', "architecture:\n  required_roots:\n    src: [base]\n    src/A: [app]\n");
+        $this->write('qmx.yaml', "imports: [cfg/a.yaml]\narchitecture:\n  layers: [{name: app, patterns: [App]}]\n  requiredRoots:\n    src/: [app]\n");
+
+        $document = $this->resolve()->resolved()->projectPolicy();
+        self::assertSame(['src' => ['app'], 'src/A' => ['app']], $document->get('architecture', 'required_roots')?->plain());
+        $writer = $document->get('architecture', 'required_roots', 'src')?->contributors()[0];
+        self::assertSame(['architecture', 'requiredRoots', 'src/'], $writer?->path);
+        self::assertStringEndsWith('qmx.yaml', (string) $writer->origin->locator());
+        self::assertStringEndsWith('cfg/a.yaml', (string) $document->get('architecture', 'required_roots', 'src/A')?->contributors()[0]->origin->locator());
     }
 
     #[Test]

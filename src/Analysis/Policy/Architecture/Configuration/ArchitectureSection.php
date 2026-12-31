@@ -16,6 +16,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\SchemaWordSet;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\SectionDeclaration;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRootPath;
 
 /**
  * The `architecture:` section as the configuration document declares it:
@@ -60,6 +61,19 @@ final readonly class ArchitectureSection implements DocumentSectionSchemaInterfa
 
         $membership = [...$criteria, 'exclude' => NodeSchema::map($criteria)];
         $partition = [
+            'required_roots' => NodeSchema::namedMap(
+                NodeSchema::list(NodeSchema::scalar(ScalarForm::String)),
+                NameVocabulary::predicate(
+                    static fn(string $path): ?RefusedName => RequiredRootPath::validDirectory(RequiredRootPath::directory($path))
+                        ? null : RefusedName::open('Expected an exact project-relative directory outside vendor, node_modules and .git, or ".".'),
+                    RequiredRootPath::directory(...),
+                ),
+            )->judgedInEachLayer(self::checkRoots(...)),
+            'required_root_exceptions' => NodeSchema::namedMap(
+                NodeSchema::scalar(ScalarForm::String)->nonEmpty(),
+                NameVocabulary::predicate(static fn(string $path): ?RefusedName => RequiredRootPath::validException($path)
+                    ? null : RefusedName::open('Expected an exact project-relative .php file outside vendor, node_modules and .git.')),
+            )->judgedInEachLayer(self::checkExceptions(...)),
             'forbid_reach' => NodeSchema::list(NodeSchema::map([
                 'name' => NodeSchema::scalar(ScalarForm::String),
                 'from' => NodeSchema::scalar(ScalarForm::String),
@@ -127,6 +141,42 @@ final readonly class ArchitectureSection implements DocumentSectionSchemaInterfa
                 },
             ),
         ])->retiring(self::RETIRED));
+    }
+
+    /** @param list<string> $path */
+    private static function checkRoots(ResolvedValueInterface $value, array $path): void
+    {
+        $map = SectionSpot::node($path, $value);
+        foreach ($map->keys() as $root) {
+            $list = $map->child($root);
+            if ($list->keys() === []) {
+                throw $list->refusal('A required root needs a nonempty list of concrete layer names.');
+            }
+            $seen = [];
+            foreach ($list->keys() as $index) {
+                $item = $list->child($index);
+                $name = CarriedValueForm::concreteLayer($item, written: (string) $item->value());
+                if (str_contains($name, "\n")) {
+                    throw $item->refusal('Expected an exact layer name without a line break.', written: $name);
+                }
+                if (isset($seen[$name])) {
+                    throw $item->refusal('Duplicate layer name for a required root.', written: $name);
+                }
+                $seen[$name] = true;
+            }
+        }
+    }
+
+    /** @param list<string> $path */
+    private static function checkExceptions(ResolvedValueInterface $value, array $path): void
+    {
+        $map = SectionSpot::node($path, $value);
+        foreach ($map->keys() as $file) {
+            $reason = $map->child($file);
+            if (preg_match('/\S/u', (string) $reason->value()) !== 1) {
+                throw $reason->refusal('A required root exception needs a nonblank reason.');
+            }
+        }
     }
 
     private static function invalidName(string $name): ?RefusedName

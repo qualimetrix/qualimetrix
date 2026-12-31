@@ -40,11 +40,11 @@ final class NamedEntryReading
     public static function entries(NodeSchema $schema, AuthoredNode $node, ReadingContext $at, WrittenNames $names, Closure $read): array
     {
         $vocabulary = WrittenNames::vocabulary($schema, $at);
-        $fixed = $vocabulary?->isFixed() === true ? KeyClaims::of($vocabulary->fixedNames(), $at) : null;
+        $claims = KeyClaims::of($vocabulary?->fixedNames() ?? [], $at);
         $entries = [];
-        IndependentRefusals::each($node->children, static function (AuthoredNode $child, int|string $writtenKey) use ($schema, $at, $names, $read, $vocabulary, $fixed, &$entries): void {
+        IndependentRefusals::each($node->children, static function (AuthoredNode $child, int|string $writtenKey) use ($schema, $at, $names, $read, $vocabulary, $claims, &$entries): void {
             $written = (string) $writtenKey;
-            $name = $names->nameOf($written, $child, $at, $vocabulary, $fixed);
+            $name = $names->nameOf($written, $child, $at, $vocabulary, $claims);
             $entries[$name] = self::read($schema, $name, $written, $child, $at, $read);
         });
 
