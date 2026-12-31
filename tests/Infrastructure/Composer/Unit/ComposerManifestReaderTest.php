@@ -7,6 +7,7 @@ namespace Qualimetrix\Tests\Infrastructure\Composer\Unit;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
@@ -265,6 +266,89 @@ final class ComposerManifestReaderTest extends TestCase
             ['modules/alpha/lib', 'modules/beta/lib'],
             $this->reader->read(AbsolutePath::fromString($this->tempDir))->developmentTargets(),
         );
+        self::assertTrue($this->reader->read(AbsolutePath::fromString($this->tempDir))->production->complete);
+    }
+
+    #[Test]
+    #[TestWith(['packages/*/lib'])]
+    #[TestWith(['packages/*/lib/deeper'])]
+    #[TestWith(['packages/*/l*'])]
+    #[TestWith(['packages/*/*/deeper'])]
+    public function itKeepsReadableClassmapMatchesButWithholdsCompletenessOnInaccessibleBranches(string $pattern): void
+    {
+        $root = AbsolutePath::fromString($this->tempDir);
+        $hidden = $this->tempDir . '/packages/hidden';
+        foreach (['hidden', 'ok'] as $branch) {
+            mkdir($this->tempDir . "/packages/$branch/lib/deeper", 0o700, true);
+        }
+        mkdir($this->tempDir . '/packages/empty');
+        touch($this->tempDir . '/packages/stray.php');
+        $this->writeComposerJson([
+            'autoload' => ['classmap' => [$pattern, 'packages/stray.php']],
+            'autoload-dev' => ['classmap' => ['packages/o*/lib']],
+        ]);
+        $suffix = str_ends_with($pattern, 'deeper') ? '/lib/deeper' : '/lib';
+        $full = ["packages/hidden$suffix", "packages/ok$suffix", 'packages/stray.php'];
+        $first = $this->reader->read($root);
+        self::assertSame($full, $first->productionTargets());
+        self::assertTrue($first->production->complete);
+
+        chmod($hidden, 0o000);
+        try {
+            clearstatcache(true);
+            if (is_dir($hidden . '/lib')) {
+                self::markTestSkipped('This process can traverse a non-searchable directory.');
+            }
+            $this->reader->beginInvocation();
+            $partial = $this->reader->read($root);
+            self::assertSame(["packages/ok$suffix", 'packages/stray.php'], $partial->productionTargets());
+            self::assertFalse($partial->production->complete);
+            self::assertTrue($partial->development->complete);
+        } finally {
+            chmod($hidden, 0o700);
+            clearstatcache(true);
+        }
+        $this->reader->beginInvocation();
+        $restored = $this->reader->read($root);
+        self::assertSame($full, $restored->productionTargets());
+        self::assertTrue($restored->production->complete);
+    }
+
+    #[Test]
+    public function itPreservesLiteralClassmapFilesAndPriorDamageWhenExpandingDirectories(): void
+    {
+        mkdir($this->tempDir . '/modules/one', 0o700, true);
+        touch($this->tempDir . '/modules/A.php');
+        $this->writeComposerJson([
+            'autoload' => ['classmap' => ['modules/*', 'modules/A.php', false]],
+            'autoload-dev' => ['classmap' => ['modules/*']],
+        ]);
+        $facts = $this->reader->read(AbsolutePath::fromString($this->tempDir));
+        self::assertSame(['modules/one', 'modules/A.php'], $facts->productionTargets());
+        self::assertFalse($facts->production->complete);
+        self::assertSame(['modules/one'], $facts->developmentTargets());
+        self::assertTrue($facts->development->complete);
+    }
+
+    #[Test]
+    public function itPrefersAnExistingLiteralStarFileOverDirectoryMatches(): void
+    {
+        mkdir($this->tempDir . '/modules/other.php', 0o700, true);
+        touch($this->tempDir . '/modules/*.php');
+        $this->writeComposerJson(['autoload' => ['classmap' => ['modules/*.php']]]);
+        $facts = $this->reader->read(AbsolutePath::fromString($this->tempDir));
+        self::assertSame(['modules/*.php'], $facts->productionTargets());
+        self::assertTrue($facts->production->complete);
+    }
+
+    #[Test]
+    public function itKeepsNativeMatchesWithoutCertifyingUnverifiedPatternSyntax(): void
+    {
+        mkdir($this->tempDir . '/modules/alpha/lib', 0o700, true);
+        $this->writeComposerJson(['autoload' => ['classmap' => ['modules/[ab]*/lib']]]);
+        $facts = $this->reader->read(AbsolutePath::fromString($this->tempDir));
+        self::assertSame(['modules/alpha/lib'], $facts->productionTargets());
+        self::assertFalse($facts->production->complete);
     }
 
     /**

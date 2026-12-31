@@ -1,5 +1,15 @@
 # Analysed Composer installation
 
+## Classmap discovery
+
+`ClassmapExpansion` keeps native directory matches in declaration order and
+preserves unmatched masks. Composer prefers an existing literal file or
+directory, even if its name contains `*`. `ClassmapGlobCoverage` checks
+ordinary star masks one component at a time, including literal suffixes.
+An inaccessible branch, a mismatch or unsupported syntax leaves the affected
+autoload section incomplete. This does not invalidate the other section.
+Even a verified expansion cannot authorize later snapshot reuse.
+
 ## Current snapshot checks
 
 `Observation\InstallObservation::matches()` takes the
