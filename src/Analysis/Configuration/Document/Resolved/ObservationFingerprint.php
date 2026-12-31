@@ -43,6 +43,12 @@ final class ObservationFingerprint
     /** @param list<string> $delivery */
     private function removals(ResolvedDocument $document, array $delivery): void
     {
+        foreach ($document->retiredWriters as $writer) {
+            if (!\in_array($writer->path[0] ?? null, $delivery, true)) {
+                $this->stream->shape('D');
+                $this->writer($writer);
+            }
+        }
         foreach ($document->removals as $removal) {
             if (\in_array($removal['path'][0], $delivery, true)) {
                 continue;

@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Configuration\Document\Merge;
 
 use Qualimetrix\Analysis\Configuration\Contract\Document\ConfigurationDiagnostic;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Provenance;
+use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedMapInterface;
 use Qualimetrix\Analysis\Configuration\Document\Resolved\ResolvedList;
 use SplObjectStorage;
 
@@ -20,6 +21,17 @@ final class EmptyListOverrides
     public function __construct()
     {
         $this->replacements = new SplObjectStorage();
+    }
+
+    public function forget(ResolvedMapInterface $record): void
+    {
+        foreach ($record->entries() as $value) {
+            if ($value instanceof ResolvedList) {
+                unset($this->replacements[$value]);
+            } elseif ($value instanceof ResolvedMapInterface) {
+                $this->forget($value);
+            }
+        }
     }
 
     public function considerReplacement(ResolvedList $lower, ResolvedList $upper, ResolvedList $result, ?string $notice): void

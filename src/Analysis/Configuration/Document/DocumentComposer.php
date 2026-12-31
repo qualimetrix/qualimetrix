@@ -58,6 +58,7 @@ final class DocumentComposer
             $merged instanceof ResolvedMapInterface ? $merged->entries() : [],
             $merge->diagnostics(),
             $merge->maps->removals,
+            $merge->maps->retiredWriters,
         );
     }
 }

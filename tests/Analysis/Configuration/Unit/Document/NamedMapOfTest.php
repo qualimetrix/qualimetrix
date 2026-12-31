@@ -55,6 +55,44 @@ final class NamedMapOfTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsTheBareWritersOfAnEmptiedMapSeparateFromTheNewRecord(): void
+    {
+        $schema = self::schema(NameVocabulary::fixed(['controls']));
+        $bare = SampleDocument::file(['rules' => ['controls' => ['A' => null]]], 'bare.yaml');
+        $body = SampleDocument::file(['rules' => ['controls' => ['A' => ['warning' => 3]]]], 'body.yaml');
+        $drop = SampleDocument::file(['rules' => ['controls' => ['A' => false]]], 'drop.yaml');
+        $again = SampleDocument::file(['rules' => ['controls' => ['A' => ['warning' => 4]]]], 'again.yaml');
+        foreach ([[$bare, $body], [$body, $bare]] as $layers) {
+            $document = DocumentComposer::compose($schema, [...$layers, $drop, $again]);
+            self::assertEqualsCanonicalizing(['bare.yaml', 'body.yaml', 'drop.yaml', 'again.yaml'], array_map(static fn($source) => $source->locator(), $document->origins()));
+            self::assertSame([3], array_column($document->get('rules', 'controls', 'A')?->contributors() ?? [], 'layerIndex'));
+            self::assertSame(['body.yaml'], array_map(static fn($writer) => $writer->origin->locator(), $document->removals[0]['previous']));
+        }
+    }
+
+    #[Test]
+    public function itPreservesNumericNamesBesideAnIneffectiveRemoval(): void
+    {
+        $schema = self::schema(NameVocabulary::fixed(['controls']));
+        $document = DocumentComposer::compose($schema, [
+            SampleDocument::file(['rules' => ['controls' => ['42' => ['warning' => 7], 'B' => false]]]),
+        ]);
+        self::assertSame(7, $document->get('rules', 'controls', '42', 'warning')?->plain());
+        self::assertCount(1, $document->diagnostics());
+    }
+
+    #[Test]
+    public function itDropsAnEmptyListWarningWithTheRemovedRecord(): void
+    {
+        $schema = self::schema(NameVocabulary::fixed(['controls']));
+        $add = SampleDocument::preset(['rules' => ['controls' => ['A' => ['items' => ['x']]]]]);
+        $empty = SampleDocument::file(['rules' => ['controls' => ['A' => ['items' => []]]]]);
+        $drop = SampleDocument::file(['rules' => ['controls' => ['A' => false]]]);
+        self::assertCount(1, DocumentComposer::compose($schema, [$add, $empty])->diagnostics());
+        self::assertSame([], DocumentComposer::compose($schema, [$add, $empty, $drop, $add])->diagnostics());
+    }
+
+    #[Test]
     public function itDoesNotAcceptTrueAsARecordOrRemoval(): void
     {
         $this->expectException(ConfigurationRefusal::class);
@@ -152,7 +190,10 @@ final class NamedMapOfTest extends TestCase
         $entry = NodeSchema::namedMapOf(
             static fn(string $name): ?NodeSchema => match ($name) {
                 'controls' => NodeSchema::namedMap(
-                    NodeSchema::map(['warning' => NodeSchema::scalar(ScalarForm::Integer)]),
+                    NodeSchema::map([
+                        'warning' => NodeSchema::scalar(ScalarForm::Integer),
+                        'items' => NodeSchema::list(NodeSchema::scalar(ScalarForm::String))->withWording(emptyOverrideNotice: 'Check list.'),
+                    ]),
                     removalNotice: 'No record to remove.',
                 ),
                 'alpha' => NodeSchema::map([

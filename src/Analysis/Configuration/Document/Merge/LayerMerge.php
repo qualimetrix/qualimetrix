@@ -31,7 +31,7 @@ final class LayerMerge
     public function __construct()
     {
         $this->emptyOverrides = new EmptyListOverrides();
-        $this->maps = new MapMerge();
+        $this->maps = new MapMerge($this->emptyOverrides);
     }
 
     public function merge(NodeSchema $schema, ?ResolvedValueInterface $lower, ?ResolvedValueInterface $upper): ?ResolvedValueInterface

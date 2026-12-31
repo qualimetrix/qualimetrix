@@ -23,6 +23,11 @@ final class MapMerge
     /** @var list<ConfigurationDiagnostic> */
     public private(set) array $notices = [];
 
+    /** @var list<Provenance> Map writers, including bare names, independent of record writers. */
+    public private(set) array $retiredWriters = [];
+
+    public function __construct(private readonly EmptyListOverrides $emptyOverrides) {}
+
     public static function containsRemoval(ResolvedMap $map): bool
     {
         return array_any($map->entries(), static fn($value): bool => $value instanceof EntryRemoval
@@ -40,7 +45,7 @@ final class MapMerge
                 unset($entries[$key]);
                 continue;
             }
-            $child = self::childSchema($schema, $key, $prior, $value);
+            $child = self::childSchema($schema, (string) $key, $prior, $value);
             $merged = $fold($child, $prior, $value);
             if ($merged === null) {
                 unset($entries[$key]);
@@ -49,6 +54,9 @@ final class MapMerge
             }
         }
         if ($entries === []) {
+            if ($lower !== null) {
+                array_push($this->retiredWriters, ...$lower->contributors());
+            }
             return null;
         }
 
@@ -60,7 +68,9 @@ final class MapMerge
         $effective = $lower instanceof ResolvedMap;
         $writer = $entry->writer;
         $this->removals[] = ['path' => $entry->path, 'writer' => $writer, 'effective' => $effective, 'previous' => $lower?->contributors() ?? []];
-        if (!$effective) {
+        if ($lower instanceof ResolvedMap) {
+            $this->emptyOverrides->forget($lower);
+        } else {
             $this->notices[] = new ConfigurationDiagnostic(
                 \sprintf('"%s" in %s: %s', implode('.', $entry->path), $writer->origin->describe(), $entry->notice),
                 [$writer],
