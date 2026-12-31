@@ -11,11 +11,6 @@ abstract readonly class LimitedCoupling implements NamespaceLimitOptionsInterfac
 {
     abstract protected function namespaceOptions(): NamespaceBand;
 
-    public static function audit(string $producer, string $channel): LimitAudit
-    {
-        return new LimitAudit($producer, $channel);
-    }
-
     public function namespaceLimitsEnabled(): bool
     {
         return $this->namespaceOptions()->hasEnabledLimits();

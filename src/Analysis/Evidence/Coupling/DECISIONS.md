@@ -51,6 +51,12 @@ The selector addresses each own namespace separately. A smaller package still
 binds a selector even when its size prevents a finding. Counting synthetic
 parents would silently accept an exact key that can never affect a type.
 
+**A proven missing selector is a configuration error.** Accepting the miss as
+code debt would let a rename silently disable a budget. A project can replace
+or remove an installed pair, so its writer explains where to edit the policy
+without changing the verdict. Missing source evidence withholds only the
+negative answer. Measured excess stays eligible for a baseline ceiling.
+
 **The namespace level of `coupling.cbo` is off until the project configures it.**
 Moving a class next to its dependency lowers this number without removing a
 dependency, and splitting a neighbour raises it. A default limit would reward such

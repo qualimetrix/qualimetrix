@@ -21,7 +21,7 @@ final readonly class PopulationIdentity
         'namespace', 'occurrence', 'precedence-pair', 'project',
     ];
 
-    /** @param ?array{option:string, occurrence:string, installed:list<string>} $configured */
+    /** @param ?array{option:string, occurrence:string} $configured */
     private function __construct(public string $canonical, public string $unit, public ?array $configured = null)
     {
         if ($canonical === '' || !self::knowsUnit($unit)) {
@@ -88,10 +88,9 @@ final readonly class PopulationIdentity
         return new self($canonical, $unit);
     }
 
-    /** @param list<string> $installed */
-    public static function namespaceLimit(string $canonical, string $option, string $occurrence, array $installed): self
+    public static function namespaceLimit(string $canonical, string $option, string $occurrence): self
     {
-        return new self($canonical, 'configured-namespace-limit', compact('option', 'occurrence', 'installed'));
+        return new self($canonical, 'configured-namespace-limit', compact('option', 'occurrence'));
     }
 
     public static function clause(string $canonical): self

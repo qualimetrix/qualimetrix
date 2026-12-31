@@ -412,7 +412,7 @@ final class ChannelEmissionStaticGuardTest extends TestCase
             'src/Analysis/Evidence/Coupling/UnmatchedFramework/UnmatchedFrameworkFinding.php' =>
                 'UnmatchedFrameworkNamespaceRule delegates its unbound selector finding here; its owning test pins the channel and selector occurrence.',
             'src/Analysis/Evidence/Coupling/NamespaceLimit/LimitMiss.php' =>
-                'CboRule and EfferentRule delegate selector misses through LimitAudit; EfferentLimitIntegrationTest checks the channels and baseline identity.',
+                'CboLimitValidator and EfferentLimitValidator delegate selector misses through LimitAudit; EfferentLimitIntegrationTest checks the channels and baseline identity.',
             'src/Analysis/Evidence/Cohesion/LcomExcludedMethods.php' =>
                 'LcomRule delegates its unmatched-exclusion channel here; the scanner follows rule inheritance'
                 . ' rather than helper calls. LcomRuleTest checks the emitted channel, declaration and scope.',

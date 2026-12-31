@@ -49,8 +49,8 @@ use ReflectionClass;
  */
 final class RuleInstanceStatelessnessTest extends TestCase
 {
-    /** {@see RegisteredRules::COUNT} rule classes plus the two configuration validators. */
-    private const int POPULATION = RegisteredRules::COUNT + 2;
+    /** {@see RegisteredRules::COUNT} rule classes plus the four configuration validators. */
+    private const int POPULATION = RegisteredRules::COUNT + 4;
 
     /** @var list<string> */
     private array $plantedFiles = [];
