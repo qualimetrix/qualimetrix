@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Coupling\Cbo;
 
 use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\LimitedCoupling;
+use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\LimitMetric;
 use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\NamespaceObligations;
 use Qualimetrix\Analysis\Finding\Contract\Rule\HierarchicalOptionsQueries;
 
@@ -30,14 +31,15 @@ final readonly class CboOptions extends LimitedCoupling
         return $this->namespace;
     }
 
-    public const string AUDIT = 'coupling.unmatched-cbo-limit';
+    public const string PRODUCER = LimitMetric::Cbo->value;
+    public const string AUDIT = LimitMetric::CBO_AUDIT;
 
     public function __construct(
         public ClassCboOptions $class = new ClassCboOptions(),
         public NamespaceCboOptions $namespace = new NamespaceCboOptions(),
         NamespaceObligations $obligations = new NamespaceObligations(),
     ) {
-        parent::__construct($obligations);
+        parent::__construct($obligations, LimitMetric::Cbo);
     }
 
     public static function fromResolved(ResolvedRuleOptionValues $config): self

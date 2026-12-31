@@ -14,7 +14,6 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentReco
 use Qualimetrix\Analysis\Policy\Architecture\Contract\UnassignedClassLayerRequirementInterface;
 use Qualimetrix\Infrastructure\DependencyInjection\Configurator\ContainerConfiguratorInterface;
 use Qualimetrix\Infrastructure\DependencyInjection\Registration\EvidenceRegistration;
-use Qualimetrix\Infrastructure\DependencyInjection\RuleCatalog\RuleOptionsCompilerPass;
 use Symfony\Component\DependencyInjection\Argument\ServiceClosureArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
@@ -92,18 +91,18 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
     /** Registers observation and the validator before the unassigned-class channel to preserve published order. */
     private function registerLayerVerdicts(ContainerBuilder $container): void
     {
-        $options = new Reference(RuleOptionsCompilerPass::optionsServiceIdForRule(self::LAYER_VIOLATION_RULE));
-        $declarationOptions = new Reference(RuleOptionsCompilerPass::optionsServiceIdForRule(self::LAYER_DECLARATION_RULE));
-        $unassignedClassOptions = new Reference(RuleOptionsCompilerPass::optionsServiceIdForRule(self::UNASSIGNED_CLASS_RULE));
+        $options = EvidenceRegistration::ruleOptions(self::LAYER_VIOLATION_RULE);
+        $declarationOptions = EvidenceRegistration::ruleOptions(self::LAYER_DECLARATION_RULE);
+        $unassignedClassOptions = EvidenceRegistration::ruleOptions(self::UNASSIGNED_CLASS_RULE);
 
         // Named, because all gates share one parameter type and a swap would
         // still type-check while silencing `architecture.unassigned-class`.
         $container->register(self::LAYER_EVIDENCE_COLLECTOR)
             ->setArguments([
                 '$layerViolation' => new ServiceClosureArgument($options),
-                '$internalAccess' => new ServiceClosureArgument(new Reference(RuleOptionsCompilerPass::optionsServiceIdForRule(self::INTERNAL_ACCESS_RULE))),
-                '$contractLeak' => new ServiceClosureArgument(new Reference(RuleOptionsCompilerPass::optionsServiceIdForRule(self::CONTRACT_LEAK_RULE))),
-                '$groupCycle' => new ServiceClosureArgument(new Reference(RuleOptionsCompilerPass::optionsServiceIdForRule(self::GROUP_CYCLE_RULE))),
+                '$internalAccess' => new ServiceClosureArgument(EvidenceRegistration::ruleOptions(self::INTERNAL_ACCESS_RULE)),
+                '$contractLeak' => new ServiceClosureArgument(EvidenceRegistration::ruleOptions(self::CONTRACT_LEAK_RULE)),
+                '$groupCycle' => new ServiceClosureArgument(EvidenceRegistration::ruleOptions(self::GROUP_CYCLE_RULE)),
                 '$unassignedClass' => new ServiceClosureArgument($unassignedClassOptions),
                 '$layerDeclaration' => new ServiceClosureArgument($declarationOptions),
                 '$processor' => new Reference(self::ARCHITECTURE_POLICY),

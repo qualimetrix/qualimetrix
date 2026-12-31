@@ -8,8 +8,8 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Population\ContextGuard;
+use Qualimetrix\Analysis\Finding\Contract\Population\DeclaresPopulationGates;
 use Qualimetrix\Analysis\Finding\Contract\Population\GateInput;
-use Qualimetrix\Analysis\Finding\Contract\Population\PopulationGate;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Core\Observation\WorseDirection;
 use Qualimetrix\Core\Symbol\SymbolLevel;
@@ -17,6 +17,8 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
 /** Match before minimum-size gates and before choosing the most specific limit. */
 final readonly class LimitAudit
 {
+    use DeclaresPopulationGates;
+
     private FindingChannel $channel;
 
     public function __construct(private string $producer, string $code)
@@ -32,8 +34,8 @@ final readonly class LimitAudit
             ->withoutConfiguredWarningBoundary()
             ->describedAs('Reports namespace limits of ' . $this->producer . ' matching no namespace with its own type declarations')
             ->withGates(
-                new PopulationGate('scope', $this->channel, $level, $unit, new ContextGuard('namespaceLimitReachable'), 'The run cannot locate this namespace limit in fully analysed roots.'),
-                new PopulationGate('removed-code', $this->channel, $level, $unit, new ContextGuard('namespaceLimitObserved'), 'Removed code may declare a matching namespace.'),
+                self::populationGate('scope', $this->channel, $level, $unit, new ContextGuard('namespaceLimitReachable'), 'The run cannot locate this namespace limit in fully analysed roots.'),
+                self::populationGate('removed-code', $this->channel, $level, $unit, new ContextGuard('namespaceLimitObserved'), 'Removed code may declare a matching namespace.'),
             );
     }
 

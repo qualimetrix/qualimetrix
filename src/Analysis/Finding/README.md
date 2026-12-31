@@ -809,6 +809,8 @@ cell even when its producer never runs. `RuleExecutionResult::decisions`
 holds immutable `NamespaceDecision` rows for that execution; merging results
 drops these rows because their comparison belongs to one measured population.
 
+`Contract/Population/DeclaresPopulationGates` supplies the same protected gate
+constructor to rule declarations and namespace limit audits.
 `Rule/RulePopulationDeclarations` supplies the protected eligibility-declaration
 vocabulary used by executable rules through `Rule/AbstractRule`.
 `Rule/RulePopulationAdmission` supplies the protected runtime methods that

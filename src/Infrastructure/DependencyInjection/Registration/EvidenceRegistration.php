@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\DependencyInjection\Registration;
 
+use Qualimetrix\Infrastructure\DependencyInjection\RuleCatalog\RuleOptionsCompilerPass;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
+use Symfony\Component\DependencyInjection\Reference;
 
 /** Creates fresh loaders and prototypes for exact evidence registration. */
 final class EvidenceRegistration
@@ -36,6 +38,12 @@ final class EvidenceRegistration
                 $resourceDir . '/' . $resourceStem . 'Collector.php',
             );
         }
+    }
+
+    /** Resolve the exact producer-specific service shared with its validator. */
+    public static function ruleOptions(string $rule): Reference
+    {
+        return new Reference(RuleOptionsCompilerPass::optionsServiceIdForRule($rule));
     }
 
     public static function rules(): Definition

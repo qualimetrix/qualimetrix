@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Coupling\Efferent;
 
 use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\LimitedCoupling;
+use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\LimitMetric;
 use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\NamespaceObligations;
 use Qualimetrix\Analysis\Finding\Contract\Rule\HierarchicalOptionsQueries;
 use Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface;
@@ -28,14 +29,15 @@ final readonly class EfferentOptions extends LimitedCoupling
         return $this->namespace;
     }
 
-    public const string AUDIT = 'coupling.unmatched-ce-limit';
+    public const string PRODUCER = LimitMetric::Efferent->value;
+    public const string AUDIT = LimitMetric::CE_AUDIT;
 
     public function __construct(
         public ClassEfferentOptions $class = new ClassEfferentOptions(),
         public NamespaceEfferentOptions $namespace = new NamespaceEfferentOptions(),
         NamespaceObligations $obligations = new NamespaceObligations(),
     ) {
-        parent::__construct($obligations);
+        parent::__construct($obligations, LimitMetric::Efferent);
     }
 
     public static function fromResolved(ResolvedRuleOptionValues $config): self

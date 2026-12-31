@@ -60,7 +60,9 @@ Coupling/
 ├── NamespaceLimit/
 │   ├── LimitAudit.php
 │   ├── LimitedCoupling.php
+│   ├── LimitMetric.php
 │   ├── LimitMiss.php
+│   ├── LimitValidator.php
 │   ├── NamespaceBand.php
 │   ├── NamespaceLimit.php
 │   ├── NamespaceLimits.php
@@ -625,7 +627,9 @@ only an observed comparison establishes that the rule applied them.
 keeps its inclusion list in `DistanceOptions`; `DistanceNamespaces` owns
 selector validation. For Ce and CBO, `ReadsNamespaceLimits` reads each concrete
 class's fallback, `NamespaceBand` selects the pair and
-`LimitedCoupling` supplies the shared audit switch and scope heads.
+`LimitedCoupling` supplies the shared audit switch, scope heads and limits.
+`LimitMetric` pairs each producer with its audit channel. `LimitValidator`
+checks that the injected options belong to that producer before using them.
 `NamespaceLimits` validates selector spelling even on removals. Configuration
 consumes `false` at the exact key and retains the removal writer.
 `NamespaceSelection` checks the mode after activation, independently for the
