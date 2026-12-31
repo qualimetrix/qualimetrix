@@ -385,8 +385,12 @@ names, missing, foreign or reordered slots invalidate the roster
 (`CollectionPhaseOutput::$observations` is null, as when disabled). A
 verified empty roster is an empty list. `SourceOutcome` retains only the slot,
 failure kind and optional `SourceProof`, without measurement payloads or errors.
-Only `observations` publishes this evidence. Ordinary failure lists omit it
-even when the roster passes validation. Relative filenames are resolved
+`requestedObservations` independently publishes verified outcomes for the
+original input names in `requestedSources`, even when the full roster is
+disabled or rejected. A missing reply leaves the input unknown. A reply
+without a proof cannot establish the bytes processed. Both requests share
+one slot and read per file. Ordinary failure lists omit this evidence.
+Relative filenames are resolved
 against the project root in both strategies and during fallback.
 
 Proof requires a complete regular-file read, matching length and stable
