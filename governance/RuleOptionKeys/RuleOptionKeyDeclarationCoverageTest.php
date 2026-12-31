@@ -53,19 +53,21 @@ use SplFileInfo;
 #[CoversClass(RuleOptionKeySet::class)]
 final class RuleOptionKeyDeclarationCoverageTest extends TestCase
 {
+    /** @var list<string> */
+    private static array $unparseable = [];
+
     /**
-     * A file that names the contract but cannot be parsed would leave a hole
-     * in the sweep this size, and the sweep would still report success.
+     * An unparseable candidate could hide either a direct implementation or an inherited one.
      */
     #[Test]
     public function itSweepsEveryFileThatCouldHoldAnImplementation(): void
     {
-        $unparseable = self::unparseableFilesNamingTheContract();
+        self::population();
 
         self::assertSame(
             [],
-            $unparseable,
-            'A file naming the option-key contract must parse, or the population sweep silently misses it',
+            self::$unparseable,
+            'Every option-key candidate must parse, or the population sweep silently misses it',
         );
     }
 
@@ -346,6 +348,7 @@ final class RuleOptionKeyDeclarationCoverageTest extends TestCase
             $ast = self::parse($code);
 
             if ($ast === null) {
+                self::$unparseable[] = $file;
                 continue;
             }
 
@@ -439,27 +442,6 @@ final class RuleOptionKeyDeclarationCoverageTest extends TestCase
         }
 
         return array_values($hierarchical);
-    }
-
-    /**
-     * Files that cannot be parsed *and* name the contract. The tree carries
-     * fixtures that are invalid PHP on purpose, so a parse failure is not by
-     * itself a defect — a parse failure in a file that could hold an
-     * implementation is.
-     *
-     * @return list<string>
-     */
-    private static function unparseableFilesNamingTheContract(): array
-    {
-        $unparseable = [];
-
-        foreach (self::candidateFiles() as $file => $code) {
-            if (str_contains($code, 'OptionsInterface') && self::parse($code) === null) {
-                $unparseable[] = $file;
-            }
-        }
-
-        return $unparseable;
     }
 
     /**
