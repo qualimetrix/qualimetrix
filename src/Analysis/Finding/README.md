@@ -794,7 +794,11 @@ publication order.
 `LimitWatch` keeps directive boundaries separate from the optional `ObservedLimits`
 for one namespace. The latter records positive admission, the first failure,
 the effective band and the typed comparison. `NamespaceDecisions` joins those
-facts to exact measurements and resolved options. A selected admission without
+facts to exact measurements and resolved options. Ce and CBO record the band
+before admission; an effective override replaces that observation. Only an
+unvisited subject needs selection from resolved options. Disabled and filtered
+cells keep their causes; `DecisionBand::$outside` excludes a remaining cell
+before any population failure or comparison. A selected admission without
 a comparison is an execution error, even when collection was incomplete.
 `RuleEnablement::selectionFor` describes the publication
 cell even when its producer never runs. `RuleExecutionResult::decisions`

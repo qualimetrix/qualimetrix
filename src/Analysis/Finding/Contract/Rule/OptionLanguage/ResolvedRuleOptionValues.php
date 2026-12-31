@@ -10,6 +10,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedListInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedMapInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
 
 /** Typed reads of one producer's already judged canonical document paths. */
 final readonly class ResolvedRuleOptionValues
@@ -34,7 +35,7 @@ final readonly class ResolvedRuleOptionValues
         return $project === $this->document ? $this->authored() : new self($project, $this->producer, $this->prefix);
     }
 
-    /** @return array<string, string> Effective removals by key, with the last source that removed each record. */
+    /** @return array<string, ConfigurationOrigin> Effective removals by key, with the last source that removed each record. */
     public function removedEntries(string $key): array
     {
         $prefix = ['rules', $this->producer, ...$this->prefix, $key];
@@ -45,7 +46,7 @@ final readonly class ResolvedRuleOptionValues
             $name = array_pop($path);
             if ($path === $prefix && $name !== null && $event['effective'] && !$map?->get($name) instanceof ResolvedMapInterface) {
                 unset($removed[$name]);
-                $removed[$name] = $event['writer']->origin->describe();
+                $removed[$name] = $event['writer']->origin;
             }
         }
         return $removed;

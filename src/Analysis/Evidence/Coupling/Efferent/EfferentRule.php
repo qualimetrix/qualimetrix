@@ -128,11 +128,13 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
 
     private function namespaceFinding(SymbolInfo $info, AnalysisContext $context, NamespaceEfferentOptions $options, ChannelDeclaration $declaration): ?Finding
     {
-        $options = $options->forNamespace($info->symbolPath->namespace ?? '');
+        $subject = $info->subject ?? MetricSubject::aggregate($info->symbolPath);
+        $configured = $options;
+        $options = $configured->forNamespace($info->symbolPath->namespace ?? '');
+        $context->limitWatch()?->observation?->recordBand(self::NAME, $subject, $options ?? $configured);
         if ($options === null) {
             return null;
         }
-        $subject = $info->subject ?? MetricSubject::aggregate($info->symbolPath);
         $metrics = $context->metrics->get($info->symbolPath);
         if (!$this->admitSubject($context, $subject, $declaration, (static function () use ($metrics): iterable {
             yield GateInput::metrics('own-types', $metrics);

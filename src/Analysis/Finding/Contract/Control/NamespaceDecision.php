@@ -12,7 +12,7 @@ final readonly class NamespaceDecision
     public int|float|null $value;
     /**
      * @param array{string, int|float|null} $measurement
-     * @param array{state: 'selected'|'disabled'|'filtered', cause: ?string} $selection
+     * @param array{state: 'selected'|'disabled'|'filtered'|'outside', cause: ?string} $selection
      * @param array{gate: string, reason: string, dataGap: bool}|null $failure
      * @param 'below'|'warning'|'error'|null $evaluation
      */

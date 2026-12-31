@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit;
 
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedMapInterface;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
 
 final readonly class NamespaceSelection
 {
-    /** @param array<string, string> $removed */
+    /** @param array<string, ConfigurationOrigin> $removed */
     public function __construct(
         public string $mode = 'all',
-        public ?string $source = null,
+        public ConfigurationOrigin|string $source = 'default',
         public array $removed = [],
     ) {}
 
@@ -31,7 +32,7 @@ final readonly class NamespaceSelection
         }
         if ($this->mode === 'named') {
             $last = array_key_last($this->removed);
-            $detail = $last === null ? '' : " Last limit removed: $last in {$this->removed[$last]}.";
+            $detail = $last === null ? '' : " Last limit removed: $last in " . $this->removed[$last]->describe() . '.';
             $mode?->refuse("rules.{$config->producer}.namespace.selection: named requires at least one effective limit." . $detail);
         }
     }

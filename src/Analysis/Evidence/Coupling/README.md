@@ -627,7 +627,10 @@ class's fallback, `NamespaceBand` selects the pair and
 consumes `false` at the exact key and retains the removal writer.
 `NamespaceSelection` checks the mode after activation, independently for the
 project and invocation. A null result of `NamespaceBand::forNamespace()` skips
-the subject before admission and comparison.
+the subject before admission and comparison. Both rules record the selected
+options (or the ignored fallback on a miss) for the watched subject before
+this return. The selection retains the mode writer and effective removal
+origins across named pair selection and threshold overrides.
 `NamespaceLimits` validates complete pairs in every layer and picks exact
 before deepest subtree. A resolved pair opts the namespace level in, unless
 disabled. `LimitAudit` tests every selector against the canonical aggregates
