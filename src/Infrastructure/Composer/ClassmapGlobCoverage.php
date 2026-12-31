@@ -70,7 +70,7 @@ final class ClassmapGlobCoverage
             foreach ($paths as $path) {
                 if (is_dir($path)) {
                     $next[] = $path;
-                } elseif (!is_file($path)) {
+                } elseif (!is_file($path) && !self::missing($path)) {
                     return null;
                 }
             }
@@ -88,7 +88,10 @@ final class ClassmapGlobCoverage
         }
         // Inspect one searchable parent at a time. Never reinterpret an expanded name as a pattern.
         $parent = $directory === '' ? '/' : $directory;
-        if (!is_readable($parent) || !is_executable($parent) || strpbrk($parent, '*?[{}\\') !== false) {
+        if (!is_readable($parent) || !is_executable($parent)) {
+            return self::missing($parent) ? [] : null;
+        }
+        if (strpbrk($parent, '*?[{}\\') !== false) {
             return null;
         }
         $matches = glob($path, \GLOB_ERR | \GLOB_NOSORT);
@@ -102,10 +105,13 @@ final class ClassmapGlobCoverage
         if (file_exists($path)) {
             return [$path];
         }
-        // Directory listings cannot prove absence under filesystem case or Unicode folding.
-        $missing = \function_exists('posix_access') && \function_exists('posix_get_last_error')
-            && !posix_access($path) && posix_get_last_error() === 2;
+        return self::missing($path) ? [] : null;
+    }
 
-        return $missing ? [] : null;
+    /** Directory listings cannot prove absence under filesystem case or Unicode folding. */
+    private static function missing(string $path): bool
+    {
+        return \function_exists('posix_access') && \function_exists('posix_get_last_error')
+            && !posix_access($path) && posix_get_last_error() === 2;
     }
 }

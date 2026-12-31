@@ -348,6 +348,25 @@ final class ComposerManifestReaderTest extends TestCase
     }
 
     #[Test]
+    public function itDistinguishesMissingClassmapBranchesFromLinkLoops(): void
+    {
+        $root = AbsolutePath::fromString($this->tempDir);
+        mkdir($this->tempDir . '/modules/one', 0o700, true);
+        $link = $this->tempDir . '/modules/link';
+        symlink('missing', $link);
+        $this->writeComposerJson(['autoload' => ['classmap' => ['modules/*']], 'autoload-dev' => ['classmap' => ['legacy/*']]]);
+        $facts = $this->reader->read($root);
+        $confirmed = \function_exists('posix_access') && \function_exists('posix_get_last_error');
+        self::assertSame(['modules/one'], $facts->productionTargets());
+        self::assertSame($confirmed, $facts->production->complete);
+        self::assertSame($confirmed, $facts->development->complete);
+        unlink($link);
+        symlink('link', $link);
+        $this->reader->beginInvocation();
+        self::assertFalse($this->reader->read($root)->production->complete);
+    }
+
+    #[Test]
     public function itPreservesLiteralClassmapFilesAndPriorDamageWhenExpandingDirectories(): void
     {
         mkdir($this->tempDir . '/modules/one', 0o700, true);
