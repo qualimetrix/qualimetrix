@@ -54,7 +54,7 @@ final class NamespaceMeasurements
             $context->recordPolicy($this->producer, $this->key, skipped: 'Invocation changed the project source set.');
             return;
         }
-        $roster = new NamespaceRoster($context->metrics, $context->namespaceTree, $context->dependencyGraph);
+        $roster = new NamespaceRoster($context->metrics, $context->dependencyGraph);
         $reasons = self::gaps($context, $roster);
         $outside = 0;
         $minimum = $band->decisionBand()->minClassCount;
@@ -83,7 +83,7 @@ final class NamespaceMeasurements
         if (!$context->collectionComplete || !$context->projectScope->judgesProjectMeasurement()) {
             $reasons[] = 'Source coverage is incomplete for namespace measurements.';
         }
-        if (!$roster->complete) {
+        if ($context->namespaceTree === null || !$roster->complete) {
             $reasons[] = 'The declaration and dependency inventories could not be reconciled.';
         }
         return $reasons;

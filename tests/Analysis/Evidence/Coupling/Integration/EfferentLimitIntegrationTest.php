@@ -620,9 +620,14 @@ final class EfferentLimitIntegrationTest extends TestCase
     }
 
     #[Test]
-    public function itWithholdsOnlyTheMissThatAnAddedRootCanCauseByChangingCase(): void
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itWithholdsOnlyTheMissThatAnAddedRootCanCauseByChangingCase(bool $functionSpelling): void
     {
-        $this->write('src/B.php', '<?php namespace Other; class B {}');
+        $this->write('src/B.php', $functionSpelling ? '<?php namespace other; class B {}' : '<?php namespace Other; class B {}');
+        if ($functionSpelling) {
+            $this->write('src/F.php', '<?php namespace Other; function hello() {}');
+        }
         $this->write('extra/C.php', '<?php namespace OTHER; class C {}');
         $this->limits(['exact:Other', 'subtree:Other', 'exact:Typo']);
         $this->write('qmx.yaml', "paths: [src]\n" . file_get_contents($this->root . '/qmx.yaml'));
@@ -633,6 +638,16 @@ final class EfferentLimitIntegrationTest extends TestCase
             self::assertStringContainsString('exact:Typo', $result['violations'][0]['message']);
             self::assertSame(\count($paths) === 1 ? 0 : 2, $result['policy']['unjudged']);
         }
+    }
+
+    #[Test]
+    public function itKeepsTheDeclaredSpellingWhenATreeParentHasDifferentCase(): void
+    {
+        $this->write('src/B.php', '<?php namespace Other; class B {}');
+        $this->write('src/C.php', '<?php namespace other\Sub; class Child {}');
+        $this->limits(['exact:Other', 'subtree:Other']);
+        $report = $this->qmx(CheckCommand::class, ['--format' => 'json', '--strict-policy' => true], 0);
+        self::assertSame(3, $report['policy']['evaluated']);
     }
 
     #[Test]

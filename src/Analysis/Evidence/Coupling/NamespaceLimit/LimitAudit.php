@@ -44,7 +44,7 @@ final readonly class LimitAudit
         if ($limits->entries === [] || !$context->requiresEvidence($this->producer, $this->channel, SymbolLevel::Project)) {
             return [];
         }
-        $roster = new NamespaceRoster($context->metrics, $context->namespaceTree, $context->dependencyGraph);
+        $roster = new NamespaceRoster($context->metrics, $context->dependencyGraph);
         $names = array_keys($roster->counts);
         $declaration = $this->declaration();
         $findings = [];
