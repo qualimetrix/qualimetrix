@@ -16,6 +16,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorIn
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentCaptureInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentBinding;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentReference;
@@ -38,6 +39,7 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
     /** @var WeakReference<DependencyGraphInterface>|null */
     private ?WeakReference $preparedGraph = null;
     private ?object $binding = null;
+    private ?RequiredRootEvidence $roots = null;
     /** @var array<string,true> */
     private array $provisional = [];
 
@@ -65,6 +67,29 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
     public function hasEncapsulation(): bool
     {
         return array_any($this->configured?->all() ?? [], static fn($view): bool => $view->hasEncapsulation);
+    }
+
+    public function requiredRootPaths(): array
+    {
+        $paths = [];
+        foreach ($this->configured?->all() ?? [] as $view) {
+            $paths += $view->declarations->requiredRoots->roots;
+        }
+
+        return array_keys($paths);
+    }
+
+    public function finishRequiredRoots(object $binding, RequiredRootEvidence $evidence): void
+    {
+        if ($binding !== $this->binding || $this->prepared === null || $this->roots !== null) {
+            throw new LogicException('Required roots need a current, unfinished architecture preparation.');
+        }
+        $this->roots = $evidence;
+    }
+
+    public function requiredRootEvidence(DependencyGraphInterface $graph): ?RequiredRootEvidence
+    {
+        return $this->preparedGraph?->get() === $graph ? $this->roots : null;
     }
 
     public function resolve(ConfigurationDocument $document): ResolvedArchitecturePolicyInterface
@@ -245,6 +270,7 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         $this->prepared?->abortSchedule();
         $this->movement->reset();
         $this->prepared = null;
+        $this->roots = null;
         $this->preparedGraph = null;
         $this->provisional = [];
 

@@ -17,6 +17,7 @@ use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureFactoryResult;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
@@ -50,6 +51,28 @@ final class ArchitectureProcessorTest extends TestCase
         $this->expectExceptionMessageMatches('/prepare.*replace/');
 
         $this->processor->prepare(self::emptyGraph(), []);
+    }
+
+    #[Test]
+    public function itAcceptsOnlyOneRootSurveyForTheCurrentGraphAndBinding(): void
+    {
+        $this->replace(self::configurationWithOneStaticLayer());
+        $graph = self::emptyGraph();
+        $first = $this->processor->prepare($graph, []);
+        $evidence = new RequiredRootEvidence(['.' => true], [], []);
+        $this->processor->finishRequiredRoots($first, $evidence);
+        self::assertSame($evidence, $this->processor->requiredRootEvidence($graph));
+        self::assertNull($this->processor->requiredRootEvidence(self::emptyGraph()));
+        try {
+            $this->processor->finishRequiredRoots($first, $evidence);
+            self::fail('A completed binding cannot accept replacement evidence.');
+        } catch (LogicException) {
+            self::assertSame($evidence, $this->processor->requiredRootEvidence($graph));
+        }
+        $this->processor->prepare($graph, []);
+        self::assertNull($this->processor->requiredRootEvidence($graph));
+        $this->expectException(LogicException::class);
+        $this->processor->finishRequiredRoots($first, $evidence);
     }
 
     #[Test]

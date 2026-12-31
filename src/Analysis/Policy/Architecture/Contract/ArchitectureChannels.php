@@ -17,6 +17,8 @@ final class ArchitectureChannels
     public const string NEW_DECLARATION = 'architecture.new-declaration';
     public const string VIEW_REFINEMENT = 'architecture.view-refinement';
     public const string LAYER_DECLARATION_PRODUCER_NAME = 'architecture.layer-declaration';
+    public const string REQUIRED_ROOT = 'architecture.required-root';
+    public const string STALE_ROOT_EXCEPTION = 'architecture.stale-root-exception';
     public const string UNASSIGNED_CLASS_DIAGNOSTIC_NAME = 'architecture.unassigned-class';
     public const string COVERAGE_DIAGNOSTIC_NAME = 'architecture.coverage-gap';
     public const string UNREACHABLE_LAYER_DIAGNOSTIC_NAME = 'architecture.unreachable-layer';
@@ -77,6 +79,8 @@ final class ArchitectureChannels
 
     /** @var list<string> Channels exempt from path and namespace suppression. */
     public const array PROJECT_SCOPED_CHANNELS = [
+        self::REQUIRED_ROOT,
+        self::STALE_ROOT_EXCEPTION,
         self::VIEW_REFINEMENT,
         self::COVERAGE_DIAGNOSTIC_NAME,
         self::UNASSIGNED_CLASS_DIAGNOSTIC_NAME,
