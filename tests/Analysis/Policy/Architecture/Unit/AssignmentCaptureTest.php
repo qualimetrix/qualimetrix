@@ -2048,6 +2048,9 @@ final class AssignmentCaptureTest extends TestCase
         $source = self::source();
         $layer = ['name' => 'all', 'patterns' => [$hit ? 'App' : 'Other']];
         $patterns = ['App', str_repeat('A', 100000) . ($literal ? '' : '?')];
+        if (@preg_match(CapturePattern::compile($patterns[1])->regex, 'App\A') !== false) {
+            self::markTestSkipped('This PCRE build accepts the oversized pattern used to force a late compilation failure.');
+        }
         $layer[$key] = $key === 'exclude' ? ['patterns' => $patterns] : $patterns;
         $policy = self::policy($source, [$layer]);
         $graph = self::graph(['App\A' => []]);
