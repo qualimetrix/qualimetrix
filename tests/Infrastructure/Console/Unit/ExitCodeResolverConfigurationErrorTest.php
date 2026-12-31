@@ -47,7 +47,7 @@ final class ExitCodeResolverConfigurationErrorTest extends TestCase
         self::assertSame(4, $resolver->resolve([], null, $none, static fn(): bool => false)->exitCode);
         self::assertSame(2, $resolver->resolve([$error], null, $none)->exitCode);
         self::assertSame(0, $resolver->resolve([], null, $none)->exitCode);
-        self::assertSame(2, $resolver->resolve([$error], null, $none, static fn(): bool => true)->exitCode);
+        self::assertSame(Severity::Error->getExitCode(), $resolver->resolve([$error], null, $none, static fn(): bool => true)->exitCode);
     }
 
     #[Test]

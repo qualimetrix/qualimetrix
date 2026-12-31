@@ -28,6 +28,7 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
+use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
 
 #[CoversClass(CheckCommand::class)]
@@ -107,7 +108,7 @@ final class StrictPolicyTest extends TestCase
     }
 
     #[Test]
-    public function itCarriesPolicyFromConfigurationThroughRunAndBothReportFormats(): void
+    public function itCarriesPolicyFromConfigurationThroughRunAndAllReportFormats(): void
     {
         $directory = sys_get_temp_dir() . '/qmx-strict-' . bin2hex(random_bytes(6));
         mkdir($directory);
@@ -131,9 +132,29 @@ final class StrictPolicyTest extends TestCase
             self::assertSame(1, $report['policy']['required']);
             self::assertSame(1, $report['policy']['evaluated']);
             self::assertContains('qmx.yaml', $report['policy']['sources']);
+            self::assertSame(0, $tester->execute(['--format' => 'gitlab', ...$strict], $capture));
+            self::assertStringNotContainsString('Strict policy incomplete', $tester->getErrorOutput());
             file_put_contents('Demo.php', '<?php');
-            self::assertSame(4, $tester->execute(['--format' => 'text', ...$strict], $capture));
-            self::assertStringContainsString('Missing fixture evidence', $tester->getDisplay());
+            foreach (['text', 'summary', 'health', 'json'] as $format) {
+                self::assertSame(4, $tester->execute(['--format' => $format, ...$strict], $capture), $format);
+                self::assertStringContainsString('Missing fixture evidence', $tester->getDisplay());
+                self::assertStringNotContainsString('Missing fixture evidence', $tester->getErrorOutput());
+            }
+            foreach (['gitlab', 'github', 'checkstyle', 'sarif', 'metrics', 'html', 'suppressed'] as $format) {
+                self::assertSame(4, $tester->execute(['--format' => $format, ...$strict], $capture), $format);
+                self::assertStringNotContainsString('Strict policy incomplete', $tester->getDisplay());
+                self::assertStringContainsString('Strict policy incomplete: required: 1, evaluated: 0, skipped: 0, unjudged: 1', $tester->getErrorOutput());
+                self::assertStringContainsString('fixture.policy:project', $tester->getErrorOutput());
+                self::assertStringContainsString('Missing fixture evidence', $tester->getErrorOutput());
+            }
+            self::assertSame(4, $tester->execute(['--format' => 'gitlab', ...$strict], [
+                ...$capture,
+                'verbosity' => OutputInterface::VERBOSITY_QUIET,
+            ]));
+            self::assertSame([], json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR));
+            self::assertStringContainsString('Missing fixture evidence', $tester->getErrorOutput());
+            self::assertSame(0, $tester->execute(['--format' => 'gitlab', ...$options], $capture));
+            self::assertStringNotContainsString('Missing fixture evidence', $tester->getErrorOutput());
             self::assertSame(0, $tester->execute($options, $capture));
             self::assertStringContainsString('unjudged: 1', $tester->getDisplay());
             file_put_contents('qmx.yaml', "paths: [Demo.php]\nonly_rules: [complexity.ccn]\n");

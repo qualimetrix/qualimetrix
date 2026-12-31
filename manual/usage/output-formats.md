@@ -1592,14 +1592,21 @@ keeps its three keys in `unjudgedValues`, and one
 
 All formats use the same exit codes:
 
-| Exit code | Meaning                                                                               |
-| --------- | ------------------------------------------------------------------------------------- |
-| 0         | No violations (or only warnings, under the default `--fail-on=error`)                 |
-| 1         | At least one warning that `fail_on` fails the run on, and no such error               |
-| 2         | At least one failing error-severity violation, or a configuration error               |
-| 3         | Configuration, input or environment refusal                                           |
-| 4         | Incomplete analysis, incomplete [Git comparison](#movement-status) or coordinator OOM |
-| `5`       | Internal tool error                                                                   |
+| Exit code | Meaning                                                                                                                         |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 0         | No violations (or only warnings, under the default `--fail-on=error`)                                                           |
+| 1         | At least one warning that `fail_on` fails the run on, and no such error                                                         |
+| 2         | At least one failing error-severity violation, or a configuration error                                                         |
+| 3         | Configuration, input or environment refusal                                                                                     |
+| 4         | Incomplete analysis, incomplete [Git comparison](#movement-status), missing evidence under `--strict-policy` or coordinator OOM |
+| `5`       | Internal tool error                                                                                                             |
+
+`check --strict-policy` can exit with 4 even when analysis finished and the
+report shows no violations. If a required project check lacks evidence, `text`,
+`summary`, `health` and `json` explain it in the report. Other formats keep
+their payload unchanged. On stderr, `check` prints the policy counts and
+reasons for up to 20 incomplete checks, even with `--quiet`. Use `--format=json`
+for the full list in `policy.obligations`.
 
 By default (`--fail-on=error`), warnings no longer cause exit code 1 — only errors trigger a non-zero exit. Use `--fail-on=warning` for the stricter behavior where warnings also fail, or a [`fail_on` map](../getting-started/configuration.md#fail-on-map) to choose the rules whose warnings do. Exit 4 takes precedence over warning/error policy codes. Text, summary and health list up to ten unprocessed files, then say “and N more.” Worker stdout/stderr are captured rather than passed through raw; a worker death reason names its file. A bound coordinator OOM uses a JSON error envelope under JSON formats. `snapshot:export` can export a complete empty graph. An incomplete snapshot triggers exit 4 before export.
 

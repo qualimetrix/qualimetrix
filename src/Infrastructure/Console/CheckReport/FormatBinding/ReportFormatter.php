@@ -35,6 +35,14 @@ final readonly class ReportFormatter
         return new BoundCheckReportFormat($formatter, $this->formatterContextFactory->create($input, $output, $formatter, $root, $scoped, $namespace));
     }
 
+    public function explainIncompletePolicy(Report $report, BoundCheckReportFormat $bound, OutputInterface $output): void
+    {
+        $lines = $bound->incompletePolicy($report);
+        if ($lines !== []) {
+            $this->errorStream->writer($output)->writeln($lines, OutputInterface::OUTPUT_RAW | OutputInterface::VERBOSITY_QUIET);
+        }
+    }
+
     public function format(Report $report, BoundCheckReportFormat $bound, OutputInterface $output): FormattedReport
     {
         $formatter = $bound->formatter;

@@ -60,7 +60,7 @@ final class ExitCodeResolver
         )));
 
         return new RunVerdict(
-            $configurationErrors === [] ? self::highestExitCode($failing) : 2,
+            $configurationErrors === [] ? self::highestExitCode($failing) : Severity::Error->getExitCode(),
             $policy->namesChannels()
                 ? [...FailingFindingList::configurationErrors($configurationErrors), ...FailingFindingList::underPolicy($failing)]
                 : [],

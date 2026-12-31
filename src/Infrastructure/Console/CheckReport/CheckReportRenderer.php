@@ -63,6 +63,9 @@ final readonly class CheckReportRenderer
                 ? static fn(): bool => $report->population->policy->complete ?? false
                 : null;
             $verdict = $this->exitCodeResolver->resolve($projection->findings, $report->coverage, $exitPolicy, $proof);
+            if ($proof !== null && !$proof()) {
+                $this->formatter->explainIncompletePolicy($report, $context, $output);
+            }
             return new RenderedCheckReport(
                 $formatted,
                 $format->value,
