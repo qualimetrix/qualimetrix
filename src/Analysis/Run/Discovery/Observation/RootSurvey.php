@@ -111,19 +111,23 @@ final class RootSurvey
             }
             return;
         }
-        if ($this->irrelevant($kind, $relative)) {
+        if ($this->irrelevant($kind, $relative, $path)) {
             return;
         }
         $this->gaps[$relative] = 'Cannot verify a link, special PHP entry or unreadable path.';
     }
 
-    private function irrelevant(EntryKind $kind, string $relative): bool
+    private function irrelevant(EntryKind $kind, string $relative, string $path): bool
     {
         if (str_ends_with($relative, '.php')) {
             return false;
         }
 
-        return $kind === EntryKind::Special || ($kind === EntryKind::FileLink && !isset($this->routes[$relative]));
+        if (isset($this->routes[$relative])) {
+            return $kind === EntryKind::Special && SourceStat::observedLink($path) === false;
+        }
+
+        return $kind === EntryKind::Special || $kind === EntryKind::FileLink;
     }
 
     private function file(string $path, string $relative): void

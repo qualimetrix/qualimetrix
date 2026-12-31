@@ -112,6 +112,22 @@ final class RootSurveyTest extends TestCase
     }
 
     #[Test]
+    public function itCannotProveDirectoryAbsenceThroughALinkToASpecialFile(): void
+    {
+        if (!\function_exists('posix_mkfifo')) {
+            self::markTestSkipped('Requires a FIFO.');
+        }
+        $fifo = $this->project->value() . '/src/Pipe';
+        self::assertTrue(posix_mkfifo($fifo, 0o600));
+        symlink('Pipe', $fifo . 'Link');
+        foreach (['', '/Child'] as $suffix) {
+            $inventory = RootSurvey::capture($this->project, ['src', 'src/Pipe' . $suffix, 'src/PipeLink' . $suffix]);
+            self::assertNull($inventory->gapAt('src/Pipe' . $suffix));
+            self::assertNotNull($inventory->gapAt('src/PipeLink' . $suffix));
+        }
+    }
+
+    #[Test]
     public function itChargesEveryPrefixBeforeBuildingTheNextRoute(): void
     {
         $roots = array_map(static fn(int $i): string => $i . str_repeat('/a', 900), range(0, 31));
