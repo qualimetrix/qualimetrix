@@ -62,6 +62,7 @@ use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentS
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\ContextRecords;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\InstanceRecords;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\LayerRecords;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\RequiredRootRecords;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\StoredAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
@@ -244,6 +245,7 @@ final class AssignmentCaptureTest extends TestCase
             [$root + 2, 1, 'app'], [$root + 2, 1, 'absent'], [$root + 2, 1, 'web-{m}'], [$root + 2, 1, 'web-Admin'],
             [$file, 1, 'src/A.php'], [$file, 1, 'src/0.php'], [$file, 1, 'src/B.txt'], [$file, 1, 'src/vendor/B.php'],
             [$file, 1, 'src2/B.php'], [$file, 1, 'src//B.php'], [$file, 2, false], [$file, 2, "\u{A0} "],
+            [$file, 2, "generated\0legacy"],
         ] as [$index, $field, $value]) {
             $damaged = $rows;
             $damaged[$index] = array_values(array_replace($rows[$index], [$field => $value]));
@@ -264,6 +266,33 @@ final class AssignmentCaptureTest extends TestCase
             self::assertFalse($facts->admits($digest->seal([false, false, null])));
             self::rejectCandidate($changed, $facts);
         }
+    }
+
+    #[Test]
+    public function itReservesThePeakForSortingRootLayersJustAfterPackedArrayGrowth(): void
+    {
+        $width = 65_537;
+        $entries = [];
+        for ($i = 0; $i < $width; ++$i) {
+            $entries[\sprintf('layer-%05d', $i)] = true;
+        }
+        $rows = static function () use ($entries): iterable {
+            yield ['requiredRoot', 'src', \count($entries)];
+            foreach ($entries as $name => $_) {
+                yield ['value', $name];
+            }
+        };
+        $refusal = new RuntimeException('Insufficient memory for the sort.');
+        $work = new AssignmentWork(100_000, 2_000_000, static function (int $upcoming) use ($refusal): void {
+            // Enough for the packed copy alone, below the measured 7.36 MB sorting peak.
+            if ($upcoming > 7_000_000) {
+                throw $refusal;
+            }
+        });
+        $input = new AssignmentInput($rows(), new AssignmentWork(100_000, 2_000_000));
+        self::assertSame(array_keys($entries), RequiredRootRecords::decode($input, $entries, 1, 0)->roots['src']);
+        $this->expectExceptionObject($refusal);
+        RequiredRootRecords::decode(new AssignmentInput($rows(), $work), $entries, 1, 0);
     }
 
     #[Test]

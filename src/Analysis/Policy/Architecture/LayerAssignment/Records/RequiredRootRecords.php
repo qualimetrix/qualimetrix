@@ -25,8 +25,9 @@ final class RequiredRootRecords
             $roots[$path] = $layers;
         }
         $files = self::exceptions($input, $exceptions);
-        // Sorting can copy both maps and each packed layer list.
-        $input->work->checkMemory(512 * $count + 80 * $exceptions + 32 * $values);
+        // Sorting can hold both maps, packed copies and temporary buckets.
+        // Just past a doubling boundary the layer lists peak above 112 bytes per value.
+        $input->work->checkMemory(512 * $count + 80 * $exceptions + 128 * $values);
 
         return new RequiredRoots($roots, $files);
     }
@@ -62,6 +63,7 @@ final class RequiredRootRecords
             $file = self::path($input, $file, array_key_last($files));
             AssignmentInput::same(RequiredRootPath::validException($file), true);
             $reason = $input->text($reason);
+            AssignmentInput::same(str_contains($reason, "\0"), false);
             AssignmentInput::same(preg_match('/\S/u', $reason), 1);
             $input->work->growing($i);
             $files[$file] = $reason;
