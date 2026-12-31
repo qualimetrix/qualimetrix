@@ -16,6 +16,16 @@ use Qualimetrix\Core\Path\AbsolutePath;
 final class ComposerManifestDecoderTest extends TestCase
 {
     #[Test]
+    public function itNormalizesGeneratedAutoloadPathsBeforeDeduplicationButPreservesClassmapInputs(): void
+    {
+        $facts = (new ComposerManifestDecoder())->decode(AbsolutePath::fromString('/manifest-fixture'), <<<'JSON'
+            {"autoload":{"psr-4":{"App\\":["src\\App\\","src/App","\\src\\App"]},"psr-0":{"Old_":"src\\Old"},"classmap":["legacy\\lib"],"files":["src\\boot.php"]},"autoload-dev":{"psr-4":{"App\\Tests\\":"test\\src"}}}
+            JSON);
+        self::assertSame(['src/App', 'src/Old', 'legacy\\lib', 'src/boot.php'], $facts->productionTargets());
+        self::assertSame(['App\\' => ['src/App'], 'App\\Tests\\' => ['test/src']], $facts->psr4Roots());
+    }
+
+    #[Test]
     public function itPreservesTheLiteralZeroPath(): void
     {
         $facts = (new ComposerManifestDecoder())->decode(AbsolutePath::fromString('/manifest-fixture'), '{"autoload":{"files":["0","0/"]}}');

@@ -67,6 +67,42 @@ final class EfferentLimitIntegrationTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['autoload'])]
+    #[TestWith(['autoload-dev'])]
+    public function itUsesComposerSeparatorsForIncomingDependenciesAndSelectorWitnesses(string $section): void
+    {
+        $manifest = ['autoload' => ['psr-4' => ['App\\' => 'src/']]];
+        $manifest[$section]['psr-4']['App\\Y\\'] = 'blocked\\dev';
+        $this->write('composer.json', json_encode($manifest, \JSON_THROW_ON_ERROR));
+        $this->write('src/A.php', '<?php namespace App; class A {}');
+        $this->write('blocked/dev/Y.php', '<?php namespace App\Y; class Y { public \App\A $a; }');
+        $strict = ['--format' => 'json', '--strict-policy' => true];
+        $config = <<<'YAML'
+            paths: [src]
+            rules:
+              coupling.cbo:
+                namespace:
+                  min_class_count: 1
+                  selection: named
+                  limits:
+                    'exact:App': {warning: 1, error: 1}
+            YAML;
+        if ($section === 'autoload') {
+            $this->write('qmx.yaml', $config);
+            $this->qmx(CheckCommand::class, $strict, 4);
+            $this->write('qmx.yaml', str_replace('[src]', '[src, blocked/dev]', $config));
+            $full = $this->qmx(CheckCommand::class, $strict, 2);
+            self::assertSame(['coupling.cbo'], array_column($full['violations'], 'channel'));
+            self::assertSame([1], array_column($full['violations'], 'metricValue'));
+        }
+        foreach (['ce', 'cbo'] as $metric) {
+            $this->write('qmx.yaml', str_replace(['coupling.cbo', 'exact:App', 'min_class_count: 1'], ["coupling.$metric", 'exact:App\Y', ''], $config));
+            $report = $this->qmx(CheckCommand::class, $strict, 4);
+            self::assertSame([], $report['violations']);
+        }
+    }
+
+    #[Test]
     public function itCannotProveAProjectMissOrIncomingCboWhenOnlyComposerPathsWereSelected(): void
     {
         $this->write('src/Price.php', '<?php namespace App; class Price {}');

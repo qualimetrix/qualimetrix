@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Composer PSR and `files` paths with backslashes now identify the same sources as the generated loader, preventing missing consumers and incorrect namespace coverage.
 - Interrupting parallel worker startup now returns 130 for SIGINT or 143 for SIGTERM when QMX owns the signal handlers, including in the PHAR.
 - Parallel checks retain less dependency data in memory, leaving more room for large `--format=metrics` reports.
 - Unix workers now use a short private socket path and reject overlong addresses before the system can truncate them and leave stale sockets.
