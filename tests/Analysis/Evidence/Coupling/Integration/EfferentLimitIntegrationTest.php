@@ -69,6 +69,23 @@ final class EfferentLimitIntegrationTest extends TestCase
     #[Test]
     #[TestWith(['coupling.ce'])]
     #[TestWith(['coupling.cbo'])]
+    public function itAttributesAnInvalidProjectBandToItsOwnWriters(string $rule): void
+    {
+        $this->write('base.yaml', "rules:\n  $rule:\n    namespace: {warning: 80}\n");
+        $this->write('qmx.yaml', "imports: [base.yaml]\n");
+        $input = ['--rule-opt' => ["$rule:namespace.warning=2"]];
+        $json = $this->qmx(CheckCommand::class, $input + ['--format' => 'json'], 3);
+        self::assertStringContainsString('base.yaml', $json['error']);
+        self::assertStringNotContainsString('--rule-opt', $json['error']);
+        self::assertStringContainsString('base.yaml', $this->qmx(CheckCommand::class, $input, 3)['stderr']);
+        $this->write('base.yaml', "rules:\n  $rule:\n    namespace: {warning: 2}\n");
+        $json = $this->qmx(CheckCommand::class, ['--rule-opt' => ["$rule:namespace.warning=80"], '--format' => 'json'], 3);
+        self::assertStringContainsString('--rule-opt', $json['error']);
+    }
+
+    #[Test]
+    #[TestWith(['coupling.ce'])]
+    #[TestWith(['coupling.cbo'])]
     public function itNamesTheLastRemovalWhenAnotherThresholdKeepsNamedActive(string $rule): void
     {
         $this->write('base.yaml', "rules:\n  $rule:\n    namespace:\n      selection: named\n      threshold: 4\n      limits:\n        'exact:App\\Lib': {warning: 1, error: 2}\n");
