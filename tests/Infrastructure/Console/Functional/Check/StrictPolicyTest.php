@@ -145,7 +145,8 @@ final class StrictPolicyTest extends TestCase
                 self::assertStringNotContainsString('Strict policy incomplete', $tester->getDisplay());
                 self::assertStringContainsString('Strict policy incomplete: required: 1, evaluated: 0, skipped: 0, unjudged: 1', $tester->getErrorOutput());
                 self::assertStringContainsString('fixture.policy:project', $tester->getErrorOutput());
-                self::assertStringContainsString('Missing fixture evidence', $tester->getErrorOutput());
+                self::assertStringContainsString('Missing fixture evidence%0Asecond line%E2%80%A8end', $tester->getErrorOutput());
+                self::assertStringNotContainsString("\nsecond line", $tester->getErrorOutput());
             }
             self::assertSame(4, $tester->execute(['--format' => 'gitlab', ...$strict], [
                 ...$capture,
@@ -198,7 +199,7 @@ final class StrictFixtureRule extends AbstractRule
                 $context->recordPolicy(self::NAME, 'fixture');
                 return [];
             }
-            $context->recordPolicy(self::NAME, 'fixture', ['Missing fixture evidence']);
+            $context->recordPolicy(self::NAME, 'fixture', ["Missing fixture evidence\nsecond line\u{2028}end"]);
         }
         return [];
     }
