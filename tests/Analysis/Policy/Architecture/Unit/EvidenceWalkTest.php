@@ -197,6 +197,55 @@ final class EvidenceWalkTest extends TestCase
     }
 
     #[Test]
+    public function itCountsEachEndOfRepeatedSelfEdgesEvenWithoutAnAssignment(): void
+    {
+        $edge = self::edge('App\\Client');
+        $graph = self::createStub(DependencyGraphInterface::class);
+        $graph->method('getAllDependencies')->willReturn([$edge, $edge]);
+        $views = [];
+        foreach (['assigned' => 'App\\**', 'missing' => 'Lib\\**'] as $name => $pattern) {
+            $layer = new LayerDefinition('shared', new MembershipSpec([$pattern]));
+            $views[] = new ViewDefinition(new LayerRegistry([$layer]), new LayerPolicy([]), CoverageMode::Ignore, named: new NamedView($name));
+        }
+
+        $result = (new EdgeEvidenceWalk(new ViewSet($views), new AnalysisContext(new InMemoryMetricRepository(), $graph)))->collect();
+        $client = $edge->sourceLogical()->toCanonical();
+        self::assertSame(['shared' => 4], $result['assigned']->assignedHits);
+        self::assertSame([$client => true], $result['assigned']->symbolSets['matched']['shared']);
+        self::assertSame([], $result['missing']->assignedHits);
+        self::assertSame(2, $result['missing']->coverageState['sourceEdges']);
+        self::assertSame(2, $result['missing']->coverageState['targetEdges']);
+        self::assertSame([$client => 'App\\Client'], $result['missing']->coverageState['classes']);
+    }
+
+    #[Test]
+    public function itReevaluatesAnUncertainOwnerWhenTheRegistryIsRebound(): void
+    {
+        $edge = self::edge('Vendor\\Middle', DependencyType::Extends);
+        $graph = self::createStub(DependencyGraphInterface::class);
+        $graph->method('getAllDependencies')->willReturn([$edge, $edge]);
+        $graph->method('getDeclarationDependencies')->willReturn([$edge]);
+        $registry = new LayerRegistry([
+            new LayerDefinition('first', new MembershipSpec(['App\\**'], exclude: new ExcludeSpec(extends: ['Vendor\\Base']))),
+            new LayerDefinition('second', new MembershipSpec(['App\\**'])),
+        ]);
+        $view = new ViewDefinition($registry, new LayerPolicy([]), CoverageMode::Ignore, named: new NamedView('roles'));
+        $walk = new EdgeEvidenceWalk(new ViewSet([$view]), new AnalysisContext(new InMemoryMetricRepository(), $graph));
+        $client = $edge->sourceLogical()->toCanonical();
+        $registry->bindGraph($graph, [$edge->sourceLogical()]);
+        $unknown = $walk->collect()['roles'];
+        self::assertSame(['first' => 2], $unknown->assignedHits);
+        self::assertSame([$client => true], $unknown->symbolSets['ownsIfExcluded']['second']);
+        self::assertSame([$client => 'App\\Client'], $unknown->coverageState['doubted']);
+
+        $registry->bindGraph($graph, [$edge->sourceLogical(), $edge->targetLogical()]);
+        $known = $walk->collect()['roles'];
+        self::assertSame(['first' => 2], $known->assignedHits);
+        self::assertSame([], $known->symbolSets['ownsIfExcluded']);
+        self::assertSame([], $known->coverageState['doubted']);
+    }
+
+    #[Test]
     public function itUsesTheMembershipSpellingForExposureEvenWhenOnlyInternalAccessIsPublished(): void
     {
         $graph = self::createStub(DependencyGraphInterface::class);
