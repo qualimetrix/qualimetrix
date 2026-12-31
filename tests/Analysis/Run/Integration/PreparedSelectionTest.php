@@ -542,6 +542,43 @@ final class PreparedSelectionTest extends TestCase
     }
 
     #[Test]
+    public function itCreditsOnlyTheVisitedPhysicalDevDirectoryWhenCaseDiffers(): void
+    {
+        mkdir($this->dir . '/external/Lib', 0o700, true);
+        $same = is_dir($this->dir . '/external/lib');
+        if (!$same) {
+            mkdir($this->dir . '/external/lib');
+        }
+        file_put_contents($this->dir . '/external/lib/Y.php', '<?php namespace App\Y; class Y {}');
+        $this->assertDevHead('external/lib', false);
+        $this->assertDevHead('external/lib', $same, 'external/Lib');
+        $this->assertDevHead('external/lib', true, 'external');
+    }
+
+    #[Test]
+    public function itCannotUseCaseVariantsToBypassAFloorOrAnAuthoredExclusion(): void
+    {
+        foreach (['Vendor', 'Keep'] as $name) {
+            mkdir($this->dir . '/src/' . $name);
+            $lower = $this->dir . '/src/' . strtolower($name);
+            if (!is_dir($lower)) {
+                mkdir($lower);
+            }
+        }
+        file_put_contents($this->dir . '/composer.json', json_encode([
+            'autoload' => ['psr-4' => ['App\\' => 'src/']],
+            'autoload-dev' => ['psr-4' => ['Lib\\' => 'src/vendor', 'Other\\' => 'src/keep']],
+        ], \JSON_THROW_ON_ERROR));
+        $this->fixture = PreparedAnalysis::start(AbsolutePath::fromString($this->dir), [], [
+            'paths' => ['src'],
+            'exclude' => [['exact' => 'src/keep']],
+        ]);
+        $run = $this->fixture->prepared()->runConfiguration;
+        $scope = $run->projectScope->withDiscoveredFiles($this->files->discover($run), ['Lib', 'Other', 'App'])->judgement();
+        self::assertSame(['Lib' => false, 'Other' => false, 'App' => true], $scope->namespaceHeads['available'] ?? null);
+    }
+
+    #[Test]
     public function itDistinguishesAResolutionLoopFromAConfirmedStaleDevMapping(): void
     {
         symlink('second', $this->dir . '/first');

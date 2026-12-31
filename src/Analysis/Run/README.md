@@ -120,7 +120,10 @@ roots. A failed resolution withholds proof unless the OS confirms absence
 target stays unknown. `DeclaredRoots` checks physical directories against
 actual run and outside visits, and PHP files against the published candidates
 and confirmed aliases before generated filtering. A selected prefix alone
-cannot prove traversal. Authored removals go through the namespace survey;
+cannot prove traversal. For alternate ASCII case in the last directory name,
+`DirectoryCaseCoverage` requires the same parent, an admitted run visit and
+matching device and inode before and after the walk. It never credits a file,
+an outside probe or a project-only selector search. Authored removals go through the namespace survey;
 generated candidates count as reached but can still hide declarations or
 dependencies. Measure before `withoutReplay()` releases the candidate index.
 

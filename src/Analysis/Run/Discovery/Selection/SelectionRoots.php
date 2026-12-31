@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Discovery\Selection;
 
+use Closure;
 use Qualimetrix\Analysis\Run\ExcludeBinding\ExcludeSelectorLedger;
+use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 
 /** Replay named selection for a regular file, even when it no longer exists. */
@@ -91,6 +93,16 @@ final readonly class SelectionRoots
         }
 
         return false;
+    }
+
+    /** @return Closure(string): bool The parent route was visited; check the alternate leaf independently. */
+    public static function variantAdmission(AbsolutePath $project, ExcludeSelectorLedger $ledger): Closure
+    {
+        return static function (string $target) use ($project, $ledger): bool {
+            $relative = AbsolutePath::fromString($target)->tryRelativizeTo($project);
+
+            return $relative !== null && !self::builtInFloor($relative, null) && $ledger->matching($relative) === [];
+        };
     }
 
     public static function reservedName(string $name): bool

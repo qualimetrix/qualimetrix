@@ -16,6 +16,40 @@ use Symfony\Component\Process\Process;
 final class ManifestScopeRefusalTest extends TestCase
 {
     #[Test]
+    public function itChecksTheDirectoryIdentityOfACaseVariantClassmapSuffix(): void
+    {
+        $root = sys_get_temp_dir() . '/qmx-classmap-case-' . bin2hex(random_bytes(6));
+        $upper = $root . '/packages/hidden/Lib';
+        $lower = $root . '/packages/hidden/lib';
+        mkdir($root . '/src', 0o700, true);
+        mkdir($root . '/packages/ok/lib', 0o700, true);
+        mkdir($root . '/packages/empty', 0o700, true);
+        mkdir($upper, 0o700, true);
+        try {
+            $same = is_dir($lower);
+            if (!$same) {
+                mkdir($lower);
+                file_put_contents($lower . '/Z.php', '<?php namespace Z; class Z {}');
+            }
+            file_put_contents($root . '/src/A.php', '<?php namespace App; class A {}');
+            file_put_contents($root . '/packages/ok/lib/B.php', '<?php namespace Other; class B {}');
+            file_put_contents($upper . '/Y.php', '<?php namespace App\Y; class Y { public \App\A $a; }');
+            foreach (['packages/*/*', 'packages/*/lib'] as $mask) {
+                file_put_contents($root . '/composer.json', json_encode([
+                    'autoload' => ['psr-4' => ['App\\' => 'src/'], 'classmap' => [$mask]],
+                ], \JSON_THROW_ON_ERROR));
+                $full = $this->checkClassmap($root, 0, paths: 'src, packages', band: 'warning: 5, error: 10');
+                self::assertSame(2, $full['policy']['evaluated']);
+            }
+            $explicit = $this->checkClassmap($root, $same ? 2 : 4, paths: 'src, packages/ok/lib, packages/hidden/Lib');
+            self::assertSame($same ? 'covered' : 'narrowed', $explicit['projectScope']['state']);
+            self::assertSame($same ? 2 : 1, $explicit['policy']['evaluated']);
+        } finally {
+            (new Filesystem())->remove($root);
+        }
+    }
+
+    #[Test]
     public function itCannotCertifyClassmapCoverageWhenOnlyTheReadableSiblingMatches(): void
     {
         $root = sys_get_temp_dir() . '/qmx-classmap-' . bin2hex(random_bytes(6));
@@ -63,12 +97,12 @@ final class ManifestScopeRefusalTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private function checkClassmap(string $root, int $exit, string $selector = 'App', bool $includeDev = false, bool $full = false): array
+    private function checkClassmap(string $root, int $exit, string $selector = 'App', bool $includeDev = false, bool $full = false, string $paths = 'src, packages/ok/lib', string $band = 'warning: 1, error: 1'): array
     {
         $additional = $full ? ', packages/hidden/lib' : '';
         $options = $includeDev ? 'include_autoload_dev: true' : '';
         file_put_contents($root . '/qmx.yaml', <<<YAML
-            paths: [src, packages/ok/lib$additional]
+            paths: [$paths$additional]
             $options
             rules:
               coupling.cbo:
@@ -76,7 +110,7 @@ final class ManifestScopeRefusalTest extends TestCase
                   selection: named
                   min_class_count: 1
                   limits:
-                    'exact:$selector': {warning: 1, error: 1}
+                    'exact:$selector': { $band }
             YAML);
         $process = new Process([\PHP_BINARY, \dirname(__DIR__, 5) . '/bin/qmx', 'check', '--working-dir=' . $root, '--strict-policy', '--no-cache', '--workers=1', '--format=json']);
         $process->run();

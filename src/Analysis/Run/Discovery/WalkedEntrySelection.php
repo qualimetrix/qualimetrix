@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Run\Discovery;
 
 use Closure;
 use LogicException;
+use Qualimetrix\Analysis\Run\Discovery\Scope\DirectoryCaseCoverage;
 use Qualimetrix\Analysis\Run\Discovery\Scope\NamespaceRootCoverage;
 use Qualimetrix\Analysis\Run\Discovery\Selection\DeclaredRoots;
 use Qualimetrix\Analysis\Run\Discovery\Selection\RootCapture;
@@ -22,6 +23,7 @@ final class WalkedEntrySelection
     private array $visited = [];
 
     private readonly RootCapture $capture;
+    private readonly DirectoryCaseCoverage $directoryCases;
 
     private readonly RemovedRunPhpEvidence $evidence;
 
@@ -35,7 +37,12 @@ final class WalkedEntrySelection
         private readonly Closure $inUniverse,
         private readonly Closure $coveredByRun,
     ) {
-        $this->capture = new RootCapture($request->run->projectScope->universe->projectRoot);
+        $universe = $request->run->projectScope->universe;
+        $this->capture = new RootCapture($universe->projectRoot);
+        $this->directoryCases = new DirectoryCaseCoverage(
+            NamespaceRootCoverage::targetNames($universe),
+            SelectionRoots::variantAdmission($universe->projectRoot, $ledger),
+        );
         $this->survey = $request->removedNamespaces;
         $this->evidence = new RemovedRunPhpEvidence($inspector, $this->survey);
     }
@@ -56,6 +63,9 @@ final class WalkedEntrySelection
     public function roots(array $roots): ?SelectionRoots
     {
         $universe = $this->request->run->projectScope->universe;
+        foreach ($this->directoryCases->confirmed() as $target) {
+            $this->visited['run:' . $target] = true;
+        }
         $prefixes = NamespaceRootCoverage::unavailablePrefixes($universe, $this->visited);
         $declared = DeclaredRoots::observed($universe->projectRoot, $universe->denominator, $this->visited, $prefixes);
 
@@ -80,6 +90,9 @@ final class WalkedEntrySelection
 
     public function scanOutside(AbsolutePath $target): void
     {
+        if ($this->directoryCases->confirms($target->value())) {
+            return;
+        }
         $this->scan($target, 'outside');
     }
 
@@ -151,6 +164,7 @@ final class WalkedEntrySelection
             return;
         }
         $this->visited[$zone . ':' . $canonical] = true;
+        $matches = $this->directoryCases->before($zone, $canonical);
         $children = $this->inspector->list($path->value());
         if ($children === null) {
             $this->outcome->unlistable($path, $relative, $zone, EntryKind::Directory);
@@ -165,6 +179,7 @@ final class WalkedEntrySelection
             $child = AbsolutePath::fromString($path->value() . '/' . $name);
             $this->scan($child, $zone, $runBase);
         }
+        $this->directoryCases->completed($path->value(), $canonical, $matches);
     }
 
     private function namedAdmission(EntryKind $kind): EntryKind

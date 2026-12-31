@@ -15,6 +15,23 @@ use ValueError;
 /** Unselected PSR-4 locations affect compatible heads independently of project measurement. */
 final class NamespaceRootCoverage
 {
+    /** @return iterable<string> Declared targets and unselected dev locations, without probing the tree. */
+    public static function targetNames(ProjectScopeUniverse $universe): iterable
+    {
+        foreach ($universe->denominator as $row) {
+            yield $row['path']->value();
+        }
+        foreach ($universe->manifestFacts->development->psr4Roots() as $locations) {
+            foreach ($locations as $target) {
+                try {
+                    yield PathFactory::fromCliArgument($target, $universe->projectRoot)->value();
+                } catch (InvalidArgumentException) {
+                    continue;
+                }
+            }
+        }
+    }
+
     /**
      * @param array<string, true> $visited
      *
