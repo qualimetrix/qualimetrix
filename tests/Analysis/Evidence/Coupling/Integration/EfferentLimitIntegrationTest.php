@@ -53,6 +53,44 @@ final class EfferentLimitIntegrationTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['coupling.ce'])]
+    #[TestWith(['coupling.cbo'])]
+    public function itRequiresTheProjectModeBeforeFiltersAndLocalOverrides(string $rule): void
+    {
+        $this->write('base.yaml', "rules:\n  $rule:\n    namespace:\n      limits:\n        'exact:App\\Lib': {warning: 1, error: 2}\n");
+        $this->write('qmx.yaml', "imports: [base.yaml]\n");
+        foreach ([[], ['--only-rule' => ['complexity.ccn']], ['--rule-opt' => ["$rule:namespace.selection=all"]]] as $options) {
+            $result = $this->qmx(CheckCommand::class, $options + ['--format' => 'json'], 3);
+            self::assertStringContainsString("rules.$rule.namespace.selection: all", $result['error']);
+            self::assertStringContainsString('base.yaml', json_encode($result, \JSON_THROW_ON_ERROR));
+        }
+    }
+
+    #[Test]
+    #[TestWith(['coupling.ce'])]
+    #[TestWith(['coupling.cbo'])]
+    public function itNamesTheLastRemovalWhenAnotherThresholdKeepsNamedActive(string $rule): void
+    {
+        $this->write('base.yaml', "rules:\n  $rule:\n    namespace:\n      selection: named\n      threshold: 4\n      limits:\n        'exact:App\\Lib': {warning: 1, error: 2}\n");
+        $this->write('drop.yaml', "imports: [base.yaml]\nrules:\n  $rule:\n    namespace:\n      limits:\n        'exact:App\\Lib': false\n");
+        $this->write('qmx.yaml', "imports: [drop.yaml]\nrules:\n  $rule:\n    namespace:\n      limits:\n        'exact:App\\Lib': false\n");
+        $result = $this->qmx(CheckCommand::class, ['--format' => 'json'], 3);
+        self::assertStringContainsString('drop.yaml', $result['error']);
+        self::assertStringContainsString('base.yaml', json_encode($result, \JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    #[TestWith(['coupling.ce'])]
+    #[TestWith(['coupling.cbo'])]
+    public function itIgnoresTheFallbackOnlyOutsideNamedSelection(string $rule): void
+    {
+        $this->write('src/Other.php', '<?php namespace App\Other; class A {} class B {} class C {}');
+        $this->write('qmx.yaml', "only_rules: [$rule]\nrules:\n  $rule:\n    namespace:\n      selection: named\n      threshold: 0\n      limits:\n        'exact:App\\Lib': {warning: 0, error: 0}\n");
+        self::assertSame(["$rule App\\Lib"], array_keys($this->findings(2)));
+        self::assertEqualsCanonicalizing(["$rule App\\Lib", "$rule App\\Other"], array_keys($this->findings(2, ['--rule-opt' => ["$rule:namespace.selection=all"]])));
+    }
+
+    #[Test]
     #[TestWith(['coupling.cbo', false])]
     #[TestWith(['coupling.cbo', true])]
     #[TestWith(['coupling.ce', false])]
@@ -64,13 +102,13 @@ final class EfferentLimitIntegrationTest extends TestCase
             'exact:App\Billing' => ['warning' => 7, 'error' => 10],
             'subtree:App\Deep' => ['warning' => 7, 'error' => 9],
         ];
-        $base = ['warning' => 6, 'error' => 9, 'limits' => $generalFirst ? $general + $specific : $specific];
+        $base = ['selection' => 'all', 'warning' => 6, 'error' => 9, 'limits' => $generalFirst ? $general + $specific : $specific];
         $override = ['exact:App\Billing' => ['warning' => 3, 'error' => 5]];
         $this->write('base.yaml', Yaml::dump(['rules' => [$rule => ['namespace' => $base]]], 6));
         $this->write('qmx.yaml', Yaml::dump([
             'imports' => ['base.yaml'],
             'only_rules' => [$rule],
-            'rules' => [$rule => ['namespace' => ['limits' => $generalFirst ? $override : $override + $general]]],
+            'rules' => [$rule => ['namespace' => ['selection' => 'all', 'limits' => $generalFirst ? $override : $override + $general]]],
         ], 6));
         foreach (['App\Billing', 'App\Deep\Leaf', 'App\Other', 'AppExtra'] as $name) {
             $this->write(str_replace('\\', '/', "src/$name.php"), "<?php namespace $name; class A { function f(\\One\\X \$a, \\Two\\X \$b, \\Three\\X \$c, \\Four\\X \$d, \\Five\\X \$e): void {} } class B {} class C {}");
@@ -99,8 +137,8 @@ final class EfferentLimitIntegrationTest extends TestCase
     #[TestWith(["'exact: App'", '{}'])]
     public function itJudgesEachWrittenLimitEvenWhenDisabledOrOverridden(string $key, string $body): void
     {
-        $this->write('base.yaml', "rules:\n  coupling.ce:\n    namespace:\n      limits:\n        $key: $body\n");
-        $this->write('qmx.yaml', "imports: [base.yaml]\nrules:\n  coupling.ce:\n    enabled: false\n    namespace:\n      limits:\n        'exact:App': {warning: 1, error: 2}\n");
+        $this->write('base.yaml', "rules:\n  coupling.ce:\n    namespace:\n      selection: all\n      limits:\n        $key: $body\n");
+        $this->write('qmx.yaml', "imports: [base.yaml]\nrules:\n  coupling.ce:\n    enabled: false\n    namespace:\n      selection: all\n      limits:\n        'exact:App': {warning: 1, error: 2}\n");
         $result = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'json'], 3);
         self::assertStringContainsString('base.yaml', json_encode($result, \JSON_THROW_ON_ERROR));
     }
@@ -112,6 +150,7 @@ final class EfferentLimitIntegrationTest extends TestCase
             rules:
               coupling.ce:
                 namespace:
+                  selection: all
                   limits:
                     'exact:App\Billing': {warning: 2, error: 5}
                     'exact:App\Payment': {warning: 3}
@@ -126,7 +165,7 @@ final class EfferentLimitIntegrationTest extends TestCase
     public function itLocatesAnOversizedNameWithoutRepeatingItInFull(string $rule): void
     {
         $name = str_repeat('N', 4097);
-        $this->write('base.yaml', "rules:\n  $rule:\n    namespace:\n      limits:\n        'exact:$name': {warning: 2, error: 3}\n");
+        $this->write('base.yaml', "rules:\n  $rule:\n    namespace:\n      selection: all\n      limits:\n        'exact:$name': {warning: 2, error: 3}\n");
         $this->write('qmx.yaml', "imports: [base.yaml]\n");
         $result = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'text'], 3);
         self::assertStringContainsString('base.yaml', $result['stderr']);
@@ -143,7 +182,7 @@ final class EfferentLimitIntegrationTest extends TestCase
     public function itRefusesUnicodeFormatControlsInImportedLimitKeys(string $rule, string $body): void
     {
         $key = "exact:App\u{202E}Name";
-        $this->write('base.yaml', "rules:\n  $rule:\n    namespace:\n      limits:\n        '$key': $body\n");
+        $this->write('base.yaml', "rules:\n  $rule:\n    namespace:\n      selection: all\n      limits:\n        '$key': $body\n");
         $this->write('qmx.yaml', "imports: [base.yaml]\n");
         $result = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'json'], 3);
         self::assertContains($key, $result['position']['path']);
@@ -159,7 +198,7 @@ final class EfferentLimitIntegrationTest extends TestCase
     public function itBoundsTheDisplayedPathBeforeJudgingTheLimit(string $rule, string $body, string $suffix): void
     {
         $key = 'exact:' . str_repeat('Я', 2049);
-        $this->write('base.yaml', "rules:\n  $rule:\n    namespace:\n      limits:\n        '$key': $body\n");
+        $this->write('base.yaml', "rules:\n  $rule:\n    namespace:\n      selection: all\n      limits:\n        '$key': $body\n");
         $this->write('qmx.yaml', "imports: [base.yaml]\n");
         $result = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'json'], 3);
         self::assertContains($key, $result['position']['path']);
@@ -174,7 +213,7 @@ final class EfferentLimitIntegrationTest extends TestCase
     #[TestWith(['threshold: 3'])]
     public function itDisplaysInvalidLimitPathsOnOneLine(string $body): void
     {
-        $this->write('qmx.yaml', "rules:\n  coupling.ce:\n    namespace:\n      limits:\n        \"exact:App\\n<info>\": { $body }\n");
+        $this->write('qmx.yaml', "rules:\n  coupling.ce:\n    namespace:\n      selection: all\n      limits:\n        \"exact:App\\n<info>\": { $body }\n");
         $result = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'text'], 3);
         self::assertStringContainsString('namespace.limits.exact:App%0A%3Cinfo%3E', $result['stderr']);
     }
@@ -202,7 +241,7 @@ final class EfferentLimitIntegrationTest extends TestCase
         $exact = ['exact:App\Bill' => ['warning' => 3, 'error' => 4]];
         $subtree = ['subtree:App\Bill' => ['warning' => 2, 'error' => 6]];
         $limits = $exactFirst ? $exact + $subtree : $subtree + $exact;
-        $this->write('base.yaml', json_encode(['rules' => [$rule => ['namespace' => ['limits' => $limits]]]], \JSON_THROW_ON_ERROR));
+        $this->write('base.yaml', json_encode(['rules' => [$rule => ['namespace' => ['selection' => 'all', 'limits' => $limits]]]], \JSON_THROW_ON_ERROR));
         $this->write('qmx.yaml', "imports: [base.yaml]\nonly_rules: [$rule]\n");
         foreach (['Bill', 'Bill\Child'] as $name) {
             $this->write(str_replace('\\', '/', "src/$name.php"), "<?php namespace App\\$name; class A { function f(\\One\\X \$a, \\Two\\X \$b, \\Three\\X \$c, \\Four\\X \$d): void {} } class B {} class C {}");
@@ -238,6 +277,7 @@ final class EfferentLimitIntegrationTest extends TestCase
             rules:
               coupling.cbo:
                 namespace:
+                  selection: all
                   limits:
                     'exact:App\billing': {warning: 0, error: 0}
                     "exact:App\\Billing": {warning: 0, error: 0}
@@ -312,6 +352,7 @@ final class EfferentLimitIntegrationTest extends TestCase
             rules:
               coupling.ce:
                 namespace:
+                  selection: all
                   limits:
                     'exact:App\Access': {warning: 3, error: 3}
             YAML);
@@ -321,6 +362,7 @@ final class EfferentLimitIntegrationTest extends TestCase
             rules:
               coupling.ce:
                 namespace:
+                  selection: all
                   limits:
                     'subtree:App': {warning: 8, error: 9}
                     'exact:App\Access': {}
@@ -341,6 +383,7 @@ final class EfferentLimitIntegrationTest extends TestCase
             rules:
               coupling.$metric:
                 namespace:
+                  selection: all
                   limits:
                     'exact:App\Hidden': {warning: 7, error: 9}
                     'subtree:App\Gone': {warning: 7, error: 9}
@@ -426,7 +469,7 @@ final class EfferentLimitIntegrationTest extends TestCase
     public function itPreservesTheClassBoundaryAndExplainsTheWinningNamespaceLimit(bool $different): void
     {
         $warning = $different ? 7 : 40;
-        $this->write('qmx.yaml', "rules:\n  coupling.ce:\n    enabled: true\n    namespace:\n      limits:\n        'exact:App\\Lib': {warning: $warning, error: 60}\n");
+        $this->write('qmx.yaml', "rules:\n  coupling.ce:\n    enabled: true\n    namespace:\n      selection: all\n      limits:\n        'exact:App\\Lib': {warning: $warning, error: 60}\n");
         $this->guard(1);
         $options = ['paths' => ['src'], '--channel' => 'coupling.ce'];
         $display = $this->qmx(BaselineExplainCommand::class, $options + ['subject' => 'ns:App\Lib'], 0)['display'];
@@ -444,6 +487,7 @@ final class EfferentLimitIntegrationTest extends TestCase
               coupling.ce:
                 class: {warning: 14, error: 20}
                 namespace:
+                  selection: all
                   limits:
                     'exact:App\Access': {warning: 2, error: 5}
             YAML);
@@ -577,7 +621,7 @@ final class EfferentLimitIntegrationTest extends TestCase
     private function limits(array $keys, string $file = 'qmx.yaml', string $imports = ''): void
     {
         $rows = array_map(static fn(string $key): string => "        '$key': {warning: 7, error: 9}", $keys);
-        $this->write($file, $imports . "only_rules: [coupling.ce]\nrules:\n  coupling.ce:\n    namespace:\n      limits:\n" . implode("\n", $rows) . "\n");
+        $this->write($file, $imports . "only_rules: [coupling.ce]\nrules:\n  coupling.ce:\n    namespace:\n      selection: all\n      limits:\n" . implode("\n", $rows) . "\n");
     }
 
     #[Test]

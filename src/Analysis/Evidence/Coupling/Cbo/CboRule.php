@@ -220,9 +220,13 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
 
     private function namespaceFinding(SymbolInfo $info, AnalysisContext $context, NamespaceCboOptions $options, ChannelDeclaration $declaration): ?Finding
     {
+        $options = $options->forNamespace($info->symbolPath->namespace ?? '');
+        if ($options === null) {
+            return null;
+        }
         $subject = $info->subject ?? MetricSubject::aggregate($info->symbolPath);
         $metrics = $context->metrics->get($info->symbolPath);
-        $options = $this->getEffectiveOptions($context, $options->forNamespace($info->symbolPath->namespace ?? ''), $subject);
+        $options = $this->getEffectiveOptions($context, $options, $subject);
         $cbo = $metrics->get(MetricName::COUPLING_CBO_OWN);
         if (!$context->admit(self::NAME, new FindingChannel(self::NAME), SymbolLevel::Namespace_, PopulationIdentity::aggregate($info->symbolPath), $declaration, (static function () use ($metrics, $options): iterable {
             yield GateInput::metrics('own-classes', $metrics, $options->minClassCount);

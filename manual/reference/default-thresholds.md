@@ -74,7 +74,7 @@ Rules that check how tightly classes and namespaces are connected to each other.
 | Unmatched CBO limit           | `coupling.unmatched-cbo-limit`           | — (warning, fixed) | —     | Project   |
 | Unmatched Ce limit            | `coupling.unmatched-ce-limit`            | — (warning, fixed) | —     | Project   |
 
-With [named limits](../rules/coupling.md#namespace-limits), the most specific pair applies. All other namespaces use the shared pair (14/20 for CBO and 40/60 for Ce unless configured).
+With [named limits](../rules/coupling.md#namespace-limits), the most specific pair applies. Other namespaces use the shared pair (14/20 for CBO and 40/60 for Ce unless configured) under `selection: all` and are skipped under `selection: named`.
 
 **Ce** limits outgoing dependencies alone. A level runs once you write a limit for it or `enabled: true`; limits go under `class` and `namespace`, not at rule level. See [Accept popularity, limit outgoing dependencies](../rules/coupling.md#accept-popularity).
 

@@ -1656,7 +1656,7 @@ CSV или scalar не заменяют список. Null не превраща
 одной canonical option через aliases или `--rule-opt` в одном invocation отказывают.
 Точка в option address проходит только объявленный level slot, а не произвольный
 channel-keyed dictionary. `suppress_namespace_channels` maps пиши в YAML.
-Карту `namespace.limits` в `coupling.cbo` и `coupling.ce` тоже задавайте в YAML. Через `--rule-opt` можно менять только общие пороги.
+Карту `namespace.limits` в `coupling.cbo` и `coupling.ce` задавайте в YAML. Через `--rule-opt` можно менять общие пороги и режим (`--rule-opt=coupling.ce:namespace.selection=named`). Конфигурация проекта должна быть корректной и без этих параметров.
 
 Голое имя выбирает точный producer или channel, `X.*` — строгих потомков.
 Пара `channel-name:level` требует, чтобы именно объявленный channel code публиковался

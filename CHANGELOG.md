@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
+- Active `coupling.ce` and `coupling.cbo` namespace limits now require `namespace.selection` to make fallback coverage explicit. Add `selection: all` beside `limits` to preserve the previous behaviour, or `selection: named` to check only matched namespaces (#472).
+
 - `baseline:explain` now prints `recorded` instead of `accepted` for incomparable entries and stale suppressions on any subject. Invalid subjects, unknown channels and baseline load errors now return 3 even on empty input (previously 0) or partial input (previously 4). Only an exact inert entry can be inspected under a malformed key. Correct manually edited keys using the subject from the metrics report. Read `boundaries[].baseline.verdict` in JSON instead of parsing text (#418).
 - PHP adapters: add the optional fourth argument `?string $explainSubject = null` to `AnalysisPipelineInterface::analyze()` and forward it to observe one subject. Implement `BaselineRunInterface::explain(input, output, subject)` for partial reads; keep `measure()` complete-only for writers.
 - PHP callers constructing `RuleExecutionResult`: replace `executionIdentity: $id` with `execution: ['identity' => $id, 'decisions' => []]`. This keeps observed decisions tied to the execution that produced them. Omit the argument for a combined result.

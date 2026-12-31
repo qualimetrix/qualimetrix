@@ -34,7 +34,7 @@ final class OptionActivityResolutionTest extends TestCase
     {
         $metadata = [new RuleMetadata('coupling.ce', EfferentOptions::class, '', [], true)];
         $layer = static fn(string $source, array $limits): array => [
-            'source' => $source, 'values' => ['rules' => ['coupling.ce' => ['namespace' => ['limits' => $limits]]]],
+            'source' => $source, 'values' => ['rules' => ['coupling.ce' => ['namespace' => ['selection' => 'all', 'limits' => $limits]]]],
         ];
         $pair = ['warning' => 3, 'error' => 5];
         $document = ResolvedOptionsFixture::document([
@@ -58,7 +58,7 @@ final class OptionActivityResolutionTest extends TestCase
     {
         $metadata = [new RuleMetadata('coupling.ce', EfferentOptions::class, '', [], true)];
         $layer = static fn(array|false $pair): array => [
-            'source' => 'config', 'values' => ['rules' => ['coupling.ce' => ['namespace' => ['limits' => ['exact:App' => $pair]]]]],
+            'source' => 'config', 'values' => ['rules' => ['coupling.ce' => ['namespace' => ['selection' => 'all', 'limits' => ['exact:App' => $pair]]]]],
         ];
         $document = ResolvedOptionsFixture::document([
             $layer(['warning' => 3, 'error' => 5]), $layer(false), $layer(false),

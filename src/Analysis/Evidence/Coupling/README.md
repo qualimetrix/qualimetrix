@@ -62,6 +62,7 @@ Coupling/
 │   ├── NamespaceBand.php
 │   ├── NamespaceLimit.php
 │   ├── NamespaceLimits.php
+│   ├── NamespaceSelection.php
 │   └── ReadsNamespaceLimits.php
 ├── Rfc/
 │   ├── RfcBodyResponses.php
@@ -624,6 +625,9 @@ class's fallback, `NamespaceBand` selects the pair and
 `LimitedCoupling` supplies the shared audit switch and scope heads.
 `NamespaceLimits` validates selector spelling even on removals. Configuration
 consumes `false` at the exact key and retains the removal writer.
+`NamespaceSelection` checks the mode after activation, independently for the
+project and invocation. A null result of `NamespaceBand::forNamespace()` skips
+the subject before admission and comparison.
 `NamespaceLimits` validates complete pairs in every layer and picks exact
 before deepest subtree. A resolved pair opts the namespace level in, unless
 disabled. `LimitAudit` tests every selector against the canonical aggregates

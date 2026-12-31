@@ -45,7 +45,7 @@ It reads source code and never runs or edits it. It does not check types, track 
 
 ## Rules
 
-For `coupling.cbo` and `coupling.ce`, set `namespace.limits` by `'exact:App\Billing'` or `'subtree:App'` with both `warning` and `error`. Write `false` at the same key to remove an inherited pair; `null` keeps it. Exact wins, then deepest subtree. Each namespace is measured separately; others use the shared limits. Check `coupling.unmatched-cbo-limit`, `coupling.unmatched-ce-limit` and `projectScope.unjudgedValues`.
+For `coupling.cbo` and `coupling.ce`, set `namespace.limits` by `'exact:App\Billing'` or `'subtree:App'` with both `warning` and `error`. Write `false` at the same key to remove an inherited pair; `null` keeps it. Exact wins, then deepest subtree. Set `namespace.selection` to `all` for shared fallback limits or `named` to check only matching namespaces. Check `coupling.unmatched-cbo-limit`, `coupling.unmatched-ce-limit` and `projectScope.unjudgedValues`.
 
 Rules run by default unless marked *off*. Your own rules are limited to computed metrics; there is no plugin API for them. Thresholds are in [Default Thresholds](https://qualimetrix.dev/reference/default-thresholds.md). `qmx rules` prints the options of each rule.
 

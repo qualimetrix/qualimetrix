@@ -116,7 +116,7 @@ final class PreparedSelectionTest extends TestCase
         $root = AbsolutePath::fromString($this->dir);
         $this->fixture = PreparedAnalysis::start($root, [AbsolutePath::fromString($this->dir . '/src')], [
             'only_rules' => ['coupling.ce'],
-            'rules' => ['coupling.ce' => ['class' => ['threshold' => 20], 'namespace' => ['limits' => ['subtree:App\Tests' => ['warning' => 1, 'error' => 2]]]]],
+            'rules' => ['coupling.ce' => ['class' => ['threshold' => 20], 'namespace' => ['selection' => 'all', 'limits' => ['subtree:App\Tests' => ['warning' => 1, 'error' => 2]]]]],
         ], static function (\Symfony\Component\DependencyInjection\ContainerBuilder $container): void {
             $container->getAlias(ThresholdDirectiveAuditInterface::class)->setPublic(true);
         });

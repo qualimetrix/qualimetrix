@@ -128,6 +128,10 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
 
     private function namespaceFinding(SymbolInfo $info, AnalysisContext $context, NamespaceEfferentOptions $options, ChannelDeclaration $declaration): ?Finding
     {
+        $options = $options->forNamespace($info->symbolPath->namespace ?? '');
+        if ($options === null) {
+            return null;
+        }
         $subject = $info->subject ?? MetricSubject::aggregate($info->symbolPath);
         $metrics = $context->metrics->get($info->symbolPath);
         if (!$this->admitSubject($context, $subject, $declaration, (static function () use ($metrics): iterable {
@@ -138,7 +142,7 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
         }
 
         $ce = (int) $metrics->require(MetricName::COUPLING_CE_OWN);
-        $options = $this->getEffectiveOptions($context, $options->forNamespace($info->symbolPath->namespace ?? ''), $subject);
+        $options = $this->getEffectiveOptions($context, $options, $subject);
 
         $severity = $options->getSeverity($ce);
         $context->compared(self::NAME, $subject, $severity);

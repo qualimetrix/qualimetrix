@@ -1728,6 +1728,17 @@
                                     ],
                                     "minimum": 0
                                 },
+                                "selection": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "enum": [
+                                        "all",
+                                        "named",
+                                        null
+                                    ]
+                                },
                                 "warning": {
                                     "type": [
                                         "integer",
@@ -2442,6 +2453,17 @@
                                 },
                                 "limits": {
                                     "$ref": "#/definitions/f36f4c7810e8"
+                                },
+                                "selection": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "enum": [
+                                        "all",
+                                        "named",
+                                        null
+                                    ]
                                 },
                                 "warning": {
                                     "type": [

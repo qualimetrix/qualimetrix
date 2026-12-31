@@ -43,6 +43,12 @@ final readonly class CboOptions extends LimitedCoupling
         }
         try {
             $namespace = NamespaceCboOptions::fromResolved($config->atLevel('namespace'));
+            $authored = $config->authored();
+            $project = $authored->projectPolicy();
+            if ($project !== $authored) {
+                NamespaceCboOptions::fromResolved($project->atLevel('namespace'))->validateSelection($project);
+            }
+            $namespace->validateSelection($authored);
         } catch (RuleOptionRefusal $refusal) {
             throw $refusal->under('namespace');
         }

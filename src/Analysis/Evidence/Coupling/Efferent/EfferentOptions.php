@@ -40,15 +40,28 @@ final readonly class EfferentOptions extends LimitedCoupling
             throw $refusal->under('class');
         }
         try {
-            $namespace = NamespaceEfferentOptions::fromResolved($config->atLevel('namespace'));
+            $authored = $config->authored();
+            $project = $authored->projectPolicy();
+            if ($project !== $authored) {
+                self::authoredNamespace($project);
+            }
+            $namespace = self::authoredNamespace($authored);
         } catch (RuleOptionRefusal $refusal) {
             throw $refusal->under('namespace');
         }
 
         return new self(
             new ClassEfferentOptions(self::isLevelOn($config, 'class', $class), $class->warning, $class->error),
-            new NamespaceEfferentOptions(self::isLevelOn($config, 'namespace', $namespace), $namespace->warning, $namespace->error, $namespace->limits),
+            new NamespaceEfferentOptions($config->boolean('enabled', true) && $namespace->enabled, $namespace->warning, $namespace->error, $namespace->limits),
         );
+    }
+
+    private static function authoredNamespace(ResolvedRuleOptionValues $config): NamespaceEfferentOptions
+    {
+        $level = NamespaceEfferentOptions::fromResolved($config->atLevel('namespace'));
+        $band = new NamespaceEfferentOptions(self::isLevelOn($config, 'namespace', $level), $level->warning, $level->error, $level->limits);
+        $band->validateSelection($config);
+        return $band;
     }
 
     /**

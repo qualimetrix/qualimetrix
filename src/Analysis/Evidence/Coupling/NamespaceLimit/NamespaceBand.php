@@ -30,7 +30,7 @@ abstract readonly class NamespaceBand extends NamespaceThresholds implements Lev
 
     protected function comparison(?string $namespace): array
     {
-        $band = $namespace === null ? $this : $this->forNamespace($namespace);
+        $band = $namespace === null ? $this : ($this->forNamespace($namespace) ?? $this);
         return [
             'warning' => $band->warning,
             'error' => $band->error,
@@ -45,19 +45,29 @@ abstract readonly class NamespaceBand extends NamespaceThresholds implements Lev
         return $this->isEnabled() && $this->limits->entries !== [];
     }
 
+    public function validateSelection(ResolvedRuleOptionValues $config): void
+    {
+        if ($this->isEnabled() && $config->boolean('enabled', true)) {
+            $this->limits->selection->validate($config);
+        }
+    }
+
     /** @return list<string> */
     public function limitHeads(): array
     {
         return $this->limits->heads();
     }
 
-    public function forNamespace(string $name): static
+    public function forNamespace(string $name): ?static
     {
         $limit = $this->limits->winner($name);
-        return $limit === null ? $this : $this->selected(
+        if ($limit === null) {
+            return $this->limits->selection->mode === 'named' ? null : $this;
+        }
+        return $this->selected(
             $limit->warning,
             $limit->error,
-            new NamespaceLimits([], $limit->sources, $limit->pattern->definition->display()),
+            new NamespaceLimits([], $limit->sources, $limit->pattern->definition->display(), $this->limits->selection),
         );
     }
 

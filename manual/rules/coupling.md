@@ -368,6 +368,7 @@ Use `namespace.limits` in `coupling.cbo` or `coupling.ce` to change the two thre
 rules:
   coupling.ce:
     namespace:
+      selection: all
       limits:
         'subtree:App\Billing': {warning: 50, error: 70}
         'exact:App\Billing\Api': {warning: 10, error: 15}
@@ -377,7 +378,9 @@ rules:
 
 To remove one inherited pair, write `limits: {'exact:App\Billing': false}` under `namespace` in a later file. Use the same key, including the selector kind. Removing a missing pair emits a warning. A later file can add the pair again by supplying both thresholds.
 
-Give both nonnegative integer edges together, `warning` ≤ `error`. Equal edges give an error immediately. Later layers replace a pair at the same key; other keys survive. An empty map or null keeps the lower value. One pair enables the namespace check for **all** namespaces unless disabled explicitly. Others use the configured fallback (by default CBO 14/20, Ce 40/60). The CBO minimum class count still applies. Findings show the winning selector and threshold.
+Give both nonnegative integer edges together, `warning` ≤ `error`. Equal edges give an error immediately. Later layers replace a pair at the same key; other keys survive. An empty map or null keeps the lower value.
+
+An enabled level with pairs requires `selection`. Use `all` to check every namespace with the shared fallback (CBO 14/20, Ce 40/60 by default) wherever no pair matches. Use `named` to check only matching namespaces, ignoring the fallback. `selection` alone never enables a level. An active `named` level needs at least one pair. The CBO minimum class count still applies. Findings show the winning selector and threshold.
 
 `coupling.unmatched-cbo-limit` and `coupling.unmatched-ce-limit` warn once per selector matching no namespace with its own named type. A match counts even below the size minimum or behind a more specific limit. The producer selects its audit; `:namespace` alone selects only the measurement. Check `projectScope.unjudgedValues` for limits left undecided, including on partial runs, without usable PSR-4 data, beside possibly relevant excluded or generated code, or for misses written only by installed packages. A compatible unanalysed development root can withhold a check; include it to check the selector. The limits still apply to measured namespaces.
 

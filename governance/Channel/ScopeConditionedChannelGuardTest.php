@@ -166,10 +166,12 @@ final class ScopeConditionedChannelGuardTest extends TestCase
             rules:
               coupling.cbo:
                 namespace:
+                  selection: all
                   limits:
                     'exact:Sample\Absent': {warning: 2, error: 4}
               coupling.ce:
                 namespace:
+                  selection: all
                   limits:
                     'subtree:Sample\Absent': {warning: 2, error: 4}
               cohesion.lcom:

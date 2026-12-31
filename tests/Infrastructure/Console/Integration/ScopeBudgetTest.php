@@ -76,7 +76,7 @@ final class ScopeBudgetTest extends TestCase
         ], \JSON_THROW_ON_ERROR));
         $capture = $this->capture(entries: 500_000, bytes: 100_000_000, configuredNamespaces: [], policy: [
             'only_rules' => ['coupling.ce'],
-            'rules' => ['coupling.ce' => ['namespace' => ['limits' => ['subtree:App' => ['warning' => 3, 'error' => 4]]]]],
+            'rules' => ['coupling.ce' => ['namespace' => ['selection' => 'all', 'limits' => ['subtree:App' => ['warning' => 3, 'error' => 4]]]]],
         ]);
         self::assertInstanceOf(AnalysisObservation::class, $capture);
         self::assertSame(['declared' => true, 'available' => ['App' => false]], $capture->roster->scope->namespaceHeads);

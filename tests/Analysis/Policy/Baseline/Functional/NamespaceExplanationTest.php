@@ -24,6 +24,7 @@ final class NamespaceExplanationTest extends TestCase
         rules:
           coupling.ce:
             namespace:
+              selection: all
               limits:
                 'subtree:App': {warning: 1, error: 1}
                 'exact:App\Billing': {warning: 2, error: 3}
@@ -88,7 +89,7 @@ final class NamespaceExplanationTest extends TestCase
     #[Test]
     public function itTracksReplacementAxesShorthandAndDisabledLevels(): void
     {
-        file_put_contents('qmx.yaml', "imports: [policy.yaml]\nrules:\n  coupling.ce:\n    namespace:\n      limits:\n        'exact:App\\Billing': {warning: 1, error: 4}\n");
+        file_put_contents('qmx.yaml', "imports: [policy.yaml]\nrules:\n  coupling.ce:\n    namespace:\n      selection: all\n      limits:\n        'exact:App\\Billing': {warning: 1, error: 4}\n");
         $ce = $this->explain(['--channel' => 'coupling.ce'])['decisions'][0];
         self::assertSame('warning', $ce['evaluation']);
         self::assertSame(4, $ce['next']['value']);
