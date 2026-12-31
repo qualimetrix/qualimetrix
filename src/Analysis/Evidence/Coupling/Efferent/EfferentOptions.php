@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Coupling\Efferent;
 
 use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\LimitedCoupling;
+use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\NamespaceObligations;
 use Qualimetrix\Analysis\Finding\Contract\Rule\HierarchicalOptionsQueries;
 use Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
@@ -27,10 +28,15 @@ final readonly class EfferentOptions extends LimitedCoupling
         return $this->namespace;
     }
 
+    public const string AUDIT = 'coupling.unmatched-ce-limit';
+
     public function __construct(
         public ClassEfferentOptions $class = new ClassEfferentOptions(),
         public NamespaceEfferentOptions $namespace = new NamespaceEfferentOptions(),
-    ) {}
+        NamespaceObligations $obligations = new NamespaceObligations(),
+    ) {
+        parent::__construct($obligations);
+    }
 
     public static function fromResolved(ResolvedRuleOptionValues $config): self
     {
@@ -47,9 +53,10 @@ final readonly class EfferentOptions extends LimitedCoupling
             throw $refusal->under('namespace');
         }
 
+        $required = $namespace;
         if ($project !== $authored) {
             try {
-                self::authoredNamespace($project);
+                $required = self::authoredNamespace($project);
             } catch (RuleOptionRefusal $refusal) {
                 throw $refusal->under('namespace')->inProject();
             }
@@ -57,6 +64,7 @@ final readonly class EfferentOptions extends LimitedCoupling
         return new self(
             new ClassEfferentOptions(self::isLevelOn($config, 'class', $class), $class->warning, $class->error),
             new NamespaceEfferentOptions($config->boolean('enabled', true) && $namespace->enabled, $namespace->warning, $namespace->error, $namespace->limits),
+            NamespaceObligations::resolve($config->producer, self::AUDIT, $required, $namespace),
         );
     }
 

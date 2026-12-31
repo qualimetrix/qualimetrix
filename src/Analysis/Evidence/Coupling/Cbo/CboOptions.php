@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Coupling\Cbo;
 
 use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\LimitedCoupling;
+use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\NamespaceObligations;
 use Qualimetrix\Analysis\Finding\Contract\Rule\HierarchicalOptionsQueries;
 
 use Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface;
@@ -29,10 +30,15 @@ final readonly class CboOptions extends LimitedCoupling
         return $this->namespace;
     }
 
+    public const string AUDIT = 'coupling.unmatched-cbo-limit';
+
     public function __construct(
         public ClassCboOptions $class = new ClassCboOptions(),
         public NamespaceCboOptions $namespace = new NamespaceCboOptions(),
-    ) {}
+        NamespaceObligations $obligations = new NamespaceObligations(),
+    ) {
+        parent::__construct($obligations);
+    }
 
     public static function fromResolved(ResolvedRuleOptionValues $config): self
     {
@@ -49,18 +55,29 @@ final readonly class CboOptions extends LimitedCoupling
         } catch (RuleOptionRefusal $refusal) {
             throw $refusal->under('namespace');
         }
-        if ($project !== $authored) {
-            try {
-                NamespaceCboOptions::fromResolved($project->atLevel('namespace'))->validateSelection($project);
-            } catch (RuleOptionRefusal $refusal) {
-                throw $refusal->under('namespace')->inProject();
-            }
-        }
+        $required = $project === $authored ? $namespace : self::projectNamespace($project);
+        $obligations = NamespaceObligations::resolve(
+            $config->producer,
+            self::AUDIT,
+            $project->boolean('enabled', true) ? $required : null,
+            $authored->boolean('enabled', true) ? $namespace : null,
+        );
         if (!$config->boolean('enabled', true)) {
             $class = new ClassCboOptions(enabled: false, warning: $class->warning, error: $class->error, scope: $class->scope);
             $namespace = new NamespaceCboOptions(enabled: false, warning: $namespace->warning, error: $namespace->error, minClassCount: $namespace->minClassCount, limits: $namespace->limits);
         }
-        return new self(class: $class, namespace: $namespace);
+        return new self(class: $class, namespace: $namespace, obligations: $obligations);
+    }
+
+    private static function projectNamespace(ResolvedRuleOptionValues $project): NamespaceCboOptions
+    {
+        try {
+            $required = NamespaceCboOptions::fromResolved($project->atLevel('namespace'));
+            $required->validateSelection($project);
+            return $required;
+        } catch (RuleOptionRefusal $refusal) {
+            throw $refusal->under('namespace')->inProject();
+        }
     }
 
     /** Root warning/error shorthands spread into both declared level bands. */

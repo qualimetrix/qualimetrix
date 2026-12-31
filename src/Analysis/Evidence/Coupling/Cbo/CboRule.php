@@ -46,7 +46,7 @@ use Qualimetrix\Core\Symbol\SymbolType;
 final class CboRule extends AbstractRule implements HierarchicalRuleInterface
 {
     public const string NAME = 'coupling.cbo';
-    public const string UNMATCHED = 'coupling.unmatched-cbo-limit';
+    public const string UNMATCHED = CboOptions::AUDIT;
 
     public const string DESCRIPTION = 'Checks CBO (Coupling Between Objects) for classes by default and namespaces on request';
     public const string DOCS_PAGE = 'rules/coupling.md';

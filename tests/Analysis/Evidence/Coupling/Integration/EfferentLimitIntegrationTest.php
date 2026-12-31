@@ -69,6 +69,27 @@ final class EfferentLimitIntegrationTest extends TestCase
     #[Test]
     #[TestWith(['coupling.ce'])]
     #[TestWith(['coupling.cbo'])]
+    public function itSeparatesProjectObligationsFromLocalMeasurements(string $rule): void
+    {
+        $this->write('qmx.yaml', "rules:\n  $rule:\n    class: {enabled: true}\n    namespace:\n      selection: all\n      limits:\n        'exact:App\\Lib': {warning: 2, error: 4}\n        'subtree:App': {warning: 3, error: 6}\n");
+        $input = ['--format' => 'json', '--only-rule' => [$rule]];
+        foreach (['namespace.selection=all', 'class.warning=1', 'namespace.selection=named'] as $override) {
+            $policy = $this->qmx(CheckCommand::class, $input + ['--rule-opt' => ["$rule:$override"]], 0)['policy'];
+            self::assertSame(3, $policy['required']);
+            $changed = $override === 'namespace.selection=named';
+            self::assertSame((int) $changed, $policy['skipped']);
+            $rows = array_column($policy['obligations'], null, 'key');
+            self::assertArrayHasKey('selector:exact:App\Lib', $rows);
+            self::assertArrayHasKey('selector:subtree:App', $rows);
+            self::assertSame($changed, $rows['local:measurement']['local'] ?? false);
+        }
+        $policy = $this->qmx(CheckCommand::class, ['--format' => 'json', '--only-rule' => ["$rule:class"]], 0)['policy'];
+        self::assertSame(3, $policy['skipped']);
+    }
+
+    #[Test]
+    #[TestWith(['coupling.ce'])]
+    #[TestWith(['coupling.cbo'])]
     public function itAttributesAnInvalidProjectBandToItsOwnWriters(string $rule): void
     {
         $this->write('base.yaml', "rules:\n  $rule:\n    namespace: {warning: 80}\n");
