@@ -14,8 +14,8 @@ use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader;
 use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineLoader;
 use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryExplanationService;
 use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryExplanationStatus;
-use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryRunFacts;
 use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryThresholdSources;
+use Qualimetrix\Infrastructure\Console\Answer\AnswerDelivery;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommandDefinition;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineRunInterface;
@@ -76,6 +76,7 @@ final class BaselineExplainCommand extends BaselineCommand
         BaselineCommandDefinition::addMeasuredRunInput($this);
 
         $this
+            ->addOption('format', null, InputOption::VALUE_REQUIRED, 'Output format (text, json)', 'text')
             ->addOption(
                 'baseline',
                 null,
@@ -92,7 +93,10 @@ final class BaselineExplainCommand extends BaselineCommand
                 'Prints, for every channel that either the baseline or the current run has'
                 . "\n" . 'something to say about: the level the baseline accepted and what is'
                 . "\n" . 'reported now, the threshold qmx.yaml configures, and any'
-                . "\n" . '`@qmx-threshold` annotation covering the symbol.',
+                . "\n" . '`@qmx-threshold` annotation covering the symbol.'
+                . "\n\n" . 'For namespaces, inspect own Ce, CBO and distance even below warning:'
+                . "\n" . '  bin/qmx baseline:explain \'ns:App\Billing\' src --channel=coupling.ce --format=json'
+                . "\n" . 'Incomplete analysis returns partial evidence and exit 4. Invalid input returns 3.',
             );
     }
 
@@ -103,21 +107,63 @@ final class BaselineExplainCommand extends BaselineCommand
 
     protected function doExecute(InputInterface $input, OutputInterface $output): int
     {
+        $delivery = new AnswerDelivery($this->refusalPresenter);
+        $format = $delivery->prepare($input, 'Unknown --format; expected text or json.');
         $subjectKey = CommandLineSpelling::requiredArgument($input, 'subject');
 
-        $channel = $this->readChannel($input);
+        $channel = self::readChannel($input);
 
         $baselinePath = self::baselinePath($input);
         $document = $baselinePath !== null ? $this->documentReader->preflight($baselinePath) : null;
 
-        $context = $this->baselineRun->measure($input, $output, self::writesNoBaseline());
-        if ($context->result()->measured->coverage->isIntentionallyEmpty()) {
-            BaselineExplanationRenderer::renderEmptyScope($output);
-
-            return self::SUCCESS;
-        }
+        $context = $this->baselineRun->explain($input, $output, $subjectKey);
+        $coverage = $context->coverage->analysis;
         $baseline = $document !== null ? $this->loader->load($document) : null;
 
+        $this->validateChannel($channel, $baseline);
+        $missing = $baseline === null ? '(none)' : 'not in the baseline';
+        $answer = new ExplanationAnswer($subjectKey, $context, $this->declarations);
+        $facts = $answer->facts();
+        $inert = $this->explanationService->inertOnly($subjectKey, $channel, $baseline, $facts);
+        $exit = $coverage->isComplete() ? self::SUCCESS : self::INCOMPLETE;
+        if ($inert !== null || $coverage->isIntentionallyEmpty()) {
+            $answer->publish($inert, $output, $format, $delivery, $missing);
+
+            return $exit;
+        }
+        $explanation = $this->explanationService->explain(
+            $subjectKey,
+            $channel,
+            $baseline,
+            new BoundaryThresholdSources(
+                $context->result()->directives->thresholdOverrides,
+                $this->configuredThresholds->resolve(),
+            ),
+            $facts,
+        );
+
+        if ($coverage->isComplete() && $explanation->status === BoundaryExplanationStatus::Unknown) {
+            throw ConfigurationRefusal::aboutCommandLineInput(
+                'subject',
+                \sprintf(
+                    'Unknown subject "%s": it is absent from both the current analysis and the baseline.',
+                    $subjectKey,
+                ) . self::spellingHint($explanation->canonicalSpelling),
+            );
+        }
+
+        $answer->publish($explanation, $output, $format, $delivery, $missing);
+
+        return $exit;
+    }
+
+    private static function spellingHint(?string $canonical): string
+    {
+        return $canonical === null ? '' : ' Canonical spelling: ' . $canonical . '.';
+    }
+
+    private function validateChannel(?FindingChannel $channel, ?Baseline $baseline): void
+    {
         // Addressability is checked here, not in readChannel(): the registry
         // side needs the computed-metric definitions this run just resolved,
         // and a channel absent from the registry can still be legitimate —
@@ -134,35 +180,6 @@ final class BaselineExplainCommand extends BaselineCommand
                 ),
             );
         }
-
-        $explanation = $this->explanationService->explain(
-            $subjectKey,
-            $channel,
-            $baseline,
-            new BoundaryThresholdSources(
-                $context->result()->directives->thresholdOverrides,
-                $this->configuredThresholds->resolve(),
-            ),
-            new BoundaryRunFacts(
-                $context->findings(),
-                $context->coverage,
-                $context->result()->measured->repository,
-            ),
-        );
-
-        if ($explanation->status === BoundaryExplanationStatus::Unknown) {
-            throw ConfigurationRefusal::aboutCommandLineInput(
-                'subject',
-                \sprintf(
-                    'Unknown subject "%s": it is absent from both the current analysis and the baseline.',
-                    $subjectKey,
-                ) . ($explanation->canonicalSpelling === null ? '' : ' Canonical spelling: ' . $explanation->canonicalSpelling . '.'),
-            );
-        }
-
-        BaselineExplanationRenderer::render($explanation, $output, $baseline !== null);
-
-        return self::SUCCESS;
     }
 
     private static function baselinePath(InputInterface $input): ?string
@@ -173,7 +190,7 @@ final class BaselineExplainCommand extends BaselineCommand
     }
 
     /** `null` when `--channel` was not given at all, which means "every channel". */
-    private function readChannel(InputInterface $input): ?FindingChannel
+    private static function readChannel(InputInterface $input): ?FindingChannel
     {
         $raw = CommandLineSpelling::option($input, 'channel');
 
@@ -215,7 +232,7 @@ final class BaselineExplainCommand extends BaselineCommand
         }
 
         foreach ($baseline->inertEntries as $entry) {
-            if ($entry->identity?->channel->code === $channel->code) {
+            if ($entry->channelKey === $channel->code) {
                 return true;
             }
         }

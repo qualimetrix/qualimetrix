@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Answer;
 
+use BackedEnum;
 use Closure;
 use Exception;
 use InvalidArgumentException;
+use JsonSerializable;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
@@ -31,22 +34,7 @@ final readonly class AnswerDelivery
 
         $this->refusalPresenter->beginInvocation()->format = $format;
         try {
-            OutputHelper::observeInputs($input, $this->refusalPresenter->channels());
-            $format = self::option($input, 'format') ?? '';
-            if (!\in_array($format, self::SUPPORTED_FORMATS, true)) {
-                // A refusal like any other the command raises later: the
-                // carrier lets one `catch` clause own presentation instead of
-                // every check duplicating the JSON/text branch inline.
-                throw ConfigurationRefusal::aboutCommandLineInput(
-                    '--format',
-                    \sprintf(
-                        'Unknown format "%s". Supported formats: %s.',
-                        $format,
-                        implode(', ', self::SUPPORTED_FORMATS),
-                    ),
-                );
-            }
-
+            $format = $this->prepare($input);
             return $answer($format);
         } catch (ConfigurationRefusal $refusal) {
             // First clause: the carrier is a RuntimeException, and the
@@ -83,10 +71,64 @@ final readonly class AnswerDelivery
         }
     }
 
+    /** @return 'text'|'json' */
+    public function prepare(InputInterface $input, ?string $unknownFormat = null): string
+    {
+        OutputHelper::observeInputs($input, $this->refusalPresenter->channels());
+        $format = self::option($input, 'format') ?? '';
+        if (!\in_array($format, self::SUPPORTED_FORMATS, true)) {
+            // A refusal like any other the command raises later: the
+            // carrier lets one `catch` clause own presentation instead of
+            // every check duplicating the JSON/text branch inline.
+            throw ConfigurationRefusal::aboutCommandLineInput(
+                '--format',
+                $unknownFormat ?? \sprintf(
+                    'Unknown format "%s". Supported formats: %s.',
+                    $format,
+                    implode(', ', self::SUPPORTED_FORMATS),
+                ),
+            );
+        }
+
+        return $format;
+    }
+
     /** @return Closure(Closure): void */
     public function inputProtection(OutputInterface $output, string $format): Closure
     {
         return OutputHelper::inputProtection($output, $this->refusalPresenter->channels(), $format);
+    }
+
+    /** @return array{kind: string, name: ?string, imported_by: ?array<string, mixed>} */
+    public static function sourceDocument(ConfigurationOrigin|string $source): array
+    {
+        return $source instanceof ConfigurationOrigin ? \Qualimetrix\Infrastructure\Console\Refusal\RefusalEnvelope::sourceDocument($source)
+            : ['kind' => $source, 'name' => null, 'imported_by' => null];
+    }
+
+    public static function sourceText(ConfigurationOrigin|string $source): string
+    {
+        return $source instanceof ConfigurationOrigin ? $source->describe() : $source;
+    }
+
+    /** @param array<string, mixed> $document */
+    public static function encode(array $document): string
+    {
+        return \Qualimetrix\Reporting\Publication\PublishedUtf8::encodeJsonObject(array_map(self::scalarTree(...), $document), \JSON_UNESCAPED_SLASHES | \JSON_PRESERVE_ZERO_FRACTION);
+    }
+
+    private static function scalarTree(mixed $value): mixed
+    {
+        if ($value instanceof BackedEnum) {
+            return $value->value;
+        }
+        if ($value instanceof JsonSerializable) {
+            $value = $value->jsonSerialize();
+        }
+        if (\is_object($value)) {
+            $value = get_object_vars($value);
+        }
+        return \is_array($value) ? array_map(self::scalarTree(...), $value) : $value;
     }
 
     public function publish(OutputInterface $output, string $format, string $content): void

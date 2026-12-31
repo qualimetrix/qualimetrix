@@ -25,6 +25,7 @@ final class JsonEncodingPopulationTest extends TestCase
 {
     /** @var array<class-string, string> */
     private const array OWNERS = [
+        \Qualimetrix\Infrastructure\Console\Baseline\Explanation\ControlExplanation::class => 'Only numeric metric values are encoded for round-trip text.',
         \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Configuration\HealthFormulaExcluder::class => 'Only finite positive float weights from native ConstantNode values checked by WeightedHealthFormula::weightOf are encoded, preserving the JSON fraction.',
         \Qualimetrix\Analysis\Configuration\EditorSchema\DefinitionPool::class => 'Encodes declaration-derived schema subtrees only to fingerprint them; no analysed source reaches it and invalid bytes throw.',
         \Qualimetrix\Analysis\Configuration\EditorSchema\EditorSchemaJson::class => 'Encodes the editor schema from section declarations at generation time, never during an analysis; invalid bytes throw.',

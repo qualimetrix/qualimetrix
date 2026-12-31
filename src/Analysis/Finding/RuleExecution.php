@@ -64,10 +64,18 @@ final class RuleExecution implements RuleExecutionInterface
             $published = [...$published, ...$this->publication->published($ruleName, $ruleFindings, $enablement, $restrictToProducer, $removed)];
         }
 
-        $levelActivity = $this->publication->levelActivity();
-
-        $result = $this->publication->complete($produced, $published, $levelActivity, $removed, $enablement);
-        return new RuleExecutionResult($result->produced, $result->published, $result->exclusions, $result->levelActivity, $result->selection, $population->freeze(), $identity);
+        return new RuleExecutionResult(
+            $produced,
+            $published,
+            $this->publication->exclusions(),
+            $this->publication->levelActivity(),
+            new Contract\Selection\SelectionTrace($removed, $enablement->notRun()),
+            $population->freeze(),
+            [
+                'identity' => $identity,
+                'decisions' => $watch?->observation === null ? [] : $this->publication->namespaceDecisions()->collect($watch->observation),
+            ],
+        );
     }
 
     /**

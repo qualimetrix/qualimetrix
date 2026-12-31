@@ -165,6 +165,41 @@ final class AnalysisPipelineIntegrationTest extends TestCase
     }
 
     #[Test]
+    public function itObservesOnlyOneNamespaceWithoutChangingOrReusingItsExecution(): void
+    {
+        $directory = sys_get_temp_dir() . '/qmx-decision-' . bin2hex(random_bytes(8));
+        mkdir($directory);
+        $root = AbsolutePath::fromString($directory)->canonicalize();
+        file_put_contents($directory . '/A.php', '<?php namespace App; class A { public \Other\B $b; } namespace Other; class B {}');
+        try {
+            $fixture = \Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis::start($root, [$root], [
+                'rules' => ['coupling.ce' => ['namespace' => ['threshold' => 1]]],
+            ]);
+            $pipeline = $fixture->container()->get(AnalysisPipelineInterface::class);
+            self::assertInstanceOf(AnalysisPipelineInterface::class, $pipeline);
+            $configuration = $fixture->prepared()->runConfiguration;
+            $first = $pipeline->analyze($configuration, explainSubject: 'ns:App')->ruleExecution;
+            self::assertNotNull($first);
+            self::assertSame('error', $first->decisions['coupling.ce']->evaluation);
+            self::assertSame('disabled', $first->decisions['coupling.cbo']->selection['state']);
+            $second = $pipeline->analyze($configuration, explainSubject: 'ns:Other')->ruleExecution;
+            self::assertNotNull($second);
+            self::assertSame('below', $second->decisions['coupling.ce']->evaluation);
+            self::assertSame([], $first->merge($second)->decisions);
+            $ordinary = $pipeline->analyze($configuration)->ruleExecution;
+            self::assertNotNull($ordinary);
+            self::assertSame([], $ordinary->decisions);
+            self::assertEquals($ordinary->published, $first->published);
+        } finally {
+            if (isset($fixture)) {
+                $fixture->close();
+            }
+            unlink($directory . '/A.php');
+            rmdir($directory);
+        }
+    }
+
+    #[Test]
     public function itWithdrawsOnlyTheChangedCopyAfterAnEditBetweenCollectionAndInspection(): void
     {
         $directory = sys_get_temp_dir() . '/qmx-version-recheck-' . bin2hex(random_bytes(8));

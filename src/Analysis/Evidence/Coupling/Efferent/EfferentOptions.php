@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\Coupling\Efferent;
 
-use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\LimitAudit;
+use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\LimitedCoupling;
 use Qualimetrix\Analysis\Finding\Contract\Rule\HierarchicalOptionsQueries;
 use Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface;
-use Qualimetrix\Analysis\Finding\Contract\Rule\NamespaceLimitOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionRefusal;
@@ -19,23 +18,13 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
  * The levels take their numbers separately: one counts what a class depends on,
  * the other what a whole namespace does, so no number suits both.
  */
-final readonly class EfferentOptions implements NamespaceLimitOptionsInterface
+final readonly class EfferentOptions extends LimitedCoupling
 {
     use HierarchicalOptionsQueries;
 
-    public static function audit(string $producer, string $channel): LimitAudit
+    protected function namespaceOptions(): NamespaceEfferentOptions
     {
-        return new LimitAudit($producer, $channel);
-    }
-
-    public function namespaceLimitsEnabled(): bool
-    {
-        return $this->namespace->enabled && $this->namespace->limits->entries !== [];
-    }
-
-    public function namespaceLimitHeads(): array
-    {
-        return $this->namespace->limits->heads();
+        return $this->namespace;
     }
 
     public function __construct(

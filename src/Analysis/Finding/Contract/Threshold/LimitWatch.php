@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Finding\Contract\Threshold;
 
+use Closure;
+use Qualimetrix\Analysis\Finding\Contract\Control\ObservedLimits;
 use Qualimetrix\Analysis\Finding\Contract\Population\PopulationIdentity;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdBoundary;
 use Qualimetrix\Core\Symbol\MetricSubject;
@@ -28,7 +30,7 @@ final class LimitWatch
     private array $notAdmitted = [];
 
     /** @param array<string, list<MetricSubject>> $subjectsByProducer */
-    public function __construct(array $subjectsByProducer)
+    public function __construct(array $subjectsByProducer, public readonly ?ObservedLimits $observation = null)
     {
         $watched = [];
         foreach ($subjectsByProducer as $producer => $subjects) {
@@ -46,6 +48,12 @@ final class LimitWatch
         if (isset($this->watched[$producer][$key])) {
             $this->limits[$producer][$key] = $boundaries;
         }
+    }
+
+    /** @param Closure(string): (int|float|null) $measurement */
+    public static function forSubject(string $subject, Closure $measurement): self
+    {
+        return new self([], new ObservedLimits($subject, $measurement));
     }
 
     public function recordNotAdmitted(string $producer, PopulationIdentity $identity): void

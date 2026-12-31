@@ -50,6 +50,12 @@ trait RulePopulationDeclarations
     }
 
     /** @param non-empty-list<string> $keys */
+    protected static function judgingNamespaceControl(string $own, array $keys, SymbolLevel $level, SymbolLevel ...$moreLevels): ChannelDeclaration
+    {
+        return ChannelDeclaration::judging(WorseDirection::Higher, JudgedMetrics::of(...$keys)->explainingNamespace($own), $level, ...$moreLevels);
+    }
+
+    /** @param non-empty-list<string> $keys */
     protected static function judgingLower(array $keys, SymbolLevel $level, SymbolLevel ...$moreLevels): ChannelDeclaration
     {
         return ChannelDeclaration::judging(WorseDirection::Lower, JudgedMetrics::of(...$keys), $level, ...$moreLevels);

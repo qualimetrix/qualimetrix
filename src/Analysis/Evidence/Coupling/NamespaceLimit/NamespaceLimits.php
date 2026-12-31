@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\ConfiguredValueWriters;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedMapInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Evidence\Coupling\Configuration\FrameworkNamespaceSelectorParser;
+use Qualimetrix\Analysis\Evidence\Coupling\Configuration\ThresholdSources;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape;
 use Qualimetrix\Core\Pattern\NamespaceMatcher;
@@ -19,7 +20,19 @@ use Qualimetrix\Core\Pattern\SelectorKind;
 final readonly class NamespaceLimits
 {
     /** @param list<NamespaceLimit> $entries */
-    public function __construct(public array $entries = []) {}
+    public function __construct(
+        public array $entries = [],
+        public ThresholdSources $sources = new ThresholdSources(),
+        public ?string $selector = null,
+    ) {}
+
+    public function overridden(int|float|null $warning, int|float|null $error): self
+    {
+        if ($warning === null && $error === null) {
+            return $this;
+        }
+        return new self($this->entries, $this->sources->overridden($warning, $error), $this->selector);
+    }
 
     /** @param array<string, RuleOptionShape> $extra */
     public static function keys(array $extra): RuleOptionKeySet
@@ -46,10 +59,11 @@ final readonly class NamespaceLimits
         });
     }
 
-    public static function read(?ResolvedMapInterface $map): self
+    public static function read(?ResolvedMapInterface $map, ?ResolvedValueInterface $warning = null, ?ResolvedValueInterface $error = null): self
     {
+        $sources = ThresholdSources::resolved($warning, $error);
         if ($map === null) {
-            return new self();
+            return new self([], $sources);
         }
         $patterns = [];
         $entries = [];
@@ -65,7 +79,7 @@ final readonly class NamespaceLimits
         } catch (InvalidArgumentException $exception) {
             $map->refuse(self::location($map) . ': ' . $exception->getMessage());
         }
-        return new self($entries);
+        return new self($entries, $sources);
     }
 
     private static function location(ResolvedValueInterface $value): string
@@ -96,7 +110,13 @@ final readonly class NamespaceLimits
         if (!\is_int($warning) || !\is_int($error) || $warning > $error) {
             $body->refuse(self::location($body) . ': Supply both warning and error in each namespace limit, with warning less than or equal to error.');
         }
-        return new NamespaceLimit($pattern, $warning, $error, ConfiguredValueWriters::fromProvenance($body->contributors()));
+        return new NamespaceLimit(
+            $pattern,
+            $warning,
+            $error,
+            ConfiguredValueWriters::fromProvenance($body->contributors()),
+            ThresholdSources::resolved($body->get('warning'), $body->get('error')),
+        );
     }
 
     public function hasDifferentWarning(int $warning): bool

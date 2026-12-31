@@ -200,7 +200,7 @@ final class HistoricalTestPathsTest extends TestCase
     {
         $paths = TestTree::filesIn('tests/Analysis/Policy/Baseline', static fn(string $name): bool => true);
         self::assertSame(
-            'c788929b8c1948cddd82d880aab73ed8cd015e54f84dbb78c265cd846453373d',
+            'b0b7ef43d1ec69f2f6d6939b5e6e80dcc5856352de5e4488df6fc0364004a08c',
             hash('sha256', implode("\n", $paths) . "\n"),
         );
     }

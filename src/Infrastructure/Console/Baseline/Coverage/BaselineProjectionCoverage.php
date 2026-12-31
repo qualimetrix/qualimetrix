@@ -13,6 +13,7 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectTreeQueryInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult;
 use Qualimetrix\Reporting\FindingProjection\Contract\FindingProjectionOptions;
+use Qualimetrix\Reporting\Formatter\Text\CoverageNarrator;
 
 /** Builds fresh comparison facts for baseline commands and check projection. */
 final readonly class BaselineProjectionCoverage
@@ -46,5 +47,25 @@ final readonly class BaselineProjectionCoverage
             $this->projectTree,
             $result->subjectCoverage,
         );
+    }
+
+    /** @return list<array{path: string, kind: string, message: string}> */
+    public function failureReasons(MeasuredRunResult $result, RunConfiguration $configuration): array
+    {
+        $reasons = [];
+        foreach ($result->coverage->failures as $failure) {
+            $reasons[] = ['path' => $failure->path->value(), 'kind' => $failure->kind->value, 'message' => \Qualimetrix\Infrastructure\Console\CheckReport\Assembly\ReportCoverageProjection::failureMessage($failure->message, $configuration->projectRoot)];
+        }
+        return $reasons;
+    }
+
+    public function emptyScopeMessage(MeasuredRunResult $result, RunConfiguration $configuration): ?string
+    {
+        $coverage = $result->coverage;
+        if (!$coverage->isIntentionallyEmpty()) {
+            return null;
+        }
+
+        return CoverageNarrator::describe(\Qualimetrix\Infrastructure\Console\CheckReport\Assembly\ReportCoverageProjection::of($result, $configuration->projectRoot));
     }
 }

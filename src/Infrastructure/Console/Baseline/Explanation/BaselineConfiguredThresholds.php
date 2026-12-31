@@ -20,6 +20,8 @@ use Throwable;
  * The `qmx.yaml` half of what `baseline:explain` prints: the warning boundary
  * each channel is configured with, keyed by channel name and then by the level
  * the number applies at.
+ * Namespace controls with observed decisions use their own selected band
+ * instead of this level-wide fallback.
  *
  * **Why this class reads what levels a channel declares.** A channel reports at
  * every level its declaration names, and the boundaries of two levels of one

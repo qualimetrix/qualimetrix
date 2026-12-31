@@ -53,19 +53,21 @@ use SplFileInfo;
 #[CoversClass(RuleOptionKeySet::class)]
 final class RuleOptionKeyDeclarationCoverageTest extends TestCase
 {
+    /** @var list<string> */
+    private static array $unparseable = [];
+
     /**
-     * A file that names the contract but cannot be parsed would leave a hole
-     * in the sweep this size, and the sweep would still report success.
+     * An unparseable candidate could hide either a direct implementation or an inherited one.
      */
     #[Test]
     public function itSweepsEveryFileThatCouldHoldAnImplementation(): void
     {
-        $unparseable = self::unparseableFilesNamingTheContract();
+        self::population();
 
         self::assertSame(
             [],
-            $unparseable,
-            'A file naming the option-key contract must parse, or the population sweep silently misses it',
+            self::$unparseable,
+            'Every option-key candidate must parse, or the population sweep silently misses it',
         );
     }
 
@@ -346,13 +348,14 @@ final class RuleOptionKeyDeclarationCoverageTest extends TestCase
             $ast = self::parse($code);
 
             if ($ast === null) {
+                self::$unparseable[] = $file;
                 continue;
             }
 
             $ast = (new NodeTraverser(new NameResolver()))->traverse($ast);
 
             foreach ($finder->findInstanceOf($ast, Class_::class) as $node) {
-                if (!self::implementsTheContract($node)) {
+                if ($node->isAbstract() || !self::implementsTheContract($node)) {
                     continue;
                 }
 
@@ -442,31 +445,8 @@ final class RuleOptionKeyDeclarationCoverageTest extends TestCase
     }
 
     /**
-     * Files that cannot be parsed *and* name the contract. The tree carries
-     * fixtures that are invalid PHP on purpose, so a parse failure is not by
-     * itself a defect — a parse failure in a file that could hold an
-     * implementation is.
-     *
-     * @return list<string>
-     */
-    private static function unparseableFilesNamingTheContract(): array
-    {
-        $unparseable = [];
-
-        foreach (self::candidateFiles() as $file => $code) {
-            if (self::parse($code) === null) {
-                $unparseable[] = $file;
-            }
-        }
-
-        return $unparseable;
-    }
-
-    /**
-     * Every file whose text mentions the contract at all — a class cannot
-     * implement an interface without naming it or its alias in the same file,
-     * so this prefilter cannot hide an implementation, and it keeps the sweep
-     * to under a second.
+     * A concrete owner can inherit its option contract without naming the
+     * interface. Resolve the parent after imports and aliases are expanded.
      *
      * @return array<string, string> path relative to the project root => source
      */
@@ -493,7 +473,7 @@ final class RuleOptionKeyDeclarationCoverageTest extends TestCase
 
                 $code = file_get_contents($file->getPathname());
 
-                if ($code === false || !str_contains($code, 'OptionsInterface')) {
+                if ($code === false || (!str_contains($code, 'OptionsInterface') && stripos($code, 'extends') === false)) {
                     continue;
                 }
 
@@ -522,6 +502,12 @@ final class RuleOptionKeyDeclarationCoverageTest extends TestCase
 
     private static function implementsTheContract(Class_ $node): bool
     {
+        if ($node->extends !== null) {
+            $parent = $node->extends->toString();
+            if (is_a($parent, RuleOptionsInterface::class, true) || is_a($parent, LevelOptionsInterface::class, true)) {
+                return true;
+            }
+        }
         foreach ($node->implements as $interface) {
             $name = $interface->toString();
 

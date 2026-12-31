@@ -150,6 +150,7 @@ final class ThresholdAwareOptionsFieldPreservationTest extends TestCase
 
         return match ($typeName) {
             NamespaceLimits::class => new NamespaceLimits(), // assertSame checks object identity across copies.
+            \Qualimetrix\Analysis\Evidence\Coupling\Configuration\ThresholdSources::class => new \Qualimetrix\Analysis\Evidence\Coupling\Configuration\ThresholdSources('override', 'unknown'),
             'bool' => $default !== false ? false : true,
             'int' => $default !== 99 ? 99 : 98,
             'float' => $default !== 99.9 ? 99.9 : 98.8,

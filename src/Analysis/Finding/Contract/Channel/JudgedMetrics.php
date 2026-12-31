@@ -48,7 +48,7 @@ final readonly class JudgedMetrics
      *
      * @param non-empty-list<string> $keys
      */
-    private function __construct(array $keys)
+    private function __construct(array $keys, public ?string $namespaceControl = null)
     {
         $this->keys = self::withoutRepetition($keys);
     }
@@ -63,6 +63,15 @@ final readonly class JudgedMetrics
     public static function of(string $metricKey, string ...$moreKeys): self
     {
         return new self([$metricKey, ...array_values($moreKeys)]);
+    }
+
+    public function explainingNamespace(string $key): self
+    {
+        if (!\in_array($key, $this->keys, true)) {
+            throw new InvalidArgumentException('A namespace decision must read a judged metric.');
+        }
+
+        return new self($this->keys, $key);
     }
 
     /**

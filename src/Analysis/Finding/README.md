@@ -58,7 +58,7 @@ Finding/
 │   │   ├── RuleAbstention.php
 │   │   └── JudgedPopulation.php
 │   ├── ProjectScope/     # measured judgement, doors, channel lists and selector verdicts
-│   ├── Control/          # finding control scope vocabulary
+│   ├── Control/          # control scopes, observed namespace gates, bands and comparisons
 │   ├── Filter/           # Ordered finding-filter stages and results
 │   │   └── FindingNamespace.php # declared namespace of a finding, excluding project subjects
 │   ├── Rule/             # Rule authoring contracts
@@ -766,6 +766,17 @@ channel, level and unit. Internal grouping-key encoding does not define either
 publication order.
 
 ## Rule declaration and execution boundaries
+
+`RulePopulationDeclarations::judgingNamespaceControl` names a judged own metric.
+`LimitWatch` keeps directive boundaries separate from the optional `ObservedLimits`
+for one namespace. The latter records positive admission, the first failure,
+the effective band and the typed comparison. `NamespaceDecisions` joins those
+facts to exact measurements and resolved options. A selected admission without
+a comparison is an execution error, even when collection was incomplete.
+`RuleEnablement::selectionFor` describes the publication
+cell even when its producer never runs. `RuleExecutionResult::decisions`
+holds immutable `NamespaceDecision` rows for that execution; merging results
+drops these rows because their comparison belongs to one measured population.
 
 `Rule/RulePopulationDeclarations` supplies the protected eligibility-declaration
 vocabulary used by executable rules through `Rule/AbstractRule`.

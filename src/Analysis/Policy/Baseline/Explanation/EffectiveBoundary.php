@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Baseline\Explanation;
 
 use Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride;
-
 use Qualimetrix\Analysis\Policy\Baseline\Contract\CurrentMeasurement;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineIdentity;
+
+use Qualimetrix\Core\Symbol\MetricSubject;
+use Qualimetrix\Core\Symbol\SymbolLevel;
 
 /**
  * The effective boundary for one identity, and where each part of it comes
@@ -46,4 +48,9 @@ final readonly class EffectiveBoundary
         public array $currentLocations = [],
         public ?string $currentView = null,
     ) {}
+
+    public function level(): SymbolLevel
+    {
+        return MetricSubject::levelOfCanonical($this->identity->subjectKey);
+    }
 }

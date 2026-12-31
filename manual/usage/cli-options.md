@@ -616,7 +616,7 @@ The commands below are the complete baseline write and inspection surface:
 bin/qmx baseline:generate <baseline> [<paths>...] [--mode=MODE] [--force]
 bin/qmx baseline:update   <baseline> [<paths>...] [--force] [--accept-new=CHANNEL]... [--record-exclusions] [--remove-stale]
 bin/qmx baseline:cleanup  <baseline> [<paths>...] [--remove=REMOVE]... [--force]
-bin/qmx baseline:explain  <symbol> [<paths>...] [--baseline=BASELINE] [--channel=CHANNEL]
+bin/qmx baseline:explain  <symbol> [<paths>...] [--baseline=BASELINE] [--channel=CHANNEL] [--format=text|json]
 bin/qmx baseline:rename-channels <baseline> <map> [--format=FORMAT]
 ```
 
@@ -632,10 +632,10 @@ The first four commands accept `--config=CONFIG`, `--preset=PRESET`, `--disable-
 - `baseline:generate` captures the current measured findings. `--mode=ratchet` is the default; `--mode=suppress` records unconditional acceptance for captured identities. Its `--force` overwrites an existing file.
 - `baseline:update` tightens existing entries only; with `--remove-stale` it also removes every stale one in the same run. Its `--force` overrides the recorded-scope coverage guard.
 - `baseline:cleanup` lists candidates by default and removes only repeated `--remove=REMOVE` selectors. Its `--force` also overrides the scope guard.
-- `baseline:explain` shows the configured threshold, accepted baseline level, and source override for a canonical symbol; `--channel=CHANNEL` narrows the answer.
+- `baseline:explain` shows the configured threshold, accepted baseline level, and source override for a canonical symbol; `--channel=CHANNEL` narrows the answer. For [namespace decisions](baseline.md#explain-a-boundary), use `baseline:explain ns:NAME --format=json` to see own Ce, CBO and distance even below warning. Even with empty or partial coverage, invalid subject syntax, an unknown channel or a baseline load error returns 3. Use canonical project-relative paths; a literal `%20` in a file name is written `%2520`. An exact inert row remains addressable by its stored key.
 - `baseline:rename-channels` rewrites the `channel` field of the entries a declared tab-separated map names, and nothing else, without analysing anything. Content, grammar and environment refusals follow the command refusal policy (exit 3); no partial write is installed. See [Carry a baseline onto renamed channels](baseline.md#carry-a-baseline-onto-renamed-channels) — note that carrying an entry changes its selector.
 
-The five readers preflight present documents once before analysis/carry; closed grammar refuses early and configured semantics are loaded later. The four analysing commands refuse incomplete analysis with exit 4 before classification or writing. `--force` overrides file/scope guards only; it cannot make
+The five readers preflight present documents once before analysis/carry; closed grammar refuses early and configured semantics are loaded later. On incomplete analysis the three writers stop before classification or writing. `baseline:explain` returns partial evidence when available. All four exit 4. `--force` overrides file/scope guards only; it cannot make
 a partial measured set acceptable. Existing destinations remain byte-identical,
 and `baseline:generate` does not create a missing destination.
 

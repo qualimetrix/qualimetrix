@@ -90,7 +90,8 @@ everything the tool can do. Check `bin/qmx rules` for registered IDs and the
 - Architecture: match one type by `class(FQN)` in layer and entry point
   patterns, their exclusions and layer `exposes`.
 - Named namespace limits and unmatched selector audits: `coupling.cbo` and
-  `coupling.ce` under `namespace.limits`.
+  `coupling.ce` under `namespace.limits`. Inspect Ce, CBO and distance decisions
+  with `baseline:explain ns:NAME [--channel=ID] [--format=text|json]`.
 - Analysis: computed metrics and health, debt and impact ranking, presets,
   parallel collection, AST caching and profiling.
 - Workflow: baseline ceilings, inline directives and audits, Git reports and

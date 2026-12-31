@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
+- `baseline:explain` now prints `recorded` instead of `accepted` for incomparable entries and stale suppressions on any subject. Invalid subjects, unknown channels and baseline load errors now return 3 even on empty input (previously 0) or partial input (previously 4). Only an exact inert entry can be inspected under a malformed key. Correct manually edited keys using the subject from the metrics report. Read `boundaries[].baseline.verdict` in JSON instead of parsing text (#418).
+- PHP adapters: add the optional fourth argument `?string $explainSubject = null` to `AnalysisPipelineInterface::analyze()` and forward it to observe one subject. Implement `BaselineRunInterface::explain(input, output, subject)` for partial reads; keep `measure()` complete-only for writers.
+- PHP callers constructing `RuleExecutionResult`: replace `executionIdentity: $id` with `execution: ['identity' => $id, 'decisions' => []]`. This keeps observed decisions tied to the execution that produced them. Omit the argument for a combined result.
 - PHP snapshot readers: add `valuesForSubject` and `valuesForDefinition` to `ImageSessionInterface` to support indexed questions. Return the same value tuples as `measurements('values')`, ordered by definition for a subject and by descending numeric index then subject for a definition.
 - Plain `check` no longer saves history to avoid the extra memory cost. Use `check --snapshot` for the same configured run (no paths, Git report or baseline), or `snapshot:create` for a separate run. `--no-snapshot` remains valid.
 - `check --snapshot` and all `snapshot:*` commands now require CLI `ext-sqlite3` (SQLite 3.31.0+) for indexed storage. History still recognises old pins but does not convert JSONL snapshots. Use the creating build or recapture the original inputs under a new ID.
@@ -19,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `baseline:explain` now shows own Ce, CBO and distance, selection, applied limits and their sources for a namespace, including quiet results. Use `--format=json` for any subject. Incomplete runs return partial evidence with exit 4 (#418).
 - Inspect and rank saved measurements with `snapshot:metrics:show` and `snapshot:metrics:rank`. For class declarations, count direct consumer layers or list sites on marked layer directions from the same snapshot.
 - Architecture patterns now accept `class(App\Billing\Invoice)` to match one type without including names below it in layers, exclusions, `exposes` and `entry_points`.
 

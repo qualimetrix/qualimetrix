@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Threshold;
 
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -50,6 +51,22 @@ final class LimitWatchTest extends TestCase
         self::assertSame(10, $watch->limitOf(self::RULE, $subject)['warning']->value ?? null);
         self::assertNull($watch->limitOf('coupling.ce', $subject));
         self::assertNull($watch->limitOf(self::RULE, $other));
+    }
+
+    #[Test]
+    public function itRequiresComparisonOnlyAfterPositiveAdmissionOnTheExactCell(): void
+    {
+        $watch = LimitWatch::forSubject('ns:App', static fn(string $key): null => null)->observation;
+        self::assertNotNull($watch);
+        $channel = new \Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel(self::RULE);
+        $level = \Qualimetrix\Core\Symbol\SymbolLevel::Namespace_;
+        $subject = PopulationIdentity::aggregate(SymbolPath::forNamespace('App'));
+        $watch->admission($channel, $level, PopulationIdentity::aggregate(SymbolPath::forNamespace('Other')), null);
+        self::assertNull($watch->evaluationFor(self::RULE));
+        $watch->admission($channel, $level, $subject, null);
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Missing comparison for admitted control coupling.cbo on ns:App');
+        $watch->evaluationFor(self::RULE);
     }
 
     private static function subject(string $method): MetricSubject

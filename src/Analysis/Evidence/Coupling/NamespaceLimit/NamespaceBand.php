@@ -4,47 +4,65 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit;
 
-use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\NoConfiguredBoundary;
+use Qualimetrix\Analysis\Evidence\Coupling\Configuration\NamespaceThresholds;
+use Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
-use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionSurface;
-use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdPair;
-use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdOptionQueries;
 
-trait NamespaceBand
+abstract readonly class NamespaceBand extends NamespaceThresholds implements LevelOptionsInterface
 {
-    use ThresholdOptionQueries;
+    abstract protected static function configured(ResolvedRuleOptionValues $config, int $warning, int $error, NamespaceLimits $limits): static;
 
-    public static function fromResolved(ResolvedRuleOptionValues $config): self
-    {
-        $band = ThresholdPair::fromResolved($config, RuleOptionSurface::bandFor(self::class, 'threshold'), self::WARNING, self::ERROR);
-        $limits = NamespaceLimits::read($config->map('limits'));
-        return self::configured($config, $band->integerWarning(), $band->integerError(), $limits);
-    }
+    abstract protected function selected(int $warning, int $error, NamespaceLimits $limits): static;
 
-    private static function limited(ResolvedRuleOptionValues $config, NamespaceLimits $limits): bool
+    public function __construct(
+        public int $warning,
+        public int $error,
+        public NamespaceLimits $limits,
+    ) {}
+
+    protected static function limited(ResolvedRuleOptionValues $config, NamespaceLimits $limits): bool
     {
         return $limits->entries !== [] || $config->node('warning') !== null || $config->node('error') !== null;
     }
 
-    public function warningBoundary(): int|NoConfiguredBoundary
+    /** @return array{minClassCount?: int} */
+    abstract protected function minimum(): array;
+
+    protected function comparison(?string $namespace): array
     {
-        return $this->limits->hasDifferentWarning($this->warning)
-            ? NoConfiguredBoundary::MoreThanOneBoundary : $this->warning;
+        $band = $namespace === null ? $this : $this->forNamespace($namespace);
+        return [
+            'warning' => $band->warning,
+            'error' => $band->error,
+            'sources' => $band->limits->sources,
+            'selector' => $band->limits->selector,
+            ...$band->minimum(),
+        ];
     }
 
-    protected function thresholdPair(): ThresholdPair
+    public function hasEnabledLimits(): bool
     {
-        return new ThresholdPair($this->warning, $this->error);
+        return $this->isEnabled() && $this->limits->entries !== [];
     }
 
-    public function forNamespace(string $name): self
+    /** @return list<string> */
+    public function limitHeads(): array
+    {
+        return $this->limits->heads();
+    }
+
+    public function forNamespace(string $name): static
     {
         $limit = $this->limits->winner($name);
-        return $limit === null ? $this : $this->selected($limit->warning, $limit->error, $limit->pattern->definition->display());
+        return $limit === null ? $this : $this->selected(
+            $limit->warning,
+            $limit->error,
+            new NamespaceLimits([], $limit->sources, $limit->pattern->definition->display()),
+        );
     }
 
     public function suffix(): string
     {
-        return $this->selector === null ? '' : ' (limit: ' . $this->selector . ')';
+        return $this->limits->selector === null ? '' : ' (limit: ' . $this->limits->selector . ')';
     }
 }

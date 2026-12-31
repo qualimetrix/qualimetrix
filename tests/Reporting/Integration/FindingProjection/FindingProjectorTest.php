@@ -783,6 +783,23 @@ final class FindingProjectorTest extends TestCase
     }
 
     #[Test]
+    public function itObservesOnlyTheCurrentProjectionAndPreservesTheRemovedObject(): void
+    {
+        $finding = $this->makeFinding('src/Generated/Proxy.php', 'App\Generated', 'Proxy');
+        $projector = $this->createPipeline();
+        $options = new FindingProjectionOptions(exclusions: new ConfiguredFindingExclusions(suppressNamespaces: $this->namespaces('App', 'App\Generated')));
+        $seen = [];
+        $observe = static function (Finding $removed, string $pattern) use (&$seen): void {
+            $seen[] = [$removed, $pattern];
+        };
+        $projection = $projector->project([$finding], [], $options, self::populationPublication(), observeNamespace: $observe);
+        $ordinary = $projector->project([$finding], [], $options, self::populationPublication());
+        self::assertSame([[$finding, 'subtree:App']], $seen);
+        self::assertSame([$finding], $projection->removedBy(FindingFilterStage::NamespaceExclusion));
+        self::assertSame($projection->removedByStage, $ordinary->removedByStage);
+    }
+
+    #[Test]
     public function itRemovesFindingsInChildNamespacesOfAnExcludedOne(): void
     {
         $kept = $this->makeFinding('src/Service/UserService.php', 'App\\Service', 'UserService');

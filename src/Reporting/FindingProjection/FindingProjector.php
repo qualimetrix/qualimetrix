@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Reporting\FindingProjection;
 
+use Closure;
 use LogicException;
+
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclarationRegistryInterface;
-
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPublication;
-use Qualimetrix\Analysis\Finding\Contract\Filter\ChannelFileScope;
 
+use Qualimetrix\Analysis\Finding\Contract\Filter\ChannelFileScope;
 use Qualimetrix\Analysis\Finding\Contract\Filter\FindingFilterStage;
 use Qualimetrix\Analysis\Finding\Contract\Filter\PredicateFilterStage;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
@@ -49,14 +50,15 @@ final readonly class FindingProjector
      * @param list<Finding> $findings
      * @param array<string, list<Suppression>> $suppressions
      * @param array<string, string> $matchedVersions
+     * @param ?Closure(Finding, string): void $observeNamespace
      */
-    public function project(array $findings, array $suppressions, FindingProjectionOptions $options, ChannelPublication $publication, array $matchedVersions = []): FindingProjectionResult
+    public function project(array $findings, array $suppressions, FindingProjectionOptions $options, ChannelPublication $publication, array $matchedVersions = [], ?Closure $observeNamespace = null): FindingProjectionResult
     {
         [$ordinary, $events, $unfilterable] = $this->partition($findings, $options);
         $annotation = $this->annotationSuppression->apply($ordinary, $suppressions);
         $removed = [FindingFilterStage::Suppression->value => $options->annotationSuppressionDisabled ? [] : $annotation->suppressed];
         $groups = [$annotation->retained, $events, $annotation->suppressed];
-        foreach (ConfiguredExclusionProjection::stages($options, $this->fileScope) as $stage) {
+        foreach (ConfiguredExclusionProjection::stages($options, $this->fileScope, $observeNamespace) as $stage) {
             $excluded = [];
             foreach ($groups as $index => $group) {
                 if ($group === []) {

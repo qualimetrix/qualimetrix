@@ -50,8 +50,12 @@ use Qualimetrix\Analysis\Finding\Contract\Selection\SelectionTrace;
 final readonly class RuleExecutionResult
 {
     public JudgedPopulation $population;
+    public ?RuleExecutionIdentity $executionIdentity;
+    /** @var array<string, Control\NamespaceDecision> */
+    public array $decisions;
 
     /**
+     * @param ?array{identity: RuleExecutionIdentity, decisions: array<string, Control\NamespaceDecision>} $execution Observed only for one execution; merge drops these with its identity.
      * @param list<Finding> $produced Every finding rules and their configuration validators
      *                                produced, before the per-rule exclusion ledger and per-finding
      *                                channel selection ran. Empty for a producer this run never
@@ -72,8 +76,10 @@ final readonly class RuleExecutionResult
         public LevelActivity $levelActivity,
         public SelectionTrace $selection = new SelectionTrace(),
         ?JudgedPopulation $population = null,
-        public ?RuleExecutionIdentity $executionIdentity = null,
+        ?array $execution = null,
     ) {
+        $this->executionIdentity = $execution['identity'] ?? null;
+        $this->decisions = $execution['decisions'] ?? [];
         $this->population = $population ?? JudgedPopulation::empty();
     }
 

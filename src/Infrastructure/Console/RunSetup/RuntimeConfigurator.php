@@ -64,6 +64,7 @@ final class RuntimeConfigurator
         FindingConfiguration $findingConfiguration,
         InputInterface $input,
         OutputInterface $output,
+        ?string $explainSubject = null,
     ): void {
         $this->projectSourceConfigurator->configure($run->runConfiguration, $this->observation());
 
@@ -77,7 +78,7 @@ final class RuntimeConfigurator
         $this->cacheFactory->replaceConfiguration($run->cacheConfiguration);
         $this->parallelConfigurationStore->replace($run->parallelConfiguration);
         $installed = $this->analysisRuntimeConfigurator->replace($prepared);
-        $this->captureExcludedFindings($document, $input);
+        $this->captureExcludedFindings($document, $input, $explainSubject);
 
         // These are fallible process/output effects. Failure aborts before
         // analysis; committed stores are reset at the next invocation entry.
@@ -85,9 +86,9 @@ final class RuntimeConfigurator
         $this->observation()?->bind($document, $run->runConfiguration, $input, $prepared->architecturePolicy, MeasurementRecords::pinned($installed[0], $prepared->computedMetrics), $installed[1]);
     }
 
-    private function captureExcludedFindings(ConfigurationDocument $document, InputInterface $input): void
+    private function captureExcludedFindings(ConfigurationDocument $document, InputInterface $input, ?string $explainSubject): void
     {
-        if (($input->hasOption('show-suppressed') && $input->getOption('show-suppressed') === true)
+        if ($explainSubject !== null || ($input->hasOption('show-suppressed') && $input->getOption('show-suppressed') === true)
             || $this->resolveFormat($document) === 'suppressed') {
             $this->analysisRuntimeConfigurator->captureExcludedFindings();
         }

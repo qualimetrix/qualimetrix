@@ -126,6 +126,36 @@ final class BaselineExplainCommandTest extends TestCase
         self::assertStringContainsString(ProductIdentity::pointerText(), $tester->getDisplay());
     }
 
+    #[Test]
+    public function itReturnsNumericBoundariesAndAnnotationAxesInOneDocument(): void
+    {
+        $symbol = SymbolPath::forMethod('App', 'OrderService', 'calculate');
+        $this->writeBaseline([new BaselineEntry(self::identity($symbol, self::CCN_CHANNEL), [25.0], 1)]);
+        $tester = $this->execute(
+            [self::finding($symbol, self::CCN_CHANNEL, 31.0)],
+            ['--baseline' => $this->baselinePath, '--format' => 'json'],
+            [self::SYMBOL_FILE => [new ThresholdOverride('complexity.ccn', 0, null, 1, self::subject($symbol), ControlScope::Callable, 99)]],
+        );
+        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+        $answer = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame('current', $answer['status']);
+        self::assertSame([], $answer['decisions']);
+        $row = $answer['boundaries'][0];
+        self::assertSame([31.0], $row['current']['magnitudes']);
+        self::assertSame([25.0], $row['baseline']['ceiling']['magnitudes']);
+        self::assertSame(10, $row['configuredThreshold']['value']);
+        self::assertSame(['rule' => 'complexity.ccn', 'line' => 1, 'warning' => 0, 'error' => null], $row['annotation']);
+    }
+
+    #[Test]
+    public function itRefusesUnsupportedFormatsAndReturnsAnEnvelopeForUnknownSubjects(): void
+    {
+        self::assertSame(3, $this->execute([], ['--format' => 'yaml'])->getStatusCode());
+        $tester = $this->execute([], ['--format' => 'json']);
+        self::assertSame(3, $tester->getStatusCode());
+        self::assertSame(3, json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR)['exit_code']);
+    }
+
     /**
      * All three sources on one line each: what the baseline accepted, what
      * `qmx.yaml` configures, and the annotation that moved the boundary for
@@ -305,6 +335,10 @@ final class BaselineExplainCommandTest extends TestCase
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay());
         self::assertStringContainsString('Channel: renamed.channel', $tester->getDisplay());
         self::assertStringContainsString('baseline:      inert: not compared: undeclared-channel (channel is not declared', $tester->getDisplay());
+        $json = $this->execute([], ['--baseline' => $this->baselinePath, '--channel' => 'renamed.channel', '--format' => 'json']);
+        $answer = json_decode($json->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame('baseline-only', $answer['status']);
+        self::assertSame('undeclared-channel', $answer['boundaries'][0]['baseline']['inert']['reason']);
     }
 
     #[Test]

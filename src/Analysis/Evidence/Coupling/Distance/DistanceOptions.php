@@ -4,25 +4,18 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\Coupling\Distance;
 
-use InvalidArgumentException;
-
-use LogicException;
-use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedListInterface;
+use Qualimetrix\Analysis\Evidence\Coupling\Configuration\NamespaceThresholds;
+use Qualimetrix\Analysis\Evidence\Coupling\Configuration\ThresholdSources;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\BandDirection;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
+
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
-use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionRefusal;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionSurface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdPair;
-use Qualimetrix\Analysis\Finding\Contract\Rule\Override\StandardOverrideValidatorTrait;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
-use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdOptionQueries;
-use Qualimetrix\Core\Pattern\NamespaceMatcher;
 use Qualimetrix\Core\Pattern\NamespacePattern;
-use Qualimetrix\Core\Pattern\SelectorDefinition;
-use Throwable;
 
 /**
  * Options for DistanceRule.
@@ -38,13 +31,9 @@ use Throwable;
  * - Use `suppress_namespaces` (universal per-rule option) to exclude specific namespaces
  * - External dependencies (not matching project namespaces) are always excluded
  */
-final readonly class DistanceOptions implements RuleOptionsInterface, ThresholdAwareOptionsInterface
+final readonly class DistanceOptions extends NamespaceThresholds implements RuleOptionsInterface
 {
     use ThresholdOptionQueries;
-
-    use StandardOverrideValidatorTrait;
-
-    private const string RULE_NAME = 'coupling.distance';
 
     /**
      * @param bool $enabled Enable distance rule
@@ -59,6 +48,7 @@ final readonly class DistanceOptions implements RuleOptionsInterface, ThresholdA
         public float $maxDistanceError = 0.5,
         public ?array $includeNamespaces = null,
         public int $minTypeCount = 3,
+        public ThresholdSources $sources = new ThresholdSources(),
     ) {}
 
     public static function fromResolved(ResolvedRuleOptionValues $config): self
@@ -68,8 +58,9 @@ final readonly class DistanceOptions implements RuleOptionsInterface, ThresholdA
             enabled: $config->boolean('enabled', true),
             maxDistanceWarning: $thresholds->warning,
             maxDistanceError: $thresholds->error,
-            includeNamespaces: self::includeNamespaces($config->list('include-namespaces')),
+            includeNamespaces: DistanceNamespaces::read($config->list('include-namespaces')),
             minTypeCount: $config->integer('min-type-count', 3),
+            sources: ThresholdSources::resolved($config->node('max-distance-warning'), $config->node('max-distance-error')),
         );
     }
 
@@ -82,32 +73,7 @@ final readonly class DistanceOptions implements RuleOptionsInterface, ThresholdA
             'threshold' => RuleOptionShape::number()->orNull(),
         ])->alsoAcceptedAndValidatedByTheClass(
             'include-namespaces',
-            RuleOptionShape::listOf(RuleOptionShape::mapOf(RuleOptionShape::nonEmptyText())->judgedInEachLayer(
-                static function (\Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface $value, array $path): void {
-                    if (!$value instanceof \Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedMapInterface) {
-                        throw new LogicException('A namespace selector judgement requires its declared mapping.');
-                    }
-                    try {
-                        if ($path === []) {
-                            throw new LogicException('A namespace selector judgement requires its exact element position.');
-                        }
-                        self::namespacePattern($value->plain(), $path[\count($path) - 1]);
-                    } catch (RuleOptionRefusal $error) {
-                        $value->refuse($error->getMessage());
-                    }
-                },
-            ))->judgedInEachLayer(
-                static function (\Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface $value): void {
-                    if (!$value instanceof ResolvedListInterface) {
-                        throw new LogicException('A namespace selector list judgement requires its declared list.');
-                    }
-                    try {
-                        self::includeNamespaces($value);
-                    } catch (RuleOptionRefusal $error) {
-                        $value->refuse($error->getMessage());
-                    }
-                },
-            ),
+            DistanceNamespaces::shape(),
         )->band('threshold', 'max-distance-warning', 'max-distance-error', BandDirection::Rising);
     }
 
@@ -119,57 +85,21 @@ final readonly class DistanceOptions implements RuleOptionsInterface, ThresholdA
             maxDistanceError: $error !== null ? (float) $error : $this->maxDistanceError,
             includeNamespaces: $this->includeNamespaces,
             minTypeCount: $this->minTypeCount,
+            sources: $this->sources->overridden($warning, $error),
         );
     }
 
-    /** @return list<NamespacePattern>|null */
-    private static function includeNamespaces(?ResolvedListInterface $value): ?array
+    protected function comparison(?string $namespace): array
     {
-        if ($value === null) {
-            return null;
-        }
-
-        $patterns = [];
-        foreach ($value->items() as $index => $selector) {
-            $patterns[] = self::namespacePattern($selector->plain(), $index);
-        }
-
-        try {
-            new NamespaceMatcher($patterns);
-        } catch (InvalidArgumentException $e) {
-            throw self::selectorRefusal($e->getMessage(), $e);
-        }
-
-        return $patterns;
+        return [
+            'warning' => $this->maxDistanceWarning,
+            'error' => $this->maxDistanceError,
+            'sources' => $this->sources,
+            'minTypeCount' => $this->minTypeCount,
+            'includeNamespaces' => array_map(static fn(NamespacePattern $pattern): string => $pattern->definition->display(), $this->includeNamespaces ?? []),
+        ];
     }
 
-    private static function namespacePattern(mixed $selector, int|string $index): NamespacePattern
-    {
-        if (!\is_array($selector) || \count($selector) !== 1) {
-            throw self::selectorRefusal(\sprintf('entry %s must be a one-entry mapping: {exact: value}, {subtree: value}, or {regex: value}; bare strings are not supported', $index));
-        }
-
-        $kind = array_key_first($selector);
-        $pattern = \is_string($kind) ? $selector[$kind] : null;
-        if (!\is_string($kind) || !\is_string($pattern) || $pattern === '') {
-            throw self::selectorRefusal(\sprintf('entry %s must name exact, subtree, or regex with a non-empty string value', $index));
-        }
-
-        try {
-            return new NamespacePattern(SelectorDefinition::fromKindAndValue($kind, $pattern));
-        } catch (InvalidArgumentException $e) {
-            throw self::selectorRefusal(\sprintf('entry %s is invalid: %s', $index, $e->getMessage()), $e);
-        }
-    }
-
-    private static function selectorRefusal(string $problem, ?Throwable $previous = null): RuleOptionRefusal
-    {
-        return new RuleOptionRefusal(['include-namespaces'], \sprintf(
-            'Option "include_namespaces" for rule "%s" %s.',
-            self::RULE_NAME,
-            $problem,
-        ));
-    }
     protected function thresholdPair(): ThresholdPair
     {
         return new ThresholdPair($this->maxDistanceWarning, $this->maxDistanceError);

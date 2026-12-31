@@ -6,46 +6,59 @@ namespace Qualimetrix\Analysis\Evidence\Coupling\Efferent;
 
 use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\NamespaceBand;
 use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\NamespaceLimits;
-use Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface;
+use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\ReadsNamespaceLimits;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
-use Qualimetrix\Analysis\Finding\Contract\Rule\Override\StandardOverrideValidatorTrait;
-use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface;
 
 /** Limits on the outside classes the declarations of one namespace depend on. Off until a limit or a switch is written. */
-final readonly class NamespaceEfferentOptions implements LevelOptionsInterface, ThresholdAwareOptionsInterface
+final readonly class NamespaceEfferentOptions extends NamespaceBand
 {
-    use NamespaceBand;
-    use StandardOverrideValidatorTrait;
+    use ReadsNamespaceLimits;
+
+    protected function minimum(): array
+    {
+        return [];
+    }
 
     public const int WARNING = 40;
     public const int ERROR = 60;
 
     public function __construct(
         public bool $enabled = false,
-        public int $warning = self::WARNING,
-        public int $error = self::ERROR,
-        public NamespaceLimits $limits = new NamespaceLimits(),
-        private ?string $selector = null,
-    ) {}
+        int $warning = self::WARNING,
+        int $error = self::ERROR,
+        NamespaceLimits $limits = new NamespaceLimits(),
+    ) {
+        parent::__construct($warning, $error, $limits);
+    }
 
     public static function acceptedOptionKeys(): RuleOptionKeySet
     {
         return NamespaceLimits::keys([]);
     }
 
-    private static function configured(ResolvedRuleOptionValues $config, int $warning, int $error, NamespaceLimits $limits): self
+    protected static function configured(ResolvedRuleOptionValues $config, int $warning, int $error, NamespaceLimits $limits): static
     {
-        return new self($config->boolean('enabled', self::limited($config, $limits)), $warning, $error, $limits);
+        return new static(
+            $config->boolean('enabled', self::limited($config, $limits)),
+            $warning,
+            $error,
+            $limits,
+        );
     }
 
-    private function selected(int $warning, int $error, string $selector): self
+    protected function selected(int $warning, int $error, NamespaceLimits $limits): static
     {
-        return new self($this->enabled, $warning, $error, selector: $selector);
+        return new static($this->enabled, $warning, $error, limits: $limits);
     }
 
     public function withOverride(int|float|null $warning, int|float|null $error): static
     {
-        return new static($this->enabled, (int) ($warning ?? $this->warning), (int) ($error ?? $this->error), $this->limits, $this->selector);
+        return new static(
+            $this->enabled,
+            (int) ($warning ?? $this->warning),
+            (int) ($error ?? $this->error),
+            $this->limits->overridden($warning, $error),
+        );
     }
 }

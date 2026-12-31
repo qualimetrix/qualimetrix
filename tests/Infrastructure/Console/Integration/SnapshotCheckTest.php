@@ -519,6 +519,7 @@ final class SnapshotCheckAnalyzer implements AnalysisPipelineInterface
         RunConfiguration $configuration,
         MetricRequirement $requirement = MetricRequirement::Required,
         ?MovementRequest $movement = null,
+        ?string $explainSubject = null,
     ): AnalysisResult {
         ++$this->calls;
         $this->beforeAnalysis?->__invoke();
@@ -535,6 +536,6 @@ final class SnapshotCheckAnalyzer implements AnalysisPipelineInterface
             $this->fallback = true;
         }
 
-        return $this->ordinary->analyze($configuration, $requirement, $movement);
+        return $this->ordinary->analyze($configuration, $requirement, $movement, $explainSubject);
     }
 }

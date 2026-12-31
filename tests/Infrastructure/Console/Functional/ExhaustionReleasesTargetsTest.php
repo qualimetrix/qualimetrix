@@ -200,7 +200,7 @@ exit(\Qualimetrix\Infrastructure\Console\Application\Application::forProduct(
     static function (\Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics $diagnostics): \Symfony\Component\DependencyInjection\ContainerBuilder {
         $container = (new \Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory())->configure($diagnostics);
         $container->set('test.exhausted', new class implements \Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface {
-            public function analyze(\Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration $configuration, \Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement $requirement = \Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement::Required, ?\Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest $movement = null): \Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult
+            public function analyze(\Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration $configuration, \Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement $requirement = \Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement::Required, ?\Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest $movement = null, ?string $explainSubject = null): \Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult
             {
                 str_repeat('x', 256 * 1024 * 1024);
             }

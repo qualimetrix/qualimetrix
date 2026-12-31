@@ -87,7 +87,8 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
     public static function channelDeclarations(): array
     {
         return [
-            self::NAME => self::judgingHigher(
+            self::NAME => self::judgingNamespaceControl(
+                MetricName::COUPLING_CE_OWN,
                 [MetricName::COUPLING_CE, MetricName::COUPLING_CE_OWN],
                 SymbolLevel::Class_,
                 SymbolLevel::Namespace_,
@@ -139,7 +140,10 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
         $ce = (int) $metrics->require(MetricName::COUPLING_CE_OWN);
         $options = $this->getEffectiveOptions($context, $options->forNamespace($info->symbolPath->namespace ?? ''), $subject);
 
-        return $this->thresholdFinding(new SymbolInfo($subject, $info->file, $info->line), $ce, $options->getSeverity($ce), ['warning' => $options->warning, 'error' => $options->error], static fn(int|float $threshold): array => [
+        $severity = $options->getSeverity($ce);
+        $context->compared(self::NAME, $subject, $severity);
+
+        return $this->thresholdFinding(new SymbolInfo($subject, $info->file, $info->line), $ce, $severity, ['warning' => $options->warning, 'error' => $options->error], static fn(int|float $threshold): array => [
             \sprintf('Namespace depends on %s outside it (Ce: %d, threshold: %d)', self::classes($ce), $ce, $threshold) . $options->suffix(),
             'Only declarations in this namespace contribute. Subnamespaces count as outside.',
         ]);

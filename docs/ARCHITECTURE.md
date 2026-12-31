@@ -182,7 +182,7 @@ by authored selection or generated policy, or failed. Named exclusions count
 entries separately. `discovered` is analyzed PHP plus generated-excluded PHP
 plus selected failed terminal entries; it excludes named authored exclusions.
 Failures can name directories, links or special entries as well as PHP files.
-Skipped filesystem entries and source-read refusals make the run incomplete. `check` and `directives`
+Skipped filesystem entries and source-read refusals make the run incomplete. `check`, `baseline:explain` and `directives`
 retain diagnostic output with exit 4; baseline lifecycle commands and
 `snapshot:export` refuse incomplete input before publishing an authoritative
 artifact. A snapshot can still preserve failures for inspection by ID.

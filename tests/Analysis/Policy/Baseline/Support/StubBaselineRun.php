@@ -73,6 +73,11 @@ final readonly class StubBaselineRun implements BaselineRunInterface
         private ?MetricRepositoryInterface $metrics = null,
     ) {}
 
+    public function explain(InputInterface $input, OutputInterface $output, string $subject): BaselineRunContext
+    {
+        return $this->measure($input, $output, static function (): void {});
+    }
+
     public function measure(InputInterface $input, OutputInterface $output, Closure $beforeAnalysis): BaselineRunContext
     {
         ($this->onMeasure ?? static fn(): null => null)();

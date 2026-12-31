@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Finding\Contract\Filter;
 
+use Closure;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Core\Pattern\NamespaceMatcher;
 
@@ -30,9 +31,11 @@ use Qualimetrix\Core\Pattern\NamespaceMatcher;
  */
 final readonly class NamespaceExclusionFilter implements FindingFilterInterface
 {
+    /** @param ?Closure(Finding, string): void $observe */
     public function __construct(
         private NamespaceMatcher $namespaceMatcher,
         private ChannelFileScope $fileScope,
+        private ?Closure $observe = null,
     ) {}
 
     public function shouldInclude(Finding $finding): bool
@@ -47,6 +50,11 @@ final readonly class NamespaceExclusionFilter implements FindingFilterInterface
             return true;
         }
 
-        return $this->namespaceMatcher->matches($namespace) === null;
+        $match = $this->namespaceMatcher->matches($namespace);
+        if ($match !== null && $this->observe !== null) {
+            ($this->observe)($finding, $match->definition->display());
+        }
+
+        return $match === null;
     }
 }

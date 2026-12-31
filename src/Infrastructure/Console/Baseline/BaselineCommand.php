@@ -78,11 +78,11 @@ abstract class BaselineCommand extends Command
         } catch (RefusalInterface $refusal) {
             return $this->refusalPresenter->refusal($output, $format, $refusal);
         } catch (IncompleteAnalysisException $e) {
-            if ($format === 'json' && $this->refusalPresenter->channels()->started) {
-                return $this->refusalPresenter->unhandled($output, $format, $e);
+            if ($format === 'json') {
+                return $this->refusalPresenter->resourceExhausted($output, $format, $e->getMessage());
             }
 
-            return $this->fail($output, $e->getMessage(), $e, ConsoleExitCode::AnalysisIncomplete->value);
+            return $this->fail($output, $e->getMessage(), $e, self::INCOMPLETE);
         } catch (InvalidArgumentException $e) {
             // The named secondary signal for code 3: an `InvalidArgumentException`
             // that never became a carrier. No trace even under -v — a refusal
@@ -98,6 +98,8 @@ abstract class BaselineCommand extends Command
         return $format !== 'json' && !$this->publishesAnswer() && !StagedSignalGuard::isInterruptionExitCode($exitCode);
     }
 
+    protected const int INCOMPLETE = ConsoleExitCode::AnalysisIncomplete->value;
+
     protected function publishesAnswer(): bool
     {
         return false;
@@ -107,13 +109,15 @@ abstract class BaselineCommand extends Command
      * The machine format this concrete command answers a refusal in, or
      * `null` when it has none. Read here — once, before `doExecute()` runs —
      * rather than each command reading its own `--format` option, because
-     * only one of the five (`baseline:rename-channels`) declares that option
-     * at all; the other four would fail on `getOption('format')` before ever
+     * only `baseline:rename-channels` and `baseline:explain` declare that option
+     * at all; the other three would fail on `getOption('format')` before ever
      * reaching their own logic.
      */
     protected function refusalFormat(InputInterface $input): ?string
     {
-        return null;
+        $format = $input->hasOption('format') ? $input->getOption('format') : null;
+
+        return \is_string($format) ? $format : null;
     }
 
     abstract protected function doExecute(InputInterface $input, OutputInterface $output): int;
@@ -136,16 +140,6 @@ abstract class BaselineCommand extends Command
                 ));
             }
         };
-    }
-
-    /**
-     * What a command that writes no file hands {@see BaselineRunInterface::measure()}.
-     *
-     * @return Closure(Closure(?\Qualimetrix\Core\FileTarget\FileIdentity): ?string): void
-     */
-    protected static function writesNoBaseline(): Closure
-    {
-        return static function (): void {};
     }
 
     /** @param callable(PreparedTarget, ?StagedSignalGuard): int $action */

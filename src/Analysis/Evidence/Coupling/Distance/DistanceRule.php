@@ -156,6 +156,7 @@ final class DistanceRule extends AbstractRule
         /** @var DistanceOptions $effectiveOptions */
         $effectiveOptions = $this->getEffectiveOptions($context, $this->options, $subject);
         $severity = $effectiveOptions->getSeverity($distanceValue);
+        $context->compared(self::NAME, $subject, $severity);
         if ($severity === null) {
             return null;
         }
@@ -228,7 +229,8 @@ final class DistanceRule extends AbstractRule
     public static function channelDeclarations(): array
     {
         return [
-            self::NAME => self::judgingHigher(
+            self::NAME => self::judgingNamespaceControl(
+                MetricName::COUPLING_DISTANCE_OWN,
                 [MetricName::COUPLING_DISTANCE_OWN],
                 SymbolLevel::Namespace_,
             )->withGates(

@@ -4,21 +4,15 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Baseline\Explanation;
 
-use Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride;
-use Qualimetrix\Analysis\Policy\Baseline\Contract\CurrentMeasurement;
-use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineEntryMode;
-use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryExplanation;
-use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryExplanationStatus;
-use Qualimetrix\Analysis\Policy\Baseline\Explanation\EffectiveBoundary;
-use Qualimetrix\Analysis\Policy\Baseline\Explanation\EffectiveBoundaryBaselineSource;
-use Qualimetrix\Core\ProductIdentity;
-use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
+use LogicException;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * How `baseline:explain` spells a {@see BoundaryExplanation} on the console —
- * the command decides what to explain, this class only how it reads.
+ * @phpstan-import-type Answer from ExplanationAnswer
+ * @phpstan-import-type BoundaryRow from ExplanationAnswer
+ * @phpstan-import-type CeilingRow from ExplanationAnswer
+ * @phpstan-import-type AnnotationRow from ExplanationAnswer
  */
 final class BaselineExplanationRenderer
 {
@@ -33,177 +27,151 @@ final class BaselineExplanationRenderer
 
     private function __construct() {}
 
-    public static function render(BoundaryExplanation $explanation, OutputInterface $output, bool $hasBaseline): void
-    {
-        self::publish($explanation, $output, $hasBaseline ? 'not in the baseline' : '(none)');
-    }
-
-    public static function renderEmptyScope(OutputInterface $output): void
-    {
-        self::publish(null, $output, '(none)');
-    }
-
-    private static function publish(?BoundaryExplanation $explanation, OutputInterface $output, string $missing): void
+    /** @param Answer $document */
+    public static function render(array $document, OutputInterface $output, string $missing): string
     {
         $buffer = new BufferedOutput(OutputInterface::VERBOSITY_NORMAL, $output->isDecorated(), $output->getFormatter());
-        if ($explanation !== null) {
-            self::writeExplanation($explanation, $buffer, $missing);
+        if ($document['incompleteReason'] !== null) {
+            $buffer->writeln($document['incompleteReason']);
+            foreach ($document['reasons'] as $failure) {
+                $buffer->writeln($failure['path'] . ': ' . $failure['message'], OutputInterface::OUTPUT_RAW);
+            }
         }
-        $buffer->writeln(\sprintf('<comment>%s</comment>', ProductIdentity::pointerText()));
-        OutputHelper::write($output, $buffer->fetch());
+        if ($document['status'] === 'empty') {
+            $buffer->writeln('Empty selection.');
+            self::unidentified($document, $buffer);
+        } else {
+            self::subject($document, $buffer);
+            $decisions = array_column($document['decisions'], null, 'channel');
+            foreach ($document['boundaries'] as $row) {
+                $decision = $row['configuredThreshold']['state'] === 'decision' ? $decisions[$row['channel']] : null;
+                self::boundary($row, $buffer, $decision, $missing, $document['status']);
+            }
+        }
+        $buffer->writeln(\sprintf('<comment>%s</comment>', \Qualimetrix\Core\ProductIdentity::pointerText()));
+
+        return $buffer->fetch();
     }
 
-    private static function writeExplanation(BoundaryExplanation $explanation, OutputInterface $output, string $missing): void
+    /** @param Answer $document */
+    private static function subject(array $document, OutputInterface $output): void
     {
-        $output->writeln(\sprintf('Subject: <info>%s</info>', $explanation->subjectKey));
-
-        if ($explanation->status === BoundaryExplanationStatus::BaselineOnly) {
+        $output->writeln(\sprintf('Subject: <info>%s</info>', $document['subject']));
+        if ($document['decisions'] !== [] || $document['complete'] === false) {
+            $output->writeln('Scope: ' . implode(', ', $document['scope']) . ' (' . ($document['projectScope'] ?? 'unknown') . ')', OutputInterface::OUTPUT_RAW);
+        }
+        if ($document['status'] === 'baseline-only') {
             $output->writeln('  <comment>Baseline only: this subject is absent from the current analysis scope or result.</comment>');
         }
+        self::unidentified($document, $output);
+        if ($document['complete'] === true && $document['boundaries'] === []) {
+            $output->writeln('');
+            $output->writeln($document['status'] === 'baseline-only'
+                ? '  <comment>The baseline names this subject, but no entry forms an applicable boundary.</comment>'
+                : '  <comment>Nothing currently reports on this measured subject.</comment>');
+        }
+    }
 
-        foreach ($explanation->unidentifiedEntries as $entry) {
+    /** @param Answer $document */
+    private static function unidentified(array $document, OutputInterface $output): void
+    {
+        foreach ($document['unidentifiedEntries'] as $entry) {
             $output->writeln('');
             $output->writeln(\sprintf(
                 '  <comment>Unreadable baseline entry [%s] (channel %s): %s — %s</comment>',
-                $entry->selector->value,
-                $entry->channelKey ?? '(none)',
-                $entry->reason->description(),
-                $entry->detail,
+                $entry['selector'],
+                $entry['channel'] ?? '(none)',
+                $entry['reason']->description(),
+                $entry['detail'],
             ));
         }
-
-        if ($explanation->boundaries === []) {
-            $output->writeln('');
-            $output->writeln($explanation->status === BoundaryExplanationStatus::BaselineOnly
-                ? '  <comment>The baseline names this subject, but no entry forms an applicable boundary.</comment>'
-                : '  <comment>Nothing currently reports on this measured subject.</comment>');
-
-            return;
-        }
-
-        $boundaries = $explanation->boundaries;
-        usort($boundaries, static fn(EffectiveBoundary $left, EffectiveBoundary $right): int => strcmp(
-            $left->identity->channel->code,
-            $right->identity->channel->code,
-        ));
-        foreach ($boundaries as $boundary) {
-            $output->writeln('');
-            $output->writeln(\sprintf('  Channel: <info>%s</info>', $boundary->identity->channel->code));
-
-            if ($boundary->identity->edge !== null) {
-                $output->writeln(\sprintf('    Edge: %s', $boundary->identity->edge->target));
-            }
-
-            self::renderOccurrence($boundary, $output);
-
-            $output->writeln(\sprintf('    baseline:      %s', self::describeBaseline($boundary->baseline, $missing)));
-            $output->writeln(\sprintf('    now:           %s', self::describeCurrent($boundary)));
-            $output->writeln(\sprintf('    qmx.yaml:      %s', self::describeConfigured($boundary)));
-            $output->writeln(\sprintf('    annotation:    %s', self::describeAnnotation($boundary->annotation)));
-        }
     }
 
-    /**
-     * The occurrence, and where its findings sit now, for an identity that
-     * carries one: sections of one channel and subject then differ in more
-     * than their numbers. A boundary nothing reports now has no location to
-     * print, and its occurrence is the only handle left on it.
-     */
-    private static function renderOccurrence(EffectiveBoundary $boundary, OutputInterface $output): void
+    /** @param BoundaryRow $row */
+    private static function boundary(array $row, OutputInterface $output, ?ControlExplanation $decision, string $missing, string $status): void
     {
-        if ($boundary->identity->occurrenceKey === null) {
+        $output->writeln('');
+        $output->writeln(\sprintf('  Channel: <info>%s</info>', $row['channel']));
+        if ($row['edge'] !== null) {
+            $output->writeln(\sprintf('    Edge: %s', $row['edge']['target']));
+        }
+        self::renderOccurrence($row, $output);
+        if ($decision !== null) {
+            foreach ($decision->lines() as $line) {
+                $output->writeln('    ' . $line, OutputInterface::OUTPUT_RAW);
+            }
+        }
+        $output->writeln(\sprintf('    baseline:      %s', self::describeBaseline($row['baseline'], $missing, $status, $decision)));
+        $now = $row['current'];
+        if ($decision !== null) {
+            $output->writeln('    coverage:      ' . $now->state . ($now->reason === null ? '' : ' — ' . CurrentReading::describeReason($now->reason)));
             return;
         }
+        $configured = $row['configuredThreshold']['value'] ?? null;
+        $output->writeln(\sprintf('    now:           %s', CurrentReading::describeCurrent($now, $row['channel'])));
+        $output->writeln(\sprintf('    qmx.yaml:      %s', $configured === null ? '(not resolvable from configuration)' : CurrentReading::formatNumber($configured)));
+        $output->writeln(\sprintf('    annotation:    %s', self::describeAnnotation($row['annotation'])));
+    }
 
-        $output->writeln(\sprintf('    Occurrence: %s', $boundary->identity->occurrenceKey));
-        if ($boundary->currentView !== null) {
-            $output->writeln(\sprintf('    View: %s', $boundary->currentView));
+    /** @param BoundaryRow $row */
+    private static function renderOccurrence(array $row, OutputInterface $output): void
+    {
+        if ($row['occurrence'] === null) {
+            return;
         }
-
-        if ($boundary->currentLocations !== []) {
-            $output->writeln(\sprintf('    Reported at: %s', implode(', ', $boundary->currentLocations)));
+        $output->writeln(\sprintf('    Occurrence: %s', $row['occurrence']));
+        if ($row['view'] !== null) {
+            $output->writeln(\sprintf('    View: %s', $row['view']));
+        }
+        if ($row['locations'] !== []) {
+            $output->writeln(\sprintf('    Reported at: %s', implode(', ', $row['locations'])));
         }
     }
 
-    private static function describeBaseline(?EffectiveBoundaryBaselineSource $source, string $missing): string
+    /** @param ?CeilingRow $source */
+    private static function describeBaseline(?array $source, string $missing, string $status, ?ControlExplanation $decision): string
     {
         if ($source === null) {
             return $missing;
         }
-        if ($source->inert !== null) {
+        $inert = $source['inert'];
+        if ($inert !== null) {
             return \sprintf(
                 'inert: not compared: %s (%s — %s) [%s]',
-                $source->inert->reason->value,
-                $source->inert->reason->description(),
-                $source->inert->detail,
-                $source->inert->selector->value,
+                $inert['reason']->value,
+                $inert['reason']->description(),
+                $inert['detail'],
+                $inert['selector'],
             );
+        }
+        $accepted = $source['ceiling'] ?? throw new LogicException('Applicable baseline requires a ceiling.');
+        $level = $decision !== null && $accepted->magnitudes !== null
+            ? implode(', ', array_map(ControlExplanation::number(...), $accepted->magnitudes))
+            : $accepted->describe();
+        return self::verdict($source, $level, $status);
+    }
+
+    /** @param CeilingRow $source */
+    private static function verdict(array $source, string $level, string $status): string
+    {
+        $mode = $source['mode'] === 'suppress' ? ' (mode: suppress)' : '';
+        if ($status === 'incomplete') {
+            return 'recorded ' . $level . $mode . ' (not compared: analysis incomplete)';
+        }
+        if ($source['verdict'] !== 'accepted' && ($mode !== '' || !\in_array($source['verdict'], ['stale', 'worsened'], true))) {
+            return 'recorded ' . $level . $mode . (self::VERDICTS[(string) $source['verdict']] ?? ' (not compared)');
         }
 
         return \sprintf(
             'accepted %s%s%s',
-            $source->accepted?->describe() ?? '',
-            $source->mode === BaselineEntryMode::Suppress ? ' (mode: suppress, accepted whatever is reported)' : '',
-            self::VERDICTS[(string) $source->verdict] ?? '',
+            $level,
+            $source['mode'] === 'suppress' ? ' (mode: suppress, accepted whatever is reported)' : '',
+            self::VERDICTS[$source['verdict']],
         );
     }
 
-    private static function describeCurrent(EffectiveBoundary $boundary): string
-    {
-        $now = $boundary->now;
-
-        return match ($now->state) {
-            CurrentMeasurement::NOTHING_REPORTED => 'nothing reported',
-            CurrentMeasurement::NOT_MEASURED => 'unmeasured (' . self::describeReason($now->reason) . ')',
-            CurrentMeasurement::OUTSIDE_COVERAGE => "outside this run's coverage (" . self::describeReason($now->reason) . ')',
-            CurrentMeasurement::LEVEL_NOT_REPORTED => \sprintf(
-                'channel %s reports at %s — not at %s',
-                $boundary->identity->channel->code,
-                implode(', ', $now->declaredLevels),
-                $now->subjectLevel,
-            ),
-            CurrentMeasurement::NOT_COMPARED => self::describeMeasurement($now) . ' — not compared: ' . self::describeReason($now->reason),
-            default => self::describeMeasurement($now),
-        };
-    }
-
-    private static function describeMeasurement(CurrentMeasurement $now): string
-    {
-        if ($now->membersWithoutMagnitude > 0) {
-            return \sprintf('%d findings, %d without a finite magnitude', $now->count, $now->membersWithoutMagnitude);
-        }
-        if ($now->shape === 'magnitude') {
-            return implode(', ', array_map(self::formatNumber(...), $now->magnitudes ?? []));
-        }
-        $unit = $now->shape === 'occurrence' ? 'occurrence' : 'finding';
-
-        return $now->count . ' ' . $unit . ($now->count === 1 ? '' : 's');
-    }
-
-    private static function describeReason(?string $reason): string
-    {
-        $descriptions = [
-            'producer-not-measured' => 'this invocation did not measure this channel at this subject level',
-            'configured-value-unjudged' => 'the audit ran but could not judge this configured value',
-            'analysis-incomplete' => 'analysis is incomplete',
-            'paths-differ' => "this run's coverage differs from the recorded one",
-            'exclusions-differ' => 'discovery exclusions differ from the recorded ones',
-            'metadata-unknown' => 'project metadata is unknown',
-            'magnitude-unavailable' => 'the group has members without a finite magnitude',
-            'channel-not-declared' => 'the channel is not declared in this configuration',
-        ];
-
-        return $descriptions[$reason ?? ''] ?? $reason ?? 'the subject was not analyzed';
-    }
-
-    private static function describeConfigured(EffectiveBoundary $boundary): string
-    {
-        return $boundary->configuredThreshold === null
-            ? '(not resolvable from configuration)'
-            : self::formatNumber($boundary->configuredThreshold);
-    }
-
-    private static function describeAnnotation(?ThresholdOverride $annotation): string
+    /** @param ?AnnotationRow $annotation */
+    private static function describeAnnotation(?array $annotation): string
     {
         if ($annotation === null) {
             return '(none)';
@@ -211,19 +179,10 @@ final class BaselineExplanationRenderer
 
         return \sprintf(
             '@qmx-threshold %s warning=%s error=%s',
-            $annotation->rulePattern,
-            $annotation->warning === null ? '(unchanged)' : self::formatNumber($annotation->warning),
-            $annotation->error === null ? '(unchanged)' : self::formatNumber($annotation->error),
+            $annotation['rule'],
+            $annotation['warning'] === null ? '(unchanged)' : CurrentReading::formatNumber($annotation['warning']),
+            $annotation['error'] === null ? '(unchanged)' : CurrentReading::formatNumber($annotation['error']),
         );
     }
 
-    private static function formatNumber(int|float $value): string
-    {
-        if (\is_int($value)) {
-            return (string) $value;
-        }
-
-        // Trimming fractional zeros stops at the decimal point, leaving the integer part intact.
-        return rtrim(rtrim(\sprintf('%.6F', $value), '0'), '.');
-    }
 }

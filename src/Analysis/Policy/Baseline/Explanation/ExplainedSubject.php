@@ -47,6 +47,7 @@ final readonly class ExplainedSubject
      * now.
      *
      * @param list<Finding> $measuredFindings
+     * @param list<FindingChannel> $controls
      *
      * @return list<BaselineIdentity>
      */
@@ -55,8 +56,10 @@ final readonly class ExplainedSubject
         ?FindingChannel $channelFilter,
         ?Baseline $baseline,
         array $measuredFindings,
+        array $controls = [],
     ): array {
         $candidates = [
+            ...array_map(static fn(FindingChannel $channel): BaselineIdentity => new BaselineIdentity($symbolKey, $channel), $controls),
             ...array_map(static fn(BaselineEntry $entry): BaselineIdentity => $entry->identity, $baseline->entries ?? []),
             ...array_filter(array_map(
                 static fn(InertBaselineEntry $entry): ?BaselineIdentity => $entry->identity,

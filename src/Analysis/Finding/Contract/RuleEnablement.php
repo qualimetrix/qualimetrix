@@ -120,12 +120,22 @@ final readonly class RuleEnablement
 
     public function selectionSuppressor(FindingChannel $channel, ?SymbolLevel $level, ?string $addressedProducer = null): string
     {
+        return $this->selectionFor($channel, $level, $addressedProducer)['cause']
+            ?? throw new LogicException('A published finding has no selection suppressor.');
+    }
+
+    /** @return array{state: 'selected'|'disabled'|'filtered', cause: ?string} */
+    public function selectionFor(FindingChannel $channel, ?SymbolLevel $level, ?string $addressedProducer = null): array
+    {
         if ($this->publishes($channel, $level, $addressedProducer)) {
-            throw new LogicException('A published finding has no selection suppressor.');
+            return ['state' => 'selected', 'cause' => null];
         }
         foreach ($this->index->channelCells($channel, $level) as $decision) {
             [$statement, $writer] = $decision->live() ? SelectionCauses::filter($this->filter) : SelectionCauses::authoredCell($decision);
-            return $statement . ' (' . ($writer?->origin->describe() ?? 'default') . ')';
+            return [
+                'state' => $decision->live() ? 'filtered' : 'disabled',
+                'cause' => $statement . ' (' . ($writer?->origin->describe() ?? 'default') . ')',
+            ];
         }
         throw new LogicException(\sprintf('No declared selection cell for channel "%s".', $channel->code));
     }

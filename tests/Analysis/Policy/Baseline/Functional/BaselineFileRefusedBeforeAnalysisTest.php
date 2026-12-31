@@ -300,11 +300,11 @@ final class BaselineFileRefusedBeforeAnalysisTest extends TestCase
 
             public function __construct(private readonly AnalysisPipelineInterface $delegate) {}
 
-            public function analyze(RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required, ?\Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest $movement = null): AnalysisResult
+            public function analyze(RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required, ?\Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest $movement = null, ?string $explainSubject = null): AnalysisResult
             {
                 ++$this->calls;
 
-                return $this->delegate->analyze($configuration, $requirement, $movement);
+                return $this->delegate->analyze($configuration, $requirement, $movement, $explainSubject);
             }
         };
 

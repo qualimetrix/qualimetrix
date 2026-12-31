@@ -115,7 +115,8 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
     public static function channelDeclarations(): array
     {
         return [
-            self::NAME => self::judgingHigher(
+            self::NAME => self::judgingNamespaceControl(
+                MetricName::COUPLING_CBO_OWN,
                 [MetricName::COUPLING_CBO,
                     MetricName::COUPLING_CBO_APP,
                     MetricName::COUPLING_CBO_OWN,],
@@ -261,6 +262,7 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
         $ce = (int) $metrics->require($presentation['namespaceLevel'] ? MetricName::COUPLING_CE_OWN : MetricName::COUPLING_CE);
 
         $severity = $options->getSeverity($cbo);
+        $context->compared(self::NAME, $subject, $severity);
         if ($severity === null) {
             return null;
         }

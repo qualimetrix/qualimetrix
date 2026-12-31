@@ -17,7 +17,7 @@ final class SelectorImplementationBoundaryTest extends TestCase
     private const array PATTERN_CONSTRUCTION_SITES = [
         'src/Analysis/Configuration/SelectorYamlDecoder.php' => 2,
         'src/Analysis/Evidence/Coupling/Configuration/FrameworkNamespaceSelectorParser.php' => 1,
-        'src/Analysis/Evidence/Coupling/Distance/DistanceOptions.php' => 1,
+        'src/Analysis/Evidence/Coupling/Distance/DistanceNamespaces.php' => 1,
         'src/Analysis/Finding/RuleConfiguration/RuleSuppressionSelectorDecoder.php' => 5,
         'src/Analysis/Policy/Baseline/Ceiling/ExclusionDelta.php' => 1,
         'src/Analysis/Policy/Baseline/Contract/RecordedExclusions.php' => 1,

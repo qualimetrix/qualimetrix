@@ -412,7 +412,43 @@ unknown keys are not carried. Entry selectors change when channel identity chang
 ### Explain a boundary
 <!-- man: command baseline:explain -->
 
-When CBO or Ce warning limits vary by namespace, `baseline:explain` can show `(not resolvable from configuration)`. Read the applied threshold in the finding. An audited selector left unjudged is `not-compared` (`configured-value-unjudged`); cleanup does not suggest removing it. Removing the last pair turns off that audit, leaving its entries unmeasured until explicitly removed.
+To see why a namespace has no finding, repeat the paths and rule options from `check`. No snapshot or baseline is required.
+
+```bash
+bin/qmx baseline:explain 'ns:App\Billing' src/
+bin/qmx baseline:explain 'ns:App\Billing' src/ --channel=coupling.ce --format=json
+```
+
+For example, one outgoing dependency under an imported `exact:App\Billing` limit of 2/3 gives `own: 1`, `below warning` and a next warning at 2. The answer names the winning selector and the source of each threshold. The next boundary describes the comparison only. A future finding could be suppressed or accepted by the baseline.
+
+Ce, CBO and distance use the namespace's own declarations. `disabled` and `filtered` identify the selection decision. A failed gate explains why the rule skipped a comparison, for example too few own classes for CBO. Only `applied: true` means the rule judged the value against that band. A breach can be `suppressed`, `accepted` or `live`. A missing value differs from zero. The selected paths matter even on a complete run.
+
+`--format=text` is the default. JSON returns one document with `meta`, `subject`, `status` (`current`, `baseline-only`, `empty` or `incomplete`), `complete`, `scope`, `projectScope`, `analyzedFiles`, `reasons`, `boundaries`, `unidentifiedEntries`, `decisions` and `manual`. Match a boundary's `configuredThreshold.state: decision` to its row by channel and level. Other states are `configured`, `not-applicable` and `unresolved`. Subjects without supported controls have an empty `decisions` list. `--channel` filters both lists by exact identity.
+
+Each `boundaries` row describes one identity:
+
+- `channel` and `level` identify the check and subject level. `occurrence` distinguishes repeated findings. `edge` identifies a dependency by `target` and optional reference `type`. `view` names the current policy view. These three fields can be `null`. `locations` lists current `file:line` sites in report order.
+- `current.state`: `reported` means findings exist, `nothing-reported` means none remain, `not-measured` means the run lacks a measurement, `outside-coverage` means the scope cannot establish absence, `not-compared` means comparison was unavailable, and `level-not-reported` means the channel does not cover `subjectLevel`. In the last case `declaredLevels` lists the supported levels. `reason` gives a reason code when available.
+- `current.shape` is `occurrence` (count), `magnitude` (numeric values) or `null` when unavailable. `count` counts current findings. `magnitudes` is a complete vector or `null`; `membersWithoutMagnitude` counts missing numeric values.
+- `baseline` is `null` without an entry. Otherwise `verdict` (also `decisions[].baselineVerdict`) is `accepted`, `worsened`, `stale`, `unmeasured`, `outside-coverage`, `not-compared` or `inert`. `reason` gives the comparison reason when known. `mode` is `ceiling` or `suppress`; `ceiling` holds the recorded `count` and nullable `magnitudes` (`currentCount` is `null` here). Inert rows have neither mode nor ceiling. Their `inert` object and rows in `unidentifiedEntries` give the stored `selector`, `channel` if readable, `reason` and `detail`.
+- `configuredThreshold` gives `state` and a numeric `value` for `configured`, or a null value for `not-applicable` and `unresolved`. A `decision` gives `channel` and `level` instead. `annotation` is `null` or names the matching `rule`, source `line`, `warning` and `error`; a null axis stays unchanged.
+
+`cause` and `exclusion` in `decisions` are descriptive strings. Do not split them on punctuation: a pattern can itself contain commas.
+
+Each `decisions` row describes one control:
+
+- `channel`, `level` (`namespace`) and `metric` identify the comparison. `value` is the own measurement or `null`; `complete` says whether analysis finished.
+- `selection` is `selected`, `disabled` by configuration or `filtered` by selection. `cause` names the deciding statement when available.
+- `eligibility` is `not-judged` for an unselected cell, `partial` for incomplete input, `ineligible` for a failed prerequisite, `missing` for unavailable evidence or `evaluated` for a completed comparison. `gate` and `reason` name the first failed prerequisite and its explanation. Without a gate, `subject-absent` means a `baseline-only` subject; `evidence-missing` means the current subject lacks an observation.
+- `band.warning` and `band.error` are numeric. Each `warningSource` and `errorSource` has `kind`, `name` and a recursive `imported_by` chain ending in `null`. A file uses `file`, a command-line option uses `cli`; `default`, `override` and `unknown` can have no locator. `selector` names the winning limit or is `null` for fallback. `minClassCount` (CBO), `minTypeCount` and `includeNamespaces` (distance) describe the configured gates. An empty list uses project namespaces.
+- `applied` means a comparison can be reported. `evaluation` is `below`, `warning` or `error` **before the baseline ceiling**. A worsened warning can therefore appear as an error in `check`. `next` gives the next `axis`, `value` and `source` in the same format, or `null` if none is known. Crossing it does not guarantee publication.
+- `disposition` is `quiet` below warning, `suppressed` after exclusion, `accepted` by the baseline, `live` for a remaining breach or `unknown` when its fate cannot be established. `exclusion` names the stage and matching selector when available, including the first global namespace match or the rule's channel selector. `baselineVerdict` and `baselineReason` describe the separate ceiling decision or are `null` without an entry. A recorded `suppress` mode alone does not establish acceptance.
+
+On partial input `incompleteReason` summarizes `reasons`; evaluation, next boundary and disposition are `null`. Invalid UTF-8 bytes are escaped as `%XX`; `invalidUtf8Replaced` counts repaired strings when present. `manual` is `qmx man`. An impossible subject can address exact inert rows by their stored key and optional channel even on empty input. Only `unidentifiedEntries` carries those selectors; no boundary or decision is inferred.
+
+Complete answers exit 0 even for a breach. Invalid input or a confirmed unknown subject returns exit 3 and a JSON error envelope when requested. A failed analysis exits 4. Returned measurements are partial: check `reasons` and withhold conclusions about severity, acceptance and disappearance. If measurement could not start, JSON reports the error instead.
+
+An audited selector left unjudged is `not-compared` (`configured-value-unjudged`); cleanup does not suggest removing it. Removing the last pair turns off that audit, leaving its entries unmeasured until explicitly removed.
 
 An empty `--channel=` refuses with exit 3.
 
@@ -429,7 +465,7 @@ reported. Undeclared levels list admitted levels. Unknown channel shape stays
 unknown; nonfinite magnitude groups show total/missing counts without inventing a
 partial vector. Stored caps, suppress mode and inert reason stay visible.
 
-For example, if exclusions changed and no finding remains, `baseline: (not compared)`
+For example, if exclusions changed and no finding remains, `baseline: recorded 25 (not compared)`
 describes the comparison decision. `now: outside this run's coverage` explains why
 the current run cannot establish absence. Count this entry under `notCompared`.
 

@@ -253,6 +253,9 @@ final class BaselineRunBeforeLoadTest extends TestCase
      */
     private static function tester(BaselineCommand $command, array $input): CommandTester
     {
+        $command->setRefusalPresenter(new \Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter(
+            new \Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream(),
+        ));
         $tester = new CommandTester($command);
         $tester->execute($input);
 

@@ -259,6 +259,11 @@ factory. Git changes only the reported list and cannot alter the measured,
 accepted, or stale Baseline facts. `BaselineDocumentReader` acquires and judges
 the held document before analysis; `BaselineLoader` interprets those bytes.
 
+`FindingProjector::project` optionally forwards an invocation-local observer
+to `NamespaceExclusionFilter`. It receives the removed finding and the first
+matching selector from the same matcher call. Ordinary projections retain no
+match history.
+
 Reporting-owned `OutputFormat` carries the resolved formatter name to the
 Console presenter without adding output policy to the transitional runtime
 configuration. `OutputFormatVocabulary` asks `FormatterRegistryInterface`

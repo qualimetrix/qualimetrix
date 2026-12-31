@@ -6,42 +6,42 @@ namespace Qualimetrix\Analysis\Evidence\Coupling\Cbo;
 
 use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\NamespaceBand;
 use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\NamespaceLimits;
-use Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface;
+use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\ReadsNamespaceLimits;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape;
-use Qualimetrix\Analysis\Finding\Contract\Rule\Override\StandardOverrideValidatorTrait;
-use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface;
 
 /**
  * Options for namespace-level CBO (Coupling Between Objects) checks.
  *
  * Limits count distinct namespaces linked to this namespace's own declarations.
- *
-  * @qmx-threshold coupling.instability 0.833335 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
  */
-final readonly class NamespaceCboOptions implements LevelOptionsInterface, ThresholdAwareOptionsInterface
+final readonly class NamespaceCboOptions extends NamespaceBand
 {
-    use NamespaceBand;
+    use ReadsNamespaceLimits;
 
-    use StandardOverrideValidatorTrait;
+    protected function minimum(): array
+    {
+        return ['minClassCount' => $this->minClassCount];
+    }
 
     public const int WARNING = 14;
     public const int ERROR = 20;
 
     public function __construct(
         public bool $enabled = false,
-        public int $warning = self::WARNING,
-        public int $error = self::ERROR,
+        int $warning = self::WARNING,
+        int $error = self::ERROR,
         public int $minClassCount = 3,
-        public NamespaceLimits $limits = new NamespaceLimits(),
-        private ?string $selector = null,
-    ) {}
+        NamespaceLimits $limits = new NamespaceLimits(),
+    ) {
+        parent::__construct($warning, $error, $limits);
+    }
 
-    private static function configured(ResolvedRuleOptionValues $config, int $warning, int $error, NamespaceLimits $limits): self
+    protected static function configured(ResolvedRuleOptionValues $config, int $warning, int $error, NamespaceLimits $limits): static
     {
         $configured = self::limited($config, $limits) || $config->node('min-class-count') !== null;
-        return new self(
+        return new static(
             enabled: $config->boolean('enabled', $configured),
             warning: $warning,
             error: $error,
@@ -62,14 +62,13 @@ final readonly class NamespaceCboOptions implements LevelOptionsInterface, Thres
             warning: $warning !== null ? (int) $warning : $this->warning,
             error: $error !== null ? (int) $error : $this->error,
             minClassCount: $this->minClassCount,
-            limits: $this->limits,
-            selector: $this->selector,
+            limits: $this->limits->overridden($warning, $error),
         );
     }
 
-    private function selected(int $warning, int $error, string $selector): self
+    protected function selected(int $warning, int $error, NamespaceLimits $limits): static
     {
-        return new self($this->enabled, $warning, $error, $this->minClassCount, selector: $selector);
+        return new static($this->enabled, $warning, $error, $this->minClassCount, limits: $limits);
     }
 
 }

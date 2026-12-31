@@ -76,6 +76,7 @@ final class ConfigurationDiagnosticsChannelTest extends TestCase
         yield 'baseline:update' => [BaselineUpdateCommand::class, ['baseline' => 'baseline.json', 'paths' => ['src']]];
         yield 'baseline:cleanup' => [BaselineCleanupCommand::class, ['baseline' => 'baseline.json', 'paths' => ['src']]];
         yield 'baseline:explain' => [BaselineExplainCommand::class, ['subject' => 'declaration:class:App\\Sample@src/Sample.php', 'paths' => ['src']]];
+        yield 'baseline:explain JSON' => [BaselineExplainCommand::class, ['subject' => 'ns:App', 'paths' => ['src'], '--format' => 'json']];
     }
 
     /**
@@ -90,6 +91,23 @@ final class ConfigurationDiagnosticsChannelTest extends TestCase
 
         self::assertSame(1, substr_count($tester->getErrorOutput(), self::WARNING), $tester->getErrorOutput());
         self::assertStringNotContainsString(self::WARNING, $tester->getDisplay());
+    }
+
+    #[Test]
+    public function itKeepsOneExplanationOrRefusalWhenTheShellMergesBothStreams(): void
+    {
+        require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
+        foreach (['ns:App' => 0, 'ns:Missing' => 3] as $subject => $exit) {
+            $run = \Qualimetrix\Subprocess\ChildProcess::run([
+                '/bin/sh', '-c', 'exec "$@" 2>&1', 'sh',
+                \PHP_BINARY, '-d', 'xdebug.mode=off', \dirname(__DIR__, 4) . '/bin/qmx',
+                'baseline:explain', $subject, 'src', '--format=json', '--workers=0', '--no-cache', '-vvv',
+                '--preset=focused.yaml', '--config=qmx.yaml',
+            ], workingDirectory: $this->directory);
+            self::assertSame($exit, $run['exitCode'], $run['stdout']);
+            $document = json_decode($run['stdout'], true, flags: \JSON_THROW_ON_ERROR);
+            self::assertSame($exit === 0 ? $subject : $exit, $document['subject'] ?? $document['exit_code']);
+        }
     }
 
     #[Test]

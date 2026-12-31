@@ -26,6 +26,13 @@ final readonly class EffectiveBoundaryBaselineSource
         return new self(new AcceptedLevel($entry->magnitudes, $entry->count), $entry->mode, null, $verdict, $reason);
     }
 
+    /** The ceiling distinguishes a missing group from a present one. Both lack a comparison on failed input. */
+    public function comparison(): ?string
+    {
+        return $this->verdict === 'unmeasured' && $this->reason === 'analysis-incomplete'
+            ? 'not-compared' : $this->verdict;
+    }
+
     public static function inert(InertBaselineEntry $entry): self
     {
         return new self(null, null, $entry, 'inert', null);
