@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentAnswers;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentView;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDeclarations;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 
 /**
@@ -61,7 +62,7 @@ final class ViewRecords
             array_values($entries),
             $templates,
             named: $named,
-            requiredRoots: RequiredRootRecords::decode($input, $entries, $input->number($roots), $input->number($exceptions)),
+            declarations: new ViewDeclarations(RequiredRootRecords::decode($input, $entries, $input->number($roots), $input->number($exceptions))),
         );
 
         return [$view->name(), new AssignmentView($view, $uncertain ? [$view->name() => true] : [], $input->work, $names, $absorbed)];
