@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Configuration;
 
+use InvalidArgumentException;
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument;
 
@@ -12,9 +13,8 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureConfigurationWarning;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
-use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRoots;
-use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRootsDecoder;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDeclarations;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
@@ -103,7 +103,7 @@ final class ArchitectureConfigurationFactory
         $section = ArchitectureSection::resolved($node);
         $limit = CarriedValueForm::maxExpandedLayers($section->child('max_expanded_layers'));
         $warnings = [];
-        $views = $this->definitions($section, RequiredRootsDecoder::fromSection($node), $warnings);
+        $views = $this->definitions($section, ViewDeclarations::fromSection($node), $warnings);
 
         return new ArchitectureFactoryResult(new ViewSet(
             $views,
@@ -115,22 +115,22 @@ final class ArchitectureConfigurationFactory
     }
 
     /**
-     * @param array<string, RequiredRoots> $roots
+     * @param array<string, ViewDeclarations> $declarations
      * @param list<ArchitectureConfigurationWarning> $warnings
      *
      * @return list<ViewDefinition>
      */
-    private function definitions(SectionSpot $section, array $roots, array &$warnings): array
+    private function definitions(SectionSpot $section, array $declarations, array &$warnings): array
     {
         $named = $section->child('views');
         if (!$named->isWritten()) {
-            $default = $this->view('default', $section, $roots['default'] ?? new RequiredRoots(), $warnings);
+            $default = $this->view('default', $section, $declarations['default'] ?? new ViewDeclarations(), $warnings);
             return $default->isEmpty() ? [] : [$default];
         }
 
         $definitions = [];
         foreach ($named->keys() as $name) {
-            $definitions[$name] = $this->view($name, $named->child($name), $roots[$name] ?? new RequiredRoots(), $warnings);
+            $definitions[$name] = $this->view($name, $named->child($name), $declarations[$name] ?? new ViewDeclarations(), $warnings);
         }
         self::validateRefinements($named, $definitions);
 
@@ -166,15 +166,18 @@ final class ArchitectureConfigurationFactory
     }
 
     /** @param list<ArchitectureConfigurationWarning> $warnings */
-    private function view(string $name, SectionSpot $section, RequiredRoots $roots, array &$warnings): ViewDefinition
+    private function view(string $name, SectionSpot $section, ViewDeclarations $declarations, array &$warnings): ViewDefinition
     {
         $layers = $section->child('layers');
         $entries = $this->layersValidator->validate($layers);
-        $declared = new DeclaredLayers($entries, $layers);
+        try {
+            [$registry, $names] = LayerRegistry::beforeExpansion($entries);
+        } catch (InvalidArgumentException $e) {
+            throw $layers->refusal(\sprintf('%s: %s', $layers->display(), $e->getMessage()));
+        }
 
         $localWarnings = [];
         $allow = $section->child('allow');
-        $names = $declared->names;
         $allowEntries = $this->allowValidator->validate(
             $allow,
             $names,
@@ -194,11 +197,11 @@ final class ArchitectureConfigurationFactory
         }
 
         $view = new ViewDefinition(
-            registry: $declared->registry,
+            registry: $registry,
             policy: new LayerPolicy($allowEntries, $provenAcyclic, ReachValidator::bans($section->child('forbid_reach'), $names)),
             coverage: $coverage,
             entries: $entries,
-            declarations: new ViewDeclarations($roots, $layers->isWritten() ? $layers->writers() : null),
+            declarations: $declarations,
             named: $section->path === [ArchitectureSection::KEY] ? null : new NamedView(
                 $name,
                 $acyclic,
