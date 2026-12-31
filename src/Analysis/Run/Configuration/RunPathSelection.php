@@ -47,13 +47,13 @@ final class RunPathSelection
             return new ProjectSourceSelection($paths, coversProject: true);
         }
         try {
-            [$expected] = self::paths($document, $projectDev, $written);
+            [$expected, $authorship] = self::paths($document, $projectDev, $written);
         } catch (ConfigurationRefusal) {
             // An overridden project input may be unavailable to this invocation.
             return new ProjectSourceSelection($paths, changed: true);
         }
 
-        return ProjectSourceSelection::compared($paths, $expected, $autoloadDev, $projectDev);
+        return ProjectSourceSelection::compared($paths, $expected, $autoloadDev, $projectDev, $authorship);
     }
 
     private static function sameFilters(ConfigurationDocument $document): bool

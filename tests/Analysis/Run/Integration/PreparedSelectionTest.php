@@ -388,6 +388,71 @@ final class PreparedSelectionTest extends TestCase
         }
     }
 
+    /** @param list<string> $paths */
+    #[Test]
+    #[TestWith(['src/Service.php', ['src'], true])]
+    #[TestWith(['bootstrap/helpers.php', ['src', 'bootstrap'], true])]
+    #[TestWith(['bootstrap/helpers.php', ['src'], false])]
+    #[TestWith(['bootstrap/helpers.php', ['src', 'other'], false])]
+    #[TestWith(['src/Service.php', ['src'], false, true])]
+    #[TestWith(['bootstrap/helpers.php', ['src', 'bootstrap'], false, true])]
+    #[TestWith(['src/Service.php', ['src'], false, false, true])]
+    public function itAcceptsObservedComposerFilesWithoutReplacingAuthoredRoots(string $file, array $paths, bool $absence, bool $authored = false, bool $excluded = false): void
+    {
+        mkdir($this->dir . '/bootstrap');
+        mkdir($this->dir . '/other');
+        file_put_contents($this->dir . '/other/helpers.php', '<?php function unrelated() {}');
+        file_put_contents($this->dir . '/' . $file, '<?php function helper() {}');
+        file_put_contents($this->dir . '/composer.json', json_encode([
+            'autoload' => ['psr-4' => ['App\\' => 'src/'], 'files' => [$file]],
+        ], \JSON_THROW_ON_ERROR));
+        $inputs = array_map(fn(string $path): AbsolutePath => AbsolutePath::fromString($this->dir . '/' . $path), $paths);
+        $this->fixture = PreparedAnalysis::start(AbsolutePath::fromString($this->dir), $inputs, [
+            'exclude' => [$excluded ? ['exact' => $file] : ['subtree' => 'gone-dir']],
+            'suppress_namespaces' => [['exact' => 'App\Absent']],
+            ...($authored ? ['paths' => ['src', $file]] : []),
+        ]);
+        $preparation = $this->fixture->container()->get(RunPreparation::class);
+        self::assertInstanceOf(RunPreparation::class, $preparation);
+        [$prepared] = $preparation->prepare($this->fixture->prepared()->runConfiguration);
+        $scope = $prepared->context->projectScope;
+        self::assertSame($absence, $scope->judgesProjectAbsence());
+        self::assertTrue($scope->projectSourcesChanged());
+        self::assertFalse($scope->judgesProjectMeasurement());
+        if ($excluded) {
+            self::assertTrue($scope->removedCodeIsKnown());
+            self::assertTrue($scope->judgesExactNamespace('App\Absent'));
+        }
+        if ($absence) {
+            self::assertTrue($scope->judgesExactNamespace('App\Absent'));
+            self::assertTrue($scope->judgesNamespaceSubtree('App\Absent'));
+        }
+    }
+
+    /** @param list<string> $paths */
+    #[Test]
+    #[TestWith([['src'], false])]
+    #[TestWith([['src', 'alias.php'], true])]
+    #[TestWith([['src', 'other.php'], false])]
+    public function itRequiresTheInferredFileToWinThroughItsPhysicalRoute(array $paths, bool $absence): void
+    {
+        mkdir($this->dir . '/src/vendor');
+        file_put_contents($this->dir . '/src/vendor/C.php', '<?php namespace Other; class C {}');
+        symlink('src/vendor/C.php', $this->dir . '/linked.php');
+        symlink('src/vendor/C.php', $this->dir . '/alias.php');
+        symlink('src/A.php', $this->dir . '/other.php');
+        file_put_contents($this->dir . '/composer.json', json_encode([
+            'autoload' => ['psr-4' => ['App\\' => 'src/'], 'files' => ['linked.php']],
+        ], \JSON_THROW_ON_ERROR));
+        $inputs = array_map(fn(string $path): AbsolutePath => AbsolutePath::fromString($this->dir . '/' . $path), $paths);
+        $this->fixture = PreparedAnalysis::start(AbsolutePath::fromString($this->dir), $inputs, ['include_generated' => false]);
+        $run = $this->fixture->prepared()->runConfiguration;
+        $scope = $run->projectScope->withDiscoveredFiles($this->files->discover($run))->judgement();
+        self::assertSame($absence, $scope->judgesProjectAbsence());
+        self::assertTrue($scope->projectSourcesChanged());
+        self::assertFalse($scope->judgesProjectMeasurement());
+    }
+
     #[Test]
     public function itDoesNotMistakeDevOnlyDefaultsForAnExpansionOfTheProjectRoot(): void
     {
