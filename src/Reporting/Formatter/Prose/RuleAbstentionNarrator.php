@@ -51,12 +51,29 @@ final readonly class RuleAbstentionNarrator
                 $place = self::place($breach['path'], $breach['line']);
                 $lines[] = "  $prefix — {$breach['reference']}$place: {$breach['message']}";
             }
+            self::appendEvidence($lines, $prefix, $answer['evidence'] ?? []);
         }
         return array_map(static fn(string $line): string => preg_replace_callback(
             '/[\x00-\x1f\x7f]/',
             static fn(array $match): string => rawurlencode($match[0]),
             $line,
         ) ?? $line, $lines);
+    }
+
+    /**
+     * @param list<string> $lines
+     * @param list<array{view:string, root:string, file:string, reason:string, source:string, status:string}> $evidence
+     */
+    private static function appendEvidence(array &$lines, string $prefix, array $evidence): void
+    {
+        foreach ($evidence as $entry) {
+            $line = "  $prefix — evidence: {$entry['status']}; view: {$entry['view']}; root: {$entry['root']}; file: {$entry['file']}; reason: {$entry['reason']}; source: {$entry['source']}";
+            $lines[] = preg_replace_callback(
+                '/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\x{FFFE}\x{FFFF}]/u',
+                static fn(array $match): string => rawurlencode($match[0]),
+                $line,
+            ) ?? rawurlencode($line);
+        }
     }
 
     private static function place(string $path, ?int $line): string

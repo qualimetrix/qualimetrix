@@ -665,7 +665,8 @@ one from `analyze()` fails execution before the two lists are combined.
 For each selected audit coordinate, pass the same `Finding` instances to
 `recordPolicy` and return them from `validate()`, including each occurrence
 exactly once. Order may differ. Supply unresolved reasons alongside known
-breaches. Ordinary measured excess stays in the rule's findings. The immutable `PolicyCoverage`
+breaches. Pass positive observations separately as `evidence` so they never
+change the verdict. Ordinary measured excess stays in the rule's findings. The immutable `PolicyCoverage`
 on `JudgedPopulation` survives even when no population members were admitted.
 
 ## Selected rule populations

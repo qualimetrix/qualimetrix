@@ -90,12 +90,39 @@ final class JsonFormatterTest extends TestCase
         self::assertCount(1, $data['violations']);
         self::assertSame(1, $data['policy']['unjudged']);
         $row = $data['policy']['obligations'][0];
+        self::assertArrayNotHasKey('evidence', $row);
         self::assertSame(['Missing A', 'Missing B'], $row['reasons']);
         self::assertSame([$first->getFingerprint(), $second->getFingerprint()], array_column($row['breaches'], 'reference'));
         $text = implode("\n", \Qualimetrix\Reporting\Formatter\Prose\RuleAbstentionNarrator::lines($report));
         foreach (['project.yaml', 'unjudged: 1', 'Missing A', 'Missing B', 'First breach', 'Second breach'] as $detail) {
             self::assertStringContainsString($detail, $text);
         }
+    }
+
+    #[Test]
+    public function itPublishesPolicyEvidenceWithoutBreachesAndEscapesControlsInProse(): void
+    {
+        $finding = self::finding(Location::none(), SymbolPath::forNamespace('A'), 'architecture.coverage-gap', 'architecture.coverage-gap', 'Fixture', Severity::Error);
+        $item = new \Qualimetrix\Analysis\Finding\Contract\Population\PolicyObligation('fixture', 'audit', $finding->channel(), $finding->level(), 'Audit');
+        $ledger = new \Qualimetrix\Analysis\Finding\Population\PolicyLedger(new \Qualimetrix\Analysis\Finding\Contract\Population\PolicyCoverage(['project.yaml'], [[
+            'obligation' => $item, 'state' => 'unjudged', 'reasons' => ['No answer'], 'breaches' => [],
+        ]]), static fn(): bool => true);
+        $entry = ['view' => 'api', 'root' => 'lib', 'file' => 'lib/Café.php', 'reason' => "generated\n\x1b[31m", 'source' => "rules\u{2028}.yaml", 'status' => 'active'];
+        $evidence = [$entry, [...$entry, 'file' => 'lib/B.php']];
+        $ledger->enterValidator('fixture', [$finding->code]);
+        $ledger->record('fixture', 'audit', [], [], null, evidence: $evidence);
+        $ledger->verifyValidator([]);
+        $population = \Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation::empty()->withPolicy($ledger->freeze());
+        $report = ReportBuilder::create()->population($population)->build();
+        $data = json_decode($this->formatter->format($report, new FormatterContext(options: ['violations' => '1']))->body, true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame(1, $data['policy']['evaluated']);
+        self::assertSame($evidence, $data['policy']['obligations'][0]['evidence']);
+        $lines = \Qualimetrix\Reporting\Formatter\Prose\RuleAbstentionNarrator::lines($report);
+        self::assertCount(3, $lines);
+        foreach (['api', 'lib/Café.php', 'generated%0A%1B[31m', 'rules%E2%80%A8.yaml', 'active'] as $detail) {
+            self::assertStringContainsString($detail, $lines[1]);
+        }
+        self::assertStringContainsString('lib/B.php', $lines[2]);
     }
 
     #[Test]
