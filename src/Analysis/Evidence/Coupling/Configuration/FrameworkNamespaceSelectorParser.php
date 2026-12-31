@@ -12,7 +12,6 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Core\Pattern\NamespaceMatcher;
 use Qualimetrix\Core\Pattern\NamespacePattern;
-use Qualimetrix\Core\Pattern\SelectorDefinition;
 
 final class FrameworkNamespaceSelectorParser
 {
@@ -63,7 +62,7 @@ final class FrameworkNamespaceSelectorParser
 
     public static function pattern(string $kind, string $pattern): NamespacePattern
     {
-        return new NamespacePattern(SelectorDefinition::fromKindAndValue($kind, $pattern));
+        return NamespacePattern::fromKindAndValue($kind, $pattern);
     }
 
     public static function refusalFrom(ResolvedValueInterface $value, InvalidArgumentException $cause): ConfigurationRefusal

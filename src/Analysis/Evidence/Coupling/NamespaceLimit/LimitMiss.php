@@ -10,7 +10,6 @@ use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
 use Qualimetrix\Analysis\Finding\Contract\Population\PopulationIdentity;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
-use Qualimetrix\Core\Pattern\SelectorKind;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
@@ -47,7 +46,7 @@ final readonly class LimitMiss
         if ($scope->projectSourcesChanged() && array_any($roster->spellings, $this->limit->pattern->matches(...))) {
             return false;
         }
-        return $definition->kind === SelectorKind::Exact
+        return $this->limit->pattern->isExact()
             ? $scope->judgesExactNamespace($definition->value)
             : $scope->judgesNamespaceSubtree($definition->value);
     }

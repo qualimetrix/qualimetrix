@@ -20,6 +20,17 @@ use Qualimetrix\Core\Pattern\SelectorKind;
 final class NamespaceMatcherTest extends TestCase
 {
     #[Test]
+    public function itBindsTheWrittenKindBeforeClassifyingAnExactName(): void
+    {
+        self::assertTrue(NamespacePattern::fromKindAndValue('exact', 'App')->isExact());
+        self::assertFalse(NamespacePattern::fromKindAndValue('subtree', 'App')->isExact());
+        self::assertFalse(NamespacePattern::fromKindAndValue('regex', 'App')->isExact());
+        self::assertSame(SelectorKind::writtenForms(), NamespacePattern::writtenForms());
+        $this->expectException(InvalidArgumentException::class);
+        NamespacePattern::fromKindAndValue('exact', 'App/Invalid');
+    }
+
+    #[Test]
     public function itMatchesANamespaceSubtreeWithItsOwnSeparator(): void
     {
         $pattern = self::namespace(SelectorKind::Subtree, 'App\\Entity');

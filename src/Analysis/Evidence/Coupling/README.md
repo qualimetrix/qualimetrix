@@ -34,7 +34,6 @@ Coupling/
 ├── Configuration/
 │   ├── CouplingSection.php
 │   ├── FrameworkNamespaceSelectorParser.php
-│   ├── NamespaceThresholds.php
 │   └── ThresholdSources.php
 ├── Contract/
 │   └── Configuration/
@@ -625,7 +624,7 @@ selection and overrides. An unjudged subject can show configured options;
 only an observed comparison establishes that the rule applied them.
 
 `Configuration/ThresholdSources` keeps each winning scalar origin through selection and overrides.
-`NamespaceThresholds` freezes the comparison for Finding. Distance
+Finding's `NamespaceThresholds` freezes the comparison. Distance
 keeps its inclusion list in `DistanceOptions`; `DistanceNamespaces` owns
 selector validation. For Ce and CBO, `ReadsNamespaceLimits` reads each concrete
 class's fallback, `NamespaceBand` selects the pair and

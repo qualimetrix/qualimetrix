@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit;
 
-use Qualimetrix\Analysis\Evidence\Coupling\Configuration\NamespaceThresholds;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface;
+use Qualimetrix\Analysis\Finding\Contract\Rule\NamespaceThresholds;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
 use Qualimetrix\Core\Symbol\MetricSubject;
 
@@ -37,7 +37,7 @@ abstract readonly class NamespaceBand extends NamespaceThresholds implements Lev
         return [
             'warning' => $band->warning,
             'error' => $band->error,
-            'sources' => $band->limits->sources,
+            'sources' => $band->limits->sources->axes(),
             'selection' => [
                 'mode' => $selection->mode,
                 'source' => $selection->source,

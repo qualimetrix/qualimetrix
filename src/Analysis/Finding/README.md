@@ -805,6 +805,8 @@ publication order.
 ## Rule declaration and execution boundaries
 
 `RulePopulationDeclarations::judgingNamespaceControl` names a judged own metric.
+`Contract/Rule/NamespaceThresholds` converts the rule's comparison inputs
+to `DecisionBand` for the same observation contract across controls.
 `LimitWatch` keeps directive boundaries separate from the optional `ObservedLimits`
 for one namespace. The latter records positive admission, the first failure,
 the effective band and the typed comparison. `NamespaceDecisions` joins those

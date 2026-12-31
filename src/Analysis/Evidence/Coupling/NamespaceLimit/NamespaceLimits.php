@@ -15,7 +15,6 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionWordSet;
 use Qualimetrix\Core\Pattern\NamespaceMatcher;
 use Qualimetrix\Core\Pattern\NamespacePattern;
-use Qualimetrix\Core\Pattern\SelectorKind;
 
 /** Complete bands merge by selector. A bare name never supplies a band. */
 final readonly class NamespaceLimits
@@ -140,7 +139,7 @@ final readonly class NamespaceLimits
             if (!$limit->pattern->matches($namespace)) {
                 continue;
             }
-            if ($limit->pattern->definition->kind === SelectorKind::Exact) {
+            if ($limit->pattern->isExact()) {
                 return $limit;
             }
             if ($best === null || \strlen($limit->pattern->definition->value) > \strlen($best->pattern->definition->value)) {
