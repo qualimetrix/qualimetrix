@@ -173,7 +173,12 @@ final class ComposerManifestDecoder
 
     private static function loaderPath(string $path): string
     {
-        return self::normalize(str_replace('\\', '/', str_starts_with($path, '\\') ? ltrim($path, '\\/') : $path));
+        // Composer decides whether to prepend the project directory before converting separators.
+        if (str_starts_with($path, '\\') && !str_starts_with($path, '\\\\')) {
+            $path = ltrim($path, '\\/');
+        }
+
+        return self::normalize(str_replace('\\', '/', $path));
     }
 
     private static function normalize(string $path): string

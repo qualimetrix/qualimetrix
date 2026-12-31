@@ -67,12 +67,17 @@ final class EfferentLimitIntegrationTest extends TestCase
     }
 
     #[Test]
-    #[TestWith(['autoload'])]
-    #[TestWith(['autoload-dev'])]
-    public function itUsesComposerSeparatorsForIncomingDependenciesAndSelectorWitnesses(string $section): void
+    #[TestWith(['autoload', 0])]
+    #[TestWith(['autoload-dev', 0])]
+    #[TestWith(['autoload', 2])]
+    #[TestWith(['autoload-dev', 2])]
+    #[TestWith(['autoload', 3])]
+    public function itUsesComposerSeparatorsForIncomingDependenciesAndSelectorWitnesses(string $section, int $leading): void
     {
         $manifest = ['autoload' => ['psr-4' => ['App\\' => 'src/']]];
-        $manifest[$section]['psr-4']['App\\Y\\'] = 'blocked\\dev';
+        $manifest[$section]['psr-4']['App\\Y\\'] = $leading === 0
+            ? 'blocked\\dev'
+            : str_repeat('\\', $leading - 1) . str_replace('/', '\\', $this->root . '/blocked/dev');
         $this->write('composer.json', json_encode($manifest, \JSON_THROW_ON_ERROR));
         $this->write('src/A.php', '<?php namespace App; class A {}');
         $this->write('blocked/dev/Y.php', '<?php namespace App\Y; class Y { public \App\A $a; }');

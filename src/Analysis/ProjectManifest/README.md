@@ -32,7 +32,7 @@ Console owns the snapshot control's invocation boundary.
 The root must be a JSON object. PSR-4 and PSR-0 prefix values accept strings
 or lists of strings; classmap and files require lists of strings. PSR and
 files paths use Composer's generated loader separators: backslashes separate
-components, and a leading backslash alone does not make the path absolute.
+components. One leading backslash is relative; two or more are absolute.
 Classmap entries retain native scan paths. Trailing
 slashes are removed, and an empty result, including an authored empty string,
 becomes `.`. Invalid records are retained as typed issues,
