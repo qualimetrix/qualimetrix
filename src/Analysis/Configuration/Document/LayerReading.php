@@ -52,17 +52,17 @@ final class LayerReading
      *
      * @throws ConfigurationRefusal
      *
-     * @return array{list<?ResolvedValueInterface>, list<PendingName>} one value per layer, and the names phase 3 judges
+     * @return array{list<array<string, ResolvedValueInterface>>, list<PendingName>} sections per layer, and the names phase 3 judges
      */
     public static function readEach(NodeSchema $root, array $layers): array
     {
         $pending = [];
-        $values = IndependentRefusals::each($layers, static function (AuthoredLayer $layer, int $layerIndex) use ($root, &$pending): ?ResolvedValueInterface {
+        $values = IndependentRefusals::each($layers, static function (AuthoredLayer $layer, int $layerIndex) use ($root, &$pending): array {
             $reading = new self();
             $value = $reading->readRoot($root, $layer, $layerIndex);
             $pending = [...$pending, ...$reading->names->pending()];
 
-            return $value;
+            return $value?->entries() ?? [];
         });
 
         return [array_values($values), $pending];
@@ -71,7 +71,7 @@ final class LayerReading
     /**
      * @throws ConfigurationRefusal
      */
-    public function readRoot(NodeSchema $root, AuthoredLayer $layer, int $layerIndex): ?ResolvedValueInterface
+    public function readRoot(NodeSchema $root, AuthoredLayer $layer, int $layerIndex): ?ResolvedMap
     {
         $at = ReadingContext::of($layer, $layerIndex);
 

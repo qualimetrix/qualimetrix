@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Configuration\Document;
 
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument;
-use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedMapInterface;
 
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeSchema;
@@ -41,7 +40,7 @@ final class DocumentComposer
     }
 
     /**
-     * @param list<?ResolvedValueInterface> $read one value per layer, lowest precedence first
+     * @param list<array<string, ResolvedValueInterface>> $read sections per layer, lowest precedence first
      * @param list<AuthoredLayer> $layers
      */
     private static function merge(NodeSchema $root, array $read, array $layers): ResolvedDocument
@@ -49,8 +48,7 @@ final class DocumentComposer
         $merge = new SectionMerge($root);
         $project = null;
         $hasOtherSections = false;
-        foreach ($read as $index => $value) {
-            $entries = self::sections($value);
+        foreach ($read as $index => $entries) {
             $policy = DocumentSchema::policyEntries($entries);
             if ($policy !== $entries) {
                 $hasOtherSections = true;
@@ -71,13 +69,7 @@ final class DocumentComposer
         return $merge->document($project?->document());
     }
 
-    /** @return array<string, ResolvedValueInterface> */
-    private static function sections(?ResolvedValueInterface $value): array
-    {
-        return $value instanceof ResolvedMapInterface ? $value->entries() : [];
-    }
-
-    /** @param list<?ResolvedValueInterface> $read */
+    /** @param list<array<string, ResolvedValueInterface>> $read */
     private static function prefix(NodeSchema $root, SectionMerge $merge, array $read, int $index): SectionMerge
     {
         $prefix = new SectionMerge($root);
@@ -86,8 +78,8 @@ final class DocumentComposer
             $prefix->append(DocumentSchema::policyEntries($sections));
             return $prefix;
         }
-        foreach (\array_slice($read, 0, $index) as $value) {
-            $prefix->append(DocumentSchema::policyEntries(self::sections($value)));
+        foreach (\array_slice($read, 0, $index) as $entries) {
+            $prefix->append(DocumentSchema::policyEntries($entries));
         }
         return $prefix;
     }
