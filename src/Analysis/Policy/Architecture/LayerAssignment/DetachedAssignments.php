@@ -210,7 +210,7 @@ final readonly class DetachedAssignments extends AssignmentEvidence
             $context = $this->contexts[$row['observedName']];
             \assert($context !== null);
             foreach ($fallible[$row['viewName']] as $layer) {
-                (new LayerExplanation($layer, $context))->verify();
+                LayerExplanation::verify($layer, $context);
             }
         }
     }

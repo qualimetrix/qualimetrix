@@ -50,6 +50,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\NamedType;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\PatternEvaluationFailed;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentBinding;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentDigest;
@@ -1990,14 +1991,63 @@ final class AssignmentCaptureTest extends TestCase
     }
 
     #[Test]
+    public function itRechecksLateAlternativesWhenDecodingAnAdmittedStream(): void
+    {
+        $name = 'App\\' . str_repeat('A', 16) . 'BC';
+        $late = 'App\\' . str_repeat('*A', 5) . '*B';
+        $source = self::source();
+        $policy = self::policy($source, [[
+            'name' => 'app',
+            'patterns' => ['App', $late],
+            'exclude' => ['patterns' => ['Other', 'App\Internal\**']],
+            'exposes' => ['App', 'Other'],
+        ]]);
+        $graph = self::graph([$name => []]);
+        $codec = new AssignmentStream();
+        $original = ini_set('pcre.backtrack_limit', '1000000');
+        self::assertNotFalse($original);
+        try {
+            self::assertFalse(CapturePattern::matches($late, $name));
+            $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000);
+            self::assertNotNull($facts);
+            $records = iterator_to_array($codec->encode($facts), false);
+            $decoded = $codec->decode($records, 10000, 100000);
+            $rows = iterator_to_array($decoded->assignments(), false);
+            self::assertSame('app', $rows[0]['matches'][0]['layerName'] ?? null);
+            $why = $decoded->explain($name, $rows[0]['viewName'], 0);
+            self::assertSame(['App', $late, 'Other', 'App\Internal\**'], array_column($why['alternatives'], 'value'));
+            self::assertSame([true, false], array_column($why['exposures'], 'matches'));
+
+            self::assertSame('1000000', ini_set('pcre.backtrack_limit', '500'));
+            try {
+                CapturePattern::matches($late, $name);
+                self::fail('The late alternative must exceed the reduced PCRE limit.');
+            } catch (PatternEvaluationFailed) {
+                self::assertSame(\PREG_BACKTRACK_LIMIT_ERROR, preg_last_error());
+            }
+            self::assertSame($rows, iterator_to_array($decoded->assignments(), false));
+            self::refused($records);
+            self::refused($records);
+            self::assertSame('500', ini_set('pcre.backtrack_limit', '1000000'));
+            self::assertFalse(CapturePattern::matches($late, $name));
+            self::assertSame($records, iterator_to_array($codec->encode($codec->decode($records, 10000, 100000)), false));
+        } finally {
+            ini_set('pcre.backtrack_limit', $original);
+        }
+    }
+
+    #[Test]
     #[TestWith(['patterns'])]
     #[TestWith(['exposes'])]
     #[TestWith(['exclude'])]
-    public function itDiscardsTheEntireAttemptOnALatePatternFailure(string $key): void
+    #[TestWith(['exclude', false])]
+    #[TestWith(['exposes', false])]
+    #[TestWith(['exposes', true, true])]
+    public function itDiscardsTheEntireAttemptOnALatePatternFailure(string $key, bool $hit = true, bool $literal = false): void
     {
         $source = self::source();
-        $layer = ['name' => 'all', 'patterns' => ['App']];
-        $patterns = ['App', str_repeat('A', 100000) . '?'];
+        $layer = ['name' => 'all', 'patterns' => [$hit ? 'App' : 'Other']];
+        $patterns = ['App', str_repeat('A', 100000) . ($literal ? '' : '?')];
         $layer[$key] = $key === 'exclude' ? ['patterns' => $patterns] : $patterns;
         $policy = self::policy($source, [$layer]);
         $graph = self::graph(['App\A' => []]);

@@ -110,15 +110,17 @@ describing it as a `Stringable` class can change its layer.
 
 ## Saved assignments
 
-**Only creation may reuse closed admission.** Independent validation repeats
-expansion and matching. Ordinary reads check recorded answers locally:
-rebuilding template witnesses repeats the earlier-layer walk. Instance names
-can omit variables needed by exclusions and exposure.
+**Only creation reuses closed admission.** Validation repeats expansion and
+matching. Reads check answers locally: rebuilding witnesses rescans
+earlier layers. Instance names can omit exclusion and exposure variables.
 
-**Bind type queries immediately.** Later reads risk mixing graphs and installations.
+**Verify every fallible alternative.** Even late literal exposures use PCRE.
+Pattern-only checks skip display rows; mixed criteria need full graph guards.
 
-**Record layer modes and occurrence signature flags.** Relation kinds cannot
-recover visibility. Graph queries expose modes without replaying findings.
+**Bind type queries immediately** to avoid mixing graphs and installations.
+
+**Store layer modes for queries and occurrence signature flags.**
+Relation kinds omit visibility.
 
 ## What is reported, and how
 

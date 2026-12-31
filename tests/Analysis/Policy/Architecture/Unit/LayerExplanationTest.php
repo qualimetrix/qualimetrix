@@ -45,6 +45,7 @@ final class LayerExplanationTest extends TestCase
             exclude: new ExcludeSpec(patterns: ['Other', 'App', 'App']),
         ), exposedPatterns: ['App', 'Other', 'App']);
         $why = self::explain($layer);
+        LayerExplanation::verify($layer, $why->context);
         self::assertTrue($why->membership->isExcluded());
         self::assertSame([], $why->membership->matchedCriteria);
         self::assertSame(['App', 'Service'], array_column($why->positiveCriteria->matched, 'value'));
@@ -62,6 +63,20 @@ final class LayerExplanationTest extends TestCase
         self::assertSame([$hit, $miss, $hit, $hit, $miss, $hit, $miss, $hit, $hit], array_column($rows, 'outcome'));
         self::assertTrue($why->exposed);
         self::assertSame([true, false, true], array_column(iterator_to_array($why->exposures()), 'matches'));
+    }
+
+    #[Test]
+    public function itChecksGraphDependentExclusionsEvenAfterAPositiveMiss(): void
+    {
+        $context = new ClassContext(self::NAME, 'OrderService', graphBacked: false);
+        $layer = new LayerDefinition('app', new MembershipSpec(
+            patterns: ['Other\**'],
+            exclude: new ExcludeSpec(patterns: ['App'], memberAttributes: ['App\Marker']),
+        ));
+        self::assertFalse($layer->matches($context)->matched);
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('member_attributes');
+        LayerExplanation::verify($layer, $context);
     }
 
     #[Test]
