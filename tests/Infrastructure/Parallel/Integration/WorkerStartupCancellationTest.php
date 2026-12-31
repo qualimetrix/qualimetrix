@@ -20,9 +20,10 @@ use Symfony\Component\Process\Process;
 final class WorkerStartupCancellationTest extends TestCase
 {
     #[Test]
-    #[TestWith([false, 'SIGINT'])]
-    #[TestWith([true, 'SIGTERM'])]
-    public function itCancelsWhileAWorkerHasYetToConnect(bool $second, string $signalName): void
+    #[TestWith(['first', 'SIGINT'])]
+    #[TestWith(['second', 'SIGTERM'])]
+    #[TestWith(['shutdown', 'SIGINT'])]
+    public function itCancelsWithoutWaitingForABlockedWorker(string $phase, string $signalName): void
     {
         if (!\function_exists('pcntl_signal') || !\function_exists('posix_kill') || WorkerPool::unavailableCapability() !== null) {
             self::markTestSkipped('Requires process workers and POSIX signals.');
@@ -38,6 +39,7 @@ final class WorkerStartupCancellationTest extends TestCase
         ], $root, [
             'PHP_INI_SCAN_DIR' => ($scan === false ? '' : $scan) . \PATH_SEPARATOR . $root,
             'QMX_WORKER_NOTE_NONCE' => false,
+            'QMX_TEST_HOLD_PHASE' => $phase,
         ]);
         try {
             for ($i = 0; $i < 100; ++$i) {
@@ -45,10 +47,10 @@ final class WorkerStartupCancellationTest extends TestCase
             }
             file_put_contents($root . '/report.json', 'previous');
             file_put_contents($root . '/hold.ini', 'auto_prepend_file="' . $root . '/hold.php"');
-            if ($second) {
+            if ($phase === 'second') {
                 touch($root . '/skip-first');
             }
-            // Hold the worker before Amp connects. The coordinator is awaiting IPC.
+            // Block before the IPC handshake or after Amp has sent the final result.
             file_put_contents($root . '/hold.php', <<<'PHP'
                 <?php
                 if (getenv('QMX_WORKER_NOTE_NONCE') === false) {
@@ -58,9 +60,19 @@ final class WorkerStartupCancellationTest extends TestCase
                     unlink(__DIR__ . '/skip-first');
                     return;
                 }
-                file_put_contents(__DIR__ . '/pid', (string) getmypid());
-                rename(__DIR__ . '/pid', __DIR__ . '/ready');
-                sleep(8);
+                $hold = static function (): void {
+                    if (!@mkdir(__DIR__ . '/held')) {
+                        return;
+                    }
+                    file_put_contents(__DIR__ . '/pid', (string) getmypid());
+                    rename(__DIR__ . '/pid', __DIR__ . '/ready');
+                    sleep(8);
+                };
+                if (getenv('QMX_TEST_HOLD_PHASE') === 'shutdown') {
+                    register_shutdown_function($hold);
+                } else {
+                    $hold();
+                }
                 PHP);
             $process->setTimeout(12);
             $process->start();
@@ -71,8 +83,10 @@ final class WorkerStartupCancellationTest extends TestCase
             self::assertFileExists($root . '/ready', $process->getErrorOutput());
             $pid = (int) file_get_contents($root . '/ready');
             self::assertGreaterThan(0, $pid);
+            $sent = microtime(true);
             $process->signal($signal);
             self::assertSame(128 + $signal, $process->wait(), $process->getErrorOutput());
+            self::assertLessThan(3.0, microtime(true) - $sent, 'Cancellation waited for the blocked worker.');
             self::assertFalse(posix_kill($pid, 0));
             self::assertSame('previous', file_get_contents($root . '/report.json'));
             self::assertSame(['.', '..'], scandir($root . '/tmp'));

@@ -172,7 +172,11 @@ final class WorkerPool
                 }
             } finally {
                 // A worker can finish connecting while the pool is being stopped.
-                $this->contexts->awaitStarts();
+                try {
+                    $this->contexts->awaitStarts();
+                } catch (CancelledException) {
+                    $this->notes->diagnostic('Timed out waiting for worker startup cleanup.');
+                }
                 $this->pool->kill();
             }
         } finally {

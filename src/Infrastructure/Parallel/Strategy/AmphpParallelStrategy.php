@@ -162,7 +162,7 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
     {
         $workerCount = min($this->request->count, \count($files));
         $notes = new WorkerNotes($this->errorStream);
-        $contexts = new WorkerContextFactory($this->request, $notes, logger: $this->logger, registerExhaustion: $this->registerExhaustion);
+        $contexts = new WorkerContextFactory($this->request, $notes, logger: $this->logger, registerExhaustion: $this->registerExhaustion, interruption: $cancellation);
         $pool = WorkerPool::open($workerCount, $this->logger, $contexts, $notes, $cancellation);
         try {
             $pool->probe($this->tasks->probe($root, $this->cacheDir), $this->request);

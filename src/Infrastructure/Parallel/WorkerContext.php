@@ -19,7 +19,7 @@ final readonly class WorkerContext implements Context
      * @param Context<mixed, mixed, mixed> $context
      * @param list<Future<void>> $readers
      */
-    public function __construct(private Context $context, private array $readers, private string $phpLog) {}
+    public function __construct(private Context $context, private array $readers, private string $phpLog, private ?Cancellation $interruption = null) {}
 
     public function receive(?Cancellation $cancellation = null): mixed
     {
@@ -83,7 +83,16 @@ final readonly class WorkerContext implements Context
 
     public function join(?Cancellation $cancellation = null): mixed
     {
-        return $this->context->join($cancellation);
+        // Amp's final process wait outlives the result timeout. A joining
+        // worker is already absent from the pool's running-worker set.
+        $subscription = $this->interruption?->subscribe($this->close(...));
+        try {
+            return $this->context->join($cancellation);
+        } finally {
+            if ($subscription !== null) {
+                $this->interruption?->unsubscribe($subscription);
+            }
+        }
     }
 
     public function close(): void

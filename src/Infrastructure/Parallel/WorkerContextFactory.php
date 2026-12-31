@@ -39,7 +39,7 @@ final class WorkerContextFactory implements ContextFactory
      * @param non-empty-list<string> $binary
      * @param (Closure(Closure(): void): (Closure(): void))|null $registerExhaustion
      */
-    public function __construct(private readonly WorkerRequest $request, private readonly WorkerNotes $notes, private readonly LoggerInterface $logger, private readonly array $binary = [\PHP_BINARY], ?Closure $registerExhaustion = null)
+    public function __construct(private readonly WorkerRequest $request, private readonly WorkerNotes $notes, private readonly LoggerInterface $logger, private readonly array $binary = [\PHP_BINARY], ?Closure $registerExhaustion = null, private readonly ?Cancellation $interruption = null)
     {
         $refusal = self::admitInheritedDescriptors();
         if ($refusal !== null) {
@@ -115,7 +115,7 @@ final class WorkerContextFactory implements ContextFactory
                 $combined->throwIfRequested();
                 $this->logger->debug('Worker process connected', ['pid' => $context->getPid()]);
                 $readers = [$this->notes->captureStdout($context->getStdout()), $this->notes->captureStderr($context->getStderr(), $nonce)];
-                return new WorkerContext($context, $readers, $file);
+                return new WorkerContext($context, $readers, $file, $this->interruption);
             } catch (Throwable $failure) {
                 $context->close();
                 throw $failure;
