@@ -31,12 +31,13 @@ final readonly class ProjectScopeJudgement
         private ?RemovedCodeNamespaces $removedCode = null,
         private array $installedConfigurationSources = [],
         public ?array $namespaceHeads = null,
+        private ?bool $matchesProjectSources = null,
     ) {
         self::assertDistinctDoors($namespaceWithheldBy);
         self::assertDistinctDoors($selectorsWithheldBy);
         self::assertSelectorDoors($selectorsWithheldBy);
         foreach ($excludeSelectors as $selector) {
-            self::assertSelector($selector, $selectorsWithheldBy);
+            $selector->assertConsistentWith($selectorsWithheldBy);
         }
     }
 
@@ -58,31 +59,22 @@ final readonly class ProjectScopeJudgement
         }
     }
 
-    /** @param list<ProjectScopeDoor> $selectorsWithheldBy */
-    private static function assertSelector(ExcludeSelectorVerdict $selector, array $selectorsWithheldBy): void
+    /** A local selection changed project inputs without proof of equivalence. */
+    public function projectSourcesChanged(): bool
     {
-        $sourceKeys = array_map(serialize(...), $selector->sources);
-        if (\count($sourceKeys) !== \count(array_unique($sourceKeys))) {
-            throw new LogicException('Selector sources must be distinct');
-        }
-        self::assertNotJudgedSelector($selector, $selectorsWithheldBy);
-        if ($selectorsWithheldBy !== [] && \in_array($selector->outcome, [ExcludeSelectorOutcome::Unmatched, ExcludeSelectorOutcome::CoveredBySameSource, ExcludeSelectorOutcome::CoveredByOtherSource], true)) {
-            throw new LogicException('A closed selector question cannot conclude an unsettled selector is unmatched');
-        }
-        if ($selector->phpEvidence !== null && $selector->outcome !== ExcludeSelectorOutcome::Removed) {
-            throw new LogicException('PHP evidence belongs to a removed run entry');
-        }
+        return $this->matchesProjectSources === false;
     }
 
-    /** @param list<ProjectScopeDoor> $selectorsWithheldBy */
-    private static function assertNotJudgedSelector(ExcludeSelectorVerdict $selector, array $selectorsWithheldBy): void
+    /** Also require the requested head and its exact or subtree removal proof. */
+    public function judgesProjectAbsence(): bool
     {
-        if ($selector->outcome === ExcludeSelectorOutcome::NotJudged && $selectorsWithheldBy === []) {
-            throw new LogicException('An open selector question cannot contain NotJudged');
-        }
-        if ($selector->outcome === ExcludeSelectorOutcome::NotJudged && $selector->removedEntries !== []) {
-            throw new LogicException('A bound selector remains Removed on a partial run');
-        }
+        return $this->matchesProjectSources === true && $this->judgesSelectedUniverse();
+    }
+
+    /** Even removed code outside Composer can supply an incoming edge. */
+    public function judgesProjectMeasurement(): bool
+    {
+        return $this->judgesProjectAbsence() && $this->judgesNamespaceClaims() && !$this->removedCode()->mayDeclareWithin('');
     }
 
     public function judgesSelectedUniverse(): bool

@@ -99,6 +99,95 @@ final class PreparedSelectionTest extends TestCase
         return $this->fixture->prepared()->runConfiguration;
     }
 
+    /**
+     * @param list<string> $paths
+     * @param array<string, mixed> $options
+     * @param array<string, mixed> $config
+     */
+    #[Test]
+    #[TestWith([[], [], [], false, true])]
+    #[TestWith([['src'], [], [], true, false])]
+    #[TestWith([['src', 'extra'], [], [], false, true])]
+    #[TestWith([['extra', 'src'], [], [], false, true])]
+    #[TestWith([[], ['--include-generated' => true], [], true, false])]
+    #[TestWith([[], ['--include-autoload-dev' => true], [], true, false])]
+    #[TestWith([[], ['--exclude' => ['exact:extra/Client.php']], [], true, false])]
+    #[TestWith([[], [], ['exclude' => [['exact' => 'extra/Client.php']]], false, false])]
+    #[TestWith([[], [], ['include_autoload_dev' => true], false, false])]
+    public function itComparesConfiguredSourcesBeyondComposer(array $paths, array $options, array $config, bool $changed, bool $complete): void
+    {
+        mkdir($this->dir . '/extra');
+        mkdir($this->dir . '/tests');
+        file_put_contents($this->dir . '/src/A.php', '<?php namespace App; class A {}');
+        file_put_contents($this->dir . '/extra/Client.php', '<?php namespace Other; class Client { public \App\A $a; }');
+        file_put_contents($this->dir . '/tests/T.php', '<?php namespace Tests; class T {}');
+        file_put_contents($this->dir . '/composer.json', json_encode([
+            'autoload' => ['psr-4' => ['App\\' => 'src/']],
+            'autoload-dev' => ['psr-4' => ['Tests\\' => 'tests/']],
+        ], \JSON_THROW_ON_ERROR));
+        $root = AbsolutePath::fromString($this->dir);
+        $this->fixture = PreparedAnalysis::start($root, array_map(fn(string $path): AbsolutePath => AbsolutePath::fromString($this->dir . '/' . $path), $paths), [
+            'paths' => ['src', 'extra'],
+            'suppress_namespaces' => [['exact' => 'Other']],
+            ...$config,
+        ], options: $options);
+        $run = $this->fixture->prepared()->runConfiguration;
+        $preparation = $this->fixture->container()->get(RunPreparation::class);
+        self::assertInstanceOf(RunPreparation::class, $preparation);
+        [$prepared, $measurement] = $preparation->prepare($run);
+        $scope = $prepared->context->projectScope;
+        self::assertSame($measurement->judgement(), $scope);
+        self::assertSame($changed, $scope->projectSourcesChanged());
+        self::assertSame($complete, $scope->judgesProjectMeasurement());
+        self::assertSame($complete || isset($config['exclude']), $scope->judgesProjectAbsence() && $scope->judgesExactNamespace('Typo'));
+        if (isset($config['exclude'])) {
+            self::assertTrue($scope->judgesNamespaceClaims());
+            self::assertFalse($scope->judgesExactNamespace('Other'));
+        }
+        if ($paths === ['src']) {
+            self::assertTrue($scope->judgesSelectedUniverse());
+            self::assertSame(1, $prepared->coverage->analyzedFilesCount());
+        }
+        if ($complete) {
+            self::assertSame(2, $prepared->coverage->analyzedFilesCount());
+            $narrow = $run->withProjectScope($run->projectScope->narrowTo([$run->paths[0]]));
+            self::assertTrue($narrow->projectScope->withDiscoveredFiles($this->files->discover($narrow))->judgement()->projectSourcesChanged());
+        }
+    }
+
+    #[Test]
+    public function itWithholdsProjectProofWithoutAMapEvenWhenNoSourceWasOverridden(): void
+    {
+        $root = AbsolutePath::fromString($this->dir);
+        $this->fixture = PreparedAnalysis::start($root, [], ['paths' => ['src']]);
+        $run = $this->fixture->prepared()->runConfiguration;
+        $scope = $run->projectScope->withDiscoveredFiles($this->files->discover($run))->judgement();
+        self::assertFalse($scope->projectSourcesChanged());
+        self::assertFalse($scope->judgesProjectAbsence());
+        self::assertFalse($scope->judgesProjectMeasurement());
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itUsesInferredRootsAndSeparatesGeneratedOmissionsFromOverrides(bool $include): void
+    {
+        file_put_contents($this->dir . '/src/G.php', "<?php\n// @generated\nnamespace Other; class G {}");
+        file_put_contents($this->dir . '/composer.json', json_encode(['autoload' => ['psr-4' => ['App\\' => 'src/']]], \JSON_THROW_ON_ERROR));
+        $root = AbsolutePath::fromString($this->dir);
+        $this->fixture = PreparedAnalysis::start($root, [AbsolutePath::fromString($this->dir . '/src')], [
+            'include_generated' => $include,
+            'suppress_namespaces' => [['exact' => 'Other']],
+        ]);
+        $run = $this->fixture->prepared()->runConfiguration;
+        $scope = $run->projectScope->withDiscoveredFiles($this->files->discover($run))->judgement();
+        self::assertFalse($scope->projectSourcesChanged());
+        self::assertSame($include, $scope->judgesProjectMeasurement());
+        self::assertTrue($scope->judgesProjectAbsence());
+        self::assertTrue($scope->judgesNamespaceSubtree('Typo'));
+        self::assertSame($include, $scope->judgesNamespaceSubtree('Other'));
+    }
+
     #[Test]
     #[TestWith([false])]
     #[TestWith([true])]

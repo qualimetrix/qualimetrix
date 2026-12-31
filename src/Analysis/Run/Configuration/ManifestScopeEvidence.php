@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Configuration;
 
+use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestFacts;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestReadState;
 use Qualimetrix\Analysis\Run\Contract\Configuration\AutoloadDevPolicy;
@@ -18,6 +19,12 @@ use Qualimetrix\Core\Path\AbsolutePath;
 final readonly class ManifestScopeEvidence
 {
     public function __construct(public ComposerManifestFacts $facts, private AutoloadDevPolicy $autoloadDev) {}
+
+    /** @return list<string> */
+    public function installedSources(?ConfigurationDocument $document): array
+    {
+        return $document === null ? [] : InstalledConfigurationSources::of($document, $this->facts);
+    }
 
     /** @return list<string> */
     public function targets(): array
