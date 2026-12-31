@@ -178,6 +178,11 @@ Configuration errors включают шесть диагностик layer-poli
 `annotation.unresolved-directive`, `annotation.unsupported-threshold`,
 `annotation.invalid-threshold`).
 
+Если для [именного порога](../rules/coupling.ru.md#namespace-limits) доказано отсутствие
+совпадений, это тоже ошибка конфигурации (`coupling.unmatched-cbo-limit`,
+`coupling.unmatched-ce-limit`). Исправьте селектор и удалите старую неактивную
+запись командой `baseline:cleanup baseline.json --remove=<селектор-из-отчёта>`.
+
 Сравнение требует полного анализа и совместимых свидетельств для всей группы.
 Baseline владеет RunCoverage: текущие/записанные пути и исключения, AnalysisCoverage,
 метаданные и область субъекта. Точный файл можно сравнить без полного списка Composer;

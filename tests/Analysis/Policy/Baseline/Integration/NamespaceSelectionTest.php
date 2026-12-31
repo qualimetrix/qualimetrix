@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Analysis\Policy\Baseline\Integration;
 
 use DateTimeImmutable;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Finding\Contract\Channel\AcceptedLevel;
@@ -38,6 +39,9 @@ use Qualimetrix\Tests\Analysis\Policy\Baseline\Support\FixedClock;
 use Qualimetrix\Tests\Analysis\Policy\Baseline\Support\StubRuleCoverage;
 use Symfony\Component\Console\Output\BufferedOutput;
 
+#[CoversClass(RunRuleCoverage::class)]
+#[CoversClass(BaselineCleaner::class)]
+#[CoversClass(BaselineUpdater::class)]
 final class NamespaceSelectionTest extends TestCase
 {
     #[Test]

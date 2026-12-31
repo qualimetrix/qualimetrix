@@ -50,11 +50,12 @@ final class NamespaceMeasurements
 
     public function finish(AnalysisContext $context, NamespaceBand $band): void
     {
+        $roster = new NamespaceRoster($context->metrics, $context->dependencyGraph);
         if ($context->projectScope->projectSourcesChanged()) {
-            $context->recordPolicy($this->producer, $this->key, skipped: 'Invocation changed the project source set.');
+            $observed = array_count_values(array_intersect_key($this->outcomes, $roster->counts));
+            $context->recordPolicy($this->producer, $this->key, skipped: 'Invocation changed the project source set.', outside: $observed['outside'] ?? 0);
             return;
         }
-        $roster = new NamespaceRoster($context->metrics, $context->dependencyGraph);
         $reasons = self::gaps($context, $roster);
         $outside = 0;
         $minimum = $band->decisionBand()->minClassCount;

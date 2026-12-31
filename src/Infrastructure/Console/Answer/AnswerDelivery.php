@@ -110,9 +110,9 @@ final readonly class AnswerDelivery
     {
         $text = $source instanceof ConfigurationOrigin ? $source->describe() : $source;
         return strtr(addcslashes($text, "\000..\037\177"), [
-            "\u{0085}" => '\u0085',
-            "\u{2028}" => '\u2028',
-            "\u{2029}" => '\u2029',
+            mb_chr(0x0085, 'UTF-8') => '\u0085',
+            mb_chr(0x2028, 'UTF-8') => '\u2028',
+            mb_chr(0x2029, 'UTF-8') => '\u2029',
         ]);
     }
 

@@ -694,7 +694,9 @@ fail_on:
     `architecture.pending-layer-matched`, `architecture.potential-shadow`,
     `architecture.view-refinement`, `architecture.empty-template`) и три диагностики инлайн-директив
     (`annotation.unresolved-directive`, `annotation.unsupported-threshold`,
-    `annotation.invalid-threshold`). Они вообще не участвуют в сравнении с `fail_on`: прогон
+    `annotation.invalid-threshold`). Это касается и [именных порогов без совпадений](../rules/coupling.ru.md#namespace-limits)
+    (`coupling.unmatched-cbo-limit`, `coupling.unmatched-ce-limit`).
+    Они вообще не участвуют в сравнении с `fail_on`: прогон
     завершается ненулевым кодом даже при `fail_on: none`. Скрыть их не может ни запись в
     baseline, ни `@qmx-ignore`, ни `suppress_paths` или `suppress_namespaces` — ни в корне, ни
     под правилом. Это не суждение о качестве кода, а сообщение «я не могу сделать то, что ты

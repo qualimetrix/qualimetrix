@@ -67,6 +67,57 @@ final class EfferentLimitIntegrationTest extends TestCase
     }
 
     #[Test]
+    public function itCannotProveAProjectMissOrIncomingCboWhenOnlyComposerPathsWereSelected(): void
+    {
+        $this->write('src/Price.php', '<?php namespace App; class Price {}');
+        $this->write('src/Billing/Invoice.php', '<?php namespace App\Billing; class Invoice { public \App\Price $price; }');
+        $this->write('extra/Client.php', '<?php namespace Other; class Client { public \App\Billing\Invoice $invoice; }');
+        $config = <<<'YAML'
+            paths: [src, extra]
+            rules:
+              coupling.ce:
+                class: {enabled: true}
+                namespace:
+                  selection: named
+                  limits:
+                    'exact:Other': {warning: 2, error: 3}
+              coupling.cbo:
+                namespace:
+                  min_class_count: 1
+                  selection: named
+                  limits:
+                    'exact:App\Billing': {warning: 1, error: 1}
+            YAML;
+        $this->write('qmx.yaml', $config);
+        $input = ['--format' => 'json', '--fail-on' => 'none'];
+        foreach ([[], ['paths' => ['src', 'extra']], ['--strict-policy' => true]] as $options) {
+            $report = $this->qmx(CheckCommand::class, $input + $options, 0);
+            self::assertSame(4, $report['policy']['evaluated']);
+            self::assertSame([2], array_column($report['violations'], 'metricValue'));
+        }
+        $narrow = $this->qmx(CheckCommand::class, $input + ['paths' => ['src']], 0);
+        self::assertSame(['coupling.cbo'], array_column($narrow['violations'], 'channel'));
+        self::assertSame([1], array_column($narrow['violations'], 'metricValue'));
+        self::assertSame(1, $narrow['policy']['evaluated']);
+        self::assertSame(2, $narrow['policy']['skipped']);
+        self::assertSame(1, $narrow['policy']['unjudged']);
+        $measurements = array_filter($narrow['policy']['obligations'], static fn(array $item): bool => $item['key'] === 'measurement');
+        self::assertSame(['coupling.cbo' => 2, 'coupling.ce' => 3], array_column($measurements, 'outside', 'owner'));
+        $text = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'text', '--fail-on' => 'none'], 0);
+        self::assertStringContainsString('outside selection: 3', $text['display'] . $text['stderr']);
+        foreach (['coupling.unmatched-ce-limit' => 1, 'coupling.ce:namespace' => 1, 'coupling.ce:class' => 0] as $only => $expected) {
+            $policy = $this->qmx(CheckCommand::class, $input + ['--only-rule' => [$only]], 0)['policy'];
+            self::assertSame($expected, $policy['evaluated']);
+            self::assertSame(4 - $expected, $policy['skipped']);
+        }
+        $this->write('qmx.yaml', str_replace('exact:Other', 'exact:Typo', $config));
+        $this->qmx(CheckCommand::class, $input + ['--strict-policy' => true], 2);
+        $this->qmx(CheckCommand::class, $input + ['paths' => ['src']], 0);
+        $this->write('qmx.yaml', $config . "\nonly_rules: [coupling.ce:class, coupling.cbo]\n");
+        $this->qmx(CheckCommand::class, $input + ['--strict-policy' => true], 3);
+    }
+
+    #[Test]
     #[TestWith(['ce', 'named'])]
     #[TestWith(['ce', 'all'])]
     #[TestWith(['cbo', 'named'])]

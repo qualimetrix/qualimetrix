@@ -38,7 +38,7 @@ final class SelectorImplementationBoundaryTest extends TestCase
     #[Test]
     public function itKnowsEveryPatternConstructionSite(): void
     {
-        $found = self::productionOccurrences('/new\s+(?:PathPattern|NamespacePattern)\s*\(/');
+        $found = self::productionOccurrences('/(?:new\s+(?:PathPattern|NamespacePattern)|\bNamespacePattern::fromKindAndValue)\s*\(/');
 
         self::assertSame(self::PATTERN_CONSTRUCTION_SITES, $found, 'Declare every new selector construction site.');
     }

@@ -696,7 +696,9 @@ baseline workflow see [One-run ratchet](../usage/baseline.md#ratchet).
     `architecture.pending-layer-matched`, `architecture.potential-shadow`,
     `architecture.view-refinement`, `architecture.empty-template`) and the three inline-directive
     diagnostics (`annotation.unresolved-directive`, `annotation.unsupported-threshold`,
-    `annotation.invalid-threshold`). These never take part in the `fail_on` comparison at all:
+    `annotation.invalid-threshold`). The same applies to proven [namespace limit misses](../rules/coupling.md#namespace-limits)
+    (`coupling.unmatched-cbo-limit`, `coupling.unmatched-ce-limit`).
+    These never take part in the `fail_on` comparison at all:
     they end the run with a non-zero exit code even under `fail_on: none`. No baseline entry,
     `@qmx-ignore`, `suppress_paths` or `suppress_namespaces` can hide them, at the root or under
     a rule. The tool is not judging your code there — it is saying it cannot do what you asked.

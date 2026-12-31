@@ -181,6 +181,11 @@ The configuration errors include the six layer-policy diagnostics (
 `annotation.unresolved-directive`, `annotation.unsupported-threshold`,
 `annotation.invalid-threshold`).
 
+Proven [namespace limit misses](../rules/coupling.md#namespace-limits)
+(`coupling.unmatched-cbo-limit`, `coupling.unmatched-ce-limit`) are configuration
+errors too. Correct the selector and remove an inert old record with
+`baseline:cleanup baseline.json --remove=<selector-from-report>`.
+
 Comparison requires complete analysis and compatible evidence for the whole
 identity group. Baseline-owned `RunCoverage` combines current paths, recorded
 paths/exclusions, `AnalysisCoverage`, metadata and subject-region evidence.
