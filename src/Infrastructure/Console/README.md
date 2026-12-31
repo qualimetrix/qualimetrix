@@ -652,10 +652,10 @@ do not throw again while the first interruption unwinds. Its own siblings are re
 before returning 128 + signal when pcntl and exclusive signal ownership are
 available. Missing pcntl, foreign handlers or pending Revolt signal callbacks
 leave ordinary private-sibling and atomic publication available, without
-installing a guard or replacing foreign handlers. The guard uses raw
-asynchronous pcntl handlers;
-interruption propagates through worker recovery as `Amp\CancelledException`, and
-the worker pool kills pending workers instead of awaiting graceful shutdown.
+installing a guard or replacing foreign handlers. `RunTargetSession` supplies
+the cooperative cancellation callback to Parallel. While a pool is active,
+the guard cancels its token so pending starts can release their processes
+before the coordinator propagates `Amp\CancelledException`.
 Revolt's public callback inspection does not expose the signal number, so even a
 pending callback for another signal prevents guard installation. Replacing
 handlers during a guarded operation is unsupported. Without a safely attached

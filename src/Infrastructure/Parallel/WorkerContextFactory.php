@@ -7,6 +7,7 @@ namespace Qualimetrix\Infrastructure\Parallel;
 use Amp\Cancellation;
 use Amp\CancelledException;
 use Amp\CompositeCancellation;
+use Amp\DeferredFuture;
 use Amp\Parallel\Context\Context;
 use Amp\Parallel\Context\ContextException;
 use Amp\Parallel\Context\ContextFactory;
@@ -16,6 +17,7 @@ use Amp\TimeoutCancellation;
 use Closure;
 use Psr\Log\LoggerInterface;
 use Qualimetrix\Core\FileTarget\NativeCall;
+use Throwable;
 
 // Replacement workers reuse the pool's listener but need their own startup diagnostics.
 /**
@@ -30,6 +32,8 @@ final class WorkerContextFactory implements ContextFactory
     private ?WorkerStartFailure $failure = null;
     private ?Closure $removeExhaustion = null;
     private bool $closed = false;
+    /** @var array<int, DeferredFuture<null>> */
+    private array $starts = [];
 
     /**
      * @param non-empty-list<string> $binary
@@ -65,6 +69,36 @@ final class WorkerContextFactory implements ContextFactory
      */
     public function start(string|array $script, ?Cancellation $cancellation = null): Context
     {
+        $cancellation?->throwIfRequested();
+        $deadline = new TimeoutCancellation(WorkerRequest::START_DEADLINE_SECONDS);
+        $combined = $cancellation === null ? $deadline : new CompositeCancellation($cancellation, $deadline);
+        $start = new DeferredFuture();
+        $id = spl_object_id($start);
+        $this->starts[$id] = $start;
+        try {
+            return $this->connect($script, $combined, $cancellation);
+        } finally {
+            unset($this->starts[$id]);
+            $start->complete();
+        }
+    }
+
+    /** Killing the pool wakes submitters before pending IPC accepts have unwound. */
+    public function awaitStarts(): void
+    {
+        $deadline = new TimeoutCancellation(WorkerRequest::START_DEADLINE_SECONDS);
+        foreach ($this->starts as $start) {
+            $start->getFuture()->await($deadline);
+        }
+    }
+
+    /**
+     * @param non-empty-list<string>|string $script
+     *
+     * @return Context<mixed, mixed, mixed>
+     */
+    private function connect(string|array $script, Cancellation $combined, ?Cancellation $cancellation): Context
+    {
         $file = $this->directory . '/start-' . bin2hex(random_bytes(8)) . '.log';
         $this->startupFiles[] = $file;
         $nonce = bin2hex(random_bytes(8));
@@ -75,13 +109,17 @@ final class WorkerContextFactory implements ContextFactory
             $binary[] = '-d';
             $binary[] = $setting . '=' . (string) \ini_get($setting);
         }
-        $deadline = new TimeoutCancellation(WorkerRequest::START_DEADLINE_SECONDS);
-        $combined = $cancellation === null ? $deadline : new CompositeCancellation($cancellation, $deadline);
         try {
             $context = ProcessContext::start($this->ipc->hub, $script, environment: $environment, cancellation: $combined, binary: $binary, childConnectTimeout: WorkerRequest::START_DEADLINE_SECONDS);
-            $this->logger->debug('Worker process connected', ['pid' => $context->getPid()]);
-            $readers = [$this->notes->captureStdout($context->getStdout()), $this->notes->captureStderr($context->getStderr(), $nonce)];
-            return new WorkerContext($context, $readers, $file);
+            try {
+                $combined->throwIfRequested();
+                $this->logger->debug('Worker process connected', ['pid' => $context->getPid()]);
+                $readers = [$this->notes->captureStdout($context->getStdout()), $this->notes->captureStderr($context->getStderr(), $nonce)];
+                return new WorkerContext($context, $readers, $file);
+            } catch (Throwable $failure) {
+                $context->close();
+                throw $failure;
+            }
         } catch (CancelledException $failure) {
             if ($cancellation?->isRequested() === true) {
                 throw $failure;

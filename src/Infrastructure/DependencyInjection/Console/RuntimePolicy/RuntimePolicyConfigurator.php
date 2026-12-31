@@ -37,6 +37,8 @@ final class RuntimePolicyConfigurator implements ContainerConfiguratorInterface
 
     private function registerRuntimePolicy(ContainerBuilder $container): void
     {
+        $container->register('console.cooperative-cancellation', Closure::class)
+            ->setFactory([RunTargetSession::class, 'cooperativeCancellation']);
         $container->register('console.exhaustion-cleanup', Closure::class)
             ->setFactory([Closure::class, 'fromCallable'])
             ->setArguments([[new Reference(OutOfMemoryHint::class), 'onExhaustion']]);

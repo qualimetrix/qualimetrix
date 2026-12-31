@@ -151,6 +151,10 @@ swapping two valid responses can change which trait consumers survive a retry.
 **Interruption.** `Amp\CancelledException` bypasses per-file error recovery.
 The pool kills pending workers on cancellation instead of awaiting graceful
 shutdown, so an interrupted coordinator does not wait for another file result.
+`AmphpParallelStrategy` receives a cooperative cancellation scope through DI.
+`WorkerPool` observes its token and waits for `WorkerContextFactory` to finish
+pending starts before closing IPC. Any sequential remainder runs outside the
+scope and the `collection.workers` span.
 Console installs its optional pcntl guard for every claimed run, including
 stdout reports. With ext-pcntl and exclusive SIGINT/SIGTERM ownership, signal
 interruption removes claimed staged outputs and parallel-worker startup files.

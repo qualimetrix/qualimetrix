@@ -88,6 +88,12 @@ inside the protected operation so an exception cannot escape before the
 owner can restore the handlers. Temporary cleanup defers exceptions while
 retaining the signal and any independent failure to remove a file.
 
+**Use cooperative cancellation while a worker pool owns the event loop.**
+Throwing from the signal handler during a poll can strand suspended IPC
+operations and change the process status during teardown. The installed guard
+latches the first signal, cancels the scoped operation and checks the latch
+again before ordinary execution resumes.
+
 ## Pre-commit hook
 
 **The installed hook is a regular file that names the binary which installed it.**

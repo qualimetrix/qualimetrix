@@ -215,9 +215,9 @@ final class SubprocessReadsAreDrainedConcurrentlyTest extends TestCase
             . ' neither spelling executes a child.',
         'src/Infrastructure/Git/GitUnavailable.php:14' => 'Diagnostic text naming the unavailable process capability; it is never evaluated as PHP'
             . ' source.',
-        'src/Infrastructure/Parallel/WorkerPool.php:31' => 'Capability-name strings passed to function_exists and compared against disable_functions;'
+        'src/Infrastructure/Parallel/WorkerPool.php:33' => 'Capability-name strings passed to function_exists and compared against disable_functions;'
             . ' neither spelling executes a child.',
-        'src/Infrastructure/Parallel/WorkerPool.php:32' => 'The unavailable capability name returned for diagnostics, never evaluated as source.',
+        'src/Infrastructure/Parallel/WorkerPool.php:34' => 'The unavailable capability name returned for diagnostics, never evaluated as source.',
         'tests/Infrastructure/Console/Unit/RunTarget/RunTargetSessionTest.php:756' => 'A function_exists capability probe used to skip the real-worker witness when process'
             . ' execution is unavailable.',
         'tests/Infrastructure/Git/Integration/GitProcessAvailabilityTest.php:25' => 'An ini setting disables the process capability in the child; the string is configuration,'

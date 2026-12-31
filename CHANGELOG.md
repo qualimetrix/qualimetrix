@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Interrupting parallel worker startup now returns 130 for SIGINT or 143 for SIGTERM when QMX owns the signal handlers, including in the PHAR.
 - Parallel checks retain less dependency data in memory, leaving more room for large `--format=metrics` reports.
 - Unix workers now use a short private socket path and reject overlong addresses before the system can truncate them and leave stale sockets.
 - Concurrent first snapshot saves can share newly created history directories and a lock without losing a publication to the creation race.

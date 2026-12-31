@@ -89,7 +89,7 @@ final class SnapshotHistoryCommandsTest extends TestCase
             namespace Qualimetrix\Infrastructure\Console\Publication;
             function pcntl_signal($number, $handler, ...$args) {
                 $ok = \pcntl_signal($number, $handler, ...$args);
-                if ($ok && $number === SIGTERM && $handler instanceof \Closure) {
+                if ($ok && $number === SIGTERM && is_callable($handler)) {
                     posix_kill(getmypid(), SIGTERM);
                     file_put_contents('../sent', 'delivered');
                 }

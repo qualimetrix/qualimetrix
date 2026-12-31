@@ -71,7 +71,7 @@ final class RfcResolvedRunTest extends TestCase
         $workerCounts = [];
         while ($spans !== []) {
             $span = array_pop($spans);
-            // A replacement failure can finish files in-process inside the worker span.
+            // A replacement failure can finish files in-process after the worker span.
             self::assertNotSame('collection.file', $span['name'], 'Unexpected sequential fallback.');
             if ($span['name'] === 'collection.workers') {
                 self::assertTrue($span['stopped']);

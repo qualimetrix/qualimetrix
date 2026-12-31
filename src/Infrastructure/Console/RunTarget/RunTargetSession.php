@@ -12,6 +12,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use Qualimetrix\Infrastructure\Console\CacheLifecycle\CacheRunLifecycle;
 use Qualimetrix\Infrastructure\Console\Exhaustion\ReachFailure;
+use Qualimetrix\Infrastructure\Console\Publication\StagedSignalGuard;
 use Qualimetrix\Infrastructure\Console\Refusal\ConsoleExitCode;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
@@ -46,6 +47,12 @@ final readonly class RunTargetSession
     public function targets(): RunTargets
     {
         return $this->runTargets;
+    }
+
+    /** Resolve the active signal owner at execution, including baseline and snapshot commands. */
+    public static function cooperativeCancellation(): Closure
+    {
+        return StagedSignalGuard::cooperatively(...);
     }
 
     public function clearForCheck(InputInterface $input, ?string $directory): bool
@@ -143,14 +150,14 @@ final readonly class RunTargetSession
         ?Throwable $primary,
         ?Throwable $cleanup,
     ): int {
-        if ($primary === null && $cleanup === null) {
+        if ($primary === null) {
+            if ($cleanup !== null) {
+                return $this->refusalPresenter->unhandled($output, $format, $cleanup);
+            }
             return $result ?? throw new LogicException('Console action returned no exit code');
         }
         if ($primary instanceof EnvironmentRefusal && $primary->isAboutStandardOutput()) {
             $format = null;
-        }
-        if ($primary === null) {
-            return $this->refusalPresenter->unhandled($output, $format, $cleanup ?? throw new LogicException('Cleanup failure is missing'));
         }
         if ($cleanup === null) {
             return $this->presentFailure($output, $format, $primary);

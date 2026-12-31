@@ -218,8 +218,9 @@ the final file exists and is writable. Move the destination or make its parent
 writable/searchable before running qmx.
 
 SIGINT/SIGTERM before publication discard the run's own sibling and return
-128 + signal when pcntl and exclusive signal ownership are available. Otherwise
-ordinary atomic publication proceeds without replacing foreign handlers, and
+128 + signal when pcntl and exclusive signal ownership are available. This
+includes interruption during worker startup (130 for SIGINT, 143 for SIGTERM).
+Otherwise ordinary atomic publication proceeds without replacing foreign handlers, and
 interruption may leave the private sibling. Replacing handlers during a guarded
 operation is unsupported. SIGKILL, failed cleanup and already published targets
 are also outside that cleanup guarantee. A profile already published before a later report failure is not rolled back.
