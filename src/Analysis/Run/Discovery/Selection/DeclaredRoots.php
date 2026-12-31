@@ -10,14 +10,18 @@ use SplFileInfo;
 /** Reconcile Composer's physical roots with the walk and the winning candidates. */
 final readonly class DeclaredRoots
 {
-    /** @param array<string, string|null>|null $files Physical file to published regular name; null collection means an unaccounted root. */
-    private function __construct(private ?array $files) {}
+    /**
+     * @param array<string, string|null>|null $files Physical file to published regular name; null collection means an unaccounted root.
+     * @param list<string> $unavailablePrefixes
+     */
+    private function __construct(private ?array $files, public array $unavailablePrefixes) {}
 
     /**
      * @param list<array{target: string, path: AbsolutePath}> $targets
      * @param array<string, true> $visited
+     * @param list<string> $unavailablePrefixes
      */
-    public static function observed(AbsolutePath $root, array $targets, array $visited): self
+    public static function observed(AbsolutePath $root, array $targets, array $visited, array $unavailablePrefixes): self
     {
         $files = [];
         foreach ($targets as $row) {
@@ -31,14 +35,14 @@ final readonly class DeclaredRoots
             }
             if (!$path->isFile()) {
                 // A prefix match against a selected directory cannot prove traversal.
-                return new self(null);
+                return new self(null, $unavailablePrefixes);
             }
             if (str_ends_with(rtrim($row['target'], '/'), '.php') || str_ends_with($physical, '.php')) {
                 $files[$physical] = $path->tryRelativizeTo($root)?->value();
             }
         }
 
-        return new self($files);
+        return new self($files, $unavailablePrefixes);
     }
 
     /** @param array<string, true> $visited */

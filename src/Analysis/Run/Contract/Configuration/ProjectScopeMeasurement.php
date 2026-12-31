@@ -114,7 +114,7 @@ final readonly class ProjectScopeMeasurement
                 $selectors,
                 $facts->removedCode,
                 $this->installedConfigurationSources,
-                $this->captureHeads($namespaceHeads),
+                $this->captureHeads($namespaceHeads, $files),
                 $this->selection->proof($state, $this->universe, $files),
             ),
             $reasons,
@@ -127,19 +127,14 @@ final readonly class ProjectScopeMeasurement
      *
      * @return array{declared: bool, available: array<string, bool>}|null
      */
-    private function captureHeads(array $heads): ?array
+    private function captureHeads(array $heads, DiscoveredProjectFiles $files): ?array
     {
         if ($heads === []) {
             return null;
         }
         return [
             'declared' => $this->universe->namespaceMapUsable,
-            'available' => ValueScopeJudgement::availableHeads(
-                $heads,
-                $this->universe->projectRoot->value(),
-                $this->universe->manifestFacts->psr4Roots(),
-                array_map(static fn(AbsolutePath $path): string => $path->value(), $this->paths),
-            ),
+            'available' => ValueScopeJudgement::availableHeads($heads, $files->candidates->sources?->roots->declared->unavailablePrefixes),
         ];
     }
 

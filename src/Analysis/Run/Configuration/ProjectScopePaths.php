@@ -114,7 +114,7 @@ final class ProjectScopePaths
                 continue;
             }
             $target = $reason->data['target'];
-            if (!\is_string($target) || !self::confirmedMissing($universe->manifestFacts->root, $target)) {
+            if (!\is_string($target) || !self::confirmedMissing(PathFactory::fromCliArgument($target, $universe->manifestFacts->root))) {
                 return false;
             }
         }
@@ -129,15 +129,13 @@ final class ProjectScopePaths
     }
 
     /** realpath() fails for inaccessible ancestors as well as absent entries. */
-    private static function confirmedMissing(AbsolutePath $root, string $target): bool
+    public static function confirmedMissing(AbsolutePath $path): bool
     {
         if ((string) \ini_get('open_basedir') !== '' || !\function_exists('posix_access') || !\function_exists('posix_get_last_error')) {
             return false;
         }
-        $path = PathFactory::fromCliArgument($target, $root)->value();
-
         // ENOENT is the only result that proves absence without listing the parent.
-        return !posix_access($path) && posix_get_last_error() === 2;
+        return !posix_access($path->value()) && posix_get_last_error() === 2;
     }
 
     public static function canonicalRoot(AbsolutePath $projectRoot): AbsolutePath

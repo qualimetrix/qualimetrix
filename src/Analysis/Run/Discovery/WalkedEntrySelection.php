@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Run\Discovery;
 
 use Closure;
 use LogicException;
+use Qualimetrix\Analysis\Run\Discovery\Scope\NamespaceRootCoverage;
 use Qualimetrix\Analysis\Run\Discovery\Selection\DeclaredRoots;
 use Qualimetrix\Analysis\Run\Discovery\Selection\RootCapture;
 use Qualimetrix\Analysis\Run\Discovery\Selection\SelectionRoots;
@@ -55,7 +56,8 @@ final class WalkedEntrySelection
     public function roots(array $roots): ?SelectionRoots
     {
         $universe = $this->request->run->projectScope->universe;
-        $declared = DeclaredRoots::observed($universe->projectRoot, $universe->denominator, $this->visited);
+        $prefixes = NamespaceRootCoverage::unavailablePrefixes($universe, $this->visited);
+        $declared = DeclaredRoots::observed($universe->projectRoot, $universe->denominator, $this->visited, $prefixes);
 
         return $this->capture->finish($roots, $this->ledger, $declared);
     }

@@ -503,6 +503,84 @@ final class PreparedSelectionTest extends TestCase
     }
 
     #[Test]
+    public function itCannotProveADevNamespaceMissingByLosingAccessToItsParent(): void
+    {
+        $parent = $this->dir . '/blocked';
+        mkdir($parent . '/dev', 0o700, true);
+        file_put_contents($parent . '/dev/Y.php', '<?php namespace App\Y; class Y {}');
+        $this->assertDevHead('blocked/dev', false);
+        chmod($parent, 0o000);
+        try {
+            clearstatcache(true);
+            if (is_dir($parent . '/dev')) {
+                self::markTestSkipped('The process can traverse a non-searchable directory.');
+            }
+            $this->assertDevHead('blocked/dev', false);
+        } finally {
+            chmod($parent, 0o700);
+            clearstatcache(true);
+        }
+        $this->assertDevHead('blocked/dev', false);
+        $this->assertDevHead('blocked/dev', true, 'blocked/dev');
+    }
+
+    #[Test]
+    #[TestWith(['src/vendor/extra', false])]
+    #[TestWith(['src/node_modules/extra', false])]
+    #[TestWith(['src/.git/extra', false])]
+    #[TestWith(['src/extra', true])]
+    #[TestWith(['outside/extra', false])]
+    public function itChecksPhysicalDevDirectoryVisitsForDirectAndLinkedMappings(string $directory, bool $visited): void
+    {
+        mkdir($this->dir . '/' . $directory, 0o700, true);
+        file_put_contents($this->dir . '/' . $directory . '/Y.php', '<?php namespace App\Y; class Y {}');
+        symlink($directory, $this->dir . '/alias');
+        $this->assertDevHead($directory, $visited);
+        $this->assertDevHead('alias', $visited);
+        $this->assertDevHead('alias', true, $directory);
+        $this->assertDevHead($directory, true, 'alias');
+    }
+
+    #[Test]
+    public function itDistinguishesAResolutionLoopFromAConfirmedStaleDevMapping(): void
+    {
+        symlink('second', $this->dir . '/first');
+        symlink('first', $this->dir . '/second');
+        $this->assertDevHead('first', false);
+        $this->assertDevHead('missing/dev', \function_exists('posix_access') && \function_exists('posix_get_last_error') && (string) \ini_get('open_basedir') === '');
+    }
+
+    private function assertDevHead(string $dev, bool $available, ?string $extra = null): void
+    {
+        file_put_contents($this->dir . '/src/A.php', '<?php namespace App; class A {}');
+        file_put_contents($this->dir . '/composer.json', json_encode([
+            'autoload' => ['psr-4' => ['App\\' => 'src/']],
+            'autoload-dev' => ['psr-4' => ['App\\Y\\' => ['src/', $dev]]],
+        ], \JSON_THROW_ON_ERROR));
+        $fixture = PreparedAnalysis::start(AbsolutePath::fromString($this->dir), [], [
+            'paths' => $extra === null ? ['src'] : ['src', $extra],
+        ]);
+        try {
+            $run = $fixture->prepared()->runConfiguration;
+            $files = $this->files->discover($run);
+            $heads = ['App\Y', 'App\Y\Child', 'App', 'App\Yard', 'App\Typo', 'Other'];
+            $scope = $run->projectScope->withDiscoveredFiles($files, $heads)->judgement();
+            self::assertTrue($scope->judgesProjectAbsence());
+            self::assertTrue($scope->judgesProjectMeasurement());
+            self::assertSame([
+                'App\Y' => $available,
+                'App\Y\Child' => $available,
+                'App' => $available,
+                'App\Yard' => true,
+                'App\Typo' => true,
+                'Other' => true,
+            ], $scope->namespaceHeads['available'] ?? null);
+        } finally {
+            $fixture->close();
+        }
+    }
+
+    #[Test]
     #[TestWith([false])]
     #[TestWith([true])]
     public function itCapturesNamespaceReachOnceBeforeRulesAndReplay(bool $exists): void
@@ -532,15 +610,16 @@ final class PreparedSelectionTest extends TestCase
         self::assertNotNull($roster);
         self::assertSame($measurement->judgement(), $prepared->context->projectScope);
         self::assertSame($measurement->judgement(), $roster->scope);
-        self::assertSame(['declared' => true, 'available' => ['App\Tests' => !$exists]], $roster->scope->namespaceHeads);
+        $available = !$exists && \function_exists('posix_access') && \function_exists('posix_get_last_error') && (string) \ini_get('open_basedir') === '';
+        self::assertSame(['declared' => true, 'available' => ['App\Tests' => $available]], $roster->scope->namespaceHeads);
         $exists ? rmdir($dev) : mkdir($dev);
         clearstatcache();
         $executor = $this->fixture->container()->get(RuleExecutionInterface::class);
         self::assertInstanceOf(RuleExecutionInterface::class, $executor);
         $audit = $this->fixture->container()->get(ThresholdDirectiveAuditInterface::class);
         self::assertInstanceOf(ThresholdDirectiveAuditInterface::class, $audit);
-        self::assertCount($exists ? 0 : 1, $prepared->ruleExecution->published);
-        self::assertCount($exists ? 1 : 0, $prepared->ruleExecution->population->withheldValues());
+        self::assertCount($available ? 1 : 0, $prepared->ruleExecution->published);
+        self::assertCount($available ? 0 : 1, $prepared->ruleExecution->population->withheldValues());
         foreach ([DirectiveSweepScope::Narrow, DirectiveSweepScope::Full] as $sweep) {
             $removals = [];
             $observer = self::createStub(RuleExecutionInterface::class);

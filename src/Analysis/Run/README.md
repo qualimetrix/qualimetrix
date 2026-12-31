@@ -316,8 +316,11 @@ consult those namespaces even when no door is open (removal outside the measured
 universe). Every other door, an unknown `RemovedCodeNamespaces` and `regex` values
 withhold as under the first question.
 
-`ProjectScopeMeasurement::withDiscoveredFiles` captures PSR-4 availability for
-each distinct namespace head requested by published audits. `ScopeAdmission`
+`NamespaceRootCoverage` checks both PSR-4 maps against the physical directories
+visited in the run. A compatible directory needs a recorded visit or confirmed
+absence. An unselected dev root can withhold an answer for its prefix without
+changing project measurement. `ProjectScopeMeasurement::withDiscoveredFiles`
+freezes each distinct namespace head requested by published audits. `ScopeAdmission`
 charges one entry and the bytes of the head and answer. The judgement stays
 with the live roster and replay; no new snapshot field is needed.
 
