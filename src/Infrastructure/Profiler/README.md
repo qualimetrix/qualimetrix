@@ -107,13 +107,15 @@ time out: `discovery: 0.000s | 0x | 1 never stopped, not timed`.
 
 ### Collection coverage
 
-`collection.file` spans are recorded only when collection runs in-process
-through `SequentialStrategy` (`--workers=0`). `AmphpParallelStrategy` records
-none — neither for files processed by workers, which run in other processes
-without a profiler, nor in its own sequential fallback below the parallel
-threshold. The `collection` and `collection.execute_strategy` totals are
-present either way, and in parallel mode the memory figures of those spans
-are the coordinating process's, not the workers'.
+`SequentialStrategy` records a `collection.file` span for each file it
+processes in the main process. This includes `--workers=0` and sequential
+fallback, for example when the file count is below the parallel threshold.
+
+Look for `collection.workers` to confirm that parallel collection started.
+Its attributes include the file and worker counts. Worker processes do not
+record per-file timings. Both strategies report `collection` and
+`collection.execute_strategy` totals. Their memory figures cover only the
+coordinating process.
 
 ### Chrome Tracing
 
