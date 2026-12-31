@@ -62,28 +62,14 @@ final class LayerEvidenceTally
         }
     }
 
-    /**
-     * @param list<LayerMatch> $matches
-     * @param array<string, int> $assignedHits
-     * @param array<string, string> $classes
-     */
-    public static function edgeEnd(
-        array $matches,
-        string $canonical,
-        string $display,
-        array &$assignedHits,
-        array &$classes,
-        int &$unmatchedEdges,
-    ): ?LayerMatch {
-        $match = $matches[0] ?? null;
+    /** @param array<string, int> $assignedHits */
+    public static function countEdgeEnd(?LayerMatch $match, array &$assignedHits, int &$unmatched): void
+    {
         if ($match === null) {
-            $unmatchedEdges++;
-            $classes[$canonical] = $display;
+            ++$unmatched;
 
-            return null;
+            return;
         }
         $assignedHits[$match->layerName] = ($assignedHits[$match->layerName] ?? 0) + 1;
-
-        return $match;
     }
 }
