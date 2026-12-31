@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\Baseline\Measurement;
 
 use LogicException;
+use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineIdentity;
 
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
@@ -27,15 +28,37 @@ final readonly class MeasuredFindingSet
         return $this->run($configuration, $options)->findings;
     }
 
-    public function run(RunConfiguration $configuration, FindingProjectionOptions $options = new FindingProjectionOptions()): MeasuredAnalysisRun
+    public function run(RunConfiguration $configuration, FindingProjectionOptions $options = new FindingProjectionOptions(), ?string $subject = null): MeasuredAnalysisRun
     {
-        $result = $this->analyzer->analyze($configuration);
+        $result = $this->analyzer->analyze($configuration, explainSubject: $subject);
         $projection = $this->projector->project(
             $result->findings(),
             $result->directives->suppressions,
             $options,
             $result->populationPublication ?? throw new LogicException('Measured finding projection requires captured channel publication'),
         );
-        return new MeasuredAnalysisRun($result, $projection->measuredFindings);
+        $removals = [];
+        if ($subject !== null) {
+            foreach ($projection->removedByStage as $stage => $removed) {
+                foreach ($removed as $finding) {
+                    if ($finding->subject->toCanonical() === $subject) {
+                        $removals[BaselineIdentity::forFinding($finding)->key()] = $stage;
+                    }
+                }
+            }
+            $ledger = $result->ruleExecution?->exclusions;
+            if ($ledger === null) {
+                return new MeasuredAnalysisRun($result, $projection->measuredFindings, $removals);
+            }
+            foreach ($ledger->excludedFindings as $index => $finding) {
+                if ($finding->subject->toCanonical() === $subject) {
+                    $attribution = $ledger->attributions[$index];
+                    $patterns = [...$attribution->matchedPatterns, ...array_column($attribution->matchedChannelPatterns, 'pattern')];
+                    $removals[BaselineIdentity::forFinding($finding)->key()] = 'rule: ' . implode(', ', array_map(static fn($pattern): string => $pattern->display(), $patterns));
+                }
+            }
+        }
+
+        return new MeasuredAnalysisRun($result, $projection->measuredFindings, $removals);
     }
 }

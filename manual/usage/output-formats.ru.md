@@ -1298,6 +1298,8 @@ Threshold overrides одного правила на одной строке п�
 по-прежнему равен `файл:строка`, поэтому разные физические места на строке
 имеют одну метку.
 
+Скопируй `subject` и `channel` из отчёта в [объяснение границы](baseline.ru.md#объяснение-границы): `bin/qmx baseline:explain SUBJECT --channel=CHANNEL --format=json`.
+
 ## Адреса документации в JSON-отчётах {#documentation-addresses}
 
 Каждый JSON-отчёт из таблицы ниже называет, где лежит документация, чтобы
@@ -1311,6 +1313,7 @@ Threshold overrides одного правила на одной строке п�
 | `check --format=metrics`                 | `docs`, `llmsTxt` верхнего уровня, рядом с `version` (формат выгрузки) и `toolVersion` |
 | `check --format=sarif`                   | `runs[].tool.driver.informationUri` и `runs[].tool.driver.properties.llmsTxt`          |
 | `directives --format=json`               | `meta.docs`, `meta.llmsTxt`                                                            |
+| `baseline:explain --format=json`         | `meta.docs`, `meta.llmsTxt`                                                            |
 | `baseline:rename-channels --format=json` | `meta.docs`, `meta.llmsTxt`                                                            |
 | `snapshot:* --format=json`               | `meta.docs`, `meta.llmsTxt`                                                            |
 
@@ -1635,7 +1638,7 @@ hider, отсутствующие среди источников селекто
     не направлен ли stdout в сам baseline или карту переименований.
     После сбоя в потоке может остаться часть
     документа. Проверяйте код выхода: qmx не допишет второй JSON в этот поток.
-    Это касается и JSON от `directives`, `snapshot:*` и
+    Это касается и JSON от `directives`, `snapshot:*`, `baseline:explain` и
     `baseline:rename-channels`. Даже если ошибка произошла при очистке после
     записи последнего байта, qmx сообщит о ней в отдельный stderr, если запись
     в него безопасна.

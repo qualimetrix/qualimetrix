@@ -627,7 +627,7 @@ Stale требует полного сравнимого отсутствия. S
 bin/qmx baseline:generate <baseline> [<paths>...] [--mode=MODE] [--force]
 bin/qmx baseline:update   <baseline> [<paths>...] [--force] [--accept-new=CHANNEL]... [--record-exclusions] [--remove-stale]
 bin/qmx baseline:cleanup  <baseline> [<paths>...] [--remove=REMOVE]... [--force]
-bin/qmx baseline:explain  <symbol> [<paths>...] [--baseline=BASELINE] [--channel=CHANNEL]
+bin/qmx baseline:explain  <symbol> [<paths>...] [--baseline=BASELINE] [--channel=CHANNEL] [--format=text|json]
 bin/qmx baseline:rename-channels <baseline> <map> [--format=FORMAT]
 ```
 
@@ -643,11 +643,11 @@ bin/qmx baseline:rename-channels <baseline> <map> [--format=FORMAT]
 - `baseline:generate` захватывает текущие измеряемые нарушения. По умолчанию используется `--mode=ratchet`; `--mode=suppress` записывает безусловное принятие захваченных идентичностей. Его `--force` перезаписывает существующий файл.
 - `baseline:update` только ужесточает существующие записи; с `--remove-stale` в том же прогоне удаляет все stale. Его `--force` снимает проверку покрытия записанной области.
 - `baseline:cleanup` по умолчанию выводит кандидатов и удаляет только повторяемые селекторы `--remove=REMOVE`. Его `--force` также снимает проверку области.
-- `baseline:explain` показывает порог из конфигурации, принятую величину baseline и override из исходника для канонического символа; `--channel=CHANNEL` сужает ответ.
+- `baseline:explain` показывает порог из конфигурации, принятую величину baseline и override из исходника для канонического символа; `--channel=CHANNEL` сужает ответ. Для [проверок пространства имён](baseline.ru.md#объяснение-границы) используй `baseline:explain ns:NAME --format=json`: увидишь собственные Ce, CBO и расстояние даже ниже порога предупреждения.
 - `baseline:rename-channels` переписывает поле `channel` записей, названных объявленной табличной картой, и больше ничего, не анализируя код. Ошибки содержимого, грамматики и окружения следуют политике отказов команды (код 3); частичная запись не публикуется. См. [Перенос baseline на переименованные каналы](baseline.ru.md#перенос-baseline-на-переименованные-каналы) — учти, что перенос записи меняет её селектор.
 
-Четыре анализирующие команды отказываются классифицировать или записывать baseline при
-неполном анализе и завершаются с кодом 4. `--force` снимает только ограничения
+При неполном анализе три команды записи останавливаются до классификации и записи.
+`baseline:explain` возвращает доступные частичные данные. Все четыре команды завершаются с кодом 4. `--force` снимает только ограничения
 файла/области; он не делает частичный набор измерений допустимым. Существующий
 файл остаётся побайтово неизменным, а `baseline:generate` не создаёт отсутствующий файл.
 

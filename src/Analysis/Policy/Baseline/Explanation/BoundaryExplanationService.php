@@ -55,7 +55,7 @@ final readonly class BoundaryExplanationService
         BoundaryRunFacts $run,
     ): BoundaryExplanation {
         $measuredFindings = $run->measuredFindings;
-        $identities = ExplainedSubject::identities($subjectKey, $channelFilter, $baseline, $measuredFindings);
+        $identities = ExplainedSubject::identities($subjectKey, $channelFilter, $baseline, $measuredFindings, $run->controls);
         $subjects = ExplainedSubject::index($run->symbolLocations);
         $repositoryRecord = ExplainedSubject::recordFor($subjectKey, $subjects);
         $groups = self::groupsByIdentity($measuredFindings);

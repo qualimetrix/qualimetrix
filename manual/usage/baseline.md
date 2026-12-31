@@ -412,7 +412,22 @@ unknown keys are not carried. Entry selectors change when channel identity chang
 ### Explain a boundary
 <!-- man: command baseline:explain -->
 
-When CBO or Ce warning limits vary by namespace, `baseline:explain` can show `(not resolvable from configuration)`. Read the applied threshold in the finding. An audited selector left unjudged is `not-compared` (`configured-value-unjudged`); cleanup does not suggest removing it. Removing the last pair turns off that audit, leaving its entries unmeasured until explicitly removed.
+To see why a namespace has no finding, repeat the paths and rule options from `check`. No snapshot or baseline is required.
+
+```bash
+bin/qmx baseline:explain 'ns:App\Billing' src/
+bin/qmx baseline:explain 'ns:App\Billing' src/ --channel=coupling.ce --format=json
+```
+
+For example, one outgoing dependency under an imported `exact:App\Billing` limit of 2/3 gives `own: 1`, `below warning` and a next warning at 2. The answer names the winning selector and the source of each threshold. The next boundary describes the comparison only. A future finding could be suppressed or accepted by the baseline.
+
+Ce, CBO and distance use the namespace's own declarations. `disabled` and `filtered` identify the selection decision. A failed gate explains why the rule skipped a comparison, for example too few own classes for CBO. Only `applied: true` means the rule judged the value against that band. A breach can be `suppressed`, `accepted` or `live`. A missing value differs from zero. The selected paths matter even on a complete run.
+
+`--format=text` is the default. JSON returns one document with `meta`, `subject`, `status` (`current`, `baseline-only`, `empty` or `incomplete`), `complete`, `scope`, `projectScope`, `analyzedFiles`, `reasons`, `boundaries`, `unidentifiedEntries`, `decisions` and `manual`. Match a boundary's `configuredThreshold.state: decision` to its row by channel and level. Other states are `configured`, `not-applicable` and `unresolved`. Subjects without supported controls have an empty `decisions` list. `--channel` filters both lists by exact identity.
+
+Complete answers exit 0 even for a breach. Invalid input or a confirmed unknown subject returns exit 3 and a JSON error envelope when requested. A failed analysis exits 4. Returned measurements are partial: check `reasons` and withhold conclusions about severity, acceptance and disappearance. If measurement could not start, JSON reports the error instead.
+
+An audited selector left unjudged is `not-compared` (`configured-value-unjudged`); cleanup does not suggest removing it. Removing the last pair turns off that audit, leaving its entries unmeasured until explicitly removed.
 
 An empty `--channel=` refuses with exit 3.
 

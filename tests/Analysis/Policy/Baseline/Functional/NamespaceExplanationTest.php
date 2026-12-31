@@ -1,0 +1,254 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Tests\Analysis\Policy\Baseline\Functional;
+
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Qualimetrix\Infrastructure\Console\Baseline\Explanation\BaselineExplainCommand;
+use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
+use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
+use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
+use Qualimetrix\Tests\Analysis\Policy\Baseline\Support\TempDirectory;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Tester\CommandTester;
+
+final class NamespaceExplanationTest extends TestCase
+{
+    private const string SUBJECT = 'ns:App\Billing';
+    private const string POLICY = <<<'YAML'
+        rules:
+          coupling.ce:
+            namespace:
+              limits:
+                'subtree:App': {warning: 1, error: 1}
+                'exact:App\Billing': {warning: 2, error: 3}
+          coupling.cbo:
+            namespace: {enabled: true}
+        YAML;
+    private string $previous;
+    private string $root;
+
+    protected function setUp(): void
+    {
+        $previous = getcwd();
+        self::assertNotFalse($previous);
+        $this->previous = $previous;
+        $this->root = TempDirectory::create('qmx-decision-');
+        self::assertTrue(chdir($this->root));
+        mkdir('src');
+        file_put_contents('composer.json', '{"autoload":{"psr-4":{"App\\\\":"src/"}}}');
+        file_put_contents('qmx.yaml', "imports: [policy.yaml]\n");
+        file_put_contents('policy.yaml', self::POLICY);
+        file_put_contents('src/Price.php', '<?php namespace App; class Price {} class Tax {} class Rate {}');
+        file_put_contents('src/Invoice.php', '<?php namespace App\Billing; class Invoice { public \App\Price $price; }');
+    }
+
+    protected function tearDown(): void
+    {
+        chdir($this->previous);
+        TempDirectory::remove($this->root);
+    }
+
+    #[Test]
+    public function itReportsTheImportedWinnerOnAQuietSubjectAndTheActualFirstGate(): void
+    {
+        $answer = $this->explain();
+        self::assertSame(['coupling.cbo', 'coupling.ce', 'coupling.distance'], array_column($answer['decisions'], 'channel'));
+        [$cbo, $ce, $distance] = $answer['decisions'];
+        self::assertSame('own-classes', $cbo['gate']);
+        self::assertFalse($cbo['applied']);
+        self::assertSame('own-types', $distance['gate']);
+        self::assertSame([1, 2, 3, 'below'], [$ce['value'], $ce['band']['warning'], $ce['band']['error'], $ce['evaluation']]);
+        self::assertSame('exact:App\Billing', $ce['band']['selector']);
+        self::assertStringContainsString('policy.yaml', $ce['next']['source']);
+        self::assertSame([], $this->violations());
+        $text = $this->command(BaselineExplainCommand::class, ['subject' => self::SUBJECT, '--channel' => 'coupling.ce']);
+        self::assertStringContainsString('below warning', $text);
+        self::assertStringContainsString('policy.yaml', $text);
+        self::assertStringNotContainsString('coupling.cbo', $text);
+        $limited = $this->explain(['--channel' => 'coupling.ce']);
+        self::assertSame([$ce], $limited['decisions']);
+        self::assertSame(['coupling.ce'], array_column($limited['boundaries'], 'channel'));
+        self::assertSame('decision', $limited['boundaries'][0]['configuredThreshold']['state']);
+        self::assertSame([], $this->explain(['--channel' => 'complexity.ccn'])['decisions']);
+        file_put_contents('qmx.yaml', "rules:\n  coupling.ce:\n    namespace: {threshold: 2}\n");
+        $equal = $this->explain(['--channel' => 'coupling.ce'])['decisions'][0];
+        self::assertSame('error', $equal['next']['axis']);
+        self::assertSame(2, $equal['next']['value']);
+    }
+
+    #[Test]
+    public function itTracksReplacementAxesShorthandAndDisabledLevels(): void
+    {
+        file_put_contents('qmx.yaml', "imports: [policy.yaml]\nrules:\n  coupling.ce:\n    namespace:\n      limits:\n        'exact:App\\Billing': {warning: 1, error: 4}\n");
+        $ce = $this->explain(['--channel' => 'coupling.ce'])['decisions'][0];
+        self::assertSame('warning', $ce['evaluation']);
+        self::assertSame(4, $ce['next']['value']);
+        self::assertStringNotContainsString('policy.yaml', $ce['band']['warningSource']);
+        self::assertStringContainsString('qmx.yaml', $ce['band']['errorSource']);
+        self::assertSame('warning', $this->violations()[0]['severity']);
+        file_put_contents('qmx.yaml', "imports: [policy.yaml]\n");
+        file_put_contents('policy.yaml', "rules:\n  coupling.cbo: {threshold: 5}\n  coupling.ce:\n    namespace: {warning: 4, enabled: false}\n");
+        $answer = $this->explain(['--rule-opt' => ['coupling.cbo:namespace.error=7']]);
+        [$cbo, $ce] = $answer['decisions'];
+        self::assertSame('disabled', $ce['selection']);
+        self::assertSame(1, $ce['value']);
+        self::assertStringContainsString('policy.yaml', $ce['band']['warningSource']);
+        self::assertSame('default', $ce['band']['errorSource']);
+        self::assertStringContainsString('policy.yaml', $cbo['band']['warningSource']);
+        self::assertStringContainsString('--rule-opt', $cbo['band']['errorSource']);
+        self::assertSame([5, 7], [$cbo['band']['warning'], $cbo['band']['error']]);
+    }
+
+    #[Test]
+    public function itSeparatesSuppressedBreachesFromClassOnlySelection(): void
+    {
+        $rule = "rules:\n  coupling.ce:\n    class: {enabled: true}\n    namespace: {threshold: 1}\n";
+        foreach ([
+            $rule . "    suppress_namespaces: [{exact: 'App\\Billing'}]\n",
+            $rule . "suppress_namespaces: [{exact: 'App\\Billing'}]\n",
+        ] as $config) {
+            file_put_contents('qmx.yaml', $config);
+            $ce = $this->explain(['--channel' => 'coupling.ce'])['decisions'][0];
+            self::assertSame('error', $ce['evaluation']);
+            self::assertSame('suppressed', $ce['disposition']);
+            self::assertNotEmpty($ce['exclusion']);
+            self::assertSame([], $this->violations());
+            $filtered = $this->explain(['--channel' => 'coupling.ce', '--only-rule' => ['coupling.ce:class']])['decisions'][0];
+            self::assertSame('filtered', $filtered['selection']);
+            self::assertNotEmpty($filtered['cause']);
+            self::assertNull($filtered['evaluation']);
+            self::assertNull($filtered['exclusion']);
+        }
+    }
+
+    #[Test]
+    public function itKeepsZeroAndDistinguishesTheParentAndTheDistanceSelector(): void
+    {
+        file_put_contents('qmx.yaml', "rules:\n  coupling.ce: {enabled: true}\n  coupling.distance:\n    min_type_count: 1\n    threshold: 0\n    include_namespaces: [{exact: 'App\\Billing'}]\n");
+        $distance = $this->explain(['--channel' => 'coupling.distance'])['decisions'][0];
+        self::assertSame(0.0, $distance['value']);
+        self::assertSame('error', $distance['evaluation']);
+        self::assertSame('live', $distance['disposition']);
+        self::assertSame(0, $this->violations()[0]['metricValue']);
+        $other = $this->explain(['subject' => 'ns:App']);
+        self::assertSame(0, $other['decisions'][1]['value']);
+        self::assertSame('namespace-selected', $other['decisions'][2]['gate']);
+        file_put_contents('src/Sub.php', '<?php namespace App\Empty\Sub; class Sub {}');
+        $empty = $this->explain(['subject' => 'ns:App\Empty', '--channel' => 'coupling.ce']);
+        self::assertSame('own-types', $empty['decisions'][0]['gate']);
+        self::assertFalse($empty['decisions'][0]['applied']);
+    }
+
+    #[Test]
+    public function itComparesActualDebtAndWithholdsConclusionsWhenASiblingFails(): void
+    {
+        file_put_contents('qmx.yaml', "rules:\n  coupling.ce:\n    namespace: {threshold: 1}\n  coupling.cbo:\n    namespace: {min_class_count: 2}\n  coupling.distance: {threshold: 0, min_type_count: 1}\n");
+        $this->command(BaselineGenerateCommand::class, ['baseline' => 'debt.json']);
+        $before = file_get_contents('debt.json');
+        $args = ['--baseline' => 'debt.json'];
+        $answer = $this->explain($args);
+        self::assertSame('accepted', $answer['decisions'][1]['disposition']);
+        self::assertSame('accepted', $answer['decisions'][2]['disposition']);
+        self::assertSame([], $this->violations($args));
+        file_put_contents('src/Extra.php', '<?php namespace App\Billing; class Extra { public \App\Tax $tax; public \App\Rate $rate; }');
+        $worse = $this->explain($args)['decisions'][1];
+        self::assertSame([3, 'worsened', 'live'], [$worse['value'], $worse['baselineVerdict'], $worse['disposition']]);
+        self::assertContains('worsened', array_column($this->violations($args), 'baselineVerdict'));
+        file_put_contents('src/Extra.php', '<?php namespace App\Billing; class Extra {');
+        $partial = $this->explain($args, 4);
+        self::assertSame('incomplete', $partial['status']);
+        self::assertSame('partial', $partial['decisions'][0]['eligibility']);
+        self::assertSame('own-classes', $partial['decisions'][0]['gate']);
+        $ce = $partial['decisions'][1];
+        self::assertSame([1, null, null, null], [$ce['value'], $ce['evaluation'], $ce['next'], $ce['disposition']]);
+        self::assertSame(['not-compared', 'analysis-incomplete'], [$ce['baselineVerdict'], $ce['baselineReason']]);
+        self::assertSame('src/Extra.php', $partial['reasons'][0]['path']);
+        $failed = $this->explain(['paths' => ['src/Extra.php'], ...$args], 4);
+        self::assertSame(0, $failed['analyzedFiles']);
+        self::assertNull($failed['decisions'][1]['value']);
+        self::assertSame('not-compared', $failed['decisions'][1]['baselineVerdict']);
+        self::assertSame('analysis-incomplete', $failed['decisions'][1]['baselineReason']);
+        self::assertSame('not-measured', $failed['boundaries'][1]['current']['state']);
+        self::assertSame($before, file_get_contents('debt.json'));
+    }
+
+    #[Test]
+    public function itNamesAnIntentionallyEmptyOrNarrowedScope(): void
+    {
+        $narrow = $this->explain(['paths' => ['src/Invoice.php']]);
+        self::assertSame(['src/Invoice.php'], $narrow['scope']);
+        self::assertSame('narrowed', $narrow['projectScope']);
+        self::assertTrue($narrow['complete']);
+        file_put_contents('qmx.yaml', "paths: [src]\nexclude: [{subtree: src}]\n");
+        $answer = $this->explain();
+        self::assertSame('empty', $answer['status']);
+        self::assertSame([], $answer['boundaries']);
+        self::assertSame([], $answer['decisions']);
+    }
+
+    #[Test]
+    public function itDoesNotRoundDistanceAtTheComparisonBoundary(): void
+    {
+        file_put_contents('qmx.yaml', "rules:\n  coupling.distance: {max_distance_warning: 0.33333333333333337, max_distance_error: 0.9}\n");
+        file_put_contents('src/Types.php', '<?php namespace App\Billing; interface One {} class Two {}');
+        $previous = ini_set('serialize_precision', '3');
+        self::assertNotFalse($previous);
+        try {
+            $options = ['--channel' => 'coupling.distance'];
+            $row = $this->explain($options)['decisions'][0];
+            self::assertSame('below', $row['evaluation']);
+            self::assertSame(0.33333333333333337, $row['next']['value']);
+            $text = $this->command(BaselineExplainCommand::class, ['subject' => self::SUBJECT, ...$options]);
+            self::assertStringContainsString('warning at 0.33333333333333337', $text);
+            self::assertSame('3', \ini_get('serialize_precision'));
+        } finally {
+            ini_set('serialize_precision', $previous);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     *
+     * @return array<string, mixed>
+     */
+    private function explain(array $options = [], int $exit = 0): array
+    {
+        $output = $this->command(BaselineExplainCommand::class, ['subject' => self::SUBJECT, '--format' => 'json', ...$options], $exit);
+
+        return json_decode($output, true, flags: \JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function violations(array $options = []): array
+    {
+        $output = $this->command(CheckCommand::class, ['--format' => 'json', '--fail-on' => 'none', ...$options]);
+
+        return array_values(array_filter(json_decode($output, true, flags: \JSON_THROW_ON_ERROR)['violations'], static fn(array $row): bool => $row['subject'] === self::SUBJECT));
+    }
+
+    /**
+     * @param class-string<Command> $class
+     * @param array<string, mixed> $options
+     */
+    private function command(string $class, array $options, int $exit = 0): string
+    {
+        $command = (new ContainerFactory())->create()->get($class);
+        self::assertInstanceOf(Command::class, $command);
+        $tester = new CommandTester($command);
+        $tester->execute(['--workers' => '0', '--no-cache' => true, ...$options], [
+            'verbosity' => OutputInterface::VERBOSITY_QUIET,
+            'capture_stderr_separately' => true,
+        ]);
+        self::assertSame($exit, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
+
+        return $tester->getDisplay();
+    }
+}

@@ -17,6 +17,7 @@ use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics;
 use Qualimetrix\Infrastructure\Console\Baseline\ChannelRename\BaselineRenameChannelsCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\ChannelRename\ChannelRenameReporter;
+use Qualimetrix\Infrastructure\Console\Baseline\Explanation\BaselineExplainCommand;
 use Qualimetrix\Infrastructure\Console\Directives\DirectiveAuditPresenter;
 use Qualimetrix\Infrastructure\Console\Directives\DirectivesCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\Views\SnapshotAssignmentCommand;
@@ -34,7 +35,7 @@ use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
- * The three commands that answer in JSON outside `check` carry the same
+ * The commands that answer in JSON outside `check` carry the same
  * `meta` block `check --format=json` does, so a reader that found the block
  * in one document finds it, spelled the same, in every other.
  *
@@ -94,7 +95,7 @@ final class JsonDocumentMetaParityTest extends TestCase
     }
 
     /**
-     * @param 'directives'|'assignment'|'rename-channels' $command
+     * @param 'directives'|'assignment'|'rename-channels'|'explain' $command
      */
     #[Test]
     #[DataProvider('provideCommands')]
@@ -133,6 +134,7 @@ final class JsonDocumentMetaParityTest extends TestCase
     {
         yield 'directives' => ['directives'];
         yield 'snapshot:views:assignment' => ['assignment'];
+        yield 'baseline:explain' => ['explain'];
         yield 'baseline:rename-channels' => ['rename-channels'];
     }
 
@@ -156,7 +158,7 @@ final class JsonDocumentMetaParityTest extends TestCase
         return $document['meta'];
     }
 
-    /** @param 'directives'|'assignment'|'rename-channels' $command */
+    /** @param 'directives'|'assignment'|'rename-channels'|'explain' $command */
     #[Test]
     #[DataProvider('provideCommands')]
     public function itNeverAppendsAnEnvelopeAfterAPartialJsonWrite(string $command): void
@@ -180,7 +182,7 @@ final class JsonDocumentMetaParityTest extends TestCase
         };
 
         // Layer assignment lets the application handle delivery failures.
-        // The other two commands catch them even when run standalone.
+        // The other commands catch them even when run standalone.
         if ($command === 'assignment') {
             $presenter = $diagnostics->refusalPresenter;
             $presenter->beginInvocation();
@@ -204,7 +206,7 @@ final class JsonDocumentMetaParityTest extends TestCase
     }
 
     /**
-     * @param 'directives'|'assignment'|'rename-channels' $command
+     * @param 'directives'|'assignment'|'rename-channels'|'explain' $command
      *
      * @return array{class-string<Command>, array<string, mixed>}
      */
@@ -225,6 +227,13 @@ final class JsonDocumentMetaParityTest extends TestCase
                 )),
                 '--format' => 'json',
             ]],
+            'explain' => [BaselineExplainCommand::class, [
+                'subject' => 'ns:App\Service',
+                'paths' => ['src'],
+                '--format' => 'json',
+                '--workers' => '0',
+                '--no-cache' => true,
+            ]],
             'rename-channels' => [BaselineRenameChannelsCommand::class, [
                 'baseline' => $this->writeFile('baseline.json', (string) json_encode([
                     'version' => BaselineFormatVersion::CURRENT,
@@ -240,7 +249,7 @@ final class JsonDocumentMetaParityTest extends TestCase
     }
 
     /**
-     * @param 'directives'|'assignment'|'rename-channels' $command
+     * @param 'directives'|'assignment'|'rename-channels'|'explain' $command
      *
      * @return array<string, mixed>
      */

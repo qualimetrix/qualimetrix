@@ -49,15 +49,19 @@ final class BaselineExplanationRenderer
             $buffer->writeln('Empty selection.');
         }
         if ($explanation !== null) {
-            self::writeExplanation($explanation, $buffer, $hasBaseline ? 'not in the baseline' : '(none)', $coverage->isComplete());
+            self::writeExplanation($explanation, $buffer, $hasBaseline ? 'not in the baseline' : '(none)', $context);
         }
         $buffer->writeln(\sprintf('<comment>%s</comment>', ProductIdentity::pointerText()));
         OutputHelper::write($output, $buffer->fetch());
     }
 
-    private static function writeExplanation(BoundaryExplanation $explanation, OutputInterface $output, string $missing, bool $complete): void
+    private static function writeExplanation(BoundaryExplanation $explanation, OutputInterface $output, string $missing, BaselineRunContext $context): void
     {
+        $complete = $context->coverage->analysis->isComplete();
         $output->writeln(\sprintf('Subject: <info>%s</info>', $explanation->subjectKey));
+        if (($context->result()->ruleExecution->decisions ?? []) !== [] || !$complete) {
+            $output->writeln('Scope: ' . implode(', ', $context->scope->paths()) . ' (' . ($context->result()->measured->projectScope?->state()->value ?? 'unknown') . ')', OutputInterface::OUTPUT_RAW);
+        }
 
         if ($complete && $explanation->status === BoundaryExplanationStatus::BaselineOnly) {
             $output->writeln('  <comment>Baseline only: this subject is absent from the current analysis scope or result.</comment>');
@@ -98,7 +102,17 @@ final class BaselineExplanationRenderer
 
             self::renderOccurrence($boundary, $output);
 
-            $output->writeln(\sprintf('    baseline:      %s', self::describeBaseline($boundary->baseline, $missing)));
+            $decision = ControlExplanation::forBoundary($boundary, $context);
+            if ($decision !== null) {
+                foreach ($decision->lines() as $line) {
+                    $output->writeln('    ' . $line, OutputInterface::OUTPUT_RAW);
+                }
+            }
+            $output->writeln(\sprintf('    baseline:      %s', self::describeBaseline($boundary->baseline, $missing, $complete, $decision !== null)));
+            if ($decision !== null) {
+                $output->writeln('    coverage:      ' . $boundary->now->state . ($boundary->now->reason === null ? '' : ' — ' . self::describeReason($boundary->now->reason)));
+                continue;
+            }
             $output->writeln(\sprintf('    now:           %s', self::describeCurrent($boundary)));
             $output->writeln(\sprintf('    qmx.yaml:      %s', self::describeConfigured($boundary)));
             $output->writeln(\sprintf('    annotation:    %s', self::describeAnnotation($boundary->annotation)));
@@ -127,7 +141,7 @@ final class BaselineExplanationRenderer
         }
     }
 
-    private static function describeBaseline(?EffectiveBoundaryBaselineSource $source, string $missing): string
+    private static function describeBaseline(?EffectiveBoundaryBaselineSource $source, string $missing, bool $complete, bool $control): string
     {
         if ($source === null) {
             return $missing;
@@ -142,9 +156,16 @@ final class BaselineExplanationRenderer
             );
         }
 
+        $level = $control && $source->accepted?->magnitudes !== null
+            ? implode(', ', array_map(ControlExplanation::number(...), $source->accepted->magnitudes))
+            : $source->accepted?->describe();
+        if (!$complete) {
+            return 'recorded ' . $level . ' (not compared: analysis incomplete)';
+        }
+
         return \sprintf(
             'accepted %s%s%s',
-            $source->accepted?->describe() ?? '',
+            $level ?? '',
             $source->mode === BaselineEntryMode::Suppress ? ' (mode: suppress, accepted whatever is reported)' : '',
             self::VERDICTS[(string) $source->verdict] ?? '',
         );

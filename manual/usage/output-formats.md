@@ -1297,6 +1297,8 @@ For `--format=suppressed`, Inline supplies the first directive that actually
 matched; Reporting does not infer placement again. The public `suppressor`
 is still `file:line`, so distinct physical sites on one line share that label.
 
+Copy `subject` and `channel` from a report into [a boundary explanation](baseline.md#explain-a-boundary): `bin/qmx baseline:explain SUBJECT --channel=CHANNEL --format=json`.
+
 ## Documentation addresses in JSON reports {#documentation-addresses}
 
 Each JSON report in the table below names where its documentation lives, so a
@@ -1310,6 +1312,7 @@ documentation site and `llmsTxt` is the index written for AI agents.
 | `check --format=metrics`                 | Top-level `docs`, `llmsTxt`, beside `version` (the export format) and `toolVersion` |
 | `check --format=sarif`                   | `runs[].tool.driver.informationUri` and `runs[].tool.driver.properties.llmsTxt`     |
 | `directives --format=json`               | `meta.docs`, `meta.llmsTxt`                                                         |
+| `baseline:explain --format=json`         | `meta.docs`, `meta.llmsTxt`                                                         |
 | `baseline:rename-channels --format=json` | `meta.docs`, `meta.llmsTxt`                                                         |
 | `snapshot:* --format=json`               | `meta.docs`, `meta.llmsTxt`                                                         |
 
@@ -1635,8 +1638,8 @@ A symbolic link **named as a scanned path** is the one exception: `qmx check src
     it against the baseline and rename map before rewriting the baseline.
     If writing to a stream fails, it can contain a partial document. Check
     the exit code: qmx will not append another JSON answer to that stream.
-    This also applies to JSON from `directives`, `snapshot:*`
-    and `baseline:rename-channels`. A late error goes to a separate, safe
+    This also applies to JSON from `directives`, `snapshot:*`,
+    `baseline:explain` and `baseline:rename-channels`. A late error goes to a separate, safe
     stderr when available, even if cleanup failed after the last byte.
     Source discovery may run before `--memory-limit` takes effect. If PHP
     runs out of memory while checking redirected files against the sources,

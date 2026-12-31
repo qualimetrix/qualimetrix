@@ -475,7 +475,12 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
             ));
         }
 
-        return JudgedMetrics::of(...$keys);
+        $metrics = JudgedMetrics::of(...$keys);
+
+        return match ($channelKey) {
+            'coupling.ce', 'coupling.cbo', 'coupling.distance' => $metrics->explainingNamespace($channelKey . '-own'),
+            default => $metrics,
+        };
     }
 
     /**

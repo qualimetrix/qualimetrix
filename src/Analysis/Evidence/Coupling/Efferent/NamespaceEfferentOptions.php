@@ -33,8 +33,8 @@ final readonly class NamespaceEfferentOptions implements LevelOptionsInterface, 
         public int $error = self::ERROR,
         public NamespaceLimits $limits = new NamespaceLimits(),
         private ?string $selector = null,
-        public string $warningSource = 'unknown',
-        public string $errorSource = 'unknown',
+        public string $warningSource = 'default',
+        public string $errorSource = 'default',
     ) {}
 
     public static function acceptedOptionKeys(): RuleOptionKeySet

@@ -59,6 +59,7 @@ final class CheckCommand extends Command
         $this->hiddenOptionNames = $this->commandDefinition->configure($this);
         $this->setHelp(
             'Run <info>bin/qmx rules</info> to see all available rules and their options.' . "\n"
+            . 'Inspect a report subject with <info>bin/qmx baseline:explain \'ns:App\Billing\' --channel=coupling.ce</info>.' . "\n"
             . 'Use <info>--rule-opt=rule-name:option=value</info> to set rule-specific thresholds.' . "\n\n"
             . 'Use <info>--snapshot</info> to save this check without positional paths, Git reports or a baseline.' . "\n"
             . 'The published ID appears on separate stderr at normal verbosity or higher.' . "\n"

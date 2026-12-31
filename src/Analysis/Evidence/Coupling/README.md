@@ -606,6 +606,11 @@ new MetricDefinition(
 
 ## Declared options and effective bands
 
+Ce, CBO and distance expose `NamespaceControl::decisionBand` for one
+namespace. Effective options retain each threshold's source through level
+selection and overrides. An unjudged subject can show configured options;
+only an observed comparison establishes that the rule applied them.
+
 `NamespaceBand` reads the fallback with the ordinary threshold parser.
 `NamespaceLimits` validates complete pairs in every layer and picks exact
 before deepest subtree. A resolved pair opts the namespace level in, unless

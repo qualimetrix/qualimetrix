@@ -18,4 +18,16 @@ final readonly class DecisionBand
         public ?int $minTypeCount = null,
         public array $includeNamespaces = [],
     ) {}
+
+    /** @return array{axis: string, value: int|float, source: string}|null */
+    public function next(?string $evaluation): ?array
+    {
+        if ($evaluation === 'below' && $this->warning < $this->error) {
+            return ['axis' => 'warning', 'value' => $this->warning, 'source' => $this->warningSource];
+        }
+
+        return $evaluation === 'below' || $evaluation === 'warning'
+            ? ['axis' => 'error', 'value' => $this->error, 'source' => $this->errorSource]
+            : null;
+    }
 }

@@ -95,7 +95,7 @@ vendor/bin/qmx snapshot:views:explain <class> --view=NAME [paths] # matches, fai
 vendor/bin/qmx baseline:generate <baseline> [paths]  # capture current findings as a new baseline
 vendor/bin/qmx baseline:update <baseline> [paths]  # tighten an existing baseline against current findings; --remove-stale also removes entries nothing reports
 vendor/bin/qmx baseline:cleanup <baseline> [paths]  # list/remove baseline entries nothing reports any more
-vendor/bin/qmx baseline:explain <subject> [paths] [--baseline=FILE]  # show a metric subject's effective boundary and its source
+vendor/bin/qmx baseline:explain <subject> [paths] [--baseline=FILE] [--channel=ID] [--format=text|json]  # effective boundaries; ns:NAME also explains own Ce, CBO and distance, selection, gates, thresholds, sources and disposition even below warning. Exit 4: partial evidence only.
 vendor/bin/qmx baseline:rename-channels <baseline> <map>  # rewrite baseline channel names along a declared rename map
 vendor/bin/qmx directives [paths]  # audit inline @qmx-* directives: exit 2 for a leftover (inert), 0 for a limit that only tightens (guard)
 vendor/bin/qmx hook:install  # install git pre-commit hook

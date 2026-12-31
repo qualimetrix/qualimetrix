@@ -78,16 +78,16 @@ final readonly class AnalysisContext
         return $failed === null;
     }
 
-    /**
-     * Where a rule reports the boundaries it judges a subject against, or null
-     * when this execution is not watched. Call it with `?->`, so that an
-     * ordinary run does not build the boundaries at all.
-     */
     public function watchSubject(?string $subject): ?LimitWatch
     {
         return $subject === null ? null : new LimitWatch([], $subject);
     }
 
+    /**
+     * Where a rule reports the boundaries it judges a subject against, or null
+     * when this execution is not watched. Call it with `?->`, so that an
+     * ordinary run does not build the boundaries at all.
+     */
     public function limitWatch(): ?LimitWatch
     {
         return $this->populationSession?->limitWatch;

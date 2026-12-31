@@ -42,8 +42,8 @@ final readonly class NamespaceCboOptions implements LevelOptionsInterface, Thres
         public int $minClassCount = 3,
         public NamespaceLimits $limits = new NamespaceLimits(),
         private ?string $selector = null,
-        public string $warningSource = 'unknown',
-        public string $errorSource = 'unknown',
+        public string $warningSource = 'default',
+        public string $errorSource = 'default',
     ) {}
 
     private static function configured(ResolvedRuleOptionValues $config, int $warning, int $error, NamespaceLimits $limits): self

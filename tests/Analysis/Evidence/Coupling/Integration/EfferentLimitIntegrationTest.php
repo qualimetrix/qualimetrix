@@ -421,14 +421,14 @@ final class EfferentLimitIntegrationTest extends TestCase
     #[Test]
     #[TestWith([false])]
     #[TestWith([true])]
-    public function itPreservesTheClassBoundaryWhenANamespaceAnswerIsAmbiguous(bool $different): void
+    public function itPreservesTheClassBoundaryAndExplainsTheWinningNamespaceLimit(bool $different): void
     {
         $warning = $different ? 7 : 40;
         $this->write('qmx.yaml', "rules:\n  coupling.ce:\n    enabled: true\n    namespace:\n      limits:\n        'exact:App\\Lib': {warning: $warning, error: 60}\n");
         $this->guard(1);
         $options = ['paths' => ['src'], '--channel' => 'coupling.ce'];
         $display = $this->qmx(BaselineExplainCommand::class, $options + ['subject' => 'ns:App\Lib'], 0)['display'];
-        self::assertStringContainsString('qmx.yaml:      ' . ($different ? '(not resolvable from configuration)' : '40'), $display);
+        self::assertStringContainsString('applied:       exact:App\Lib warning=' . $warning, $display);
         $class = $this->qmx(BaselineExplainCommand::class, $options + ['subject' => 'declaration:class:App\Access\Guard@src/Access/Guard.php'], 0);
         self::assertStringContainsString('qmx.yaml:      14', $class['display']);
     }
@@ -453,7 +453,9 @@ final class EfferentLimitIntegrationTest extends TestCase
         $result = $this->qmx(BaselineExplainCommand::class, [
             '--baseline' => 'baseline.json', 'paths' => ['src'], 'subject' => 'ns:App\Access', '--channel' => 'coupling.ce',
         ], 0);
-        self::assertStringContainsString('qmx.yaml:      (not resolvable from configuration)', $result['display']);
+        self::assertStringContainsString('configured:    exact:App\Access warning=2', $result['display']);
+        self::assertStringContainsString('own:           missing', $result['display']);
+        self::assertStringNotContainsString('applied:', $result['display']);
         self::assertStringNotContainsString('qmx.yaml:      14', $result['display']);
     }
 

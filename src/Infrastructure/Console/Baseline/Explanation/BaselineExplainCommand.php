@@ -20,7 +20,6 @@ use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommandDefinition;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineRunInterface;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
-use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -106,15 +105,17 @@ final class BaselineExplainCommand extends BaselineCommand
         return true;
     }
 
-    protected function refusalFormat(InputInterface $input): string
+    protected function refusalFormat(InputInterface $input): ?string
     {
-        return $input->getOption('format') === 'json' ? 'json' : 'text';
+        $format = $input->getOption('format');
+
+        return \is_string($format) ? $format : null;
     }
 
     protected function doExecute(InputInterface $input, OutputInterface $output): int
     {
         $channels = $this->refusalPresenter->channels();
-        OutputHelper::observeInputs($input, $channels);
+        ExplanationAnswer::protectInputs($input, $channels);
         $format = CommandLineSpelling::option($input, 'format');
         if ($format !== 'json' && $format !== 'text') {
             throw ConfigurationRefusal::aboutCommandLineInput('--format', 'Unknown --format; expected text or json.');
@@ -165,6 +166,7 @@ final class BaselineExplainCommand extends BaselineCommand
                 $context->findings(),
                 $context->coverage,
                 $context->result()->measured->repository,
+                array_column($context->result()->ruleExecution->decisions ?? [], 'channel'),
             ),
         );
 

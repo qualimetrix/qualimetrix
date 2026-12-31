@@ -48,7 +48,9 @@ Console/
 │   ├── Explanation/
 │   │   ├── BaselineConfiguredThresholds.php
 │   │   ├── BaselineExplainCommand.php
-│   │   └── BaselineExplanationRenderer.php
+│   │   ├── BaselineExplanationRenderer.php
+│   │   ├── ControlExplanation.php
+│   │   └── ExplanationAnswer.php
 │   ├── Generation/
 │   │   ├── BaselineCaptureReporter.php
 │   │   └── BaselineGenerateCommand.php
@@ -270,6 +272,12 @@ threshold reader belongs to explanation. `Coverage` builds a fresh `RunCoverage`
 from each measured run for both baseline commands and `check`. A check without
 a baseline skips that step.
 
+`BaselineRun::explain` shares measurement with `measure` and requests one
+subject's decisions and exclusion evidence. `ExplanationAnswer` delivers one
+text or JSON answer. `ControlExplanation` joins each observed namespace
+control to the matching identity, including quiet controls. The baseline
+service owns the ceiling and the reasons it cannot compare an entry.
+
 `Invocation/CommandDefinition` owns declared command forms and help visibility;
 `AnalysisReportCommandDefinition` supplies shared option groups to `check`,
 `directives`, live snapshot operations and measuring baseline commands.
@@ -438,7 +446,7 @@ Authored excludes remove named entries. If `analyzed=0`, `failed=0` and
 succeeds with measured counts and an explanation; an empty unrelated named root
 is not described as excluded. Incomplete analysis takes priority with exit 4
 for `check`, `directives`, baseline measurement and `snapshot:export`.
-The first two retain diagnostic reports; baseline commands do not mutate
+The first two and `baseline:explain` retain diagnostic reports; baseline commands do not mutate
 and export publishes no artifact. Snapshot inspection and queries can answer
 with a warning and `complete: false`. Truly undiscovered empty input retains
 each command's existing outcome.
@@ -548,7 +556,7 @@ also respect a committed answer on a shared pipe or file. The invocation
 retains the identity of an explicit report descriptor through shutdown,
 including a duplicate of the process stderr pipe. On a shared stream,
 secondary log or profile failures leave room for the primary JSON refusal.
-The baseline commands hand
+The baseline writers hand
 `BaselineRunInterface::measure()` a closure refusing their baseline file, which
 it calls with the same question before analysis. Core resolves target components and trusted links;
 unknown wrappers, exposed links and unsupported targets refuse. Pure preflight

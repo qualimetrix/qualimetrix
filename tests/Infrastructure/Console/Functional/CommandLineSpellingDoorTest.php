@@ -129,6 +129,7 @@ final class CommandLineSpellingDoorTest extends TestCase
         yield 'baseline:cleanup baseline' => [['command' => 'baseline:cleanup', 'baseline' => true, 'paths' => ['src']], 'baseline'];
         yield 'baseline:cleanup --remove' => [['command' => 'baseline:cleanup', 'baseline' => 'b.json', 'paths' => ['src'], '--remove' => [true]], '--remove'];
         yield 'baseline:explain subject' => [['command' => 'baseline:explain', 'subject' => true, 'paths' => ['src']], 'subject'];
+        yield 'baseline:explain --format' => [['command' => 'baseline:explain', 'subject' => 'App\A', 'paths' => ['src'], '--format' => true], '--format'];
         yield 'baseline:explain --channel' => [['command' => 'baseline:explain', 'subject' => 'App\A', 'paths' => ['src'], '--channel' => true], '--channel'];
         yield 'baseline:explain --baseline' => [['command' => 'baseline:explain', 'subject' => 'App\A', 'paths' => ['src'], '--baseline' => true], '--baseline'];
         yield 'baseline:rename-channels baseline' => [['command' => 'baseline:rename-channels', 'baseline' => true, 'map' => 'm.tsv'], 'baseline'];

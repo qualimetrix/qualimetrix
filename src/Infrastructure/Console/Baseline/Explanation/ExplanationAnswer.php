@@ -15,6 +15,7 @@ use Qualimetrix\Infrastructure\Console\Baseline\BaselineRunContext;
 use Qualimetrix\Infrastructure\Console\Publication\InvocationChannels;
 use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
 use RuntimeException;
+use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 final readonly class ExplanationAnswer
@@ -24,6 +25,11 @@ final readonly class ExplanationAnswer
         private BaselineRunContext $context,
         private ChannelDeclarationRegistryInterface $declarations,
     ) {}
+
+    public static function protectInputs(InputInterface $input, InvocationChannels $channels): void
+    {
+        OutputHelper::observeInputs($input, $channels);
+    }
 
     public function publish(?BoundaryExplanation $explanation, OutputInterface $output, string $format, InvocationChannels $channels, bool $hasBaseline): void
     {
@@ -59,25 +65,36 @@ final readonly class ExplanationAnswer
         foreach ($coverage->failures as $failure) {
             $reasons[] = ['path' => $failure->path->value(), 'kind' => $failure->kind->value, 'message' => $failure->message];
         }
-        $boundaries = array_map($this->boundary(...), $explanation->boundaries ?? []);
+        $boundaries = [];
+        $decisions = [];
+        foreach ($explanation->boundaries ?? [] as $boundary) {
+            $decision = ControlExplanation::forBoundary($boundary, $this->context);
+            if ($decision !== null) {
+                $decisions[$decision->channel] = $decision;
+            }
+            $boundaries[] = $this->boundary($boundary, $decision);
+        }
+        ksort($decisions);
         usort($boundaries, static fn(array $a, array $b): int => strcmp($a['channel'], $b['channel']));
 
         return [
+            'meta' => ProductIdentity::meta(gmdate('c')),
             'subject' => $this->subject,
             'status' => $status,
             'complete' => $coverage->isComplete(),
             'scope' => $this->context->scope->paths(),
+            'projectScope' => $this->context->result()->measured->projectScope?->state()->value,
             'analyzedFiles' => $coverage->analyzedFilesCount(),
             'reasons' => $reasons,
             'boundaries' => $boundaries,
             'unidentifiedEntries' => array_map(self::inert(...), $explanation->unidentifiedEntries ?? []),
-            'decisions' => [],
+            'decisions' => array_values($decisions),
             'manual' => ProductIdentity::pointerText(),
         ];
     }
 
     /** @return array<string, mixed> */
-    private function boundary(EffectiveBoundary $boundary): array
+    private function boundary(EffectiveBoundary $boundary, ?ControlExplanation $decision): array
     {
         $identity = $boundary->identity;
         $source = $boundary->baseline;
@@ -86,7 +103,7 @@ final readonly class ExplanationAnswer
         $level = MetricSubject::levelOfCanonical($identity->subjectKey);
         $threshold = match (true) {
             $declaration === null => 'unresolved',
-            !$declaration->usesProducerWarningBoundary, $declaration->direction === null, !\in_array($level, $declaration->levels, true) => 'not-applicable',
+            !$declaration->usesProducerWarningBoundary, $declaration->direction === null, $boundary->now->subjectLevel !== null => 'not-applicable',
             $boundary->configuredThreshold === null => 'unresolved',
             default => 'configured',
         };
@@ -100,13 +117,15 @@ final readonly class ExplanationAnswer
             'locations' => $boundary->currentLocations,
             'current' => $boundary->now,
             'baseline' => $source === null ? null : [
-                'verdict' => $source->verdict,
+                'verdict' => $source->comparison(),
                 'reason' => $source->reason,
                 'mode' => $source->inert === null ? ($source->mode->value ?? 'ceiling') : null,
                 'ceiling' => $source->accepted,
                 'inert' => $source->inert === null ? null : self::inert($source->inert),
             ],
-            'configuredThreshold' => ['state' => $threshold, 'value' => $threshold === 'configured' ? $boundary->configuredThreshold : null],
+            'configuredThreshold' => $decision === null
+                ? ['state' => $threshold, 'value' => $threshold === 'configured' ? $boundary->configuredThreshold : null]
+                : ['state' => 'decision', 'channel' => $decision->channel, 'level' => $decision->level],
             'annotation' => $annotation === null ? null : [
                 'rule' => $annotation->rulePattern,
                 'line' => $annotation->line,

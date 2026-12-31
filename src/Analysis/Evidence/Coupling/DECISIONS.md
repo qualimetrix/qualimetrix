@@ -39,6 +39,11 @@ the types of nested namespaces more than once.
 
 ## Which limits exist
 
+**Keep the winning writer on each threshold.** The two fallback axes can
+come from different files or CLI options. Even for a named pair, the map's
+contributors can include an earlier import replaced locally. Read the
+scalar leaves for the decision and retain map writers for unmatched audits.
+
 **A namespace limit replaces both edges together.** Inheriting one edge could
 invert the pair when a preset changes. Exact beats subtree, then the longest
 matching prefix wins, so moving a key between files cannot change specificity.

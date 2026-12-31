@@ -557,6 +557,11 @@ group. Samples identify affected subjects without attributing individual causes.
 
 ## Analysis and directive audit
 
+`AnalysisPipelineInterface::analyze` accepts an optional canonical
+`explainSubject`. `RunPreparation` requests a fresh watch after collection
+and publishes its decisions in the same rule execution result. Worker
+requests, snapshot capture and directive sweeps carry no explanation request.
+
 `analyze()` answers what the code is like. `auditDirectives()` answers what the
 run's own annotations did, and both begin with the same private step: discover,
 measure, prepare every rule-producing capability, and execute the rules once.

@@ -35,18 +35,24 @@ which key is wrong, so a quiet CI job would have to be run again. `--silent` act
 as `-q`. Whoever wants the code alone redirects the output.
 
 **An incomplete analysis still gives a report, but no baseline and no export.**
-`check` and `directives` print what they have in the chosen format, mark it
-incomplete and exit 4 before any verdict on findings. Measuring baseline
-commands and `snapshot:export` write nothing, and `--force` does not change
+`check`, `directives` and `baseline:explain` print what they have in the chosen format, mark it
+incomplete and exit 4 before any verdict on findings. Baseline writers
+and `snapshot:export` write nothing, and `--force` does not change
 that: a file made from partial evidence is later read as the whole truth. A
 snapshot records what is missing and is saved.
+
+**A namespace explanation follows one execution.** A silent channel can mean
+a failed gate, a low value, selection or suppression. Reading configuration
+again cannot distinguish these. Keep Finding's decision beside projection
+removals and Baseline's comparison. If a sibling failed, even a measured
+breach can change: withhold severity, disposition and next threshold.
 
 ## One answer per stream
 
 **A structured answer stays alone on its stream.** For a JSON format the error
 replaces the answer on stdout, but only while nothing was written there. A later
 failure may go to stderr only. If both streams lead to the same file or pipe,
-`check`, `directives`, `architecture:test-policy` and the snapshot commands hold back
+`check`, `directives`, `baseline:explain`, `architecture:test-policy` and the snapshot commands hold back
 diagnostics around a structured answer, because a mixed document cannot be
 parsed. The price is that a late failure can leave nothing but its exit code. A
 terminal receives both, since a person can tell them apart.

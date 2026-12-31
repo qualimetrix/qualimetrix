@@ -96,6 +96,7 @@ final readonly class BaselineRun implements BaselineRunInterface
             $findingConfiguration,
             $input,
             $output,
+            captureExclusions: $subject !== null,
         );
         $this->configurationInputAdapter->writeDiagnostics($document, $output, $findingConfiguration->diagnostics);
         (new AnalysisInputPathValidator())->validate(
@@ -109,6 +110,7 @@ final readonly class BaselineRun implements BaselineRunInterface
         $run = $this->measuredFindingSet->run(
             $configuration,
             new FindingProjectionOptions(exclusions: $exclusions),
+            $subject,
         );
 
         $coverage = $run->result->measured->coverage;

@@ -61,8 +61,8 @@ final readonly class DistanceOptions implements RuleOptionsInterface, ThresholdA
         public float $maxDistanceError = 0.5,
         public ?array $includeNamespaces = null,
         public int $minTypeCount = 3,
-        private string $warningSource = 'unknown',
-        private string $errorSource = 'unknown',
+        private string $warningSource = 'default',
+        private string $errorSource = 'default',
     ) {}
 
     public static function fromResolved(ResolvedRuleOptionValues $config): self

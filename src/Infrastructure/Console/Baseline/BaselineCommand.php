@@ -108,7 +108,7 @@ abstract class BaselineCommand extends Command
      * `null` when it has none. Read here — once, before `doExecute()` runs —
      * rather than each command reading its own `--format` option, because
      * only `baseline:rename-channels` and `baseline:explain` declare that option
-     * at all; the other four would fail on `getOption('format')` before ever
+     * at all; the other three would fail on `getOption('format')` before ever
      * reaching their own logic.
      */
     protected function refusalFormat(InputInterface $input): ?string
@@ -136,16 +136,6 @@ abstract class BaselineCommand extends Command
                 ));
             }
         };
-    }
-
-    /**
-     * What a command that writes no file hands {@see BaselineRunInterface::measure()}.
-     *
-     * @return Closure(Closure(?\Qualimetrix\Core\FileTarget\FileIdentity): ?string): void
-     */
-    protected static function writesNoBaseline(): Closure
-    {
-        return static function (): void {};
     }
 
     /** @param callable(PreparedTarget, ?StagedSignalGuard): int $action */
