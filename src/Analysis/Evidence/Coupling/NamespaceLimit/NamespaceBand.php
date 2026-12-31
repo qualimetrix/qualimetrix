@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit;
 
 use Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface;
-
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
 
 abstract readonly class NamespaceBand extends NamespaceThresholds implements LevelOptionsInterface
@@ -35,6 +34,17 @@ abstract readonly class NamespaceBand extends NamespaceThresholds implements Lev
     protected function comparison(): array
     {
         return ['warning' => $this->warning, 'error' => $this->error, 'selector' => $this->selector, ...$this->minimum()];
+    }
+
+    public function hasEnabledLimits(): bool
+    {
+        return $this->isEnabled() && $this->limits->entries !== [];
+    }
+
+    /** @return list<string> */
+    public function limitHeads(): array
+    {
+        return $this->limits->heads();
     }
 
     public function forNamespace(string $name): static

@@ -18,13 +18,11 @@ abstract readonly class LimitedCoupling implements NamespaceLimitOptionsInterfac
 
     public function namespaceLimitsEnabled(): bool
     {
-        $options = $this->namespaceOptions();
-
-        return $options->isEnabled() && $options->limits->entries !== [];
+        return $this->namespaceOptions()->hasEnabledLimits();
     }
 
     public function namespaceLimitHeads(): array
     {
-        return $this->namespaceOptions()->limits->heads();
+        return $this->namespaceOptions()->limitHeads();
     }
 }
