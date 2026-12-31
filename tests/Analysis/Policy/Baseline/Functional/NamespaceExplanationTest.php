@@ -148,6 +148,28 @@ final class NamespaceExplanationTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsImportedSourcesOnOneTextLineAndPreservesTheirJsonNames(): void
+    {
+        if (\PHP_OS_FAMILY === 'Windows') {
+            self::markTestSkipped('Windows forbids line feeds in file names.');
+        }
+        $name = "remove\nsecond.yaml";
+        file_put_contents('policy.yaml', str_replace('selection: all', 'selection: named', self::POLICY));
+        file_put_contents($name, "imports: [policy.yaml]\nrules:\n  coupling.ce:\n    namespace:\n      limits:\n        'exact:App\\Billing': false\n");
+        file_put_contents('qmx.yaml', 'imports: ["remove\nsecond.yaml"]');
+        $args = ['subject' => self::SUBJECT, '--channel' => 'coupling.ce'];
+        $row = $this->explain($args)['decisions'][0];
+        self::assertSame($name, $row['modeSource']['imported_by']['name']);
+        self::assertSame($name, $row['removed'][0]['source']['name']);
+
+        $text = $this->command(BaselineExplainCommand::class, $args);
+        self::assertStringNotContainsString($name, $text);
+        foreach (['mode:', 'removed:', 'applied:'] as $label) {
+            self::assertMatchesRegularExpression('/' . $label . '.*' . preg_quote('remove\nsecond.yaml', '/') . '/', $text);
+        }
+    }
+
+    #[Test]
     public function itUsesTheSurvivingSubtreeThenTheRestoredNamedPairBeforeTheSizeGate(): void
     {
         file_put_contents('policy.yaml', strtr(self::POLICY, [
