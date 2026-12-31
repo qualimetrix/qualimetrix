@@ -8,6 +8,7 @@ use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument;
 use Qualimetrix\Analysis\Configuration\Contract\Pipeline\CommandLinePathWrite;
 use Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationResolutionRequest;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
@@ -34,6 +35,9 @@ use Qualimetrix\Analysis\Finding\Contract\Configuration\RuleOptionsBuild;
 use Qualimetrix\Analysis\Finding\Contract\ConfigurationValidatorInterface;
 use Qualimetrix\Analysis\Finding\Contract\ResolvedRuleOptions;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
+use Qualimetrix\Analysis\Finding\Contract\Rule\DocumentRuleOptionsInterface;
+use Qualimetrix\Analysis\Finding\Contract\Rule\EnablementOptionsTrait;
+use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionSurface;
 use Qualimetrix\Analysis\Finding\Contract\RuleMetadata;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
@@ -49,6 +53,21 @@ use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
 #[\PHPUnit\Framework\Attributes\CoversClass(\Qualimetrix\Analysis\Finding\Contract\Configuration\RuleOptionsBuild::class)]
 final class RuleOptionsBuildTest extends TestCase
 {
+    #[Test]
+    public function itPassesTheInvocationDocumentAndResolvedEnablementToOptedInOptions(): void
+    {
+        $metadata = [
+            new RuleMetadata('fixture.policy', DocumentFixtureOptions::class, '', [], false),
+            new RuleMetadata(GotoRule::NAME, CodeSmellOptions::class, '', [], false),
+        ];
+        $ready = ResolvedOptionsFixture::ready(FindingConfiguration::none(), $metadata, disabled: ['fixture.policy']);
+        $policy = $ready->resolvedOptions?->for('fixture.policy');
+        self::assertInstanceOf(DocumentFixtureOptions::class, $policy);
+        self::assertFalse($policy->isEnabled());
+        self::assertSame($ready->document, $policy->document);
+        self::assertInstanceOf(CodeSmellOptions::class, $ready->resolvedOptions?->for(GotoRule::NAME));
+    }
+
     #[Test]
     public function itRetainsTheAuthoredModeWriterWhenTheFinalModeIsActive(): void
     {
@@ -589,5 +608,22 @@ final class RuleOptionsBuildTest extends TestCase
         $options = (new RuleOptionsBuild($execution))->build($configuration, $stated);
         return $configuration->withChannelUniverse($channels)->withResolvedOptions($options)
             ->withEnablement($resolver->conclude($stated, $options));
+    }
+}
+
+final readonly class DocumentFixtureOptions implements DocumentRuleOptionsInterface
+{
+    use EnablementOptionsTrait;
+
+    public function __construct(private bool $enabled, public ?ResolvedDocument $document = null) {}
+
+    public static function fromDocument(ResolvedRuleOptionValues $config, ResolvedDocument $document): self
+    {
+        return new self(self::fromResolved($config)->isEnabled(), $document);
+    }
+
+    public function getSeverity(int|float $value): ?Severity
+    {
+        return null;
     }
 }

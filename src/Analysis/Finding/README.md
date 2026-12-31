@@ -451,10 +451,13 @@ producer whose every channel is out of its reach: project-scoped by
 `ChannelPresentationInterface`, which supplies the docs link in the refusal).
 Every unknown selector, unknown namespace channel and such suppression of the
 document is named in one refusal.
-`RuleOptionsBuild::build()` constructs every producer's options through
-`fromResolved(ResolvedRuleOptionValues)`, including inactive producers, and
-projects typed suppression values; it names every rule whose options are
-refused, one refusal per rule. `conclude()` adds each cell's option activity,
+`RuleOptionsBuild::build()` constructs options even for inactive producers.
+It calls `fromResolved(ResolvedRuleOptionValues)` by default. Producers owning
+policy outside `rules` can implement `Contract/Rule/DocumentRuleOptionsInterface`
+to receive `fromDocument(ResolvedRuleOptionValues, ResolvedDocument)` instead.
+Read project inputs through `$document->projectPolicy()` before comparing overrides.
+The builder projects typed suppression values and names every rule whose options
+are refused, one refusal per rule. `conclude()` adds each cell's option activity,
 refuses contradictory, empty, dead, outside-filter or explicitly muted enables,
 and returns the single final `RuleEnablement`. Configuration publishers commit
 that completed carrier atomically; lazy rule execution never parses raw arrays.

@@ -10,6 +10,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\ConfiguredValueWriters;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\IndependentRefusals;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
+use Qualimetrix\Analysis\Finding\Contract\Rule\DocumentRuleOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\FrameworkOptionKeys;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionRefusal;
@@ -56,7 +57,10 @@ final readonly class ProducerOptionsBuild
             ->withEnabled($stated->isEnabled($ruleName));
         try {
             $suppression = $this->suppression($ruleName, $values);
-            return [$optionsClass::fromResolved($values), $suppression];
+            $options = is_a($optionsClass, DocumentRuleOptionsInterface::class, true)
+                ? $optionsClass::fromDocument($values, $configuration->document)
+                : $optionsClass::fromResolved($values);
+            return [$options, $suppression];
         } catch (RuleOptionRefusal $refusal) {
             self::refuseValue($configuration, $ruleName, $refusal);
         }
