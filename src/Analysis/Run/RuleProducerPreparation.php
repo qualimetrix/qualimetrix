@@ -15,12 +15,14 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Run\Collection\MatchedSourceVersion;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
+use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
 use Qualimetrix\Analysis\Run\FileSetInspection\FileSetInspectionComposite;
 use Qualimetrix\Analysis\Run\FileSetInspection\FileSetSourceRecheck;
 use Qualimetrix\Analysis\Run\FileSetInspection\RuleSelectorProducerGate;
 use Qualimetrix\Analysis\Run\Movement\MovementComparison;
 use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
+use Qualimetrix\Analysis\Run\Preparation\RootCheck;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
@@ -50,12 +52,27 @@ final readonly class RuleProducerPreparation
         public ?MovementComparison $movement = null,
     ) {}
 
+    public function requiredRoots(ChannelPublication $publication, RunConfiguration $configuration): ?RootCheck
+    {
+        $paths = $this->layerPolicyPreparation->requiredRootPaths();
+        if ($paths === []) {
+            return null;
+        }
+        foreach ([ArchitectureChannels::REQUIRED_ROOT, ArchitectureChannels::STALE_ROOT_EXCEPTION] as $channel) {
+            if ($publication->publishes(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, new FindingChannel($channel), SymbolLevel::Project)) {
+                return new RootCheck($this->layerPolicyPreparation, $paths, $configuration->generatedFilePolicy, $configuration->projectScope->universe->projectRoot);
+            }
+        }
+
+        return null;
+    }
+
     public function prepareArchitecture(
         DependencyGraphInterface $graph,
         ProfilerInterface $profiler,
         ?MovementComparison $comparison = null,
         ?ObservedPreparation $observation = null,
-    ): void {
+    ): ?object {
         $enabled = $comparison !== null;
 
         // Every producer that reads the prepared policy, not just the first
@@ -79,7 +96,7 @@ final readonly class RuleProducerPreparation
             $binding = $this->layerPolicyPreparation->reset();
             $observation?->disabledPolicy($this->layerPolicyPreparation, $binding);
 
-            return;
+            return null;
         }
 
         $profiler->start('architecture-prepare', 'pipeline');
@@ -87,6 +104,7 @@ final readonly class RuleProducerPreparation
         $binding = $this->layerPolicyPreparation->prepare($graph, $paths);
         $observation?->acceptedPolicy($this->layerPolicyPreparation, $binding, $count);
         $profiler->stop('architecture-prepare');
+        return $binding;
     }
 
     public function discardArchitecture(?ObservedPreparation $observation): void

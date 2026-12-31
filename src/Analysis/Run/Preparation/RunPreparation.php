@@ -142,12 +142,14 @@ final class RunPreparation
             ]);
 
             $populationPublication = $this->rulePublication->publication();
-            [$discovery, $selection, $attempts] = $this->discover($configuration, $movement, $selection);
+            $roots = $this->ruleProducerPreparation->requiredRoots($populationPublication, $configuration);
+            [$discovery, $selection, $attempts] = $this->discover($configuration, $movement, $selection, $roots?->discovery($this->projectFiles) ?? $this->projectFiles);
+            $roots?->selected($discovery);
             $discoveryPopulation = $this->unmatchedExcludeAudit->population(
                 $discovery->measuredScope->judgement(),
                 $populationPublication,
             );
-            $collection = $this->collectWithTraitRetry($discovery->discoveredFiles->eligibleFiles, $discovery->publishedByInput, $configuration, $mode, $comparison, $attempts, $observation);
+            $collection = $this->collectWithTraitRetry($discovery->discoveredFiles->eligibleFiles, $discovery->publishedByInput, $configuration, $mode, $comparison, new CollectionRequests($attempts, $roots), $observation);
 
             // Phase 5: Circular dependency preparation.
             $this->ruleProducerPreparation->prepareCircularDependencies(
@@ -171,6 +173,8 @@ final class RunPreparation
                 collectionFailures: $collection->sourceOutcomes['failures'],
                 inspectionFailures: $inspection['failures'],
             );
+            $roots?->finish($coverage);
+            unset($roots);
             $outcome = $movement === null ? null : $comparison?->finish($movement, $configuration, $discovery, $collection, $coverage);
 
             // Phase 6.5: hand this run's inline directives to their owning
@@ -248,10 +252,10 @@ final class RunPreparation
     }
 
     /** @return array{DiscoveryResult, ?SelectionReconciliation, ?CollectionAttempts} */
-    private function discover(RunConfiguration $configuration, ?MovementRequest $movement, ?SelectionReconciliation $selection): array
+    private function discover(RunConfiguration $configuration, ?MovementRequest $movement, ?SelectionReconciliation $selection, ProjectFilesInterface $files): array
     {
         $this->profiler->start('discovery', 'pipeline');
-        $discoveredFiles = $selection === null ? $this->projectFiles->discover($configuration) : $selection->discover($this->projectFiles);
+        $discoveredFiles = $selection === null ? $files->discover($configuration) : $selection->discover($files);
         $measuredScope = $configuration->projectScope->withDiscoveredFiles($discoveredFiles, $this->rulePublication->namespaceLimitHeads());
         if (($movement->changes ?? []) === []) {
             $discoveredFiles = $discoveredFiles->withoutReplay();
@@ -283,12 +287,12 @@ final class RunPreparation
      * @param list<SplFileInfo> $files
      * @param array<string, RelativePath> $publishedByInput
      */
-    private function collectWithTraitRetry(array $files, array $publishedByInput, RunConfiguration $configuration, CollectionMode $mode, ?MovementComparison $comparison, ?CollectionAttempts $attempts, ?ObservedPreparation $observation): CollectionResult
+    private function collectWithTraitRetry(array $files, array $publishedByInput, RunConfiguration $configuration, CollectionMode $mode, ?MovementComparison $comparison, CollectionRequests $requests, ?ObservedPreparation $observation): CollectionResult
     {
         $compositionFailures = [];
         while (true) {
             try {
-                return $this->collectAttempt($files, $configuration, $mode, $compositionFailures, $comparison, $attempts, $observation);
+                return $this->collectAttempt($files, $configuration, $mode, $compositionFailures, $comparison, $requests, $observation);
             } catch (TraitCompositionFailure $failure) {
                 $comparison?->discard();
                 $declaration = $failure->declaration;
@@ -305,7 +309,7 @@ final class RunPreparation
                 if (\count($remaining) === \count($files)) {
                     throw $failure;
                 }
-                $attempts?->reject($declaration->file->value());
+                $requests->roster?->reject($declaration->file->value());
                 $compositionFailures[] = FileProcessingResult::failure(
                     $declaration->file,
                     $declaration->logical->toString() . ': ' . $failure->getMessage(),
@@ -324,7 +328,7 @@ final class RunPreparation
      * @param list<SplFileInfo> $files
      * @param list<FileProcessingResult> $compositionFailures
      */
-    private function collectAttempt(array $files, RunConfiguration $configuration, CollectionMode $mode, array $compositionFailures, ?MovementComparison $comparison, ?CollectionAttempts $attempts, ?ObservedPreparation $observation): CollectionResult
+    private function collectAttempt(array $files, RunConfiguration $configuration, CollectionMode $mode, array $compositionFailures, ?MovementComparison $comparison, CollectionRequests $requests, ?ObservedPreparation $observation): CollectionResult
     {
         $repository = $this->runMeasurement->startRepository();
         $phaseStartTime = hrtime(true);
@@ -332,8 +336,8 @@ final class RunPreparation
 
         $this->profiler->start('collection', 'pipeline');
         try {
-            $collectionResult = $this->collectionOrchestrator->collect($files, $repository, $configuration->projectRoot, $mode, $configuration->sourceVersions, $attempts !== null);
-            $attempts?->record($collectionResult);
+            $collectionResult = $this->collectionOrchestrator->collect($files, $repository, $configuration->projectRoot, $mode, $configuration->sourceVersions, $requests->roster !== null, $requests->roots?->requestedSources() ?? []);
+            $requests->roster?->record($collectionResult);
         } finally {
             $this->profiler->stop('collection');
         }
@@ -349,13 +353,16 @@ final class RunPreparation
         ]);
         $comparison?->begin($collectionResult);
         $this->profiler->start('dependency', 'pipeline');
-        $graphBuild = $attempts?->tryObservedBuild($this->graphBuilder, $collectionResult, $observation)
+        $graphBuild = $requests->roster?->tryObservedBuild($this->graphBuilder, $collectionResult, $observation)
             ?? $this->graphBuilder->build($collectionResult->dependencies, $collectionResult->classLikeDeclarations);
         $graph = $graphBuild->graph;
         $this->profiler->stop('dependency');
         $this->reportMixedSpellings([...$repository->mixedSpellings(), ...$graphBuild->mixedSpellings]);
 
-        $this->ruleProducerPreparation->prepareArchitecture($graph, $this->profiler, $comparison, $observation);
+        $binding = $this->ruleProducerPreparation->prepareArchitecture($graph, $this->profiler, $comparison, $observation);
+        if ($binding !== null) {
+            $requests->roots?->accept($binding, $collectionResult);
+        }
 
         $filesAnalyzed = $collectionResult->filesAnalyzed;
         $sourceOutcomes = $collectionResult->sourceOutcomes($compositionFailures);
