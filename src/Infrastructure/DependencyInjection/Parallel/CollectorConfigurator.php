@@ -56,6 +56,7 @@ final class CollectorConfigurator implements ContainerConfiguratorInterface
                 '$profiler' => new Reference(ProfilerInterface::class),
                 '$errorStream' => new Reference(ErrorStream::class),
                 '$registerExhaustion' => new Reference('console.exhaustion-cleanup'),
+                '$cooperatively' => new Reference('console.cooperative-cancellation'),
             ]);
 
         // SequentialStrategy as fallback

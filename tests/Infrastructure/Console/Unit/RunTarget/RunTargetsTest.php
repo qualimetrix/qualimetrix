@@ -629,6 +629,39 @@ PHP;
     }
 
     #[Test]
+    public function itChecksAnAlreadyLatchedSignalBeforeStartingCooperativeWork(): void
+    {
+        if (!\function_exists('pcntl_signal_get_handler')) {
+            self::markTestSkipped('Signal handlers are unavailable.');
+        }
+        $previousInt = pcntl_signal_get_handler(\SIGINT);
+        $previousTerm = pcntl_signal_get_handler(\SIGTERM);
+        pcntl_signal(\SIGINT, \SIG_DFL);
+        pcntl_signal(\SIGTERM, \SIG_DFL);
+        $guard = null;
+        try {
+            $guard = \Qualimetrix\Infrastructure\Console\Publication\StagedSignalGuard::start();
+            self::assertNotNull($guard);
+            $guard->activate();
+            $guard->beginCleanup(static fn() => $guard(\SIGINT));
+            $called = false;
+            try {
+                $guard::cooperatively(static function () use (&$called): void {
+                    $called = true;
+                });
+                self::fail('A latched signal must interrupt the operation.');
+            } catch (\Amp\CancelledException) {
+                self::assertFalse($called);
+                self::assertSame(\SIGINT, $guard->interruptedSignal());
+            }
+        } finally {
+            $guard?->close();
+            pcntl_signal(\SIGINT, $previousInt);
+            pcntl_signal(\SIGTERM, $previousTerm);
+        }
+    }
+
+    #[Test]
     public function itPreservesAForeignSignalHandlerAndPublishesAFile(): void
     {
         if (!\function_exists('pcntl_signal_get_handler')) {
@@ -642,6 +675,11 @@ PHP;
             $targets->judge('--output', $this->directory . '/report.json');
             $targets->claim(static fn(): null => null);
             self::assertSame($handler, pcntl_signal_get_handler(\SIGTERM));
+            \Qualimetrix\Infrastructure\Console\Publication\StagedSignalGuard::cooperatively(
+                static function (?\Amp\Cancellation $token): void {
+                    self::assertNull($token);
+                },
+            );
             $targets->write('--output', 'COMPLETE');
             self::assertSame('COMPLETE', file_get_contents($this->directory . '/report.json'));
         } finally {

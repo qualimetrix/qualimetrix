@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Parallel;
 
-use Amp\Parallel\Context\ThreadContext;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use RuntimeException;
 
@@ -32,7 +31,7 @@ final class WorkerStartFailure extends RuntimeException implements EnvironmentFa
 
     private static function because(string $reason, WorkerRequest $request): self
     {
-        $transport = ThreadContext::isSupported() ? ' ext-parallel is loaded; qmx runs workers as processes.' : '';
+        $transport = \extension_loaded('parallel') ? ' ext-parallel is loaded; qmx runs workers as processes.' : '';
 
         return new self('Worker process startup failed for ' . $request->describe() . ': ' . $reason . '. Use --workers=0 to run sequentially.' . $transport);
     }

@@ -35,6 +35,12 @@ coverage and a normal exit code.
 port, and cleanup on memory exhaustion arrives as a closure. A general diagnostic
 port in Core or Run was rejected, since only Parallel needs one.
 
+**Cancellation covers the pool's entire lifetime.** Workers can start during
+submission and replacement as well as the first probe. Killing the pool wakes
+submitters before pending connections have unwound. Wait for those starts
+before removing their IPC and log files. A periodic wake-up bounds the delay
+if a signal queues cancellation just before a blocking poll.
+
 **The code is not split into a coordinator side and a worker side.** The side of a
 process is a role in the transport, not a subject: a change of the task or of the
 notes touches both. Moving the worker classes, or adding a facade, only to lower

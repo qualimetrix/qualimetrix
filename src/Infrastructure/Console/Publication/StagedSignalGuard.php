@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Publication;
 
+use Amp\Cancellation;
 use Amp\CancelledException;
+use Amp\DeferredCancellation;
 use Closure;
 use Revolt\EventLoop;
 use Revolt\EventLoop\CallbackType;
@@ -19,6 +21,7 @@ final class StagedSignalGuard
     private bool $previousAsync = false;
     private bool $deferred = true;
     private ?int $interrupted = null;
+    private ?DeferredCancellation $cancellation = null;
 
     private function __construct(private readonly int $ownerPid) {}
 
@@ -79,7 +82,7 @@ final class StagedSignalGuard
         try {
             pcntl_async_signals(true);
             foreach ([\SIGINT, \SIGTERM] as $signal) {
-                if (!pcntl_signal($signal, $this->receive(...))) {
+                if (!pcntl_signal($signal, $this)) {
                     $this->close();
                     return false;
                 }
@@ -111,7 +114,42 @@ final class StagedSignalGuard
         }
     }
 
-    public function receive(int $signal): void
+    /**
+     * Throwing across the event loop can strand a suspended worker start.
+     * Let the pool unwind its own operations before delivering the signal.
+     *
+     * @template T
+     *
+     * @param Closure(?Cancellation): T $operation
+     *
+     * @return T
+     */
+    public static function cooperatively(Closure $operation): mixed
+    {
+        $guard = self::available() ? pcntl_signal_get_handler(\SIGINT) : null;
+        if (!$guard instanceof self || $guard->ownerPid !== getmypid() || $guard->deferred
+            || pcntl_signal_get_handler(\SIGTERM) !== $guard) {
+            return $operation(null);
+        }
+        $previous = $guard->cancellation;
+        $source = $previous ?? new DeferredCancellation();
+        $guard->cancellation = $source;
+        try {
+            $guard->assertNotInterrupted();
+            // A signal can queue cancellation after the last callback but just before a blocking poll.
+            $wakeup = EventLoop::unreference(EventLoop::repeat(0.1, static function (): void {}));
+            try {
+                return $operation($source->getCancellation());
+            } finally {
+                EventLoop::cancel($wakeup);
+            }
+        } finally {
+            $guard->cancellation = $previous;
+            $guard->assertNotInterrupted();
+        }
+    }
+
+    public function __invoke(int $signal): void
     {
         $currentPid = getmypid();
         if ($currentPid === false) {
@@ -132,6 +170,10 @@ final class StagedSignalGuard
             return;
         }
         $this->interrupted = $signal;
+        if ($this->cancellation !== null) {
+            $this->cancellation->cancel();
+            return;
+        }
         if (!$this->deferred) {
             $this->assertNotInterrupted();
         }

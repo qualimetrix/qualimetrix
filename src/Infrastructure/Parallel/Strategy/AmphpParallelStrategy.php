@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Parallel\Strategy;
 
-use Amp\CancelledException;
+use Amp\Cancellation;
 use Closure;
 use LogicException;
 use Psr\Log\LoggerInterface;
@@ -43,8 +43,11 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
     private ?AbsolutePath $cacheDir = null;
     private FileProcessingTaskFactory $tasks;
 
-    /** @param (Closure(Closure(): void): (Closure(): void))|null $registerExhaustion */
-    public function __construct(private readonly FileProcessingTaskFactory $fileProcessingTaskFactory, private readonly SequentialStrategy $sequentialStrategy, private readonly ProfilerInterface $profiler, private readonly WorkerDiagnosticsInterface $errorStream, private readonly LoggerInterface $logger, private readonly ?Closure $registerExhaustion = null)
+    /**
+     * @param (Closure(Closure(): void): (Closure(): void))|null $registerExhaustion
+     * @param (Closure(Closure(?Cancellation): (list<FileProcessingResult>|Closure(): list<FileProcessingResult>)): (list<FileProcessingResult>|Closure(): list<FileProcessingResult>))|null $cooperatively
+     */
+    public function __construct(private readonly FileProcessingTaskFactory $fileProcessingTaskFactory, private readonly SequentialStrategy $sequentialStrategy, private readonly ProfilerInterface $profiler, private readonly WorkerDiagnosticsInterface $errorStream, private readonly LoggerInterface $logger, private readonly ?Closure $registerExhaustion = null, private readonly ?Closure $cooperatively = null)
     {
         $this->request = new WorkerRequest(4);
         $this->tasks = $fileProcessingTaskFactory;
@@ -139,22 +142,30 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
     private function executeParallel(array $files, callable $processor, ?callable $resolve): array
     {
         $root = $this->projectRoot ?? throw new LogicException('Parallel collection requires a configured project root.');
-        $root = $root->canonicalize();
-        $workerCount = min($this->request->count, \count($files));
-        $notes = new WorkerNotes($this->errorStream);
+        $operation = fn(?Cancellation $cancellation): array|Closure => $this->runPool($root->canonicalize(), $files, $processor, $resolve, $cancellation);
         try {
-            $contexts = new WorkerContextFactory($this->request, $notes, logger: $this->logger, registerExhaustion: $this->registerExhaustion);
+            $result = $this->cooperatively === null ? $operation(null) : ($this->cooperatively)($operation);
         } catch (WorkerStartFailure $failure) {
             return $this->startupFallback($files, $processor, $failure);
         }
-        $pool = WorkerPool::open($workerCount, $this->logger, $contexts, $notes);
+        return $result instanceof Closure ? $result() : $result;
+    }
+
+    /**
+     * @param list<SplFileInfo> $files
+     * @param callable(SplFileInfo): FileProcessingResult $processor
+     * @param (callable(string, RelativePath): ?SourceRequest)|null $resolve
+     *
+     * @return list<FileProcessingResult>|(Closure(): list<FileProcessingResult>)
+     */
+    private function runPool(AbsolutePath $root, array $files, callable $processor, ?callable $resolve, ?Cancellation $cancellation): array|Closure
+    {
+        $workerCount = min($this->request->count, \count($files));
+        $notes = new WorkerNotes($this->errorStream);
+        $contexts = new WorkerContextFactory($this->request, $notes, logger: $this->logger, registerExhaustion: $this->registerExhaustion, interruption: $cancellation);
+        $pool = WorkerPool::open($workerCount, $this->logger, $contexts, $notes, $cancellation);
         try {
-            try {
-                $pool->probe($this->tasks->probe($root, $this->cacheDir), $this->request);
-            } catch (WorkerStartFailure $failure) {
-                $pool->abort();
-                return $this->startupFallback($files, $processor, $failure);
-            }
+            $pool->probe($this->tasks->probe($root, $this->cacheDir), $this->request);
             $this->logger->info('AmphpParallelStrategy: starting parallel processing', ['files_count' => \count($files), 'workers' => $workerCount]);
             $this->profiler->start('collection.workers', 'collection', ['files' => \count($files), 'workers' => $workerCount, 'timing' => 'per-file timing not collected in workers']);
             try {
@@ -162,8 +173,12 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
             } finally {
                 $this->profiler->stop('collection.workers');
             }
-        } catch (CancelledException $failure) {
-            $pool->abort();
+        } catch (Throwable $failure) {
+            try {
+                $pool->abort();
+            } catch (Throwable $cleanup) {
+                $this->logger->warning('Worker cleanup failed: ' . $cleanup->getMessage());
+            }
             throw $failure;
         } finally {
             $pool->close();
@@ -175,9 +190,9 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
      * @param callable(SplFileInfo): FileProcessingResult $processor
      * @param (callable(string, RelativePath): ?SourceRequest)|null $resolve
      *
-     * @return list<FileProcessingResult>
+     * @return list<FileProcessingResult>|(Closure(): list<FileProcessingResult>)
      */
-    private function processFiles(WorkerPool $pool, AbsolutePath $root, array $files, callable $processor, ?callable $resolve): array
+    private function processFiles(WorkerPool $pool, AbsolutePath $root, array $files, callable $processor, ?callable $resolve): array|Closure
     {
         $results = [];
         foreach (array_chunk($files, self::BATCH_SIZE) as $batch) {
@@ -187,7 +202,8 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
             if ($failure !== null) {
                 $pool->abort();
                 $remaining = \array_slice($files, \count($results));
-                return array_merge($results, $this->finishSequentially($remaining, $collected, $processor, $failure));
+                // Resume ordinary signal handling before processing the remainder in-process.
+                return fn(): array => array_merge($results, $this->finishSequentially($remaining, $collected, $processor, $failure));
             }
             array_push($results, ...$collected);
         }
@@ -256,8 +272,6 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
         foreach ($executions as $index => $item) {
             try {
                 $result = $item['await']();
-            } catch (CancelledException $thrown) {
-                throw $thrown;
             } catch (Throwable $thrown) {
                 $start = $pool->startupFailure($thrown);
                 if ($start !== null) {

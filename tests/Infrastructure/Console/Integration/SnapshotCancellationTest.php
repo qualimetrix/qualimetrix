@@ -363,7 +363,7 @@ final class SnapshotCancellationTest extends TestCase
             namespace Qualimetrix\Infrastructure\Console\Publication {
                 function pcntl_signal($number, $handler, ...$args) {
                     $ok = \pcntl_signal($number, $handler, ...$args);
-                    if ($ok && $GLOBALS['point'] === 'register' && $number === SIGINT && $handler instanceof \Closure) {
+                    if ($ok && $GLOBALS['point'] === 'register' && $number === SIGINT && is_callable($handler)) {
                         file_put_contents('../injected', 'installed');
                         posix_kill(getmypid(), SIGINT);
                         file_put_contents('../injected', ';returned', FILE_APPEND);
