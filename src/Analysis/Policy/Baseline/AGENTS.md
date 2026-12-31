@@ -53,6 +53,9 @@ A changed option or message also changes `manual/usage/baseline.md`,
 
 ## Traps
 
+- When changing synthetic names in Measurement, check `SubjectSpelling` against
+  the emitted closure, anonymous class and property hook keys.
+
 - **One judgement.** Take acceptance, absence and comparability from
   `CeilingOutcome`. A second calculation in a command will disagree with `check`.
 - **Entry fields are listed by hand on both sides.** A field that is accepted on
