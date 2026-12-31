@@ -50,7 +50,7 @@ final class DocumentComposer
         $project = null;
         $hasOtherSections = false;
         foreach ($read as $index => $value) {
-            $entries = $value instanceof ResolvedMapInterface ? $value->entries() : [];
+            $entries = self::sections($value);
             $policy = DocumentSchema::policyEntries($entries);
             if ($policy !== $entries) {
                 $hasOtherSections = true;
@@ -71,6 +71,12 @@ final class DocumentComposer
         return $merge->document($project?->document());
     }
 
+    /** @return array<string, ResolvedValueInterface> */
+    private static function sections(?ResolvedValueInterface $value): array
+    {
+        return $value instanceof ResolvedMapInterface ? $value->entries() : [];
+    }
+
     /** @param list<?ResolvedValueInterface> $read */
     private static function prefix(NodeSchema $root, SectionMerge $merge, array $read, int $index): SectionMerge
     {
@@ -81,9 +87,7 @@ final class DocumentComposer
             return $prefix;
         }
         foreach (\array_slice($read, 0, $index) as $value) {
-            if ($value instanceof ResolvedMapInterface) {
-                $prefix->append(DocumentSchema::policyEntries($value->entries()));
-            }
+            $prefix->append(DocumentSchema::policyEntries(self::sections($value)));
         }
         return $prefix;
     }
