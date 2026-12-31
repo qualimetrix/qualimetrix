@@ -136,28 +136,6 @@ final class LayerRegistry
         $this->contextFactory = $contextFactory ?? new ClassContextFactory();
     }
 
-    /**
-     * Templates can be referenced before expansion but cannot yet own declarations.
-     *
-     * @param list<LayerDefinition|TemplateLayerDefinition> $entries
-     *
-     * @return array{self, list<string>}
-     */
-    public static function beforeExpansion(array $entries): array
-    {
-        $names = $static = [];
-        foreach ($entries as $entry) {
-            if ($entry instanceof LayerDefinition) {
-                $static[] = $entry;
-                $names[] = $entry->name();
-            } else {
-                $names[] = $entry->nameTemplate();
-            }
-        }
-
-        return [new self($static), $names];
-    }
-
     public function knownTypes(): KnownTypes
     {
         return KnownTypes::fromContext($this->contextFactory);

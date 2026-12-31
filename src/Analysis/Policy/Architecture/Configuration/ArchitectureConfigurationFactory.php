@@ -13,7 +13,6 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureConfigurationWarning;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDeclarations;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
@@ -171,7 +170,7 @@ final class ArchitectureConfigurationFactory
         $layers = $section->child('layers');
         $entries = $this->layersValidator->validate($layers);
         try {
-            [$registry, $names] = LayerRegistry::beforeExpansion($entries);
+            [$registry, $names] = ViewDefinition::beforeExpansion($entries);
         } catch (InvalidArgumentException $e) {
             throw $layers->refusal(\sprintf('%s: %s', $layers->display(), $e->getMessage()));
         }

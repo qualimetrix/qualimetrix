@@ -85,6 +85,28 @@ final readonly class ViewDefinition
         );
     }
 
+    /**
+     * Templates can be referenced before expansion but cannot yet own declarations.
+     *
+     * @param list<LayerDefinition|TemplateLayerDefinition> $entries
+     *
+     * @return array{LayerRegistry, list<string>}
+     */
+    public static function beforeExpansion(array $entries): array
+    {
+        $names = $static = [];
+        foreach ($entries as $entry) {
+            if ($entry instanceof LayerDefinition) {
+                $static[] = $entry;
+                $names[] = $entry->name();
+            } else {
+                $names[] = $entry->nameTemplate();
+            }
+        }
+
+        return [new LayerRegistry($static), $names];
+    }
+
     public function registry(): LayerRegistry
     {
         return $this->registry;
