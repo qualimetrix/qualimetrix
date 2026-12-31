@@ -5,13 +5,12 @@
 -        "warningCount": 0,
 +        "errorCount": 0,
 +        "warningCount": 2,
-@@ -39,78 +39,0 @@
+@@ -39,77 +39,0 @@
 -    "policy": {
 -        "sources": [
 -            "defaults",
 -            "composer.json",
--            "qmx.yaml",
--            "cli"
+-            "qmx.yaml"
 -        ],
 -        "required": 4,
 -        "evaluated": 4,
