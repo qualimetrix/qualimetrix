@@ -59,6 +59,18 @@ final readonly class DeclaredRoots
         }
     }
 
+    /** @param list<string> $targets Physical identities that need a winning candidate, not just a survey. */
+    public function requiresAll(array $targets): bool
+    {
+        foreach ($targets as $target) {
+            if (!\array_key_exists($target, $this->files ?? [])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /**
      * @param array<string, SplFileInfo> $candidates Published before generated filtering.
      * @param array<string, string|false> $aliases
