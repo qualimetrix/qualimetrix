@@ -911,6 +911,9 @@ not against the working directory `--working-dir` has since changed.
 
 `RunSetup/Finding/StrictPolicy` checks the bound command including hidden aliases,
 then the resolved obligations before any target claim or cache clearing.
+Use `ConfigurationDocument::projectPolicySources()` for both policy coverage
+and strict refusals. The verbose configuration trace uses `appliedSources()`
+to include invocation overrides.
 `CheckReportRenderer` passes a proof callback from the full report population to
 `ExitCodeResolver`. Incomplete proof takes precedence over validator failures.
 

@@ -414,12 +414,15 @@ compilation of the root selector sets by Run and Reporting.
   An ineffective removal emits the notice. A later record starts with fresh
   writers; the removal remains in the history and the observation fingerprint.
 - `ResolvedDocument::projectPolicy()` supplies the project inputs to policy
-  and scope checks: `rules`, `architecture`, `coupling`, `paths`, `exclude`,
+  and scope checks: `rules`, `paths`, `exclude`,
   `include_generated` and `include_autoload_dev`. The first local write
   forks the fold in `SectionMerge`. A prefix containing removals is folded
   again from typed policy entries to isolate their history. Later project
   contributions use the same typed nodes, including imported presets.
-  The projection excludes explicit CLI presets and command-line writes.
+  `ConfigurationDocument::projectPolicySources()` lists defaults, Composer
+  discovery and project files with their imports in application order.
+  Both the projection and this list exclude explicit CLI presets and
+  command-line writes using `AuthoredLayer::isInvocationOverride()`.
   Only the effective document is checked for sibling names and publishes
   diagnostics. Do not use the projection for general option resolution.
 - A value outside a word set is refused at a closed position: `written` is the

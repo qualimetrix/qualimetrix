@@ -65,7 +65,7 @@ final class ConfigurationPipeline implements ConfigurationPipelineInterface
      * One applied source: an imported file is a source of its own, while the
      * stage's name is its root's.
      *
-     * @return array{source: string, values: array<string, mixed>, file: ?\Qualimetrix\Core\FileTarget\FileIdentity, name: string}
+     * @return array{source: string, values: array<string, mixed>, file: ?\Qualimetrix\Core\FileTarget\FileIdentity, name: string, invocationOverride?: bool}
      */
     private static function source(ConfigurationLayer $layer, ?AuthoredLayer $file): array
     {
@@ -78,6 +78,7 @@ final class ConfigurationPipeline implements ConfigurationPipelineInterface
             'values' => $layer->values,
             'file' => $file->file,
             'name' => $file->origin->describe(),
+            'invocationOverride' => $file->isInvocationOverride(),
         ];
     }
 

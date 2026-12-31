@@ -97,9 +97,13 @@ final class ImportedConfigurationTest extends TestCase
     public function itJudgesARelationBetweenFilesAfterTheMerge(): void
     {
         $this->write('cfg/a.yaml', "architecture:\n  layers:\n    - {name: domain, patterns: ['App\\Domain\\**']}\n    - {name: app, patterns: ['App\\App\\**']}\n");
-        $this->write('qmx.yaml', "imports: [cfg/a.yaml]\narchitecture:\n  allow:\n    app: [domain]\n");
+        $this->write('qmx.yaml', "imports: [cfg/a.yaml]\narchitecture:\n  allow:\n    app: [domain]\ncoupling:\n  framework_namespaces: []\n");
 
-        self::assertSame([['domain']], $this->resolve()->resolved()->get('architecture', 'allow', 'app')?->plain());
+        $effective = $this->resolve()->resolved();
+        self::assertSame([['domain']], $effective->get('architecture', 'allow', 'app')?->plain());
+        self::assertSame([], $effective->get('coupling', 'framework_namespaces')?->plain());
+        self::assertNull($effective->projectPolicy()->get('architecture'));
+        self::assertNull($effective->projectPolicy()->get('coupling'));
     }
 
     #[Test]

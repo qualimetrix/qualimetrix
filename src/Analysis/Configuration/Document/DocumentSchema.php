@@ -18,8 +18,8 @@ use Qualimetrix\Analysis\Configuration\RetiredSuppressionOptions;
 final readonly class DocumentSchema
 {
     private const array POLICY_ROOTS = [
-        ConfigSchema::RULES, ConfigSchema::PATHS, ConfigSchema::EXCLUDE, ConfigSchema::COUPLING,
-        ConfigSchema::INCLUDE_GENERATED, ConfigSchema::INCLUDE_AUTOLOAD_DEV, ConfigSchema::ARCHITECTURE,
+        ConfigSchema::RULES, ConfigSchema::PATHS, ConfigSchema::EXCLUDE,
+        ConfigSchema::INCLUDE_GENERATED, ConfigSchema::INCLUDE_AUTOLOAD_DEV,
     ];
 
     private NodeSchema $root;

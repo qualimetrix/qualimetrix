@@ -209,7 +209,7 @@ final class CheckCommand extends Command
         );
 
         if ($input->getOption('strict-policy') === true) {
-            $refusal = $resolved->strictPolicyRefusal($input, parent::getDefinition(), $this->configurationInputAdapter->ruleAliases(), $document->appliedSources());
+            $refusal = $resolved->strictPolicyRefusal($input, parent::getDefinition(), $this->configurationInputAdapter->ruleAliases(), $document->projectPolicySources());
             if ($refusal !== null) {
                 throw ConfigurationRefusal::aboutCommandLineInput('--strict-policy', $refusal);
             }

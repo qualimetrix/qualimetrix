@@ -30,7 +30,7 @@ final readonly class FindingConfigurationPreparation
         $channels = $this->ruleChannelSnapshotFactory->snapshot($this->computedMetricConfigurator->resolve($document));
         $stated = $this->enablementResolver->decide($configuration->document, $channels);
         $configuration = $configuration->withChannelUniverse($channels)->withDiagnostics($stated->diagnostics());
-        $options = $this->optionsBuild->build($configuration, $stated, $document->appliedSources());
+        $options = $this->optionsBuild->build($configuration, $stated, $document->projectPolicySources());
         $configuration = $configuration->withResolvedOptions($options)->withEnablement($this->enablementResolver->conclude($stated, $options));
         $this->unassignedClassLayerRequirement->assertSatisfied($configuration);
         EntryPointRequirement::assertSatisfied($configuration);
