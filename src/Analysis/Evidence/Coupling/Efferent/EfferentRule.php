@@ -70,8 +70,6 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
             foreach ($context->metrics->all(SymbolLevel::Namespace_) as $info) {
                 $findings[] = $this->namespaceFinding($info, $context, $this->options->namespace, $declaration);
             }
-            $audit = EfferentOptions::audit(self::NAME, self::UNMATCHED);
-            array_push($findings, ...$audit->findings($context, $this->options->namespace->limits, self::channelDeclarations()[self::UNMATCHED]));
         }
 
         return array_values(array_filter($findings));
@@ -98,7 +96,6 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
                 self::populationGate('own-types', self::NAME, SymbolLevel::Namespace_, 'namespace', self::keyThreshold('own-types', [MetricName::SIZE_CLASS_COUNT, MetricName::SIZE_TRAIT_COUNT, MetricName::SIZE_INTERFACE_COUNT, MetricName::SIZE_ENUM_COUNT], '>', 0, 'zero', true), 'The namespace declares no type of its own.'),
                 self::populationGate('own-ce', self::NAME, SymbolLevel::Namespace_, 'namespace', self::keyPresent('own-ce', [MetricName::COUPLING_CE_OWN]), 'Own Ce was not published.'),
             ),
-            self::UNMATCHED => self::namespaceLimitAudit(self::UNMATCHED, self::NAME),
         ];
     }
 

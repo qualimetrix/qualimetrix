@@ -25,14 +25,15 @@
 # A channel without a judges: token is either an occurrence channel or a
 # magnitude that publishes a number of its own making
 # (architecture.circular-dependency, architecture.unassigned-class,
-# duplication.clone, design.god-class, cohesion.unmatched-exclude-method).
+# duplication.clone, design.god-class, cohesion.unmatched-exclude-method,
+# coupling.unmatched-cbo-limit, coupling.unmatched-ce-limit).
 # coupling.class-rank does read a catalog metric and stays occurrence anyway,
 # because its value is normalized across the project.
 #
 # `config-error` marks a channel whose findings report a mistake in the
 # *configuration* rather than debt in the code: it can never be accepted by
 # a baseline on any path, and it fails the run without consulting `fail_on`.
-# It is carried by the layer-policy diagnostics and by the inline-directive
+# It is carried by unmatched namespace limits, layer-policy diagnostics and inline-directive
 # diagnostics that report a directive which can never do what it says. Some
 # channels beside them look alike and deliberately do not carry it, for
 # reasons worth repeating: architecture.layer-violation (a forbidden
@@ -128,8 +129,8 @@ coupling.ce higher class,namespace judges:coupling.ce,coupling.ce-own
 coupling.class-rank - class
 coupling.distance higher namespace judges:coupling.distance-own
 coupling.instability higher class,namespace judges:coupling.instability,coupling.instability-own
-coupling.unmatched-cbo-limit higher project no-warning-boundary
-coupling.unmatched-ce-limit higher project no-warning-boundary
+coupling.unmatched-cbo-limit higher project config-error no-warning-boundary
+coupling.unmatched-ce-limit higher project config-error no-warning-boundary
 coupling.unmatched-framework-namespace - project
 design.data-class lower class judges:design.woc
 design.dit higher class judges:design.dit

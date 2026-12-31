@@ -115,7 +115,8 @@ project cannot remove it.** A finding would only push the project to disable the
 channel. Rejected: skipping every imported value, which loses typo
 detection in a split configuration; a lower severity, equally unactionable.
 Accepted limit: a shared configuration delivered other than through
-Composer is judged as the project's own.
+Composer is judged as the project's own. Namespace limits are removable by
+the project, so their validators judge package and project values alike.
 
 **Subjects a rule could not judge are reported apart from findings.** An empty list of
 findings can mean healthy code, a missing metric or a population left out by a

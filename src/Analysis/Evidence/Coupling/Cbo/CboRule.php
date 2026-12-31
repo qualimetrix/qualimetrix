@@ -128,7 +128,6 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
                 self::populationGate('own-classes', new FindingChannel(self::NAME), SymbolLevel::Namespace_, 'namespace', self::keyThreshold('own-classes', [MetricName::SIZE_CLASS_COUNT], '>=', 'own-classes', 'zero', true), 'Own classes are below the configured minimum.'),
                 self::populationGate('own-cbo', new FindingChannel(self::NAME), SymbolLevel::Namespace_, 'namespace', self::keyPresent('own-cbo', [MetricName::COUPLING_CBO_OWN]), 'Own CBO was not published.'),
             ),
-            self::UNMATCHED => self::namespaceLimitAudit(self::UNMATCHED, self::NAME),
         ];
     }
 
@@ -214,8 +213,7 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
             }
         }
 
-        $audit = CboOptions::audit(self::NAME, self::UNMATCHED);
-        return [...$findings, ...$audit->findings($context, $this->options->namespace->limits, self::channelDeclarations()[self::UNMATCHED])];
+        return $findings;
     }
 
     private function namespaceFinding(SymbolInfo $info, AnalysisContext $context, NamespaceCboOptions $options, ChannelDeclaration $declaration): ?Finding

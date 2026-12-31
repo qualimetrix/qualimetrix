@@ -39,10 +39,10 @@ final class PopulationSessionTest extends TestCase
         foreach (['first', 'second'] as $name) {
             $trace = new \Qualimetrix\Analysis\Finding\Population\PopulationTrace();
             for ($i = 1; $i <= 6; ++$i) {
-                $identity = PopulationIdentity::namespaceLimit("exact:$name$i", 'limits', "$name$i", ['base.yaml']);
-                $trace->record('producer', $channel, SymbolLevel::Project, $identity, 'installed-writer', 'Installed.', false);
+                $identity = PopulationIdentity::namespaceLimit("exact:$name$i", 'limits', "$name$i");
+                $trace->record('producer', $channel, SymbolLevel::Project, $identity, 'scope', 'Unknown scope.');
             }
-            $trace->record('producer', $channel, SymbolLevel::Project, PopulationIdentity::namespaceLimit('exact:Found', 'limits', 'found', []), null, null);
+            $trace->record('producer', $channel, SymbolLevel::Project, PopulationIdentity::namespaceLimit('exact:Found', 'limits', 'found'), null, null);
             $population = $population->merge($trace->freeze())->merge($trace->freeze());
         }
         self::assertSame(['fixture.limit'], $population->judgedLimitChannels());

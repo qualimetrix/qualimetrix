@@ -9,7 +9,7 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use stdClass;
 
-/** @phpstan-type WithheldValue array{channel:string, option:string, pattern:string, occurrence:string, installed:list<string>} */
+/** @phpstan-type WithheldValue array{channel:string, option:string, pattern:string, occurrence:string} */
 final readonly class JudgedPopulation
 {
     /** @param list<array{token: object, judged: array<string, array{producer: string, channel: FindingChannel, level: SymbolLevel, unit: string, count: int}>, abstentions: list<RuleAbstention>, withheld:list<WithheldValue>}> $partitions */

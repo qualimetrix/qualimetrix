@@ -8,7 +8,9 @@ use Qualimetrix\Analysis\Evidence\Coupling\Contract\Configuration\CouplingConfig
 
 use Qualimetrix\Infrastructure\DependencyInjection\Configurator\ContainerConfiguratorInterface;
 use Qualimetrix\Infrastructure\DependencyInjection\Registration\EvidenceRegistration;
+use Qualimetrix\Infrastructure\DependencyInjection\RuleCatalog\RuleOptionsCompilerPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Reference;
 
 /** Registers Coupling through its public configuration contract and exact roots. */
 final class CouplingConfigurator implements ContainerConfiguratorInterface
@@ -41,6 +43,15 @@ final class CouplingConfigurator implements ContainerConfiguratorInterface
                 self::ROOT_NAMESPACE . $namespace,
                 $this->srcDir . '/Analysis/Evidence/Coupling/' . $root . 'Rule.php',
             );
+        }
+
+        foreach (['Cbo\\Cbo', 'Efferent\\Efferent'] as $prefix) {
+            $rule = self::ROOT_NAMESPACE . $prefix . 'Rule';
+            $container->register(self::ROOT_NAMESPACE . $prefix . 'LimitValidator')
+                ->setArguments([new Reference(RuleOptionsCompilerPass::optionsServiceIdForRule($rule))])
+                ->setAutoconfigured(true)
+                ->setAutowired(false)
+                ->setLazy(true);
         }
 
         $container->register(self::ANALYSIS, self::ANALYSIS);

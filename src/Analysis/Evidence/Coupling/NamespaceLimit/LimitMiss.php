@@ -48,25 +48,9 @@ final readonly class LimitMiss
             : $scope->judgesNamespaceSubtree($definition->value);
     }
 
-    public function installed(AnalysisContext $context): bool
+    public function identity(): PopulationIdentity
     {
-        return $this->limit->writers->writtenOnlyBy($context->projectScope->installedConfigurationSources());
-    }
-
-    /** @param list<string> $installed */
-    public function identity(array $installed): PopulationIdentity
-    {
-        return PopulationIdentity::namespaceLimit($this->limit->pattern->definition->display(), $this->option, $this->occurrence->value, $installed);
-    }
-
-    /** @return list<string> */
-    public function sources(): array
-    {
-        $sources = [];
-        foreach ($this->limit->writers->origins as $origin) {
-            $sources[] = $origin->describe();
-        }
-        return $sources;
+        return PopulationIdentity::namespaceLimit($this->limit->pattern->definition->display(), $this->option, $this->occurrence->value);
     }
 
     public function finding(string $code): Finding
@@ -79,7 +63,7 @@ final readonly class LimitMiss
             ruleName: $code,
             code: $code,
             message: \sprintf('The selector "%s" in %s matched no namespace declaring a type of its own. %s', $this->limit->pattern->definition->display(), $this->option, $this->limit->writers->sentence()),
-            severity: Severity::Warning,
+            severity: Severity::Error,
             metricValue: 1,
             occurrenceKey: $this->occurrence,
         );

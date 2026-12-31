@@ -22,6 +22,7 @@ state.
 Coupling/
 ├── Cbo/
 │   ├── CboFindingText.php
+│   ├── CboLimitValidator.php
 │   ├── CboOptions.php
 │   ├── CboRule.php
 │   ├── ClassCboOptions.php
@@ -47,6 +48,7 @@ Coupling/
 ├── Efferent/
 │   ├── ClassEfferentOptions.php
 │   ├── EfferentLimit.php
+│   ├── EfferentLimitValidator.php
 │   ├── EfferentOptions.php
 │   ├── EfferentRule.php
 │   └── NamespaceEfferentOptions.php
@@ -638,8 +640,12 @@ before rule filtering. Local measurements never certify a changed project band.
 before deepest subtree. A resolved pair opts the namespace level in, unless
 disabled. `LimitAudit` tests every selector against the canonical aggregates
 owning named declarations. `LimitMiss` keeps occurrence identity stable across
-writer changes. Each producer declares its own project warning; the active
+writer changes. `CboLimitValidator` and `EfferentLimitValidator` declare the
+project audit channels. A proven miss is a configuration error, including for
+installed limits. An observed witness stands even with incomplete scope. Active
 selectors request scope evidence via `NamespaceLimitOptionsInterface`.
+The validator records `selector:` followed by the displayed selector on its
+producer when the execution requests that answer.
 
 Class CBO is active by default. `NamespaceCboOptions` defaults to inactive
 without changing either namespace measurement in a full run. An explicit
