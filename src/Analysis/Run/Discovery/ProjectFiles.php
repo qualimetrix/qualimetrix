@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Discovery;
 
-use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Analysis\Run\Contract\Discovery\GeneratedFileFilterInterface;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
-use Qualimetrix\Analysis\Run\Contract\Discovery\SkippedEntry;
 use Qualimetrix\Analysis\Run\Discovery\Observation\ObservedProjectFilesInterface;
 use Qualimetrix\Analysis\Run\Discovery\Observation\ObservedSelection;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionCapture;
@@ -17,9 +15,6 @@ use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionChecks;
 use Qualimetrix\Analysis\Run\Discovery\Scope\ScopeFacts;
 use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
 use Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget;
-use Qualimetrix\Core\Path\AbsolutePath;
-use Qualimetrix\Core\Path\RelativePath;
-use SplFileInfo;
 
 /** Applies generated policy and candidate identity to one walked project. */
 final readonly class ProjectFiles implements ProjectFilesInterface, ObservedProjectFilesInterface
@@ -87,7 +82,7 @@ final readonly class ProjectFiles implements ProjectFilesInterface, ObservedProj
         $walked = $this->walk->walk(new WalkRequest($run, $removedNamespaces, $capture));
         $root = $run->projectScope->universe->projectRoot;
         [$files, $candidates] = CandidateSelection::capture($walked->candidates, $root, $walked->selectionRoots, $capture);
-        [$eligible, $generated, $skipped] = $this->applyGeneratedPolicy($files, $walked->skipped, $run->generatedFilePolicy, $removedNamespaces, $capture);
+        [$eligible, $generated, $skipped] = GeneratedSelection::apply($this->generatedFilter, $files, $walked->skipped, $run->generatedFilePolicy, $removedNamespaces, $capture);
 
         $facts = new ScopeFacts(
             $walked->facts->missingByPaths,
@@ -113,39 +108,5 @@ final readonly class ProjectFiles implements ProjectFilesInterface, ObservedProj
     public function select(RunConfiguration $run): array
     {
         return $this->walk->walk(new WalkRequest($run, RemovedNamespaceSurvey::unfunded()))->candidates;
-    }
-
-    /**
-     * @param array<string, SplFileInfo> $files
-     * @param list<SkippedEntry> $skipped
-     *
-     * @return array{list<SplFileInfo>, list<RelativePath>, list<SkippedEntry>}
-     */
-    private function applyGeneratedPolicy(array $files, array $skipped, GeneratedFilePolicy $policy, RemovedNamespaceSurvey $removedNamespaces, ?SelectionCapture $capture): array
-    {
-        $eligible = [];
-        $generated = [];
-        foreach ($files as $relative => $file) {
-            if ($policy === GeneratedFilePolicy::Include) {
-                $capture?->classified($relative, 'include');
-                $eligible[] = $file;
-                continue;
-            }
-            $classification = $this->generatedFilter->isGenerated($file);
-            if ($classification === null) {
-                $capture?->classified($relative, 'unreadable');
-                $skipped[] = SkippedEntry::unreadableFile(AbsolutePath::fromString($file->getPathname()), 'File header cannot be read');
-            } elseif ($classification) {
-                $capture?->classified($relative, 'generated');
-                $generated[] = RelativePath::fromString($relative);
-                // The header filter saw 2 KB; the `namespace` statement may lie anywhere in the file.
-                $removedNamespaces->read($file->getPathname());
-            } else {
-                $capture?->classified($relative, 'eligible');
-                $eligible[] = $file;
-            }
-        }
-
-        return [$eligible, $generated, $skipped];
     }
 }

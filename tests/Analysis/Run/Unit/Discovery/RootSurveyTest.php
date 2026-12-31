@@ -89,9 +89,11 @@ final class RootSurveyTest extends TestCase
         self::assertTrue($headers->verifiedClassification($file));
         file_put_contents($path, substr($original, 0, -1) . "\n");
         self::assertNull($headers->verifiedClassification($file));
+        file_put_contents($path, $original);
+        self::assertNull($headers->verifiedClassification($file));
         rename($path, $path . '.saved');
         file_put_contents($path, $original);
-        self::assertNull($headers->isGenerated(new SplFileInfo($path)));
+        self::assertTrue($headers->isGenerated(new SplFileInfo($path)));
         self::assertNull($headers->verifiedClassification($file));
     }
 

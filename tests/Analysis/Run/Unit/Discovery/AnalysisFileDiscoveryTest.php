@@ -18,8 +18,10 @@ use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Analysis\Run\Contract\Discovery\GeneratedFileFilterInterface;
 use Qualimetrix\Analysis\Run\Discovery\EntryInspector;
 use Qualimetrix\Analysis\Run\Discovery\GeneratedFileFilter;
+use Qualimetrix\Analysis\Run\Discovery\Observation\RootSurvey;
 use Qualimetrix\Analysis\Run\Discovery\ProjectFiles;
 use Qualimetrix\Analysis\Run\Discovery\ProjectWalk;
+use Qualimetrix\Analysis\Run\Source\RequiredHeaders;
 use Qualimetrix\Core\Path\AbsolutePath;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -46,6 +48,81 @@ final class AnalysisFileDiscoveryTest extends TestCase
             $entry->isDir() && !$entry->isLink() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
         }
         rmdir($this->root);
+    }
+
+    #[Test]
+    public function itClassifiesReadableReplacementsWithoutProvingTheirHeaders(): void
+    {
+        $root = AbsolutePath::fromString($this->root)->canonicalize();
+        $src = $root->value() . '/src';
+        foreach (['A.php', 'B.php'] as $name) {
+            file_put_contents("$src/$name", '<?php');
+        }
+        $headers = new RequiredHeaders(RootSurvey::capture($root, ['src'])->files, $root, new GeneratedFileFilter());
+        foreach (['A.php' => '<?php', 'B.php' => "<?php\n// @generated"] as $name => $bytes) {
+            rename("$src/$name", "$src/$name.saved");
+            file_put_contents("$src/$name", $bytes);
+        }
+        $result = $this->discover([$src], GeneratedFilePolicy::Exclude, $headers);
+        self::assertSame([], $result->skippedEntries);
+        self::assertSame(['A.php'], $this->names($result));
+        self::assertSame('src/B.php', $result->generatedExcludedFiles[0]->value());
+        foreach (['A.php', 'B.php'] as $name) {
+            self::assertNull($headers->verifiedClassification("src/$name"));
+            rename("$src/$name.saved", "$src/$name");
+            self::assertFalse($headers->isGenerated(new SplFileInfo("$src/$name")));
+            self::assertNull($headers->verifiedClassification("src/$name"));
+        }
+    }
+
+    #[Test]
+    public function itBindsThePublishedHeaderToTheOriginalDirectoryAlias(): void
+    {
+        $root = AbsolutePath::fromString($this->root)->canonicalize();
+        $alias = $root->value() . '/alias';
+        symlink('src', $alias);
+        mkdir($root->value() . '/other');
+        foreach (['src', 'other'] as $directory) {
+            file_put_contents($root->value() . "/$directory/F.php", "<?php\n// @generated");
+        }
+        $headers = new RequiredHeaders(RootSurvey::capture($root, ['src'])->files, $root, new GeneratedFileFilter());
+        $result = $this->discover([$alias], GeneratedFilePolicy::Exclude, $headers);
+        self::assertSame('src/F.php', $result->generatedExcludedFiles[0]->value());
+        self::assertTrue($headers->verifiedClassification('src/F.php'));
+        self::assertNull($headers->verifiedClassification('alias/F.php'));
+        unlink($alias);
+        symlink('other', $alias);
+        self::assertNull($headers->verifiedClassification('src/F.php'));
+        unlink($alias);
+        symlink('src', $alias);
+        self::assertNull($headers->verifiedClassification('src/F.php'));
+    }
+
+    #[Test]
+    public function itCannotRestoreProofAfterAMissingClassificationInput(): void
+    {
+        $root = AbsolutePath::fromString($this->root)->canonicalize();
+        $path = $root->value() . '/src/A.php';
+        file_put_contents($path, "<?php\n// @generated");
+        $headers = new RequiredHeaders(RootSurvey::capture($root, ['src'])->files, $root, new GeneratedFileFilter());
+        rename($path, $path . '.saved');
+        self::assertNull($headers->isGenerated(new SplFileInfo($path)));
+        rename($path . '.saved', $path);
+        self::assertTrue($headers->isGenerated(new SplFileInfo($path)));
+        self::assertNull($headers->verifiedClassification('src/A.php'));
+    }
+
+    #[Test]
+    public function itNeverCertifiesRepeatedClassificationEvenWithIdenticalBytes(): void
+    {
+        $root = AbsolutePath::fromString($this->root)->canonicalize();
+        $path = $root->value() . '/src/A.php';
+        file_put_contents($path, '<?php');
+        $headers = new RequiredHeaders(RootSurvey::capture($root, ['src'])->files, $root, new GeneratedFileFilter());
+        self::assertFalse($headers->isGenerated(new SplFileInfo($path)));
+        self::assertFalse($headers->verifiedClassification('src/A.php'));
+        self::assertFalse($headers->isGenerated(new SplFileInfo($path)));
+        self::assertNull($headers->verifiedClassification('src/A.php'));
     }
 
     #[Test]

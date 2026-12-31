@@ -16,8 +16,8 @@ use SplFileInfo;
  */
 final class RequiredHeaders implements GeneratedFileFilterInterface
 {
-    /** @var array<string, string> */
-    private array $digests = [];
+    /** @var array<string, array{path:string, digest:string}|false> False permanently withholds proof. */
+    private array $observations = [];
 
     /** @param array<string, Sample> $files */
     public function __construct(
@@ -26,71 +26,100 @@ final class RequiredHeaders implements GeneratedFileFilterInterface
         private readonly GeneratedFileFilterInterface $ordinary,
     ) {}
 
-    public function isGenerated(SplFileInfo $file): ?bool
+    public function isGenerated(SplFileInfo $file, ?string $published = null): ?bool
     {
         $input = $file->getPathname();
-        $relative = AbsolutePath::fromString($input)->tryRelativizeTo($this->root)?->value();
+        $relative = $published ?? AbsolutePath::fromString($input)->tryRelativizeTo($this->root)?->value();
         if ($relative === null || !isset($this->files[$relative])) {
             return $this->ordinary->isGenerated($file);
         }
-        $header = self::read($input, $this->files[$relative]);
-        if ($header === null) {
-            return null;
+        $expected = $this->files[$relative];
+        $repeated = isset($this->observations[$relative]);
+        $this->observations[$relative] = false;
+        if ($repeated || !self::matchesRoute($input, $expected)) {
+            return $this->ordinary->isGenerated($file);
         }
-        $this->digests[$relative] = hash('sha256', $header);
+        [$classification, $digest] = self::read($input, $expected);
+        if ($digest !== null) {
+            $this->observations[$relative] = ['path' => $input, 'digest' => $digest];
+        }
 
-        return GeneratedHeader::matches($header);
+        return $classification;
     }
 
     public function verifiedClassification(string $relative): ?bool
     {
-        if (!isset($this->digests[$relative])) {
+        $observation = $this->observations[$relative] ?? false;
+        if ($observation === false) {
             return null;
         }
         $expected = $this->files[$relative];
-        $header = self::read($expected['canonicalPath'], $expected);
+        if (self::matchesRoute($observation['path'], $expected)) {
+            [$classification, $digest] = self::read($observation['path'], $expected);
+            if ($digest === $observation['digest']) {
+                return $classification;
+            }
+        }
+        $this->observations[$relative] = false;
 
-        return $header !== null && hash('sha256', $header) === $this->digests[$relative]
-            ? GeneratedHeader::matches($header) : null;
+        return null;
     }
 
     /** @param Sample $expected */
-    private static function read(string $path, array $expected): ?string
+    private static function matchesRoute(string $path, array $expected): bool
     {
-        $sample = SourceStat::capture($path);
-        if ($sample !== $expected) {
-            return null;
-        }
+        return SourceStat::capture($path) === $expected && SourceStat::observedLink($path) === false;
+    }
+
+    /**
+     * The same bytes decide selection and supply the optional proof.
+     *
+     * @param Sample $expected
+     *
+     * @return array{?bool, ?string}
+     */
+    private static function read(string $path, array $expected): array
+    {
         [$stream, $warning] = NativeCall::attempt(static fn() => fopen($path, 'rb'));
         if ($stream === false) {
-            return null;
+            return [null, null];
         }
         try {
-            if ($warning !== null || SourceStat::opened($stream, $path, $expected['canonicalPath']) !== $sample) {
-                return null;
+            $before = SourceStat::opened($stream, $path, $expected['canonicalPath']);
+            if ($before === false) {
+                return [null, null];
             }
-            [$header, $warning] = NativeCall::attempt(static fn() => self::prefix($stream, $expected['size']));
-            if ($warning !== null || $header === null) {
-                return null;
+            [$header, $readWarning] = NativeCall::attempt(static fn() => fread($stream, GeneratedHeader::BYTES));
+            if ($header === false) {
+                return [null, null];
             }
+            $stable = $warning === null && $readWarning === null && $before === $expected
+                && self::complete($stream, $header, $path, $expected);
 
-            return SourceStat::opened($stream, $path, $expected['canonicalPath']) === $sample ? $header : null;
+            return [GeneratedHeader::matches($header), $stable ? hash('sha256', $header) : null];
         } finally {
             fclose($stream);
         }
     }
 
-    /** @param resource $stream */
-    private static function prefix($stream, int $size): ?string
+    /**
+     * @param resource $stream
+     * @param Sample $expected
+     */
+    private static function complete($stream, string $header, string $path, array $expected): bool
     {
-        $header = stream_get_contents($stream, GeneratedHeader::BYTES);
-        if ($header === false || \strlen($header) !== min($size, GeneratedHeader::BYTES)) {
-            return null;
+        $size = $expected['size'];
+        if (\strlen($header) !== min($size, GeneratedHeader::BYTES)) {
+            return false;
         }
-        if ($size <= GeneratedHeader::BYTES && (fread($stream, 1) !== '' || !feof($stream))) {
-            return null;
+        if ($size <= GeneratedHeader::BYTES) {
+            [$end, $warning] = NativeCall::attempt(static fn() => fread($stream, 1));
+            if ($warning !== null || $end !== '' || !feof($stream)) {
+                return false;
+            }
         }
 
-        return $header;
+        return SourceStat::opened($stream, $path, $expected['canonicalPath']) === $expected
+            && SourceStat::observedLink($path) === false;
     }
 }
