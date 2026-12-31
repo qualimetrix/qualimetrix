@@ -359,8 +359,6 @@ The set of dependencies is the one CBO uses: see [its implementation notes](#imp
 ---
 
 ## Namespace limits { #namespace-limits }
-
-To remove one inherited pair, write `limits: {'exact:App\Billing': false}` under `namespace` in a later file. Use the same key, including the selector kind. Removing a missing pair emits a warning. A later file can add the pair again by supplying both thresholds.
 <!-- man: rule coupling.unmatched-cbo-limit -->
 <!-- man: rule coupling.unmatched-ce-limit -->
 
@@ -376,6 +374,8 @@ rules:
 ```
 
 `exact:` wins over the deepest matching `subtree:`. A subtree includes its root and descendants on `\` boundaries. Each namespace is measured separately. Match the case of the reported namespace, including when several spellings collapse to one. Use single quotes in YAML: double quotes interpret backslashes as escapes. Write a PHP namespace without a leading backslash, spaces, control characters, Unicode format characters or empty segments. Each rule accepts up to 256 names of up to 4,096 bytes each.
+
+To remove one inherited pair, write `limits: {'exact:App\Billing': false}` under `namespace` in a later file. Use the same key, including the selector kind. Removing a missing pair emits a warning. A later file can add the pair again by supplying both thresholds.
 
 Give both nonnegative integer edges together, `warning` ≤ `error`. Equal edges give an error immediately. Later layers replace a pair at the same key; other keys survive. An empty map or null keeps the lower value. One pair enables the namespace check for **all** namespaces unless disabled explicitly. Others use the configured fallback (by default CBO 14/20, Ce 40/60). The CBO minimum class count still applies. Findings show the winning selector and threshold.
 
