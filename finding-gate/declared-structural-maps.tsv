@@ -1,1 +1,2 @@
 document	from	to	shape	reason
+config	rules	rules	namespace-limits	The reference applies all namespaces implicitly; omit only the explicit selection on CBO and Ce.
