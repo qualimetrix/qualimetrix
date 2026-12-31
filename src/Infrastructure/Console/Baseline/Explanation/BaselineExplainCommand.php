@@ -20,6 +20,7 @@ use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommandDefinition;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineRunInterface;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
+use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -76,6 +77,7 @@ final class BaselineExplainCommand extends BaselineCommand
         BaselineCommandDefinition::addMeasuredRunInput($this);
 
         $this
+            ->addOption('format', null, InputOption::VALUE_REQUIRED, 'Output format (text, json)', 'text')
             ->addOption(
                 'baseline',
                 null,
@@ -92,7 +94,10 @@ final class BaselineExplainCommand extends BaselineCommand
                 'Prints, for every channel that either the baseline or the current run has'
                 . "\n" . 'something to say about: the level the baseline accepted and what is'
                 . "\n" . 'reported now, the threshold qmx.yaml configures, and any'
-                . "\n" . '`@qmx-threshold` annotation covering the symbol.',
+                . "\n" . '`@qmx-threshold` annotation covering the symbol.'
+                . "\n\n" . 'For namespaces, inspect own Ce, CBO and distance even below warning:'
+                . "\n" . '  bin/qmx baseline:explain \'ns:App\Billing\' src --channel=coupling.ce --format=json'
+                . "\n" . 'Incomplete analysis returns partial evidence and exit 4. Invalid input returns 3.',
             );
     }
 
@@ -101,8 +106,19 @@ final class BaselineExplainCommand extends BaselineCommand
         return true;
     }
 
+    protected function refusalFormat(InputInterface $input): string
+    {
+        return $input->getOption('format') === 'json' ? 'json' : 'text';
+    }
+
     protected function doExecute(InputInterface $input, OutputInterface $output): int
     {
+        $channels = $this->refusalPresenter->channels();
+        OutputHelper::observeInputs($input, $channels);
+        $format = CommandLineSpelling::option($input, 'format');
+        if ($format !== 'json' && $format !== 'text') {
+            throw ConfigurationRefusal::aboutCommandLineInput('--format', 'Unknown --format; expected text or json.');
+        }
         $subjectKey = CommandLineSpelling::requiredArgument($input, 'subject');
 
         $channel = $this->readChannel($input);
@@ -110,12 +126,8 @@ final class BaselineExplainCommand extends BaselineCommand
         $baselinePath = self::baselinePath($input);
         $document = $baselinePath !== null ? $this->documentReader->preflight($baselinePath) : null;
 
-        $context = $this->baselineRun->measure($input, $output, self::writesNoBaseline());
-        if ($context->result()->measured->coverage->isIntentionallyEmpty()) {
-            BaselineExplanationRenderer::renderEmptyScope($output);
-
-            return self::SUCCESS;
-        }
+        $context = $this->baselineRun->explain($input, $output, $subjectKey);
+        $coverage = $context->coverage->analysis;
         $baseline = $document !== null ? $this->loader->load($document) : null;
 
         // Addressability is checked here, not in readChannel(): the registry
@@ -135,6 +147,12 @@ final class BaselineExplainCommand extends BaselineCommand
             );
         }
 
+        $answer = new ExplanationAnswer($subjectKey, $context, $this->declarations);
+        if ($coverage->isIntentionallyEmpty()) {
+            $answer->publish(null, $output, $format, $channels, $baseline !== null);
+
+            return self::SUCCESS;
+        }
         $explanation = $this->explanationService->explain(
             $subjectKey,
             $channel,
@@ -150,7 +168,7 @@ final class BaselineExplainCommand extends BaselineCommand
             ),
         );
 
-        if ($explanation->status === BoundaryExplanationStatus::Unknown) {
+        if ($coverage->isComplete() && $explanation->status === BoundaryExplanationStatus::Unknown) {
             throw ConfigurationRefusal::aboutCommandLineInput(
                 'subject',
                 \sprintf(
@@ -160,9 +178,9 @@ final class BaselineExplainCommand extends BaselineCommand
             );
         }
 
-        BaselineExplanationRenderer::render($explanation, $output, $baseline !== null);
+        $answer->publish($explanation, $output, $format, $channels, $baseline !== null);
 
-        return self::SUCCESS;
+        return $coverage->isComplete() ? self::SUCCESS : 4;
     }
 
     private static function baselinePath(InputInterface $input): ?string

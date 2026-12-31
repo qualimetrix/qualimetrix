@@ -22,6 +22,7 @@ use Qualimetrix\Infrastructure\Console\RunSetup\Finding\FindingConfigurationPrep
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisInputPathValidator;
 use Qualimetrix\Infrastructure\Console\RunSetup\RuntimeConfigurator;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
+use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
 use Qualimetrix\Reporting\Coverage\ReportCoverage;
 use Qualimetrix\Reporting\FindingProjection\Contract\ConfiguredFindingExclusionsResolverInterface;
 use Qualimetrix\Reporting\FindingProjection\Contract\FindingProjectionOptions;
@@ -61,8 +62,24 @@ final readonly class BaselineRun implements BaselineRunInterface
 
     public function measure(InputInterface $input, OutputInterface $output, Closure $beforeAnalysis): BaselineRunContext
     {
+        return $this->collect($input, $output, $beforeAnalysis, null);
+    }
+
+    public function explain(InputInterface $input, OutputInterface $output, string $subject): BaselineRunContext
+    {
+        $protect = OutputHelper::inputProtection($output, $this->errorStream->channels(), CommandLineSpelling::option($input, 'format') ?? 'text');
+
+        return $this->collect($input, $output, $protect, $subject);
+    }
+
+    /** @param Closure(Closure(?\Qualimetrix\Core\FileTarget\FileIdentity): ?string): void $beforeAnalysis */
+    private function collect(InputInterface $input, OutputInterface $output, Closure $beforeAnalysis, ?string $subject): BaselineRunContext
+    {
         $this->runtimeConfigurator->resetRunState();
         $document = $this->configurationInputAdapter->resolve($input);
+        if ($subject !== null) {
+            $beforeAnalysis($document->fileReadAs(...));
+        }
         $runConfiguration = $this->runConfigurationPreparation->resolve($document);
         $beforeAnalysis($runConfiguration->fileReadAs(...));
         $configuration = $runConfiguration->runConfiguration;
@@ -94,7 +111,10 @@ final readonly class BaselineRun implements BaselineRunInterface
             new FindingProjectionOptions(exclusions: $exclusions),
         );
 
-        $coverage = self::complete($run->result->measured->coverage);
+        $coverage = $run->result->measured->coverage;
+        if ($subject === null) {
+            self::complete($coverage);
+        }
         $this->narrateIntentionallyEmpty($coverage, $output);
 
         $runCoverage = $this->baselineCoverage->forRun($run->result->measured, $configuration);

@@ -11,7 +11,9 @@ use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryExplanation;
 use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryExplanationStatus;
 use Qualimetrix\Analysis\Policy\Baseline\Explanation\EffectiveBoundary;
 use Qualimetrix\Analysis\Policy\Baseline\Explanation\EffectiveBoundaryBaselineSource;
+use Qualimetrix\Analysis\Run\Contract\Coverage\IncompleteAnalysisException;
 use Qualimetrix\Core\ProductIdentity;
+use Qualimetrix\Infrastructure\Console\Baseline\BaselineRunContext;
 use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -33,31 +35,31 @@ final class BaselineExplanationRenderer
 
     private function __construct() {}
 
-    public static function render(BoundaryExplanation $explanation, OutputInterface $output, bool $hasBaseline): void
-    {
-        self::publish($explanation, $output, $hasBaseline ? 'not in the baseline' : '(none)');
-    }
-
-    public static function renderEmptyScope(OutputInterface $output): void
-    {
-        self::publish(null, $output, '(none)');
-    }
-
-    private static function publish(?BoundaryExplanation $explanation, OutputInterface $output, string $missing): void
+    public static function render(?BoundaryExplanation $explanation, OutputInterface $output, bool $hasBaseline, BaselineRunContext $context): void
     {
         $buffer = new BufferedOutput(OutputInterface::VERBOSITY_NORMAL, $output->isDecorated(), $output->getFormatter());
+        $coverage = $context->coverage->analysis;
+        if (!$coverage->isComplete()) {
+            $buffer->writeln((new IncompleteAnalysisException($coverage))->getMessage());
+            foreach ($coverage->failures as $failure) {
+                $buffer->writeln($failure->path->value() . ': ' . $failure->message, OutputInterface::OUTPUT_RAW);
+            }
+        }
+        if ($explanation === null) {
+            $buffer->writeln('Empty selection.');
+        }
         if ($explanation !== null) {
-            self::writeExplanation($explanation, $buffer, $missing);
+            self::writeExplanation($explanation, $buffer, $hasBaseline ? 'not in the baseline' : '(none)', $coverage->isComplete());
         }
         $buffer->writeln(\sprintf('<comment>%s</comment>', ProductIdentity::pointerText()));
         OutputHelper::write($output, $buffer->fetch());
     }
 
-    private static function writeExplanation(BoundaryExplanation $explanation, OutputInterface $output, string $missing): void
+    private static function writeExplanation(BoundaryExplanation $explanation, OutputInterface $output, string $missing, bool $complete): void
     {
         $output->writeln(\sprintf('Subject: <info>%s</info>', $explanation->subjectKey));
 
-        if ($explanation->status === BoundaryExplanationStatus::BaselineOnly) {
+        if ($complete && $explanation->status === BoundaryExplanationStatus::BaselineOnly) {
             $output->writeln('  <comment>Baseline only: this subject is absent from the current analysis scope or result.</comment>');
         }
 
@@ -72,7 +74,7 @@ final class BaselineExplanationRenderer
             ));
         }
 
-        if ($explanation->boundaries === []) {
+        if ($complete && $explanation->boundaries === []) {
             $output->writeln('');
             $output->writeln($explanation->status === BoundaryExplanationStatus::BaselineOnly
                 ? '  <comment>The baseline names this subject, but no entry forms an applicable boundary.</comment>'

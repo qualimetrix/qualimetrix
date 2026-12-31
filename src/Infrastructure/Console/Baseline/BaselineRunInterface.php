@@ -26,6 +26,9 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 interface BaselineRunInterface
 {
+    /** Read-only: coverage failures remain part of the measured answer. */
+    public function explain(InputInterface $input, OutputInterface $output, string $subject): BaselineRunContext;
+
     /**
      * Resolves configuration from the command's input, prepares the runtime,
      * and analyses the configured paths.

@@ -78,8 +78,8 @@ abstract class BaselineCommand extends Command
         } catch (RefusalInterface $refusal) {
             return $this->refusalPresenter->refusal($output, $format, $refusal);
         } catch (IncompleteAnalysisException $e) {
-            if ($format === 'json' && $this->refusalPresenter->channels()->started) {
-                return $this->refusalPresenter->unhandled($output, $format, $e);
+            if ($format === 'json') {
+                return $this->refusalPresenter->resourceExhausted($output, $format, $e->getMessage());
             }
 
             return $this->fail($output, $e->getMessage(), $e, ConsoleExitCode::AnalysisIncomplete->value);
@@ -107,7 +107,7 @@ abstract class BaselineCommand extends Command
      * The machine format this concrete command answers a refusal in, or
      * `null` when it has none. Read here — once, before `doExecute()` runs —
      * rather than each command reading its own `--format` option, because
-     * only one of the five (`baseline:rename-channels`) declares that option
+     * only `baseline:rename-channels` and `baseline:explain` declare that option
      * at all; the other four would fail on `getOption('format')` before ever
      * reaching their own logic.
      */

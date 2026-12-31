@@ -108,7 +108,8 @@ final class BaselineIncompleteAnalysisTest extends TestCase
         self::assertSame(4, $tester->getStatusCode(), $tester->getDisplay());
         self::assertStringContainsString('Analysis incomplete:', $tester->getDisplay());
         self::assertStringNotContainsString('Unknown subject', $tester->getDisplay());
-        self::assertStringNotContainsString('Subject:', $tester->getDisplay());
+        self::assertStringContainsString('Subject:', $tester->getDisplay());
+        self::assertStringNotContainsString('Nothing currently reports', $tester->getDisplay());
     }
 
     #[Test]
@@ -183,7 +184,7 @@ final class BaselineIncompleteAnalysisTest extends TestCase
             }
             if ($command === 'baseline:explain') {
                 self::assertStringNotContainsString('Unknown subject', $tester->getDisplay());
-                self::assertStringNotContainsString('Subject:', $tester->getDisplay());
+                self::assertStringContainsString('Subject:', $tester->getDisplay());
             }
         }
     }
