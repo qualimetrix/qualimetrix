@@ -7,13 +7,16 @@ namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 use Generator;
 use LogicException;
 use OutOfBoundsException;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CriteriaEvaluation;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CriterionOutcome;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerCriteriaMatcher;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipResult;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 
 /** One concrete layer at the time its class context was resolved. */
 final readonly class LayerExplanation
@@ -68,11 +71,33 @@ final readonly class LayerExplanation
         }
     }
 
-    /** Exercise even late regex failures without retaining every alternative. */
-    public function verify(): void
+    /** After row evaluation, only pattern matching can still fail for pattern-only criteria. */
+    public static function verify(LayerDefinition $layer, ClassContext $context): void
     {
-        iterator_count($this->alternatives());
-        iterator_count($this->exposures());
+        $spec = $layer->membership;
+        if (!self::patternsOnly($spec) || ($spec->exclude !== null && !self::patternsOnly($spec->exclude))) {
+            $why = new self($layer, $context);
+            iterator_count($why->alternatives());
+            iterator_count($why->exposures());
+
+            return;
+        }
+
+        foreach ($spec->patterns as $pattern) {
+            CapturePattern::matches($pattern, $context->fqn);
+        }
+        foreach ($spec->exclude->patterns ?? [] as $pattern) {
+            CapturePattern::matches($pattern, $context->fqn);
+        }
+        foreach ($layer->exposes() ?? [] as $pattern) {
+            $pattern->match($context->fqn);
+        }
+    }
+
+    private static function patternsOnly(MembershipSpec|ExcludeSpec $spec): bool
+    {
+        return $spec->suffix === [] && $spec->attributes === [] && $spec->memberAttributes === []
+            && $spec->implements === [] && $spec->extends === [];
     }
 
     /** @return Generator<int, array{position: int, pattern: string, matches: bool}> */

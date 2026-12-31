@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CriterionOutcome;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
@@ -45,6 +46,7 @@ final class LayerExplanationTest extends TestCase
             exclude: new ExcludeSpec(patterns: ['Other', 'App', 'App']),
         ), exposedPatterns: ['App', 'Other', 'App']);
         $why = self::explain($layer);
+        LayerExplanation::verify($layer, $why->context);
         self::assertTrue($why->membership->isExcluded());
         self::assertSame([], $why->membership->matchedCriteria);
         self::assertSame(['App', 'Service'], array_column($why->positiveCriteria->matched, 'value'));
@@ -62,6 +64,20 @@ final class LayerExplanationTest extends TestCase
         self::assertSame([$hit, $miss, $hit, $hit, $miss, $hit, $miss, $hit, $hit], array_column($rows, 'outcome'));
         self::assertTrue($why->exposed);
         self::assertSame([true, false, true], array_column(iterator_to_array($why->exposures()), 'matches'));
+    }
+
+    #[Test]
+    public function itChecksGraphDependentExclusionsEvenAfterAPositiveMiss(): void
+    {
+        $context = new ClassContext(self::NAME, 'OrderService', graphBacked: false);
+        $layer = new LayerDefinition('app', new MembershipSpec(
+            patterns: ['Other\**'],
+            exclude: new ExcludeSpec(patterns: ['App'], memberAttributes: ['App\Marker']),
+        ));
+        self::assertFalse($layer->matches($context)->matched);
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('member_attributes');
+        LayerExplanation::verify($layer, $context);
     }
 
     #[Test]
@@ -257,7 +273,14 @@ final class LayerExplanationTest extends TestCase
     #[Test]
     public function itPropagatesAnEvaluationFailureAfterTheFirstHit(): void
     {
-        $why = self::explain(new LayerDefinition('app', new MembershipSpec(['App', str_repeat('A', 100000) . '?'])));
+        $late = str_repeat('A', 100000) . '?';
+        $exposure = str_repeat('B', 100000);
+        foreach ([$late, $exposure] as $pattern) {
+            if (@preg_match(CapturePattern::compile($pattern)->regex, self::NAME) !== false) {
+                self::markTestSkipped('This PCRE build accepts an oversized pattern used to force a late compilation failure.');
+            }
+        }
+        $why = self::explain(new LayerDefinition('app', new MembershipSpec(['App', $late])));
         $stream = $why->alternatives();
         self::assertSame(CriterionOutcome::Matches, $stream->current()['outcome']);
         set_error_handler(static fn(int $level, string $message): bool => str_contains($message, 'preg_match()'), \E_WARNING);
@@ -269,7 +292,7 @@ final class LayerExplanationTest extends TestCase
         } finally {
             restore_error_handler();
         }
-        $exposures = self::explain(new LayerDefinition('app', new MembershipSpec(['App']), exposedPatterns: ['App', str_repeat('B', 100000)]))->exposures();
+        $exposures = self::explain(new LayerDefinition('app', new MembershipSpec(['App']), exposedPatterns: ['App', $exposure]))->exposures();
         self::assertTrue($exposures->current()['matches']);
         set_error_handler(static fn(int $level, string $message): bool => str_contains($message, 'preg_match()'), \E_WARNING);
         try {
