@@ -38,6 +38,9 @@ final class EdgeEvidenceTally
     /** @var array<string, int> */
     private array $assignedHits = [];
 
+    /** @var array<string, LayerMatch|null> First assignment per symbol in this view and walk. */
+    private array $assignments = [];
+
     /** @var array<string, string> */
     private array $excludedNames = [];
 
@@ -72,8 +75,21 @@ final class EdgeEvidenceTally
 
     private function observe(SymbolPath $path, int &$unmatched): ?LayerMatch
     {
-        $registry = $this->view->registry();
         $canonical = $path->toCanonical();
+        if (!\array_key_exists($canonical, $this->assignments)) {
+            $this->assignments[$canonical] = $this->recordSymbol($path, $canonical);
+        }
+
+        // Coverage counts both ends of every physical edge, including self-edges.
+        $match = $this->assignments[$canonical];
+        LayerEvidenceTally::countEdgeEnd($match, $this->assignedHits, $unmatched);
+
+        return $match;
+    }
+
+    private function recordSymbol(SymbolPath $path, string $canonical): ?LayerMatch
+    {
+        $registry = $this->view->registry();
         $display = $path->toString();
         $matches = $registry->resolveAll($path);
         LayerEvidenceTally::matches($this->sets['matched'], $matches, $canonical);
@@ -83,11 +99,12 @@ final class EdgeEvidenceTally
             LayerEvidenceTally::layers($this->sets['excluded'], $excluded, $canonical);
         }
         LayerEvidenceTally::layers($this->sets['unanswered'], $registry->unansweredExcludeLayers($path), $canonical);
-        $match = LayerEvidenceTally::edgeEnd($matches, $canonical, $display, $this->assignedHits, $this->coverage['classes'], $unmatched);
+        $match = $matches[0] ?? null;
         $undecided = $registry->undecidedLayers($path);
         LayerEvidenceTally::layers($this->sets['undecided'], $undecided, $canonical);
         LayerEvidenceTally::layers($this->sets['contended'], $registry->contenders($path), $canonical);
         if ($match === null) {
+            $this->coverage['classes'][$canonical] = $display;
             LayerEvidenceTally::unanswered($this->coverage['undecidable'], $undecided, $canonical, $display);
 
             return null;
