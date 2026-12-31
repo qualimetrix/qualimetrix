@@ -563,6 +563,8 @@ final class EfferentLimitIntegrationTest extends TestCase
         $options = ['--format' => 'json', '--fail-on' => 'warning'];
         $report = $this->qmx(CheckCommand::class, $options, 0);
         self::assertSame(['exact:App\Tests\Gone'], array_column($report['projectScope']['unjudgedValues'], 'pattern'));
+        $reasons = array_column($report['policy']['obligations'], 'reasons', 'key');
+        self::assertStringContainsString('PSR-4', $reasons['selector:exact:App\Tests\Gone'][0]);
         $full = $this->qmx(CheckCommand::class, ['--include-autoload-dev' => true] + $options, 2);
         self::assertSame(['coupling.unmatched-ce-limit'], array_column($full['violations'], 'channel'));
     }
@@ -617,6 +619,8 @@ final class EfferentLimitIntegrationTest extends TestCase
         self::assertSame([$channel], array_column($mixed['violations'], 'channel'));
         self::assertStringContainsString('subtree:App\Gone', $mixed['violations'][0]['message']);
         self::assertSame(['exact:App\Hidden'], array_column($mixed['projectScope']['unjudgedValues'], 'pattern'));
+        $reasons = array_column($mixed['policy']['obligations'], 'reasons', 'key');
+        self::assertStringContainsString('exclude', $reasons['selector:exact:App\Hidden'][0]);
         self::assertNotContains($channel, $mixed['projectScope']['unjudgedChannels']);
         $baseline = ['paths' => ['src'], 'baseline' => 'baseline.json'];
         $this->qmx(BaselineGenerateCommand::class, $baseline, 0);

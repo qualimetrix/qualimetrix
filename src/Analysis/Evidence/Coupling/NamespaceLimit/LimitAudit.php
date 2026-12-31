@@ -54,7 +54,7 @@ final readonly class LimitAudit
             $breaches = $admitted && !$miss->bound ? [$miss->finding($this->channel->code, $roster)] : [];
             $key = 'selector:' . $limit->pattern->definition->display();
             if ($context->expectsPolicy($this->producer, $key)) {
-                $context->recordPolicy($this->producer, $key, $admitted ? [] : ['The project scope cannot prove the selector absent.'], $breaches);
+                $context->recordPolicy($this->producer, $key, $admitted ? [] : [$miss->gap($context, $roster)], $breaches);
             }
             array_push($findings, ...$breaches);
         }

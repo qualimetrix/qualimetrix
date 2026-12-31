@@ -51,6 +51,22 @@ final readonly class LimitMiss
             : $scope->judgesNamespaceSubtree($definition->value);
     }
 
+    public function gap(AnalysisContext $context, NamespaceRoster $roster): string
+    {
+        $scope = $context->projectScope;
+        $head = $this->limit->pattern->definition->value;
+        if (!$context->collectionComplete || !$roster->complete || $context->namespaceTree === null) {
+            return 'The declaration inventory is incomplete. Check parse and file access errors.';
+        }
+        if (!($scope->namespaceHeads['available'][$head] ?? false) || !($scope->namespaceHeads['declared'] ?? false)) {
+            return 'Check the PSR-4 mappings for this selector and access to their directories, including autoload-dev.';
+        }
+        if ($scope->projectSourcesChanged()) {
+            return 'Rerun with the configured project paths to check this selector.';
+        }
+        return 'Check paths, exclude and include_generated for omitted sources that could match this selector.';
+    }
+
     public function identity(): PopulationIdentity
     {
         return PopulationIdentity::namespaceLimit($this->limit->pattern->definition->display(), $this->option, $this->occurrence->value);
