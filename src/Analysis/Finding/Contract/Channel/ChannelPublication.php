@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Finding\Contract\Channel;
 
+use Closure;
 use Qualimetrix\Analysis\Finding\Contract\Population\GateInput;
 
 use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
@@ -27,9 +28,16 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
  */
 final readonly class ChannelPublication
 {
+    /** @param ?Closure(string, string): bool $namespaceSelection Bound to the resolved options for this publication. */
     public function __construct(
         private RuleEnablement $enablement,
+        private ?Closure $namespaceSelection = null,
     ) {}
+
+    public function selectsNamespace(string $producer, string $namespace): bool
+    {
+        return $this->namespaceSelection === null || ($this->namespaceSelection)($producer, $namespace);
+    }
 
     public function publishes(string $producer, FindingChannel $channel, SymbolLevel $level, ?string $addressedProducer = null): bool
     {

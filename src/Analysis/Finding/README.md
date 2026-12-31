@@ -305,6 +305,10 @@ the distinction between a level not declared and a declared level switched off.
 completed enablement for Baseline cleanup/explain and other identity-only readers.
 Channel/level selection, option activity and declared diagnostic roles therefore
 do not drift between execution and those readers.
+After checking publication at namespace level, Baseline asks
+`ChannelPublication::selectsNamespace()` about each historical namespace.
+The query uses the captured producer options implementing
+`NamespaceLimitOptionsInterface`, even for namespaces absent from this run.
 
 `RuleExecutionInterface` exposes immutable `RuleMetadata`, not concrete instances.
 `AbstractRule` reads each concrete rule's `NAME` and `DESCRIPTION` constants;

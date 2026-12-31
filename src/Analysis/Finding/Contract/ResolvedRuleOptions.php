@@ -37,6 +37,12 @@ final readonly class ResolvedRuleOptions
         return $options instanceof NamespaceLimitOptionsInterface ? $options->namespaceLimitHeads() : [];
     }
 
+    public function selectsNamespace(string $producer, string $namespace): bool
+    {
+        $options = $this->options[$producer] ?? null;
+        return !$options instanceof NamespaceLimitOptionsInterface || $options->selectsNamespace($namespace);
+    }
+
     public function suppressionFor(string $producer): RuleSuppression
     {
         $this->for($producer);

@@ -69,6 +69,9 @@ final readonly class RunRuleCoverage
 
             if (!$publication->publishes($producer, $identity->channel, $level)) {
                 $gaps[$identity->key()] = RunCoverageGap::NotMeasured;
+            } elseif ($level === SymbolLevel::Namespace_
+                && !$publication->selectsNamespace($producer, rawurldecode(substr($identity->subjectKey, \strlen('ns:'))))) {
+                $gaps[$identity->key()] = RunCoverageGap::OutsideSelection;
             }
         }
 

@@ -204,7 +204,7 @@ final readonly class BaselineUpdater
         [$written, $outcome] = $tightening->tighten($entry, $group, $judgement);
         $reason = $outcome->reasonCode;
         if (\in_array($reason, ['metadata-unknown', 'analysis-incomplete'], true)
-            || ($changed && $reason === 'producer-not-measured')) {
+            || ($changed && \in_array($reason, ['producer-not-measured', 'outside-selection'], true))) {
             return [$entry, $outcome, BaselineUpdateRefusalReason::ComparisonMetadataUnknown];
         }
         if ($group === null && $changed) {

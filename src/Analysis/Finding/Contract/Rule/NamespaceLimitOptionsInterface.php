@@ -14,6 +14,9 @@ interface NamespaceLimitOptionsInterface extends HierarchicalRuleOptionsInterfac
 
     public function namespaceLimitsEnabled(): bool;
 
+    /** Independent of whether the current declaration roster contains this namespace. */
+    public function selectsNamespace(string $namespace): bool;
+
     /** @return list<string> Namespace heads with a resolved limit, excluding bare keys. */
     public function namespaceLimitHeads(): array;
 }

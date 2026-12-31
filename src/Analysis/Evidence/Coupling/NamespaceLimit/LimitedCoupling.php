@@ -25,4 +25,9 @@ abstract readonly class LimitedCoupling implements NamespaceLimitOptionsInterfac
     {
         return $this->namespaceOptions()->limitHeads();
     }
+
+    public function selectsNamespace(string $namespace): bool
+    {
+        return $this->namespaceOptions()->limits->selects($namespace);
+    }
 }

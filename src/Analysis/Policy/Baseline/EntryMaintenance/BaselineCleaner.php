@@ -119,9 +119,14 @@ final readonly class BaselineCleaner
             return BaselineCleanupReason::ExclusionsRemovedPopulation;
         }
 
+        return self::absenceReason($entry, $judgement);
+    }
+
+    private static function absenceReason(BaselineEntry $entry, CeilingOutcome $judgement): ?BaselineCleanupReason
+    {
         return match ($judgement->statusFor($entry->identity)) {
             'stale' => BaselineCleanupReason::Stale,
-            'unmeasured' => BaselineCleanupReason::ProducerDidNotRun,
+            'unmeasured' => $judgement->reasonFor($entry->identity) === 'outside-selection' ? null : BaselineCleanupReason::ProducerDidNotRun,
             default => null,
         };
     }

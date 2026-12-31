@@ -130,6 +130,11 @@ final readonly class NamespaceLimits
         return array_map(static fn(NamespaceLimit $entry): string => $entry->pattern->definition->value, $this->entries);
     }
 
+    public function selects(string $namespace): bool
+    {
+        return true;
+    }
+
     public function winner(string $namespace): ?NamespaceLimit
     {
         $best = null;

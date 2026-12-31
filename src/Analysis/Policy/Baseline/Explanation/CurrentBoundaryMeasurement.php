@@ -209,8 +209,9 @@ final readonly class CurrentBoundaryMeasurement
         if ($declaration === null) {
             return [$group === [] ? CurrentMeasurement::NOT_MEASURED : CurrentMeasurement::REPORTED, 'channel-not-declared'];
         }
-        if ($this->ruleCoverage->classify([$identity]) !== []) {
-            return [CurrentMeasurement::NOT_MEASURED, 'producer-not-measured'];
+        $gap = $this->ruleCoverage->classify([$identity])[$identity->key()] ?? null;
+        if ($gap !== null) {
+            return [CurrentMeasurement::NOT_MEASURED, $gap->value];
         }
         if ($group !== []) {
             return [CurrentMeasurement::REPORTED, null];
