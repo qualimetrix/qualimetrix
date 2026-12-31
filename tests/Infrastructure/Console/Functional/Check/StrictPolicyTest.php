@@ -15,6 +15,7 @@ use Qualimetrix\Analysis\Finding\Contract\Configuration\PolicyOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\ConfigurationValidatorInterface;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
+use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
 use Qualimetrix\Analysis\Finding\Contract\Population\PolicyObligation;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
@@ -44,6 +45,10 @@ final class StrictPolicyTest extends TestCase
         yield 'only validator' => ['validator', 5];
         yield 'different finding' => ['different', 5];
         yield 'different multiplicity' => ['duplicate', 5];
+        yield 'two audit findings from rule' => ['rule-audit', 5];
+        yield 'both rule and validator' => ['mixed-audit', 5];
+        yield 'filtered audit' => ['filtered-audit', 0];
+        yield 'ordinary excess' => ['ordinary', 0];
     }
 
     #[Test]
@@ -59,7 +64,7 @@ final class StrictPolicyTest extends TestCase
             file_put_contents('Demo.php', '<?php class Demo {}');
             file_put_contents('qmx.yaml', "paths: [Demo.php]\n");
             $container = (new ContainerFactory())->configure();
-            $container->register(AuditFixtureRule::class, AuditFixtureRule::class)->addTag('qmx.rule');
+            $container->register(AuditFixtureRule::class, AuditFixtureRule::class)->setArgument('$mode', $mode)->addTag('qmx.rule');
             $container->register(AuditFixtureValidator::class, AuditFixtureValidator::class)->setArgument('$mode', $mode)->addTag('qmx.configuration_validator');
             if (\in_array($mode, ['earlier', 'later', 'direct'], true)) {
                 $class = $mode === 'later' ? LateFixtureRule::class : EarlyFixtureRule::class;
@@ -69,14 +74,26 @@ final class StrictPolicyTest extends TestCase
             $command = $container->get(CheckCommand::class);
             self::assertInstanceOf(CheckCommand::class, $command);
             $tester = new CommandTester($command);
-            $status = $tester->execute(['--strict-policy' => true, '--format' => 'json', '--no-cache' => true, '--workers' => '0', '--no-progress' => true, '--fail-on' => 'none'], ['capture_stderr_separately' => true]);
+            $selection = $mode === 'filtered-audit' ? ['--disable-rule' => ['fixture.audit']] : ['--strict-policy' => true];
+            $status = $tester->execute([...$selection, '--format' => 'json', '--format-opt' => ['violations=1'], '--no-cache' => true, '--workers' => '0', '--no-progress' => true, '--fail-on' => 'none'], ['capture_stderr_separately' => true]);
             self::assertSame($exit, $status, $tester->getDisplay() . $tester->getErrorOutput());
             $report = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
             if ($exit === 5) {
                 self::assertStringContainsString('policy', $report['error']);
+                if ($mode === 'rule-audit' || $mode === 'mixed-audit') {
+                    self::assertStringContainsString('fixture.audit:project', $report['error']);
+                }
                 return;
             }
             self::assertSame($exit === 4 ? 1 : 0, $report['policy']['unjudged']);
+            if ($mode === 'filtered-audit') {
+                self::assertSame(1, $report['policy']['skipped']);
+                self::assertSame([], $report['violations']);
+            }
+            if ($mode === 'ordinary') {
+                self::assertSame('fixture.owner', $report['violations'][0]['channel']);
+                self::assertSame([], $report['policy']['obligations'][0]['breaches']);
+            }
             if (\in_array($mode, ['matched', 'unknown'], true)) {
                 self::assertSame('Oops', $report['policy']['obligations'][0]['breaches'][0]['message']);
                 self::assertSame('Oops', $report['violations'][0]['message']);
@@ -202,7 +219,7 @@ class EarlyFixtureRule extends AbstractRule
     public const string DOCS_PAGE = 'rules/complexity.md';
     public const int REMEDIATION_MINUTES = 1;
 
-    public function __construct(RuleOptionsInterface $options, private readonly string $mode = '')
+    public function __construct(RuleOptionsInterface $options, protected readonly string $mode = '')
     {
         parent::__construct($options);
     }
@@ -249,7 +266,23 @@ final class AuditFixtureRule extends EarlyFixtureRule
 
     public function analyze(AnalysisContext $context): array
     {
-        return [];
+        $keys = match ($this->mode) {
+            'rule-audit', 'filtered-audit' => ['first', 'second'],
+            'mixed-audit', 'ordinary' => ['first'],
+            default => [],
+        };
+        $channel = $this->mode === 'ordinary' ? self::NAME : 'fixture.audit';
+        $project = SymbolPath::forProject();
+        return array_map(static fn(string $key): Finding => new Finding(
+            Location::none(),
+            MetricSubject::aggregate($project),
+            $project,
+            self::NAME,
+            $channel,
+            $key,
+            Severity::Error,
+            occurrenceKey: OccurrenceKey::semantic('fixture', ['key' => $key]),
+        ), $keys);
     }
 }
 
@@ -307,7 +340,11 @@ final readonly class AuditFixtureValidator implements ConfigurationValidatorInte
 
     public function validate(AnalysisContext $context): array
     {
-        if (\in_array($this->mode, ['earlier', 'later', 'direct'], true)) {
+        if (\in_array($this->mode, ['earlier', 'later', 'direct', 'filtered-audit'], true)) {
+            return [];
+        }
+        if ($this->mode === 'rule-audit' || $this->mode === 'ordinary') {
+            $context->recordPolicy(self::producerRuleName(), 'audit');
             return [];
         }
         $project = SymbolPath::forProject();
