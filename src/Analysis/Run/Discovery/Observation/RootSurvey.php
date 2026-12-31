@@ -33,21 +33,34 @@ final class RootSurvey
     public static function capture(AbsolutePath $project, array $roots, InventoryBudget $budget = new InventoryBudget()): RootInventory
     {
         $survey = new self(new EntryInspector(), $budget);
-        foreach ($roots as $root) {
-            $survey->routes[$root] = RootRoute::Subtree;
-            while ($root !== '.') {
-                $root = \dirname($root);
-                if (isset($survey->routes[$root])) {
-                    break;
-                }
-                $survey->routes[$root] = RootRoute::Ancestor;
-            }
-        }
-        if ($roots !== []) {
+        if (!$survey->prepareRoutes($project, $roots)) {
+            $survey->gaps['.'] = 'Required root routes exceeded the inventory budget.';
+        } elseif ($roots !== []) {
             $survey->directory($project->value(), '.', $survey->routes['.']);
         }
 
         return new RootInventory($survey->directories, $survey->files, $survey->gaps);
+    }
+
+    /** @param list<string> $roots */
+    private function prepareRoutes(AbsolutePath $project, array $roots): bool
+    {
+        foreach ($roots as $root) {
+            $path = $root;
+            while (!isset($this->routes[$path])) {
+                if (!$this->budget->admit($project->value(), $path)) {
+                    return false;
+                }
+                $this->routes[$path] = RootRoute::Ancestor;
+                if ($path === '.') {
+                    break;
+                }
+                $path = \dirname($path);
+            }
+            $this->routes[$root] = RootRoute::Subtree;
+        }
+
+        return true;
     }
 
     private function directory(string $path, string $relative, RootRoute $route): void
@@ -58,7 +71,7 @@ final class RootSurvey
             return;
         }
         $names = $this->inspector->listBounded($path, fn(string $name): bool => $this->budget->admit($path, $name));
-        if ($names === null) {
+        if ($names === null || !$this->budget->hasHeadroom()) {
             $this->gaps[$relative] = 'Directory listing failed or exceeded the required root budget.';
             return;
         }
@@ -83,6 +96,10 @@ final class RootSurvey
 
     private function visit(string $path, string $relative, RootRoute $route): void
     {
+        if (!$this->budget->hasHeadroom()) {
+            $this->gaps[$relative] = 'Insufficient memory for the required root observation.';
+            return;
+        }
         $kind = $this->inspector->inspect($path);
         if ($kind === EntryKind::Directory) {
             $this->directory($path, $relative, $route);
@@ -94,10 +111,19 @@ final class RootSurvey
             }
             return;
         }
-        if (($kind === EntryKind::Special || $kind === EntryKind::FileLink) && !str_ends_with($relative, '.php')) {
+        if ($this->irrelevant($kind, $relative)) {
             return;
         }
         $this->gaps[$relative] = 'Cannot verify a link, special PHP entry or unreadable path.';
+    }
+
+    private function irrelevant(EntryKind $kind, string $relative): bool
+    {
+        if (str_ends_with($relative, '.php')) {
+            return false;
+        }
+
+        return $kind === EntryKind::Special || ($kind === EntryKind::FileLink && !isset($this->routes[$relative]));
     }
 
     private function file(string $path, string $relative): void

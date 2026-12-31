@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeUniverse;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectEntryPresence;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectTreeQueryInterface;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectTreeSnapshot;
+use Qualimetrix\Analysis\Run\Discovery\Selection\SelectionRoots;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\PathFactory;
 use Qualimetrix\Core\Path\RelativePath;
@@ -95,7 +96,7 @@ final readonly class ProjectTree implements ProjectTreeQueryInterface
     private function visit(AbsolutePath $path, AbsolutePath $root, array &$files, array &$unknown): bool
     {
         $relative = $this->relative($path, $root);
-        if ($relative !== null && $this->builtInFloor($relative)) {
+        if ($relative !== null && SelectionRoots::builtInFloor($relative, null)) {
             return true;
         }
         $kind = $this->inspector->inspect($path->value());
@@ -155,15 +156,5 @@ final readonly class ProjectTree implements ProjectTreeQueryInterface
         } catch (LogicException) {
             return null;
         }
-    }
-
-    private function builtInFloor(RelativePath $path): bool
-    {
-        foreach ($path->segments() as $segment) {
-            if (EntryInspector::reservedName($segment)) {
-                return true;
-            }
-        }
-        return false;
     }
 }

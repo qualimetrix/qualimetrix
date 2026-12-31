@@ -96,6 +96,46 @@ final class RootSurveyTest extends TestCase
     }
 
     #[Test]
+    public function itCannotDismissAFileLinkOnAnyRequiredDirectoryRoute(): void
+    {
+        symlink('F.php', $this->project->value() . '/src/Link');
+        foreach (['src/Link', 'src/Link/Required'] as $required) {
+            foreach ([[$required], ['src', $required], [$required, 'src'], ['.', $required]] as $roots) {
+                $inventory = RootSurvey::capture($this->project, $roots);
+                self::assertNotNull($inventory->gapAt($required));
+                self::assertNull($inventory->gapAt('src/Child'));
+            }
+        }
+        self::assertSame([], RootSurvey::capture($this->project, ['src'])->gaps);
+    }
+
+    #[Test]
+    public function itChargesEveryPrefixBeforeBuildingTheNextRoute(): void
+    {
+        $roots = array_map(static fn(int $i): string => $i . str_repeat('/a', 900), range(0, 31));
+        foreach ([new InventoryBudget(1, 1), new InventoryBudget(entries: 2), new InventoryBudget(bytes: 2048)] as $budget) {
+            $inventory = RootSurvey::capture($this->project, $roots, $budget);
+            self::assertSame([], $inventory->directories);
+            self::assertSame(['.'], array_keys($inventory->gaps));
+            self::assertNotNull($inventory->gapAt($roots[31]));
+        }
+    }
+
+    #[Test]
+    public function itKeepsCompletedSiblingsWhenTheNextListingDoesNotFit(): void
+    {
+        file_put_contents($this->project->value() . '/src2/A.php', '<?php');
+        // Three routes, two project entries, four src entries, one Child entry, one spare.
+        $budget = new InventoryBudget(entries: 11);
+        $inventory = RootSurvey::capture($this->project, ['src2', 'src'], $budget);
+        self::assertSame(['src/Child/C.php', 'src/F.php'], array_keys($inventory->files));
+        self::assertNull($inventory->gapAt('src/Empty'));
+        self::assertSame(['src2'], array_keys($inventory->gaps));
+        self::assertNotNull($inventory->gapAt('src2/A.php'));
+        self::assertFalse($budget->admit('src', 'F.php'));
+    }
+
+    #[Test]
     public function itWithholdsTheEntireListingWhenEitherLimitRunsOut(): void
     {
         foreach ([new InventoryBudget(entries: 3), new InventoryBudget(bytes: 1)] as $budget) {
