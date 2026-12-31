@@ -17,6 +17,11 @@ use Qualimetrix\Analysis\Configuration\RetiredSuppressionOptions;
  */
 final readonly class DocumentSchema
 {
+    private const array POLICY_ROOTS = [
+        ConfigSchema::RULES, ConfigSchema::PATHS, ConfigSchema::EXCLUDE, ConfigSchema::COUPLING,
+        ConfigSchema::INCLUDE_GENERATED, ConfigSchema::INCLUDE_AUTOLOAD_DEV, ConfigSchema::ARCHITECTURE,
+    ];
+
     private NodeSchema $root;
 
     /** @param list<DocumentSectionSchemaInterface> $sections */
@@ -47,9 +52,6 @@ final readonly class DocumentSchema
      */
     public static function policyEntries(array $entries): array
     {
-        return array_intersect_key($entries, array_flip([
-            ConfigSchema::RULES, ConfigSchema::PATHS, ConfigSchema::EXCLUDE, ConfigSchema::COUPLING,
-            ConfigSchema::INCLUDE_GENERATED, ConfigSchema::INCLUDE_AUTOLOAD_DEV, ConfigSchema::ARCHITECTURE,
-        ]));
+        return array_intersect_key($entries, array_flip(self::POLICY_ROOTS));
     }
 }

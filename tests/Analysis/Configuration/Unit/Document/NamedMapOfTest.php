@@ -48,6 +48,21 @@ final class NamedMapOfTest extends TestCase
     }
 
     #[Test]
+    public function itExcludesUnrelatedHistoryOnEitherSideOfALocalWrite(): void
+    {
+        $schema = self::schema(NameVocabulary::fixed(['controls']));
+        $add = SampleDocument::file(['other' => ['A' => ['warning' => 2]]]);
+        $drop = SampleDocument::file(['other' => ['A' => false]]);
+        $cli = SampleDocument::cli(['format' => 'json'], ['format' => '--format']);
+        foreach ([[$add, $drop, $cli], [$cli, $add, $drop]] as $layers) {
+            $document = DocumentComposer::compose($schema, $layers);
+            self::assertTrue($document->removals[0]['effective']);
+            self::assertSame([], $document->projectPolicy()->removals);
+            self::assertSame([], $document->projectPolicy()->origins());
+        }
+    }
+
+    #[Test]
     public function itReusesTheProjectPrefixAndPreservesEarlierDeletions(): void
     {
         $schema = self::schema(NameVocabulary::fixed(['controls']));
@@ -55,7 +70,9 @@ final class NamedMapOfTest extends TestCase
         $drop = SampleDocument::file(['rules' => ['controls' => ['A' => false]]]);
         $format = SampleDocument::cli(['format' => 'json'], ['format' => '--format']);
         $document = DocumentComposer::compose($schema, [$add, $drop, $format]);
-        self::assertSame($document, $document->projectPolicy());
+        self::assertNull($document->projectPolicy()->get('format'));
+        self::assertSame($document->removals, $document->projectPolicy()->removals);
+        self::assertCount(1, $document->projectPolicy()->origins());
         $override = SampleDocument::cli(['rules' => ['controls' => ['A' => ['warning' => 9]]]], ['rules' => '--rule-opt']);
         $document = DocumentComposer::compose($schema, [$add, $drop, $override]);
         self::assertNull($document->projectPolicy()->get('rules'));
@@ -279,6 +296,14 @@ final class NamedMapOfTest extends TestCase
             public function declaration(): SectionDeclaration
             {
                 return new SectionDeclaration('format', NodeSchema::scalar(ScalarForm::String));
+            }
+        }, new readonly class implements DocumentSectionSchemaInterface {
+            public function declaration(): SectionDeclaration
+            {
+                return new SectionDeclaration('other', NodeSchema::namedMap(
+                    NodeSchema::map(['warning' => NodeSchema::scalar(ScalarForm::Integer)]),
+                    removalNotice: 'No record to remove.',
+                ));
             }
         }]);
     }

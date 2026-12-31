@@ -415,8 +415,9 @@ compilation of the root selector sets by Run and Reporting.
   writers; the removal remains in the history and the observation fingerprint.
 - `ResolvedDocument::projectPolicy()` supplies the project inputs to policy
   and scope checks: `rules`, `architecture`, `coupling`, `paths`, `exclude`,
-  `include_generated` and `include_autoload_dev`. The first local write to
-  one of those sections forks the fold in `SectionMerge`. Later project
+  `include_generated` and `include_autoload_dev`. The first local write
+  forks the fold in `SectionMerge`. A prefix containing removals is folded
+  again from typed policy entries to isolate their history. Later project
   contributions use the same typed nodes, including imported presets.
   The projection excludes explicit CLI presets and command-line writes.
   Only the effective document is checked for sibling names and publishes

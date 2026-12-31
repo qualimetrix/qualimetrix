@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Configuration\Document\Merge;
 
-use Closure;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeSchema;
@@ -22,14 +21,10 @@ final class SectionMerge
         $this->merge = new LayerMerge();
     }
 
-    /** @param Closure(array<string, ResolvedValueInterface>): array<string, ResolvedValueInterface> $select */
-    public function projectPrefix(Closure $select): self
+    /** @return array<string, ResolvedValueInterface>|null A deletion requires replay to recover section-specific history. */
+    public function reusableSections(): ?array
     {
-        $prefix = new self($this->root);
-        $prefix->sections = $select($this->sections);
-        $prefix->merge->maps->inheritHistory($this->merge->maps);
-
-        return $prefix;
+        return $this->merge->maps->removals === [] ? $this->sections : null;
     }
 
     /** @param array<string, ResolvedValueInterface> $entries */

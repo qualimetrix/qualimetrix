@@ -28,12 +28,6 @@ final class MapMerge
 
     public function __construct(private readonly EmptyListOverrides $emptyOverrides) {}
 
-    public function inheritHistory(self $prefix): void
-    {
-        $this->removals = $prefix->removals;
-        $this->retiredWriters = $prefix->retiredWriters;
-    }
-
     public static function containsRemoval(ResolvedMap $map): bool
     {
         return array_any($map->entries(), static fn($value): bool => $value instanceof EntryRemoval

@@ -51,10 +51,10 @@ final class DocumentComposer
         foreach ($read as $index => $value) {
             $entries = $value instanceof ResolvedMapInterface ? $value->entries() : [];
             $policy = DocumentSchema::policyEntries($entries);
-            if ($policy !== [] && $layers[$index]->isInvocationOverride()) {
+            if ($entries !== [] && $layers[$index]->isInvocationOverride()) {
                 // A preset can precede imports. Preserve the shared immutable prefix,
                 // then fold later project contributions with independent history.
-                $project ??= $merge->projectPrefix(DocumentSchema::policyEntries(...));
+                $project ??= self::prefix($root, $merge, $read, $index);
             } elseif ($project !== null) {
                 $project->append($policy);
             }
@@ -62,5 +62,22 @@ final class DocumentComposer
         }
 
         return $merge->document($project?->document());
+    }
+
+    /** @param list<?ResolvedValueInterface> $read */
+    private static function prefix(NodeSchema $root, SectionMerge $merge, array $read, int $index): SectionMerge
+    {
+        $prefix = new SectionMerge($root);
+        $sections = $merge->reusableSections();
+        if ($sections !== null) {
+            $prefix->append(DocumentSchema::policyEntries($sections));
+            return $prefix;
+        }
+        foreach (\array_slice($read, 0, $index) as $value) {
+            if ($value instanceof ResolvedMapInterface) {
+                $prefix->append(DocumentSchema::policyEntries($value->entries()));
+            }
+        }
+        return $prefix;
     }
 }
