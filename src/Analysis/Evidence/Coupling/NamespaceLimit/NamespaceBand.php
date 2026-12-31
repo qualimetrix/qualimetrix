@@ -31,11 +31,17 @@ abstract readonly class NamespaceBand extends NamespaceThresholds implements Lev
     protected function comparison(?string $namespace): array
     {
         $band = $namespace === null ? $this : ($this->forNamespace($namespace) ?? $this);
+        $selection = $band->limits->selection;
         return [
             'warning' => $band->warning,
             'error' => $band->error,
             'sources' => $band->limits->sources,
-            'selector' => $band->limits->selector,
+            'selection' => [
+                'mode' => $selection->mode,
+                'source' => $selection->source,
+                'removed' => $selection->removed,
+                'selector' => $band->limits->selector,
+            ],
             ...$band->minimum(),
         ];
     }

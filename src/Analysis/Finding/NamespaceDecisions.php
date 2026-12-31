@@ -68,6 +68,10 @@ final readonly class NamespaceDecisions
         }
         $channel = new FindingChannel($code);
         $selection = ($this->selection)($channel, $level);
+        $band = $watch->bandFor($producer) ?? $target->decisionBand($namespace);
+        if ($selection['state'] === 'selected' && $band->outside) {
+            $selection = ['state' => 'outside', 'cause' => 'no-matching-limit'];
+        }
         $selected = $selection['state'] === 'selected';
 
         return new NamespaceDecision(
@@ -75,7 +79,7 @@ final readonly class NamespaceDecisions
             $channel,
             $selection,
             $measurement,
-            $watch->bandFor($producer) ?? $target->decisionBand($namespace),
+            $band,
             $selected ? $watch->failureFor($code) : null,
             $selected ? $watch->evaluationFor($code) : null,
         );

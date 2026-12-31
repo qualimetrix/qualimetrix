@@ -277,7 +277,9 @@ a baseline skips that step.
 subject's decisions and exclusion evidence. `ExplanationAnswer` assembles
 one typed document for JSON and text. `AnswerDelivery` normalizes nested values and backed enums before `PublishedUtf8` repairs any invalid bytes. `CurrentReading` describes the current
 measurement in text. `ControlExplanation` joins each observed namespace
-control to the matching identity, including quiet controls. The baseline
+control to the matching identity, including quiet controls. It renders the
+observed mode, writer, effective removals and ignored fallback without
+matching namespace selectors. The baseline
 service owns the ceiling and the reasons it cannot compare an entry.
 
 `Invocation/CommandDefinition` owns declared command forms and help visibility;

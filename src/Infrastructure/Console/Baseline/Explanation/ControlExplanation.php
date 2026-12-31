@@ -85,6 +85,7 @@ final readonly class ControlExplanation implements JsonSerializable
             'complete' => $this->complete,
             'selection' => $this->decision->selection['state'],
             'cause' => $this->decision->selection['cause'],
+            ...$this->selectionDocument(),
             'eligibility' => $this->eligibility,
             'gate' => $this->decision->failure['gate'] ?? null,
             'reason' => $this->reason,
@@ -108,6 +109,25 @@ final readonly class ControlExplanation implements JsonSerializable
         ];
     }
 
+    /** @return array<string, mixed> */
+    private function selectionDocument(): array
+    {
+        $selection = $this->decision->band->selection;
+        if ($selection === null) {
+            return [];
+        }
+        $removed = [];
+        foreach ($selection['removed'] as $selector => $source) {
+            $removed[] = ['selector' => $selector, 'source' => AnswerDelivery::sourceDocument($source)];
+        }
+        return [
+            'mode' => $selection['mode'],
+            'modeSource' => AnswerDelivery::sourceDocument($selection['source']),
+            'removed' => $removed,
+            'fallbackIgnored' => $this->decision->band->outside,
+        ];
+    }
+
     /** @return iterable<string> */
     public function lines(): iterable
     {
@@ -115,7 +135,7 @@ final readonly class ControlExplanation implements JsonSerializable
         $selection = $this->decision->selection;
         $value = $this->decision->value;
         yield 'own:           ' . ($value === null ? 'missing' : self::number($value)) . ($this->complete ? '' : ' (partial)');
-        yield 'selection:     ' . $selection['state'] . ($selection['cause'] === null ? '' : ' — ' . $selection['cause']);
+        yield 'selection:     ' . $selection['state'] . ($selection['cause'] === null ? '' : ' — ' . AnswerDelivery::sourceText($selection['cause']));
         yield 'eligibility:   ' . $this->eligibility . ($this->reason === null ? '' : ' — ' . ($failure === null ? '' : $failure['gate'] . ': ') . $this->reason);
         yield from $this->limits();
         yield from $this->outcome();
@@ -125,6 +145,12 @@ final readonly class ControlExplanation implements JsonSerializable
     private function limits(): iterable
     {
         $band = $this->decision->band;
+        if ($band->selection !== null) {
+            yield 'mode:          ' . $band->selection['mode'] . ' (' . AnswerDelivery::sourceText($band->selection['source']) . ')';
+            foreach ($band->selection['removed'] as $selector => $source) {
+                yield 'removed:       ' . $selector . ' (' . AnswerDelivery::sourceText($source) . ')';
+            }
+        }
         if ($band->minClassCount !== null) {
             yield 'minimum:       ' . $band->minClassCount . ' own classes';
         }
@@ -132,7 +158,8 @@ final readonly class ControlExplanation implements JsonSerializable
             yield 'minimum:       ' . $band->minTypeCount . ' own types';
             yield 'include:       ' . ($band->includeNamespaces === [] ? 'project namespaces' : implode(', ', $band->includeNamespaces));
         }
-        yield ($this->applied ? 'applied:       ' : 'configured:    ') . ($band->selector ?? 'fallback')
+        $label = $this->applied ? 'applied:       ' : 'configured:    ';
+        yield ($band->outside ? 'ignored:       ' : $label) . ($band->selector ?? 'fallback')
             . ' warning=' . self::number($band->warning) . ' (' . AnswerDelivery::sourceText($band->sources['warning']) . ')'
             . ' error=' . self::number($band->error) . ' (' . AnswerDelivery::sourceText($band->sources['error']) . ')';
     }

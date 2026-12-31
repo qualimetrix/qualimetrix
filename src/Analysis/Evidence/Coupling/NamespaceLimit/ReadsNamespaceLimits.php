@@ -28,7 +28,9 @@ trait ReadsNamespaceLimits
     public static function fromResolved(ResolvedRuleOptionValues $config): static
     {
         $band = ThresholdPair::fromResolved($config, RuleOptionSurface::bandFor(self::class, 'threshold'), self::WARNING, self::ERROR);
-        $selection = new NamespaceSelection($config->text('selection', 'all'), $config->writtenBy('selection'), $config->removedEntries('limits'));
+        $writers = $config->node('selection')?->contributors() ?? [];
+        $source = $writers === [] ? 'default' : $writers[array_key_last($writers)]->origin;
+        $selection = new NamespaceSelection($config->text('selection', 'all'), $source, $config->removedEntries('limits'));
         $limits = NamespaceLimits::read($config->map('limits'), $config->node('warning'), $config->node('error'), $selection);
         return static::configured($config, $band->integerWarning(), $band->integerError(), $limits);
     }
