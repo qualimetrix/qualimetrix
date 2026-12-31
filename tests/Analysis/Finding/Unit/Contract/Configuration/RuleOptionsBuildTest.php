@@ -8,7 +8,7 @@ use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument;
+use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Pipeline\CommandLinePathWrite;
 use Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationResolutionRequest;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
@@ -54,17 +54,21 @@ use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
 final class RuleOptionsBuildTest extends TestCase
 {
     #[Test]
-    public function itPassesTheInvocationDocumentAndResolvedEnablementToOptedInOptions(): void
+    public function itPassesTheSelectedSectionAndResolvedEnablementToOptedInOptions(): void
     {
         $metadata = [
             new RuleMetadata('fixture.policy', DocumentFixtureOptions::class, '', [], false),
             new RuleMetadata(GotoRule::NAME, CodeSmellOptions::class, '', [], false),
         ];
-        $ready = ResolvedOptionsFixture::ready(FindingConfiguration::none(), $metadata, disabled: ['fixture.policy']);
+        $document = ResolvedOptionsFixture::document([
+            ['source' => 'config', 'values' => ['rules' => [GotoRule::NAME => ['enabled' => true]], 'disabled_rules' => ['fixture.policy']]],
+        ], AbsolutePath::fromString('/project'), $metadata);
+        $ready = ResolvedOptionsFixture::ready(FindingConfiguration::fromDocument($document), $metadata);
         $policy = $ready->resolvedOptions?->for('fixture.policy');
         self::assertInstanceOf(DocumentFixtureOptions::class, $policy);
         self::assertFalse($policy->isEnabled());
-        self::assertSame($ready->document, $policy->document);
+        self::assertSame($ready->document->get('rules'), $policy->effective);
+        self::assertSame($ready->document->projectPolicy()->get('rules'), $policy->project);
         self::assertInstanceOf(CodeSmellOptions::class, $ready->resolvedOptions?->for(GotoRule::NAME));
     }
 
@@ -615,11 +619,16 @@ final readonly class DocumentFixtureOptions implements DocumentRuleOptionsInterf
 {
     use EnablementOptionsTrait;
 
-    public function __construct(private bool $enabled, public ?ResolvedDocument $document = null) {}
+    public function __construct(private bool $enabled, public ?ResolvedValueInterface $project = null, public ?ResolvedValueInterface $effective = null) {}
 
-    public static function fromDocument(ResolvedRuleOptionValues $config, ResolvedDocument $document): self
+    public static function sectionKey(): string
     {
-        return new self(self::fromResolved($config)->isEnabled(), $document);
+        return 'rules';
+    }
+
+    public static function fromDocument(ResolvedRuleOptionValues $config, ?ResolvedValueInterface $project, ?ResolvedValueInterface $effective): self
+    {
+        return new self(self::fromResolved($config)->isEnabled(), $project, $effective);
     }
 
     public function getSeverity(int|float $value): ?Severity

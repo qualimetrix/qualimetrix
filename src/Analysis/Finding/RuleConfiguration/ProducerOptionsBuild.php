@@ -57,9 +57,16 @@ final readonly class ProducerOptionsBuild
             ->withEnabled($stated->isEnabled($ruleName));
         try {
             $suppression = $this->suppression($ruleName, $values);
-            $options = is_a($optionsClass, DocumentRuleOptionsInterface::class, true)
-                ? $optionsClass::fromDocument($values, $configuration->document)
-                : $optionsClass::fromResolved($values);
+            if (is_a($optionsClass, DocumentRuleOptionsInterface::class, true)) {
+                $section = $optionsClass::sectionKey();
+                $options = $optionsClass::fromDocument(
+                    $values,
+                    $configuration->document->projectPolicy()->roots()[$section] ?? null,
+                    $configuration->document->roots()[$section] ?? null,
+                );
+            } else {
+                $options = $optionsClass::fromResolved($values);
+            }
             return [$options, $suppression];
         } catch (RuleOptionRefusal $refusal) {
             self::refuseValue($configuration, $ruleName, $refusal);

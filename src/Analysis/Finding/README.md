@@ -454,8 +454,9 @@ document is named in one refusal.
 `RuleOptionsBuild::build()` constructs options even for inactive producers.
 It calls `fromResolved(ResolvedRuleOptionValues)` by default. Producers owning
 policy outside `rules` can implement `Contract/Rule/DocumentRuleOptionsInterface`
-to receive `fromDocument(ResolvedRuleOptionValues, ResolvedDocument)` instead.
-Read project inputs through `$document->projectPolicy()` before comparing overrides.
+to declare their `sectionKey()` and receive `fromDocument` with the rule values,
+the section as authored by the project and its effective value. Both section
+nodes retain their own writers and can be absent independently.
 The builder projects typed suppression values and names every rule whose options
 are refused, one refusal per rule. `conclude()` adds each cell's option activity,
 refuses contradictory, empty, dead, outside-filter or explicitly muted enables,
