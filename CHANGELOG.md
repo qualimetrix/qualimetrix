@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Breaking
 
 - PHP adapters: add the optional fourth argument `?string $explainSubject = null` to `AnalysisPipelineInterface::analyze()` and forward it to observe one subject. Implement `BaselineRunInterface::explain(input, output, subject)` for partial reads; keep `measure()` complete-only for writers.
+- PHP callers constructing `RuleExecutionResult`: replace `executionIdentity: $id` with `execution: ['identity' => $id, 'decisions' => []]`. This keeps observed decisions tied to the execution that produced them. Omit the argument for a combined result.
 - PHP snapshot readers: add `valuesForSubject` and `valuesForDefinition` to `ImageSessionInterface` to support indexed questions. Return the same value tuples as `measurements('values')`, ordered by definition for a subject and by descending numeric index then subject for a definition.
 - Plain `check` no longer saves history to avoid the extra memory cost. Use `check --snapshot` for the same configured run (no paths, Git report or baseline), or `snapshot:create` for a separate run. `--no-snapshot` remains valid.
 - `check --snapshot` and all `snapshot:*` commands now require CLI `ext-sqlite3` (SQLite 3.31.0+) for indexed storage. History still recognises old pins but does not convert JSONL snapshots. Use the creating build or recapture the original inputs under a new ID.

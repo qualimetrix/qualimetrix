@@ -1,1 +1,2 @@
 case	surface	file	reason
+health	explain:ns:Corpus\Health\Engine	declared-exact-surfaces/f076e24640f02e163b1de2e1d2e6f576.diff	Show measured scope and Ce, CBO and distance decisions alongside existing namespace boundaries.
