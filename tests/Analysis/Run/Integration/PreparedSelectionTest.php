@@ -38,6 +38,7 @@ use Qualimetrix\Analysis\Run\Discovery\Observation\SelectedCandidate;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionChecks;
 use Qualimetrix\Analysis\Run\Discovery\ProjectFiles;
 use Qualimetrix\Analysis\Run\Discovery\ProjectWalk;
+use Qualimetrix\Analysis\Run\Discovery\RemovedNamespaceSurvey;
 use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
 use Qualimetrix\Analysis\Run\Observation\Roster\RosterCapture;
 use Qualimetrix\Analysis\Run\Observation\SelectionScope;
@@ -197,6 +198,101 @@ final class PreparedSelectionTest extends TestCase
         self::assertSame($payload === 'Client.php' ? ProjectScopeState::Narrowed : ProjectScopeState::Covered, $state);
         $this->assertSourceProof($manifest, ['paths' => ['src', 'linked.php']], 2, true);
         $this->assertSourceProof($manifest, ['include_generated' => false], 2, true);
+    }
+
+    #[Test]
+    #[TestWith(['vendor/pkg', 'files', 'autoload'])]
+    #[TestWith(['src/vendor/pkg', 'files', 'autoload'])]
+    #[TestWith(['node_modules/pkg', 'files', 'autoload-dev'])]
+    #[TestWith(['vendor/pkg', 'classmap', 'autoload'])]
+    #[TestWith(['src/.git/pkg', 'classmap', 'autoload'])]
+    #[TestWith(['lib/pkg', 'classmap', 'autoload'])]
+    public function itRequiresAnObservedRouteForDeclaredRoots(string $directory, string $kind, string $section): void
+    {
+        mkdir($this->dir . '/' . $directory, 0o700, true);
+        file_put_contents($this->dir . '/' . $directory . '/Consumer.php', '<?php namespace Other; class Consumer { public \App\A $a; }');
+        $link = $kind === 'files' ? 'linked.php' : 'shared';
+        symlink($directory . ($kind === 'files' ? '/Consumer.php' : ''), $this->dir . '/' . $link);
+        $manifest = ['autoload' => ['psr-4' => ['App\\' => 'src']]];
+        $manifest[$section][$kind] = [$link];
+        $config = ['include_autoload_dev' => $section === 'autoload-dev'];
+        $state = $this->assertSourceProof($manifest, ['paths' => ['src'], ...$config], 1, false);
+        self::assertSame($directory === 'lib/pkg' ? ProjectScopeState::Narrowed : ProjectScopeState::Covered, $state);
+        $this->assertSourceProof($manifest, ['paths' => ['src', $link], ...$config], 2, true);
+        $this->assertSourceProof($manifest, $config, 2, true);
+        $this->assertSourceProof($manifest, ['paths' => ['src', $directory], ...$config], 2, true);
+    }
+
+    #[Test]
+    public function itRequiresThePhysicalSourceRegardlessOfAliasOrPublishedBasename(): void
+    {
+        mkdir($this->dir . '/vendor/lib', 0o700, true);
+        file_put_contents($this->dir . '/vendor/lib/Consumer.php', '<?php namespace Other; class Consumer {}');
+        file_put_contents($this->dir . '/src/Consumer.php', '<?php namespace App; class Consumer {}');
+        symlink('vendor/lib/Consumer.php', $this->dir . '/linked.php');
+        symlink('src/Consumer.php', $this->dir . '/different.php');
+        $manifest = ['autoload' => ['psr-4' => ['App\\' => 'src'], 'files' => ['linked.php']]];
+        $this->assertSourceProof($manifest, ['paths' => ['src', 'different.php']], 2, false);
+        $this->assertSourceProof($manifest, ['paths' => ['src', 'linked.php', 'vendor/lib']], 3, true);
+        $this->assertSourceProof($manifest, ['paths' => ['src', 'vendor/lib']], 3, true);
+    }
+
+    #[Test]
+    public function itKeepsTheSurveyOfAnExcludedRegularFileRootSeparateFromRouteGaps(): void
+    {
+        file_put_contents($this->dir . '/src/C.php', '<?php namespace Other; class C {}');
+        file_put_contents($this->dir . '/composer.json', json_encode([
+            'autoload' => ['psr-4' => ['App\\' => 'src'], 'files' => ['src/C.php']],
+        ], \JSON_THROW_ON_ERROR));
+        $this->fixture = PreparedAnalysis::start(AbsolutePath::fromString($this->dir), [], [
+            'paths' => ['src'],
+            'exclude' => [['exact' => 'src/C.php']],
+            'suppress_namespaces' => [['exact' => 'Other']],
+        ]);
+        $run = $this->fixture->prepared()->runConfiguration;
+        $scope = $run->projectScope->withDiscoveredFiles($this->files->discover($run))->judgement();
+        self::assertTrue($scope->judgesProjectAbsence());
+        self::assertTrue($scope->judgesExactNamespace('Typo'));
+        self::assertFalse($scope->judgesExactNamespace('Other'));
+        self::assertFalse($scope->judgesProjectMeasurement());
+    }
+
+    #[Test]
+    #[TestWith(['Consumer.data', false])]
+    #[TestWith(['Consumer.data', true])]
+    #[TestWith(['Consumer.php', false])]
+    #[TestWith(['Consumer.php', true])]
+    public function itUsesPreFilterIdentityForSurveyedGeneratedLinks(string $payload, bool $explicit): void
+    {
+        mkdir($this->dir . '/lib');
+        file_put_contents($this->dir . '/lib/' . $payload, "<?php\n// @generated\nnamespace Other; class Consumer {}");
+        symlink('lib/' . $payload, $this->dir . '/linked.php');
+        file_put_contents($this->dir . '/composer.json', json_encode([
+            'autoload' => ['psr-4' => ['App\\' => 'src'], 'files' => ['linked.php']],
+        ], \JSON_THROW_ON_ERROR));
+        $this->fixture = PreparedAnalysis::start(AbsolutePath::fromString($this->dir), [], [
+            'suppress_namespaces' => [['exact' => 'Other'], ['exact' => 'Typo']],
+            ...($explicit ? ['paths' => ['src', 'linked.php']] : []),
+        ]);
+        $run = $this->fixture->prepared()->runConfiguration;
+        $preparation = $this->fixture->container()->get(RunPreparation::class);
+        self::assertInstanceOf(RunPreparation::class, $preparation);
+        [$prepared] = $preparation->prepare($run);
+        self::assertSame(1, $prepared->coverage->generatedExcludedFilesCount());
+        $scope = $prepared->context->projectScope;
+        self::assertTrue($scope->judgesProjectAbsence());
+        self::assertTrue($scope->removedCodeIsKnown());
+        self::assertFalse($scope->judgesExactNamespace('Other'));
+        self::assertTrue($scope->judgesExactNamespace('Typo'));
+        self::assertTrue($scope->judgesNamespaceSubtree('Typo'));
+        self::assertFalse($scope->judgesProjectMeasurement());
+
+        $files = $this->files->discover($run, new RemovedNamespaceSurvey(reads: 0));
+        $unknown = $run->projectScope->withDiscoveredFiles($files)->judgement();
+        self::assertFalse($unknown->removedCodeIsKnown());
+        self::assertFalse($unknown->judgesExactNamespace('Typo'));
+        self::assertFalse($unknown->judgesNamespaceSubtree('Typo'));
+        self::assertFalse($unknown->judgesProjectMeasurement());
     }
 
     #[Test]

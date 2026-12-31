@@ -114,9 +114,12 @@ The comparison travels separately from the published Composer scope state.
 It requires a PSR-4 directory in the selected production or development
 roots. A failed resolution withholds proof unless the OS confirms absence
 (`ENOENT`); without POSIX access checks or under `open_basedir` an unresolved
-target stays unknown. For a PHP link whose physical name loses the PHP
-extension, compare the eligible input's captured route with the declared
-target before `withoutReplay()` releases the candidate index.
+target stays unknown. `DeclaredRoots` checks physical directories against
+actual run and outside visits, and PHP files against the published candidates
+and confirmed aliases before generated filtering. A selected prefix alone
+cannot prove traversal. Authored removals go through the namespace survey;
+generated candidates count as reached but can still hide declarations or
+dependencies. Measure before `withoutReplay()` releases the candidate index.
 
 Private `ManifestScopeEvidence` interprets the already captured Composer facts
 and autoload-development policy. `ProjectScopeCoverage` retains the one reader,

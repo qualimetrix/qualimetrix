@@ -20,6 +20,7 @@ final readonly class SelectionRoots
         private ExcludeSelectorLedger $ledger,
         private FileAliases $aliases,
         private RootAddresses $addresses,
+        public DeclaredRoots $declared,
     ) {}
 
     /** Retain the immutable route checks without the selector ledger. */

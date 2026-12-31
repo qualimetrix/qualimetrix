@@ -74,7 +74,7 @@ final class RootCapture
     }
 
     /** @param list<array{AbsolutePath, EntryKind, ?RelativePath}> $roots */
-    public function finish(array $roots, ExcludeSelectorLedger $ledger): ?SelectionRoots
+    public function finish(array $roots, ExcludeSelectorLedger $ledger, DeclaredRoots $declared): ?SelectionRoots
     {
         if ($this->uncertain || $roots === []) {
             return null;
@@ -92,7 +92,7 @@ final class RootCapture
         $aliases = new FileAliases($project, $this->names, $this->selected);
         $addresses = new RootAddresses($this->addresses, $this->links);
 
-        return new SelectionRoots($directories, $files, $ledger, $aliases, $addresses);
+        return new SelectionRoots($directories, $files, $ledger, $aliases, $addresses, $declared);
     }
 
     /** @param array<string, true> $files */

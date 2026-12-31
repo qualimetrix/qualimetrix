@@ -33,39 +33,6 @@ final readonly class ProjectSourceSelection
         }
 
         return $state === ProjectScopeState::Covered && $universe->namespaceMapUsable && $files->skippedEntries === []
-            && self::includesNamedPhpTargets($universe, $files) ? true : null;
-    }
-
-    /** @return array<string, true> Named PHP links that a walk of their canonical targets ignores. */
-    private static function namedPhpTargets(ProjectScopeUniverse $universe): array
-    {
-        $required = [];
-        foreach ($universe->denominator as $row) {
-            $physical = $row['path']->value();
-            if (str_ends_with(rtrim($row['target'], '/'), '.php') && !str_ends_with($physical, '.php') && !$row['path']->isDirectory()) {
-                $required[$physical] = true;
-            }
-        }
-        return $required;
-    }
-
-    private static function includesNamedPhpTargets(ProjectScopeUniverse $universe, DiscoveredProjectFiles $files): bool
-    {
-        $required = self::namedPhpTargets($universe);
-        if ($required === []) {
-            return true;
-        }
-        $routes = $files->candidates->sources?->roots->addresses();
-        if ($routes === null) {
-            return false;
-        }
-        foreach ($files->eligibleFiles as $file) {
-            $input = $file->getPathname();
-            if ($routes->links[$input] ?? false) {
-                unset($required[$routes->addresses[$input]]);
-            }
-        }
-
-        return $required === [];
+            && $files->candidates->sources?->coversDeclaredRoots === true ? true : null;
     }
 }
