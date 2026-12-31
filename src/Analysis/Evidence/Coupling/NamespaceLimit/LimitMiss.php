@@ -30,12 +30,17 @@ final readonly class LimitMiss
 
     public function reachable(AnalysisContext $context): bool
     {
-        $head = $this->limit->pattern->definition->value;
-        $scope = $context->projectScope;
         return $context->collectionComplete && $context->namespaceTree !== null
-            && ($scope->namespaceHeads['declared'] ?? false)
-            && ($scope->namespaceHeads['available'][$head] ?? false)
-            && $scope->judgesBesideRemovedCode();
+            && $this->hasRootEvidence($context)
+            && $context->projectScope->judgesBesideRemovedCode();
+    }
+
+    private function hasRootEvidence(AnalysisContext $context): bool
+    {
+        $head = $this->limit->pattern->definition->value;
+        $heads = $context->projectScope->namespaceHeads;
+
+        return ($heads['declared'] ?? false) && ($heads['available'][$head] ?? false);
     }
 
     public function judged(AnalysisContext $context, NamespaceRoster $roster): bool
@@ -54,14 +59,13 @@ final readonly class LimitMiss
     public function gap(AnalysisContext $context, NamespaceRoster $roster): string
     {
         $scope = $context->projectScope;
-        $head = $this->limit->pattern->definition->value;
         if (!$context->collectionComplete || !$roster->complete || $context->namespaceTree === null) {
             return 'The declaration inventory is incomplete. Check parse and file access errors.';
         }
         if ($scope->projectSourcesChanged()) {
             return 'Rerun without CLI overrides for paths, exclusions, generated files, autoload-dev or presets.';
         }
-        if (!($scope->namespaceHeads['available'][$head] ?? false) || !($scope->namespaceHeads['declared'] ?? false)) {
+        if (!$this->hasRootEvidence($context)) {
             return 'Check the PSR-4 mappings for this selector and access to their directories, including autoload-dev.';
         }
         if ($scope->withheldBy() !== []) {
