@@ -62,7 +62,7 @@ final readonly class LimitMiss
             return 'Check the PSR-4 mappings for this selector and access to their directories, including autoload-dev.';
         }
         if ($scope->projectSourcesChanged()) {
-            return 'Rerun with the configured project paths to check this selector.';
+            return 'Rerun without CLI overrides for paths, exclusions, generated files, autoload-dev or presets.';
         }
         return 'Check paths, exclude and include_generated for omitted sources that could match this selector.';
     }

@@ -142,6 +142,10 @@ final class EfferentLimitIntegrationTest extends TestCase
         self::assertSame(1, $narrow['policy']['evaluated']);
         self::assertSame(2, $narrow['policy']['skipped']);
         self::assertSame(1, $narrow['policy']['unjudged']);
+        $filtered = $this->qmx(CheckCommand::class, $input + ['--exclude' => ['exact:extra/Client.php']], 0);
+        $rows = array_column($filtered['policy']['obligations'], null, 'key');
+        self::assertSame('unjudged', $rows['selector:exact:Other']['state']);
+        self::assertStringContainsString('exclusions', $rows['selector:exact:Other']['reasons'][0]);
         $measurements = array_filter($narrow['policy']['obligations'], static fn(array $item): bool => $item['key'] === 'measurement');
         self::assertSame(['coupling.cbo' => 2, 'coupling.ce' => 3], array_column($measurements, 'outside', 'owner'));
         $text = $this->qmx(CheckCommand::class, ['paths' => ['src'], '--format' => 'text', '--fail-on' => 'none'], 0);
