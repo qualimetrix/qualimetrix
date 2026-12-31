@@ -643,6 +643,8 @@ execution. `PopulationSession` creates a `PolicyLedger` for a full execution.
 Check `AnalysisContext::expectsPolicy` before recording one final `recordPolicy`
 answer. A rule can answer for itself and its explicitly hosted producers. A
 validator can answer only for its producer on its own declared audit channels.
+Return selected policy audit findings exclusively from `validate()`. Returning
+one from `analyze()` fails execution before the two lists are combined.
 For each selected audit coordinate, pass the same `Finding` instances to
 `recordPolicy` and return them from `validate()`, including each occurrence
 exactly once. Order may differ. Supply unresolved reasons alongside known

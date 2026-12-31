@@ -52,9 +52,24 @@ final class PolicyLedger
         $this->owners = $owners;
     }
 
-    public function leaveRule(): void
+    /** @param list<Finding> $findings */
+    public function verifyRule(array $findings): void
     {
+        $audit = array_find($findings, $this->isSelectedAudit(...));
+        if ($audit !== null) {
+            throw new LogicException(\sprintf(
+                'Rule "%s" returned a policy audit finding on %s:%s. Only its validator may publish this finding.',
+                $this->owners[0],
+                $audit->code,
+                $audit->level()->value,
+            ));
+        }
         $this->owners = [];
+    }
+
+    private function isSelectedAudit(Finding $finding): bool
+    {
+        return isset($this->audits[$finding->code][$finding->level()->value]);
     }
 
     /** @param list<string> $channels */
@@ -67,7 +82,7 @@ final class PolicyLedger
     /** @param list<Finding> $findings */
     public function verifyValidator(array $findings): void
     {
-        $returned = array_filter($findings, fn(Finding $finding): bool => isset($this->audits[$finding->code][$finding->level()->value]));
+        $returned = array_filter($findings, $this->isSelectedAudit(...));
         $expected = array_map(spl_object_id(...), $this->recorded);
         $actual = array_map(spl_object_id(...), $returned);
         sort($expected);

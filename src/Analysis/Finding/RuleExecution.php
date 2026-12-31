@@ -55,7 +55,7 @@ final class RuleExecution implements RuleExecutionInterface
             $profiler->start($spanName, 'rules');
             $population->policy?->enterRule($this->materialization->policyOwners($ruleName));
             $ruleFindings = $rule->analyze($context);
-            $population->policy?->leaveRule();
+            $population->policy?->verifyRule($ruleFindings);
             $this->publication->prepareSnapshot();
             foreach ($this->materialization->validatorsFor($ruleName) as $validator) {
                 $ruleFindings = [...$ruleFindings, ...$this->validate($validator, $context, $population->policy)];
