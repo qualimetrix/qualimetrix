@@ -45,7 +45,7 @@ final class RequiredRootsTest extends TestCase
         ]);
         self::assertSame(['external'], $document->get('architecture', 'required_roots', 'src')?->plain());
         $view = (new ArchitectureConfigurationFactory())->fromResolved($document)->views->get('default');
-        $policy = $view->requiredRoots;
+        $policy = $view->declarations->requiredRoots;
         self::assertEquals(RequiredRootsDecoder::fromSection($document->get('architecture'))['default'], $policy);
         self::assertSame(['.' => ['app'], 'src' => ['external'], 'src/B' => ['app', 'external']], $policy->roots);
         self::assertSame(['src/A.php' => 'new', 'src/B/β.php' => 'generated'], $policy->exceptions);
@@ -57,7 +57,7 @@ final class RequiredRootsTest extends TestCase
         self::assertSame('src', $policy->deepestRoot('src/BB/X.php'));
         self::assertSame('.', $policy->deepestRoot('Src/B/X.php'));
         self::assertSame('.', $policy->deepestRoot('X.php'));
-        self::assertSame($policy, $view->withExpansion([], new TemplateEvidence(), new ClassContextFactory())->requiredRoots);
+        self::assertSame($policy, $view->withExpansion([], new TemplateEvidence(), new ClassContextFactory())->declarations->requiredRoots);
         self::assertSame(['src' => ['external']], RequiredRootsDecoder::fromSection($document->projectPolicy()->get('architecture'))['default']->roots);
     }
 
@@ -74,7 +74,7 @@ final class RequiredRootsTest extends TestCase
         $views = (new ArchitectureConfigurationFactory())->fromResolved($document)->views;
         $policies = RequiredRootsDecoder::fromSection($document->get('architecture'));
         foreach (['roles', 'api'] as $name) {
-            self::assertEquals($policies[$name], $views->get($name)->requiredRoots);
+            self::assertEquals($policies[$name], $views->get($name)->declarations->requiredRoots);
         }
         self::assertSame(['src/A.php' => 'generated'], $policies['roles']->exceptions);
         self::assertSame(['src/A.php' => 'legacy'], $policies['api']->exceptions);

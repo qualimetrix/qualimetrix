@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\View;
 
 use LogicException;
-use Qualimetrix\Analysis\Configuration\Contract\Document\ConfiguredValueWriters;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\TemplateEvidence;
@@ -54,13 +53,6 @@ final readonly class ViewDefinition
      *                                                                    {@code $registry->definitions()}.
      * @param TemplateEvidence $templates What templates observed beyond the
      *                                    concrete layers they became.
-     * @param ConfiguredValueWriters|null $layerWriters The sources that wrote the
-     *                                                  {@code layers} list. A list
-     *                                                  is replaced whole by the last
-     *                                                  layer that writes it, so one
-     *                                                  set serves every declaration.
-     *                                                  Null when unknown: the
-     *                                                  findings then name no author.
      */
     public function __construct(
         private LayerRegistry $registry,
@@ -68,9 +60,8 @@ final readonly class ViewDefinition
         private CoverageMode $coverage,
         ?array $entries = null,
         public TemplateEvidence $templates = new TemplateEvidence(),
-        public ?ConfiguredValueWriters $layerWriters = null,
+        public ViewDeclarations $declarations = new ViewDeclarations(),
         private ?NamedView $named = null,
-        public RequiredRoots $requiredRoots = new RequiredRoots(),
     ) {
         $this->entries = $entries ?? $registry->definitions();
         $this->hasEncapsulation = array_any($this->entries, static fn($entry): bool => $entry->encapsulation->isActive());
@@ -174,7 +165,9 @@ final readonly class ViewDefinition
      */
     public function layerWritersSentence(): string
     {
-        return $this->layerWriters === null ? '' : ' ' . $this->layerWriters->sentence();
+        $writers = $this->declarations->layerWriters;
+
+        return $writers === null ? '' : ' ' . $writers->sentence();
     }
 
     /**
@@ -252,9 +245,8 @@ final readonly class ViewDefinition
             coverage: $this->coverage,
             entries: $this->entries,
             templates: $templates,
-            layerWriters: $this->layerWriters,
+            declarations: $this->declarations,
             named: $this->named,
-            requiredRoots: $this->requiredRoots,
         );
     }
 }

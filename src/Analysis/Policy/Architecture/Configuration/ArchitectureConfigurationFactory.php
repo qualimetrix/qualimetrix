@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Configuration;
 
-use InvalidArgumentException;
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument;
 
@@ -12,13 +11,11 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureConfigurationWarning;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
 use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRoots;
 use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRootsDecoder;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDeclarations;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 
@@ -173,11 +170,11 @@ final class ArchitectureConfigurationFactory
     {
         $layers = $section->child('layers');
         $entries = $this->layersValidator->validate($layers);
-        $initialRegistry = self::buildInitialRegistry($entries, $layers);
+        $declared = new DeclaredLayers($entries, $layers);
 
         $localWarnings = [];
         $allow = $section->child('allow');
-        $names = self::collectAllReferenceableNames($entries);
+        $names = $declared->names;
         $allowEntries = $this->allowValidator->validate(
             $allow,
             $names,
@@ -197,12 +194,11 @@ final class ArchitectureConfigurationFactory
         }
 
         $view = new ViewDefinition(
-            registry: $initialRegistry,
+            registry: $declared->registry,
             policy: new LayerPolicy($allowEntries, $provenAcyclic, ReachValidator::bans($section->child('forbid_reach'), $names)),
             coverage: $coverage,
             entries: $entries,
-            requiredRoots: $roots,
-            layerWriters: $layers->isWritten() ? $layers->writers() : null,
+            declarations: new ViewDeclarations($roots, $layers->isWritten() ? $layers->writers() : null),
             named: $section->path === [ArchitectureSection::KEY] ? null : new NamedView(
                 $name,
                 $acyclic,
@@ -212,49 +208,5 @@ final class ArchitectureConfigurationFactory
         $this->exactAllowCycleValidator->refuseIdleMark($view->policy(), $view->hasTemplates() ? null : $names, $allow, $section->child('acyclic'));
 
         return $view;
-    }
-
-    /**
-     * Builds the registry seeded with the static-only subset of entries.
-     * Templates are deferred to {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage}
-     * (runtime expansion); if the config has no templates the registry is
-     * already the final one and {@see ViewDefinition::hasTemplates()}
-     * returns false.
-     *
-     * @param list<LayerDefinition|TemplateLayerDefinition> $entries
-     */
-    private static function buildInitialRegistry(array $entries, SectionSpot $layers): LayerRegistry
-    {
-        $staticLayers = [];
-        foreach ($entries as $entry) {
-            if ($entry instanceof LayerDefinition) {
-                $staticLayers[] = $entry;
-            }
-        }
-
-        try {
-            return new LayerRegistry($staticLayers);
-        } catch (InvalidArgumentException $e) {
-            throw $layers->refusal(\sprintf('%s: %s', $layers->display(), $e->getMessage()));
-        }
-    }
-
-    /**
-     * Static layer names and the name templates of template layers. An exact
-     * selector may name either a static layer or an instance one of the
-     * templates could produce.
-     *
-     * @param list<LayerDefinition|TemplateLayerDefinition> $entries
-     *
-     * @return list<string>
-     */
-    private static function collectAllReferenceableNames(array $entries): array
-    {
-        $names = [];
-        foreach ($entries as $entry) {
-            $names[] = $entry instanceof LayerDefinition ? $entry->name() : $entry->nameTemplate();
-        }
-
-        return $names;
     }
 }
