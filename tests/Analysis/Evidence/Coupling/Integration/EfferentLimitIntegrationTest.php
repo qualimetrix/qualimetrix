@@ -559,6 +559,28 @@ final class EfferentLimitIntegrationTest extends TestCase
     }
 
     #[Test]
+    public function itDistinguishesAnOmittedRootFromAnUnverifiedClassmap(): void
+    {
+        $this->write('extra/E.php', '<?php namespace Ext; class E {}');
+        $this->write('composer.json', '{"autoload":{"psr-4":{"App\\\\":"src/","Ext\\\\":"extra/"}}}');
+        $this->limits(['exact:Ext\Gone'], imports: "paths: [src, extra]\n");
+        $input = ['--format' => 'json'];
+        $this->qmx(CheckCommand::class, $input, 2);
+        $narrow = $this->qmx(CheckCommand::class, $input + ['paths' => ['src']], 0);
+        $reasons = array_column($narrow['policy']['obligations'], 'reasons', 'key');
+        self::assertStringContainsString('paths', $reasons['selector:exact:Ext\Gone'][0]);
+
+        $this->write('composer.json', '{"autoload":{"psr-4":{"App\\\\":"src/"},"classmap":["extra/[ab]*/lib"]}}');
+        $this->write('extra/alpha/lib/C.php', '<?php namespace Ext; class C {}');
+        $report = $this->qmx(CheckCommand::class, $input + ['--strict-policy' => true], 4);
+        self::assertSame([], $report['violations']);
+        self::assertSame(2, $report['policy']['unjudged']);
+        foreach ($report['policy']['obligations'] as $row) {
+            self::assertStringContainsString('classmap', implode(' ', $row['reasons']));
+        }
+    }
+
+    #[Test]
     public function itAuditsADevNamespaceOnlyWhenTheRunIncludesItsRoot(): void
     {
         $this->write('composer.json', json_encode(['autoload' => ['classmap' => ['src/']], 'autoload-dev' => ['psr-4' => ['App\\Tests\\' => 'tests/']]], \JSON_THROW_ON_ERROR));

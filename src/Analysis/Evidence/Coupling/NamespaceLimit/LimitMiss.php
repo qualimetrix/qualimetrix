@@ -58,11 +58,14 @@ final readonly class LimitMiss
         if (!$context->collectionComplete || !$roster->complete || $context->namespaceTree === null) {
             return 'The declaration inventory is incomplete. Check parse and file access errors.';
         }
+        if ($scope->projectSourcesChanged()) {
+            return 'Rerun without CLI overrides for paths, exclusions, generated files, autoload-dev or presets.';
+        }
         if (!($scope->namespaceHeads['available'][$head] ?? false) || !($scope->namespaceHeads['declared'] ?? false)) {
             return 'Check the PSR-4 mappings for this selector and access to their directories, including autoload-dev.';
         }
-        if ($scope->projectSourcesChanged()) {
-            return 'Rerun without CLI overrides for paths, exclusions, generated files, autoload-dev or presets.';
+        if ($scope->withheldBy() !== []) {
+            return implode(' ', array_map(static fn($door): string => $door->measurementGap(), $scope->withheldBy()));
         }
         return 'Check paths, exclude and include_generated for omitted sources that could match this selector.';
     }
