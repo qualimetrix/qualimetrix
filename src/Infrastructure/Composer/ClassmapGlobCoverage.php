@@ -33,7 +33,7 @@ final class ClassmapGlobCoverage
     private static function confirms(string $pattern, array $matches): bool
     {
         // Retain native matches for other glob dialects without certifying them.
-        if (!\function_exists('fnmatch') || strpbrk($pattern, '?[{}\\') !== false || (string) \ini_get('open_basedir') !== '') {
+        if (strpbrk($pattern, '?[{}\\') !== false || (string) \ini_get('open_basedir') !== '') {
             return false;
         }
         $prefix = substr($pattern, 0, (int) strpos($pattern, '*'));
@@ -63,12 +63,11 @@ final class ClassmapGlobCoverage
     {
         $next = [];
         foreach ($directories as $directory) {
-            $names = self::names($directory, $part);
-            if ($names === null) {
+            $paths = self::children($directory, $part);
+            if ($paths === null) {
                 return null;
             }
-            foreach ($names as $name) {
-                $path = $directory . '/' . $name;
+            foreach ($paths as $path) {
                 if (is_dir($path)) {
                     $next[] = $path;
                 } elseif (!is_file($path)) {
@@ -81,21 +80,32 @@ final class ClassmapGlobCoverage
     }
 
     /** @return list<string>|null */
-    private static function names(string $directory, string $part): ?array
+    private static function children(string $directory, string $part): ?array
     {
-        $wildcard = str_contains($part, '*');
-        if (!$wildcard && file_exists($directory . '/' . $part)) {
-            return [$part];
+        $path = $directory . '/' . $part;
+        if (!str_contains($part, '*')) {
+            return self::literal($path);
         }
-        // A missing literal and an inaccessible one both fail file_exists().
-        $entries = scandir($directory === '' ? '/' : $directory, \SCANDIR_SORT_NONE);
-        if ($entries === false) {
+        // Inspect one searchable parent at a time. Never reinterpret an expanded name as a pattern.
+        $parent = $directory === '' ? '/' : $directory;
+        if (!is_readable($parent) || !is_executable($parent) || strpbrk($parent, '*?[{}\\') !== false) {
             return null;
         }
-        if (!$wildcard) {
-            return \in_array($part, $entries, true) ? null : [];
-        }
+        $matches = glob($path, \GLOB_ERR | \GLOB_NOSORT);
 
-        return array_values(array_filter($entries, static fn(string $name): bool => fnmatch($part, $name, \FNM_PERIOD)));
+        return $matches === false ? null : $matches;
+    }
+
+    /** @return list<string>|null */
+    private static function literal(string $path): ?array
+    {
+        if (file_exists($path)) {
+            return [$path];
+        }
+        // Directory listings cannot prove absence under filesystem case or Unicode folding.
+        $missing = \function_exists('posix_access') && \function_exists('posix_get_last_error')
+            && !posix_access($path) && posix_get_last_error() === 2;
+
+        return $missing ? [] : null;
     }
 }

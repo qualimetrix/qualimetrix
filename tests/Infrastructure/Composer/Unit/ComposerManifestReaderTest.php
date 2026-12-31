@@ -291,7 +291,9 @@ final class ComposerManifestReaderTest extends TestCase
         $full = ["packages/hidden$suffix", "packages/ok$suffix", 'packages/stray.php'];
         $first = $this->reader->read($root);
         self::assertSame($full, $first->productionTargets());
-        self::assertTrue($first->production->complete);
+        // A literal suffix under packages/empty requires proof of absence.
+        $confirmed = !str_contains($pattern, '*/lib') || (\function_exists('posix_access') && \function_exists('posix_get_last_error'));
+        self::assertSame($confirmed, $first->production->complete);
 
         chmod($hidden, 0o000);
         try {
@@ -311,7 +313,38 @@ final class ComposerManifestReaderTest extends TestCase
         $this->reader->beginInvocation();
         $restored = $this->reader->read($root);
         self::assertSame($full, $restored->productionTargets());
-        self::assertTrue($restored->production->complete);
+        self::assertSame($confirmed, $restored->production->complete);
+    }
+
+    #[Test]
+    public function itCannotProveALiteralSuffixAbsentFromAReadableButUnsearchableDirectory(): void
+    {
+        $hidden = $this->tempDir . '/packages/hidden';
+        mkdir($hidden . '/Lib', 0o700, true);
+        mkdir($this->tempDir . '/packages/ok/lib', 0o700, true);
+        if (!is_dir($hidden . '/lib')) {
+            self::markTestSkipped('This filesystem distinguishes Lib from lib.');
+        }
+        $this->writeComposerJson(['autoload' => ['classmap' => ['packages/*/lib']]]);
+        $root = AbsolutePath::fromString($this->tempDir);
+        self::assertCount(2, $this->reader->read($root)->productionTargets());
+        chmod($hidden, 0o444);
+        try {
+            clearstatcache(true);
+            if (is_dir($hidden . '/lib')) {
+                self::markTestSkipped('This process can traverse a non-searchable directory.');
+            }
+            $entries = scandir($hidden);
+            self::assertNotFalse($entries);
+            self::assertContains('Lib', $entries);
+            $this->reader->beginInvocation();
+            $partial = $this->reader->read($root);
+            self::assertSame(['packages/ok/lib'], $partial->productionTargets());
+            self::assertFalse($partial->production->complete);
+        } finally {
+            chmod($hidden, 0o700);
+            clearstatcache(true);
+        }
     }
 
     #[Test]
