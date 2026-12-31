@@ -86,6 +86,8 @@ final class EfferentLimitIntegrationTest extends TestCase
 
     #[Test]
     #[TestWith(["'regex:App'", '{warning: 1, error: 2}'])]
+    #[TestWith(["'regex:App'", 'false'])]
+    #[TestWith(["'exact:App'", 'true'])]
     #[TestWith(["'exact:App'", '{warning: 1}'])]
     #[TestWith(["'exact:App'", '{error: 1}'])]
     #[TestWith(["'exact:App'", '{error: 1, warning: 2}'])]

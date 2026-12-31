@@ -107,6 +107,7 @@ Finding/
 │       └── NonNegativeOverrideThresholds.php # shared numeric judgement and spelling
 ├── RuleConfiguration/    # private rule configuration language and resolution
 │   ├── ProducerOptionsBuild.php # immutable options for one producer
+│   ├── NamespaceLimitWrites.php # last surviving pair or effective removal
 │   ├── OptionActivityResolution.php # per-cell mode and level activity
 │   ├── ThresholdBandRefusal.php # winning authored and default halves
 │   ├── Selection/        # authored selection interpretation

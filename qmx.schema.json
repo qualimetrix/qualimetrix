@@ -1719,7 +1719,7 @@
                                     "minimum": 0
                                 },
                                 "limits": {
-                                    "$ref": "#/definitions/c30ebe99eb46"
+                                    "$ref": "#/definitions/f36f4c7810e8"
                                 },
                                 "min-class-count": {
                                     "type": [
@@ -2441,7 +2441,7 @@
                                     "minimum": 0
                                 },
                                 "limits": {
-                                    "$ref": "#/definitions/c30ebe99eb46"
+                                    "$ref": "#/definitions/f36f4c7810e8"
                                 },
                                 "warning": {
                                     "type": [
@@ -6076,45 +6076,6 @@
                 }
             ]
         },
-        "c30ebe99eb46": {
-            "type": [
-                "object",
-                "array",
-                "null"
-            ],
-            "maxItems": 0,
-            "patternProperties": {
-                "^<<$": true
-            },
-            "additionalProperties": {
-                "type": [
-                    "object",
-                    "array",
-                    "null"
-                ],
-                "maxItems": 0,
-                "properties": {
-                    "warning": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ],
-                        "minimum": 0
-                    },
-                    "error": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ],
-                        "minimum": 0
-                    }
-                },
-                "patternProperties": {
-                    "^<<$": true
-                },
-                "additionalProperties": false
-            }
-        },
         "c9fd30425235": {
             "type": [
                 "object",
@@ -6442,6 +6403,52 @@
                 "^<<$": true
             },
             "additionalProperties": false
+        },
+        "f36f4c7810e8": {
+            "type": [
+                "object",
+                "array",
+                "null"
+            ],
+            "maxItems": 0,
+            "patternProperties": {
+                "^<<$": true
+            },
+            "additionalProperties": {
+                "anyOf": [
+                    {
+                        "type": [
+                            "object",
+                            "array",
+                            "null"
+                        ],
+                        "maxItems": 0,
+                        "properties": {
+                            "warning": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "minimum": 0
+                            },
+                            "error": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "minimum": 0
+                            }
+                        },
+                        "patternProperties": {
+                            "^<<$": true
+                        },
+                        "additionalProperties": false
+                    },
+                    {
+                        "const": false
+                    }
+                ]
+            }
         }
     }
 }

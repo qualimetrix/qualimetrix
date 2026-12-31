@@ -167,8 +167,10 @@ final class EditorSchemaEngineAgreementTest extends TestCase
         yield 'a canonical word' => ['words, sensitive', "rules:\n  coupling.cbo: {scope: application}", self::ACCEPTS, self::SCHEMA_ACCEPTS];
         yield 'named namespace band' => ['map of records', "rules:\n  coupling.ce: {namespace: {limits: {'subtree:App\\Billing': {warning: 0, error: 2}}}}", self::ACCEPTS, self::SCHEMA_ACCEPTS];
         yield 'bare namespace key' => ['map of records', "rules:\n  coupling.cbo: {namespace: {limits: {'exact:App': null}}}", self::ACCEPTS, self::SCHEMA_ACCEPTS];
+        yield 'remove namespace key' => ['map of records', "rules:\n  coupling.cbo: {namespace: {limits: {'exact:App': false}}}", self::ACCEPTS, self::SCHEMA_ACCEPTS];
         yield 'incomplete namespace band' => ['owner checks completeness', "rules:\n  coupling.cbo: {namespace: {limits: {'exact:App': {warning: 3}}}}", self::REFUSES, self::SCHEMA_ACCEPTS];
-        yield 'unknown namespace band field' => ['closed record', "rules:\n  coupling.ce: {namespace: {limits: {'exact:App': {enabled: true}}}}", self::REFUSES, '/rules/coupling.ce/namespace/limits/exact:App/enabled'];
+        yield 'unknown namespace band field' => ['closed record', "rules:\n  coupling.ce: {namespace: {limits: {'exact:App': {enabled: true}}}}", self::REFUSES, '/rules/coupling.ce/namespace/limits/exact:App'];
+        yield 'true is not removal' => ['map of records', "rules:\n  coupling.ce: {namespace: {limits: {'exact:App': true}}}", self::REFUSES, '/rules/coupling.ce/namespace/limits/exact:App'];
         yield 'a word in another case where case matters' => ['words, sensitive', "rules:\n  coupling.cbo: {scope: Application}", self::REFUSES, '/rules/coupling.cbo/scope'];
         yield '~ where case matters' => ['words, sensitive', "rules:\n  coupling.cbo: {class: {scope: ~}}", self::ACCEPTS, self::SCHEMA_ACCEPTS];
         yield 'a word in another case' => ['words, folding', "rules:\n  architecture.layer-violation: {severity: ERROR}", self::ACCEPTS, self::SCHEMA_ACCEPTS];

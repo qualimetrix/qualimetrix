@@ -359,6 +359,8 @@ The set of dependencies is the one CBO uses: see [its implementation notes](#imp
 ---
 
 ## Namespace limits { #namespace-limits }
+
+To remove one inherited pair, write `limits: {'exact:App\Billing': false}` under `namespace` in a later file. Use the same key, including the selector kind. Removing a missing pair emits a warning. A later file can add the pair again by supplying both thresholds.
 <!-- man: rule coupling.unmatched-cbo-limit -->
 <!-- man: rule coupling.unmatched-ce-limit -->
 

@@ -10,6 +10,7 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
 interface NamespaceLimitOptionsInterface extends HierarchicalRuleOptionsInterface
 {
     public const SymbolLevel AUDIT_LEVEL = SymbolLevel::Project;
+    public const SymbolLevel MEASUREMENT_LEVEL = SymbolLevel::Namespace_;
 
     public function namespaceLimitsEnabled(): bool;
 

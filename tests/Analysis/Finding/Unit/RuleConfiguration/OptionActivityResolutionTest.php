@@ -54,6 +54,29 @@ final class OptionActivityResolutionTest extends TestCase
     }
 
     #[Test]
+    public function itCreditsTheLastEffectiveRemovalDespiteALaterNoOp(): void
+    {
+        $metadata = [new RuleMetadata('coupling.ce', EfferentOptions::class, '', [], true)];
+        $layer = static fn(array|false $pair): array => [
+            'source' => 'config', 'values' => ['rules' => ['coupling.ce' => ['namespace' => ['limits' => ['exact:App' => $pair]]]]],
+        ];
+        $document = ResolvedOptionsFixture::document([
+            $layer(['warning' => 3, 'error' => 5]), $layer(false), $layer(false),
+        ], AbsolutePath::fromString('/project'), $metadata);
+        $ready = ResolvedOptionsFixture::ready(FindingConfiguration::fromDocument($document), $metadata, channels: ResolvedOptionsFixture::universe(
+            $metadata,
+            ['coupling.ce' => [SymbolLevel::Class_, SymbolLevel::Namespace_, SymbolLevel::Project]],
+        ));
+        foreach ([SymbolLevel::Namespace_, SymbolLevel::Project] as $level) {
+            $activity = $ready->resolvedOptions?->activityOf('coupling.ce', $level);
+            self::assertNotNull($activity);
+            self::assertFalse($activity->active);
+            self::assertSame(1, $activity->rank());
+            self::assertSame('rules.coupling.ce.namespace.limits.exact:App: false', $activity->written);
+        }
+    }
+
+    #[Test]
     public function itRetainsTheEarlierSwitchAndItsSpellingAcrossANullWrite(): void
     {
         $metadata = self::metadata();
