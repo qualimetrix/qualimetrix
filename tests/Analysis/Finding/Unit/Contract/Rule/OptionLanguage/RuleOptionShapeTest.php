@@ -54,6 +54,10 @@ final class RuleOptionShapeTest extends TestCase
             ['health.cohesion' => ['App\\']],
         ];
         yield 'block' => [RuleOptionShape::block(), ['warning' => 1]];
+        yield 'named records with removal' => [
+            RuleOptionShape::removableMapOf(RuleOptionShape::record(['warning' => RuleOptionShape::integer()])),
+            ['A' => false, 'B' => null, 'C' => ['warning' => 1]],
+        ];
         yield 'either, first branch' => [
             RuleOptionShape::either(RuleOptionShape::text(), RuleOptionShape::listOf(RuleOptionShape::text())),
             'App\\',
@@ -86,6 +90,14 @@ final class RuleOptionShapeTest extends TestCase
         yield 'a wrongly typed element fails its list' => [RuleOptionShape::listOf(RuleOptionShape::text()), ['a', 7]];
         yield 'a list is not a map' => [RuleOptionShape::mapOf(RuleOptionShape::text()), ['a']];
         yield 'a scalar is not a block' => [RuleOptionShape::block(), false];
+        yield 'true cannot remove a record' => [
+            RuleOptionShape::removableMapOf(RuleOptionShape::record(['warning' => RuleOptionShape::integer()])),
+            ['A' => true],
+        ];
+        yield 'records do not opt into removal by default' => [
+            RuleOptionShape::mapOf(RuleOptionShape::record(['warning' => RuleOptionShape::integer()])),
+            ['A' => false],
+        ];
         yield 'no branch of a union matches' => [
             RuleOptionShape::either(RuleOptionShape::text(), RuleOptionShape::listOf(RuleOptionShape::text())),
             7331,

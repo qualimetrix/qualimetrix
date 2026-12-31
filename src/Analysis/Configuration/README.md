@@ -64,6 +64,11 @@ Configuration/
 │   │   └── RefusedPosition.php
 │   └── ConfigurationDocument.php
 ├── Document/
+│   ├── Merge/
+│   │   ├── EmptyListOverrides.php
+│   │   ├── EntryRemoval.php
+│   │   ├── LayerMerge.php
+│   │   └── MapMerge.php
 │   ├── Resolved/
 │   │   ├── FingerprintStream.php
 │   │   ├── ObservationFingerprint.php
@@ -77,10 +82,8 @@ Configuration/
 │   ├── AuthoredShape.php
 │   ├── DocumentComposer.php
 │   ├── DocumentSchema.php
-│   ├── EmptyListOverrides.php
 │   ├── KeyClaims.php
 │   ├── KeyRecognition.php
-│   ├── LayerMerge.php
 │   ├── LayerReading.php
 │   ├── NameRecognition.php
 │   ├── NamedEntryReading.php
@@ -404,6 +407,11 @@ compilation of the root selector sets by Run and Reporting.
   (`NodeSchema::namedMap(wholeEntry:)`): a bare scalar is that entry and replaces the
   map of the layers below, while a written map still merges entry by entry.
   `fail_on` uses it.
+- A named map of records can opt into removal by supplying `removalNotice`.
+  Literal `false` removes a whole entry. `ResolvedDocument::removals` records
+  the canonical path, writer, whether a record was present and its contributors.
+  An ineffective removal emits the notice. A later record starts with fresh
+  writers; the removal remains in the history and the observation fingerprint.
 - A value outside a word set is refused at a closed position: `written` is the
   value and `accepted` the declared words, in declaration order.
 - A node may carry a description (`NodeSchema::withWording(description:)`). The engine

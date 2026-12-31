@@ -24,6 +24,46 @@ use Qualimetrix\Tests\Analysis\Configuration\Fixtures\Document\SampleDocument;
 final class NamedMapOfTest extends TestCase
 {
     #[Test]
+    public function itRemovesOnlyTheNamedRecordAndReAddsItWithFreshWriters(): void
+    {
+        $schema = self::schema(NameVocabulary::fixed(['controls']));
+        $first = SampleDocument::preset(['rules' => ['controls' => ['A' => ['warning' => 3], 'B' => ['warning' => 4]]]]);
+        $remove = SampleDocument::file(['rules' => ['controls' => ['A' => false, 'B' => null]]]);
+        $document = DocumentComposer::compose($schema, [$first, $remove]);
+        self::assertSame(['B' => ['warning' => 4]], $document->get('rules', 'controls')?->plain());
+        self::assertSame([], $document->diagnostics());
+        $again = DocumentComposer::compose($schema, [$first, $remove, $first]);
+        self::assertSame(['B', 'A'], array_keys($again->get('rules', 'controls')?->plain() ?? []));
+        self::assertSame([2], array_column($again->get('rules', 'controls', 'A')?->contributors() ?? [], 'layerIndex'));
+        self::assertTrue($again->removals[0]['effective']);
+        self::assertSame(['rules', 'controls', 'A'], $again->removals[0]['path']);
+    }
+
+    #[Test]
+    public function itRetainsRemovalHistoryWithoutAnEffectiveMap(): void
+    {
+        $schema = self::schema(NameVocabulary::fixed(['controls']));
+        $add = SampleDocument::preset(['rules' => ['controls' => ['X' => ['warning' => 1]]]]);
+        $remove = SampleDocument::file(['rules' => ['controls' => ['X' => false]]]);
+        $document = DocumentComposer::compose($schema, [$remove, $add, $remove, $remove]);
+        self::assertNull($document->get('rules'));
+        self::assertSame([false, true, false], array_column($document->removals, 'effective'));
+        self::assertSame([0, 2, 3], array_column(array_column($document->removals, 'writer'), 'layerIndex'));
+        self::assertCount(2, $document->diagnostics());
+        self::assertStringContainsString('rules.controls.X', $document->diagnostics()[0]->message);
+        self::assertCount(2, $document->origins());
+    }
+
+    #[Test]
+    public function itDoesNotAcceptTrueAsARecordOrRemoval(): void
+    {
+        $this->expectException(ConfigurationRefusal::class);
+        DocumentComposer::compose(self::schema(NameVocabulary::fixed(['controls'])), [
+            SampleDocument::file(['rules' => ['controls' => ['X' => true]]]),
+        ]);
+    }
+
+    #[Test]
     public function itReadsAndMergesEachNameUsingItsOwnSchema(): void
     {
         $schema = self::schema(NameVocabulary::fixed(['alpha', 'beta', 'accumulated', 'replaced']));
@@ -111,6 +151,10 @@ final class NamedMapOfTest extends TestCase
     {
         $entry = NodeSchema::namedMapOf(
             static fn(string $name): ?NodeSchema => match ($name) {
+                'controls' => NodeSchema::namedMap(
+                    NodeSchema::map(['warning' => NodeSchema::scalar(ScalarForm::Integer)]),
+                    removalNotice: 'No record to remove.',
+                ),
                 'alpha' => NodeSchema::map([
                     'warning' => NodeSchema::scalar(ScalarForm::Integer),
                     'error' => NodeSchema::scalar(ScalarForm::Integer),

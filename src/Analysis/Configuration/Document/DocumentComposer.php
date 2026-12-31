@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Configuration\Document;
 
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument;
+use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedMapInterface;
 
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeSchema;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
-use Qualimetrix\Analysis\Configuration\Document\Resolved\ResolvedMap;
+use Qualimetrix\Analysis\Configuration\Document\Merge\LayerMerge;
 
 /**
  * Composes the ordered layers into one resolved document, in a fixed order of
@@ -54,8 +55,9 @@ final class DocumentComposer
 
         return new ResolvedDocument(
             $root,
-            $merged instanceof ResolvedMap ? $merged->entries() : [],
+            $merged instanceof ResolvedMapInterface ? $merged->entries() : [],
             $merge->diagnostics(),
+            $merge->maps->removals,
         );
     }
 }

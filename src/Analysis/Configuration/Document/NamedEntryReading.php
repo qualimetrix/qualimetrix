@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeSchema;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\IndependentRefusals;
+use Qualimetrix\Analysis\Configuration\Document\Merge\EntryRemoval;
 use Qualimetrix\Analysis\Configuration\Document\Resolved\ResolvedBareName;
 use Qualimetrix\Analysis\Configuration\Document\Resolved\ResolvedMap;
 
@@ -53,15 +54,31 @@ final class NamedEntryReading
     /** @param Closure(NodeSchema, AuthoredNode, ReadingContext): ?ResolvedValueInterface $read */
     public static function read(NodeSchema $schema, string $name, string $written, AuthoredNode $child, ReadingContext $at, Closure $read): ResolvedValueInterface
     {
+        if ($schema->map->removalNotice !== null && $child->scalar === false) {
+            return self::removal($at->child($written, $name, $child), $child, $schema->map->removalNotice);
+        }
         $childAt = $at->child($written, $written, $child);
         $entrySchema = $schema->entryForName($name);
-        $bareWithoutSchema = $child->isUnwritten()
-            || (($child->shape === AuthoredShape::Mapping || $child->shape === AuthoredShape::EmptyCollection) && $child->children === []);
-        if ($entrySchema === null && !$bareWithoutSchema) {
+        if ($entrySchema === null && !self::bare($child)) {
             throw $childAt->refusal(\sprintf('No value schema is declared for named entry "%s".', $written));
         }
         $value = $child->isUnwritten() || $entrySchema === null
             ? null : $read($entrySchema, $child, $at->child($written, $name, $child));
         return $value ?? new ResolvedBareName([$childAt->provenance($child)]);
+    }
+
+    private static function bare(AuthoredNode $child): bool
+    {
+        return $child->isUnwritten()
+            || (($child->shape === AuthoredShape::Mapping || $child->shape === AuthoredShape::EmptyCollection) && $child->children === []);
+    }
+
+    private static function removal(ReadingContext $at, AuthoredNode $child, string $notice): EntryRemoval
+    {
+        if ($at->insideList) {
+            throw $at->refusal('A named entry inside a list has no inherited record to remove.');
+        }
+
+        return new EntryRemoval($at->canonicalPath, $at->provenance($child), $notice);
     }
 }

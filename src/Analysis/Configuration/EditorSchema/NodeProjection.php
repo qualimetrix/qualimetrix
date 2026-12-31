@@ -129,12 +129,19 @@ final class NodeProjection
 
         $map = array_replace(
             self::object(['object', 'array', ...$null->types()], [], []),
-            ['additionalProperties' => $this->node($entry, NullAdmission::Admitted)],
+            ['additionalProperties' => $this->namedBody($node, $entry)],
         );
 
         return $node->map->wholeEntry === null
             ? $map
             : ['anyOf' => [$this->node($entry, NullAdmission::Refused), $map]];
+    }
+
+    /** @return array<string, mixed>|PooledNode */
+    private function namedBody(NodeSchema $map, NodeSchema $entry): array|PooledNode
+    {
+        $body = $this->node($entry, NullAdmission::Admitted);
+        return $map->map->removalNotice === null ? $body : ['anyOf' => [$body, ['const' => false]]];
     }
 
     /**
@@ -149,7 +156,7 @@ final class NodeProjection
         foreach ($listed as $name) {
             $entry = $node->entryForName($name)
                 ?? throw new LogicException(\sprintf('The named entry "%s" declares no schema.', $name));
-            $entries[$name] = $this->node($entry, NullAdmission::Admitted);
+            $entries[$name] = $this->namedBody($node, $entry);
         }
 
         return $entries;

@@ -23,15 +23,21 @@ final readonly class RuleOptionSchemaProjection
             RuleOptionShape::WORDS => $this->word($shape),
             RuleOptionShape::LIST => NodeSchema::list($this->project($shape->item())),
             RuleOptionShape::RECORD => NodeSchema::map(array_map($this->project(...), $shape->fields())),
-            RuleOptionShape::MAP => NodeSchema::namedMap(
-                $this->project($shape->item()),
-                NameVocabulary::predicate(static fn(string $name) => null),
-            ),
+            RuleOptionShape::MAP, RuleOptionShape::REMOVABLE_MAP => $this->namedMap($shape),
             RuleOptionShape::UNION => $this->union($shape),
             default => throw new LogicException('Unknown rule option shape.'),
         };
 
         return $shape->layerJudge === null ? $schema : $schema->judgedInEachLayer($shape->layerJudge);
+    }
+
+    private function namedMap(RuleOptionShape $shape): NodeSchema
+    {
+        return NodeSchema::namedMap(
+            $this->project($shape->item()),
+            NameVocabulary::predicate(static fn(string $name) => null),
+            removalNotice: $shape->kind === RuleOptionShape::REMOVABLE_MAP ? 'No inherited entry to remove.' : null,
+        );
     }
 
     private function plain(RuleOptionShape $shape, ?NodeSchema $block): NodeSchema

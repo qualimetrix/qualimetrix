@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedWriteHistoryInterface;
-use Qualimetrix\Analysis\Configuration\Document\LayerMerge;
+use Qualimetrix\Analysis\Configuration\Document\Merge\LayerMerge;
 use Qualimetrix\Analysis\Configuration\Document\Resolved\ResolvedList;
 use Qualimetrix\Analysis\Configuration\Document\Resolved\ResolvedScalar;
 use Qualimetrix\Tests\Analysis\Configuration\Fixtures\Document\SampleDocument;

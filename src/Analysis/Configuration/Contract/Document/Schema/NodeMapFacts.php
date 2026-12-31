@@ -16,11 +16,19 @@ final readonly class NodeMapFacts
         public array $retiredKeys = [],
         public ?NameVocabulary $names = null,
         public ?string $wholeEntry = null,
+        public ?string $removalNotice = null,
     ) {}
+
+    public function assertRemovalAllowed(MergePolicy $policy, ?string $notice): void
+    {
+        if ($notice !== null && ($policy !== MergePolicy::DeepMerge || $this->bareField !== null || trim($notice) === '')) {
+            throw new LogicException('Removal requires named records without a boolean shorthand and a nonempty notice.');
+        }
+    }
 
     public function withBareField(string $field): self
     {
-        return new self($this->keys, $field, $this->retiredKeys, $this->names, $this->wholeEntry);
+        return new self($this->keys, $field, $this->retiredKeys, $this->names, $this->wholeEntry, $this->removalNotice);
     }
 
     /** @param array<string, string> $retiredKeys */
@@ -35,7 +43,7 @@ final readonly class NodeMapFacts
                 throw new LogicException('A retired key needs replacement wording.');
             }
         }
-        return new self($this->keys, $this->bareField, $retiredKeys, $this->names, $this->wholeEntry);
+        return new self($this->keys, $this->bareField, $retiredKeys, $this->names, $this->wholeEntry, $this->removalNotice);
     }
 
     public function describe(): string
