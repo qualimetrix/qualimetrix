@@ -8,14 +8,12 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclarationRegistryInte
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\InertBaselineEntry;
 use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryExplanation;
 use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryExplanationStatus;
+use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryRunFacts;
 use Qualimetrix\Analysis\Policy\Baseline\Explanation\EffectiveBoundary;
 use Qualimetrix\Core\ProductIdentity;
-use Qualimetrix\Core\Symbol\MetricSubject;
+use Qualimetrix\Infrastructure\Console\Answer\AnswerDelivery;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineRunContext;
-use Qualimetrix\Infrastructure\Console\Publication\InvocationChannels;
-use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
 use RuntimeException;
-use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 final readonly class ExplanationAnswer
@@ -26,23 +24,29 @@ final readonly class ExplanationAnswer
         private ChannelDeclarationRegistryInterface $declarations,
     ) {}
 
-    public static function protectInputs(InputInterface $input, InvocationChannels $channels): void
+    public function facts(): BoundaryRunFacts
     {
-        OutputHelper::observeInputs($input, $channels);
+        return new BoundaryRunFacts(
+            $this->context->findings(),
+            $this->context->coverage,
+            $this->context->result()->measured->repository,
+            array_column($this->context->result()->ruleExecution->decisions ?? [], 'channel'),
+        );
     }
 
-    public function publish(?BoundaryExplanation $explanation, OutputInterface $output, string $format, InvocationChannels $channels, bool $hasBaseline): void
+    public function publish(?BoundaryExplanation $explanation, OutputInterface $output, string $format, AnswerDelivery $delivery, string $missing): void
     {
         $previous = ini_set('serialize_precision', '-1');
         if ($previous === false && \ini_get('serialize_precision') !== '-1') {
             throw new RuntimeException('Cannot guarantee round-trip metric precision.');
         }
         try {
+            $document = $this->document($explanation);
             if ($format === 'json') {
-                $payload = json_encode($this->document($explanation), \JSON_THROW_ON_ERROR | \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_UNESCAPED_SLASHES | \JSON_PRESERVE_ZERO_FRACTION);
-                OutputHelper::writeJson($output, $payload . "\n", $channels);
+                $payload = json_encode($document, \JSON_THROW_ON_ERROR | \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_UNESCAPED_SLASHES | \JSON_PRESERVE_ZERO_FRACTION);
+                $delivery->publish($output, $format, $payload . "\n");
             } else {
-                BaselineExplanationRenderer::render($explanation, $output, $hasBaseline, $this->context);
+                $delivery->publish($output, $format, BaselineExplanationRenderer::render($document, $output, $missing, $this->context));
             }
         } finally {
             if ($previous !== false) {
@@ -55,12 +59,6 @@ final readonly class ExplanationAnswer
     private function document(?BoundaryExplanation $explanation): array
     {
         $coverage = $this->context->coverage->analysis;
-        $status = match (true) {
-            !$coverage->isComplete() => 'incomplete',
-            $explanation === null => 'empty',
-            $explanation->status === BoundaryExplanationStatus::BaselineOnly => 'baseline-only',
-            default => 'current',
-        };
         $reasons = [];
         foreach ($coverage->failures as $failure) {
             $reasons[] = ['path' => $failure->path->value(), 'kind' => $failure->kind->value, 'message' => $failure->message];
@@ -68,7 +66,7 @@ final readonly class ExplanationAnswer
         $boundaries = [];
         $decisions = [];
         foreach ($explanation->boundaries ?? [] as $boundary) {
-            $decision = ControlExplanation::forBoundary($boundary, $this->context);
+            $decision = $this->control($boundary);
             if ($decision !== null) {
                 $decisions[$decision->channel] = $decision;
             }
@@ -80,7 +78,7 @@ final readonly class ExplanationAnswer
         return [
             'meta' => ProductIdentity::meta(gmdate('c')),
             'subject' => $this->subject,
-            'status' => $status,
+            'status' => $this->status($explanation),
             'complete' => $coverage->isComplete(),
             'scope' => $this->context->scope->paths(),
             'projectScope' => $this->context->result()->measured->projectScope?->state()->value,
@@ -93,20 +91,41 @@ final readonly class ExplanationAnswer
         ];
     }
 
+    private function status(?BoundaryExplanation $explanation): string
+    {
+        return match (true) {
+            !$this->context->coverage->analysis->isComplete() => 'incomplete',
+            $explanation === null => 'empty',
+            $explanation->status === BoundaryExplanationStatus::BaselineOnly => 'baseline-only',
+            default => 'current',
+        };
+    }
+
+    private function control(EffectiveBoundary $boundary): ?ControlExplanation
+    {
+        $id = $boundary->identity;
+        $decision = $this->context->result()->ruleExecution->decisions[$id->channel->code] ?? null;
+        if ($decision === null || $decision->subject !== $id->subjectKey || $id->occurrenceKey !== null || $id->edge !== null) {
+            return null;
+        }
+
+        return new ControlExplanation(
+            $decision,
+            $this->context,
+            $boundary->level()->value,
+            $boundary->baseline?->comparison(),
+            $boundary->baseline?->reason,
+            $boundary->now->count,
+        );
+    }
+
     /** @return array<string, mixed> */
     private function boundary(EffectiveBoundary $boundary, ?ControlExplanation $decision): array
     {
         $identity = $boundary->identity;
-        $source = $boundary->baseline;
         $annotation = $boundary->annotation;
-        $declaration = $this->declarations->declarationFor($identity->channel);
-        $level = MetricSubject::levelOfCanonical($identity->subjectKey);
-        $threshold = match (true) {
-            $declaration === null => 'unresolved',
-            !$declaration->usesProducerWarningBoundary, $declaration->direction === null, $boundary->now->subjectLevel !== null => 'not-applicable',
-            $boundary->configuredThreshold === null => 'unresolved',
-            default => 'configured',
-        };
+        $level = $boundary->level();
+        $threshold = $this->threshold($boundary);
 
         return [
             'channel' => $identity->channel->code,
@@ -116,13 +135,7 @@ final readonly class ExplanationAnswer
             'view' => $boundary->currentView,
             'locations' => $boundary->currentLocations,
             'current' => $boundary->now,
-            'baseline' => $source === null ? null : [
-                'verdict' => $source->comparison(),
-                'reason' => $source->reason,
-                'mode' => $source->inert === null ? ($source->mode->value ?? 'ceiling') : null,
-                'ceiling' => $source->accepted,
-                'inert' => $source->inert === null ? null : self::inert($source->inert),
-            ],
+            'baseline' => self::baseline($boundary),
             'configuredThreshold' => $decision === null
                 ? ['state' => $threshold, 'value' => $threshold === 'configured' ? $boundary->configuredThreshold : null]
                 : ['state' => 'decision', 'channel' => $decision->channel, 'level' => $decision->level],
@@ -135,9 +148,33 @@ final readonly class ExplanationAnswer
         ];
     }
 
-    /** @return array<string, string|null> */
+    /** @return array<string, mixed>|null */
+    private static function baseline(EffectiveBoundary $boundary): ?array
+    {
+        $source = $boundary->baseline;
+        return $source === null ? null : [
+            'verdict' => $source->comparison(),
+            'reason' => $source->reason,
+            'mode' => $source->inert === null ? ($source->mode->value ?? 'ceiling') : null,
+            'ceiling' => $source->accepted,
+            'inert' => $source->inert === null ? null : self::inert($source->inert),
+        ];
+    }
+
+    private function threshold(EffectiveBoundary $boundary): string
+    {
+        $declaration = $this->declarations->declarationFor($boundary->identity->channel);
+        return match (true) {
+            $declaration === null => 'unresolved',
+            !$declaration->usesProducerWarningBoundary, $declaration->direction === null, $boundary->now->subjectLevel !== null => 'not-applicable',
+            $boundary->configuredThreshold === null => 'unresolved',
+            default => 'configured',
+        };
+    }
+
+    /** @return array<string, mixed> */
     private static function inert(InertBaselineEntry $entry): array
     {
-        return ['selector' => $entry->selector->value, 'channel' => $entry->channelKey, 'reason' => $entry->reason->value, 'detail' => $entry->detail];
+        return ['selector' => $entry->selector->value, 'channel' => $entry->channelKey, 'reason' => $entry->reason, 'detail' => $entry->detail];
     }
 }

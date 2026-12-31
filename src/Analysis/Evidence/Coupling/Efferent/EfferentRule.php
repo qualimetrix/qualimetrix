@@ -87,11 +87,12 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
     public static function channelDeclarations(): array
     {
         return [
-            self::NAME => self::judgingHigher(
+            self::NAME => self::judgingNamespaceControl(
+                MetricName::COUPLING_CE_OWN,
                 [MetricName::COUPLING_CE, MetricName::COUPLING_CE_OWN],
                 SymbolLevel::Class_,
                 SymbolLevel::Namespace_,
-            )->explainingNamespace(MetricName::COUPLING_CE_OWN)->withGates(
+            )->withGates(
                 self::populationGate('class-coordinate', self::NAME, SymbolLevel::Class_, 'declaration', self::kindIn('class-coordinate', [SymbolType::Class_]), 'The subject is outside the class coordinate.'),
                 self::populationGate('class-ce', self::NAME, SymbolLevel::Class_, 'declaration', self::keyPresent('class-ce', [MetricName::COUPLING_CE]), 'Class Ce was not published.'),
                 self::populationGate('own-types', self::NAME, SymbolLevel::Namespace_, 'namespace', self::keyThreshold('own-types', [MetricName::SIZE_CLASS_COUNT, MetricName::SIZE_TRAIT_COUNT, MetricName::SIZE_INTERFACE_COUNT, MetricName::SIZE_ENUM_COUNT], '>', 0, 'zero', true), 'The namespace declares no type of its own.'),
@@ -140,7 +141,7 @@ final class EfferentRule extends AbstractRule implements HierarchicalRuleInterfa
         $options = $this->getEffectiveOptions($context, $options->forNamespace($info->symbolPath->namespace ?? ''), $subject);
 
         $severity = $options->getSeverity($ce);
-        $context->limitWatch()?->compared(self::NAME, $subject, $severity);
+        $context->limitWatch()?->compared(self::NAME, $subject, $severity->value ?? 'below');
 
         return $this->thresholdFinding(new SymbolInfo($subject, $info->file, $info->line), $ce, $severity, ['warning' => $options->warning, 'error' => $options->error], static fn(int|float $threshold): array => [
             \sprintf('Namespace depends on %s outside it (Ce: %d, threshold: %d)', self::classes($ce), $ce, $threshold) . $options->suffix(),

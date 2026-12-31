@@ -85,6 +85,6 @@ final class EfferentOptionsTest extends TestCase
     public function itKeepsTheSwitchWhenALimitIsOverridden(): void
     {
         self::assertEquals(new ClassEfferentOptions(true, 6, 20), (new ClassEfferentOptions(true))->withOverride(6, null));
-        self::assertEquals(new NamespaceEfferentOptions(false, 40, 7, errorSource: 'override'), (new NamespaceEfferentOptions())->withOverride(null, 7));
+        self::assertEquals(new NamespaceEfferentOptions(false, 40, 7, sources: ['warning' => 'default', 'error' => 'override']), (new NamespaceEfferentOptions())->withOverride(null, 7));
     }
 }

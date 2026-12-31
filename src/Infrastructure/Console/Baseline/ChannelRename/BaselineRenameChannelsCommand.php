@@ -82,19 +82,6 @@ final class BaselineRenameChannelsCommand extends BaselineCommand
             );
     }
 
-    /**
-     * The only one of the five `baseline:*` commands with a `--format`
-     * option of its own: the shared ladder
-     * asks the concrete command rather than reading the option itself, so
-     * the other four are never asked for an option they never declared.
-     */
-    protected function refusalFormat(InputInterface $input): ?string
-    {
-        $format = $input->getOption('format');
-
-        return \is_string($format) ? $format : null;
-    }
-
     protected function doExecute(InputInterface $input, OutputInterface $output): int
     {
         $channels = $this->refusalPresenter->channels();

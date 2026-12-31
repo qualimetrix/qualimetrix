@@ -14,8 +14,8 @@ use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineDocumentReader;
 use Qualimetrix\Analysis\Policy\Baseline\Document\BaselineLoader;
 use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryExplanationService;
 use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryExplanationStatus;
-use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryRunFacts;
 use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryThresholdSources;
+use Qualimetrix\Infrastructure\Console\Answer\AnswerDelivery;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommandDefinition;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineRunInterface;
@@ -105,24 +105,13 @@ final class BaselineExplainCommand extends BaselineCommand
         return true;
     }
 
-    protected function refusalFormat(InputInterface $input): ?string
-    {
-        $format = $input->getOption('format');
-
-        return \is_string($format) ? $format : null;
-    }
-
     protected function doExecute(InputInterface $input, OutputInterface $output): int
     {
-        $channels = $this->refusalPresenter->channels();
-        ExplanationAnswer::protectInputs($input, $channels);
-        $format = CommandLineSpelling::option($input, 'format');
-        if ($format !== 'json' && $format !== 'text') {
-            throw ConfigurationRefusal::aboutCommandLineInput('--format', 'Unknown --format; expected text or json.');
-        }
+        $delivery = new AnswerDelivery($this->refusalPresenter);
+        $format = $delivery->prepare($input, 'Unknown --format; expected text or json.');
         $subjectKey = CommandLineSpelling::requiredArgument($input, 'subject');
 
-        $channel = $this->readChannel($input);
+        $channel = self::readChannel($input);
 
         $baselinePath = self::baselinePath($input);
         $document = $baselinePath !== null ? $this->documentReader->preflight($baselinePath) : null;
@@ -131,6 +120,42 @@ final class BaselineExplainCommand extends BaselineCommand
         $coverage = $context->coverage->analysis;
         $baseline = $document !== null ? $this->loader->load($document) : null;
 
+        $this->validateChannel($channel, $baseline);
+        $missing = $baseline === null ? '(none)' : 'not in the baseline';
+        $answer = new ExplanationAnswer($subjectKey, $context, $this->declarations);
+        if ($coverage->isIntentionallyEmpty()) {
+            $answer->publish(null, $output, $format, $delivery, $missing);
+
+            return self::SUCCESS;
+        }
+        $explanation = $this->explanationService->explain(
+            $subjectKey,
+            $channel,
+            $baseline,
+            new BoundaryThresholdSources(
+                $context->result()->directives->thresholdOverrides,
+                $this->configuredThresholds->resolve(),
+            ),
+            $answer->facts(),
+        );
+
+        if ($coverage->isComplete() && $explanation->status === BoundaryExplanationStatus::Unknown) {
+            throw ConfigurationRefusal::aboutCommandLineInput(
+                'subject',
+                \sprintf(
+                    'Unknown subject "%s": it is absent from both the current analysis and the baseline.',
+                    $subjectKey,
+                ) . ($explanation->canonicalSpelling === null ? '' : ' Canonical spelling: ' . $explanation->canonicalSpelling . '.'),
+            );
+        }
+
+        $answer->publish($explanation, $output, $format, $delivery, $missing);
+
+        return $coverage->isComplete() ? self::SUCCESS : 4;
+    }
+
+    private function validateChannel(?FindingChannel $channel, ?Baseline $baseline): void
+    {
         // Addressability is checked here, not in readChannel(): the registry
         // side needs the computed-metric definitions this run just resolved,
         // and a channel absent from the registry can still be legitimate —
@@ -147,42 +172,6 @@ final class BaselineExplainCommand extends BaselineCommand
                 ),
             );
         }
-
-        $answer = new ExplanationAnswer($subjectKey, $context, $this->declarations);
-        if ($coverage->isIntentionallyEmpty()) {
-            $answer->publish(null, $output, $format, $channels, $baseline !== null);
-
-            return self::SUCCESS;
-        }
-        $explanation = $this->explanationService->explain(
-            $subjectKey,
-            $channel,
-            $baseline,
-            new BoundaryThresholdSources(
-                $context->result()->directives->thresholdOverrides,
-                $this->configuredThresholds->resolve(),
-            ),
-            new BoundaryRunFacts(
-                $context->findings(),
-                $context->coverage,
-                $context->result()->measured->repository,
-                array_column($context->result()->ruleExecution->decisions ?? [], 'channel'),
-            ),
-        );
-
-        if ($coverage->isComplete() && $explanation->status === BoundaryExplanationStatus::Unknown) {
-            throw ConfigurationRefusal::aboutCommandLineInput(
-                'subject',
-                \sprintf(
-                    'Unknown subject "%s": it is absent from both the current analysis and the baseline.',
-                    $subjectKey,
-                ) . ($explanation->canonicalSpelling === null ? '' : ' Canonical spelling: ' . $explanation->canonicalSpelling . '.'),
-            );
-        }
-
-        $answer->publish($explanation, $output, $format, $channels, $baseline !== null);
-
-        return $coverage->isComplete() ? self::SUCCESS : 4;
     }
 
     private static function baselinePath(InputInterface $input): ?string
@@ -193,7 +182,7 @@ final class BaselineExplainCommand extends BaselineCommand
     }
 
     /** `null` when `--channel` was not given at all, which means "every channel". */
-    private function readChannel(InputInterface $input): ?FindingChannel
+    private static function readChannel(InputInterface $input): ?FindingChannel
     {
         $raw = CommandLineSpelling::option($input, 'channel');
 

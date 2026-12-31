@@ -44,6 +44,7 @@ final readonly class BaselineRunContext
         public AbsolutePath $projectRoot,
         public RunConfiguration $configuration,
         public RunCoverage $coverage,
+        public ?string $incompleteReason = null,
     ) {}
 
     /**

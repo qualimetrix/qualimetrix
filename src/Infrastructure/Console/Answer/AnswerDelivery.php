@@ -31,22 +31,7 @@ final readonly class AnswerDelivery
 
         $this->refusalPresenter->beginInvocation()->format = $format;
         try {
-            OutputHelper::observeInputs($input, $this->refusalPresenter->channels());
-            $format = self::option($input, 'format') ?? '';
-            if (!\in_array($format, self::SUPPORTED_FORMATS, true)) {
-                // A refusal like any other the command raises later: the
-                // carrier lets one `catch` clause own presentation instead of
-                // every check duplicating the JSON/text branch inline.
-                throw ConfigurationRefusal::aboutCommandLineInput(
-                    '--format',
-                    \sprintf(
-                        'Unknown format "%s". Supported formats: %s.',
-                        $format,
-                        implode(', ', self::SUPPORTED_FORMATS),
-                    ),
-                );
-            }
-
+            $format = $this->prepare($input);
             return $answer($format);
         } catch (ConfigurationRefusal $refusal) {
             // First clause: the carrier is a RuntimeException, and the
@@ -81,6 +66,28 @@ final readonly class AnswerDelivery
             $this->refusalPresenter->channels()->freeze();
             $this->refusalPresenter->endInvocation();
         }
+    }
+
+    /** @return 'text'|'json' */
+    public function prepare(InputInterface $input, ?string $unknownFormat = null): string
+    {
+        OutputHelper::observeInputs($input, $this->refusalPresenter->channels());
+        $format = self::option($input, 'format') ?? '';
+        if (!\in_array($format, self::SUPPORTED_FORMATS, true)) {
+            // A refusal like any other the command raises later: the
+            // carrier lets one `catch` clause own presentation instead of
+            // every check duplicating the JSON/text branch inline.
+            throw ConfigurationRefusal::aboutCommandLineInput(
+                '--format',
+                $unknownFormat ?? \sprintf(
+                    'Unknown format "%s". Supported formats: %s.',
+                    $format,
+                    implode(', ', self::SUPPORTED_FORMATS),
+                ),
+            );
+        }
+
+        return $format;
     }
 
     /** @return Closure(Closure): void */

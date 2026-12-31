@@ -51,8 +51,10 @@ final readonly class RuleExecutionResult
 {
     public JudgedPopulation $population;
 
+    /** @var array<string, Threshold\NamespaceDecision> */
+    public array $decisions;
+
     /**
-     * @param array<string, Threshold\NamespaceDecision> $decisions Single-subject observations keyed by channel
      * @param list<Finding> $produced Every finding rules and their configuration validators
      *                                produced, before the per-rule exclusion ledger and per-finding
      *                                channel selection ran. Empty for a producer this run never
@@ -74,8 +76,8 @@ final readonly class RuleExecutionResult
         public SelectionTrace $selection = new SelectionTrace(),
         ?JudgedPopulation $population = null,
         public ?RuleExecutionIdentity $executionIdentity = null,
-        public array $decisions = [],
     ) {
+        $this->decisions = $selection->decisions;
         $this->population = $population ?? JudgedPopulation::empty();
     }
 
@@ -106,8 +108,6 @@ final readonly class RuleExecutionResult
             ),
             selection: $this->selection->merge($other->selection),
             population: $this->population->merge($other->population),
-            // A merged population has no single execution's comparison or selected band.
-            decisions: [],
         );
     }
 

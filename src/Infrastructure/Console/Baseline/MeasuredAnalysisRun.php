@@ -12,7 +12,7 @@ final readonly class MeasuredAnalysisRun
 {
     /**
      * @param list<Finding> $findings
-     * @param array<string, string> $removals Baseline identity key to exclusion evidence
+     * @param array<string, string> $removals Channel to exclusion for the requested subject without occurrence or edge
      */
     public function __construct(
         public AnalysisResult $result,

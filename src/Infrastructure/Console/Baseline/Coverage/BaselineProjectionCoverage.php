@@ -12,7 +12,9 @@ use Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestReaderInterfac
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectTreeQueryInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult;
+use Qualimetrix\Reporting\Coverage\ReportCoverage;
 use Qualimetrix\Reporting\FindingProjection\Contract\FindingProjectionOptions;
+use Qualimetrix\Reporting\Formatter\Text\CoverageNarrator;
 
 /** Builds fresh comparison facts for baseline commands and check projection. */
 final readonly class BaselineProjectionCoverage
@@ -46,5 +48,21 @@ final readonly class BaselineProjectionCoverage
             $this->projectTree,
             $result->subjectCoverage,
         );
+    }
+
+    public function emptyScopeMessage(MeasuredRunResult $result): ?string
+    {
+        $coverage = $result->coverage;
+        if (!$coverage->isIntentionallyEmpty()) {
+            return null;
+        }
+
+        return CoverageNarrator::describe(new ReportCoverage(
+            $coverage->discoveredFiles(),
+            $coverage->analyzedFilesCount(),
+            $coverage->generatedExcludedFilesCount(),
+            $coverage->failedFilesCount(),
+            excluded: $coverage->excludedCount(),
+        ));
     }
 }

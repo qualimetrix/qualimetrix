@@ -113,7 +113,9 @@ abstract class BaselineCommand extends Command
      */
     protected function refusalFormat(InputInterface $input): ?string
     {
-        return null;
+        $format = $input->hasOption('format') ? $input->getOption('format') : null;
+
+        return \is_string($format) ? $format : null;
     }
 
     abstract protected function doExecute(InputInterface $input, OutputInterface $output): int;

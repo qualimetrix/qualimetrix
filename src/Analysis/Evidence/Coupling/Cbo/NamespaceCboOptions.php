@@ -6,57 +6,51 @@ namespace Qualimetrix\Analysis\Evidence\Coupling\Cbo;
 
 use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\NamespaceBand;
 use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\NamespaceLimits;
-use Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface;
+use Qualimetrix\Analysis\Evidence\Coupling\NamespaceLimit\ReadsNamespaceLimits;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape;
-use Qualimetrix\Analysis\Finding\Contract\Rule\Override\StandardOverrideValidatorTrait;
-use Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface;
-use Qualimetrix\Analysis\Finding\Contract\Threshold\NamespaceControl;
 
 /**
  * Options for namespace-level CBO (Coupling Between Objects) checks.
  *
  * Limits count distinct namespaces linked to this namespace's own declarations.
- *
-  * @qmx-threshold coupling.instability 0.833335 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
  */
-final readonly class NamespaceCboOptions implements LevelOptionsInterface, ThresholdAwareOptionsInterface, NamespaceControl
+final readonly class NamespaceCboOptions extends NamespaceBand
 {
-    use NamespaceBand;
+    use ReadsNamespaceLimits;
 
-    use StandardOverrideValidatorTrait;
-
-    private function minimumClasses(): int
+    protected function minimum(): array
     {
-        return $this->minClassCount;
+        return ['minClassCount' => $this->minClassCount];
     }
 
     public const int WARNING = 14;
     public const int ERROR = 20;
 
+    /** @param array{warning: string, error: string} $sources */
     public function __construct(
         public bool $enabled = false,
-        public int $warning = self::WARNING,
-        public int $error = self::ERROR,
+        int $warning = self::WARNING,
+        int $error = self::ERROR,
         public int $minClassCount = 3,
-        public NamespaceLimits $limits = new NamespaceLimits(),
-        private ?string $selector = null,
-        public string $warningSource = 'default',
-        public string $errorSource = 'default',
-    ) {}
+        NamespaceLimits $limits = new NamespaceLimits(),
+        ?string $selector = null,
+        array $sources = ['warning' => 'default', 'error' => 'default'],
+    ) {
+        parent::__construct($warning, $error, $limits, $selector, $sources);
+    }
 
-    private static function configured(ResolvedRuleOptionValues $config, int $warning, int $error, NamespaceLimits $limits): self
+    protected static function configured(ResolvedRuleOptionValues $config, int $warning, int $error, NamespaceLimits $limits): static
     {
         $configured = self::limited($config, $limits) || $config->node('min-class-count') !== null;
-        return new self(
+        return new static(
             enabled: $config->boolean('enabled', $configured),
             warning: $warning,
             error: $error,
             minClassCount: $config->integer('min-class-count', 3),
             limits: $limits,
-            warningSource: $config->writtenBy('warning') ?? 'default',
-            errorSource: $config->writtenBy('error') ?? 'default',
+            sources: ['warning' => $config->writtenBy('warning') ?? 'default', 'error' => $config->writtenBy('error') ?? 'default'],
         );
     }
 
@@ -74,14 +68,14 @@ final readonly class NamespaceCboOptions implements LevelOptionsInterface, Thres
             minClassCount: $this->minClassCount,
             limits: $this->limits,
             selector: $this->selector,
-            warningSource: $warning === null ? $this->warningSource : 'override',
-            errorSource: $error === null ? $this->errorSource : 'override',
+            sources: $this->overrideSources($warning, $error),
         );
     }
 
-    private function selected(int $warning, int $error, string $selector, string $warningSource, string $errorSource): self
+    /** @param array{warning: string, error: string} $sources */
+    protected function selected(int $warning, int $error, string $selector, array $sources): static
     {
-        return new self($this->enabled, $warning, $error, $this->minClassCount, selector: $selector, warningSource: $warningSource, errorSource: $errorSource);
+        return new static($this->enabled, $warning, $error, $this->minClassCount, selector: $selector, sources: $sources);
     }
 
 }

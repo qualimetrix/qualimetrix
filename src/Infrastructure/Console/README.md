@@ -50,6 +50,7 @@ Console/
 │   │   ├── BaselineExplainCommand.php
 │   │   ├── BaselineExplanationRenderer.php
 │   │   ├── ControlExplanation.php
+│   │   ├── CurrentReading.php
 │   │   └── ExplanationAnswer.php
 │   ├── Generation/
 │   │   ├── BaselineCaptureReporter.php
@@ -273,8 +274,9 @@ from each measured run for both baseline commands and `check`. A check without
 a baseline skips that step.
 
 `BaselineRun::explain` shares measurement with `measure` and requests one
-subject's decisions and exclusion evidence. `ExplanationAnswer` delivers one
-text or JSON answer. `ControlExplanation` joins each observed namespace
+subject's decisions and exclusion evidence. `ExplanationAnswer` assembles
+one document for JSON and text. `CurrentReading` describes the current
+measurement in text. `ControlExplanation` joins each observed namespace
 control to the matching identity, including quiet controls. The baseline
 service owns the ceiling and the reasons it cannot compare an entry.
 

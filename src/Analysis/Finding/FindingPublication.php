@@ -51,6 +51,7 @@ final readonly class FindingPublication implements RulePublicationInterface
      * @param list<Finding> $produced
      * @param list<Finding> $published
      * @param list<array{finding: Finding, suppressor: string}> $removed
+     * @param array<string, Contract\Threshold\NamespaceDecision> $decisions
      */
     public function complete(
         array $produced,
@@ -58,13 +59,14 @@ final readonly class FindingPublication implements RulePublicationInterface
         LevelActivity $levelActivity,
         array $removed,
         RuleEnablement $enablement,
+        array $decisions = [],
     ): RuleExecutionResult {
         return new RuleExecutionResult(
             $produced,
             $published,
             $this->exclusions->stats(),
             $levelActivity,
-            new SelectionTrace($removed, $enablement->notRun()),
+            new SelectionTrace($removed, $enablement->notRun(), $decisions),
         );
     }
 

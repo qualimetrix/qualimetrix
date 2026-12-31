@@ -767,9 +767,11 @@ publication order.
 
 ## Rule declaration and execution boundaries
 
-`ChannelDeclaration::explainingNamespace` names a judged own metric.
+`RulePopulationDeclarations::judgingNamespaceControl` names a judged own metric.
 `LimitWatch` observes the requested namespace's first failed gate, effective
-band and comparison. `RuleEnablement::selectionFor` describes the publication
+band and comparison. `RuleExecution` reads those facts through `ObservedLimits`
+and joins them to the exact measured subject and resolved options.
+`RuleEnablement::selectionFor` describes the publication
 cell even when its producer never runs. `RuleExecutionResult::decisions`
 holds immutable `NamespaceDecision` rows for that execution; merging results
 drops these rows because their comparison belongs to one measured population.

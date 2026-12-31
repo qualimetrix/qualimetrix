@@ -39,6 +39,7 @@ Coupling/
 │       └── FrameworkNamespaces.php
 ├── Distance/
 │   ├── DistanceCollector.php
+│   ├── DistanceNamespaces.php
 │   ├── DistanceOptions.php
 │   └── DistanceRule.php
 ├── Efferent/
@@ -54,10 +55,13 @@ Coupling/
 │   └── NamespaceInstabilityOptions.php
 ├── NamespaceLimit/
 │   ├── LimitAudit.php
+│   ├── LimitedCoupling.php
 │   ├── LimitMiss.php
 │   ├── NamespaceBand.php
 │   ├── NamespaceLimit.php
-│   └── NamespaceLimits.php
+│   ├── NamespaceLimits.php
+│   ├── NamespaceThresholds.php
+│   └── ReadsNamespaceLimits.php
 ├── Rfc/
 │   ├── RfcBodyResponses.php
 │   ├── RfcClassFacts.php
@@ -611,7 +615,11 @@ namespace. Effective options retain each threshold's source through level
 selection and overrides. An unjudged subject can show configured options;
 only an observed comparison establishes that the rule applied them.
 
-`NamespaceBand` reads the fallback with the ordinary threshold parser.
+`NamespaceThresholds` pairs effective axes with their sources. Distance
+keeps its inclusion list in `DistanceOptions`; `DistanceNamespaces` owns
+selector validation. For Ce and CBO, `ReadsNamespaceLimits` reads the
+fallback on the concrete options class, `NamespaceBand` selects a pair and
+`LimitedCoupling` supplies the shared audit switch and scope heads.
 `NamespaceLimits` validates complete pairs in every layer and picks exact
 before deepest subtree. A resolved pair opts the namespace level in, unless
 disabled. `LimitAudit` tests every selector against the canonical aggregates

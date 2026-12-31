@@ -6,11 +6,10 @@ namespace Qualimetrix\Infrastructure\Console\Baseline\Measurement;
 
 use Closure;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
-
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\BaselineAuditChannels;
-use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
+
 use Qualimetrix\Analysis\Run\Contract\Coverage\IncompleteAnalysisException;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineRunContext;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineRunInterface;
@@ -23,10 +22,8 @@ use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisInputPathValidator
 use Qualimetrix\Infrastructure\Console\RunSetup\RuntimeConfigurator;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
-use Qualimetrix\Reporting\Coverage\ReportCoverage;
 use Qualimetrix\Reporting\FindingProjection\Contract\ConfiguredFindingExclusionsResolverInterface;
 use Qualimetrix\Reporting\FindingProjection\Contract\FindingProjectionOptions;
-use Qualimetrix\Reporting\Formatter\Text\CoverageNarrator;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
@@ -96,7 +93,7 @@ final readonly class BaselineRun implements BaselineRunInterface
             $findingConfiguration,
             $input,
             $output,
-            captureExclusions: $subject !== null,
+            explainSubject: $subject,
         );
         $this->configurationInputAdapter->writeDiagnostics($document, $output, $findingConfiguration->diagnostics);
         (new AnalysisInputPathValidator())->validate(
@@ -114,26 +111,18 @@ final readonly class BaselineRun implements BaselineRunInterface
         );
 
         $coverage = $run->result->measured->coverage;
-        if ($subject === null) {
-            self::complete($coverage);
+        $failure = $coverage->isComplete() ? null : new IncompleteAnalysisException($coverage);
+        if ($subject === null && $failure !== null) {
+            throw $failure;
         }
-        $this->narrateIntentionallyEmpty($coverage, $output);
+        $empty = $this->baselineCoverage->emptyScopeMessage($run->result->measured);
+        if ($empty !== null) {
+            $this->errorStream->write($output, $empty);
+        }
 
         $runCoverage = $this->baselineCoverage->forRun($run->result->measured, $configuration);
 
-        return new BaselineRunContext($run, $runCoverage->scope, $configuration->projectRoot, $configuration, $runCoverage);
-    }
-
-    /**
-     * A partial measured set is not evidence about what disappeared or
-     * improved. Stop before deriving a claimed scope or letting any
-     * lifecycle command interpret, report candidates from, or mutate a
-     * baseline. --force only overrides the recorded-scope guard; it must
-     * never turn analysis failure into accepted state.
-     */
-    private static function complete(AnalysisCoverage $coverage): AnalysisCoverage
-    {
-        return $coverage->isComplete() ? $coverage : throw new IncompleteAnalysisException($coverage);
+        return new BaselineRunContext($run, $runCoverage->scope, $configuration->projectRoot, $configuration, $runCoverage, $failure?->getMessage());
     }
 
     private static function validateAcceptNew(InputInterface $input, FindingConfiguration $findingConfiguration): void
@@ -151,19 +140,5 @@ final readonly class BaselineRun implements BaselineRunInterface
                 );
             }
         }
-    }
-
-    private function narrateIntentionallyEmpty(AnalysisCoverage $coverage, OutputInterface $output): void
-    {
-        if (!$coverage->isIntentionallyEmpty()) {
-            return;
-        }
-        $this->errorStream->write($output, CoverageNarrator::describe(new ReportCoverage(
-            $coverage->discoveredFiles(),
-            $coverage->analyzedFilesCount(),
-            $coverage->generatedExcludedFilesCount(),
-            $coverage->failedFilesCount(),
-            excluded: $coverage->excludedCount(),
-        )));
     }
 }
