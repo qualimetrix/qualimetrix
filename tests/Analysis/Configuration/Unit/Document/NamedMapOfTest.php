@@ -8,6 +8,7 @@ use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedBareNameInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\DocumentSectionSchemaInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NameVocabulary;
@@ -17,12 +18,33 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\SectionDeclarati
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Document\DocumentComposer;
 use Qualimetrix\Analysis\Configuration\Document\DocumentSchema;
+use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Tests\Analysis\Configuration\Fixtures\Document\SampleDocument;
 
 #[CoversClass(NodeSchema::class)]
 #[CoversClass(DocumentComposer::class)]
 final class NamedMapOfTest extends TestCase
 {
+    #[Test]
+    public function itKeepsTheRemovalFingerprintIndependentOfDeliverySettings(): void
+    {
+        $schema = self::schema(NameVocabulary::fixed(['controls']));
+        $add = ['rules' => ['controls' => ['A' => ['warning' => 3]]]];
+        $drop = ['rules' => ['controls' => ['A' => false]]];
+        $format = ['format' => 'json'];
+        $digest = static function (array ...$values) use ($schema): ?string {
+            $resolved = DocumentComposer::compose($schema, array_map(static fn(array $layer) => SampleDocument::file($layer), array_values($values)));
+
+            return (new ConfigurationDocument([], AbsolutePath::fromString('/p'), $resolved))->observationFingerprint(1000, 100000);
+        };
+        $expected = $digest($add, $drop);
+        self::assertNotNull($expected);
+        self::assertSame($expected, $digest($add + $format, $drop));
+        self::assertSame($expected, $digest($add, $drop + $format));
+        self::assertSame($expected, $digest($add, $drop, $format));
+        self::assertSame($digest($add, $drop, $add), $digest($add + $format, $drop, $add));
+    }
+
     #[Test]
     public function itRemovesOnlyTheNamedRecordAndReAddsItWithFreshWriters(): void
     {
@@ -214,6 +236,11 @@ final class NamedMapOfTest extends TestCase
             public function declaration(): SectionDeclaration
             {
                 return new SectionDeclaration('rules', $this->entry);
+            }
+        }, new readonly class implements DocumentSectionSchemaInterface {
+            public function declaration(): SectionDeclaration
+            {
+                return new SectionDeclaration('format', NodeSchema::scalar(ScalarForm::String));
             }
         }]);
     }

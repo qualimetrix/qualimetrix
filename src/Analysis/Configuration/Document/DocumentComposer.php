@@ -48,14 +48,26 @@ final class DocumentComposer
     private static function merge(NodeSchema $root, array $read): ResolvedDocument
     {
         $merge = new LayerMerge();
-        $merged = null;
+        // The synthetic root has no writers. A delivery-only sibling must not
+        // decide which analysis sections leave removal history.
+        $merged = [];
         foreach ($read as $value) {
-            $merged = $merge->merge($root, $merged, $value);
+            if (!$value instanceof ResolvedMapInterface) {
+                continue;
+            }
+            foreach ($value->entries() as $key => $entry) {
+                $section = $merge->merge($root->fields[$key], $merged[$key] ?? null, $entry);
+                if ($section === null) {
+                    unset($merged[$key]);
+                } else {
+                    $merged[$key] = $section;
+                }
+            }
         }
 
         return new ResolvedDocument(
             $root,
-            $merged instanceof ResolvedMapInterface ? $merged->entries() : [],
+            $merged,
             $merge->diagnostics(),
             $merge->maps->removals,
             $merge->maps->retiredWriters,
