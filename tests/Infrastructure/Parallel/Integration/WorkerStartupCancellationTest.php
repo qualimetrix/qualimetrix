@@ -29,7 +29,10 @@ final class WorkerStartupCancellationTest extends TestCase
             self::markTestSkipped('Requires process workers and POSIX signals.');
         }
         $signal = $signalName === 'SIGINT' ? \SIGINT : \SIGTERM;
-        $root = sys_get_temp_dir() . '/ws-' . bin2hex(random_bytes(6));
+        // A long inherited TMPDIR can exhaust the Unix socket path budget before the probe.
+        $parent = \strlen(sys_get_temp_dir()) <= 68 ? sys_get_temp_dir() : '/tmp';
+        $root = $parent . '/ws-' . bin2hex(random_bytes(6));
+        self::assertTrue(mkdir($root, 0700));
         $fs = new Filesystem();
         $fs->mkdir([$root . '/tmp', $root . '/src'], 0700);
         $scan = getenv('PHP_INI_SCAN_DIR');
@@ -89,6 +92,7 @@ final class WorkerStartupCancellationTest extends TestCase
             self::assertLessThan(3.0, microtime(true) - $sent, 'Cancellation waited for the blocked worker.');
             self::assertFalse(posix_kill($pid, 0));
             self::assertSame('previous', file_get_contents($root . '/report.json'));
+            self::assertSame([], glob($root . '/.qmx-*'));
             self::assertSame(['.', '..'], scandir($root . '/tmp'));
         } finally {
             $process->stop(0);
