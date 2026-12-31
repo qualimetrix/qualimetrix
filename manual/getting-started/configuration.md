@@ -1412,6 +1412,14 @@ some rules they accept just an empty list or
 The same holds for `suppress-namespace-channels`, whose entries must name a channel that
 reports at the namespace level.
 
+!!! warning "Required roots and exceptions"
+    Before merging files, Qualimetrix rejects `[]` and `null` as values for individual
+    entries in `required_roots` and `required_root_exceptions`. Each directory needs
+    a nonempty list of layers and each file needs a nonblank reason. A later file can
+    replace an entry but cannot delete it. A root cannot be a single numeric segment,
+    even when quoted or followed by `/` (`'0'`, `'2026/'`). Both `src/2026` and
+    `2026/src` are valid.
+
 <!-- generated:configuration-merge-table:begin (php scripts/generate-configuration-merge-table.php) -->
 
 | Key                                                                               | Value                                                                                            | Across layers                                                                                                                                                                                                      | Written `~`                                                                              | Written empty (`{}`, `[]`)                                                                      |

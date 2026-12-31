@@ -120,6 +120,38 @@ final class ImportedConfigurationTest extends TestCase
         self::assertStringEndsWith('cfg/a.yaml', (string) $document->get('architecture', 'required_roots', 'src/A')?->contributors()[0]->origin->locator());
     }
 
+    /** @return iterable<string, array{string}> */
+    public static function numericRoots(): iterable
+    {
+        foreach (['0', '0/', '2026', '2026/', '-1', '-1/', '001', '001/'] as $root) {
+            yield 'quoted ' . $root => ["{'$root': [app]}"];
+        }
+        yield 'consecutive keys' => ["{'0': [app], '1': [app]}"];
+        yield 'different spellings' => ["{'0/': [app], '2026': [app]}"];
+        yield 'sequence' => ['[[app], [app]]'];
+    }
+
+    #[Test]
+    #[DataProvider('numericRoots')]
+    public function itRefusesNumericRootsBeforeMergingAnImport(string $roots): void
+    {
+        $this->write('cfg/a.yaml', "architecture:\n  required_roots: $roots\n");
+        $this->write('qmx.yaml', "imports: [cfg/a.yaml]\narchitecture:\n  layers: [{name: app, patterns: [App]}]\n");
+
+        $error = $this->refusal();
+        self::assertStringContainsString('single numeric segment', $error->summary());
+        self::assertStringEndsWith('cfg/a.yaml', (string) $error->sources()[0]->locator());
+    }
+
+    #[Test]
+    public function itAcceptsNumericSegmentsInLongerRequiredRootPaths(): void
+    {
+        $this->write('qmx.yaml', "architecture:\n  views:\n    api:\n      layers: [{name: app, patterns: [App]}]\n      required_roots: {src/2026: [app], 2026/src/: [app]}\n");
+
+        $roots = $this->resolve()->resolved()->get('architecture', 'views', 'api', 'required_roots');
+        self::assertSame(['src/2026' => ['app'], '2026/src' => ['app']], $roots?->plain());
+    }
+
     #[Test]
     public function itResolvesAPathAnImportedFileWritesAgainstTheWorkingDirectory(): void
     {

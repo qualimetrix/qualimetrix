@@ -45,6 +45,7 @@ use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRootPath;
 final readonly class ArchitectureSection implements DocumentSectionSchemaInterface
 {
     public const string KEY = 'architecture';
+    private const string ROOT_HINT = 'A required root cannot be a single numeric segment, even quoted or with a trailing slash. Paths such as src/2026 and 2026/src are valid.';
     private const array RETIRED = ['coverage-gap' => 'Use "coverage" instead of "coverage-gap". The channel remains architecture.coverage-gap.'];
 
     public function declaration(): SectionDeclaration
@@ -64,11 +65,10 @@ final readonly class ArchitectureSection implements DocumentSectionSchemaInterfa
             'required_roots' => NodeSchema::namedMap(
                 NodeSchema::list(NodeSchema::scalar(ScalarForm::String)),
                 NameVocabulary::predicate(
-                    static fn(string $path): ?RefusedName => RequiredRootPath::validDirectory(RequiredRootPath::directory($path))
-                        ? null : RefusedName::open('Expected an exact project-relative directory outside vendor, node_modules and .git, or ".".'),
+                    self::invalidRoot(...),
                     RequiredRootPath::directory(...),
                 ),
-            )->judgedInEachLayer(self::checkRoots(...)),
+            )->withWording(hint: self::ROOT_HINT)->judgedInEachLayer(self::checkRoots(...)),
             'required_root_exceptions' => NodeSchema::namedMap(
                 NodeSchema::scalar(ScalarForm::String)->nonEmpty(),
                 NameVocabulary::predicate(static fn(string $path): ?RefusedName => RequiredRootPath::validException($path)
@@ -141,6 +141,18 @@ final readonly class ArchitectureSection implements DocumentSectionSchemaInterfa
                 },
             ),
         ])->retiring(self::RETIRED));
+    }
+
+    private static function invalidRoot(string $written): ?RefusedName
+    {
+        $path = RequiredRootPath::directory($written);
+        if (RequiredRootPath::validDirectory($path)) {
+            return null;
+        }
+
+        return RefusedName::open(RequiredRootPath::numericRoot($path)
+            ? self::ROOT_HINT
+            : 'Expected an exact project-relative directory outside vendor, node_modules and .git, or ".".');
     }
 
     /** @param list<string> $path */

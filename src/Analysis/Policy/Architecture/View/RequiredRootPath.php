@@ -14,7 +14,13 @@ final class RequiredRootPath
 
     public static function validDirectory(string $path): bool
     {
-        return $path === '.' || self::relative($path);
+        return $path === '.' || (!self::numericRoot($path) && self::relative($path));
+    }
+
+    /** PHP can turn a decimal key into an integer even when YAML quotes it. */
+    public static function numericRoot(string $path): bool
+    {
+        return preg_match('/^[+-]?[0-9]+$/D', $path) === 1;
     }
 
     public static function validException(string $path): bool
