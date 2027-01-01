@@ -72,6 +72,17 @@ final class UncertainPlacementTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsBuiltinMatchingIndependentOfAnUnverifiedGraph(): void
+    {
+        foreach (['DATETIME', 'datetime', 'DateTime'] as $name) {
+            foreach (['DateTime' => 'builtin', 'DATETIME' => 'other'] as $pattern => $expected) {
+                $layers = [['name' => 'builtin', 'patterns' => ["class($pattern)"]], self::OTHER];
+                self::assertSame([$expected], self::owners($layers, $name));
+            }
+        }
+    }
+
+    #[Test]
     public function itUsesThePhysicalSpellingAsAnUpperBoundOnlyForVerifiedInputs(): void
     {
         $upper = self::body('A', 'lib/Base.php');

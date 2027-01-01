@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion;
 
+use Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry;
+
 /** A proved declaration bounds the byte-smallest spelling that another declaration could supply. */
 final class DeclaredSpellings
 {
@@ -15,6 +17,12 @@ final class DeclaredSpellings
      */
     public static function candidates(string $name): iterable
     {
+        // Built-in spelling takes precedence over every declaration in the graph.
+        $builtin = PhpBuiltinClassRegistry::canonicalName($name);
+        if ($builtin !== null) {
+            yield $builtin;
+            return;
+        }
         $positions = self::variablePositions($name);
         if ($positions === null) {
             yield null;
