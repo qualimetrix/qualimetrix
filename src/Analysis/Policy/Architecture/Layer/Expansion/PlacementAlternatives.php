@@ -10,6 +10,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\CriterionOutcome;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerCriteriaMatcher;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
@@ -71,6 +72,10 @@ final class PlacementAlternatives
                 $work->bytes(1024 + \strlen($name) + \strlen($layer->declarationName()));
                 $this->budget->candidate(\count($tests), \strlen($context->fqn), $layer->membership->patterns, $layer->membership->exclude->patterns ?? []);
                 $this->budget->precedence([$layer]);
+                if ($context->hasConditionalAncestry()) {
+                    $operands = MembershipWork::ancestryOperands($layer->membership);
+                    $work->reserve($operands, upcoming: 1024 + 128 * $operands);
+                }
                 $tests[$name] = LayerCriteriaMatcher::alternatives($context, $layer->membership, $facts);
                 $origins[$name] = $layer->declarationName();
             }

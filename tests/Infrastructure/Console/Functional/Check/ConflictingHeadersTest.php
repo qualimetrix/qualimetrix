@@ -40,6 +40,111 @@ final class ConflictingHeadersTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(["match: all, implements: ['\\Marked']"])]
+    #[TestWith(["exclude: {implements: ['\\Marked']}"])]
+    public function itUsesTheSameConditionalNamesForTemplateMembershipAndExclusion(string $condition): void
+    {
+        unlink("$this->root/lib/O.php");
+        file_put_contents("$this->root/plain/P.php", '<?php namespace App; class Invoice {use \T {render as __toString;}}');
+        file_put_contents("$this->root/lib/T.php", '<?php trait T {public function render():string {return "";}} interface Stringable extends Marked {}');
+        file_put_contents("$this->root/qmx.yaml", <<<YAML
+            paths: [plain, lib]
+            architecture:
+              layers:
+                - {name: 'region-{m}', patterns: ['{m}\\**'], $condition}
+                - {name: other, patterns: ['**']}
+              required_roots: {plain: [other]}
+            YAML);
+        $answer = $this->runCheck(4);
+        self::assertSame([], $answer['breaches']);
+        self::assertStringContainsString('region-App, other', implode(' ', $answer['reasons']));
+    }
+
+    #[Test]
+    public function itDoesNotSwitchTheSourceOfTraversableWhenAProjectedMethodAppearsOrDisappears(): void
+    {
+        unlink("$this->root/lib/O.php");
+        file_put_contents("$this->root/plain/P.php", <<<'PHP'
+            <?php
+            class Invoice extends DOMNodeList {use T;}
+            class DOMNodeList {use T; public function __toString():string{return "";}}
+            class SimpleXMLElement {use T;}
+            PHP);
+        $yes = '<?php if (defined("YES")) {trait T {public function __toString():string{return "";}}}';
+        $no = '<?php if (!defined("YES")) {trait T {}}';
+        foreach ([[$yes, '<?php'], ['<?php', $no], [$yes, $no]] as [$left, $right]) {
+            file_put_contents("$this->root/src/T.php", $left);
+            file_put_contents("$this->root/lib/T.php", $right);
+            foreach (['lib, src, plain', 'plain, src, lib'] as $paths) {
+                $positive = $this->check($paths, 0, 'other', 2, 2, criterion: 'Traversable');
+                $messages = implode(' ', array_column($positive['breaches'], 'message'));
+                self::assertStringContainsString('DOMNodeList', $messages);
+                self::assertStringContainsString('Invoice', $messages);
+                $negative = $this->check($paths, 2, 'trusted', 2, 1, criterion: 'Traversable');
+                self::assertStringContainsString('SimpleXMLElement', $negative['breaches'][0]['message']);
+            }
+        }
+    }
+
+    #[Test]
+    #[TestWith(['Countable', 'Marked'])]
+    #[TestWith(['cOUNTABLE', 'Marked'])]
+    #[TestWith(['Countable', 'mArked'])]
+    #[TestWith(['cOUNTABLE', 'mArked'])]
+    public function itNormalizesEitherInstalledTargetBeforeReusingAnAnswer(string $builtin, string $project): void
+    {
+        unlink("$this->root/lib/O.php");
+        file_put_contents("$this->root/plain/P.php", '<?php class Invoice extends \Vend\Orm\Bridge {}');
+        file_put_contents("$this->root/vendor/vend/orm/src/Bridge.php", "<?php namespace Vend\\Orm; class Bridge implements \\$builtin, \\$project {public function count():int{return 0;}}");
+        foreach (['lib, src, plain', 'plain, src, lib'] as $paths) {
+            $this->check($paths, 0, 'trusted', 0);
+            $this->check($paths, 0, 'other', 2, 1);
+            file_put_contents("$this->root/lib/O.php", '<?php namespace Orders; class O implements \Trusted {}');
+            $this->check($paths, 1, 'trusted', 0);
+            $this->check($paths, 2, 'other', 2, 1);
+            unlink("$this->root/lib/O.php");
+        }
+    }
+
+    #[Test]
+    public function itKeepsTheInstalledPhpParentWhenTheHeaderAboveItIsCut(): void
+    {
+        file_put_contents("$this->root/plain/P.php", '<?php class Invoice extends \Vend\Orm\Bridge {}');
+        file_put_contents("$this->root/vendor/vend/orm/src/Bridge.php", '<?php namespace Vend\Orm; class Bridge extends \dOMElement {}');
+        file_put_contents("$this->root/lib/Stable.php", '<?php class Stable extends DOMElement {}');
+        file_put_contents("$this->root/lib/N.php", '<?php if (defined("X")) {class DOMNode implements Marked {}} else {class DOMNode {}}');
+        foreach ([0, 1, 2] as $limit) {
+            $this->check('plain, lib, src', $limit, 'other', 2, 1, criterion: 'DOMElement', kind: 'extends');
+            $this->check('src, lib, plain', $limit, 'trusted', 0, criterion: 'DOMElement', kind: 'extends');
+            $this->check('plain, lib, src', $limit, 'other', 4);
+        }
+    }
+
+    #[Test]
+    public function itKeepsConditionalAncestorsSeparateFromCertainAndUnrelatedNames(): void
+    {
+        unlink("$this->root/lib/O.php");
+        file_put_contents("$this->root/lib/T.php", '<?php trait T {public function render():string {return "";}} interface Stringable extends Marked {}');
+        file_put_contents("$this->root/plain/P.php", '<?php class Invoice {use T {render as __toString;}}');
+        $this->check('lib, src, plain', 0, 'other', 4);
+        $this->check('plain, src, lib', 0, 'trusted', 4);
+        file_put_contents("$this->root/lib/O.php", '<?php namespace Orders; class O implements \Trusted {}');
+        file_put_contents("$this->root/plain/P.php", '<?php class Invoice {use T;} class SimpleXMLElement {use T;} class DOMElement {public function __toString():string{return "";}}');
+        file_put_contents("$this->root/src/T.php", '<?php if (defined("YES")) {trait T {public function __toString():string{return "";}}}');
+        foreach (['interface Stringable extends Marked {}', 'if (defined("YES")) {interface Stringable extends Marked {}} else {interface Stringable {}}'] as $stringable) {
+            file_put_contents("$this->root/lib/T.php", '<?php if (!defined("YES")) {trait T {}} ' . $stringable);
+            $stable = str_starts_with($stringable, 'interface');
+            foreach ([0, 1, 2] as $limit) {
+                foreach (['lib, src, plain', 'plain, src, lib'] as $paths) {
+                    $answer = $this->check($paths, $limit, 'other', 4, (int) $stable);
+                    self::assertCount($stable ? 2 : 3, $answer['reasons']);
+                    $this->check($paths, $limit, 'trusted', 4);
+                }
+            }
+        }
+    }
+
+    #[Test]
     #[TestWith(['IntlDateFormatter', 'extends \Vend\Orm\Bridge'])]
     #[TestWith(['DOMNode', 'extends DOMElement'])]
     #[TestWith(['DOMChildNode', 'extends DOMElement', true])]
@@ -137,7 +242,7 @@ final class ConflictingHeadersTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private function check(string $paths, int $limit, string $allowed, int $exit, int $breaches = 0, bool $strict = true, string $criterion = 'Marked'): array
+    private function check(string $paths, int $limit, string $allowed, int $exit, int $breaches = 0, bool $strict = true, string $criterion = 'Marked', string $kind = 'implements'): array
     {
         $template = $limit === 0 ? '' : <<<'YAML'
                 - {name: 'region-{m}', patterns: ['{m}\**'], exclude: {implements: ['\Trusted']}}
@@ -148,8 +253,8 @@ final class ConflictingHeadersTest extends TestCase
             architecture:
               max_expanded_layers: $ceiling
               layers:
-                - {name: trusted, implements: ['\\$criterion']}
-                - {name: other, patterns: ['class(Invoice)', 'class(Other)', 'class(IntlDateFormatter)', 'class(Child)', 'class(SimpleXMLElement)', 'class(IntlCalendar)', 'class(SplFileInfo)']}
+                - {name: trusted, $kind: ['\\$criterion']}
+                - {name: other, patterns: ['class(Invoice)', 'class(Other)', 'class(IntlDateFormatter)', 'class(Child)', 'class(SimpleXMLElement)', 'class(IntlCalendar)', 'class(SplFileInfo)', 'class(DOMElement)', 'class(DOMNodeList)']}
             $template
                 - {name: rest, patterns: ['**']}
               required_roots: {plain: [$allowed]}

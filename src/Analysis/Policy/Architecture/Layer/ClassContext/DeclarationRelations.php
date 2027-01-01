@@ -16,7 +16,7 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  * Declaration relations used to build one run's class contexts.
  *
  * @phpstan-type Observations array{array<string, ClassContext>, array<string, ExternalSupertypes>}
- * @phpstan-type Projection array{project: array<string, SymbolPath>, conflicts: array<string, true>, observed: Observations, fold: Closure(string): string}
+ * @phpstan-type Projection array{project: array<string, SymbolPath>, conflicts: array<string, true>, targets: array<string, string>, builtins: array<string, true>, observed: Observations, fold: Closure(string): string}
  */
 final class DeclarationRelations
 {
@@ -43,8 +43,7 @@ final class DeclarationRelations
         private readonly ?array $stated = null,
         ?array $projection = null,
     ) {
-        $this->headers = $projection === null ? new HeaderSources($spellings)
-            : new HeaderSources($spellings, $projection['project'], $projection['conflicts'], $projection['observed'][0], $projection['fold']);
+        $this->headers = new HeaderSources($spellings, $projection);
         $this->relations = new DeclarationRelationIndex($graph, $this->nameOf(...), $work);
         $this->collectDeclarations($graph);
         $unstated = $this->unstated;
@@ -151,6 +150,16 @@ final class DeclarationRelations
         $this->relations->addImplicitStringable($fqn, $type);
     }
 
+    /** @return 'implements'|'extends'|null */
+    public function implicitRelation(string $fqn): ?string
+    {
+        return match ($this->declarationOf($fqn)?->type) {
+            ClassType::Class_ => 'implements',
+            ClassType::Interface_ => 'extends',
+            default => null,
+        };
+    }
+
     private function collectDeclarations(DependencyFactsInterface $graph): void
     {
         foreach ($graph->getClassLikeDeclarations() as $declaration) {
@@ -163,6 +172,7 @@ final class DeclarationRelations
                 continue;
             }
             $this->recordBody($fqn, $declaration);
+            $this->headers->rememberFallback($fqn, $this->implicitRelation($fqn), $this->relations);
             $this->relations->recordDeclarationKind($fqn, $declaration->type);
         }
     }

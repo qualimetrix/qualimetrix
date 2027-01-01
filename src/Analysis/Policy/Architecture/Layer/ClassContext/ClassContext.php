@@ -35,15 +35,17 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
  * evaluator which it is holding.
  *
  * {@see $declarationAnalysed} and {@see $ancestryCuts} separate a third case
- * that a bound graph does NOT rule out: the three lists are built from the
- * run's own declaration edges, so they say nothing about a symbol the run never
- * analysed, and the transitive walks stop wherever the next link was not
- * analysed. Both states used to read as a complete answer.
+ * that a bound graph does NOT rule out: a declaration or one of its
+ * ancestors can be unread. An unanswered membership question leaves
+ * the earlier layer in contention.
  *
  * The cuts are kept in two lists because they reach different criteria. An
  * unread parent class may extend anything and implement anything, so it leaves
  * both `extends` and `implements` open. An unread interface can only hide
  * interfaces: no interface declares a parent class.
+ *
+ * @phpstan-type ConditionalAncestry array{interfaces: array<string, true>|null, parents: array<string, true>|null}
+ * @phpstan-type AncestryCuts array{parentChain: list<string>, interfaces: list<string>, conditional?: ConditionalAncestry}
  */
 final readonly class ClassContext
 {
@@ -106,13 +108,11 @@ final readonly class ClassContext
      *                          has no attributes, interfaces or parents.
      *                          Evaluating a graph-backed criterion against such
      *                          a context is a lifecycle error, not a non-match.
-     * @param array{parentChain: list<string>, interfaces: list<string>} $ancestryCuts
-     *                                                                                 Where the walks stopped at a declaration the run did not read.
-     *                                                                                 `parentChain` holds the subject's own FQN when the run did not
-     *                                                                                 read it and every parent class reached without facts of its own;
-     *                                                                                 `interfaces` every such interface. Past a cut
-     *                                                                                 {@see $parentClasses} and {@see $interfaces} are truncated, so a
-     *                                                                                 missing entry proves nothing; a present one still does.
+     * @param AncestryCuts $ancestryCuts Where a walk reached a declaration the run did not read.
+     *                                   Past a cut a missing entry proves nothing; a present one still does.
+     *                                   Live root placement can also bound the names that could be
+     *                                   reached through a doubtful implicit Stringable edge. Only the
+     *                                   two ordinary cut lists are present in saved contexts.
      * @param list<string> $memberAttributeFqns Attribute FQNs applied to declared members.
      * @param bool $declarationAnalysed Whether the subject's own declaration header was read.
      *
@@ -138,6 +138,28 @@ final readonly class ClassContext
         $this->memberAttributeFqnSet = $memberAttributeFqns === [] ? [] : array_fill_keys($memberAttributeFqns, true);
         $this->interfaceSet = $interfaces === [] ? [] : array_fill_keys($interfaces, true);
         $this->parentClassSet = $parentClasses === [] ? [] : array_fill_keys($parentClasses, true);
+    }
+
+    public function hasConditionalAncestry(): bool
+    {
+        return isset($this->ancestryCuts['conditional']);
+    }
+
+    /**
+     * @param 'interfaces'|'parents' $kind
+     *
+     * @return array<string, true>|null Null opens the whole kind, an empty set proves every miss.
+     */
+    public function unresolvedAncestors(string $kind): ?array
+    {
+        if ($kind === 'parents' ? !$this->parentChainKnown() : !$this->interfacesKnown()) {
+            return null;
+        }
+        if (isset($this->ancestryCuts['conditional'])) {
+            return $this->ancestryCuts['conditional'][$kind];
+        }
+
+        return $this->implicitStringableKnown ? [] : ['Stringable' => true];
     }
 
     /**

@@ -110,7 +110,7 @@ final class Ancestry
      *
      * @return list<string>
      */
-    private function closure(array $seeds, array &$unresolved, callable $phpAbove, array $alsoAbove = []): array
+    public function closure(array $seeds, array &$unresolved, callable $phpAbove, array $alsoAbove = []): array
     {
         $result = [];
         // Deduplication, discovery map and one [name, depth] pair per seed.
@@ -173,7 +173,7 @@ final class Ancestry
     private function neighbours(string $fqn, ?array $phpRelations, array $also, array &$unresolved): array
     {
         $unresolved += $this->relations->unknownHeaders($fqn);
-        $above = $this->relations->extendsOf($fqn) ?? $phpRelations;
+        $above = $this->relations->headers->above($fqn, $this->relations->extendsOf($fqn), $phpRelations);
         if ($above !== null) {
             $this->work?->reserve(\count($above) + \count($also), upcoming: 32 * (\count($above) + \count($also)));
 
@@ -192,11 +192,10 @@ final class Ancestry
     {
         $declared = $this->relations->implementsOf($fqn);
 
-        if ($declared !== []) {
-            return $declared;
+        if ($declared === []) {
+            $this->work?->bytes(\strlen($fqn));
         }
-        $this->work?->bytes(\strlen($fqn));
 
-        return $this->relations->headers->builtinInterfaces($fqn) ?? [];
+        return $this->relations->headers->directInterfaces($fqn, $declared);
     }
 }

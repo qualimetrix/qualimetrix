@@ -207,15 +207,18 @@ final class ClassContextFactory
             \count($this->contextCache),
         );
 
+        $cuts = ['parentChain' => array_keys($parentCuts), 'interfaces' => array_keys($interfaceCuts)];
+        $known = $stringability->knownFor([$fqn, ...$parents, ...$interfaces], $cacheKey, $cuts);
+
         return new ClassContext(
             $fqn,
             ClassContext::deriveShortName($fqn),
             $attributes,
             $interfaces,
             $parents,
-            ancestryCuts: ['parentChain' => array_keys($parentCuts), 'interfaces' => array_keys($interfaceCuts)],
+            ancestryCuts: $cuts,
             memberAttributeFqns: $memberAttributes,
-            implicitStringableKnown: $stringability->knownFor([$fqn, ...$parents, ...$interfaces], $cacheKey),
+            implicitStringableKnown: $known,
             declarationAnalysed: $ancestry->hasOwnDeclarationFacts($fqn),
         );
     }

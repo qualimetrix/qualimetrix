@@ -84,10 +84,8 @@ final class LayerCriteriaMatcher
 
         self::refuseUnbackedCriteria($context, $attributes, $memberAttributes, $implements, $extends);
 
-        $parentChainKnown = $context->parentChainKnown()
-            && ($context->implicitStringableKnown || !\in_array('Stringable', $extends, true));
-        $interfacesKnown = $context->interfacesKnown()
-            && ($context->implicitStringableKnown || !\in_array('Stringable', $implements, true));
+        $parentChainKnown = self::decidable($extends, $context->unresolvedAncestors('parents'));
+        $interfacesKnown = self::decidable($implements, $context->unresolvedAncestors('interfaces'));
 
         return self::evaluateKinds([
             [self::matchPatterns($context, $patterns), $patterns, true, MatchedCriterionKind::Pattern],
@@ -256,10 +254,37 @@ final class LayerCriteriaMatcher
         return match ($kind) {
             MatchedCriterionKind::Attribute => $side->attributes,
             MatchedCriterionKind::MemberAttribute => $side->memberAttributes,
-            MatchedCriterionKind::Implements => $context->interfacesKnown() ? ['Stringable'] : $side->implements,
-            MatchedCriterionKind::Extends => $context->parentChainKnown() ? ['Stringable'] : $side->extends,
+            MatchedCriterionKind::Implements => self::openNames($side->implements, $context->unresolvedAncestors('interfaces')),
+            MatchedCriterionKind::Extends => self::openNames($side->extends, $context->unresolvedAncestors('parents')),
             default => throw new LogicException('A name criterion cannot be unresolved.'),
         };
+    }
+
+    /**
+     * @param list<string> $names
+     * @param array<string, true>|null $open
+     */
+    private static function decidable(array $names, ?array $open): bool
+    {
+        return $open === [] || ($open !== null && !array_any($names, static fn(string $name): bool => isset($open[$name])));
+    }
+
+    /**
+     * @param list<string> $names
+     * @param array<string, true>|null $open
+     *
+     * @return list<string>
+     */
+    private static function openNames(array $names, ?array $open): array
+    {
+        if ($open === null) {
+            return $names;
+        }
+        if (\count($open) === 1) {
+            return [array_key_first($open)];
+        }
+
+        return array_values(array_filter($names, static fn(string $name): bool => isset($open[$name])));
     }
 
     /** @param list<string> $patterns */

@@ -42,7 +42,8 @@ final readonly class PhysicalDeclarations
             $work->record([$file]);
             $work->path($path->logical);
             if ($supported) {
-                self::trackConflict($seen, $conflicts, strtolower($path->logical->toString()), $gaps, $file);
+                $work->growing(\count($seen));
+                self::trackConflict($seen, $conflicts, $body->logical->symbolPath, $gaps, $file);
             }
             if (($evidence->files[$file] ?? null) !== 'analyzed') {
                 continue;
@@ -59,23 +60,22 @@ final readonly class PhysicalDeclarations
                 self::observe($bounds, $path->logical, $gaps->gap($file));
             }
         }
-        unset($seen);
-
-        $safe = $conflicts === [] ? null : new UncontestedFacts($graph, $conflicts, $work);
+        $safe = $supported ? new UncontestedFacts($graph, $conflicts, $work, $seen) : null;
 
         return new self($budget, $evidence, $byFile, $ambiguous, $safe, $bounds);
     }
 
     /**
-     * @param array<string, true> $seen
+     * @param array<string, SymbolPath> $seen
      * @param array<string, true> $conflicts
      */
-    private static function trackConflict(array &$seen, array &$conflicts, string $name, RootGaps $gaps, string $file): void
+    private static function trackConflict(array &$seen, array &$conflicts, SymbolPath $path, RootGaps $gaps, string $file): void
     {
+        $name = strtolower($path->toString());
         if (isset($seen[$name]) || $gaps->gap($file) !== null) {
             $conflicts[$name] = true;
         }
-        $seen[$name] = true;
+        $seen[$name] = $path;
     }
 
     /** @param array<string, SymbolPath> $bounds */

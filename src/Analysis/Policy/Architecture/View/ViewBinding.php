@@ -16,6 +16,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\PlacementAlternatives;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\UncertainPlacement;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 /**
@@ -48,6 +49,7 @@ final readonly class ViewBinding
             return UncertainPlacement::forEntries($view->entries());
         }
         $accepted = $view->registry();
+        $facts = $facts?->forPlacement($accepted->contextFactory);
         $classes = $view->templates->placementClasses;
         if ($facts === null && $classes === null) {
             return [self::resolver($accepted, $view, $refinement), \count($view->layers())];
@@ -56,7 +58,8 @@ final readonly class ViewBinding
         $provisional = $accepted->provisionalLayers;
         $contexts = $facts?->bindWitnesses($accepted->contextFactory);
         if ($view->hasTemplates()) {
-            if ($facts !== null && $contexts !== null) {
+            if ($contexts !== null) {
+                \assert($facts !== null);
                 $witnesses = new ClassSet($facts->universe, $contexts);
             } else {
                 \assert($classes !== null);
@@ -69,17 +72,17 @@ final readonly class ViewBinding
             }
             // A changed witness can change the layer list even for other classes.
             $isolated = new LayerRegistry($expanded->expandedLayers, $witnesses->contextFactory, $expanded->provisionalLayers);
-            $owners = self::resolver($isolated, $view, $refinement, $expanded->conditionalOwners);
+            $owners = self::resolver($isolated, $view, $refinement, $expanded->conditionalOwners, $facts);
             return [$owners, \count($expanded->expandedLayers)];
         }
         \assert($contexts !== null);
         $isolated = new LayerRegistry($layers, $contexts, $provisional);
-        return [self::resolver($isolated, $view, $refinement), \count($layers)];
+        return [self::resolver($isolated, $view, $refinement, facts: $facts), \count($layers)];
     }
 
     public static function usesWitnessBudget(ViewDefinition $view, ?UncontestedFacts $facts): bool
     {
-        return $facts === null && $view->templates->placementClasses !== null;
+        return $facts?->forPlacement($view->registry()->contextFactory) === null && $view->templates->placementClasses !== null;
     }
 
     /**
@@ -88,12 +91,29 @@ final readonly class ViewBinding
      *
      * @return Closure(SymbolPath):Owners
      */
-    private static function resolver(LayerRegistry $registry, ViewDefinition $view, ?Closure $refinement, array $conditional = []): Closure
+    private static function resolver(LayerRegistry $registry, ViewDefinition $view, ?Closure $refinement, array $conditional = [], ?UncontestedFacts $facts = null): Closure
     {
-        return static function (SymbolPath $class) use ($registry, $view, $refinement, $conditional): array {
+        $lookups = $facts?->projectStringable === true ? self::ancestryLookups($registry) : 0;
+        return static function (SymbolPath $class) use ($registry, $view, $refinement, $conditional, $lookups): array {
+            if ($lookups !== 0) {
+                $registry->contextFactory->work?->reserve($lookups, 2);
+            }
             $owners = self::placementOwners($registry, $class, $conditional);
             return $refinement === null || \count($owners) === 1 ? $owners : $refinement($registry, $class, $view->entries(), $owners);
         };
+    }
+
+    /** Both the initial walk and the optional-owner walk can test every conditional ancestor. */
+    private static function ancestryLookups(LayerRegistry $registry): int
+    {
+        $layers = $registry->definitions();
+        $registry->contextFactory->work?->reserve(\count($layers), 2);
+        $lookups = 0;
+        foreach ($layers as $layer) {
+            $lookups += MembershipWork::ancestryOperands($layer->membership);
+        }
+
+        return $lookups;
     }
 
     /**

@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
+use Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 /**
@@ -16,20 +17,97 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  */
 final class UncontestedFacts implements DependencyFactsInterface
 {
-    /** @var array{bodies: list<\Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration>, edges: list<\Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency>, affected: array<string, true>} */
-    private array $facts;
+    /** @var array{bodies: list<\Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration>, edges: list<\Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency>} */
+    private array $facts = ['bodies' => [], 'edges' => []];
+    /** @var list<SymbolPath> */
+    private array $analysed;
     private ClassContextFactory $contexts;
     /** @var list<SymbolPath> All names can still witness a template, even with an uncertain header. */
     public private(set) array $universe;
     /** @var array<string, list<string>> */
     private array $dependents = [];
+    /** @var array<string, true> */
+    private array $affected = [];
+    /** @var array<string, string> Exact installed references whose target spelling changes. */
+    private array $targets = [];
+    /** @var array<string, true> */
+    private array $builtins = [];
+    private bool $inspected = false;
+    public private(set) bool $projectStringable = false;
 
-    /** @param array<string, true> $conflicts */
+    /**
+     * @param array<string, true> $conflicts
+     * @param array<string, SymbolPath> $project
+     */
     public function __construct(
         private readonly DependencyFactsInterface $graph,
         private readonly array $conflicts,
         private readonly AssignmentWork $work,
+        private array $project = [],
     ) {}
+
+    /** Inspect exact installation answers before a view can take the direct path. */
+    public function forPlacement(ClassContextFactory $accepted): ?self
+    {
+        if (!$this->inspected) {
+            if ($this->project === []) {
+                $this->analysed = $this->declarations();
+            }
+            $this->inspect($accepted);
+            $this->inspected = true;
+        }
+
+        return $this->affected === [] ? null : $this;
+    }
+
+    private function inspect(ClassContextFactory $accepted): void
+    {
+        $this->work->reserve(\count($this->conflicts), upcoming: 80 * \count($this->conflicts));
+        $this->affected = $this->conflicts;
+        $this->projectStringable = isset($this->conflicts['stringable']);
+        foreach ($this->project as $name => $path) {
+            $this->work->reserve(1, upcoming: \strlen($name) + 32);
+            $this->work->bytes(\strlen($name));
+            $builtin = PhpBuiltinClassRegistry::canonicalName($name);
+            if ($builtin !== null) {
+                $this->seed($name);
+                $this->work->reserve(2, upcoming: 1024 + AssignmentWork::growth(\count($this->builtins)));
+                $this->builtins[$builtin] = true;
+            }
+        }
+        [, $installed] = $accepted->observations();
+        foreach ($installed as $query => $answer) {
+            $source = $this->fold($query);
+            if ($answer->declaredSpelling !== null && $source !== ($declared = $this->fold($answer->declaredSpelling))) {
+                $this->link($source, $declared);
+                $this->link($declared, $source);
+            }
+            foreach (InstalledFacts::targets($answer) as $target) {
+                $this->installedLink($source, $target);
+            }
+        }
+    }
+
+    private function installedLink(string $source, string $name): void
+    {
+        $key = $this->fold($name);
+        $this->link($source, $key);
+        $this->work->bytes(\strlen($name), 2);
+        $this->work->checkMemory(2 * \strlen($name) + 64);
+        $canonical = HeaderSources::installedSpelling($name, $this->project[$key] ?? null);
+        if ($canonical !== $name) {
+            $this->seed($source);
+            $this->work->growing(\count($this->targets));
+            $this->targets[$name] = $canonical;
+        }
+    }
+
+    private function seed(string $name): void
+    {
+        $this->work->reserve(1);
+        $this->work->growing(\count($this->affected));
+        $this->affected[$name] = true;
+    }
 
     /** All views use the same observations, including the first answer for each independent witness. */
     public function bindWitnesses(ClassContextFactory $accepted): ClassContextFactory
@@ -37,38 +115,32 @@ final class UncontestedFacts implements DependencyFactsInterface
         if (isset($this->contexts)) {
             return $this->contexts;
         }
-        $this->facts = ['bodies' => [], 'edges' => [], 'affected' => []];
-        [$project, $analysed] = $this->declarations();
+        $this->forPlacement($accepted);
+        $analysed = $this->analysed ?? $this->declarations();
         $this->relations();
         [$contexts, $installed] = $accepted->observations();
         foreach ($contexts as $context) {
             $source = $this->fold($context->fqn);
+            if (!$context->implicitStringableKnown && $this->projectStringable) {
+                $this->seed($source);
+            }
             $this->links($source, $context->parentClasses);
             $this->links($source, $context->interfaces);
-        }
-        foreach ($installed as $query => $answer) {
-            $source = $this->fold($query);
-            if ($answer->declaredSpelling !== null) {
-                $this->alias($source, $this->fold($answer->declaredSpelling));
-            }
-            if ($answer->parent !== null) {
-                $this->link($source, $this->fold($answer->parent));
-            }
-            $this->links($source, $answer->interfaces);
-            $this->links($source, $answer->traits);
         }
         $this->propagate();
         $this->dependents = [];
         $isolated = new ClassContextFactory($this->work, projection: [
-            'project' => $project,
+            'project' => $this->project,
+            'targets' => $this->targets,
+            'builtins' => $this->builtins,
             'conflicts' => $this->conflicts,
             'observed' => [$contexts, $installed],
             'fold' => $this->fold(...),
         ]);
         $isolated->bindGraph($this, $analysed);
-        foreach ($analysed as $path) {
-            $this->work->path($path);
-            if (!isset($this->facts['affected'][strtolower($path->toString())])) {
+        $this->work->reserve(\count($this->project));
+        foreach ($this->project as $name => $path) {
+            if (!isset($this->affected[$name])) {
                 $isolated->reuseObserved($accepted, $path);
             }
         }
@@ -76,28 +148,30 @@ final class UncontestedFacts implements DependencyFactsInterface
         return $this->contexts = $isolated;
     }
 
-    /** @return array{array<string, SymbolPath>, list<SymbolPath>} */
+    /** @return list<SymbolPath> */
     private function declarations(): array
     {
         $work = $this->work;
-        $universe = $analysed = [];
+        $analysed = [];
         foreach ($this->graph->getClassLikeDeclarations() as $body) {
             $work->reserve(3);
             $path = $body->logical->symbolPath;
             $work->path($path);
             $name = strtolower($path->toString());
-            $work->growing(\count($universe));
-            $universe[$name] = $path;
+            if (!isset($this->project[$name])) {
+                $work->growing(\count($this->project));
+                $this->project[$name] = $path;
+            }
             if (!isset($this->conflicts[$name])) {
                 $work->checkMemory(2 * AssignmentWork::growth(\count($analysed), 16));
                 $this->facts['bodies'][] = $body;
                 $analysed[] = $path;
             }
         }
-        $work->checkMemory(32 * \count($universe) + 128 * \count($analysed));
-        $this->universe = array_values($universe);
+        $work->checkMemory(32 * \count($this->project) + 128 * \count($analysed));
+        $this->universe = array_values($this->project);
 
-        return [$universe, $analysed];
+        return $analysed;
     }
 
     private function relations(): void
@@ -114,6 +188,9 @@ final class UncontestedFacts implements DependencyFactsInterface
             $work->appending(\count($this->facts['edges']));
             $this->facts['edges'][] = $edge;
             if ($edge->type !== DependencyType::Attribute) {
+                if ($source === 'stringable') {
+                    $this->projectStringable = true;
+                }
                 $this->link($source, strtolower($edge->targetLogical()->toString()));
             }
         }
@@ -125,14 +202,6 @@ final class UncontestedFacts implements DependencyFactsInterface
         $this->work->bytes(\strlen($name));
 
         return strtolower($name);
-    }
-
-    private function alias(string $source, string $declared): void
-    {
-        if ($source !== $declared) {
-            $this->link($source, $declared);
-            $this->link($declared, $source);
-        }
     }
 
     /** @param list<string> $targets */
@@ -152,15 +221,14 @@ final class UncontestedFacts implements DependencyFactsInterface
 
     private function propagate(): void
     {
-        $this->work->reserve(\count($this->conflicts), upcoming: 128 * \count($this->conflicts));
-        $queue = array_keys($this->conflicts);
-        $this->facts['affected'] = $this->conflicts;
+        $this->work->reserve(\count($this->affected), upcoming: 128 * \count($this->affected));
+        $queue = array_keys($this->affected);
         for ($i = 0; isset($queue[$i]); ++$i) {
             $this->work->reserve(1 + \count($this->dependents[$queue[$i]] ?? []));
             foreach ($this->dependents[$queue[$i]] ?? [] as $child) {
-                if (!isset($this->facts['affected'][$child])) {
+                if (!isset($this->affected[$child])) {
                     $this->work->checkMemory(112 * \count($queue));
-                    $this->facts['affected'][$child] = true;
+                    $this->affected[$child] = true;
                     $queue[] = $child;
                 }
             }

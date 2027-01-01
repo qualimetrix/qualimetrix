@@ -19,6 +19,12 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\Assign
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\HeaderSources;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\UncontestedFacts;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\CriterionOutcome;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\ExpansionWork;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\RepeatedFacts;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerCriteriaMatcher;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RootWork;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\ClassType;
@@ -32,6 +38,215 @@ use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGrap
 #[CoversClass(HeaderSources::class)]
 final class UncontestedFactsTest extends TestCase
 {
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itBoundsOnlyTheKindThatCanReceiveTheImplicitEdge(bool $interface): void
+    {
+        $type = $interface ? ClassType::Interface_ : ClassType::Class_;
+        $consumer = self::body('Consumer', type: $type);
+        $trait = self::body('T', true, ClassType::Trait_);
+        $stringable = self::body('Stringable', type: ClassType::Interface_);
+        $marked = self::body('Marked', type: ClassType::Interface_);
+        $bodies = [$consumer, $trait, $stringable, $marked];
+        $graph = AdjacencyGraphBuilder::builder()->build([
+            self::edge($consumer, 'T', DependencyType::TraitUse),
+            self::edge($stringable, 'Marked'),
+            self::edge($marked, 'Stringable'),
+        ], $bodies)->graph;
+        $accepted = new ClassContextFactory();
+        $accepted->bindGraph($graph, self::paths($bodies));
+        $path = $consumer->logical->symbolPath;
+        $ordinary = $accepted->build($path);
+        self::assertContains('Marked', $ordinary->interfaces);
+        $safe = (new UncontestedFacts($graph, ['t' => true], AssignmentWork::forPlacement()))->bindWitnesses($accepted);
+        $answer = $safe->build($path);
+        self::assertNotContains('Marked', $answer->interfaces);
+        self::assertSame(CriterionOutcome::Undecidable, LayerCriteriaMatcher::reachMembership($answer, new MembershipSpec(implements: ['Marked'])));
+        self::assertSame($interface ? CriterionOutcome::Undecidable : CriterionOutcome::DoesNotMatch, LayerCriteriaMatcher::reachMembership($answer, new MembershipSpec(extends: ['Marked'])));
+        self::assertSame(CriterionOutcome::DoesNotMatch, LayerCriteriaMatcher::reachMembership($answer, new MembershipSpec(implements: ['Other'], extends: ['Other'])));
+        self::assertSame($ordinary, $accepted->build($path));
+        self::assertSame(array_keys(get_object_vars($ordinary)), array_keys(get_object_vars($answer)));
+        self::assertSame(['parentChain', 'interfaces'], array_keys($ordinary->ancestryCuts));
+        self::assertTrue($answer->hasConditionalAncestry());
+
+        $exclude = new ExcludeSpec(implements: ['Marked']);
+        $spec = new MembershipSpec(implements: ['Other', 'Stringable'], exclude: $exclude);
+        $facts = new RepeatedFacts(new ExpansionWork(AssignmentWork::forPlacement()));
+        $evaluate = LayerCriteriaMatcher::alternatives($answer, $spec, $facts);
+        LayerCriteriaMatcher::alternatives($answer, $spec, $facts);
+        self::assertSame(4, $facts->alternatives());
+        self::assertContains(CriterionOutcome::Matches, array_map($evaluate, range(0, 3)));
+        self::assertSame(CriterionOutcome::Undecidable, LayerCriteriaMatcher::excludeOutcome($answer, $exclude, []));
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itPreservesTheOrdinaryInterfaceFallbackBeforeAddingTheMethod(bool $explicit): void
+    {
+        $type = ClassType::Interface_;
+        $iterator = self::body('Iterator', true, $type);
+        $consumer = self::body('Consumer');
+        $bodies = [$consumer, $iterator, self::body('Marker', type: $type)];
+        $edges = [self::edge($consumer, 'Iterator', DependencyType::Implements)];
+        if ($explicit) {
+            $edges[] = self::edge($iterator, 'Marker');
+        }
+        $graph = AdjacencyGraphBuilder::builder()->build($edges, $bodies)->graph;
+        $accepted = new ClassContextFactory();
+        $accepted->bindGraph($graph, self::paths($bodies));
+        $ordinary = $accepted->build($iterator->logical->symbolPath);
+        $child = $accepted->build($consumer->logical->symbolPath);
+        $safe = (new UncontestedFacts($graph, [], AssignmentWork::forPlacement()))->bindWitnesses($accepted);
+        $updated = $safe->build($iterator->logical->symbolPath);
+        self::assertContains('Stringable', $updated->parentClasses);
+        self::assertContains('Stringable', $updated->interfaces);
+        self::assertSame($ordinary->parentClasses, array_values(array_diff($updated->parentClasses, ['Stringable'])));
+        self::assertSame($ordinary->interfaces, array_values(array_diff($updated->interfaces, ['Stringable'])));
+        $projected = $safe->build($consumer->logical->symbolPath);
+        self::assertSame(isset($child->interfaceSet['Traversable']), isset($projected->interfaceSet['Traversable']));
+        self::assertSame($explicit, isset($projected->interfaceSet['Marker']));
+        self::assertContains('Stringable', $projected->interfaces);
+    }
+
+    #[Test]
+    public function itOpensAnUnknownTailWithoutEquatingTheMarkerAndTheConditionalEdge(): void
+    {
+        $subject = self::body('Subject');
+        $stringable = self::body('Stringable', type: ClassType::Interface_);
+        $bodies = [$subject, $stringable, self::body('T', type: ClassType::Trait_), self::body('Certain', type: ClassType::Interface_)];
+        $graph = AdjacencyGraphBuilder::builder()->build([
+            self::edge($subject, 'T', DependencyType::TraitUse),
+            self::edge($subject, 'Certain', DependencyType::Implements),
+            self::edge($stringable, 'Missing'),
+        ], $bodies)->graph;
+        $accepted = new ClassContextFactory();
+        $accepted->bindGraph($graph, self::paths($bodies));
+        $safe = (new UncontestedFacts($graph, ['t' => true], AssignmentWork::forPlacement()))->bindWitnesses($accepted);
+        $answer = $safe->build($subject->logical->symbolPath);
+        self::assertSame(CriterionOutcome::Matches, LayerCriteriaMatcher::reachMembership($answer, new MembershipSpec(implements: ['Certain', 'Unknown'])));
+        $spec = new MembershipSpec(implements: ['Stringable'], exclude: new ExcludeSpec(implements: ['Unknown']));
+        self::assertSame(CriterionOutcome::Undecidable, LayerCriteriaMatcher::reachMembership($answer, $spec));
+        $facts = new RepeatedFacts(new ExpansionWork(AssignmentWork::forPlacement()));
+        $evaluate = LayerCriteriaMatcher::alternatives($answer, $spec, $facts);
+        LayerCriteriaMatcher::alternatives($answer, $spec, $facts);
+        self::assertSame(4, $facts->alternatives());
+        self::assertContains(CriterionOutcome::Matches, array_map($evaluate, range(0, 3)));
+    }
+
+    #[Test]
+    #[TestWith([0, false])]
+    #[TestWith([255, false])]
+    #[TestWith([256, true])]
+    public function itCountsTheConditionalHopAgainstTheAncestryLimit(int $depth, bool $open): void
+    {
+        $invoice = self::body('Invoice');
+        $current = self::body('Stringable', type: ClassType::Interface_);
+        $bodies = [$invoice, $current, self::body('T', type: ClassType::Trait_)];
+        $edges = [self::edge($invoice, 'T', DependencyType::TraitUse)];
+        for ($i = 1; $i <= $depth; ++$i) {
+            $edges[] = self::edge($current, "Marker$i");
+            $bodies[] = $current = self::body("Marker$i", type: ClassType::Interface_);
+        }
+        $graph = AdjacencyGraphBuilder::builder()->build($edges, $bodies)->graph;
+        $accepted = new ClassContextFactory();
+        $accepted->bindGraph($graph, self::paths($bodies));
+        $safe = (new UncontestedFacts($graph, ['t' => true], AssignmentWork::forPlacement()))->bindWitnesses($accepted);
+        $answer = $safe->build($invoice->logical->symbolPath);
+        self::assertSame($open ? CriterionOutcome::Undecidable : CriterionOutcome::DoesNotMatch, LayerCriteriaMatcher::reachMembership($answer, new MembershipSpec(implements: ['Other'])));
+        self::assertSame(CriterionOutcome::DoesNotMatch, LayerCriteriaMatcher::reachMembership($answer, new MembershipSpec(extends: ['Other'])));
+        if ($depth > 0) {
+            self::assertSame(CriterionOutcome::Undecidable, LayerCriteriaMatcher::reachMembership($answer, new MembershipSpec(implements: ["Marker$depth"])));
+        }
+    }
+
+    #[Test]
+    public function itKeepsRealThrowablePathsAndSuppressesOnlyTheOrdinarySyntheticDefault(): void
+    {
+        $exception = self::body('Exception');
+        $explicit = self::body('Error');
+        $inherited = self::body('Child');
+        $node = self::body('DOMElement', true);
+        $list = self::body('DOMNodeList', true);
+        $bodies = [$exception, $explicit, $inherited, $node, $list, self::body('Override'), self::body('T', type: ClassType::Trait_)];
+        $graph = AdjacencyGraphBuilder::builder()->build([
+            self::edge($exception, 'T', DependencyType::TraitUse),
+            self::edge($explicit, 'Throwable', DependencyType::Implements),
+            self::edge($inherited, 'RuntimeException'),
+            self::edge($list, 'Countable', DependencyType::Implements),
+        ], $bodies)->graph;
+        $accepted = new ClassContextFactory();
+        $accepted->bindGraph($graph, self::paths($bodies));
+        foreach (self::paths($bodies) as $path) {
+            $accepted->build($path);
+        }
+        $safe = (new UncontestedFacts($graph, ['t' => true], AssignmentWork::forPlacement()))->bindWitnesses($accepted);
+        $unknown = $safe->build($exception->logical->symbolPath);
+        self::assertNotContains('Throwable', $unknown->interfaces);
+        self::assertNotContains('Stringable', $unknown->interfaces);
+        self::assertFalse($unknown->implicitStringableKnown);
+        foreach ([$explicit, $inherited] as $body) {
+            $answer = $safe->build($body->logical->symbolPath);
+            self::assertContains('Throwable', $answer->interfaces);
+            self::assertContains('Stringable', $answer->interfaces);
+        }
+        $dom = $safe->build($node->logical->symbolPath);
+        self::assertContains('DOMNode', $dom->parentClasses);
+        self::assertContains('DOMChildNode', $dom->interfaces);
+        self::assertContains('Stringable', $dom->interfaces);
+        self::assertNotContains('Traversable', $safe->build($list->logical->symbolPath)->interfaces);
+        self::assertSame(['Attribute'], $safe->build(SymbolPath::fromClassFqn('Override'))->attributeFqns);
+    }
+
+    #[Test]
+    #[TestWith(['Countable', 'Marked', false])]
+    #[TestWith(['Countable', 'mARKED', true])]
+    #[TestWith(['cOUNTABLE', 'Marked', true])]
+    #[TestWith(['cOUNTABLE', 'mARKED', true])]
+    public function itActivatesForEitherSpellingAndNeverForAnUnrelatedInstalledReference(string $builtin, string $project, bool $active): void
+    {
+        $invoice = self::body('Invoice');
+        $marked = self::body('Marked', type: ClassType::Interface_);
+        $bodies = [$invoice, $marked];
+        $graph = AdjacencyGraphBuilder::builder()->build([self::edge($invoice, 'Bridge')], $bodies)->graph;
+        $source = new class ($builtin, $project) implements ExternalSupertypeSourceInterface {
+            public int $calls = 0;
+
+            public function __construct(private string $builtin, private string $project) {}
+
+            public function isConfigured(): bool
+            {
+                return true;
+            }
+
+            public function supertypesOf(string $fqcn): ExternalSupertypes
+            {
+                ++$this->calls;
+                return $fqcn === 'Bridge'
+                    ? new ExternalSupertypes(true, 'Bridge', ClassType::Class_, null, [$this->builtin, $this->project, 'vENDOR\Unknown'], [], false, false, null)
+                    : ExternalSupertypes::notPlaced();
+            }
+        };
+        $accepted = new ClassContextFactory();
+        $accepted->bindExternalSupertypeSource($source);
+        $accepted->bindGraph($graph, self::paths($bodies));
+        $path = $invoice->logical->symbolPath;
+        $ordinary = $accepted->build($path);
+        self::assertContains($builtin, $ordinary->interfaces);
+        self::assertContains($project, $ordinary->interfaces);
+        $before = $accepted->observations();
+        $calls = $source->calls;
+        $facts = new UncontestedFacts($graph, [], AssignmentWork::forPlacement(), ['invoice' => $path, 'marked' => $marked->logical->symbolPath]);
+        self::assertSame($active, $facts->forPlacement($accepted) !== null);
+        $answer = ($facts->forPlacement($accepted)?->bindWitnesses($accepted) ?? $accepted)->build($path);
+        self::assertContains('Countable', $answer->interfaces);
+        self::assertContains('Marked', $answer->interfaces);
+        self::assertContains('vENDOR\Unknown', $answer->interfaces);
+        self::assertSame($before, $accepted->observations());
+        self::assertSame($calls, $source->calls);
+    }
+
     #[Test]
     public function itTraversesAllThreeInstalledRelationsAndKeepsIndependentEvidence(): void
     {

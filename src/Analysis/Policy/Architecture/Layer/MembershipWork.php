@@ -28,6 +28,16 @@ final readonly class MembershipWork
         $this->work->bytes($length, 6);
     }
 
+    public static function ancestryOperands(MembershipSpec $spec): int
+    {
+        $count = \count($spec->implements) + \count($spec->extends);
+        if ($spec->exclude !== null) {
+            $count += \count($spec->exclude->implements) + \count($spec->exclude->extends);
+        }
+
+        return $count;
+    }
+
     public function criteria(MembershipSpec $spec, int $repetitions): void
     {
         foreach ([$spec, $spec->exclude] as $side) {

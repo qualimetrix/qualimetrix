@@ -32,6 +32,16 @@ final class InstalledFacts
         return isset($this->answers[$fqn]->declaredSpelling);
     }
 
+    /** @return iterable<string> References only; neither spelling of the source is a target. */
+    public static function targets(ExternalSupertypes $answer): iterable
+    {
+        if ($answer->parent !== null) {
+            yield $answer->parent;
+        }
+        yield from $answer->interfaces;
+        yield from $answer->traits;
+    }
+
     public function lookup(string $fqn): ExternalSupertypes
     {
         if (isset($this->answers[$fqn])) {
