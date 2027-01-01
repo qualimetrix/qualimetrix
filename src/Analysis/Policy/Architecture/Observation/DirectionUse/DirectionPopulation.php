@@ -23,8 +23,10 @@ final class DirectionPopulation
 {
     /** @var array<string, SymbolPath> Smallest verified physical spelling by folded identity. */
     public private(set) array $declared = [];
-    /** @var array<string, true> Exact verified source declarations. */
+    /** @var array<string,array<string,array<string,array<int,string>>>> Exact declaration by file, namespace, class and ordinal. */
     private array $sources = [];
+    /** @var array<string,array<string,array{string,?string}>> */
+    private array $identities = [];
     public private(set) ?UncontestedFacts $facts = null;
     public readonly bool $complete;
 
@@ -53,8 +55,11 @@ final class DirectionPopulation
                 continue;
             }
             $work->growing(\count($this->declared));
-            $work->growing(\count($this->sources));
-            $this->sources[$path->toCanonical()] = true;
+            $namespace = (string) $path->logical->namespace;
+            $type = (string) $path->logical->type;
+            $work->bytes(\strlen($file), 6);
+            $this->reserveSource($file, $namespace, $type);
+            $this->sources[$file][$namespace][$type][$path->ordinal->value] = $path->toCanonical();
             $previous = $this->declared[$name] ?? null;
             if ($previous === null || strcmp($path->logical->toString(), $previous->toString()) < 0) {
                 $this->declared[$name] = $path->logical;
@@ -64,6 +69,14 @@ final class DirectionPopulation
         if ($this->complete) {
             $this->facts = new UncontestedFacts($graph, $conflicts, $work, $seen);
         }
+    }
+
+    private function reserveSource(string $file, string $namespace, string $type): void
+    {
+        $this->work->reserve(4, upcoming: 2048 + AssignmentWork::growth(\count($this->sources))
+            + AssignmentWork::growth(\count($this->sources[$file] ?? []))
+            + AssignmentWork::growth(\count($this->sources[$file][$namespace] ?? []))
+            + AssignmentWork::growth(\count($this->sources[$file][$namespace][$type] ?? [])));
     }
 
     public function selected(): bool
@@ -82,8 +95,25 @@ final class DirectionPopulation
             ?? 'The selected files do not establish the full consumer population.';
     }
 
-    public function verified(string $declaration, SymbolPath $target): bool
+    public function declaration(string $file, SymbolPath $path, int $ordinal): ?string
     {
-        return isset($this->sources[$declaration], $this->declared[strtolower($target->toString())]);
+        $this->work->reserve(4);
+        return $this->sources[$file][(string) $path->namespace][(string) $path->type][$ordinal] ?? null;
+    }
+
+    /** @return array{string,?string} Canonical rank key and display spelling for a verified internal target. */
+    public function identity(SymbolPath $path): array
+    {
+        $this->work->reserve(1);
+        $namespace = (string) $path->namespace;
+        $type = (string) $path->type;
+        if (isset($this->identities[$namespace][$type])) {
+            return $this->identities[$namespace][$type];
+        }
+        $this->work->path($path);
+        $this->work->growing(\count($this->identities));
+        $this->work->growing(\count($this->identities[$namespace] ?? []));
+        $spelling = $path->toString();
+        return $this->identities[$namespace][$type] = [$path->toCanonical(), isset($this->declared[strtolower($spelling)]) ? $spelling : null];
     }
 }

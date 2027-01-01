@@ -15,13 +15,21 @@ use Qualimetrix\Analysis\Evidence\Measurement\Repository\InMemoryMetricRepositor
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\RemovedCodeNamespaces;
+use Qualimetrix\Analysis\Finding\Contract\ResolvedRuleOptions;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
+use Qualimetrix\Analysis\Finding\Population\PopulationSession;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\DirectionScopeEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\DirectionUse\DirectionAnswer;
 use Qualimetrix\Analysis\Policy\Architecture\DirectionUse\DirectionObligations;
+use Qualimetrix\Analysis\Policy\Architecture\DirectionUse\DirectionUseOptions;
+use Qualimetrix\Analysis\Policy\Architecture\DirectionUse\DirectionUseRule;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\DirectionUse\DirectionWalk;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\DirectionUse\DirectionWitness;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\EdgeEvidenceWalk;
@@ -32,6 +40,7 @@ use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
+use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 
 #[CoversClass(DirectionWalk::class)]
@@ -69,6 +78,34 @@ final class DirectionWalkTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsTheCompletedNegativeVerdictWhenTheNextViewCannotFinish(): void
+    {
+        $policy = self::POLICY;
+        unset($policy['require_use']['reserves']);
+        $policy['allow']['client'] = [['target' => 'api', 'relations' => ['property_type']]];
+        $section = ['views' => ['first' => $policy, 'second' => $policy]];
+        $budget = new AssignmentWork(10_000, 1_000_000);
+        $this->walk(['Reader'], section: $section, budget: $budget);
+        $question = $this->walk(['Reader'], entries: 10_000 - $budget->entries - 1, section: $section);
+
+        $document = ArchitectureDocument::file($section)->get('architecture');
+        $options = DirectionUseOptions::fromDocument(ResolvedOptionsFixture::values(DirectionUseOptions::class, []), $document, $document);
+        $owner = DirectionUseRule::NAME;
+        $seed = (new ResolvedRuleOptions([$owner => $options], []))->policySeed(static fn() => null);
+        self::assertNotNull($seed);
+        $session = new PopulationSession(static fn(): bool => true);
+        $session->trackPolicy($seed, static fn(): bool => true);
+        $ledger = $session->policy;
+        self::assertNotNull($ledger);
+        $ledger->enterValidator($owner, [$owner]);
+        $context = new AnalysisContext(new InMemoryMetricRepository(), populationSession: $session);
+        $key = DirectionObligations::key('first', $question->selection);
+        $breaches = (new DirectionAnswer('first', $question))->publish($context, $key, []);
+        self::assertSame([$owner], array_column($breaches, 'ruleName'));
+        $ledger->verifyValidator($breaches);
+    }
+
+    #[Test]
     public function itPaysForRepeatedEndpointLookupsWithoutRebuildingTheirKeys(): void
     {
         $name = 'Reader' . str_repeat('x', 100);
@@ -76,6 +113,23 @@ final class DirectionWalkTest extends TestCase
         self::assertTrue($answer->used);
         self::assertFalse($answer->partialRanking);
         self::assertSame(1, $answer->site()['line'] ?? null);
+    }
+
+    #[Test]
+    public function itIndexesLongDeclarationAndRankKeysOnceAtAFixedPath(): void
+    {
+        $spent = [];
+        foreach (['Reader', 'Reader' . str_repeat('x', 10_000)] as $name) {
+            foreach ([1, 1000] as $count) {
+                $work = new AssignmentWork(100_000, 2_000_000);
+                $result = $this->walk(array_fill(0, $count, $name), budget: $work, fixedFile: 'src/Reader.php');
+                self::assertFalse($result->partialRanking);
+                self::assertSame('declaration:class:Client\\' . $name . '@src/Reader.php', $result->site()['declaration'] ?? null);
+                $spent[] = 2_000_000 - $work->bytes;
+            }
+        }
+        self::assertGreaterThan($spent[0] + 10_000, $spent[2]);
+        self::assertSame($spent[1] - $spent[0], $spent[3] - $spent[2]);
     }
 
     #[Test]
@@ -99,6 +153,23 @@ final class DirectionWalkTest extends TestCase
         $answer = $this->walk(['Reader'], siteBytes: 1200, section: $section);
         self::assertSame('src/Reader.php', $answer->site()['file'] ?? null);
         self::assertFalse($answer->partialRanking);
+    }
+
+    #[Test]
+    public function itPaysForLiteralComparisonsWithoutRecompilingEachPatternForEachClass(): void
+    {
+        $pattern = 'Company\Modules\Orders\**';
+        $layer = new LayerDefinition('orders', new MembershipSpec(patterns: [$pattern]));
+        $budget = new AssignmentWork(1000, 1000 * 2 * \strlen($pattern));
+        $scan = new MembershipWork($budget);
+        for ($i = 0; $i < 1000; ++$i) {
+            $scan->layer($layer);
+        }
+        self::assertSame(0, $budget->entries);
+        self::assertSame(0, $budget->bytes);
+        $regex = new AssignmentWork(1000, 1000);
+        (new MembershipWork($regex))->layer(new LayerDefinition('other', new MembershipSpec(patterns: ['Company\*\Orders\**'])));
+        self::assertLessThan(900, $regex->bytes);
     }
 
     #[Test]
@@ -162,14 +233,21 @@ final class DirectionWalkTest extends TestCase
      * @param list<string> $names
      * @param array<string,mixed> $section
      */
-    private function walk(array $names, int $entries = 1_000_000, int $bytes = 1_000_000, int $siteBytes = 8_388_608, array $section = self::POLICY, ?AssignmentWork $budget = null): DirectionWitness
-    {
+    private function walk(
+        array $names,
+        int $entries = 1_000_000,
+        int $bytes = 1_000_000,
+        int $siteBytes = 8_388_608,
+        array $section = self::POLICY,
+        ?AssignmentWork $budget = null,
+        ?string $fixedFile = null,
+    ): DirectionWitness {
         $target = self::body('Api\\Service', 'lib/Service.php');
         $bodies = ['Service' => $target];
         $verified = ['lib/Service.php' => true];
         $edges = [];
         foreach ($names as $line => $name) {
-            $file = "src/$name.php";
+            $file = $fixedFile ?? "src/$name.php";
             $body = $bodies[$name] ??= self::body("Client\\$name", $file);
             if ($name !== 'Missing') {
                 $verified[$file] = true;

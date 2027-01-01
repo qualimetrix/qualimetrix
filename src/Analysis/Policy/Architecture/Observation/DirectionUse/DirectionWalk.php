@@ -65,20 +65,22 @@ final class DirectionWalk
         $this->finished = true;
         $graph = $context->dependencyGraph;
         if ($graph === null || $evidence?->directionScope === null || $this->edges === null) {
-            $this->incomplete('No final direction evidence for the prepared graph.');
+            $this->incomplete($this->questions, 'No final direction evidence for the prepared graph.');
             return;
         }
+        $pending = $this->questions;
         try {
             $work = $budget ?? AssignmentWork::forPlacement();
             $population = new DirectionPopulation($graph, $evidence, $context->projectScope, $work, $context->collectionComplete);
             $tallies = $this->tallies($population);
             $this->scan($this->edges, $population, $tallies);
             $this->ranked = true;
-            foreach ($tallies as $tally) {
+            foreach ($tallies as $name => $tally) {
                 $tally->finish();
+                unset($pending[$name]);
             }
         } catch (AssignmentLimit $failure) {
-            $this->incomplete($failure->getMessage());
+            $this->incomplete($pending, $failure->getMessage());
         } finally {
             $this->edges = null;
             $this->assignments = [];
@@ -98,12 +100,14 @@ final class DirectionWalk
                 $target = $edge->targetLogical();
                 foreach ($tally->eligible($source, $target, $edge->type->value) as $question) {
                     $assigned = $this->assignments[$name];
-                    if (($assigned[$source->toCanonical()]->layerName ?? null) !== $question->selection->from
-                        || ($assigned[$target->toCanonical()]->layerName ?? null) !== $question->selection->to) {
+                    [$from] = $population->identity($source);
+                    [$to, $spelling] = $population->identity($target);
+                    if (($assigned[$from]->layerName ?? null) !== $question->selection->from
+                        || ($assigned[$to]->layerName ?? null) !== $question->selection->to) {
                         $question->uncertainty ??= 'The ordinary assignment does not confirm both endpoints.';
                         continue;
                     }
-                    $question->observe($edge, $population);
+                    $question->observe($edge, $population, $from, $to, $spelling);
                 }
             }
         }
@@ -125,13 +129,15 @@ final class DirectionWalk
     /**
      * A later edge can improve the published example or prove an open
      * permission live. It cannot revoke a site that already proved use.
+     *
+     * @param array<string,list<DirectionWitness>> $pending
      */
-    private function incomplete(string $reason): void
+    private function incomplete(array $pending, string $reason): void
     {
         if ($reason === '') {
             $reason = 'Insufficient resources to confirm direction use.';
         }
-        foreach ($this->questions as $questions) {
+        foreach ($pending as $questions) {
             foreach ($questions as $question) {
                 if ($question->used) {
                     $question->partialRanking = $question->partialRanking || !$this->ranked;

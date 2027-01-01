@@ -62,13 +62,19 @@ final readonly class MembershipWork
         $this->scan($spec, $repetitions);
     }
 
-    /** The comparisons alone, for criteria whose construction is already paid. */
+    /** A prepared layer uses literal comparisons directly. Regex cache misses can still compile. */
     public function layer(LayerDefinition $layer): void
     {
-        $this->scan($layer->membership, 1);
+        $this->comparisons($layer->membership, 1, 0);
     }
 
+    /** Include the initial validation and splitting of patterns in an independent scan. */
     public function scan(MembershipSpec $spec, int $repetitions): void
+    {
+        $this->comparisons($spec, $repetitions, min(1, $repetitions));
+    }
+
+    private function comparisons(MembershipSpec $spec, int $repetitions, int $preparations): void
     {
         foreach ([$spec, $spec->exclude] as $side) {
             if ($side === null) {
@@ -83,12 +89,12 @@ final readonly class MembershipWork
                 }
             }
             foreach ($side->patterns as $pattern) {
-                $this->pattern($pattern, $repetitions);
+                $this->pattern($pattern, $repetitions, $preparations);
             }
         }
     }
 
-    private function pattern(string $pattern, int $repetitions): void
+    private function pattern(string $pattern, int $repetitions, int $preparations): void
     {
         $length = \strlen($pattern);
         if (CapturePattern::needsRegex($pattern)) {
@@ -98,7 +104,7 @@ final readonly class MembershipWork
         }
         // Validation and template splitting compile once. Each comparison charges the pattern's
         // length; the entry reserved above bounds its few passes over the pattern and the name.
-        $this->compilation($length, min(1, $repetitions));
+        $this->compilation($length, $preparations);
         $this->work->bytes($length, $repetitions);
     }
 
