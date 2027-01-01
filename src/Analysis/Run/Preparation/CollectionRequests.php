@@ -63,7 +63,8 @@ final class CollectionRequests
         if ($this->roots !== null && $this->binding !== null) {
             $evidence = new RootReconciliation($this->roots, $this->roots->resurvey());
             $evidence->reconcile($coverage, $this->observations);
-            $this->roots->finish($this->binding, $evidence->routes->directories, $evidence->files, $evidence->routes->gaps);
+            $routes = $evidence->routes;
+            $this->roots->finish($this->binding, $routes->directories, $evidence->files, $routes->gaps, $routes->incomplete);
         }
     }
 }

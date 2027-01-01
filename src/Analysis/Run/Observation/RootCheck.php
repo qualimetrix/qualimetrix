@@ -114,8 +114,8 @@ final class RootCheck
      * @param array<string, 'analyzed'|'generated'|'omitted'> $files
      * @param array<string, string> $gaps
      */
-    public function finish(object $binding, array $directories, array $files, array $gaps): void
+    public function finish(object $binding, array $directories, array $files, array $gaps, ?string $incomplete): void
     {
-        $this->policy->finishRequiredRoots($binding, new RequiredRootEvidence($directories, $files, $gaps));
+        $this->policy->finishRequiredRoots($binding, new RequiredRootEvidence($directories, $files, $gaps, $incomplete));
     }
 }

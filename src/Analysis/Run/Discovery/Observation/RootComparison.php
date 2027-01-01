@@ -11,6 +11,7 @@ final class RootComparison
     public private(set) array $directories = [];
     /** @var array<string, string> */
     public private(set) array $gaps = [];
+    public private(set) ?string $incomplete = null;
 
     public function __construct(private readonly RootInventory $final, private readonly InventoryBudget $budget) {}
 
@@ -42,7 +43,7 @@ final class RootComparison
         if ($this->budget->admit('', $name)) {
             return true;
         }
-        $this->gaps['.'] = 'Insufficient resources to verify the remaining required sources.';
+        $this->incomplete = 'Insufficient resources to verify the remaining required sources.';
 
         return false;
     }

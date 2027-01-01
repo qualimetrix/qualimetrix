@@ -434,8 +434,10 @@ Each survey, the invocation's route/header/request indexes, and the final
 comparison have separate `InventoryBudget` allowances: 100,000 entries,
 16 MiB of path bytes and 16 MiB process headroom. Reserve storage before
 retaining names, including those in an unsorted listing. A failed listing
-withholds the whole directory. A failed comparison reservation records a
-project gap and stops further reads. Already verified rows remain available.
+withholds the whole directory. A failed comparison reservation sets
+`RequiredRootEvidence::$incomplete` and stops further reads. Verified files
+remain available. Missing rows cannot prove absence. A gap at `.` still
+withholds all paths when the project directory itself is uncertain.
 
 `RunConfiguration::withSourceVersions()` binds optional serializable expectations
 to published paths. Full and declaration collection check the parser input on

@@ -204,9 +204,37 @@ final class RootReconciliationTest extends TestCase
         foreach ([new InventoryBudget(entries: 1), new InventoryBudget(bytes: 5)] as $budget) {
             $check = new RootReconciliation($roots, $final, $budget);
             $check->reconcile(new AnalysisCoverage([], [], []), []);
-            self::assertSame(['left', '.'], array_keys($check->routes->gaps));
+            self::assertSame(['left'], array_keys($check->routes->gaps));
+            self::assertNotNull($check->routes->incomplete);
             self::assertSame([], $check->files);
         }
+    }
+
+    #[Test]
+    public function itKeepsTheVerifiedPrefixWhenTheNextFileExceedsTheComparisonBudget(): void
+    {
+        $roots = $this->start();
+        $a = $roots->initial->files['A.php']['canonicalPath'];
+        $name = RelativePath::fromString('A.php');
+        $roots->selected([new SplFileInfo($a)], [$name]);
+        $check = new RootReconciliation($roots, $roots->resurvey(), new InventoryBudget(entries: 2));
+        $check->reconcile(new AnalysisCoverage([$name], [], []), [$a => $this->read($a)]);
+        self::assertSame(['A.php' => 'analyzed'], $check->files);
+        self::assertSame([], $check->routes->gaps);
+        self::assertNotNull($check->routes->incomplete);
+        self::assertFalse($check->routes->uncertain('A.php'));
+    }
+
+    #[Test]
+    public function itPreservesARealSurveyGapAtTheProjectRoot(): void
+    {
+        $roots = $this->start();
+        $check = new RootReconciliation($roots, new RootInventory([], [], ['.' => 'listing unavailable']));
+        $check->reconcile(new AnalysisCoverage([], [], []), []);
+        self::assertArrayHasKey('.', $check->routes->gaps);
+        self::assertTrue($check->routes->uncertain('A.php'));
+        self::assertNull($check->routes->incomplete);
+        self::assertSame([], $check->files);
     }
 
     #[Test]
