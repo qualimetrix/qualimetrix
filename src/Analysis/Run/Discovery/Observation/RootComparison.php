@@ -17,9 +17,19 @@ final class RootComparison
 
     public function compare(RootInventory $initial): bool
     {
-        if (!$this->mergeGaps($initial) || !$this->mergeGaps($this->final) || !$this->compareDirectories($initial)) {
+        // A project-wide survey refusal is already conclusive for every route.
+        $projectGap = $initial->gaps['.'] ?? $this->final->gaps['.'] ?? null;
+        if ($projectGap !== null) {
+            $this->gaps['.'] = $projectGap;
+
             return false;
         }
+        return $this->mergeGaps($initial) && $this->mergeGaps($this->final)
+            && $this->compareDirectories($initial) && $this->compareFiles($initial);
+    }
+
+    private function compareFiles(RootInventory $initial): bool
+    {
         foreach ($this->final->files as $name => $_) {
             if (!isset($initial->files[$name]) && !$this->unexpected($name, 'PHP source appeared during analysis.')) {
                 return false;

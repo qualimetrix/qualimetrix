@@ -229,9 +229,9 @@ final class RootReconciliationTest extends TestCase
     public function itPreservesARealSurveyGapAtTheProjectRoot(): void
     {
         $roots = $this->start();
-        $check = new RootReconciliation($roots, new RootInventory([], [], ['.' => 'listing unavailable']));
+        $check = new RootReconciliation($roots, new RootInventory([], [], ['.' => 'listing unavailable']), new InventoryBudget(0, 0));
         $check->reconcile(new AnalysisCoverage([], [], []), []);
-        self::assertArrayHasKey('.', $check->routes->gaps);
+        self::assertSame(['.' => 'listing unavailable'], $check->routes->gaps);
         self::assertTrue($check->routes->uncertain('A.php'));
         self::assertNull($check->routes->incomplete);
         self::assertSame([], $check->files);
