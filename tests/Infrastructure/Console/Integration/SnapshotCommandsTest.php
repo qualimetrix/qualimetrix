@@ -8,6 +8,7 @@ use Composer\InstalledVersions;
 use FilesystemIterator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ImageEnvelope;
 use Qualimetrix\Analysis\Snapshot\Format\ImageFrame;
@@ -78,17 +79,22 @@ final class SnapshotCommandsTest extends TestCase
     }
 
     #[Test]
-    public function itRefusesTheV4BuildBeforeLazyReadsEvenWithoutAnyViewRows(): void
+    #[TestWith(['snapshot-v4', false])]
+    #[TestWith(['snapshot-v5', false])]
+    #[TestWith(['snapshot-v5', true])]
+    public function itRefusesEarlierBuildsBeforeLazyReadsEvenWithoutAnyViewRows(string $build, bool $views): void
     {
-        unlink($this->project . '/qmx.yaml');
+        if (!$views) {
+            unlink($this->project . '/qmx.yaml');
+        }
         $created = $this->json(0, 'snapshot:create', 'src', '--workers=0');
-        self::assertSame([], $created['views']);
+        self::assertSame($views, $created['views'] !== []);
         $id = $created['id'];
         $files = glob($this->root . '/cache/snapshots/*/*.qmx');
         self::assertIsArray($files);
         self::assertCount(1, $files);
         // The build in the suffix must suffice: no body access or repair is allowed.
-        $parts = ['snapshot-v4', Version::get(), \PHP_VERSION, \PCRE_VERSION, (string) \ini_get('short_open_tag'), [100_000_000, 8_589_934_592, 16_777_216]];
+        $parts = [$build, Version::get(), \PHP_VERSION, \PCRE_VERSION, (string) \ini_get('short_open_tag'), [100_000_000, 8_589_934_592, 16_777_216]];
         foreach (['qualimetrix/qualimetrix', 'nikic/php-parser'] as $package) {
             $parts[] = InstalledVersions::isInstalled($package) ? InstalledVersions::getReference($package) : null;
         }

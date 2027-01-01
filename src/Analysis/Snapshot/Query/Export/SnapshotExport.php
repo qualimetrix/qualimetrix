@@ -85,7 +85,7 @@ final class SnapshotExport
         foreach ($assignments->viewNames() as $name) {
             $policy = array_filter(
                 $assignments->policy($name),
-                static fn(mixed $value, string $field): bool => $value !== [] || !\in_array($field, ['forbidReach', 'requiredRoots', 'requiredRootExceptions'], true),
+                static fn(mixed $value, string $field): bool => $value !== [] || !\in_array($field, ['forbidReach', 'requiredRoots', 'requiredRootExceptions', 'directionUses'], true),
                 \ARRAY_FILTER_USE_BOTH,
             );
             yield [

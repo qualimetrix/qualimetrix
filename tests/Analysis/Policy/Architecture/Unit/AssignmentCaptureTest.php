@@ -54,12 +54,14 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\PatternEvaluationFail
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentBinding;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentDigest;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentDirections;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentView;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\DetachedAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\EntryAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentInput;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\AssignmentStream;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\ContextRecords;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\DirectionRecords;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\InstanceRecords;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\LayerRecords;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records\RequiredRootRecords;
@@ -86,6 +88,8 @@ require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 
 #[CoversClass(AssignmentBinding::class)]
 #[CoversClass(AssignmentDigest::class)]
+#[CoversClass(AssignmentDirections::class)]
+#[CoversClass(DirectionRecords::class)]
 #[CoversClass(AssignmentStream::class)]
 #[CoversClass(AssignmentView::class)]
 #[CoversClass(AssignmentWork::class)]
@@ -269,6 +273,123 @@ final class AssignmentCaptureTest extends TestCase
     }
 
     #[Test]
+    public function itChecksOrderedDirectionsAgainstTheExactGrantAndOriginalRootBoundary(): void
+    {
+        $source = self::source();
+        $policy = new ArchitecturePolicy(install: $source);
+        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
+            'layers' => [
+                ['name' => 'app-a', 'suffix' => 'Page'],
+                ['name' => 'api-b', 'suffix' => 'Base'],
+                ['name' => 'web-{m}', 'patterns' => ['Web\{m}\**']],
+            ],
+            'required_roots' => ['src/' => ['app-a'], 'app' => ['app-a'], 'lib' => ['api-b']],
+            'allow' => [
+                'app-a' => ['web-Admin', ['target' => 'api-b', 'relations' => ['docblock']], 'other-*'],
+                'app-{m}' => ['api-{m}'],
+            ],
+            'require_use' => [
+                'directions' => [
+                    ['from' => 'app-a', 'to' => 'web-Admin', 'roots' => ['src']],
+                    ['from' => 'app-a', 'to' => 'api-b', 'roots' => ['src/', 'app']],
+                ],
+                'reserves' => [['from' => 'app-a', 'to' => 'api-b', 'category' => 'directions', 'reason' => 'later']],
+            ],
+        ])));
+        // The literal template grant survives even when no such instance was expanded.
+        $graph = self::graph(['App\Page' => []]);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000);
+        self::assertInstanceOf(DetachedAssignments::class, $facts);
+        $codec = new AssignmentStream();
+        $rows = iterator_to_array($codec->encode($facts), false);
+        foreach ([self::roundTrip($facts), self::stored($rows, $graph), $codec->verifyCandidate($rows, $facts, [false, false, null], 10000, 100000)] as $read) {
+            self::assertSame([
+                ['from' => 'app-a', 'to' => 'web-Admin', 'roots' => ['src']],
+                ['from' => 'app-a', 'to' => 'api-b', 'roots' => ['app', 'src'], 'reserve' => 'later'],
+            ], $read->policy('default')['directionUses']);
+        }
+        $positions = array_flip(array_column($rows, 0));
+        $header = $positions['view'];
+        $last = $positions['directionUse'];
+        $capture = $positions['target'];
+        self::assertSame(['directionUse', 1, 'app-a', 'api-b', 2, 'later'], $rows[$last]);
+        self::assertSame('api-{m}', $rows[$capture][1]);
+        self::assertSame('other-*', $rows[$capture - 2][1]);
+        foreach ([
+            [$header, 12, 0], [$header, 12, '2'], [$header, 12, -1], [$header, 12, \PHP_INT_MAX],
+            [$last, 1, 0], [$last, 1, '1'], [$last, 2, 'web-Admin'], [$last, 2, 'app-*'],
+            [$last, 3, 'app-a'], [$last, 3, 'web-Admin'], [$last, 3, 'web-Other'], [$last, 3, 'other-b'],
+            [$last, 3, "api-b\n"], [$last, 3, 'api-{m}'], [$last, 4, 0], [$last, 4, 1], [$last, 4, \PHP_INT_MAX],
+            [$last, 5, false], [$last, 5, ''], [$last, 5, "\u{00a0}"], [$last, 5, "a\0b"], [$last, 5, "\xff"],
+            [$last + 1, 1, 'src'], [$last + 1, 1, 'lib'], [$last + 1, 1, 'app/'], [$last + 2, 1, 'missing'],
+            [$capture, 2, true], [$capture - 2, 1, 'api-*'], [$capture - 2, 1, 'api-b'],
+        ] as [$index, $field, $value]) {
+            $damaged = $rows;
+            $damaged[$index] = array_values(array_replace($rows[$index], [$field => $value]));
+            self::refused($damaged);
+            self::invalidRead($damaged, $graph);
+            self::rejectCandidate($damaged, $facts);
+        }
+        $legacy = $rows;
+        array_pop($legacy[$header]);
+        array_splice($legacy, $last - 2, 5);
+        $reversed = $rows;
+        [$reversed[$last + 1], $reversed[$last + 2]] = [$rows[$last + 2], $rows[$last + 1]];
+        foreach ([$legacy, $reversed] as $damaged) {
+            self::refused($damaged);
+            self::invalidRead($damaged, $graph);
+            self::rejectCandidate($damaged, $facts);
+        }
+        foreach (['changed', null] as $reason) {
+            $changed = $rows;
+            $changed[$last] = array_values(array_replace($rows[$last], [5 => $reason]));
+            $other = $codec->decode($changed, 10000, 100000);
+            self::assertSame(iterator_to_array($facts->assignments()), iterator_to_array($other->assignments()));
+            self::assertFalse($facts->equivalentTo($other));
+            $digest = new AssignmentDigest();
+            foreach ($changed as $row) {
+                $digest->record($row);
+            }
+            self::assertFalse($facts->admits($digest->seal([false, false, null])));
+            self::rejectCandidate($changed, $facts);
+        }
+    }
+
+    #[Test]
+    public function itChargesTheCrossProductOfPatternsAndDirectionsBeforeMatching(): void
+    {
+        $section = [
+            'layers' => [['name' => 'app', 'suffix' => 'Page'], ['name' => 'web-{m}', 'patterns' => ['Web\{m}\**']]],
+            'required_roots' => ['src' => ['app']],
+        ];
+        foreach (range(1, 24) as $index) {
+            $section['allow']['app'][] = 'web-' . $index;
+            $section['require_use']['directions'][] = ['from' => 'app', 'to' => 'web-' . $index, 'roots' => ['src']];
+        }
+        foreach (range(1, 16) as $index) {
+            $section['allow']['app'][] = 'other-' . $index . '*';
+        }
+        $view = (new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file($section))->views->get('default');
+        $project = static function (int $entries, int $bytes) use ($view): int {
+            $work = new AssignmentWork($entries, $bytes);
+            $directions = new AssignmentDirections($work->reserve(...), $work->bytes(...), new MembershipWork($work));
+
+            return \count($directions->project($view->declarations, $view->policy()));
+        };
+        // Even before charging the rest of the projection, every pattern must
+        // pay one dispatch per pair and the minimum fixed compilation allowance.
+        foreach ([[24 * 16, 1_000_000], [1_000_000, 24 * 16 * 32]] as [$entries, $bytes]) {
+            try {
+                $project($entries, $bytes);
+                self::fail('The cross product was not charged.');
+            } catch (AssignmentLimit $error) {
+                self::assertNotSame('', $error->getMessage());
+            }
+        }
+        self::assertSame(24, $project(1_000_000, 1_000_000));
+    }
+
+    #[Test]
     public function itReservesThePeakForSortingRootLayersJustAfterPackedArrayGrowth(): void
     {
         $width = 65_537;
@@ -297,6 +418,7 @@ final class AssignmentCaptureTest extends TestCase
 
     #[Test]
     #[TestWith(['empty-roots'])]
+    #[TestWith(['empty-directions'])]
     #[TestWith(['alternatives'])]
     #[TestWith(['clauses'])]
     #[TestWith(['patterns'])]
@@ -322,6 +444,7 @@ final class AssignmentCaptureTest extends TestCase
             default => [new MembershipSpec(patterns: $patterns, exclude: new ExcludeSpec(patterns: $patterns))],
         };
         $layers = match ($case) {
+            'empty-directions' => [['name' => 'app', 'suffix' => 'Page'], ['name' => 'web-{m}', 'patterns' => ['Web\{m}\**']]],
             'encapsulation' => [[
                 'name' => 'app-{m}', 'patterns' => ['App\{m}\**'], 'exposes' => ['App\{m}\Page'], 'encapsulation' => 'signature',
             ]],
@@ -338,6 +461,14 @@ final class AssignmentCaptureTest extends TestCase
             default => [],
         };
         $section = $layers === [] ? [] : ['layers' => $layers];
+        if ($case === 'empty-directions') {
+            $section['required_roots'] = ['src' => ['app']];
+            foreach (range(1, 30) as $index) {
+                $section['allow']['app'][] = 'web-' . $index;
+                $section['allow']['app'][] = 'other-' . $index . '*';
+                $section['require_use']['directions'][] = ['from' => 'app', 'to' => 'web-' . $index, 'roots' => ['src']];
+            }
+        }
         if ($case === 'empty-roots') {
             foreach (range(1, 100) as $index) {
                 $section['required_roots']['src/' . $index] = ['app'];

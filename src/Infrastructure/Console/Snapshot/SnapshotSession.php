@@ -236,7 +236,7 @@ final readonly class SnapshotSession
 
     public static function build(): string
     {
-        $parts = ['snapshot-v5', Version::get(), \PHP_VERSION, \PCRE_VERSION, (string) \ini_get('short_open_tag')];
+        $parts = ['snapshot-v6', Version::get(), \PHP_VERSION, \PCRE_VERSION, (string) \ini_get('short_open_tag')];
         $limits = self::limits();
         $parts[] = [$limits->maxEntries, $limits->maxBytes, $limits->maxFileBytes];
         foreach (['qualimetrix/qualimetrix', 'nikic/php-parser'] as $package) {

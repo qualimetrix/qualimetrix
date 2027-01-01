@@ -67,6 +67,7 @@ final readonly class AssignmentView
             'allow' => self::permissions($view, $work),
             'forbidReach' => self::bans($view, $work),
             ...AssignmentRoots::project($view->declarations->requiredRoots, $work->reserve(...), $work->bytes(...)),
+            'directionUses' => (new AssignmentDirections($work->reserve(...), $work->bytes(...), $membership))->project($view->declarations, $view->policy()),
             'entries' => self::entries($view, $work),
         ];
     }

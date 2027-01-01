@@ -19,7 +19,8 @@ final class RequiredRootRecords
             [, $path, $width] = $input->read('requiredRoot', 2);
             $path = self::path($input, $path, array_key_last($roots));
             AssignmentInput::same(RequiredRootPath::validDirectory($path), true);
-            $layers = self::layers($input, $entries, $input->positive($width));
+            $layers = PolicyValues::orderedValues($input, $width);
+            self::checkLayers($entries, $layers);
             $values += \count($layers);
             $input->work->growing($i);
             $roots[$path] = $layers;
@@ -34,24 +35,15 @@ final class RequiredRootRecords
 
     /**
      * @param array<string,mixed> $entries
-     *
-     * @return non-empty-list<string>
+     * @param non-empty-list<string> $layers
      */
-    private static function layers(AssignmentInput $input, array $entries, int $width): array
+    private static function checkLayers(array $entries, array $layers): void
     {
-        $last = '';
-        $layers = [];
-        do {
-            $layer = $input->text($input->read('value', 1)[1]);
-            AssignmentInput::same(strcmp($last, $layer) < 0, true);
+        foreach ($layers as $layer) {
             // Only static declarations qualify, never expansions or templates.
             AssignmentInput::same(isset($entries[$layer]), true);
             AssignmentInput::same(strpbrk($layer, "{}\n"), false);
-            $input->work->appending(\count($layers));
-            $layers[] = $last = $layer;
-        } while (--$width > 0);
-
-        return $layers;
+        }
     }
 
     /** @return array<string,string> */
@@ -62,9 +54,7 @@ final class RequiredRootRecords
             [, $file, $reason] = $input->read('requiredRootException', 2);
             $file = self::path($input, $file, array_key_last($files));
             AssignmentInput::same(RequiredRootPath::validException($file), true);
-            $reason = $input->text($reason);
-            AssignmentInput::same(str_contains($reason, "\0"), false);
-            AssignmentInput::same(preg_match('/\S/u', $reason), 1);
+            $reason = PolicyValues::reason($input, $reason);
             $input->work->growing($i);
             $files[$file] = $reason;
         }
