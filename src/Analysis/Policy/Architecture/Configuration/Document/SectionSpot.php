@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Policy\Architecture\Configuration;
+namespace Qualimetrix\Analysis\Policy\Architecture\Configuration\Document;
 
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ConfiguredValueWriters;
@@ -12,7 +12,6 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedMapInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedOpaqueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
-use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition;
 
 /**
  * One spot of the resolved `architecture` section: the value written there,
@@ -177,20 +176,7 @@ final readonly class SectionSpot
             return Provenance::refusalOf($anchor->contributors(), $summary);
         }
 
-        $writers = $anchor->contributors();
-        $last = $writers[\count($writers) - 1];
-        if ($last->path === null) {
-            return Provenance::refusalOf($writers, $summary);
-        }
-
-        $segments = [...$last->path, ...$this->below];
-        $written ??= $segments[\count($segments) - 1];
-
-        return Provenance::refusalOf(
-            $writers,
-            $summary,
-            $accepted === null ? RefusedPosition::open($segments, $written) : RefusedPosition::closed($segments, $written, $accepted),
-        );
+        return Provenance::refusalOf($anchor->contributors(), $summary, $this->provenance()->position($written, $accepted));
     }
 
     /**

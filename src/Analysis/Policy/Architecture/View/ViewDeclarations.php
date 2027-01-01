@@ -11,9 +11,11 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 /** Authored layer and directory evidence retained across template expansion. */
 final readonly class ViewDeclarations
 {
+    /** @param list<DirectionUse> $directionUses */
     public function __construct(
         public RequiredRoots $requiredRoots = new RequiredRoots(),
         public ?ConfiguredValueWriters $layerWriters = null,
+        public array $directionUses = [],
     ) {}
 
     /** @return array<string, self> */

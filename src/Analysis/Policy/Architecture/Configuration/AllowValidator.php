@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\Configuration;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
+
 use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowAliasExpander;
+
 use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowListEntry;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowTarget;
+use Qualimetrix\Analysis\Policy\Architecture\Allow\DirectionGrants;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelector;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\WildcardSelfAllowDetector;
+use Qualimetrix\Analysis\Policy\Architecture\Configuration\Document\SectionSpot;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureConfigurationWarning;
 
 /**
@@ -71,7 +75,7 @@ final class AllowValidator
      *
      * @return list<AllowListEntry>
      */
-    public function validate(SectionSpot $allow, array $layerNames, array &$warnings): array
+    public function validate(SectionSpot $allow, array $layerNames, array &$warnings, ?DirectionGrants $grants = null): array
     {
         $entries = [];
 
@@ -87,7 +91,7 @@ final class AllowValidator
                 continue;
             }
 
-            $allowTargets = $this->normalizeAllowTargets($sourceRaw, $sourceSelector, $targets, $layerNames);
+            $allowTargets = $this->normalizeAllowTargets($sourceRaw, $sourceSelector, $targets, $layerNames, $grants);
             $entries[] = new AllowListEntry($sourceSelector, $allowTargets);
         }
 
@@ -134,6 +138,7 @@ final class AllowValidator
         LayerSelector $sourceSelector,
         SectionSpot $targets,
         array $layerNames,
+        ?DirectionGrants $grants,
     ): array {
         $result = [];
         $seenBareExact = $marks = [];
@@ -150,6 +155,7 @@ final class AllowValidator
                 $marks[$target->target->originalString()] = $target->allowCycle;
             }
 
+            $grants?->add($sourceSelector, $target, $entry->provenance());
             if ($this->shouldSkipExactTarget($source, $index, $target, $layerNames, $seenBareExact, $entry)) {
                 continue;
             }

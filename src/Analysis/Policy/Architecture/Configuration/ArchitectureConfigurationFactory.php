@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\Configuration;
 
 use InvalidArgumentException;
+
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument;
-
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
+
+use Qualimetrix\Analysis\Policy\Architecture\Configuration\Document\SectionSpot;
 
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureConfigurationWarning;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface;
@@ -177,10 +179,12 @@ final class ArchitectureConfigurationFactory
 
         $localWarnings = [];
         $allow = $section->child('allow');
-        $allowEntries = $this->allowValidator->validate(
-            $allow,
+        [$allowEntries, $declarations] = DirectionUsesDecoder::permissions(
+            $this->allowValidator,
+            $section,
             $names,
             $localWarnings,
+            $declarations,
         );
         foreach ($localWarnings as $warning) {
             $warnings[] = new ArchitectureConfigurationWarning($warning->message, ['view' => $name, ...$warning->context]);

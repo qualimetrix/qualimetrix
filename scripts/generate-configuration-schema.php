@@ -57,6 +57,43 @@ function requireRootEntries(array &$view): void
         $pattern = PortableRegex::exactly(ConfigKeySpelling::acceptedSpellings($key));
         $view['patternProperties'][$pattern] = ['patternProperties' => ['^<<$' => true], 'additionalProperties' => $entry];
     }
+
+    // Keep the shared list and scalar schemas nullable for ordinary fields.
+    $name = ['type' => 'string', 'pattern' => '^[A-Za-z][A-Za-z0-9_-]*$'];
+    $pair = ['from' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]*$'], 'to' => $name];
+    $nonempty = ['minItems' => 1, 'minProperties' => 1];
+    $directions = $pair + ['roots' => ['type' => ['array', 'object'], 'uniqueItems' => true] + $nonempty];
+    $reserves = $pair + ['category' => ['const' => 'directions'], 'reason' => ['type' => 'string', 'pattern' => '\S']];
+    $view['patternProperties'][PortableRegex::exactly(ConfigKeySpelling::acceptedSpellings('require_use'))] = [
+        'type' => 'object',
+        'minProperties' => 1,
+        'properties' => [
+            'directions' => directionRecords($directions) + $nonempty,
+            'reserves' => directionRecords($reserves),
+        ],
+    ];
+}
+
+/**
+ * Allow a YAML merge key to supply required fields.
+ *
+ * @param array<string, mixed> $fields
+ *
+ * @return array<string, mixed>
+ */
+function directionRecords(array $fields): array
+{
+    $record = [
+        'type' => 'object',
+        'properties' => $fields,
+        'anyOf' => [['required' => array_keys($fields)], ['required' => ['<<']]],
+    ];
+
+    return [
+        'type' => ['array', 'object'],
+        'items' => $record,
+        'patternProperties' => ['^[0-9]+$' => $record],
+    ];
 }
 
 /** @param list<string> $arguments */

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\Configuration;
 
 use LogicException;
+
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedOpaqueInterface;
+
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\DocumentSectionSchemaInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NameVocabulary;
@@ -14,6 +16,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\RefusedName;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\ScalarForm;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\SchemaWordSet;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\SectionDeclaration;
+use Qualimetrix\Analysis\Policy\Architecture\Configuration\Document\SectionSpot;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\View\RequiredRootPath;
@@ -62,6 +65,7 @@ final readonly class ArchitectureSection implements DocumentSectionSchemaInterfa
 
         $membership = [...$criteria, 'exclude' => NodeSchema::map($criteria)];
         $partition = [
+            'require_use' => self::directionUse(),
             'required_roots' => NodeSchema::namedMap(
                 NodeSchema::list(NodeSchema::scalar(ScalarForm::String)),
                 NameVocabulary::predicate(
@@ -141,6 +145,24 @@ final readonly class ArchitectureSection implements DocumentSectionSchemaInterfa
                 },
             ),
         ])->retiring(self::RETIRED));
+    }
+
+    private static function directionUse(): NodeSchema
+    {
+        $text = NodeSchema::scalar(ScalarForm::String)->nonEmpty()->withWording(unwrittenRefusal: 'Supply a value or omit the key.');
+        $pair = ['from' => $text, 'to' => $text];
+
+        return NodeSchema::map([
+            'directions' => NodeSchema::list(NodeSchema::map([
+                ...$pair,
+                'roots' => NodeSchema::list($text)->withWording(unwrittenRefusal: 'Supply a value or omit the key.'),
+            ]))->withWording(unwrittenRefusal: 'Supply a value or omit the key.')->judgedInEachLayer(self::directionList(...)),
+            'reserves' => NodeSchema::list(NodeSchema::map([
+                'category' => $text->words(SchemaWordSet::of('directions')),
+                ...$pair,
+                'reason' => $text,
+            ]))->withWording(unwrittenRefusal: 'Supply a value or omit the key.')->judgedInEachLayer(self::directionList(...)),
+        ])->withWording(unwrittenRefusal: 'Supply a value or omit the key.');
     }
 
     private static function invalidRoot(string $written): ?RefusedName
@@ -228,4 +250,48 @@ final readonly class ArchitectureSection implements DocumentSectionSchemaInterfa
 
         return SectionSpot::section(self::KEY, $node);
     }
+
+    /** @param list<string> $path */
+    private static function directionList(ResolvedValueInterface $value, array $path): void
+    {
+        $list = SectionSpot::node($path, $value);
+        $directions = end($path) === 'directions';
+        if ($directions && $list->keys() === []) {
+            throw $list->refusal('require_use.directions requires at least one direction.');
+        }
+
+        $seen = [];
+        foreach ($list->keys() as $index) {
+            $item = $list->child($index);
+            [$from, $to] = self::directionPair($item);
+            if (isset($seen[$from][$to])) {
+                throw $item->refusal(\sprintf('Duplicate direction "%s -> %s" in %s.', $from, $to, $list->display()));
+            }
+            $seen[$from][$to] = true;
+            if ($directions) {
+                self::directionRoots($item->child('roots'));
+            } elseif (!$item->child('category')->isWritten() || preg_match('/\S/u', (string) $item->child('reason')->value()) !== 1) {
+                throw $item->refusal('A reserve needs category "directions" and a nonblank reason.');
+            }
+        }
+    }
+
+    private static function directionRoots(SectionSpot $roots): void
+    {
+        if (RequiredRootPath::references($roots->value() ?? []) === null) {
+            throw $roots->refusal('A direction needs distinct project-relative required directories.');
+        }
+    }
+
+    /** @return array{string, string} */
+    private static function directionPair(SectionSpot $item): array
+    {
+        $from = CarriedValueForm::concreteLayer($item->child('from'));
+        $to = (string) $item->child('to')->value();
+        if (str_contains($from, "\n") || preg_match('/^[A-Za-z][A-Za-z0-9_-]*$/D', $to) !== 1 || $from === $to) {
+            throw $item->refusal('Expected two different concrete layer names in "from" and "to".');
+        }
+        return [$from, $to];
+    }
+
 }

@@ -8,6 +8,8 @@ use InvalidArgumentException;
 
 use LogicException;
 
+use Qualimetrix\Analysis\Policy\Architecture\Configuration\Document\SectionSpot;
+
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 
 /**

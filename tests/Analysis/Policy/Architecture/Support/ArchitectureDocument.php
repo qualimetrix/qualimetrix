@@ -12,7 +12,7 @@ use Qualimetrix\Analysis\Configuration\Document\AuthoredNode;
 use Qualimetrix\Analysis\Configuration\Document\DocumentComposer;
 use Qualimetrix\Analysis\Configuration\Document\DocumentSchema;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureSection;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\SectionSpot;
+use Qualimetrix\Analysis\Policy\Architecture\Configuration\Document\SectionSpot;
 
 /**
  * An `architecture:` section composed the way the configuration engine

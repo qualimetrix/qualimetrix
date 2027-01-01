@@ -333,6 +333,12 @@ function perFileRoot(array $row): bool
 /** @param array{path: string, node: NodeSchema, kind: string, shorthand: ?Shorthand, parent: string, inItem: bool} $row */
 function acrossCell(array $row, string $language): string
 {
+    if (str_ends_with($row['path'], '.require_use')) {
+        return $language === 'ru' ? 'Объединяется по ключам. После объединения нужен `directions`.' : 'Merged by key. The result must include `directions`.';
+    }
+    if (str_ends_with($row['path'], '.require_use.directions')) {
+        return $language === 'ru' ? 'Последняя запись заменяет весь список.' : 'The last entry replaces the whole list.';
+    }
     if (perFileRoot($row)) {
         return $language === 'ru'
             ? 'Читается из каждого файла отдельно, в корневом файле и в любом файле, прочитанном через `imports`; между слоями не сливается.'
@@ -368,6 +374,7 @@ function tildeCell(array $row, string $language): string
         return $ru ? 'Не записано: файл ничего не импортирует. Элемент `~` — отказ.' : 'Not written: the file imports nothing. An item written `~` is refused.';
     }
     $cell = match (true) {
+        $row['kind'] === KEY && $row['node']->unwrittenRefusal !== null => $ru ? 'Отказ до объединения.' : 'Refused before merging.',
         $row['inItem'] => $ru ? 'Не записано: как если бы ключа не было.' : 'Not written: as if the key were absent.',
         $row['kind'] === ENTRY => $ru ? 'Имя проверяется; тело остаётся за нижним слоем.' : 'The name is judged; the body stays with the layer below.',
         default => $ru ? 'Не записано: остаётся значение нижнего слоя.' : 'Not written: the layer below stands.',
@@ -395,6 +402,12 @@ function emptyCell(array $row, string $language): string
 
     if ($row['path'] === 'architecture.views') {
         return $ru ? 'Отказ до объединения: укажи хотя бы одно представление.' : 'Refused before merging: declare at least one view.';
+    }
+
+    if (($row['kind'] === KEY && $node->unwrittenRefusal !== null && $node->policy === MergePolicy::DeepMerge)
+        || str_ends_with($row['path'], '.require_use.directions')
+        || str_ends_with($row['path'], '.require_use.directions[].roots')) {
+        return $ru ? 'Отказ до объединения.' : 'Refused before merging.';
     }
 
     if ($row['inItem']) {
