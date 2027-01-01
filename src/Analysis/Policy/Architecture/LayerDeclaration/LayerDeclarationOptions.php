@@ -11,6 +11,7 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\DocumentRuleOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\EnablementOptionsTrait;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
+use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RootExceptionSites;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RootObligations;
 
 final readonly class LayerDeclarationOptions implements DocumentRuleOptionsInterface, PolicyOptionsInterface
@@ -18,7 +19,7 @@ final readonly class LayerDeclarationOptions implements DocumentRuleOptionsInter
     use EnablementOptionsTrait;
 
     /** @param list<PolicyObligation> $obligations */
-    public function __construct(public bool $enabled = true, private array $obligations = []) {}
+    public function __construct(public bool $enabled = true, private array $obligations = [], public RootExceptionSites $exceptions = new RootExceptionSites()) {}
 
     public static function sectionKey(): string
     {
@@ -29,7 +30,11 @@ final readonly class LayerDeclarationOptions implements DocumentRuleOptionsInter
     {
         $enabled = $config->boolean('enabled', true);
         $disabled = $enabled && !$config->projectPolicy()->boolean('enabled', true) ? 'The project disabled layer declaration checks.' : null;
-        return new self($enabled, RootObligations::resolve($project, $effective, $disabled));
+        return new self(
+            $enabled,
+            RootObligations::resolve($project, $effective, $disabled),
+            RootExceptionSites::fromSections($project, $effective),
+        );
     }
 
     public function policyObligations(): array

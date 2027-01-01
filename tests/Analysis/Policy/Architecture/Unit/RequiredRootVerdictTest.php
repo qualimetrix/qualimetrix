@@ -97,7 +97,7 @@ final class RequiredRootVerdictTest extends TestCase
             'first' => self::POLICY + ['required_root_exceptions' => ['src/A.php' => 'ignored', 'src/B.php' => 'generated', 'src/C.php' => 'returned', 'src/δ.php' => 'gone']],
             'second' => self::POLICY + ['required_root_exceptions' => ['src/B.php' => 'other']],
         ]];
-        $evidence = new RequiredRootEvidence(['src' => true], ['src/A.php' => 'omitted', 'src/B.php' => 'generated', 'src/C.php' => 'analyzed'], []);
+        $evidence = new RequiredRootEvidence(['.' => true, 'src' => true], ['src/A.php' => 'omitted', 'src/B.php' => 'generated', 'src/C.php' => 'analyzed'], []);
         $result = $this->judge($policy, $evidence, [self::body('Billing\\Invoice', 'src/C.php')]);
         [$first, $second] = $result->answers;
         self::assertCount(1, $first['breaches']);
@@ -107,6 +107,23 @@ final class RequiredRootVerdictTest extends TestCase
         self::assertStringNotContainsString('/project/', json_encode($result, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES));
         $local = $this->judge($policy, $evidence, scope: new ProjectScopeJudgement(projectSources: ['changed' => true, 'covered' => false]));
         self::assertSame(['unknown'], array_values(array_unique(array_column($local->answers[0]['evidence'] ?? [], 'status'))));
+    }
+
+    #[Test]
+    public function itJudgesExceptionFreshnessIndependentlyOfSiblingGapsAndPlacementWork(): void
+    {
+        $reason = "legacy\e[31m\nclient";
+        $policy = self::POLICY + ['required_root_exceptions' => ['src/Link/X.php' => 'unknown', 'src/Orders/Z.php' => $reason, 'src/Y.php' => 'generated']];
+        $survey = new RequiredRootEvidence(['.' => true, 'src' => true, 'src/Orders' => true], ['src/Y.php' => 'generated'], ['src/Link' => 'unverified link']);
+        foreach ([null, new RootWork(entries: 1)] as $budget) {
+            $result = $this->judge($policy, $survey, budget: $budget);
+            self::assertSame(1, $result->unjudged);
+            $evidence = $result->answers[0]['evidence'] ?? [];
+            self::assertSame(['unknown', 'stale', 'active'], array_column($evidence, 'status'));
+            self::assertSame($reason, $evidence[1]['reason']);
+        }
+        $exhausted = new RequiredRootEvidence($survey->directories, $survey->files, ['.' => 'inventory limit']);
+        self::assertSame(['unknown', 'unknown', 'unknown'], array_column($this->judge($policy, $exhausted)->answers[0]['evidence'] ?? [], 'status'));
     }
 
     #[Test]

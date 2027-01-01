@@ -75,34 +75,17 @@ final class StaleRootException
             $file = $site['file'];
             $key = OccurrenceKey::semantic('stale-root-exception', ['view' => $site['view'], 'root' => $site['root'], 'file' => $file]);
             $identity = PopulationIdentity::rootException($file, $site['option'], $key->value);
+            $status = RootExceptionStatus::forFile($context, $evidence, $file);
             $admitted = $context->admit(self::PRODUCER, $channel, SymbolLevel::Project, $identity, $this->declaration, [
                 GateInput::context('preparedEvidenceAvailable', true),
-                GateInput::context('rootExceptionObserved', self::observed($context, $evidence, $file)),
+                GateInput::context('rootExceptionObserved', $status !== 'unknown'),
             ]);
-            $status = $evidence->files[$file] ?? null;
-            if ($admitted && ($status === null || $status === 'analyzed')) {
-                $findings[] = self::warning($key, $site, $status === null ? 'absent' : 'already analysed');
+            if ($admitted && $status === 'stale') {
+                $findings[] = self::warning($key, $site, isset($evidence->files[$file]) ? 'already analysed' : 'absent');
             }
         }
 
         return $findings;
-    }
-
-    private static function observed(AnalysisContext $context, ?RequiredRootEvidence $evidence, string $file): bool
-    {
-        if (!$context->collectionComplete || $context->projectScope->projectSourcesChanged()
-            || !isset($evidence->directories['.']) || isset($evidence->gaps['.'])) {
-            return false;
-        }
-        while (!isset($evidence->gaps[$file])) {
-            $slash = strrpos($file, '/');
-            if ($slash === false) {
-                return true;
-            }
-            $file = substr($file, 0, $slash);
-        }
-
-        return false;
     }
 
     /** @param ExceptionSite $fields */
@@ -119,13 +102,14 @@ final class StaleRootException
     /** @param ExceptionSite $site */
     private static function warning(OccurrenceKey $key, array $site, string $status): Finding
     {
+        $message = \sprintf('View "%s": "%s" under required root "%s" is %s. Exception at %s: %s', $key->view, $site['file'], $site['root'], $status, $site['source'], $site['reason']);
         return new Finding(
             location: Location::none(),
             subject: MetricSubject::aggregate(SymbolPath::forProject()),
             symbolPath: SymbolPath::forProject(),
             ruleName: self::CODE,
             code: self::CODE,
-            message: \sprintf('View "%s": "%s" under required root "%s" is %s. Exception at %s: %s', $key->view, $site['file'], $site['root'], $status, $site['source'], $site['reason']),
+            message: preg_replace_callback('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u', static fn(array $match): string => rawurlencode($match[0]), $message) ?? rawurlencode($message),
             severity: Severity::Warning,
             recommendation: 'Remove the unused required root exception.',
             occurrenceKey: $key,

@@ -122,7 +122,7 @@ final class RootAudit
         foreach ($this->policy->exceptions as $file => $reason) {
             $answer = $this->answers[$this->policy->deepestRoot($file)] ?? null;
             if ($answer !== null) {
-                $answer->exception($file, $reason, $this->status($file, $evidence, $answer));
+                $answer->exception($file, $reason, RootExceptionStatus::forFile($this->context, $evidence, $file));
             }
         }
         foreach ($this->answers as $answer) {
@@ -130,15 +130,5 @@ final class RootAudit
             array_push($findings, ...$answer->breaches);
         }
         return $findings;
-    }
-
-    private function status(string $file, ?RequiredRootEvidence $evidence, RootAnswer $answer): string
-    {
-        return match (true) {
-            $answer->reasons !== [], $evidence === null, PhysicalDeclarations::gap($evidence, $file) !== null => 'unknown',
-            \in_array($evidence->files[$file] ?? null, ['omitted', 'generated'], true) => 'active',
-            !$this->context->collectionComplete, $evidence->gaps !== [] => 'unknown',
-            default => 'stale',
-        };
     }
 }

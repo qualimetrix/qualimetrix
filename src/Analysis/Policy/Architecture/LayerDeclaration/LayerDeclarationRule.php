@@ -15,17 +15,12 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 use Qualimetrix\Analysis\Finding\Rule\AbstractRule;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
-use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\RequiredRootSource;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\StaleRootException;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 
-/**
- * Reports observed gaps between declared layer criteria and their effects.
- *
- * @phpstan-import-type ExceptionSite from StaleRootException
- */
+/** Reports observed gaps between declared layer criteria and their effects. */
 final class LayerDeclarationRule extends AbstractRule
 {
     public const string NAME = ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME;
@@ -69,35 +64,24 @@ final class LayerDeclarationRule extends AbstractRule
         $views = $this->evidence->collect($context);
         $declarations = self::channelDeclarations();
         $exceptions = new StaleRootException($declarations[ArchitectureChannels::STALE_ROOT_EXCEPTION]);
+        $options = $this->options;
+        \assert($options instanceof LayerDeclarationOptions);
+        if ($exceptions->requested($context)) {
+            // A local child root can displace an occurrence without retiring the project exception.
+            $displaced = $options->exceptions->displaced(static fn(string $name) => $views[$name]->architecture->declarations->requiredRoots ?? null);
+            $exceptions->findings($context, $displaced, null);
+        }
         $findings = [];
         foreach ($views as $evidence) {
             array_push($findings, ...self::forView($context, $evidence, $declarations));
-            if ($evidence->architecture->declarations->requiredRoots->exceptions !== [] && $exceptions->requested($context)) {
-                array_push($findings, ...$exceptions->findings($context, self::exceptions($evidence), $this->evidence->requiredRoots($context)));
+            $view = $evidence->architecture;
+            $policy = $view->declarations->requiredRoots;
+            if ($policy->exceptions !== [] && $exceptions->requested($context)) {
+                $sites = $options->exceptions->sites($view->name(), $policy, $view->sectionPath('required_root_exceptions'));
+                array_push($findings, ...$exceptions->findings($context, $sites, $this->evidence->requiredRoots($context)));
             }
         }
         return $findings;
-    }
-
-    /** @return iterable<ExceptionSite> */
-    private static function exceptions(LayerEvidence $evidence): iterable
-    {
-        $view = $evidence->architecture;
-        $policy = $view->declarations->requiredRoots;
-        $option = $view->sectionPath('required_root_exceptions');
-        foreach ($policy->exceptions as $file => $reason) {
-            $root = $policy->deepestRoot($file);
-            \assert($root !== null);
-            $source = $policy->exceptionSources[$file] ?? null;
-            yield [
-                'view' => $view->name(),
-                'root' => $root,
-                'file' => $file,
-                'option' => $option,
-                'reason' => $reason,
-                'source' => $source === null ? $option : RequiredRootSource::label($source) . ($source->line === null ? '' : ':' . $source->line),
-            ];
-        }
     }
 
     /**

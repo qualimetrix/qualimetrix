@@ -19,6 +19,7 @@ use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationOptions;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\RequiredRoot\StaleRootException;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions;
@@ -29,6 +30,7 @@ use Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineUpdater;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectTreeQueryInterface;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
+use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
 use Qualimetrix\Tests\Analysis\Finding\Support\StubChannelDeclarationRegistry;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\LayerVerdicts;
@@ -146,6 +148,61 @@ final class StaleRootExceptionTest extends TestCase
     }
 
     #[Test]
+    public function itProtectsTheProjectOccurrenceDisplacedByALocalChildRoot(): void
+    {
+        $file = 'src/Orders/Sub/Z.php';
+        $project = ['api' => self::view([$file => 'legacy', 'src/Orders/Other.php' => 'unchanged'])];
+        $project['api']['required_roots'] = ['src/Orders' => ['app']];
+        $effective = $project;
+        $effective['api']['required_roots']['src/Orders/Sub'] = ['app'];
+        $stable = new RequiredRootEvidence(['.' => true, 'src' => true, 'src/Orders' => true, 'src/Orders/Sub' => true], [], []);
+        [$original] = self::judge($project, $stable);
+        $entry = self::occurrenceEntry($original[1], 1);
+        $baseline = self::baselineOf([$entry]);
+        $run = StubRuleCoverage::completeFor($baseline);
+        $registry = new StubChannelDeclarationRegistry(LayerDeclarationRule::channelDeclarations());
+        $clock = new FixedClock();
+        foreach ([$stable, new RequiredRootEvidence($stable->directories, [], [$file => 'changed'])] as $survey) {
+            [$current, $population] = self::judge($effective, $survey, project: $project);
+            self::assertContains($entry->identity->occurrenceKey, array_column($population->withheldValues(), 'occurrence'));
+            self::assertCount($survey === $stable ? 1 : 2, $population->withheldValues());
+            self::assertSame([], $population->channelsWithDataGaps(ArchitectureChannels::GRAPH_GAP_CHANNELS));
+            $coverage = new RunCoverage(
+                $run->scope,
+                $run->analysis,
+                $run->exclusions,
+                $run->universe,
+                $run->psr4Roots,
+                self::createStub(ProjectTreeQueryInterface::class),
+                $run->subjectCoverage->withWithheldValues($population->withheldValues()),
+            );
+            self::assertSame([], (new BaselineCleaner($clock))->candidates($baseline, $current, $registry, [], $coverage));
+            self::assertSame([$entry], (new BaselineUpdater($registry, $clock))->updateRemovingStale($baseline, $current, $coverage, [])->baseline->entries);
+        }
+        unset($project['api']['required_root_exceptions'][$file]);
+        [$current, $population] = self::judge($project, $stable, project: $project);
+        self::assertSame([], $population->withheldValues());
+        self::assertSame([], (new BaselineUpdater($registry, $clock))->updateRemovingStale($baseline, $current, $run, [])->baseline->entries);
+    }
+
+    #[Test]
+    public function itEscapesEveryAuthoredFragmentWithoutChangingTheOccurrence(): void
+    {
+        $session = new PopulationSession(static fn(): bool => true);
+        $context = (new AnalysisContext(new InMemoryMetricRepository()))->withPopulationTrace($session);
+        $audit = new StaleRootException(StaleRootException::declaration());
+        $site = ['view' => "api\u{202E}", 'root' => "src\u{2028}", 'file' => "src/B/\tβ.php", 'option' => 'required_root_exceptions', 'reason' => "\e[31mlegacy\nnext", 'source' => "qmx\r.yaml"];
+        $survey = new RequiredRootEvidence(self::DIRECTORIES, [], []);
+        [$warning] = $audit->findings($context, [$site], $survey);
+        self::assertDoesNotMatchRegularExpression('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u', $warning->message);
+        self::assertStringContainsString('%1B[31mlegacy%0Anext', $warning->message);
+        self::assertSame($site['view'], $warning->view());
+        $audit->findings($context, [$site], null);
+        self::assertSame($site['file'], $session->freeze()->withheldValues()[0]['pattern']);
+        self::assertSame($warning->occurrenceKey?->value, $session->freeze()->withheldValues()[0]['occurrence']);
+    }
+
+    #[Test]
     public function itWithholdsTheChannelIfTheRosterCannotBeEnumerated(): void
     {
         $sites = [['view' => 'api', 'root' => 'src', 'file' => self::FILE, 'option' => 'required_root_exceptions', 'reason' => 'legacy', 'source' => 'qmx.yaml']];
@@ -177,13 +234,20 @@ final class StaleRootExceptionTest extends TestCase
 
     /**
      * @param array<string, array<string, mixed>> $views
+     * @param array<string, array<string, mixed>>|null $project
      *
      * @return array{list<Finding>, JudgedPopulation}
      */
-    private static function judge(array $views, ?RequiredRootEvidence $evidence, bool $changed = false, bool $complete = true): array
+    private static function judge(array $views, ?RequiredRootEvidence $evidence, bool $changed = false, bool $complete = true, ?array $project = null): array
     {
         $policy = new ArchitecturePolicy();
-        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file(['views' => $views])));
+        $document = ArchitectureDocument::file(['views' => $views]);
+        $options = LayerDeclarationOptions::fromDocument(
+            ResolvedOptionsFixture::values(LayerDeclarationOptions::class, []),
+            ArchitectureDocument::file(['views' => $project ?? $views])->get('architecture'),
+            $document->get('architecture'),
+        );
+        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved($document));
         $graph = AdjacencyGraphBuilder::empty();
         $binding = $policy->prepare($graph, []);
         if ($evidence !== null) {
@@ -192,7 +256,7 @@ final class StaleRootExceptionTest extends TestCase
         $session = new PopulationSession(static fn(string $producer, FindingChannel $channel): bool => $channel->code === self::CODE);
         $scope = new ProjectScopeJudgement(projectSources: ['changed' => $changed, 'covered' => true]);
         $context = new AnalysisContext(new InMemoryMetricRepository(), $graph, projectScope: $scope, collectionComplete: $complete);
-        $findings = (new LayerVerdicts(new LayerViolationOptions(), $policy))->analyze($context->withPopulationTrace($session));
+        $findings = (new LayerVerdicts(new LayerViolationOptions(), $policy, declarationOptions: $options))->analyze($context->withPopulationTrace($session));
 
         return [array_values(array_filter($findings, static fn(Finding $f) => $f->code === self::CODE)), $session->freeze()];
     }
