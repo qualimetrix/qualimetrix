@@ -28,6 +28,7 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
+use Qualimetrix\Analysis\Run\Contract\Discovery\GeneratedFileFilterInterface;
 use Qualimetrix\Analysis\Run\Discovery\EntryInspector;
 use Qualimetrix\Analysis\Run\Discovery\GeneratedFileFilter;
 use Qualimetrix\Analysis\Run\Discovery\Observation\AssignmentBudget;
@@ -40,11 +41,13 @@ use Qualimetrix\Analysis\Run\Observation\RootCheck;
 use Qualimetrix\Analysis\Run\Preparation\AssignmentVerification;
 use Qualimetrix\Analysis\Run\Preparation\CollectionRequests;
 use Qualimetrix\Analysis\Run\Preparation\DiscoveryResult;
+use Qualimetrix\Analysis\Run\Source\Header\HeaderClassifierInterface;
 use Qualimetrix\Analysis\Run\Source\RequiredHeaders;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Infrastructure\Ast\PhpFileParser;
 use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
+use ReflectionMethod;
 use ReflectionProperty;
 use SplFileInfo;
 use stdClass;
@@ -338,6 +341,126 @@ final class AssignmentInputsTest extends TestCase
         self::assertSame([$this->invoice], array_keys($slots));
         self::assertSame([$this->invoice => true], $this->requests->requestedSources());
         self::assertStringContainsString('Assignment input requests: entry limit', $this->finish($this->collect())->supportProblem ?? '');
+    }
+
+    #[Test]
+    public function itStopsOnARepeatedHeaderEvenWithSufficientQuota(): void
+    {
+        $this->start(GeneratedFilePolicy::Exclude, headerEntries: 2);
+        $headers = (new ReflectionProperty(RootCheck::class, 'headers'))->getValue($this->roots);
+        self::assertInstanceOf(RequiredHeaders::class, $headers);
+        $first = $this->collect();
+        self::assertArrayHasKey($this->base, $first);
+        $this->requests->reject('rejected.php');
+        self::assertFalse($headers->isGenerated(new SplFileInfo($this->base), 'other/Base.php'));
+        $inputs = $this->roots->support;
+        self::assertNotNull($inputs);
+        self::assertStringContainsString('could not be verified', $inputs->problem ?? '');
+        self::assertSame([], $inputs->files);
+        self::assertSame([], $inputs->passes->winners);
+        self::assertSame([$this->invoice => true], $this->requests->requestedSources());
+        self::assertSame($inputs->problem, $this->finish($this->collect())->supportProblem);
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itDiscardsAnUnstableHeaderWithoutReclassifyingItsBytes(bool $classification): void
+    {
+        $this->start(GeneratedFilePolicy::Exclude);
+        $headers = (new ReflectionProperty(RootCheck::class, 'headers'))->getValue($this->roots);
+        self::assertInstanceOf(RequiredHeaders::class, $headers);
+        $child = (new ReflectionProperty(RequiredHeaders::class, 'support'))->getValue($headers);
+        self::assertInstanceOf(RequiredHeaders::class, $child);
+        // Simulate the descriptor changing during the read without a filesystem race.
+        $record = new ReflectionMethod(RequiredHeaders::class, 'record');
+        self::assertSame($classification, $record->invoke($child, $this->base, 'other/Base.php', [$classification, null]));
+        self::assertStringContainsString('could not be verified', $this->roots->support->problem ?? '');
+        self::assertNull($this->roots->classification('other/Base.php'));
+        self::assertSame([$this->invoice => true], $this->requests->requestedSources());
+        self::assertNotNull($this->finish($this->collect())->supportProblem);
+    }
+
+    #[Test]
+    #[TestWith([0, 'Assignment header observations: entry limit'])]
+    #[TestWith([1, 'could not be read or classified'])]
+    #[TestWith([1, 'delivered inputs differ', 'other/Changed.php'])]
+    public function itKeepsTheFirstCauseWhenOrdinaryClassificationReturnsNull(int $entries, string $reason, string $name = 'other/Base.php'): void
+    {
+        $filter = $this->createMockForIntersectionOfInterfaces([GeneratedFileFilterInterface::class, HeaderClassifierInterface::class]);
+        $filter->expects(self::once())->method('isGenerated')->willReturn(null);
+        $filter->expects(self::never())->method('classifyHeader');
+        $roots = new RootCheck(self::createStub(LayerPolicyPreparationInterface::class), ['required'], GeneratedFilePolicy::Exclude, $this->root);
+        $roots->observeAssignments(headerEntries: $entries);
+        $provider = $roots->discovery(new ProjectFiles(new ProjectWalk(new EntryInspector()), $filter));
+        self::assertInstanceOf(ProjectFiles::class, $provider);
+        $headers = $provider->generatedFilter;
+        self::assertInstanceOf(RequiredHeaders::class, $headers);
+        $passes = $roots->passes();
+        self::assertNotNull($passes);
+        $passes->walked(['other/Base.php']);
+        $passes->candidate([$this->base, false, $this->base]);
+        $passes->published(0, $this->base, ['other/Base.php', false, false]);
+        $file = new SplFileInfo($this->base);
+        $roots->candidates(['other/Base.php' => $file]);
+        unlink($this->base);
+        self::assertNull($headers->isGenerated(new SplFileInfo($this->root->value() . '/' . $name), 'other/Base.php'));
+        $inputs = $roots->support;
+        self::assertNotNull($inputs);
+        self::assertStringContainsString($reason, $inputs->problem ?? '');
+        self::assertSame([], $inputs->files);
+        self::assertSame([], $passes->winners);
+        $inputs->selected([], [], []);
+        self::assertStringContainsString($reason, $inputs->finalProblem() ?? '');
+    }
+
+    #[Test]
+    public function itRefusesTheUnionBeforeCopyingAnUnfundedRequiredIndex(): void
+    {
+        $this->start(GeneratedFilePolicy::Include, new InventoryBudget(storageBytes: 65536));
+        $property = new ReflectionProperty(RootCheck::class, 'requested');
+        $original = $property->getValue($this->roots);
+        $required = [];
+        for ($i = 0; $i < 1024; ++$i) {
+            $required["/file-$i.php"] = true;
+        }
+        $property->setValue($this->roots, $required);
+        self::assertSame($required, $this->requests->requestedSources());
+        $property->setValue($this->roots, $original);
+        self::assertStringContainsString('Assignment request index: memory reservation limit', $this->finish($this->collect())->supportProblem ?? '');
+    }
+
+    #[Test]
+    public function itReusesTheRequiredTableAndRetainsOnlyOneFundedUnion(): void
+    {
+        $required = [];
+        for ($i = 0; $i < 8192; ++$i) {
+            $required["/file-$i.php"] = true;
+        }
+        foreach ([['required'], ['other', 'required']] as $paths) {
+            $this->start(GeneratedFilePolicy::Include, paths: $paths, requestEntries: 2);
+            $property = new ReflectionProperty(RootCheck::class, 'requested');
+            $original = $property->getValue($this->roots);
+            $property->setValue($this->roots, $required);
+            $before = memory_get_usage();
+            $first = $this->requests->requestedSources();
+            $after = memory_get_usage();
+            $retry = $this->requests->requestedSources();
+            $again = memory_get_usage();
+            self::assertSame($first, $retry);
+            self::assertCount(\count($required) + \count($paths) - 1, $first);
+            self::assertLessThan(32768, $again - $after);
+            if (\count($paths) === 1) {
+                self::assertLessThan(32768, $after - $before);
+            }
+            unset($first, $retry);
+            $fallback = $this->requests->requestedSources();
+            $released = memory_get_usage();
+            self::assertSame($required, $fallback);
+            self::assertLessThan(32768, $released - $before);
+            $property->setValue($this->roots, $original);
+            $this->finish($this->collect());
+        }
     }
 
     #[Test]

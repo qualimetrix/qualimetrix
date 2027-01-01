@@ -142,7 +142,7 @@ final class RootCheck implements CandidateObserverInterface
             return [];
         }
 
-        return $this->support === null ? $this->requested : $this->requested + $this->support->requests();
+        return $this->support === null ? $this->requested : $this->support->requests($this->requested);
     }
 
     public function input(string $name): ?string

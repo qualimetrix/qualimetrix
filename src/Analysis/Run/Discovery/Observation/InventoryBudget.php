@@ -84,6 +84,13 @@ final class InventoryBudget
         return $this->refusal === null;
     }
 
+    public function reserveUnion(int $required, int $additional): bool
+    {
+        $this->refusal = $this->memory->reserveUnion($required, $additional);
+
+        return $this->refusal === null;
+    }
+
     public function confirm(string $input, string $published): bool
     {
         return $this->charge($input, $published, \strlen($input) + 1 + \strlen($published)) && $this->hasHeadroom();

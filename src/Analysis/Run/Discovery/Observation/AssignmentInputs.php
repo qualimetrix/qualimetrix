@@ -24,6 +24,8 @@ final class AssignmentInputs
     public private(set) array $links = [];
     /** @var array<string, string> Only additional eligible inputs are visited on retries. */
     public private(set) array $delivered = [];
+    /** @var array<string, true>|null Only names are reusable; each attempt creates fresh slots. */
+    private ?array $combined = null;
     private bool $selected = false;
 
     public readonly InventoryBudget $budget;
@@ -52,7 +54,7 @@ final class AssignmentInputs
         }
         if ($recorder !== null && $this->files !== []) {
             $this->recorder = WeakReference::create($recorder);
-            $recorder->support($this->files, $this->links, $this->admitHeader(...));
+            $recorder->support($this->files, $this->links, $this->admitHeader(...), $this->fail(...));
         }
     }
 
@@ -84,7 +86,15 @@ final class AssignmentInputs
 
     private function admitHeader(string $input, string $name): bool
     {
-        return $this->reserve($this->work->headers, $input, $name);
+        $winner = $this->passes->winners[$name];
+        $admitted = $this->reserve($this->work->headers, $input, $name);
+        if ($winner->input !== $input) {
+            $this->fail('The delivered inputs differ from the selected candidates.');
+
+            return false;
+        }
+
+        return $admitted;
     }
 
     /**
@@ -94,7 +104,7 @@ final class AssignmentInputs
      */
     public function selected(array $files, array $paths, array $generated): void
     {
-        if ($this->problem !== null || !$this->passes->confirmed()) {
+        if (!$this->passes->confirmed()) {
             $this->fail($this->passes->problem ?? 'Candidate selection was not observed.');
             return;
         }
@@ -108,13 +118,15 @@ final class AssignmentInputs
      */
     private function matchDelivery(array $files, array $paths, array $generated): void
     {
+        $this->combined = null;
+        $this->delivered = [];
         $eligible = $excluded = 0;
         foreach ($this->passes->winners as $name => $row) {
             if (isset($generated[$excluded]) && $generated[$excluded]->value() === $name) {
                 ++$excluded;
                 continue;
             }
-            if (!isset($files[$eligible], $paths[$eligible]) || !$this->matches($row, $files[$eligible], $paths[$eligible])) {
+            if (!isset($files[$eligible], $paths[$eligible]) || !$row->matchesDelivery($files[$eligible]->getPathname(), $paths[$eligible]->value())) {
                 $this->fail($this->passes->missing($row));
                 return;
             }
@@ -143,26 +155,31 @@ final class AssignmentInputs
         return true;
     }
 
-    private function matches(SelectedCandidate $row, SplFileInfo $file, RelativePath $path): bool
+    /**
+     * @param array<string, true> $required
+     *
+     * @return array<string, true>
+     */
+    public function requests(array $required): array
     {
-        return $file->getPathname() === $row->input && $path->value() === $row->published;
-    }
-
-    /** @return array<string, true> */
-    public function requests(): array
-    {
-        if (!$this->selected || $this->problem !== null) {
-            return [];
+        if ($this->delivered === []) {
+            return $required;
         }
-        $requests = [];
         foreach ($this->delivered as $name => $input) {
             if (!$this->reserve($this->work->requests, $input, $name)) {
-                return [];
+                return $required;
             }
-            $requests[$input] = true;
+        }
+        if ($this->combined !== null) {
+            return $this->combined;
+        }
+        if (!$this->work->requests->reserveUnion(\count($required), \count($this->delivered))) {
+            $this->fail('Assignment request index: ' . $this->work->requests->refusal);
+
+            return $required;
         }
 
-        return $requests;
+        return $this->combined = $required + array_fill_keys($this->delivered, true);
     }
 
     public function finalProblem(): ?string
@@ -190,6 +207,7 @@ final class AssignmentInputs
         $this->problem ??= $problem;
         $this->passes->fail($this->problem);
         $this->files = $this->links = $this->delivered = [];
+        $this->combined = null;
         $this->recorder?->get()?->discardSupport();
         $this->recorder = null;
     }

@@ -82,6 +82,11 @@ final readonly class SelectedCandidate
         return $row->problem() === null && $row->binding === $sample && $row->publishedAsExpected($root) ? $row : null;
     }
 
+    public function matchesDelivery(string $input, string $published): bool
+    {
+        return $this->input === $input && $this->published === $published;
+    }
+
     public function publishedAsExpected(AbsolutePath $root): bool
     {
         try {

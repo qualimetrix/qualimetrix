@@ -25,6 +25,7 @@ final class RequiredHeaders implements GeneratedFileFilterInterface
      * @param array<string, Sample> $files
      * @param (Closure(string, string): bool)|null $admit
      * @param array<string, true> $links
+     * @param (Closure(string): void)|null $lost
      */
     public function __construct(
         private readonly array $files,
@@ -32,17 +33,18 @@ final class RequiredHeaders implements GeneratedFileFilterInterface
         private readonly GeneratedFileFilterInterface $ordinary,
         private readonly ?Closure $admit = null,
         private readonly array $links = [],
-        private readonly bool $supporting = false,
+        private readonly ?Closure $lost = null,
     ) {}
 
     /**
      * @param array<string, Sample> $files
      * @param array<string, true> $links
      * @param Closure(string, string): bool $admit
+     * @param Closure(string): void $lost
      */
-    public function support(array $files, array $links, Closure $admit): void
+    public function support(array $files, array $links, Closure $admit, Closure $lost): void
     {
-        $this->support = new self($files, $this->root, $this->ordinary, $admit, $links, supporting: true);
+        $this->support = new self($files, $this->root, $this->ordinary, $admit, $links, $lost);
     }
 
     public function discardSupport(): void
@@ -61,12 +63,23 @@ final class RequiredHeaders implements GeneratedFileFilterInterface
             return $this->fallback($file, $relative);
         }
         $expected = $this->files[$relative];
-        if (!$this->claim($input, $relative) || !$this->matchesRoute($input, $relative, $expected)) {
-            return $this->ordinary->isGenerated($file);
-        }
-        [$classification, $digest] = $this->read($input, $relative, $expected);
+        $result = $this->claim($input, $relative) && $this->matchesRoute($input, $relative, $expected)
+            ? $this->read($input, $relative, $expected)
+            : [$this->ordinary->isGenerated($file), null];
+
+        return $this->record($input, $relative, $result);
+    }
+
+    /** @param array{?bool, ?string} $result */
+    private function record(string $input, string $relative, array $result): ?bool
+    {
+        [$classification, $digest] = $result;
         if ($digest !== null) {
             $this->observations[$relative] = ['path' => $input, 'digest' => $digest];
+        } elseif ($this->lost !== null) {
+            ($this->lost)($classification === null
+                ? 'The generated header could not be read or classified for a selected input.'
+                : 'A generated header supporting assignment could not be verified.');
         }
 
         return $classification;
@@ -80,7 +93,7 @@ final class RequiredHeaders implements GeneratedFileFilterInterface
     private function claim(string $input, string $relative): bool
     {
         $repeated = isset($this->observations[$relative]);
-        if ((!$repeated || $this->supporting) && $this->admit !== null && !($this->admit)($input, $relative)) {
+        if ((!$repeated || $this->lost !== null) && $this->admit !== null && !($this->admit)($input, $relative)) {
             return false;
         }
         $this->observations[$relative] = false;

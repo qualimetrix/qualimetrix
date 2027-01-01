@@ -30,6 +30,18 @@ final class InventoryMemory
         return $this->remaining >= 0 ? null : 'memory reservation limit reached.';
     }
 
+    public function reserveUnion(int $required, int $additional): ?string
+    {
+        // Keys share their strings. Allow for buckets, resizing and the temporary extra set.
+        $bytes = 2048 + 128 * ($required + 2 * $additional);
+        if ($this->ceiling - memory_get_usage(true) <= $bytes) {
+            return self::HEADROOM_REFUSAL;
+        }
+        $this->remaining -= $bytes;
+
+        return $this->remaining >= 0 ? null : 'memory reservation limit reached.';
+    }
+
     public function hasHeadroom(): bool
     {
         return memory_get_usage(true) < $this->ceiling;
