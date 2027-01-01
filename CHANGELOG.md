@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
-- Saved analyses now use `snapshot-v5` to preserve required roots and exceptions. Fixed reads reject `snapshot-v4` even without views. Read old IDs with the creating build or run `snapshot:create` again on the original inputs. Pins remain in history (#426).
+- Saved analyses now use `snapshot-v6` to preserve required roots, file exceptions, selected directions and reserves. Fixed reads reject `snapshot-v4` even without views. Read old IDs with the creating build or run `snapshot:create` again on the original inputs. Pins remain in history (#426, #475).
 - PHP adapters: implement `LayerPolicyPreparationInterface::requiredRootPaths()` and `finishRequiredRoots(object $binding, RequiredRootEvidence $evidence)` to bind the final file observations to the current run. Extend `CollectionOrchestratorInterface::collect()` with a seventh argument `array $requestedSources = []`. Collect source proofs for those original `SplFileInfo::getPathname()` keys mapped to `true`, even when `shouldObserveSources` is false (#426).
 - `coupling.unmatched-ce-limit` and `coupling.unmatched-cbo-limit` now report proven misses as validator errors instead of suppressible warnings, including imported packages. Correct the selector or remove its pair. Drop any inert old entry with `baseline:cleanup baseline.json --remove=<selector-from-report>`; ordinary threshold excesses still support baseline ceilings (#473).
 - Active `coupling.ce` and `coupling.cbo` namespace limits now require `namespace.selection` to make fallback coverage explicit. Add `selection: all` beside `limits` to preserve the previous behaviour, or `selection: named` to check only matched namespaces (#472).
@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Use `require_use.directions` in an architecture view to catch unused permissions and stale reserves. `architecture.direction-use` reports an internal static reference or explains missing evidence; `--strict-policy` requires an answer for each selected direction (#475).
 - Use `required_roots` per architecture view to catch missing directories, omitted PHP files and declarations in the wrong directory. Document individual omissions with `required_root_exceptions`, review stale exceptions and compare both maps with `snapshot:diff` (#426).
 - `check --strict-policy` requires configured project obligations, refuses scope and rule overrides (3) and fails on missing evidence (4). Text and JSON include policy coverage and known breaches (#417).
 - Set a selector to `false` to remove its inherited pair. `baseline:explain` shows the mode, ignored fallback and removed selectors. Entries outside `named` selection survive stale cleanup.

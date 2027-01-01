@@ -15,7 +15,7 @@ they have no dependency edges.
 !!! warning "Policy validation error"
     `architecture.coverage-gap` always fails the run, even with `fail_on: none`.
     Set `coverage: ignore` to turn it off. This leaves [required roots](#required-roots)
-    active. See [all seven validator channels](#layer-declaration).
+    active. See [declaration diagnostics](#layer-declaration) and the independent [direction check](dependencies.md#direction-use).
     `architecture.layer-violation` still accepts suppressions and a baseline.
 
 | Mode               | Behaviour                                                                                                                                                     |
@@ -130,7 +130,7 @@ refuses. enabled:false with mode:warn is lawful and off.
 | `warn`             | One summary violation per view with `Warning` severity, listing example unassigned declarations. |
 | `error`            | The same diagnostic with `Error` severity.                                                       |
 
-Unlike the seven architecture *configuration* diagnostics, this one reports
+Unlike architecture *configuration* diagnostics, this one reports
 ordinary debt: it goes through `fail_on` as usual and it
 **can be accepted into a baseline**. It is still out of reach of `@qmx-ignore`,
 for a different reason than they are: it is a per-view summary reported

@@ -191,7 +191,7 @@ suppress_paths:
     source-файла в обоих режимах; см. [Интеграцию с Git](../usage/git-integration.ru.md).
 
     Inline-директивы и baseline по-прежнему применимы к нарушениям слоёв,
-    но не к семи configuration validators. Их отдельные способы настройки
+    но не к ошибкам конфигурации проекта. Их отдельные способы настройки
     описаны в [правилах архитектуры](../rules/architecture/coverage.ru.md#layer-declaration).
     Исключения на уровне правила остаются доступны независимо от глобального scope, кроме
     [правил, которые их отклоняют](#per-rule-project-scoped-producers).
@@ -232,7 +232,7 @@ suppress_namespaces:
     source-файла в обоих режимах; см. [Интеграцию с Git](../usage/git-integration.ru.md).
 
     Inline-директивы и baseline по-прежнему применимы к нарушениям слоёв,
-    но не к семи configuration validators. Их отдельные способы настройки
+    но не к ошибкам конфигурации проекта. Их отдельные способы настройки
     описаны в [правилах архитектуры](../rules/architecture/coverage.ru.md#layer-declaration).
     Исключения на уровне правила остаются доступны независимо от глобального scope, кроме
     [правил, которые их отклоняют](#per-rule-project-scoped-producers).
@@ -453,7 +453,7 @@ rules:
     отклоняет конфигурацию при загрузке (код выхода **3**). Поэтому здесь нельзя указать
     `cohesion.lcom`, `code-smell.*`, `security.*` или `architecture.layer-violation`.
 
-    Семь диагностик политики слоёв —
+    Семь диагностик `architecture.layer-declaration` —
     `architecture.coverage-gap`, `architecture.unreachable-layer`, `architecture.potential-shadow`,
     `architecture.view-refinement`, `architecture.empty-template`, `architecture.pending-layer-matched` и `architecture.required-root`
     — сообщают о проекте целиком. Поэтому каналы этих ошибок конфигурации также нельзя
@@ -479,7 +479,7 @@ Namespace. Нарушения уровня класса `health.cohesion` в т�
 загрузке (exit 3) у producer, до каналов которого он вообще не достаёт. У большинства
 таких producer все каналы project-scoped: находки относятся к проекту, и ни путь, ни
 неймспейс их не адресует. Это
-`architecture.layer-declaration`, `architecture.unassigned-class`, `baseline.unused-entry`,
+`architecture.direction-use`, `architecture.layer-declaration`, `architecture.unassigned-class`, `baseline.unused-entry`,
 `coupling.unmatched-framework-namespace`, `discovery.unmatched-exclude` и
 `suppression.configuration`. Ещё один — `annotation.directive`. Он сообщает об
 [ошибках конфигурации](#fail-on-errors), которые не скрывает никакое подавление, и об одной
@@ -698,10 +698,10 @@ fail_on:
 
 !!! warning "`fail_on` не управляет ошибками конфигурации"
     Часть каналов сообщает об ошибке в
-    конфигурации, а не о долге в коде: семь диагностик политики слоёв
+    конфигурации, а не о долге в коде: архитектурные валидаторы
     (`architecture.coverage-gap`, `architecture.unreachable-layer`,
     `architecture.pending-layer-matched`, `architecture.potential-shadow`,
-    `architecture.view-refinement`, `architecture.empty-template`, `architecture.required-root`) и три диагностики инлайн-директив
+    `architecture.view-refinement`, `architecture.empty-template`, `architecture.required-root`, `architecture.direction-use`) и три диагностики инлайн-директив
     (`annotation.unresolved-directive`, `annotation.unsupported-threshold`,
     `annotation.invalid-threshold`). Это касается и [именных порогов без совпадений](../rules/coupling.ru.md#namespace-limits)
     (`coupling.unmatched-cbo-limit`, `coupling.unmatched-ce-limit`).
@@ -823,11 +823,12 @@ coupling:
 - `coverage`: `ignore` (по умолчанию), `warn` или `error`. Чтобы каждый класс и конец связи получил один слой, задайте `error`; сомнительные назначения проверяйте отдельно. Замените `coverage-gap` на `coverage` во всех файлах, включая импорты. Имя диагностики остаётся `architecture.coverage-gap`.
 - `acyclic`: по умолчанию `true`. Циклы точных записей `allow` отклоняются при загрузке. При анализе [циклов групп](../rules/architecture/cycles.ru.md#group-cycle) учитываются фактические зависимости, в том числе разрешённые масками и захватами. Одно намеренное обратное направление пометьте [`allow_cycle: true`](../rules/architecture/dependencies.ru.md#allow-cycle) у его цели. Задайте `false` в именованном представлении для отключения обеих проверок и пояснений о циклах в нём. Циклы классов проверяются независимо.
 - `refines`: имя другого представления, в том числе объявленного позже. Каждая конкретная дочерняя группа должна помещаться в одну родительскую. Неизвестный родитель или цикл уточнений прерывает загрузку.
+- `require_use`: выберите [направления, для которых нужна внутренняя ссылка](../rules/architecture/dependencies.ru.md#direction-use).
 - `required_roots`: каждому [обязательному каталогу](../rules/architecture/coverage.ru.md#required-roots) сопоставьте непустой список разных имён слоёв, объявленных напрямую в этом представлении. Маски, шаблоны и их экземпляры запрещены. Порядок не важен.
 - `required_root_exceptions`: точному пути к `.php`-файлу внутри обязательного каталога этого представления сопоставьте [причину пропуска](../rules/architecture/coverage.ru.md#root-exceptions), содержащую хотя бы один непробельный символ. Сама запись не исключает файл из анализа.
 - `forbid_reach`: для [запрета косвенных связей](../rules/architecture/reachability.ru.md#forbidden-reach) нужны слои, уникальное в представлении `name` (синтаксис имени представления), селекторы `from` и `to` как в `allow` и режим `via: any` или `via: unassigned`. Глоб или захват, которому не соответствует ни один слой, не даёт находок. Точное имя должно называть объявленный слой или [экземпляр шаблона](../rules/architecture/dependencies.ru.md#one-instance), который есть в коде.
 
-Представления объединяются по имени. Внутри каждого последний источник заменяет списки `layers` и `forbid_reach` целиком, список целей каждого записанного источника в `allow` и скалярные значения. Ссылки на слои проверяются внутри представления после слияния. Краткая форма ниже задаёт представление `default`. Совмещение её ключей `layers`, `allow`, `forbid_reach`, `required_roots`, `required_root_exceptions` или `coverage` с `views` даже через импорты даёт код выхода 3. Пустая карта `views` или пустой итоговый список слоёв тоже дают код 3.
+Представления объединяются по имени. Внутри каждого последний источник заменяет списки `layers` и `forbid_reach` целиком, список целей каждого записанного источника в `allow` и скалярные значения. Ссылки на слои проверяются внутри представления после слияния. Краткая форма ниже задаёт представление `default`. Совмещение её ключей `layers`, `allow`, `forbid_reach`, `require_use`, `required_roots`, `required_root_exceptions` или `coverage` с `views` даже через импорты даёт код выхода 3. Пустая карта `views` или пустой итоговый список слоёв тоже дают код 3.
 
 В обеих картах пути чувствительны к регистру и отсчитываются от корня проекта
 даже в импортированных файлах. Разделитель — `/`. Сам каталог проекта
@@ -842,6 +843,33 @@ coupling:
 одного файла. Остальные записи сохраняются. Удалить запись через `[]` или
 `null` нельзя. Ссылки на слои и принадлежность файлов каталогам проверяются
 после слияния.
+
+**Выбор разрешений через `require_use`.** Разместите эту карту рядом с `allow`
+в представлении по умолчанию или в именованном. Допустимы только два списка:
+
+- `directions` (обязательный, непустой): в каждой записи укажите `from`, `to`
+  и `roots`. Используйте точные имена двух разных слоёв. Объявите слой
+  потребителей `from` напрямую. В `to` допустимо также имя [конкретного
+  возможного экземпляра шаблона](../rules/architecture/dependencies.ru.md#one-instance).
+  В `roots` нужен хотя бы один канонический путь из `required_roots` этого
+  представления. Каждый каталог должен разрешать `from`. Не повторяйте путь
+  внутри списка или направленную пару в `directions`.
+- `reserves` (необязательный): в каждой записи укажите `category: directions`,
+  точные `from` и `to` выбранной пары и непустую причину `reason` с хотя бы
+  одним непробельным символом. На пару допустим один резерв. Он оправдывает
+  только доказанное отсутствие ссылок.
+
+Направление должна разрешать ровно одна явная запись `allow` с точными именами.
+Дубликаты и пересечения с масками или захватами запрещены даже при непересекающихся
+`relations`. Невозможная цель прерывает загрузку (код 3). Если допустимый
+экземпляр при раскрытии отсутствует, это [ошибка валидатора](../rules/architecture/dependencies.ru.md#direction-use).
+
+При импорте `require_use` объединяется по ключам. Каждый записанный список
+целиком заменяет унаследованный; `reserves: []` очищает резервы. QMX отклоняет
+явный `null` в любой части `require_use`, пустые карты и неверную форму записей
+до слияния, даже если следующий файл их заменяет. Ссылки проверяются после
+слияния. Превышение лимита обязательной части отчёта тоже даёт ошибку
+конфигурации (4 МиБ на выбранные направления с учётом экранирования).
 
 Эти параметры проекта задаются в корне `architecture`, в том числе без представлений:
 

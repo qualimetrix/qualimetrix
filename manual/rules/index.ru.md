@@ -104,23 +104,24 @@ Qualimetrix содержит набор встроенных правил для
 
 ### Правила архитектуры
 
-| Правило                                                                           | ID                                   | Что проверяет                                                    | Warning | Error           |
-| --------------------------------------------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------- | ------- | --------------- |
-| [Циклические зависимости](architecture/cycles.ru.md)                              | `architecture.circular-dependency`   | Классы, которые зависят друг от друга по кругу                   | --      | Error / Warning |
-| [Ссылки внутри циклов классов](architecture/cycles.ru.md#cycle-edge)              | `architecture.cycle-edge`            | Каждая внутренняя ссылка по правилу циклических зависимостей     | —       | Error / Warning |
-| [Нарушения слоёв](architecture/dependencies.ru.md)                                | `architecture.layer-violation`       | Зависимости между слоями, не разрешённые архитектурной политикой | --      | Warning         |
-| [Внутренний доступ](architecture/dependencies.ru.md#internal-access)              | `architecture.internal-access`       | Разрешённые связи вне публичной поверхности цели                 | —       | Warning         |
-| [Утечка в контракте](architecture/dependencies.ru.md#contract-leak)               | `architecture.contract-leak`         | Ссылка из контракта на внутренний тип своего слоя                | —       | Warning         |
-| [Циклы групп](architecture/cycles.ru.md#group-cycle)                              | `architecture.group-cycle`           | Открытые цели в разрешённых циклах между группами                | —       | Warning         |
-| [Запрещённые пути](architecture/reachability.ru.md#forbidden-reach)               | `architecture.forbidden-reach`       | Связанные рёбра выхода и входа                                   | —       | Warning         |
-| [Недостигнутые объявления](architecture/reachability.ru.md#unreached-declaration) | `architecture.unreached-declaration` | Объявления вне статических путей от точек входа                  | —       | Выкл. (Info)    |
-| [Смена слоя](architecture/git-changes.ru.md#membership-change)                    | `architecture.membership-change`     | Git: переходы по объявлениям и представлениям                    | —       | Warning         |
-| [Новое объявление](architecture/git-changes.ru.md#new-declaration)                | `architecture.new-declaration`       | Git: одно добавление для всех представлений                      | —       | Выкл. (Info)    |
-| [Вложенность](architecture/views.ru.md#view-refinement)                           | `architecture.view-refinement`       | Диагностика вложенности от `architecture.layer-declaration`      | —       | Error           |
-| [Классы без слоя](architecture/coverage.ru.md#unassigned-class)                   | `architecture.unassigned-class`      | Классы без слоя по представлениям                                | —       | Выкл.           |
-| [Диагностики объявления](architecture/coverage.ru.md#layer-declaration)           | `architecture.layer-declaration`     | Критерии слоёв, покрытие и установленные эффекты объявления      | —       | По каналу       |
-| [Обязательный каталог](architecture/coverage.ru.md#required-roots)                | `architecture.required-root`         | Нет каталога, пропущен файл или нарушено размещение              | —       | Error           |
-| [Устаревшее исключение](architecture/coverage.ru.md#root-exceptions)              | `architecture.stale-root-exception`  | Файл исчез или уже анализируется                                 | —       | Warning         |
+| Правило                                                                           | ID                                   | Что проверяет                                                                | Warning | Error           |
+| --------------------------------------------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------- | ------- | --------------- |
+| [Циклические зависимости](architecture/cycles.ru.md)                              | `architecture.circular-dependency`   | Классы, которые зависят друг от друга по кругу                               | --      | Error / Warning |
+| [Ссылки внутри циклов классов](architecture/cycles.ru.md#cycle-edge)              | `architecture.cycle-edge`            | Каждая внутренняя ссылка по правилу циклических зависимостей                 | —       | Error / Warning |
+| [Нарушения слоёв](architecture/dependencies.ru.md)                                | `architecture.layer-violation`       | Зависимости между слоями, не разрешённые архитектурной политикой             | --      | Warning         |
+| [Внутренний доступ](architecture/dependencies.ru.md#internal-access)              | `architecture.internal-access`       | Разрешённые связи вне публичной поверхности цели                             | —       | Warning         |
+| [Утечка в контракте](architecture/dependencies.ru.md#contract-leak)               | `architecture.contract-leak`         | Ссылка из контракта на внутренний тип своего слоя                            | —       | Warning         |
+| [Циклы групп](architecture/cycles.ru.md#group-cycle)                              | `architecture.group-cycle`           | Открытые цели в разрешённых циклах между группами                            | —       | Warning         |
+| [Запрещённые пути](architecture/reachability.ru.md#forbidden-reach)               | `architecture.forbidden-reach`       | Связанные рёбра выхода и входа                                               | —       | Warning         |
+| [Недостигнутые объявления](architecture/reachability.ru.md#unreached-declaration) | `architecture.unreached-declaration` | Объявления вне статических путей от точек входа                              | —       | Выкл. (Info)    |
+| [Смена слоя](architecture/git-changes.ru.md#membership-change)                    | `architecture.membership-change`     | Git: переходы по объявлениям и представлениям                                | —       | Warning         |
+| [Новое объявление](architecture/git-changes.ru.md#new-declaration)                | `architecture.new-declaration`       | Git: одно добавление для всех представлений                                  | —       | Выкл. (Info)    |
+| [Вложенность](architecture/views.ru.md#view-refinement)                           | `architecture.view-refinement`       | Диагностика вложенности от `architecture.layer-declaration`                  | —       | Error           |
+| [Классы без слоя](architecture/coverage.ru.md#unassigned-class)                   | `architecture.unassigned-class`      | Классы без слоя по представлениям                                            | —       | Выкл.           |
+| [Диагностики объявления](architecture/coverage.ru.md#layer-declaration)           | `architecture.layer-declaration`     | Критерии слоёв, покрытие и установленные эффекты объявления                  | —       | По каналу       |
+| [Обязательный каталог](architecture/coverage.ru.md#required-roots)                | `architecture.required-root`         | Нет каталога, пропущен файл или нарушено размещение                          | —       | Error           |
+| [Использование направления](architecture/dependencies.ru.md#direction-use)        | `architecture.direction-use`         | Неиспользуемое разрешение, устаревший резерв или пропавший экземпляр шаблона | —       | Error           |
+| [Устаревшее исключение](architecture/coverage.ru.md#root-exceptions)              | `architecture.stale-root-exception`  | Файл исчез или уже анализируется                                             | —       | Warning         |
 
 [Подробнее о правилах архитектуры --&gt;](architecture/index.ru.md)
 
@@ -268,6 +269,7 @@ rules:
 - **Architecture** ([overview](architecture/index.md)):
     - `architecture.circular-dependency`: class cycles, plus one `cycle-edge` finding per reference inside them
     - `architecture.layer-violation`: dependency outside `allow`
+    - `architecture.direction-use`: unused internal direction, stale reserve or missing template instance under `require_use`
     - `architecture.internal-access`: allowed dependency on a class outside the target layer's `exposes`
     - `architecture.contract-leak`: exposed declaration uses an internal type of its own layer under `encapsulation`
     - `architecture.group-cycle`: allowed dependencies that close a cycle between layers

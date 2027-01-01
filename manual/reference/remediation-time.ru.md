@@ -106,6 +106,7 @@
 | Смена слоя                   | `architecture.membership-change`     | 0      |
 | Новое объявление             | `architecture.new-declaration`       | 0      |
 | Диагностики объявления слоёв | `architecture.layer-declaration`     | 15     |
+| Использование направления    | `architecture.direction-use`         | 15     |
 | Unassigned Classes           | `architecture.unassigned-class`      | 15     |
 
 Оценка для компоненты учитывает все внутренние ссылки. Каждая находка `architecture.cycle-edge` входит в общее число и может повлиять на результат CI. Она добавляет ноль минут и имеет нулевой показатель влияния, даже если сводка скрыта.

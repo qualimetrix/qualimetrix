@@ -121,6 +121,7 @@ Coupling rules describe dependencies in the observed graph.
 | [Unassigned classes](architecture/coverage.md#unassigned-class)              | `architecture.unassigned-class`      | Unassigned classes per view                                       | —               | Off             |
 | [Layer declaration diagnostics](architecture/coverage.md#layer-declaration)  | `architecture.layer-declaration`     | Layer criteria, coverage and the observed effects of declarations | —               | Per channel     |
 | [Required root](architecture/coverage.md#required-roots)                     | `architecture.required-root`         | Missing directory, omitted file or misplaced declaration          | —               | Error           |
+| [Direction use](architecture/dependencies.md#direction-use)                  | `architecture.direction-use`         | Unused permission, stale reserve or missing template instance     | —               | Error           |
 | [Stale root exception](architecture/coverage.md#root-exceptions)             | `architecture.stale-root-exception`  | File absent or already analysed                                   | —               | Warning         |
 
 [Read more about Architecture rules --&gt;](architecture/index.md)
@@ -269,6 +270,7 @@ Compact rule catalog. For warning/error thresholds, see [Default Thresholds Refe
 - **Architecture** ([overview](architecture/index.md)):
     - `architecture.circular-dependency`: class cycles, plus one `cycle-edge` finding per reference inside them
     - `architecture.layer-violation`: dependency outside `allow`
+    - `architecture.direction-use`: unused internal direction, stale reserve or missing template instance under `require_use`
     - `architecture.internal-access`: allowed dependency on a class outside the target layer's `exposes`
     - `architecture.contract-leak`: exposed declaration uses an internal type of its own layer under `encapsulation`
     - `architecture.group-cycle`: allowed dependencies that close a cycle between layers

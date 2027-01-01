@@ -107,6 +107,7 @@ This page lists every rule's base estimate side by side, so a reader can ask whe
 | Membership change             | `architecture.membership-change`     | 0       |
 | New declaration               | `architecture.new-declaration`       | 0       |
 | Layer Declaration Diagnostics | `architecture.layer-declaration`     | 15      |
+| Direction use                 | `architecture.direction-use`         | 15      |
 | Unassigned Classes            | `architecture.unassigned-class`      | 15      |
 
 The component estimate covers all internal references. Each `architecture.cycle-edge` counts as a finding and can fail CI, but adds zero minutes and has zero impact score even when the summary is hidden.

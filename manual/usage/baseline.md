@@ -174,10 +174,10 @@ not widen measurement. Audit and configuration-error channels are not captured.
 Magnitude entries store complete vectors; occurrence entries store counts.
 Identity includes typed subject, channel, optional occurrence and dependency edge.
 
-The configuration errors include the seven layer-policy diagnostics (
+The configuration errors include the architecture validators (
 `architecture.coverage-gap`, `architecture.unreachable-layer`,
 `architecture.potential-shadow`, `architecture.view-refinement`, `architecture.empty-template`,
-`architecture.pending-layer-matched`, `architecture.required-root`) and the three inline-directive diagnostics (
+`architecture.pending-layer-matched`, `architecture.required-root`, `architecture.direction-use`) and the three inline-directive diagnostics (
 `annotation.unresolved-directive`, `annotation.unsupported-threshold`,
 `annotation.invalid-threshold`).
 
@@ -648,10 +648,10 @@ Suppress every level with the bare channel name, or one level with `:level`, e.g
 
 A channel can also be a computed metric, e.g. `@qmx-ignore health.cohesion` — valid as long as `computed_metrics:` still defines that metric. Removing the metric turns the annotation into an error: a dangling reference is the same mistake as a typo.
 
-!!! warning "Seven layer configuration errors and Git events"
+!!! warning "Layer configuration errors and Git events"
     [Git events](#git-events) are outside inline control even when addressed by a blanket ignore.
 
-    `architecture.coverage-gap`, `architecture.unreachable-layer`, `architecture.pending-layer-matched`, `architecture.potential-shadow`, `architecture.view-refinement`, `architecture.empty-template` and `architecture.required-root` are configuration errors, not debt: `@qmx-ignore` cannot suppress them, and a baseline can never accept them. Use `coverage: ignore` for the coverage diagnostic only. `architecture.layer-violation` is unaffected — `@qmx-ignore architecture.layer-violation` and baseline entries still work for it.
+    `architecture.coverage-gap`, `architecture.unreachable-layer`, `architecture.pending-layer-matched`, `architecture.potential-shadow`, `architecture.view-refinement`, `architecture.empty-template`, `architecture.required-root` and `architecture.direction-use` are configuration errors, not debt: `@qmx-ignore` cannot suppress them, and a baseline can never accept them. Use `coverage: ignore` for the coverage diagnostic only. `architecture.layer-violation` is unaffected — `@qmx-ignore architecture.layer-violation` and baseline entries still work for it.
 
 ### When a directive is wrong
 
