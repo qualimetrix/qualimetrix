@@ -17,6 +17,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentBinding;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\ClassType;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
@@ -342,7 +343,7 @@ final class ReferenceDeclarationsTest extends TestCase
         if ($scenario === 'short') {
             $this->expectException(DeclarationObservationUnavailable::class);
         }
-        $binding = $policy->assignmentReference($graph, [$a], $scenario === 'ordinary' ? $reader : $attempts->referenceSource(), null, []);
+        $binding = AssignmentBinding::forReference($policy->configuredViews())->reference($graph, [$a], $scenario === 'ordinary' ? $reader : $attempts->referenceSource(), null, []);
         $result = $attempts->finish();
         self::assertNotNull($result);
         if ($scenario === 'ordinary') {

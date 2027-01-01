@@ -13,6 +13,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentBinding;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
@@ -102,7 +103,7 @@ final class AssignmentOrderTest extends TestCase
                 self::assertSame($disabled ? [] : $order, array_map(static fn(SymbolPath $path): string => $path->toString(), $metrics));
                 $source = $attempts->referenceSource();
                 $scope = $facts['queried'] ? $context->projectScope : null;
-                $reference = $policy->assignmentReference($graph, $classes, $source, $scope, $metrics);
+                $reference = AssignmentBinding::forReference($policy->configuredViews())->reference($graph, $classes, $source, $scope, $metrics);
                 // Isolates have no external demands that would reveal their first-use order.
                 $factory = (new ReflectionProperty($reference, 'contexts'))->getValue($reference);
                 self::assertInstanceOf(ClassContextFactory::class, $factory);
@@ -135,7 +136,7 @@ final class AssignmentOrderTest extends TestCase
                 };
                 self::assertSame($reads, array_column($sealed['events'], 'request'));
                 try {
-                    $policy->assignmentReference($graph, $classes, $source, $scope, []);
+                    AssignmentBinding::forReference($policy->configuredViews())->reference($graph, $classes, $source, $scope, []);
                     self::fail('A closed declaration interval must not answer a new binding.');
                 } catch (DeclarationObservationUnavailable) {
                     self::assertSame($views, $policy->getPreparedConfiguration());

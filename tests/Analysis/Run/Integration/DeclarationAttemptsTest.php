@@ -13,6 +13,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentBinding;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Progress\ProgressReporterInterface;
@@ -161,7 +162,7 @@ final class DeclarationAttemptsTest extends TestCase
             $graph = $run->context->dependencyGraph;
             self::assertNotNull($graph);
             $classes = [SymbolPath::fromClassFqn('Valid')];
-            $binding = $policy->assignmentReference($graph, $classes, $reference, null, $classes);
+            $binding = AssignmentBinding::forReference($policy->configuredViews())->reference($graph, $classes, $reference, null, $classes);
             $views = $policy->getPreparedConfiguration();
             self::assertNotNull($views);
             self::assertTrue($binding->coversResolved($views->get('default')->registry()->contextFactory));

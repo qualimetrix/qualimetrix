@@ -12,7 +12,6 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\UnmatchedTypeJudgement;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\UnmatchedTypeOccurrence;
 
 /**
  * Ordered partitions of the same declaration universe.
@@ -136,14 +135,13 @@ final class ViewSet
             return null;
         }
 
-        $types = array_merge(...array_map(static fn(ViewDefinition $view): array => UnmatchedTypeOccurrence::declared($view->entries), $views));
-
+        $types = UnmatchedTypeJudgement::declaredTypes(array_column($views, 'entries'));
         $registry = $views[0]->registry();
-        $contexts = $registry->contextFactory;
-        if ($contexts->work !== null) {
-            // KnownTypes can ask the builtin registry once per distinct spelling.
+        $work = $registry->contextFactory->work;
+        if ($work !== null) {
+            // Charge the names before knownTypes() asks the install whether it is configured.
             foreach ($types as $type) {
-                $contexts->work->bytes(\strlen($type->fqn));
+                $work->bytes(\strlen($type->fqn));
             }
         }
 

@@ -45,6 +45,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\KnownTypes;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentBinding;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerExplanation;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\EdgeEvidenceWalk;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
@@ -327,7 +328,7 @@ final class ClassContextFactoryTest extends TestCase
         $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
             'layers' => [['name' => 'stringable', 'extends' => ['\Stringable']]],
         ])));
-        $bulk = $policy->assignmentReference($graph, [$a, $b], $source, null, []);
+        $bulk = AssignmentBinding::forReference($policy->configuredViews())->reference($graph, [$a, $b], $source, null, []);
         $first = iterator_to_array($bulk->assignments(), false)[0];
         self::assertSame('App\A', $first->observedName);
         self::assertSame(['stringable'], $first->undecided);
@@ -427,7 +428,7 @@ final class ClassContextFactoryTest extends TestCase
                 self::assertSame($type === ClassType::Interface_ || $early ? 'api' : null, $registry->resolveLayer($d));
                 self::assertSame($type === ClassType::Interface_ || !$early, $reference->contextFactory->coversResolved($accepted));
                 if ($probe === 'warning') {
-                    $scheduled = $live->assignmentReference($graph, [$a], $source, new ProjectScopeJudgement(), [$a]);
+                    $scheduled = AssignmentBinding::forReference($live->configuredViews())->reference($graph, [$a], $source, new ProjectScopeJudgement(), [$a]);
                     self::assertTrue($scheduled->coversResolved($accepted));
                 }
             }

@@ -19,7 +19,6 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvid
 use Qualimetrix\Analysis\Policy\Architecture\Contract\RequiredRootEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentBinding;
-use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentReference;
 use Qualimetrix\Analysis\Policy\Architecture\Movement\MovementPreparation;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -34,6 +33,8 @@ use WeakReference;
 final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterface, LayerPolicyPreparationInterface, LayerAssignmentInspectorInterface, AssignmentCaptureInterface
 {
     private ?ViewSet $configured = null;
+    private bool $hasDeclaredLayers = false;
+    private bool $hasEncapsulation = false;
 
     private ?ViewSet $prepared = null;
     /** @var WeakReference<DependencyGraphInterface>|null */
@@ -56,7 +57,7 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
 
     public function hasDeclaredLayers(): bool
     {
-        return $this->configured !== null && $this->configured->all() !== [];
+        return $this->hasDeclaredLayers;
     }
 
     public function configuredViews(): ViewSet
@@ -66,7 +67,7 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
 
     public function hasEncapsulation(): bool
     {
-        return array_any($this->configured?->all() ?? [], static fn($view): bool => $view->hasEncapsulation);
+        return $this->hasEncapsulation;
     }
 
     public function requiredRootPaths(): array
@@ -101,6 +102,8 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
     {
         $this->reset();
         $this->configured = $this->factory->viewsOf($policy);
+        $this->hasDeclaredLayers = $this->configured->count() > 0;
+        $this->hasEncapsulation = array_any($this->configured->all(), static fn($view): bool => $view->hasEncapsulation);
     }
 
     /** @phpstan-impure */
@@ -187,31 +190,6 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
     }
 
     /**
-     * Only after live consumers finish and outside any Movement install comparison.
-     *
-     * @param iterable<SymbolPath> $classUniverse
-     * @param ProjectScopeJudgement|null $unmatchedTypeScope Null only when the early query did not run.
-     * @param iterable<SymbolPath> $metricClasses Logical classes in the accepted walk's order.
-     */
-    public function assignmentReference(
-        DependencyGraphInterface $graph,
-        iterable $classUniverse,
-        ?ExternalSupertypeSourceInterface $source,
-        ?ProjectScopeJudgement $unmatchedTypeScope,
-        iterable $metricClasses,
-    ): AssignmentReference {
-        $configured = $this->configured ?? throw new LogicException('Assignment reference requires a configured policy.');
-
-        return AssignmentBinding::forReference($configured)->reference(
-            $graph,
-            $classUniverse,
-            $source,
-            $unmatchedTypeScope,
-            $metricClasses,
-        );
-    }
-
-    /**
      * @param iterable<SymbolPath> $classUniverse
      * @param array<string, true>|null $stated
      */
@@ -242,26 +220,7 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
     {
         $configuration = $this->prepared
             ?? throw new LogicException('ArchitecturePolicy::notJudgedWarning() requires prepare() to have been called.');
-        $judgement = $configuration->unmatchedTypes($scope);
-        if ($judgement === null || $judgement->occurrences === [] || $judgement->isJudged()) {
-            return null;
-        }
-
-        $reasons = [];
-        if ($judgement->withheldBy !== []) {
-            $reasons[] = 'project scope is narrowed by ' . implode(', ', array_map(
-                static fn($door): string => $door->value,
-                $judgement->withheldBy,
-            ));
-        }
-        if (!$judgement->installConsulted) {
-            $reasons[] = 'the project Composer install was not read';
-        }
-
-        return \sprintf(
-            'Architecture unmatched type names were not judged: %s.',
-            implode('; ', $reasons),
-        );
+        return $configuration->unmatchedTypes($scope)?->notJudgedWarning();
     }
 
     /** @phpstan-impure */

@@ -76,6 +76,40 @@ final class ArchitectureProcessorTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsDeclaredDemandsUntilReplacementAndDiscardsRootEvidenceOnReset(): void
+    {
+        $policy = $this->processor;
+        self::assertFalse($policy->hasEncapsulation());
+        self::assertSame([], $policy->requiredRootPaths());
+        $layer = ['name' => 'app', 'patterns' => ['App']];
+        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
+            'views' => [
+                'first' => ['layers' => [$layer], 'required_roots' => ['src' => ['app']]],
+                'second' => [
+                    'layers' => [$layer + ['exposes' => ['App\Api'], 'encapsulation' => 'strict']],
+                    'required_roots' => ['src/' => ['app'], 'lib' => ['app']],
+                ],
+            ],
+        ])));
+        $graph = self::emptyGraph();
+        $binding = $policy->prepare($graph, []);
+        $evidence = new RequiredRootEvidence([], [], []);
+        $policy->finishRequiredRoots($binding, $evidence);
+        $reset = $policy->reset();
+        self::assertTrue($policy->hasDeclaredLayers());
+        self::assertTrue($policy->hasEncapsulation());
+        self::assertSame(['src', 'lib'], $policy->requiredRootPaths());
+        self::assertNull($policy->requiredRootEvidence($graph));
+        self::assertFalse($policy->isCurrentBinding($binding));
+        self::assertTrue($policy->isCurrentBinding($reset));
+        $this->replace(self::emptyConfiguration());
+        self::assertFalse($policy->hasDeclaredLayers());
+        self::assertFalse($policy->hasEncapsulation());
+        self::assertSame([], $policy->requiredRootPaths());
+        self::assertFalse($policy->isCurrentBinding($reset));
+    }
+
+    #[Test]
     public function itIsIdempotentWhenResetIsCalledRepeatedly(): void
     {
         $this->processor->reset();
