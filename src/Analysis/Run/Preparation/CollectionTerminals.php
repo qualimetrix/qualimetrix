@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Run\Preparation;
 
 use Closure;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceBinding;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
+use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
+use Qualimetrix\Analysis\Run\Discovery\Observation\RootInventory;
+use Qualimetrix\Analysis\Run\Observation\CurrentSourceDigest;
 
 /** Rebuild the final attempt independently of sorted reporting coverage. */
 final class CollectionTerminals
@@ -22,6 +26,22 @@ final class CollectionTerminals
 
     /** @param Closure(?string ...): bool $reserveRow */
     public function __construct(private readonly Closure $reserveRow) {}
+
+    /** Verify a sparse terminal independently of the optional full roster. */
+    public static function verifiedInput(RootInventory $initial, string $name, ?SourceOutcome $answer, GeneratedFilePolicy $policy): bool
+    {
+        if ($answer === null || $answer->failure !== null || !$answer->isValid() || $answer->slot->publishedPath->value() !== $name) {
+            return false;
+        }
+        $proof = $answer->proof;
+        $sample = $initial->files[$name];
+        if ($proof === null || !$policy->accepts($proof->generated) || !$proof->binding->sameAs(new SourceBinding(...$sample))) {
+            return false;
+        }
+
+        return (new CurrentSourceDigest($proof->sha256, $proof->length, $proof->generated))
+            ->matches($sample, $answer->slot->lexicalPath);
+    }
 
     public function collect(CollectionEvidence $collection): bool
     {

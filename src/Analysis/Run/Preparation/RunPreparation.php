@@ -143,8 +143,7 @@ final class RunPreparation
 
             $populationPublication = $this->rulePublication->publication();
             $requests = new CollectionRequests($this->ruleProducerPreparation->requiredRoots($populationPublication, $configuration));
-            $discovery = $this->discover($configuration, $movement, $selection, $requests->discovery($this->projectFiles));
-            $selection = $requests->selected($discovery, $selection);
+            [$discovery, $selection] = $this->discover($configuration, $movement, $selection, $requests);
             $discoveryPopulation = $this->unmatchedExcludeAudit->population(
                 $discovery->measuredScope->judgement(),
                 $populationPublication,
@@ -250,9 +249,11 @@ final class RunPreparation
             ?? throw new LogicException('Movement comparison is not configured.');
     }
 
-    private function discover(RunConfiguration $configuration, ?MovementRequest $movement, ?SelectionReconciliation $selection, ProjectFilesInterface $files): DiscoveryResult
+    /** @return array{DiscoveryResult, ?SelectionReconciliation} */
+    private function discover(RunConfiguration $configuration, ?MovementRequest $movement, ?SelectionReconciliation $selection, CollectionRequests $requests): array
     {
         $this->profiler->start('discovery', 'pipeline');
+        $files = $requests->discovery($this->projectFiles);
         $discoveredFiles = $selection === null ? $files->discover($configuration) : $selection->discover($files);
         $measuredScope = $configuration->projectScope->withDiscoveredFiles($discoveredFiles, $this->rulePublication->namespaceLimitHeads());
         if (($movement->changes ?? []) === []) {
@@ -274,7 +275,13 @@ final class RunPreparation
             $this->logger->info('Skipped @generated files', ['count' => \count($discoveredFiles->generatedExcludedFiles)]);
         }
 
-        return $result;
+        $requests->selected($result);
+        if ($selection?->canCollect($result) !== true) {
+            return [$result, null];
+        }
+        $requests->observe($result);
+
+        return [$result, $selection];
     }
 
     /**
@@ -303,7 +310,7 @@ final class RunPreparation
                 if (\count($remaining) === \count($files)) {
                     throw $failure;
                 }
-                $requests->roster?->reject($declaration->file->value());
+                $requests->reject($declaration->file->value());
                 $compositionFailures[] = FileProcessingResult::failure(
                     $declaration->file,
                     $declaration->logical->toString() . ': ' . $failure->getMessage(),
@@ -354,7 +361,7 @@ final class RunPreparation
         $this->reportMixedSpellings([...$repository->mixedSpellings(), ...$graphBuild->mixedSpellings]);
 
         $binding = $this->ruleProducerPreparation->prepareArchitecture($graph, $this->profiler, $comparison, $observation);
-        $requests->roots?->accept($binding, $collectionResult->requestedObservations);
+        $requests->accept($binding, $collectionResult->requestedObservations);
 
         $filesAnalyzed = $collectionResult->filesAnalyzed;
         $sourceOutcomes = $collectionResult->sourceOutcomes($compositionFailures);

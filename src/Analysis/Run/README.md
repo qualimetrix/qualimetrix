@@ -38,7 +38,7 @@ Run/
 ├── Collection/                 # per-file processing, DeclarationTraversal, MatchedSourceVersion and private SourceReader;
 │                               # SequentialProcessor resolves requests for both strategies;
 │                               # CollectionPhaseFold and CollectionObservation validate results
-├── Source/                     # SourceStat, SourceStream and GeneratedHeader
+├── Source/                     # SourceStat, SourceStream, GeneratedHeader and RequiredHeaders
 ├── Configuration/              # run resolution, PathsSection, PathsNormalizer,
 │                               # ProjectScopePaths, ProjectScopeDefaults, UniverseAdmission,
 │                               # ManifestScopeEvidence for captured Composer interpretation,
@@ -60,17 +60,20 @@ Run/
 │   ├── Admission/              # ObservationBudget, one allowance per independent pass
 │   ├── Measurement/            # effective definitions, subject order and numeric values
 │   ├── CurrentSelection.php    # fresh discovery, CurrentSources, CurrentSourceDigest and CurrentCoverage
+│   ├── RootCheck.php           # required directory routes, header classification and selected inputs
 │   ├── SelectionScope.php      # discovery admission and handoff recheck
 │   ├── ObservedPreparation.php # invocation-local policy and declaration ownership
 │   └── Roster/                 # selection, coverage and declaration reconciliation
 ├── Preparation/                # discovery, collection retries and the shared measured rule context
 │   ├── CollectionAttempts.php
 │   ├── CollectionEvidence.php
+│   ├── CollectionRequests.php  # independent snapshot and live demands, discard on retry
 │   ├── CollectionResult.php
 │   ├── DiscoveryResult.php
 │   ├── PreparedObservations.php
 │   ├── PreparedSelection.php
 │   ├── CollectionTerminals.php
+│   ├── RootReconciliation.php  # live inventory versus terminal coverage
 │   ├── SelectionReconciliation.php
 │   ├── RunPreparation.php
 │   └── PreparedRun.php
@@ -401,6 +404,35 @@ Success and parse failure can retain SHA-256, byte length and generated-header
 classification. An unreadable or processing failure keeps its slot without
 proof. Missing proof does not discard other files or authorize reuse. No
 snapshot is written by collection.
+
+**Live required roots.**
+
+Only published root checks with configured paths request `RootCheck`.
+`RootSurvey` lists the union and its ancestors before discovery and again
+after inspection. `HeaderObservationInterface` lets discovery install
+`RequiredHeaders` on the existing classification read. `CollectionRequests`
+keeps the accepted binding and sparse replies; rejecting a trait attempt
+releases both before recollection. Snapshot admission and Git version
+matches do not determine live evidence.
+
+`RootComparison` joins directory identities and gaps. `RootReconciliation`
+checks terminal paths inside the requested trees, including paths observed
+only between surveys. A missing parent makes absence uncertain from the
+first unconfirmed component. `CollectionTerminals` compares parser proof
+with the discovery binding. `CurrentSourceDigest` checks the regular file
+again immediately before opening it and streams the final digest. Each
+verified analyzed file costs one additional full read and, where generated
+filtering applies, a bounded header recheck. Generated exclusions need only
+the header recheck. An entry can still change between the last metadata
+check and open; a FIFO substituted in that interval could block. The
+observations cannot establish atomic filesystem isolation.
+
+Each survey, the invocation's route/header/request indexes, and the final
+comparison have separate `InventoryBudget` allowances: 100,000 entries,
+16 MiB of path bytes and 16 MiB process headroom. Reserve storage before
+retaining names, including those in an unsorted listing. A failed listing
+withholds the whole directory. A failed comparison reservation records a
+project gap and stops further reads. Already verified rows remain available.
 
 `RunConfiguration::withSourceVersions()` binds optional serializable expectations
 to published paths. Full and declaration collection check the parser input on

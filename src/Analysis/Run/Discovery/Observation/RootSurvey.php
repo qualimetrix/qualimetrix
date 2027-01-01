@@ -33,34 +33,41 @@ final class RootSurvey
     public static function capture(AbsolutePath $project, array $roots, InventoryBudget $budget = new InventoryBudget()): RootInventory
     {
         $survey = new self(new EntryInspector(), $budget);
-        if (!$survey->prepareRoutes($project, $roots)) {
+        $routes = self::routes($project, $roots, $budget);
+        if ($routes === null) {
             $survey->gaps['.'] = 'Required root routes exceeded the inventory budget.';
         } elseif ($roots !== []) {
-            $survey->directory($project->value(), '.', $survey->routes['.']);
+            $survey->routes = $routes;
+            $survey->directory($project->value(), '.', $routes['.']);
         }
 
         return new RootInventory($survey->directories, $survey->files, $survey->gaps);
     }
 
-    /** @param list<string> $roots */
-    private function prepareRoutes(AbsolutePath $project, array $roots): bool
+    /**
+     * @param list<string> $roots
+     *
+     * @return array<string, RootRoute>|null
+     */
+    public static function routes(AbsolutePath $project, array $roots, InventoryBudget $budget): ?array
     {
+        $routes = [];
         foreach ($roots as $root) {
             $path = $root;
-            while (!isset($this->routes[$path])) {
-                if (!$this->budget->admit($project->value(), $path)) {
-                    return false;
+            while (!isset($routes[$path])) {
+                if (!$budget->admit($project->value(), $path)) {
+                    return null;
                 }
-                $this->routes[$path] = RootRoute::Ancestor;
+                $routes[$path] = RootRoute::Ancestor;
                 if ($path === '.') {
                     break;
                 }
                 $path = \dirname($path);
             }
-            $this->routes[$root] = RootRoute::Subtree;
+            $routes[$root] = RootRoute::Subtree;
         }
 
-        return true;
+        return $routes;
     }
 
     private function directory(string $path, string $relative, RootRoute $route): void

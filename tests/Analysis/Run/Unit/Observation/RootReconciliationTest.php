@@ -7,21 +7,28 @@ namespace Qualimetrix\Tests\Analysis\Run\Unit\Observation;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Run\Collection\SourceReader;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
+use Qualimetrix\Analysis\Run\Discovery\EntryInspector;
 use Qualimetrix\Analysis\Run\Discovery\GeneratedFileFilter;
 use Qualimetrix\Analysis\Run\Discovery\Observation\InventoryBudget;
-use Qualimetrix\Analysis\Run\Discovery\Observation\RootSurvey;
-use Qualimetrix\Analysis\Run\Observation\RootReconciliation;
-use Qualimetrix\Analysis\Run\Source\RequiredHeaders;
+use Qualimetrix\Analysis\Run\Discovery\Observation\RootInventory;
+use Qualimetrix\Analysis\Run\Discovery\ProjectFiles;
+use Qualimetrix\Analysis\Run\Discovery\ProjectWalk;
+use Qualimetrix\Analysis\Run\Observation\RootCheck;
+use Qualimetrix\Analysis\Run\Preparation\CollectionRequests;
+use Qualimetrix\Analysis\Run\Preparation\RootReconciliation;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use SplFileInfo;
+use stdClass;
 use Symfony\Component\Filesystem\Filesystem;
+use WeakReference;
 
 #[CoversClass(RootReconciliation::class)]
 final class RootReconciliationTest extends TestCase
@@ -43,6 +50,12 @@ final class RootReconciliationTest extends TestCase
         (new Filesystem())->remove($this->project->value());
     }
 
+    /** @param non-empty-list<string> $roots */
+    private function start(array $roots = ['.'], GeneratedFilePolicy $policy = GeneratedFilePolicy::Include): RootCheck
+    {
+        return new RootCheck(self::createStub(LayerPolicyPreparationInterface::class), $roots, $policy, $this->project);
+    }
+
     private function read(string $path): SourceOutcome
     {
         $file = new SplFileInfo($path);
@@ -58,24 +71,185 @@ final class RootReconciliationTest extends TestCase
     #[Test]
     public function itSeparatesVerifiedGeneratedAndOmittedFilesFromFunctionOnlyInputs(): void
     {
-        $before = RootSurvey::capture($this->project, ['.']);
-        $a = $before->files['A.php']['canonicalPath'];
-        $headers = new RequiredHeaders($before->files, $this->project, new GeneratedFileFilter());
+        $roots = $this->start(policy: GeneratedFilePolicy::Exclude);
+        $a = $roots->initial->files['A.php']['canonicalPath'];
+        $roots->selected([new SplFileInfo($a)], [RelativePath::fromString('A.php')]);
+        $discovery = $roots->discovery(new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter()));
+        self::assertInstanceOf(ProjectFiles::class, $discovery);
+        $headers = $discovery->generatedFilter;
         self::assertFalse($headers->isGenerated(new SplFileInfo($a)));
-        self::assertTrue($headers->isGenerated(new SplFileInfo($before->files['B.php']['canonicalPath'])));
+        self::assertTrue($headers->isGenerated(new SplFileInfo($roots->initial->files['B.php']['canonicalPath'])));
         $answer = $this->read($a);
         $coverage = new AnalysisCoverage([RelativePath::fromString('A.php')], [RelativePath::fromString('B.php')], []);
-        $check = new RootReconciliation($before, RootSurvey::capture($this->project, ['.']), new InventoryBudget());
-        $check->reconcile($coverage, ['A.php' => $a], [$a => $answer], GeneratedFilePolicy::Exclude, $headers);
-        self::assertSame(['A.php' => 'analyzed', 'B.php' => 'generated', 'C.php' => 'omitted'], $check->result()->files);
-        self::assertSame([], $check->result()->gaps);
+        $check = new RootReconciliation($roots, $roots->resurvey());
+        $check->reconcile($coverage, [$a => $answer]);
+        self::assertEquals(['A.php' => 'analyzed', 'B.php' => 'generated', 'C.php' => 'omitted'], $check->files);
+        self::assertSame([], $check->routes->gaps);
+    }
+
+    #[Test]
+    public function itRejectsAFifoSubstitutedAfterTheLastSurvey(): void
+    {
+        if (!\function_exists('posix_mkfifo') || !\function_exists('pcntl_alarm')) {
+            self::markTestSkipped('Requires FIFO and an alarm to bound the blocking-open regression.');
+        }
+        $roots = $this->start();
+        $path = $roots->initial->files['A.php']['canonicalPath'];
+        $a = RelativePath::fromString('A.php');
+        $roots->selected([new SplFileInfo($path)], [$a]);
+        $answer = $this->read($path);
+        $check = new RootReconciliation($roots, $roots->resurvey());
+        unlink($path);
+        self::assertTrue(posix_mkfifo($path, 0o600));
+        pcntl_alarm(5);
+        try {
+            $check->reconcile(new AnalysisCoverage([$a], [], []), [$path => $answer]);
+        } finally {
+            pcntl_alarm(0);
+        }
+        self::assertArrayHasKey('A.php', $check->routes->gaps);
+        self::assertArrayNotHasKey('A.php', $check->files);
+    }
+
+    #[Test]
+    public function itWithholdsMissingAncestorsForTransientAnalyzedAndGeneratedFiles(): void
+    {
+        $roots = $this->start(['gone/nested', 'also-gone', 'stable']);
+        $check = new RootReconciliation($roots, $roots->resurvey());
+        $check->reconcile(new AnalysisCoverage(
+            [RelativePath::fromString('gone/nested/A.php'), RelativePath::fromString('unrelated/B.php')],
+            [RelativePath::fromString('also-gone/C.php')],
+            [],
+        ), []);
+        self::assertEqualsCanonicalizing(['gone', 'also-gone'], array_keys($check->routes->gaps));
+        self::assertSame([], $check->files);
+    }
+
+    #[Test]
+    public function itDetectsTransientInputsUnderStableDirectoriesAndRespectsTheFloor(): void
+    {
+        $roots = $this->start();
+        $check = new RootReconciliation($roots, $roots->resurvey());
+        $check->reconcile(new AnalysisCoverage(
+            [RelativePath::fromString('X.php'), RelativePath::fromString('vendor/X.php')],
+            [RelativePath::fromString('Y.php')],
+            [],
+            [RelativePath::fromString('Z.php')],
+        ), []);
+        self::assertEqualsCanonicalizing(['X.php', 'Y.php', 'Z.php'], array_keys($check->routes->gaps));
+        self::assertSame('omitted', $check->files['A.php']);
+    }
+
+    #[Test]
+    public function itLimitsInputRequestsAndPreservesEarlierVerifiedFiles(): void
+    {
+        $roots = new RootCheck(
+            self::createStub(LayerPolicyPreparationInterface::class),
+            ['.'],
+            GeneratedFilePolicy::Include,
+            $this->project,
+            new InventoryBudget(entries: 2),
+        );
+        $a = $roots->initial->files['A.php']['canonicalPath'];
+        $b = $roots->initial->files['B.php']['canonicalPath'];
+        $paths = [RelativePath::fromString('A.php'), RelativePath::fromString('B.php')];
+        $roots->selected([new SplFileInfo($a), new SplFileInfo($b)], $paths);
+        self::assertSame([$a => true], $roots->requestedSources());
+        $check = new RootReconciliation($roots, $roots->resurvey());
+        $check->reconcile(new AnalysisCoverage($paths, [], []), [$a => $this->read($a)]);
+        self::assertSame('analyzed', $check->files['A.php']);
+        self::assertArrayHasKey('B.php', $check->routes->gaps);
+        self::assertArrayNotHasKey('B.php', $check->files);
+    }
+
+    #[Test]
+    public function itKeepsDiscoveryClassificationButWithholdsUnfundedHeaderEvidence(): void
+    {
+        $roots = new RootCheck(
+            self::createStub(LayerPolicyPreparationInterface::class),
+            ['.'],
+            GeneratedFilePolicy::Exclude,
+            $this->project,
+            new InventoryBudget(entries: 1),
+        );
+        $files = $roots->discovery(new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter()));
+        self::assertInstanceOf(ProjectFiles::class, $files);
+        $file = new SplFileInfo($roots->initial->files['B.php']['canonicalPath']);
+        self::assertTrue($files->generatedFilter->isGenerated($file));
+        $check = new RootReconciliation($roots, $roots->resurvey());
+        $check->reconcile(new AnalysisCoverage([], [RelativePath::fromString('B.php')], []), []);
+        self::assertArrayHasKey('B.php', $check->routes->gaps);
+        self::assertArrayNotHasKey('B.php', $check->files);
+    }
+
+    #[Test]
+    public function itWithholdsFilesBelowAFailedDirectoryAndKeepsItsSibling(): void
+    {
+        mkdir($this->project->value() . '/unstable');
+        file_put_contents($this->project->value() . '/unstable/F.php', '<?php');
+        $roots = $this->start();
+        $check = new RootReconciliation($roots, $roots->resurvey());
+        $failure = new AnalysisFailure(RelativePath::fromString('unstable'), AnalysisFailureKind::UnreadableDirectory, 'directory');
+        $check->reconcile(new AnalysisCoverage([], [], [$failure]), []);
+        self::assertSame(['unstable'], array_keys($check->routes->gaps));
+        self::assertArrayNotHasKey('unstable/F.php', $check->files);
+        self::assertSame('omitted', $check->files['C.php']);
+    }
+
+    #[Test]
+    public function itBoundsMergingGapsBeforeRetainingTheNextRoute(): void
+    {
+        $roots = $this->start();
+        $final = new RootInventory([], [], ['left' => 'unknown', 'right' => 'unknown']);
+        foreach ([new InventoryBudget(entries: 1), new InventoryBudget(bytes: 5)] as $budget) {
+            $check = new RootReconciliation($roots, $final, $budget);
+            $check->reconcile(new AnalysisCoverage([], [], []), []);
+            self::assertSame(['left', '.'], array_keys($check->routes->gaps));
+            self::assertSame([], $check->files);
+        }
+    }
+
+    #[Test]
+    public function itDoesNotChargeUnrelatedFailuresOrLoseIndependentAnswers(): void
+    {
+        mkdir($this->project->value() . '/src');
+        file_put_contents($this->project->value() . '/src/ok.php', '<?php');
+        $roots = $this->start(['src', 'missing/sub']);
+        $failures = [];
+        foreach (range(0, 100) as $index) {
+            $failures[] = new AnalysisFailure(RelativePath::fromString("src-other/$index.php"), AnalysisFailureKind::Parse, 'parse');
+        }
+        $failures[] = new AnalysisFailure(RelativePath::fromString('missing'), AnalysisFailureKind::UnreadableDirectory, 'directory');
+        $check = new RootReconciliation($roots, $roots->resurvey(), new InventoryBudget(20, 4096));
+        $check->reconcile(new AnalysisCoverage([], [], $failures), []);
+        self::assertSame(['missing'], array_keys($check->routes->gaps));
+        self::assertSame(['src/ok.php' => 'omitted'], $check->files);
+    }
+
+    #[Test]
+    public function itReleasesTheRejectedAttemptBeforeTheNextCollection(): void
+    {
+        $roots = $this->start();
+        $requests = new CollectionRequests($roots);
+        $binding = new stdClass();
+        $answer = $this->read($roots->initial->files['A.php']['canonicalPath']);
+        $graph = WeakReference::create($binding);
+        $row = WeakReference::create($answer);
+        $requests->accept($binding, ['A.php' => $answer]);
+        unset($binding, $answer);
+        self::assertNotNull($graph->get());
+        self::assertNotNull($row->get());
+        $requests->reject('A.php');
+        self::assertNull($graph->get());
+        self::assertNull($row->get());
     }
 
     #[Test]
     public function itRequiresParserProofEvenWhenTheOriginalBytesAreRestored(): void
     {
-        $before = RootSurvey::capture($this->project, ['.']);
-        $a = $before->files['A.php']['canonicalPath'];
+        $roots = $this->start();
+        $a = $roots->initial->files['A.php']['canonicalPath'];
+        $roots->selected([new SplFileInfo($a)], [RelativePath::fromString('A.php')]);
         $answer = $this->read($a);
         $substitution = (new SourceReader(static fn($stream): string => str_replace('a()', 'b()', (string) stream_get_contents($stream))));
         $substitution->read(new SplFileInfo($a), $answer->slot, $proof);
@@ -85,13 +259,12 @@ final class RootReconciliationTest extends TestCase
         $failure = new AnalysisFailure(RelativePath::fromString('B.php'), AnalysisFailureKind::UnreadableFile, 'late inspection');
         $coverage = new AnalysisCoverage([RelativePath::fromString('A.php')], [], [$failure]);
         foreach ([[], [$a => $changed], [$a => $answer]] as $answers) {
-            $check = new RootReconciliation($before, RootSurvey::capture($this->project, ['.']), new InventoryBudget());
-            $check->reconcile($coverage, ['A.php' => $a], $answers, GeneratedFilePolicy::Include, null);
-            $result = $check->result();
-            self::assertSame($answers === [$a => $answer], isset($result->files['A.php']));
-            self::assertSame($answers !== [$a => $answer], isset($result->gaps['A.php']));
-            self::assertArrayHasKey('B.php', $result->gaps);
-            self::assertSame('omitted', $result->files['C.php']);
+            $check = new RootReconciliation($roots, $roots->resurvey());
+            $check->reconcile($coverage, $answers);
+            self::assertSame($answers === [$a => $answer], isset($check->files['A.php']));
+            self::assertSame($answers !== [$a => $answer], isset($check->routes->gaps['A.php']));
+            self::assertArrayHasKey('B.php', $check->routes->gaps);
+            self::assertSame('omitted', $check->files['C.php']);
         }
     }
 }

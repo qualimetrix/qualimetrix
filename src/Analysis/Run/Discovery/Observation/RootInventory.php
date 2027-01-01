@@ -23,13 +23,22 @@ final readonly class RootInventory
 
     public function gapAt(string $path): ?string
     {
+        return self::coveringGap($this->gaps, $path);
+    }
+
+    /** @param array<string, string> $gaps */
+    public static function coveringGap(array $gaps, string $path): ?string
+    {
+        if ($gaps === []) {
+            return null;
+        }
         while ($path !== '.') {
-            if (isset($this->gaps[$path])) {
-                return $this->gaps[$path];
+            if (isset($gaps[$path])) {
+                return $gaps[$path];
             }
             $path = \dirname($path);
         }
 
-        return $this->gaps['.'] ?? null;
+        return $gaps['.'] ?? null;
     }
 }

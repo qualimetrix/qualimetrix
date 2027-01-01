@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Source;
 
+use Closure;
 use Qualimetrix\Analysis\Run\Contract\Discovery\GeneratedFileFilterInterface;
 use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -19,11 +20,15 @@ final class RequiredHeaders implements GeneratedFileFilterInterface
     /** @var array<string, array{path:string, digest:string}|false> False permanently withholds proof. */
     private array $observations = [];
 
-    /** @param array<string, Sample> $files */
+    /**
+     * @param array<string, Sample> $files
+     * @param (Closure(string, string): bool)|null $admit
+     */
     public function __construct(
         private readonly array $files,
         private readonly AbsolutePath $root,
         private readonly GeneratedFileFilterInterface $ordinary,
+        private readonly ?Closure $admit = null,
     ) {}
 
     public function isGenerated(SplFileInfo $file, ?string $published = null): ?bool
@@ -34,9 +39,7 @@ final class RequiredHeaders implements GeneratedFileFilterInterface
             return $this->ordinary->isGenerated($file);
         }
         $expected = $this->files[$relative];
-        $repeated = isset($this->observations[$relative]);
-        $this->observations[$relative] = false;
-        if ($repeated || !self::matchesRoute($input, $expected)) {
+        if (!$this->claim($input, $relative) || !self::matchesRoute($input, $expected)) {
             return $this->ordinary->isGenerated($file);
         }
         [$classification, $digest] = self::read($input, $expected);
@@ -45,6 +48,17 @@ final class RequiredHeaders implements GeneratedFileFilterInterface
         }
 
         return $classification;
+    }
+
+    private function claim(string $input, string $relative): bool
+    {
+        $repeated = isset($this->observations[$relative]);
+        if (!$repeated && $this->admit !== null && !($this->admit)($input, $relative)) {
+            return false;
+        }
+        $this->observations[$relative] = false;
+
+        return !$repeated;
     }
 
     public function verifiedClassification(string $relative): ?bool

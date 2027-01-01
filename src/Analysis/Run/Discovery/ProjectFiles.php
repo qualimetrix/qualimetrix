@@ -8,6 +8,7 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Analysis\Run\Contract\Discovery\GeneratedFileFilterInterface;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
+use Qualimetrix\Analysis\Run\Discovery\Observation\HeaderObservationInterface;
 use Qualimetrix\Analysis\Run\Discovery\Observation\ObservedProjectFilesInterface;
 use Qualimetrix\Analysis\Run\Discovery\Observation\ObservedSelection;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionCapture;
@@ -17,7 +18,7 @@ use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
 use Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget;
 
 /** Applies generated policy and candidate identity to one walked project. */
-final readonly class ProjectFiles implements ProjectFilesInterface, ObservedProjectFilesInterface
+final readonly class ProjectFiles implements ProjectFilesInterface, ObservedProjectFilesInterface, HeaderObservationInterface
 {
     public function __construct(
         private ProjectWalk $walk,
