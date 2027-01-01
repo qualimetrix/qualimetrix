@@ -263,6 +263,22 @@ limit stops the check, unfinished roots remain unjudged and proven errors
 remain visible. Snapshot limits are independent. File checks sample the
 working tree at several points; they cannot guarantee an atomic snapshot.
 
+Placement shares 4,000,000 work units and 128 MiB of byte accounting across
+views. Each declaration costs at least one unit per layer in its view.
+For example, 8,000 declarations checked against 520 layers already exceed
+the work limit. Reduce the number of layers in that view or restrict the
+obligation to the directories that need it. Repeated uncertain conditions
+on one class can be resolved together (up to eight facts, 256 combinations).
+If refinement runs out of resources, the check retains all previously
+possible owners. A separate `architecture.max_expanded_layers` diagnostic
+means that replaying a disputed template needs more instances. Check the
+template and raise that setting if the additional instances are intended.
+
+The report reserves up to 4 MiB for mandatory answers and exceptions and
+8 MiB for additional reasons and breaches. These estimates include escaping
+and repeated output. Shorten long labels or reasons if the report exceeds
+its budget. Increasing PHP memory alone does not raise fixed limits.
+
 Each project root in each view is one [strict policy obligation](../../usage/cli-options.md#strict-policy).
 A narrowed run or hook cannot certify the project. A Git report still judges
 the working tree, even when the diff is empty or the staged file differs.

@@ -1608,8 +1608,11 @@ their payload unchanged. On stderr, `check` prints the policy counts and
 reasons for up to 20 incomplete checks, even with `--quiet`. Use `--format=json`
 for the full list in `policy.obligations`.
 
-For `architecture.required-root`, `policy.obligations[].evidence` lists active
-file exceptions with `view`, `root`, `file`, `reason`, `source` and `status`.
+For `architecture.required-root`, `policy.obligations[].evidence` lists file
+exceptions with `view`, `root`, `file`, `reason`, `source` and `status`.
+Read `status` before counting exemptions: `active` excuses a confirmed omission,
+`stale` identifies an obsolete entry and `unknown` means the file status could
+not be established.
 The field is absent without evidence. Read it separately from `reasons` and
 `breaches`: an excused omission can appear even when there are no violations.
 The violation preview limit does not truncate this list.
