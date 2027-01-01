@@ -1,0 +1,128 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Tests\Infrastructure\Console\Functional\Check;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Process\Process;
+
+#[CoversClass(CheckCommand::class)]
+final class RequiredRootsTest extends TestCase
+{
+    private const string CONFIG = <<<'YAML'
+        paths: [src]
+        architecture:
+          views:
+            modules:
+              layers:
+                - {name: billing, patterns: ['App\Billing\**']}
+                - {name: orders, patterns: ['App\Orders\**']}
+              required_roots:
+                src/Billing: [billing]
+                src/Orders: [orders]
+        YAML;
+    private string $root;
+
+    protected function setUp(): void
+    {
+        $this->root = sys_get_temp_dir() . '/qmx-required-' . bin2hex(random_bytes(6));
+        mkdir($this->root . '/src/Billing', 0o700, true);
+        mkdir($this->root . '/src/Orders', 0o700);
+        file_put_contents($this->root . '/qmx.yaml', self::CONFIG);
+        file_put_contents($this->root . '/src/Billing/Invoice.php', '<?php namespace App\Billing; class Invoice {}');
+        file_put_contents($this->root . '/src/Orders/Order.php', '<?php namespace App\Orders; class Order {}');
+    }
+
+    protected function tearDown(): void
+    {
+        (new Filesystem())->remove($this->root);
+    }
+
+    #[Test]
+    public function itJudgesPhysicalPlacementIndependentlyOfNamespaceAndDirectoryPresence(): void
+    {
+        $strict = '--strict-policy';
+        self::assertSame(2, $this->check(0, $strict)['policy']['evaluated']);
+        $billing = $this->root . '/src/Billing';
+        $invoice = $this->root . '/src/Orders/Invoice.php';
+        rename($billing . '/Invoice.php', $billing . '/Renamed.php');
+        file_put_contents($billing . '/Functions.php', '<?php function helper() {}');
+        $this->check(0, $strict);
+        rename($billing . '/Renamed.php', $invoice);
+        unlink($billing . '/Functions.php');
+        $moved = $this->check(2, $strict, '--workers=2');
+        self::assertSame(['architecture.required-root'], array_column($moved['violations'], 'channel'));
+        self::assertStringContainsString('src/Orders/Invoice.php', $moved['violations'][0]['message']);
+        self::assertStringContainsString('billing', $moved['violations'][0]['message']);
+        rmdir($billing);
+        $missing = $this->check(2, $strict, '--format-opt=violations=1');
+        self::assertCount(2, array_merge(...array_column($missing['policy']['obligations'], 'breaches')));
+        $partial = $this->check(2, 'src/Orders');
+        self::assertSame(2, $partial['policy']['unjudged']);
+        self::assertContains('architecture.required-root', array_column($partial['violations'], 'channel'));
+        $this->check(3, $strict, 'src/Orders');
+    }
+
+    #[Test]
+    public function itReportsOnlyTheExactExemptionAndRetainsKnownBreachesBesideMissingEvidence(): void
+    {
+        $invoice = $this->root . '/src/Billing/Invoice.php';
+        file_put_contents($invoice, "<?php\n// @generated\nnamespace App\\Billing; class Invoice {}");
+        $strict = '--strict-policy';
+        self::assertSame(['architecture.required-root'], array_column($this->check(2, $strict)['violations'], 'channel'));
+        file_put_contents($this->root . '/qmx.yaml', self::CONFIG . "\n      required_root_exceptions:\n        src/Billing/Invoice.php: generated client\n");
+        $active = $this->check(0, $strict);
+        $exception = $active['policy']['obligations'][0]['evidence'][0];
+        self::assertSame('active', $exception['status']);
+        self::assertSame('generated client', $exception['reason']);
+        self::assertSame('src/Billing/Invoice.php', $exception['file']);
+        $local = $this->check(0, '--include-generated');
+        self::assertSame([], $local['violations']);
+        self::assertSame(2, $local['policy']['unjudged']);
+        file_put_contents($invoice, '<?php namespace App\Billing; class Invoice {}');
+        $stale = $this->check(0, $strict);
+        self::assertSame(['architecture.stale-root-exception'], array_column($stale['violations'], 'channel'));
+        self::assertSame('stale', $stale['policy']['obligations'][0]['evidence'][0]['status']);
+        file_put_contents($this->root . '/src/Billing/Next.php', "<?php\n// @generated");
+        file_put_contents($this->root . '/src/Orders/Bad.php', '<?php class');
+        $mixed = $this->check(4, $strict);
+        self::assertSame(['architecture.required-root'], array_column($mixed['violations'], 'channel'));
+        self::assertStringContainsString('Next.php', $mixed['violations'][0]['message']);
+        self::assertSame(1, $mixed['policy']['unjudged']);
+    }
+
+    #[Test]
+    public function itInspectsRequiredFilesOutsideAutoloadAndBeforeAuthoredExclusions(): void
+    {
+        file_put_contents($this->root . '/composer.json', '{"autoload":{"psr-4":{"App\\\\":"src"}}}');
+        mkdir($this->root . '/extra');
+        file_put_contents($this->root . '/extra/B.php', '<?php namespace App\Billing; class B {}');
+        file_put_contents($this->root . '/qmx.yaml', self::CONFIG . "\n        extra: [billing]\nexclude: [{subtree: src/Billing}]\n");
+        $report = $this->check(2, '--strict-policy');
+        self::assertSame(3, $report['policy']['evaluated']);
+        $messages = implode("\n", array_column($report['violations'], 'message'));
+        self::assertStringContainsString('extra/B.php', $messages);
+        self::assertStringContainsString('src/Billing/Invoice.php', $messages);
+        $narrow = $this->check(0, 'src/Orders');
+        self::assertSame(3, $narrow['policy']['unjudged']);
+    }
+
+    /** @return array<string, mixed> */
+    private function check(int $exit, string ...$arguments): array
+    {
+        $process = new Process([
+            \PHP_BINARY, \dirname(__DIR__, 5) . '/bin/qmx', 'check', '--format=json', '--fail-on=none',
+            '--no-cache', '--no-progress', ...$arguments,
+        ], $this->root);
+        $process->run();
+        $report = json_decode($process->getOutput(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame($exit, $process->getExitCode(), $process->getErrorOutput() . $process->getOutput());
+
+        return $report;
+    }
+}
