@@ -13,22 +13,28 @@ use Qualimetrix\Core\Symbol\PhpBuiltinClassHierarchy;
  * Derives PHP's implicit Stringable relation from declaration facts.
  *
  * @phpstan-import-type AncestryCuts from ClassContext
+ * @phpstan-import-type Projection from DeclarationRelations
  */
 final class ImplicitStringability
 {
     /** @var array<string, bool|null> */
     private array $statuses = [];
 
-    /** @var array<string, true> */
-    private array $doubts = [];
+    /** @var array<string, int> Zero for initial declarations, then one-based context insertion order. */
+    public private(set) array $doubts = [];
+    private readonly ?MethodContributors $contributors;
     /** @var array<string, array<string, true>|null> One shared closure per traversal, including the conditional first hop. */
     private array $possible = [];
 
+    /** @param Projection|null $projection */
     public function __construct(
         private readonly DeclarationRelations $relations,
         private readonly Ancestry $ancestry,
         private readonly ?AssignmentWork $work = null,
-    ) {}
+        ?array $projection = null,
+    ) {
+        $this->contributors = $projection === null ? null : new MethodContributors($relations, $projection);
+    }
 
     public function applyToDeclarations(): void
     {
@@ -37,12 +43,12 @@ final class ImplicitStringability
         }
     }
 
-    public function apply(string $fqn): void
+    public function apply(string $fqn, int $position = 0): void
     {
         $status = $this->status($fqn, []);
         if ($status === null) {
             $this->work?->reserve(1, upcoming: 80 * \count($this->doubts));
-            $this->doubts[$fqn] = true;
+            $this->doubts[$fqn] ??= $position;
 
             return;
         }
@@ -60,9 +66,8 @@ final class ImplicitStringability
      */
     public function knownFor(array $visited, string $cacheKey, array &$cuts): bool
     {
-        $known = $this->relations->headers->stringabilityKnown($cacheKey)
-            || ($cuts === ['parentChain' => [], 'interfaces' => []] && $this->completeNegative($visited));
-        if ($known && !array_any($visited, fn(string $name): bool => isset($this->doubts[$name]))) {
+        if (!array_any($visited, fn(string $name): bool => isset($this->doubts[$name]))
+            && $this->contributors?->resolved($cacheKey, $visited, $this->statuses) !== false) {
             return true;
         }
         if (!$this->relations->headers->project('Stringable')) {
@@ -80,29 +85,6 @@ final class ImplicitStringability
         ];
 
         return false;
-    }
-
-    /**
-     * A negative method walk exhausts explicit sources, including traits. PHP defaults
-     * can add ancestors that the walk never visited. Check those endpoints too before
-     * discarding an earlier doubt; a positive result may have skipped an alias.
-     *
-     * @param non-empty-list<string> $visited
-     */
-    private function completeNegative(array $visited): bool
-    {
-        $this->work?->reserve(\count($visited));
-        foreach ($visited as $name) {
-            if (($this->statuses[$name] ?? null) === false) {
-                continue;
-            }
-            $this->work?->bytes(\strlen($name));
-            if ($this->relations->headers->builtinStringability($name) !== false) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     /** @return array<string, true>|null */

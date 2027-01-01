@@ -32,6 +32,21 @@ final class InstalledFacts
         return isset($this->answers[$fqn]->declaredSpelling);
     }
 
+    /** A materialized source can settle its own method without following any new links. */
+    public function terminalMethod(string $name): ?bool
+    {
+        if (!$this->known($name)) {
+            return null;
+        }
+        $answer = $this->answers[$name];
+        if ($answer->declaresToString) {
+            return true;
+        }
+
+        return [$answer->parent, $answer->interfaces, $answer->traits, $answer->aliasesTraitMethodAsToString]
+            === [null, [], [], false] ? false : null;
+    }
+
     /** @return iterable<string> References only; neither spelling of the source is a target. */
     public static function targets(ExternalSupertypes $answer): iterable
     {

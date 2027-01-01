@@ -40,6 +40,27 @@ final class ConflictingHeadersTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['class', 'extends'])]
+    #[TestWith(['trait', 'implements'])]
+    public function itSettlesOnlyTheRelationSupportedByANormalizedMethod(string $type, string $kind): void
+    {
+        unlink("$this->root/lib/O.php");
+        file_put_contents("$this->root/plain/P.php", $type === 'class'
+            ? '<?php class Invoice extends \Vend\Orm\Bridge {}'
+            : '<?php trait Invoice {use \Vend\Orm\Bridge;}');
+        file_put_contents("$this->root/lib/Facts.php", '<?php trait Marked {public function __toString():string{return "";}} interface Always extends Stringable {} class Other {} interface Trusted {}');
+        foreach (['Marked', 'mArked'] as $name) {
+            file_put_contents("$this->root/vendor/vend/orm/src/Bridge.php", "<?php namespace Vend\\Orm; $type Bridge {use \\$name; use \\Absent;}");
+            $this->check('plain, lib, src', 0, 'other', 0, criterion: 'Stringable', kind: $kind);
+            $this->check('plain, lib, src', 0, 'trusted', 2, 1, criterion: 'Stringable', kind: $kind);
+            file_put_contents("$this->root/lib/O.php", '<?php namespace Orders; class O implements \Trusted {}');
+            $this->check('lib, src, plain', 1, 'trusted', 2, 1, criterion: 'Stringable', kind: $kind);
+            $this->check('lib, src, plain', 2, 'other', 0, criterion: 'Stringable', kind: $kind);
+            unlink("$this->root/lib/O.php");
+        }
+    }
+
+    #[Test]
     #[TestWith(['trait', 'Stringable'])]
     #[TestWith(['trait', 'Flag'])]
     #[TestWith(['interface', 'Stringable'])]

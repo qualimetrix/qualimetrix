@@ -120,12 +120,6 @@ final class HeaderSources
         return $this->disputed($name) ? [] : PhpBuiltinClassHierarchy::attributesOf($name) ?? [];
     }
 
-    /** A previously visited external endpoint may have exposed a trait alias before this class was observed. */
-    public function stringabilityKnown(string $key): bool
-    {
-        return !isset($this->projection['observed'][0][$key]) || $this->projection['observed'][0][$key]->implicitStringableKnown;
-    }
-
     public function installedTarget(string $name): string
     {
         return $this->projection['targets'][$name] ?? $name;

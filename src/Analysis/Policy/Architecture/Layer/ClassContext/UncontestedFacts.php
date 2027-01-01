@@ -156,6 +156,7 @@ final class UncontestedFacts implements DependencyFactsInterface
         $this->affected($accepted);
         [$contexts, $installed] = $accepted->observations();
         $isolated = new ClassContextFactory($this->work, projection: [
+            'doubts' => $accepted->methodDoubts(),
             'project' => $this->project,
             'targets' => $this->targets,
             'builtins' => $this->builtins,

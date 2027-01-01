@@ -38,6 +38,7 @@ final class ClassContextFactory
 
     /** @var array<string, ClassContext> */
     private array $contextCache = [];
+    private bool $localHistory = false;
 
     public private(set) AnalysedDeclarations $analysed;
 
@@ -66,6 +67,12 @@ final class ClassContextFactory
     public function observations(): array
     {
         return [$this->contextCache, $this->relations?->installed->answers ?? []];
+    }
+
+    /** @return array<string, int>|null First doubtful observation, only for an uninterrupted binding. */
+    public function methodDoubts(): ?array
+    {
+        return $this->localHistory ? $this->implicitStringability?->doubts : null;
     }
 
     public function bindExternalSupertypeSource(?ExternalSupertypeSourceInterface $source): void
@@ -120,6 +127,7 @@ final class ClassContextFactory
         $observed = $accepted->cachedPath($key);
         if ($observed !== null) {
             $this->work?->growing(\count($this->contextCache));
+            $this->localHistory = false;
             $this->contextCache[$key] = $observed;
         }
     }
@@ -182,17 +190,17 @@ final class ClassContextFactory
                 graphBacked: false,
             );
         }
-        if ($class->type === null || $class->type === '') {
+        if (\in_array($class->type, [null, ''], true)) {
             return new ClassContext($fqn, ClassContext::deriveShortName($fqn));
         }
 
         $relations = $this->relations;
         $ancestry = $this->ancestry;
         $stringability = $this->implicitStringability;
-        \assert($relations !== null && $ancestry !== null && $stringability !== null);
+        \assert(isset($relations, $ancestry, $stringability));
 
         $fqn = $relations->spellingOf($fqn);
-        $stringability->apply($fqn);
+        $stringability->apply($fqn, 1 + \count($this->contextCache));
         $parentCuts = [];
         $interfaceCuts = [];
         $parents = $ancestry->parentsOf($fqn, $parentCuts);
@@ -263,6 +271,7 @@ final class ClassContextFactory
     private function rebuildDerivedFacts(): void
     {
         $this->completedForAssignments = false;
+        $this->localHistory = $this->projection === null;
         $this->contextCache = [];
         $graph = $this->graph;
         $spellings = $this->nameSpellings;
@@ -278,7 +287,7 @@ final class ClassContextFactory
         $lookup = static fn(string $name) => $source?->isConfigured() === true ? $source->supertypesOf($name) : null;
         $relations = new DeclarationRelations($graph, $spellings, $lookup, $this->work, $this->stated, $this->projection);
         $ancestry = new Ancestry($relations, $this->analysed->orStated($this->stated), $this->work);
-        $stringability = new ImplicitStringability($relations, $ancestry, $this->work);
+        $stringability = new ImplicitStringability($relations, $ancestry, $this->work, $this->projection);
         $stringability->applyToDeclarations();
         $this->relations = $relations;
         $this->ancestry = $ancestry;

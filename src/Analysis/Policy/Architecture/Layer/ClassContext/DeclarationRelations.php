@@ -16,7 +16,7 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  * Declaration relations used to build one run's class contexts.
  *
  * @phpstan-type Observations array{array<string, ClassContext>, array<string, ExternalSupertypes>}
- * @phpstan-type Projection array{project: array<string, SymbolPath>, conflicts: array<string, true>, targets: array<string, string>, builtins: array<string, true>, observed: Observations, fold: Closure(string): string}
+ * @phpstan-type Projection array{project: array<string, SymbolPath>, conflicts: array<string, true>, targets: array<string, string>, builtins: array<string, true>, observed: Observations, doubts: array<string, int>|null, fold: Closure(string): string}
  */
 final class DeclarationRelations
 {
@@ -39,7 +39,7 @@ final class DeclarationRelations
         DependencyFactsInterface $graph,
         NameSpellingIndex $spellings,
         Closure $lookup,
-        private readonly ?AssignmentWork $work = null,
+        public readonly ?AssignmentWork $work = null,
         private readonly ?array $stated = null,
         ?array $projection = null,
     ) {

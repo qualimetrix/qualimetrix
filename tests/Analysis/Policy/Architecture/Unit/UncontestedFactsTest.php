@@ -41,7 +41,7 @@ final class UncontestedFactsTest extends TestCase
     #[Test]
     #[TestWith([ClassType::Trait_])]
     #[TestWith([ClassType::Interface_])]
-    public function itOnlyDischargesTheOldDoubtAfterACompleteNegativeWalk(ClassType $type): void
+    public function itDischargesTheOldDoubtForEitherDefiniteMethodStatus(ClassType $type): void
     {
         foreach (['Marked', 'mArked'] as $name) {
             foreach (['none', 'method', 'alias', 'other alias', 'missing'] as $case) {
@@ -92,6 +92,9 @@ final class UncontestedFactsTest extends TestCase
                     self::assertSame($expected, LayerCriteriaMatcher::reachMembership($answer, $spec), "$name $case $criterion");
                 }
                 self::assertTrue($answer->interfacesKnown());
+                if ($case === 'method') {
+                    self::assertSame(CriterionOutcome::DoesNotMatch, LayerCriteriaMatcher::reachMembership($answer, new MembershipSpec(extends: ['Stringable'])));
+                }
                 if ($name === 'mArked' && $case === 'none') {
                     self::assertFalse($original->implicitStringableKnown);
                     self::assertTrue($answer->implicitStringableKnown);
@@ -99,6 +102,172 @@ final class UncontestedFactsTest extends TestCase
                 self::assertSame($before, [$calls, $accepted->observations()]);
             }
         }
+    }
+
+    #[Test]
+    #[TestWith(['method'])]
+    #[TestWith(['none'])]
+    #[TestWith(['alias'])]
+    #[TestWith(['missing'])]
+    #[TestWith(['terminal'])]
+    #[TestWith(['terminal positive'])]
+    #[TestWith(['terminal alias'])]
+    #[TestWith(['method before alias'])]
+    public function itChecksOnlyTheBridgeDoubtsPresentWhenEachSubjectWasBuilt(string $case): void
+    {
+        $early = self::body('Early', true);
+        $late = self::body('Late', true);
+        $marked = self::body('Marked', str_starts_with($case, 'method'), ClassType::Trait_);
+        $bodies = [$early, $late, $marked];
+        $graph = AdjacencyGraphBuilder::builder()->build([
+            self::edge($early, 'Bridge'),
+            self::edge($late, 'Bridge'),
+        ], $bodies)->graph;
+        $traits = match ($case) {
+            'missing' => ['mArked', 'Absent'],
+            'method before alias' => ['mArked', 'Decorator'],
+            default => ['mArked'],
+        };
+        $interfaces = str_starts_with($case, 'terminal') ? ['ExternalMarker'] : [];
+        $bridge = new ExternalSupertypes(true, 'Bridge', ClassType::Class_, null, $interfaces, $traits, false, $case === 'alias', null);
+        $source = self::createStub(ExternalSupertypeSourceInterface::class);
+        $source->method('isConfigured')->willReturn(true);
+        $reads = [];
+        $source->method('supertypesOf')->willReturnCallback(static function (string $name) use ($bridge, $case, &$reads): ExternalSupertypes {
+            $reads[] = $name;
+            if ($name === 'ExternalMarker') {
+                return new ExternalSupertypes(true, $name, ClassType::Interface_, null, [], [], $case === 'terminal positive', $case === 'terminal alias', null);
+            }
+            if ($name === 'Decorator') {
+                return new ExternalSupertypes(true, $name, ClassType::Trait_, null, [], [], false, true, null);
+            }
+            return $name === 'Bridge' ? $bridge : ExternalSupertypes::notPlaced();
+        });
+        $accepted = new ClassContextFactory();
+        $accepted->bindExternalSupertypeSource($source);
+        $accepted->bindGraph($graph, self::paths($bodies));
+        $a = $early->logical->symbolPath;
+        $b = $late->logical->symbolPath;
+        $first = $accepted->build($a);
+        self::assertTrue($first->implicitStringableKnown);
+        $parent = SymbolPath::fromClassFqn('Bridge');
+        self::assertSame($case === 'terminal positive', $accepted->build($parent)->implicitStringableKnown);
+        self::assertSame($first, $accepted->build($a));
+        self::assertSame($case === 'terminal positive', $accepted->build($b)->implicitStringableKnown);
+        $before = [$reads, $accepted->observations()];
+        foreach ([[$a, $b], [$b, $a]] as $paths) {
+            $safe = (new UncontestedFacts($graph, [], AssignmentWork::forPlacement()))->bindWitnesses($accepted);
+            foreach ($paths as $path) {
+                $answer = $safe->build($path);
+                self::assertSame($path === $a || \in_array($case, ['method', 'method before alias', 'none', 'terminal', 'terminal positive'], true), $answer->implicitStringableKnown);
+                self::assertContains('Stringable', $answer->interfaces);
+            }
+            self::assertSame(['Bridge', ...$interfaces], array_keys($safe->observations()[1]));
+            self::assertSame($before, [$reads, $accepted->observations()]);
+        }
+    }
+
+    #[Test]
+    public function itUsesTheExactObservationCutoffWhenTheSubjectAlsoHadItsOwnStaleDoubt(): void
+    {
+        $invoice = self::body('Invoice');
+        $bodies = [$invoice, self::body('Marked', true, ClassType::Trait_)];
+        $graph = AdjacencyGraphBuilder::builder()->build([self::edge($invoice, 'Bridge')], $bodies)->graph;
+        $source = self::createStub(ExternalSupertypeSourceInterface::class);
+        $source->method('isConfigured')->willReturn(true);
+        $reads = [];
+        $source->method('supertypesOf')->willReturnCallback(static function (string $name) use (&$reads): ExternalSupertypes {
+            $reads[] = $name;
+
+            return match ($name) {
+                'Bridge' => new ExternalSupertypes(true, $name, ClassType::Class_, 'Lib\P', [], ['mArked'], false, false, null),
+                'Lib\P', 'Lib\p' => new ExternalSupertypes(true, $name, ClassType::Class_, null, [], [], false, true, null),
+                default => ExternalSupertypes::notPlaced(),
+            };
+        });
+        $accepted = new ClassContextFactory();
+        $accepted->bindExternalSupertypeSource($source);
+        $early = SymbolPath::fromClassFqn('invoice');
+        $late = $invoice->logical->symbolPath;
+        $parent = SymbolPath::fromClassFqn('Lib\P');
+        foreach ([$early, $late] as $first) {
+            $second = $first === $early ? $late : $early;
+            $accepted->bindGraph($graph, self::paths($bodies));
+            self::assertSame(['Invoice' => 0], $accepted->methodDoubts());
+            $accepted->build(SymbolPath::fromClassFqn('Lib\p'));
+            $initial = $accepted->build($first);
+            self::assertFalse($initial->implicitStringableKnown);
+            self::assertSame('Invoice', $initial->fqn);
+            $accepted->build($parent);
+            self::assertSame($initial, $accepted->build($first));
+            self::assertFalse($accepted->build($second)->implicitStringableKnown);
+            self::assertSame(['Invoice' => 0, 'Lib\p' => 1, 'Lib\P' => 3], $accepted->methodDoubts());
+            $before = [$reads, $accepted->observations()];
+            $safe = (new UncontestedFacts($graph, [], AssignmentWork::forPlacement()))->bindWitnesses($accepted);
+            self::assertFalse($safe->build($second)->implicitStringableKnown);
+            self::assertTrue($safe->build($first)->implicitStringableKnown);
+            self::assertContains('Stringable', $safe->build($second)->interfaces);
+            self::assertSame($before, [$reads, $accepted->observations()]);
+        }
+    }
+
+    #[Test]
+    public function itDropsAnOldDoubtWhenTheOnlyPathToItsSourceDisappears(): void
+    {
+        $subject = self::body('SimpleXMLElement');
+        $stringable = self::body('Stringable', type: ClassType::Interface_);
+        $flag = self::body('Flag', type: ClassType::Interface_);
+        $bodies = [$subject, $stringable, $flag];
+        $graph = AdjacencyGraphBuilder::builder()->build([
+            self::edge($stringable, 'Flag'),
+            self::edge($flag, 'Absent'),
+        ], $bodies)->graph;
+        $accepted = new ClassContextFactory();
+        $accepted->bindGraph($graph, self::paths($bodies));
+        $path = $subject->logical->symbolPath;
+        self::assertFalse($accepted->build($path)->implicitStringableKnown);
+        self::assertContains('Flag', $accepted->build($path)->interfaces);
+        $safe = (new UncontestedFacts($graph, [], AssignmentWork::forPlacement()))->bindWitnesses($accepted);
+        self::assertTrue($safe->build($path)->implicitStringableKnown);
+        self::assertSame([], $safe->build($path)->interfaces);
+        $copy = new ClassContextFactory();
+        $copy->reuseObserved($accepted, $path);
+        $incomplete = (new UncontestedFacts($graph, [], AssignmentWork::forPlacement()))->bindWitnesses($copy);
+        self::assertFalse($incomplete->build($path)->implicitStringableKnown);
+    }
+
+    #[Test]
+    #[TestWith(['interface'])]
+    #[TestWith(['trait'])]
+    public function itDoesNotTransferASkippedSourceOrAnInterfaceCutToTheClassParent(string $kind): void
+    {
+        $subject = self::body('Invoice');
+        $bodies = [$subject, self::body('Marked', true, ClassType::Trait_)];
+        $graph = AdjacencyGraphBuilder::builder()->build([self::edge($subject, 'Bridge')], $bodies)->graph;
+        $bridge = new ExternalSupertypes(
+            true,
+            'Bridge',
+            ClassType::Class_,
+            null,
+            $kind === 'interface' ? ['Absent'] : [],
+            $kind === 'trait' ? ['mArked', 'Absent'] : ['mArked'],
+            false,
+            false,
+            null,
+        );
+        $source = self::createStub(ExternalSupertypeSourceInterface::class);
+        $source->method('isConfigured')->willReturn(true);
+        $source->method('supertypesOf')->willReturnCallback(static fn(string $name): ExternalSupertypes => $name === 'Bridge' ? $bridge : ExternalSupertypes::notPlaced());
+        $accepted = new ClassContextFactory();
+        $accepted->bindExternalSupertypeSource($source);
+        $accepted->bindGraph($graph, self::paths($bodies));
+        $path = $subject->logical->symbolPath;
+        self::assertFalse($accepted->build($path)->implicitStringableKnown);
+        $safe = (new UncontestedFacts($graph, [], AssignmentWork::forPlacement()))->bindWitnesses($accepted);
+        $answer = $safe->build($path);
+        self::assertSame(CriterionOutcome::DoesNotMatch, LayerCriteriaMatcher::reachMembership($answer, new MembershipSpec(extends: ['Stringable'])));
+        self::assertSame(CriterionOutcome::Matches, LayerCriteriaMatcher::reachMembership($answer, new MembershipSpec(implements: ['Stringable'])));
+        self::assertSame($kind === 'interface' ? CriterionOutcome::Undecidable : CriterionOutcome::DoesNotMatch, LayerCriteriaMatcher::reachMembership($answer, new MembershipSpec(implements: ['Other'])));
     }
 
     #[Test]
