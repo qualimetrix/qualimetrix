@@ -77,6 +77,19 @@ final class LayerExpansionStage
         $this->layerInstantiator = $layerInstantiator ?? new LayerInstantiator();
     }
 
+    /** @param array{entries:list<LayerDefinition|TemplateLayerDefinition>,path:string} $input */
+    public static function replay(string $view, array $input, ClassSet $classes, int $limit, int &$total): LayerExpansionResult|string
+    {
+        try {
+            return (new self(placement: true))->expand([$view => $input], $classes, $limit, $total)[$view];
+        } catch (AssignmentLimit $failure) {
+            if (!$failure->expansionOnly) {
+                throw $failure;
+            }
+            return $failure->getMessage() === '' ? 'Template instance could not be constructed.' : $failure->getMessage();
+        }
+    }
+
     /** Builds the refusal noise every throw site in this class shares: a position under the resolved document. */
     private static function refuse(string $position, string $summary): never
     {
@@ -97,7 +110,7 @@ final class LayerExpansionStage
      *
      * @return array<string,LayerExpansionResult>
      */
-    public function expand(array $entriesByView, ClassSet $classes, int $maxExpansion): array
+    public function expand(array $entriesByView, ClassSet $classes, int $maxExpansion, int &$total = 0): array
     {
         $private = $classes->contextFactory->work !== null;
         if ($maxExpansion < 1) {
@@ -112,7 +125,10 @@ final class LayerExpansionStage
 
         $results = [];
         $counts = $private ? null : array_fill_keys(array_keys($entriesByView), null);
-        $total = 0;
+        // Live placement replays one view at a time against one cumulative ceiling.
+        if (!$this->placement) {
+            $total = 0;
+        }
         $limitReason = $this->placement ? "Template expansion exceeded architecture.max_expanded_layers ($maxExpansion)." : '';
         foreach ($entriesByView as $view => $input) {
             if ($counts !== null) {
@@ -125,7 +141,7 @@ final class LayerExpansionStage
                 }
                 if ($total > $maxExpansion) {
                     if ($counts === null) {
-                        throw new AssignmentLimit($limitReason);
+                        throw new AssignmentLimit($limitReason, expansionOnly: true);
                     }
                     $details = [];
                     foreach ($counts as $name => $observed) {
@@ -224,7 +240,7 @@ final class LayerExpansionStage
     {
         if (isset($seenNames[$name])) {
             if ($path === null) {
-                throw new AssignmentLimit($this->placement ? 'Template expansion produced a duplicate layer name.' : '');
+                throw new AssignmentLimit($this->placement ? 'Template expansion produced a duplicate layer name.' : '', expansionOnly: true);
             }
             self::refuse($path, \sprintf(
                 'LayerExpansionStage: layer name "%s" produced by %s collides with %s in view "%s". '

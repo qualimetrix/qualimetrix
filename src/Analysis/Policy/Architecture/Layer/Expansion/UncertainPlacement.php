@@ -8,6 +8,7 @@ use Closure;
 use LogicException;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CriterionOutcome;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerCriteriaMatcher;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
@@ -17,32 +18,41 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\PatternEvaluationFail
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
-/** Possible first owners when an unverified input could change any graph fact. */
+/** Possible first owners without a complete expansion of the authored entries. */
 final readonly class UncertainPlacement
 {
     /** @param list<LayerDefinition|TemplateLayerDefinition> $entries */
-    private function __construct(private array $entries, private int $limit) {}
+    private function __construct(private array $entries, private int $limit, private ?ClassSet $witnesses) {}
 
     /**
      * @param list<LayerDefinition|TemplateLayerDefinition> $entries Unexpanded, in authored order.
      *
      * @return array{Closure(SymbolPath):list<string|null>, int}
      */
-    public static function forEntries(array $entries, int $limit = 4096): array
+    public static function forEntries(array $entries, int $limit = 4096, ?ClassSet $witnesses = null): array
     {
-        return [(new self($entries, $limit))->owners(...), \count($entries)];
+        return [(new self($entries, $limit, $witnesses))->owners(...), \count($entries)];
     }
 
     /** @return list<string|null> Empty when this declaration alone exhausted its allowance. */
     private function owners(SymbolPath $declared): array
     {
+        // Failure of the shared context budget must escape the local scan.
+        $context = $this->witnesses?->contextFor($declared);
+        if ($context !== null && !$context->graphBacked) {
+            return [];
+        }
         try {
-            $length = \strlen($declared->namespace ?? '') + \strlen($declared->type ?? '') + 1;
+            $length = \strlen((string) $declared->namespace) + \strlen((string) $declared->type) + 1;
             $scan = MembershipWork::forDeclaration($this->limit, $length);
             $name = $declared->toString();
             $owners = [];
-            foreach (DeclaredSpellings::candidates($name) as $candidate) {
-                $this->walk($name, $candidate, $scan, $owners);
+            if ($context !== null) {
+                $this->walk($length, static fn(MembershipSpec $spec): CriterionOutcome => LayerCriteriaMatcher::reachMembership($context, $spec), $scan, $owners);
+            } else {
+                foreach (DeclaredSpellings::candidates($name) as $candidate) {
+                    $this->walk($length, self::byName($name, $candidate), $scan, $owners);
+                }
             }
 
             return array_values($owners);
@@ -51,12 +61,23 @@ final readonly class UncertainPlacement
         }
     }
 
-    /** @param array<string, string|null> $owners */
-    private function walk(string $name, ?string $exact, MembershipWork $scan, array &$owners): void
+    /** @return Closure(MembershipSpec):CriterionOutcome */
+    private static function byName(string $name, ?string $exact): Closure
     {
         $context = LayerCriteriaMatcher::nameOnlyContext($exact ?? $name);
+        return static fn(MembershipSpec $spec): CriterionOutcome => $exact === null && self::mayVary($context->fqn, $context->shortName, $spec)
+            ? CriterionOutcome::Undecidable
+            : LayerCriteriaMatcher::reachMembership($context, $spec);
+    }
+
+    /**
+     * @param Closure(MembershipSpec):CriterionOutcome $match
+     * @param array<string, string|null> $owners
+     */
+    private function walk(int $length, Closure $match, MembershipWork $scan, array &$owners): void
+    {
         foreach ($this->entries as $entry) {
-            $scan->placementStep(\strlen($name), \count($owners));
+            $scan->placementStep($length, \count($owners));
             if (isset($entry->nameTemplate)) {
                 // An unseen witness can restore an absent instance. Templates cannot be granted.
                 $owners[$entry->nameTemplate] = $entry->nameTemplate;
@@ -64,9 +85,7 @@ final readonly class UncertainPlacement
             }
             $spec = $entry->membership;
             $scan->scan($spec, 2);
-            $outcome = $exact === null && self::mayVary($context->fqn, $context->shortName, $spec)
-                ? CriterionOutcome::Undecidable
-                : LayerCriteriaMatcher::reachMembership($context, $spec);
+            $outcome = $match($spec);
             if ($outcome !== CriterionOutcome::DoesNotMatch) {
                 $owner = $entry->name ?? throw new LogicException('Expected a named static layer.');
                 $owners[$owner] = $owner;

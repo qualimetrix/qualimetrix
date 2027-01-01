@@ -23,6 +23,12 @@ final class DeclaredSpellings
             yield $builtin;
             return;
         }
+        yield from self::variants($name);
+    }
+
+    /** @return iterable<string|null> */
+    private static function variants(string $name): iterable
+    {
         $positions = self::variablePositions($name);
         if ($positions === null) {
             yield null;

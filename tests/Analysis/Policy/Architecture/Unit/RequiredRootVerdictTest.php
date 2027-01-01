@@ -175,6 +175,71 @@ final class RequiredRootVerdictTest extends TestCase
     }
 
     #[Test]
+    public function itSharesReplayCapacityAcrossViewsOnlyForVerifiedNamedDeclarations(): void
+    {
+        $template = ['name' => 'region-{m}', 'patterns' => ['{m}\\**'], 'exclude' => ['implements' => ['\\Trusted']]];
+        $view = [
+            'layers' => [$template, ['name' => 'other', 'patterns' => ['**']]],
+            'required_roots' => ['plain' => ['other']],
+        ];
+        $empty = $view;
+        $empty['required_roots'] = ['func' => ['other']];
+        $zero = $view;
+        $zero['layers'][0]['patterns'] = ['Absent\\{m}\\**'];
+        $evidence = new RequiredRootEvidence(['plain' => true, 'func' => true], ['plain/P.php' => 'analyzed', 'func/F.php' => 'analyzed'], []);
+        $plain = self::body('Plain', 'plain/P.php');
+        $duplicate = self::body('Orders\\O', 'lib/O.php');
+        $bodies = [$plain, self::body('Orders\\O', 'src/O.php'), $duplicate, self::body('Billing\\B', 'lib/B.php')];
+        $edge = Dependency::ofKind($duplicate->declaration, new LogicalClassPath(SymbolPath::fromClassFqn('Trusted')), DependencyType::Implements, Location::none());
+        $views = ['functions' => $empty, 'first' => $view, 'second' => $view, 'zero' => $zero];
+        foreach ([3, 4, 3] as $limit) {
+            $result = $this->judge(['views' => $views, 'max_expanded_layers' => $limit], $evidence, $bodies, [$edge]);
+            self::assertSame($limit < 4 ? 1 : 0, $result->unjudged);
+            self::assertSame('evaluated', $result->answers[0]['state']);
+            self::assertSame('evaluated', $result->answers[1]['state']);
+            self::assertSame('evaluated', $result->answers[3]['state']);
+            if ($limit < 4) {
+                self::assertStringContainsString('max_expanded_layers', $result->answers[2]['reasons'][0]);
+            }
+        }
+    }
+
+    #[Test]
+    public function itKeepsCertainStaticPredicatesWhenTemplateInstancesCannotBeRecovered(): void
+    {
+        $file = 'plain/P.php';
+        $duplicate = self::body('Orders\\O', 'lib/O.php');
+        $trusted = new LogicalClassPath(SymbolPath::fromClassFqn('Trusted'));
+        $plain = self::body('Plain', $file);
+        $bodies = [$plain, self::body('datetime', $file), self::body('Orders\\O', 'src/O.php'), $duplicate, self::body('Billing\\B', 'lib/B.php')];
+        $edges = [
+            Dependency::ofKind($duplicate->declaration, $trusted, DependencyType::Implements, Location::none()),
+            Dependency::ofKind($plain->declaration, $trusted, DependencyType::Implements, Location::none()),
+        ];
+        $view = [
+            'layers' => [
+                ['name' => 'excluded', 'patterns' => ['class(Plain)'], 'exclude' => ['implements' => ['\\Trusted']]],
+                ['name' => 'blocked', 'suffix' => ['lain'], 'implements' => ['\\Trusted'], 'match' => 'all'],
+                ['name' => 'wrong', 'patterns' => ['class(datetime)']],
+                ['name' => 'builtin', 'patterns' => ['class(DateTime)']],
+                ['name' => 'region-{m}', 'patterns' => ['{m}\\**'], 'exclude' => ['implements' => ['\\Trusted']]],
+                ['name' => 'other', 'patterns' => ['**']],
+            ],
+            'required_roots' => ['plain' => ['excluded', 'wrong', 'other'], 'func' => ['other']],
+        ];
+        $evidence = new RequiredRootEvidence(['plain' => true, 'func' => true], [$file => 'analyzed', 'func/F.php' => 'analyzed'], []);
+        $references = [];
+        foreach ([2, 4] as $limit) {
+            $result = $this->judge(['views' => ['first' => $view, 'second' => $view], 'max_expanded_layers' => $limit], $evidence, $bodies, $edges);
+            self::assertTrue($result->complete);
+            $breaches = array_merge(...array_column($result->answers, 'breaches'));
+            self::assertCount(4, $breaches);
+            $references[] = array_column($breaches, 'reference');
+        }
+        self::assertSame($references[0], $references[1]);
+    }
+
+    #[Test]
     public function itNamesTheExpansionCeilingWhenAContestedExclusionRestoresAnInstance(): void
     {
         $file = 'src/O.php';

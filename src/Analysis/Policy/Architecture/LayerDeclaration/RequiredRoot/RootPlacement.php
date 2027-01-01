@@ -20,6 +20,7 @@ final class RootPlacement
 {
     /** @var Refinement|null */
     private ?Closure $refinement = null;
+    private int $replayed = 0;
     private ?PhysicalDeclarations $index = null;
     private ?string $problem = null;
 
@@ -55,20 +56,27 @@ final class RootPlacement
     private function files(string $name, array $pending, RootWork $work, PhysicalDeclarations $index): void
     {
         $view = $this->views[$name];
-        $problem = $index->evidence->supportProblem;
-        if ($problem === null) {
-            $this->refinement ??= ViewBinding::refinement();
-        }
-        [$owners, $layers] = ViewBinding::placement($view, $index->safe, $this->refinement, $problem);
+        $binding = null;
         foreach ($index->evidence->files as $file => $state) {
             $work->assignment->record([$file]);
-            if ($state !== 'analyzed') {
+            if ($state !== 'analyzed' || !$index->hasDeclarations($file)) {
                 continue;
             }
             $root = $view->declarations->requiredRoots->deepestRoot($file);
             if ($root !== null && isset($pending[$root]) && $this->gaps->gap($file) === null) {
-                $index->judge($owners, $layers, $file, $pending[$root]);
+                $binding ??= $this->bind($name, $index);
+                $index->judge($binding[0], $binding[1], $file, $pending[$root], $binding[2] ?? null);
             }
         }
+    }
+
+    /** @return array{0: Closure(\Qualimetrix\Core\Symbol\SymbolPath):list<string|null>, 1: int, 2?: string} */
+    private function bind(string $name, PhysicalDeclarations $index): array
+    {
+        $problem = $index->evidence->supportProblem;
+        if ($problem === null) {
+            $this->refinement ??= ViewBinding::refinement();
+        }
+        return ViewBinding::placement($this->views[$name], $index->safe, $this->refinement, $problem, $this->replayed);
     }
 }

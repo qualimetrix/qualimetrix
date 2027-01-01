@@ -81,6 +81,23 @@ final class LayerExpansionStageTest extends TestCase
     }
 
     #[Test]
+    public function itChargesCollidingInstancesWithoutDiscardingTheRemainingReplayAllowance(): void
+    {
+        $classes = new ClassSet([SymbolPath::fromClassFqn('App\sales\X')], new ClassContextFactory(new AssignmentWork(100000, 300000)));
+        $template = new TemplateLayerDefinition('{m}', new MembershipSpec(['App\{m}\**']));
+        $input = ['entries' => [new LayerDefinition('sales', new MembershipSpec(['Other'])), $template], 'path' => 'architecture.layers'];
+        $total = 0;
+        self::assertSame('Template expansion produced a duplicate layer name.', LayerExpansionStage::replay('collision', $input, $classes, 2, $total));
+        self::assertSame(1, $total);
+        $input['entries'] = [$template];
+        self::assertInstanceOf(LayerExpansionResult::class, LayerExpansionStage::replay('fits', $input, $classes, 2, $total));
+        self::assertSame(2, $total);
+        self::assertSame('Template expansion exceeded architecture.max_expanded_layers (2).', LayerExpansionStage::replay('excess', $input, $classes, 2, $total));
+        $input['entries'] = [new TemplateLayerDefinition('{m}', new MembershipSpec(['Absent\{m}\**']))];
+        self::assertInstanceOf(LayerExpansionResult::class, LayerExpansionStage::replay('empty', $input, $classes, 2, $total));
+    }
+
+    #[Test]
     public function itReservesTheConditionalOwnerNameAndIndexGrowthBeforeRecordingIt(): void
     {
         $template = 'region-{m}-{m}';

@@ -40,9 +40,9 @@ final readonly class ViewBinding
      *
      * @param Refinement|null $refinement Only for a live run with proven supporting inputs.
      *
-     * @return array{Closure(SymbolPath):list<string|null>, int}
+     * @return array{0: Closure(SymbolPath):list<string|null>, 1: int, 2?: string}
      */
-    public static function placement(ViewDefinition $view, ?UncontestedFacts $facts, ?Closure $refinement = null, ?string $supportProblem = null): array
+    public static function placement(ViewDefinition $view, ?UncontestedFacts $facts, ?Closure $refinement = null, ?string $supportProblem = null, int &$replayed = 0): array
     {
         if ($supportProblem !== null) {
             return UncertainPlacement::forEntries($view->entries());
@@ -62,8 +62,11 @@ final readonly class ViewBinding
                 \assert($classes !== null);
                 $witnesses = $classes();
             }
-            $input = [$view->name() => ['entries' => $view->entries(), 'path' => $view->sectionPath('layers')]];
-            $expanded = (new LayerExpansionStage(placement: true))->expand($input, $witnesses, $accepted->expansionLimit)[$view->name()];
+            $input = ['entries' => $view->entries(), 'path' => $view->sectionPath('layers')];
+            $expanded = LayerExpansionStage::replay($view->name(), $input, $witnesses, $accepted->expansionLimit, $replayed);
+            if (\is_string($expanded)) {
+                return [...UncertainPlacement::forEntries($view->entries(), witnesses: $witnesses), $expanded];
+            }
             // A changed witness can change the layer list even for other classes.
             $isolated = new LayerRegistry($expanded->expandedLayers, $witnesses->contextFactory, $expanded->provisionalLayers);
             $owners = self::resolver($isolated, $view, $refinement, $expanded->conditionalOwners);

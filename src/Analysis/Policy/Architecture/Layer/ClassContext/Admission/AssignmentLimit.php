@@ -11,4 +11,10 @@ use RuntimeException;
  * A collision, invalid tuple or missing metric class can trigger this signal, so callers
  * cannot infer that a larger budget would allow the binding.
  */
-final class AssignmentLimit extends RuntimeException {}
+final class AssignmentLimit extends RuntimeException
+{
+    public function __construct(string $message = '', public readonly bool $expansionOnly = false)
+    {
+        parent::__construct($message);
+    }
+}

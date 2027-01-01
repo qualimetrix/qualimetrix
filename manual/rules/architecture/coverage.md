@@ -283,6 +283,9 @@ If refinement runs out of resources, the check retains all previously
 possible owners. A separate `architecture.max_expanded_layers` diagnostic
 means that replaying a disputed template needs more instances. Check the
 template and raise that setting if the additional instances are intended.
+Replay has its own cumulative count across views. It starts only for roots
+with named declarations. If expansion fails, the check still evaluates
+static criteria against verified facts and retains independent breaches.
 
 The report reserves up to 4 MiB for mandatory answers and exceptions and
 8 MiB for additional reasons and breaches. These estimates include escaping

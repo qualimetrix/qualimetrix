@@ -49,6 +49,39 @@ final class RequiredRootsTest extends TestCase
     }
 
     #[Test]
+    public function itPreservesAnIndependentBreachAfterTemplateReplayFailsInEitherOrder(): void
+    {
+        file_put_contents($this->root . '/src/Orders/Order.php', '<?php namespace Orders; class O {}');
+        file_put_contents($this->root . '/src/Billing/Invoice.php', '<?php namespace Orders; class O implements \Trusted {}');
+        file_put_contents($this->root . '/src/Base.php', '<?php namespace { interface Trusted {} } namespace Billing { class B {} }');
+        $template = <<<'YAML'
+                disputes:
+                  layers:
+                    - {name: 'region-{m}', patterns: ['{m}\**'], exclude: {implements: ['\Trusted']}}
+                    - {name: other, patterns: ['**']}
+                  required_roots: {src/Orders: [other]}
+            YAML;
+        $static = <<<'YAML'
+                static:
+                  layers:
+                    - {name: other, patterns: ['Billing']}
+                  required_roots: {src/Orders: [other]}
+            YAML;
+        $references = [];
+        foreach (["$template\n$static", "$static\n$template"] as $views) {
+            file_put_contents($this->root . '/qmx.yaml', "paths: [src]\narchitecture:\n  max_expanded_layers: 1\n  views:\n$views\n");
+            foreach ([$this->check(2), $this->check(4, '--strict-policy')] as $report) {
+                self::assertSame(1, $report['policy']['evaluated']);
+                self::assertSame(1, $report['policy']['unjudged']);
+                $breaches = array_merge(...array_column($report['policy']['obligations'], 'breaches'));
+                self::assertCount(1, $breaches);
+                $references[] = $breaches[0]['reference'];
+            }
+        }
+        self::assertCount(1, array_unique($references));
+    }
+
+    #[Test]
     #[TestWith(["{name: trusted, implements: ['\\Trusted']}", "exclude: {implements: ['\\Trusted']}"])]
     #[TestWith(["{name: negative, patterns: ['App\\Billing'], exclude: {implements: ['\\Trusted']}}", "implements: ['\\Trusted'], match: all"])]
     public function itRejectsEveryPossibleOwnerWhenTemplateAndStaticTestsAreComplementary(string $first, string $conditions): void
