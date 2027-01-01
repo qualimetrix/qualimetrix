@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
+namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Names;
 
 use InvalidArgumentException;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
@@ -11,18 +11,29 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\Assign
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
-/** Canonical observed spelling for each PHP class-name identity in one run. */
+/**
+ * Canonical observed spelling for each PHP class-name identity in one run.
+ *
+ * @phpstan-type Maps array{array<string,string>, array<string,string>}
+ */
 final readonly class NameSpellingIndex
 {
     /** @var array<string, string> folded identity => spelling */
-    private array $spellings;
+    public array $spellings;
 
     /** @var array<string, string> folded namespace/class prefix => spelling */
-    private array $prefixSpellings;
+    public array $prefixSpellings;
 
-    /** @param iterable<SymbolPath> $analysedClasses */
-    public function __construct(DependencyFactsInterface $graph, iterable $analysedClasses, private ?AssignmentWork $work = null)
+    /**
+     * @param iterable<SymbolPath> $analysedClasses
+     * @param Maps|null $maps Only for an identical isolated declaration projection.
+     */
+    public function __construct(DependencyFactsInterface $graph, iterable $analysedClasses, private ?AssignmentWork $work = null, ?array $maps = null)
     {
+        if ($maps !== null) {
+            [$this->spellings, $this->prefixSpellings] = $maps;
+            return;
+        }
         $spellings = $this->canonicalSpellings($this->collectSpellings($graph, $analysedClasses));
         $this->spellings = $spellings;
         $this->prefixSpellings = $this->canonicalSpellings($this->collectPrefixes($spellings));

@@ -178,7 +178,7 @@ final class UncontestedFacts implements DependencyFactsInterface
             'observed' => [$contexts, $installed],
             'fold' => $this->fold(...),
         ]);
-        $isolated->bindGraph($this, $this->analysed);
+        $isolated->bindProjection($accepted, $this->graph, $this, $this->analysed);
         $this->work->reserve(\count($this->project));
         foreach ($this->project as $name => $path) {
             if (!isset($this->affected[$name])) {

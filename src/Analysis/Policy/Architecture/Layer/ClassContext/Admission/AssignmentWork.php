@@ -13,7 +13,7 @@ use RuntimeException;
 /**
  * One additional binding, from graph admission through the last explanation.
  *
- * @qmx-threshold coupling.cbo 25 -- Live placement, direction replay and saved assignments share admission checks but own separate allowances.
+ * @qmx-threshold coupling.cbo 26 -- Live placement, projected spelling indexes, direction replay and saved assignments share admission checks but own separate allowances.
  */
 final class AssignmentWork
 {

@@ -11,6 +11,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
+use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
@@ -174,6 +175,34 @@ final class StaticPlacementTest extends TestCase
             }
             self::assertSame(['region-Sales', 'fallback'], $owners($paths[0]));
         }
+    }
+
+    #[Test]
+    public function itSharesSpellingsOnlyForIdenticalCutsAndChargesEachReplay(): void
+    {
+        $a = self::body('A');
+        $b = self::body('B');
+        $graph = (new DependencyGraphBuilder(new \Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling()))->build([
+            self::edge($a, 'JsonSerializable', DependencyType::Implements),
+            self::edge($b, 'Countable', DependencyType::Implements),
+        ], [$a, $b])->graph;
+        [$classes] = self::binding([['name' => 'all', 'patterns' => ['**']]])->bind(
+            $graph,
+            [$a->logical->symbolPath, $b->logical->symbolPath],
+            null,
+        );
+        $accepted = $classes->contextFactory;
+        $remaining = [];
+        foreach (['a', 'b', 'a'] as $name) {
+            $work = AssignmentWork::forPlacement();
+            $facts = new UncontestedFacts($graph, [$name => true], $work);
+            $replay = $facts->bindWitnesses($accepted);
+            self::assertSame(['A', 'B', 'JsonSerializable', 'Countable'], $accepted->observedNames());
+            $expected = $name === 'a' ? ['B', 'A', 'Countable'] : ['A', 'B', 'JsonSerializable'];
+            self::assertSame($expected, $replay->observedNames());
+            $remaining[] = [$work->entries, $work->bytes];
+        }
+        self::assertSame($remaining[0], $remaining[2]);
     }
 
     /** @param list<array<string,mixed>> $layers */

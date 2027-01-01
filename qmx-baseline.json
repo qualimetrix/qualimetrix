@@ -635,7 +635,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          18
+          19
         ]
       },
       {
@@ -655,7 +655,15 @@
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.5625
+          0.5333333333333333
+        ]
+      }
+    ],
+    "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\ClassContext\\Names": [
+      {
+        "channel": "coupling.distance",
+        "magnitudes": [
+          0.5454545454545454
         ]
       }
     ],
