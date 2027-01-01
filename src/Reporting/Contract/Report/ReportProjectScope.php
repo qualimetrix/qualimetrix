@@ -10,6 +10,7 @@ use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeChannels;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeReason;
+use Qualimetrix\Reporting\Publication\PublishedUtf8;
 
 /**
  * What the captured project paths and discovered PHP showed about this run's
@@ -273,7 +274,7 @@ final readonly class ReportProjectScope
 
         $visibleValues = \array_slice($this->unjudgedValues, 0, self::UNJUDGED_VALUES_DESCRIPTION_LIMIT);
         $description = ' Values not judged: ' . implode(', ', array_map(
-            static fn(array $value): string => \sprintf('%s %s "%s"', $value['channel'], $value['option'], $value['pattern']),
+            static fn(array $value): string => PublishedUtf8::singleLine(\sprintf('%s %s "%s"', $value['channel'], $value['option'], $value['pattern'])),
             $visibleValues,
         ));
         $remaining = \count($this->unjudgedValues) - \count($visibleValues);

@@ -8,6 +8,7 @@ use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
 use Qualimetrix\Analysis\Finding\Contract\Population\PolicyCoverage;
 use Qualimetrix\Analysis\Finding\Contract\Population\RuleAbstention;
 use Qualimetrix\Reporting\Contract\Report\Report;
+use Qualimetrix\Reporting\Publication\PublishedUtf8;
 
 /** @phpstan-import-type Answer from PolicyCoverage */
 final readonly class RuleAbstentionNarrator
@@ -39,12 +40,12 @@ final readonly class RuleAbstentionNarrator
         if ($policy === null) {
             return [];
         }
-        $lines = [self::printable(\sprintf('Policy (source: %s): required: %d, evaluated: %d, skipped: %d, unjudged: %d', implode(', ', $policy->sources), $policy->required, $policy->evaluated, $policy->skipped, $policy->unjudged))];
+        $lines = [PublishedUtf8::singleLine(\sprintf('Policy (source: %s): required: %d, evaluated: %d, skipped: %d, unjudged: %d', implode(', ', $policy->sources), $policy->required, $policy->evaluated, $policy->skipped, $policy->unjudged))];
         foreach ($policy->answers as $answer) {
             $item = $answer['obligation'];
             $prefix = '  ' . ($item->local ? 'Local ' : '') . $item->describe() . ' — ';
             foreach (self::details($answer) as $detail) {
-                $lines[] = self::printable($prefix . $detail);
+                $lines[] = PublishedUtf8::singleLine($prefix . $detail);
                 // A root's layer list can be much larger than all its observations.
                 if ($item->channel->code === 'architecture.required-root') {
                     $prefix = '    ';
@@ -52,15 +53,6 @@ final readonly class RuleAbstentionNarrator
             }
         }
         return $lines;
-    }
-
-    private static function printable(string $line): string
-    {
-        return preg_replace_callback(
-            '/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\x{FFFE}\x{FFFF}]/u',
-            static fn(array $match): string => rawurlencode($match[0]),
-            $line,
-        ) ?? rawurlencode($line);
     }
 
     /**
@@ -113,6 +105,6 @@ final readonly class RuleAbstentionNarrator
 
     private static function group(RuleAbstention $absence): string
     {
-        return \sprintf('  %s / %s (%s), gate %s: %s — %d %s judgement(s) not judged%s', $absence->producer, $absence->channel->code, $absence->level->value, $absence->gate, $absence->reason, $absence->count, $absence->unit, $absence->examples === [] ? '' : '; examples: ' . implode(', ', $absence->examples));
+        return PublishedUtf8::singleLine(\sprintf('  %s / %s (%s), gate %s: %s — %d %s judgement(s) not judged%s', $absence->producer, $absence->channel->code, $absence->level->value, $absence->gate, $absence->reason, $absence->count, $absence->unit, $absence->examples === [] ? '' : '; examples: ' . implode(', ', $absence->examples)));
     }
 }

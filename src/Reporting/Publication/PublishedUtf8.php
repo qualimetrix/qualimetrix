@@ -29,6 +29,16 @@ final class PublishedUtf8
     /** Check name / descriptor / source suffix the interchange formats publish the repair under. */
     public const string REPAIR_CHECK = 'publication.invalid-utf8';
 
+    /** Keep authored values on one visible line without changing their structured identities. */
+    public static function singleLine(string $line): string
+    {
+        return preg_replace_callback(
+            '/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\x{FFFE}\x{FFFF}]/u',
+            static fn(array $match): string => rawurlencode($match[0]),
+            $line,
+        ) ?? rawurlencode($line);
+    }
+
     /**
      * Encodes a document, repairing its strings only when the encoder refuses
      * them. `$mark` receives the repaired document and the number of strings

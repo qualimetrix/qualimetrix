@@ -6,8 +6,13 @@ namespace Qualimetrix\Tests\Infrastructure\Console\Functional\Check;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
+use Qualimetrix\Analysis\Run\Contract\Progress\ProgressReporterInterface;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
+use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
+use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
 
@@ -41,6 +46,89 @@ final class RequiredRootsTest extends TestCase
     protected function tearDown(): void
     {
         (new Filesystem())->remove($this->root);
+    }
+
+    #[Test]
+    #[TestWith([''])]
+    #[TestWith(['class BAD {}'])]
+    public function itCannotCertifyAClassThroughATemporarilyReplacedParentOutsideItsRoot(string $sibling): void
+    {
+        $parent = $this->root . '/src/Orders/Order.php';
+        file_put_contents($parent, '<?php interface Trusted {} class Base {}');
+        file_put_contents($this->root . '/src/Billing/Invoice.php', '<?php class X extends Base {} ' . $sibling);
+        file_put_contents($this->root . '/qmx.yaml', <<<'YAML'
+            paths: [src]
+            architecture:
+              layers:
+                - {name: forbidden, patterns: ['class(BAD)']}
+                - {name: trusted, implements: ['\Trusted']}
+                - {name: other, patterns: ['**']}
+              required_roots: {src/Billing: [trusted]}
+            YAML);
+        $stable = $this->check(2, '--strict-policy');
+        self::assertSame(1, $stable['policy']['evaluated']);
+        self::assertCount($sibling === '' ? 1 : 2, $stable['policy']['obligations'][0]['breaches']);
+        $progress = self::createMock(ProgressReporterInterface::class);
+        $progress->expects(self::once())->method('start')->willReturnCallback(static function () use ($parent): void {
+            rename($parent, $parent . '.saved');
+            file_put_contents($parent, '<?php interface Trusted {} class Base implements Trusted {}');
+        });
+        $progress->expects(self::once())->method('finish')->willReturnCallback(static function () use ($parent): void {
+            unlink($parent);
+            rename($parent . '.saved', $parent);
+        });
+        $before = getcwd();
+        self::assertNotFalse($before);
+        try {
+            chdir($this->root);
+            $container = (new ContainerFactory())->configure();
+            $container->findDefinition(CollectionOrchestratorInterface::class)->setArgument(3, $progress);
+            $container->compile();
+            $command = $container->get(CheckCommand::class);
+            self::assertInstanceOf(CheckCommand::class, $command);
+            $tester = new CommandTester($command);
+            $status = $tester->execute([
+                '--strict-policy' => true, '--format' => 'json', '--fail-on' => 'none',
+                '--workers' => '0', '--no-cache' => true, '--no-progress' => true,
+            ], ['capture_stderr_separately' => true]);
+            $report = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+            self::assertSame(4, $status, $tester->getErrorOutput());
+            self::assertSame(1, $report['policy']['unjudged']);
+            $breaches = $report['policy']['obligations'][0]['breaches'];
+            self::assertCount($sibling === '' ? 0 : 1, $breaches);
+            if ($sibling !== '') {
+                self::assertStringContainsString('BAD', $breaches[0]['message']);
+            }
+        } finally {
+            chdir($before);
+        }
+    }
+
+    #[Test]
+    public function itEscapesUnjudgedExceptionPathsInEveryTextLineAndKeepsJsonIdentity(): void
+    {
+        $file = "src/Billing/gone\u{202E}abc\u{2028}def.php";
+        $encoded = 'src/Billing/gone%E2%80%AEabc%E2%80%A8def.php';
+        file_put_contents($this->root . '/composer.json', '{"autoload":{"psr-4":{"App\\\\":"src"}}}');
+        file_put_contents($this->root . '/qmx.yaml', self::CONFIG . "\n      required_root_exceptions:\n        " . json_encode($file, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES) . ": reason\n");
+        symlink('missing', $this->root . '/src/Billing/broken');
+        $report = $this->check(4, '--strict-policy');
+        self::assertSame($file, $report['policy']['obligations'][0]['evidence'][0]['file']);
+        foreach ([[], ['-v']] as $verbosity) {
+            $process = new Process([
+                \PHP_BINARY, \dirname(__DIR__, 5) . '/bin/qmx', 'check', '--format=text', '--strict-policy',
+                '--workers=0', '--no-cache', '--no-progress', '--no-ansi', ...$verbosity,
+            ], $this->root);
+            self::assertSame(4, $process->run());
+            $text = $process->getOutput();
+            self::assertStringContainsString('Values not judged:', $text);
+            self::assertStringContainsString($encoded, $text);
+            self::assertStringNotContainsString("\u{202E}", $text);
+            self::assertStringNotContainsString("\u{2028}", $text);
+            if ($verbosity !== []) {
+                self::assertStringContainsString('gate exception-status', $text);
+            }
+        }
     }
 
     #[Test]
@@ -121,7 +209,9 @@ final class RequiredRootsTest extends TestCase
         $mixed = $this->check(4, $strict);
         self::assertSame(['architecture.required-root'], array_column($mixed['violations'], 'channel'));
         self::assertStringContainsString('Next.php', $mixed['violations'][0]['message']);
-        self::assertSame(1, $mixed['policy']['unjudged']);
+        // The unreadable input could also change the canonical spelling of Invoice.
+        self::assertSame(2, $mixed['policy']['unjudged']);
+        self::assertStringContainsString('Invoice.php', implode(' ', $mixed['policy']['obligations'][0]['reasons']));
     }
 
     #[Test]
